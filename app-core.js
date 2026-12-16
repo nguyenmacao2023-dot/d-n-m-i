@@ -1,0 +1,160 @@
+/* =========================================================================
+   [MODULE JS-7] ĐIỀU HƯỚNG TAB, TỈ GIÁ, ĐƠN HÀNG & KHỞI TẠO ỨNG DỤNG
+   ========================================================================= */
+const AppCore = {
+    ratesToVnd: { MOP: 3160, HKD: 3255, CNY: 3510, VND: 1 },
+    toastTimer: null,
+    remainingFlashSec: 1 * 3600 + 45 * 60 + 20,
+
+    fmtVnd(n) { return Math.round(n).toLocaleString('vi-VN'); },
+    fmtForeign(n) { return n.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+
+    switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(sec => {
+            sec.classList.add('hidden');
+            sec.classList.remove('block');
+        });
+        const activeSec = document.getElementById('tab-' + tabName);
+        if (activeSec) {
+            activeSec.classList.remove('hidden');
+            activeSec.classList.add('block');
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('text-emerald-600');
+            btn.classList.add('text-slate-400');
+        });
+        const activeNav = document.getElementById('nav-' + tabName);
+        if (activeNav) {
+            activeNav.classList.remove('text-slate-400');
+            activeNav.classList.add('text-emerald-600');
+        }
+
+        if (tabName === 'map') MapModule.initLeafletMap();
+        if (tabName === 'market') {
+            MarketModule.renderMarketCatalog();
+            MarketModule.renderMarketCart();
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    },
+
+    closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+    },
+
+    showToast(msg) {
+        const box = document.getElementById('toast-box');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => box.classList.remove('show'), 2400);
+    },
+
+    renderOrdersList() {
+        const box = document.getElementById('orders-list-container');
+        const countLabel = document.getElementById('profile-orders-count');
+        if (countLabel) countLabel.textContent = `${DataStore.orders.length} đơn ›`;
+        if (!box) return;
+
+        const steps = ['Đã gửi sạp', 'Đang chuẩn bị', 'Đang giao', 'Hoàn tất'];
+        box.innerHTML = DataStore.orders.map(ord => {
+            const stText = steps[ord.step] || steps[0];
+            return `
+                <div class="soft-card p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-xs font-extrabold text-slate-900">#${ord.code}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${stText}</span>
+                    </div>
+                    <div class="text-xs text-slate-700 font-semibold">${ord.item} • <span class="text-amber-600 font-extrabold">${ord.total}</span></div>
+                    <div class="flex items-center justify-between pt-1">
+                        <div class="flex gap-1">
+                            ${[0, 1, 2, 3].map(s => `<span class="h-1.5 w-6 rounded-full ${s <= ord.step ? 'bg-emerald-500' : 'bg-slate-200'}"></span>`).join('')}
+                        </div>
+                        <button type="button" onclick="AppCore.advanceOrderStep('${ord.code}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer">
+                            ↻ Cập nhật
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    },
+
+    advanceOrderStep(code) {
+        const found = DataStore.orders.find(o => o.code === code);
+        if (found) {
+            found.step = (found.step + 1) % 4;
+            this.renderOrdersList();
+            this.showToast(`Đã cập nhật đơn #${code}`);
+        }
+    },
+
+    openCurrencyConverterModal(fromCurr = 'MOP') {
+        document.getElementById('conv-from').value = fromCurr;
+        document.getElementById('conv-to').value = fromCurr === 'VND' ? 'MOP' : 'VND';
+        this.calculateCurrency();
+        this.openModal('currency-converter-modal');
+    },
+
+    swapCurrency() {
+        const f = document.getElementById('conv-from');
+        const to = document.getElementById('conv-to');
+        const tmp = f.value;
+        f.value = to.value;
+        to.value = tmp;
+        this.calculateCurrency();
+    },
+
+    calculateCurrency() {
+        const amt = parseFloat(document.getElementById('conv-amount')?.value) || 0;
+        const from = document.getElementById('conv-from')?.value || 'MOP';
+        const to = document.getElementById('conv-to')?.value || 'VND';
+        const val = (amt * this.ratesToVnd[from]) / this.ratesToVnd[to];
+        const unit = this.ratesToVnd[from] / this.ratesToVnd[to];
+        document.getElementById('conv-result').textContent = to === 'VND' ? `${this.fmtVnd(val)} đ` : `${this.fmtForeign(val)} ${to}`;
+        document.getElementById('conv-rate-note').textContent = `1 ${from} ≈ ${to === 'VND' ? this.fmtVnd(unit) + ' VND' : this.fmtForeign(unit) + ' ' + to}`;
+    },
+
+    copyReferralInfo() {
+        const ta = document.createElement('textarea');
+        ta.value = 'MACAO2026';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        this.showToast('✅ Đã sao chép mã mời MACAO2026!');
+    },
+
+    startFlashCountdown() {
+        const el = document.getElementById('flash-countdown');
+        setInterval(() => {
+            this.remainingFlashSec = this.remainingFlashSec > 0 ? this.remainingFlashSec - 1 : 7200;
+            const h = String(Math.floor(this.remainingFlashSec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((this.remainingFlashSec % 3600) / 60)).padStart(2, '0');
+            const s = String(this.remainingFlashSec % 60).padStart(2, '0');
+            if (el) el.textContent = `${h}:${m}:${s}`;
+        }, 1000);
+    }
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+    HomeModule.populatePostCategoryOptions();
+    HomeModule.renderFreshDishesCarousel();
+    HomeModule.renderFlashSaleCards();
+    HomeModule.renderCategoryGrids();
+    HomeModule.applyFiltersAndRender();
+    MarketModule.renderMarketCatalog();
+    MarketModule.renderMarketCart();
+    BulletinModule.renderBulletinAndReviews();
+    AppCore.renderOrdersList();
+    AppCore.startFlashCountdown();
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+});
