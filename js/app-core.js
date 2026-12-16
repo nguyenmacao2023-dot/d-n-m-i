@@ -32,6 +32,7 @@ const AppCore = {
 
         if (tabName === 'map') MapModule.initLeafletMap();
         if (tabName === 'market') {
+            MarketModule.renderStallCards();
             MarketModule.renderMarketCatalog();
             MarketModule.renderMarketCart();
         }
@@ -151,6 +152,7 @@ window.addEventListener('DOMContentLoaded', () => {
     HomeModule.renderFlashSaleCards();
     HomeModule.renderCategoryGrids();
     HomeModule.applyFiltersAndRender();
+    MarketModule.renderStallCards();
     MarketModule.renderMarketCatalog();
     MarketModule.renderMarketCart();
     BulletinModule.renderBulletinAndReviews();

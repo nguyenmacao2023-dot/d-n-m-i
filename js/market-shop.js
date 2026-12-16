@@ -1,10 +1,37 @@
 /* =========================================================================
-   [MODULE JS-3] ĐI CHỢ ONLINE & TẠO TIN NHẮN CHỐT ĐƠN ZALO / WECHAT
+   [MODULE JS-3] ĐI CHỢ ONLINE (3 GIAN HÀNG) & TẠO TIN NHẮN CHỐT ĐƠN ZALO / WECHAT
    ========================================================================= */
 const MarketModule = {
     marketAisleFilter: 'Tất cả',
+    marketStallFilter: 'all',
     marketCart: { m1: 1, m3: 1 },
     marketCouponDiscount: 0,
+
+    renderStallCards() {
+        const box = document.getElementById('mkt-stalls-cards');
+        if (!box || !DataStore.STALLS) return;
+        box.innerHTML = DataStore.STALLS.map(st => {
+            const active = this.marketStallFilter === st.id;
+            return `
+                <div onclick="MarketModule.selectStall('${st.id}')" class="w-56 shrink-0 soft-card p-3 cursor-pointer ${active ? 'border-2 border-emerald-600 bg-emerald-50/50' : 'border-slate-200'}">
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-extrabold">${st.badge}</span>
+                        <span class="text-[9.5px] font-bold text-slate-500">📍 ${st.area}</span>
+                    </div>
+                    <div class="text-xs font-black text-slate-900 line-clamp-1">${st.name}</div>
+                    <p class="text-[10px] text-slate-600 line-clamp-2 mt-1">${st.summary}</p>
+                    <div class="text-[9.5px] font-bold text-amber-700 mt-1.5">🕒 ${st.hours} ${active ? '• Đang xem ✓' : ''}</div>
+                </div>
+            `;
+        }).join('');
+    },
+
+    selectStall(stallId) {
+        this.marketStallFilter = (this.marketStallFilter === stallId) ? 'all' : stallId;
+        const sel = document.getElementById('mkt-stall-select');
+        if (sel) sel.value = this.marketStallFilter;
+        this.updateMarketStallInfo();
+    },
 
     setMarketAisle(aisle, btnEl) {
         this.marketAisleFilter = aisle;
@@ -18,10 +45,15 @@ const MarketModule = {
     },
 
     updateMarketStallInfo() {
-        const stall = document.getElementById('mkt-stall-select')?.value || 'Sạp Taipa (Nova City)';
+        const selVal = document.getElementById('mkt-stall-select')?.value || 'all';
+        this.marketStallFilter = selVal;
+        const foundStall = DataStore.STALLS.find(s => s.id === selVal);
+        const stallTitle = foundStall ? foundStall.name : 'Tất cả 3 gian hàng';
         const sub = document.getElementById('cart-stall-subtitle');
-        if (sub) sub.textContent = stall;
-        AppCore.showToast(`🏪 Đã chọn: ${stall}`);
+        if (sub) sub.textContent = stallTitle;
+        this.renderStallCards();
+        this.renderMarketCatalog();
+        AppCore.showToast(`🏪 Đang xem: ${stallTitle}`);
     },
 
     changeCartQty(prodId, delta) {
@@ -40,10 +72,16 @@ const MarketModule = {
         const q = (document.getElementById('mkt-search-input')?.value || '').trim().toLowerCase();
 
         const filtered = DataStore.MARKET_PRODUCTS.filter(p => {
+            const okStall = this.marketStallFilter === 'all' || p.stallId === this.marketStallFilter;
             const okAisle = this.marketAisleFilter === 'Tất cả' || p.aisle === this.marketAisleFilter;
-            const okSearch = !q || p.name.toLowerCase().includes(q) || p.aisle.toLowerCase().includes(q);
-            return okAisle && okSearch;
+            const okSearch = !q || p.name.toLowerCase().includes(q) || p.aisle.toLowerCase().includes(q) || (p.stallName && p.stallName.toLowerCase().includes(q));
+            return okStall && okAisle && okSearch;
         });
+
+        if (filtered.length === 0) {
+            grid.innerHTML = `<div class="col-span-2 soft-card p-5 text-center text-xs text-slate-500">Không có sản phẩm phù hợp trong bộ lọc này. Hãy chọn "Tất cả 3 gian hàng" hoặc "Tất cả quầy" nhé!</div>`;
+            return;
+        }
 
         grid.innerHTML = filtered.map(p => {
             const qty = this.marketCart[p.id] || 0;
@@ -57,7 +95,7 @@ const MarketModule = {
                             <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-semibold">${p.unit}</span>
                         </div>
                         <div class="p-2.5">
-                            <div class="text-[9.5px] font-bold text-emerald-700 uppercase">${p.aisle}</div>
+                            <div class="text-[9.5px] font-bold text-emerald-700 truncate">${p.stallName || p.aisle}</div>
                             <h3 class="text-xs font-extrabold text-slate-900 line-clamp-2 leading-snug mt-0.5">${p.name}</h3>
                             <p class="text-[10px] text-slate-500 line-clamp-1 mt-0.5">${p.desc}</p>
                         </div>
@@ -181,7 +219,7 @@ const MarketModule = {
     copyOrderMessageForZalo() {
         const entries = Object.entries(this.marketCart);
         if (entries.length === 0) return AppCore.showToast('Giỏ hàng đang trống!');
-        const stall = document.getElementById('mkt-stall-select')?.value || 'Sạp Taipa';
+        const stall = document.getElementById('cart-stall-subtitle')?.textContent || 'Chợ Việt Macao';
         const prep = document.getElementById('cart-prep-note')?.value.trim();
         const grandText = document.getElementById('cart-grand-mop')?.textContent || '0 MOP';
         const lines = entries.map(([id, qty], idx) => {
@@ -194,8 +232,7 @@ const MarketModule = {
             ...lines,
             prep ? `🔪 Ghi chú: ${prep}` : '',
             `💰 Tổng nhẩm: ${grandText}`
-        ].filter(Boolean).join('
-');
+        ].filter(Boolean).join('\n');
 
         const ta = document.createElement('textarea');
         ta.value = summary;
@@ -209,7 +246,7 @@ const MarketModule = {
     checkoutMarketOrder() {
         const entries = Object.entries(this.marketCart);
         if (entries.length === 0) return AppCore.showToast('Giỏ hàng trống!');
-        const stall = document.getElementById('mkt-stall-select')?.value || 'Sạp Taipa';
+        const stall = document.getElementById('cart-stall-subtitle')?.textContent || 'Chợ Việt Macao';
         const prep = document.getElementById('cart-prep-note')?.value.trim();
         const grandText = document.getElementById('cart-grand-mop')?.textContent || '0 MOP';
         const code = 'CV-' + Math.floor(1000 + Math.random() * 9000);

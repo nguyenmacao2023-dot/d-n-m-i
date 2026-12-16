@@ -9,7 +9,6 @@ const RoleModule = {
     switchRole(role) {
         this.currentRole = role;
 
-        // Cập nhật 3 nút chọn phân quyền trong phần Cài đặt
         ['user', 'merchant', 'admin'].forEach(r => {
             const btn = document.getElementById('role-btn-' + r);
             if (!btn) return;
@@ -20,12 +19,10 @@ const RoleModule = {
             }
         });
 
-        // Ẩn/Hiện khối giao diện riêng của từng vai trò
         document.getElementById('role-view-user')?.classList.toggle('hidden', role !== 'user');
         document.getElementById('role-view-merchant')?.classList.toggle('hidden', role !== 'merchant');
         document.getElementById('role-view-admin')?.classList.toggle('hidden', role !== 'admin');
 
-        // Cập nhật Header & Hero Card theo đúng vai trò
         const headerBadge = document.getElementById('header-role-badge');
         const roleLabel = document.getElementById('account-role-label');
         const tierSub = document.getElementById('account-tier-sub');
@@ -42,7 +39,7 @@ const RoleModule = {
             AppCore.showToast('👑 Đã chuyển sang giao diện Admin Tổng');
         } else if (role === 'merchant') {
             if (headerBadge) { headerBadge.textContent = 'TIỂU THƯƠNG'; headerBadge.className = 'px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-extrabold uppercase'; }
-            if (roleLabel) roleLabel.textContent = 'Sạp Gà Vịt & Ốc Tươi Taipa';
+            if (roleLabel) roleLabel.textContent = 'Gian Hàng Chợ Việt Taipa';
             if (tierSub) tierSub.textContent = 'Quản lý gian hàng • Bump 24h • Thêm món mới';
             if (rolePill) { rolePill.textContent = 'TIỂU THƯƠNG'; rolePill.className = 'px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shrink-0'; }
             if (avatarBox) { avatarBox.textContent = 'ST'; avatarBox.className = 'w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white font-black text-base flex items-center justify-center shrink-0 shadow'; }
@@ -61,16 +58,12 @@ const RoleModule = {
     }
 };
 
-/* =========================================================================
-   [MODULE JS-6B] CHỨC NĂNG CHUYÊN BIỆT CỦA TIỂU THƯƠNG
-   ========================================================================= */
 const MerchantModule = {
     triggerBumpStall() {
         if (RoleModule.bumpCooldownSec > 0) {
             return AppCore.showToast('⏳ Sạp đang trong thời gian chờ 24h để chống spam!');
         }
 
-        // Đẩy sạp số 101 lên đầu bảng tin
         const idx = DataStore.listings.findIndex(x => x.id === 101);
         if (idx > -1) {
             const [stallItem] = DataStore.listings.splice(idx, 1);
@@ -79,7 +72,6 @@ const MerchantModule = {
             HomeModule.applyFiltersAndRender();
         }
 
-        // Bật đếm ngược 24h (86400 giây)
         RoleModule.bumpCooldownSec = 86399;
         const btn = document.getElementById('merchant-bump-btn');
         const timerEl = document.getElementById('merchant-bump-timer');
@@ -109,17 +101,15 @@ const MerchantModule = {
         const price = parseFloat(document.getElementById('new-dish-price').value) || 45;
         if (!name) return;
 
-        // 1. Thêm vào dải "Món mới ra lò" đầu trang chủ
         DataStore.freshDishes.unshift({
             id: 'fd-' + Date.now(),
             name,
-            stall: 'Sạp Gà Vịt & Ốc Taipa',
+            stall: 'Gian Hàng Chợ Việt Taipa',
             price,
             timeAgo: 'Vừa lên 1 phút trước',
             img: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=400&q=80'
         });
 
-        // 2. Thêm vào thực đơn quản lý của tiểu thương
         DataStore.merchantMenu.unshift({
             id: 'mm-' + Date.now(),
             name: `${name} (Mới thêm hôm nay)`,
@@ -144,7 +134,7 @@ const MerchantModule = {
         DataStore.flashSales.unshift({
             id: 'fs-' + Date.now(),
             name,
-            stall: 'Sạp Gà Vịt & Ốc Taipa',
+            stall: 'Gian Hàng Chợ Việt Taipa',
             oldPrice,
             newPrice,
             totalSlots,
@@ -205,9 +195,7 @@ const MerchantModule = {
     },
 
     copyPosterText() {
-        const text = 'CHỢ TỐT MACAO • 澳門好集市
-Sạp Gà Vịt & Ốc Tươi Taipa
-WeChat: choviet_taipa • +853 6288 1920';
+        const text = 'CHỢ TỐT MACAO • 澳門好集市\nGian Hàng Chợ Việt Taipa\nWeChat: choviet_taipa • +853 6288 1920';
         const ta = document.createElement('textarea');
         ta.value = text;
         document.body.appendChild(ta);
@@ -225,9 +213,6 @@ WeChat: choviet_taipa • +853 6288 1920';
     }
 };
 
-/* =========================================================================
-   [MODULE JS-6C] CHỨC NĂNG QUẢN TRỊ CỦA ADMIN TỔNG
-   ========================================================================= */
 const AdminModule = {
     renderModerationList() {
         const box = document.getElementById('admin-moderation-list');

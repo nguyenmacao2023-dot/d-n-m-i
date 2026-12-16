@@ -49,24 +49,28 @@ const MapModule = {
 
     locateUserGps(showMsg = false) {
         const labelEl = document.getElementById('gps-status-label');
+        if (labelEl) labelEl.textContent = '📡 Đang dò tín hiệu GPS...';
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 pos => {
                     this.userGpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                    if (labelEl) labelEl.textContent = `📍 GPS (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}) • MapTiler`;
-                    if (this.leafletMap) this.leafletMap.setView([this.userGpsCoords.lat, this.userGpsCoords.lng], 13);
+                    if (labelEl) labelEl.textContent = `📍 GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) • Đã định vị`;
+                    if (this.leafletMap) this.leafletMap.setView([this.userGpsCoords.lat, this.userGpsCoords.lng], 14);
                     this.updateMapMarkersAndUserPin();
                     this.renderMapPlaces();
-                    if (showMsg) AppCore.showToast('📍 Đã định vị vị trí của bạn!');
+                    if (showMsg) AppCore.showToast('📍 Đã cập nhật tọa độ GPS của bạn!');
                 },
                 () => {
-                    if (labelEl) labelEl.textContent = '📍 Macao (Taipa) • MapTiler';
+                    if (labelEl) labelEl.textContent = '📍 GPS mặc định: Trung tâm Taipa, Macao';
                     this.updateMapMarkersAndUserPin();
                     this.renderMapPlaces();
-                    if (showMsg) AppCore.showToast('Đang hiển thị tâm Taipa, Macao');
+                    if (showMsg) AppCore.showToast('Trình duyệt chưa cấp quyền GPS — hiển thị tâm Taipa, Macao');
                 },
-                { timeout: 3500 }
+                { enableHighAccuracy: true, timeout: 4000 }
             );
+        } else {
+            if (labelEl) labelEl.textContent = '📍 GPS mặc định: Trung tâm Taipa, Macao';
+            if (showMsg) AppCore.showToast('Thiết bị không hỗ trợ GPS');
         }
     },
 
@@ -75,8 +79,8 @@ const MapModule = {
         if (this.userMarker && this.leafletMap.hasLayer(this.userMarker)) this.leafletMap.removeLayer(this.userMarker);
 
         this.userMarker = L.circleMarker([this.userGpsCoords.lat, this.userGpsCoords.lng], {
-            radius: 8, color: '#ffffff', weight: 2, fillColor: '#10b981', fillOpacity: 1
-        }).addTo(this.leafletMap).bindPopup('📍 Vị trí của bạn');
+            radius: 9, color: '#ffffff', weight: 2.5, fillColor: '#10b981', fillOpacity: 1
+        }).addTo(this.leafletMap).bindPopup('📍 Vị trí GPS của bạn');
 
         this.placeMarkers.forEach(m => { if (this.leafletMap.hasLayer(m)) this.leafletMap.removeLayer(m); });
         this.placeMarkers = [];
@@ -85,7 +89,7 @@ const MapModule = {
         filtered.forEach(p => {
             const km = this.calcDistanceKm(this.userGpsCoords.lat, this.userGpsCoords.lng, p.lat, p.lng);
             const mk = L.marker([p.lat, p.lng]).addTo(this.leafletMap)
-                .bindPopup(`<b>${p.name}</b><br>🕒 ${p.hours}<br>📞 ${p.contact}<br>📍 ${km} km`);
+                .bindPopup(`<b>${p.name}</b><br>🕒 ${p.hours}<br>📞 ${p.contact}<br>📍 Cách bạn ${km} km`);
             this.placeMarkers.push(mk);
         });
     },
