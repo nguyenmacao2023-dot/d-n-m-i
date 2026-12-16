@@ -1,0 +1,102 @@
+{
+  "updated_at": "2026-12-17T04:20:00+08:00",
+  "total_categories": 16,
+  "categories": [
+    {
+      "id": 1,
+      "slug": "danh-muc-1",
+      "name": "Món ăn đường phố",
+      "items": []
+    },
+    {
+      "id": 2,
+      "slug": "danh-muc-2",
+      "name": "Cơm & Món mặn",
+      "items": []
+    },
+    {
+      "id": 3,
+      "slug": "danh-muc-3",
+      "name": "Bún, Phở & Mì",
+      "items": []
+    },
+    {
+      "id": 4,
+      "slug": "danh-muc-4",
+      "name": "Hải sản",
+      "items": []
+    },
+    {
+      "id": 5,
+      "slug": "danh-muc-5",
+      "name": "Lẩu & Nướng",
+      "items": []
+    },
+    {
+      "id": 6,
+      "slug": "danh-muc-6",
+      "name": "Đồ ăn vặt",
+      "items": []
+    },
+    {
+      "id": 7,
+      "slug": "danh-muc-7",
+      "name": "Tráng miệng & Chè",
+      "items": []
+    },
+    {
+      "id": 8,
+      "slug": "danh-muc-8",
+      "name": "Cà phê & Trà sữa",
+      "items": []
+    },
+    {
+      "id": 9,
+      "slug": "danh-muc-9",
+      "name": "Đồ chay",
+      "items": []
+    },
+    {
+      "id": 10,
+      "slug": "danh-muc-10",
+      "name": "Ẩm thực vùng miền",
+      "items": []
+    },
+    {
+      "id": 11,
+      "slug": "danh-muc-11",
+      "name": "Đồ ăn nhanh",
+      "items": []
+    },
+    {
+      "id": 12,
+      "slug": "danh-muc-12",
+      "name": "Bánh ngọt & Tiệm bánh",
+      "items": []
+    },
+    {
+      "id": 13,
+      "slug": "danh-muc-13",
+      "name": "Nhậu & Lai rai",
+      "items": []
+    },
+    {
+      "id": 14,
+      "slug": "danh-muc-14",
+      "name": "Đồ uống giải khát",
+      "items": []
+    },
+    {
+      "id": 15,
+      "slug": "danh-muc-15",
+      "name": "Sức khỏe & Eat clean",
+      "items": []
+    },
+    {
+      "id": 16,
+      "slug": "danh-muc-16",
+      "name": "Cộng đồng & Đánh giá",
+      "items": []
+    }
+  ]
+}
