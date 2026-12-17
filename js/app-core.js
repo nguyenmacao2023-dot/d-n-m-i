@@ -80,9 +80,11 @@ const AppCore = {
                         <div class="flex gap-1">
                             ${[0, 1, 2, 3].map(s => `<span class="h-1.5 w-6 rounded-full ${s <= ord.step ? 'bg-emerald-500' : 'bg-slate-200'}"></span>`).join('')}
                         </div>
-                        <button type="button" onclick="AppCore.advanceOrderStep('${ord.code}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer">
-                            ↻ Cập nhật
-                        </button>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="AppCore.advanceOrderStep('${ord.code}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-bold text-emerald-700 cursor-pointer">
+                                ${ord.step === 0 ? '✓ Chờ xác nhận' : (ord.step === 1 ? '🛵 Giao hàng' : (ord.step === 2 ? '✅ Hoàn tất' : 'Đã xong'))}
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;

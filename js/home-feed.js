@@ -286,6 +286,10 @@ const HomeModule = {
         this.resetAllHomeFilters();
         AppCore.closeModal('post-listing-modal');
         AppCore.switchTab('home');
-        AppCore.showToast('✅ Đã đăng tin lên trang chủ!');
+        if (typeof AuthSystem !== 'undefined') {
+            const who = AuthSystem.currentUser ? AuthSystem.currentUser.displayName : 'Khách';
+            AuthSystem.pushAdminNotif('📝 Tin đăng mới', `${who} vừa đăng: "${title}" (${category})`, 'listing');
+        }
+        AppCore.showToast('✅ Đã đăng tin lên trang chủ & báo Admin!');
     }
 };

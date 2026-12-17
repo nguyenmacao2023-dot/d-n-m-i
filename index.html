@@ -36,6 +36,12 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Nút Đăng nhập / Tài khoản -->
+                    <button type="button" id="header-auth-btn" onclick="AuthSystem.openAuthModal('login')" class="px-2 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-extrabold flex items-center gap-1 cursor-pointer" title="Đăng nhập / Đăng ký">
+                        <span>🔐</span>
+                        <span>Đăng nhập</span>
+                    </button>
+
                     <!-- Nút Chuyển Nhanh Phân Quyền -->
                     <button type="button" onclick="AppCore.switchTab('profile')" class="px-2 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer" title="Đổi vai trò Người dùng / Tiểu thương / Admin">
                         <span>⚙️</span>
@@ -99,6 +105,20 @@
                                 <span>Đi chợ</span>
                             </button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Thanh thành viên đang Online realtime -->
+                <div class="px-3.5 pt-2.5">
+                    <div class="soft-card px-3 py-2 flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                <span>Đang Online trên Chợ</span>
+                            </span>
+                            <span id="home-online-count" class="text-[10px] font-bold text-emerald-700">4 đang online</span>
+                        </div>
+                        <div id="home-online-users-bar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
                     </div>
                 </div>
 
@@ -436,6 +456,21 @@
                         </div>
                     </div>
 
+                    <!-- Đổi tên hiển thị & Đăng xuất -->
+                    <div id="profile-rename-card" class="hidden soft-card p-3.5 space-y-2 border-emerald-200 bg-emerald-50/30">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-slate-900">✏️ Đổi tên hiển thị / Tên sạp</span>
+                            <button type="button" id="profile-logout-btn" onclick="AuthSystem.logout()" class="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer">Đăng xuất</button>
+                        </div>
+                        <form onsubmit="AuthSystem.handleRename(event)" class="space-y-2">
+                            <input id="rename-display-input" type="text" required placeholder="Tên hiển thị của bạn" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                            <div id="rename-shop-wrap" class="hidden">
+                                <input id="rename-shop-input" type="text" placeholder="Tên gian hàng / sạp (dành cho thương gia)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                            </div>
+                            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Lưu tên mới</button>
+                        </form>
+                    </div>
+
                     <!-- BỘ CHUYỂN ĐỔI PHÂN QUYỀN DEMO TRONG CÀI ĐẶT (3 VAI TRÒ RÕ RÀNG) -->
                     <div class="soft-card p-3.5 border-2 border-indigo-200 bg-indigo-50/40 space-y-2.5">
                         <div class="flex items-center justify-between">
@@ -514,6 +549,15 @@
                                     <span>Ghim tin nổi bật</span>
                                 </button>
                             </div>
+                        </div>
+
+                        <!-- Thông báo trực tiếp gửi tới Admin -->
+                        <div class="soft-card p-3.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-900">🔔 Thông báo mới cho Admin</span>
+                                <span class="text-[10px] font-bold text-rose-600">Đăng ký & Bài mới</span>
+                            </div>
+                            <div id="admin-live-notifs-box" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
                         </div>
 
                         <!-- Danh sách duyệt sạp / quản lý bài đăng của Admin -->
@@ -1085,6 +1129,52 @@
             </div>
         </div>
 
+        <!-- Modal Đăng nhập & Đăng ký đơn giản (3 dòng) -->
+        <div id="auth-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-black text-slate-900">🔐 Tài khoản Chợ Tốt Macao</span>
+                    <button type="button" onclick="AppCore.closeModal('auth-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3 overflow-y-auto">
+                    <div class="flex gap-2">
+                        <button type="button" id="auth-tab-login" onclick="AuthSystem.switchAuthTab('login')" class="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Đăng nhập</button>
+                        <button type="button" id="auth-tab-register" onclick="AuthSystem.switchAuthTab('register')" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer">Đăng ký mới</button>
+                    </div>
+
+                    <!-- Form Đăng nhập -->
+                    <form id="auth-login-form" onsubmit="AuthSystem.handleLogin(event)" class="space-y-2.5">
+                        <input id="login-username" type="text" required placeholder="Tài khoản (VD: thuonggia1, admin1)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <input id="login-password" type="password" required placeholder="Mật khẩu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Đăng nhập ngay</button>
+
+                        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                            <div class="text-[10.5px] font-bold text-slate-500">Tài khoản tạo sẵn (chạm để điền nhanh):</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" onclick="AuthSystem.quickFillLogin('thuonggia1','123456')" class="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 cursor-pointer">🏪 thuonggia1 / 123456</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('thuonggia2','123456')" class="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 cursor-pointer">🏪 thuonggia2 / 123456</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('thuonggia3','123456')" class="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 cursor-pointer">🏪 thuonggia3 / 123456</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('admin1','admin123')" class="py-1.5 px-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[10px] font-bold text-indigo-800 cursor-pointer">👑 admin1 / admin123</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('admin2','admin123')" class="py-1.5 px-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[10px] font-bold text-indigo-800 cursor-pointer col-span-2">👑 admin2 / admin123</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Form Đăng ký đơn giản 3 dòng -->
+                    <form id="auth-register-form" onsubmit="AuthSystem.handleRegister(event)" class="hidden space-y-2.5">
+                        <input id="reg-username" type="text" required placeholder="1. Tài khoản (viết liền, không dấu)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <input id="reg-password" type="password" required placeholder="2. Mật khẩu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <input id="reg-password-confirm" type="password" required placeholder="3. Nhập lại mật khẩu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                            <input id="reg-as-merchant" type="checkbox" class="rounded">
+                            <span>Đăng ký làm <strong>Thương gia</strong> (gửi thông báo duyệt tới Admin)</span>
+                        </label>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Đăng ký & Vào Chợ</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <!-- TOAST THÔNG BÁO -->
         <div id="toast-box" class="toast-box">Thông báo</div>
     </div>
@@ -1092,13 +1182,17 @@
     <!-- =========================================================================
          [MODULE JS] TÁCH RỜI TỪNG MODULE CHỨC NĂNG ĐỂ DỄ CHỈNH SỬA & NÂNG CẤP
          ========================================================================= -->
-    <script src="js/data-store.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/db-service.js"></script>
+<script src="js/data-store.js"></script>
     <script src="js/home-feed.js"></script>
     <script src="js/market-shop.js"></script>
     <script src="js/map-gps.js"></script>
     <script src="js/bulletin-reviews.js"></script>
     <script src="js/role-manager.js"></script>
     <script src="js/social-interactions.js"></script>
+    <script src="js/auth-system.js"></script>
     <script src="js/app-core.js"></script>
 </body>
 </html>
