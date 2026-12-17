@@ -1,12 +1,25 @@
-# Chợ Tốt Macao - Bản cập nhật giao diện dọc (Kiểu App Đặt Đồ Ăn)
+# Chợ Tốt Macao - Phiên bản Modular (v5)
 
-## Những điểm đã cập nhật trong bản này:
-1. **Bố cục danh sách dọc từ trên xuống (`StoreCard.jsx`)**: Thay thế hiển thị cuộn ngang bằng thẻ cửa hàng xếp dọc trực quan cho cả 2 tab **Đi Chợ** và **Ẩm Thực Việt**.
-2. **Hiển thị 2 tầng thông tin**:
-   - **Bên ngoài**: Tên quán/sạp chợ, trạng thái *Đang mở cửa*, giờ hoạt động, đánh giá sao, thời gian giao, khoảng cách kèm **2 mặt hàng/món ăn tiêu biểu** có sẵn giá MOP.
-   - **Bên trong (`StoreMenuModal.jsx`)**: Khi bấm vào từng quán/sạp sẽ mở ra danh sách menu chi tiết phân theo từng nhóm (ví dụ: *Rau ăn lá*, *Củ quả*, *Thịt tươi*, *Hải sản*, *Gia vị khô* ở phần Đi Chợ; hoặc *Món nước*, *Cơm tấm*, *Ăn kèm* ở phần Ẩm Thực Việt) kèm nút **Chọn** và **Giỏ hàng** đặt đơn trực tiếp.
+Dự án đã được gộp toàn bộ tính năng, dọn dẹp gọn gàng và tách thành các module rõ ràng để bạn dễ dàng chỉnh sửa, bảo trì hoặc nâng cấp.
 
-## Cách cập nhật lên GitHub / Vercel:
-1. Giải nén file `cho-tot-macao-updated.zip`.
-2. Copy toàn bộ thư mục `src/` (hoặc thay thế trực tiếp các file trong `src/data/stores.js`, `src/components/StoreCard.jsx`, `src/components/StoreMenuModal.jsx`, `src/App.jsx`) vào kho GitHub của bạn.
-3. Commit & Push lên nhánh chính để Vercel tự động build lại trang web.
+## Cấu trúc thư mục
+
+```text
+cho-tot-macao/
+├── index.html               # Giao diện chính (5 Tab, Header, Modal)
+├── css/
+│   └── theme.css            # Hệ thống màu sắc, style thẻ kính mờ, responsive
+├── js/
+│   ├── app-core.js          # Khởi tạo ứng dụng, chuyển tab, modal, toast, đa ngôn ngữ
+│   ├── data-store.js        # Toàn bộ dữ liệu (16 danh mục, sản phẩm đi chợ, tin đăng, bản đồ, đơn hàng)
+│   ├── home-feed.js         # Logic Trang chủ, lọc giá/khu vực/xuất xứ, đăng tin & xem chi tiết
+│   ├── market-shop.js       # Logic Đi chợ Việt online, giỏ hàng, sơ chế, mã giảm giá & quy đổi VND
+│   ├── map-gps.js           # Bản đồ GPS thời gian thực (MapTiler + Leaflet)
+│   ├── bulletin-reviews.js  # Bản tin cộng đồng & đánh giá sao
+│   └── role-manager.js      # Quản lý tiểu thương, poster song ngữ VI-ZH, khách thân thiết & tỉ giá
+└── README.md                # Hướng dẫn cấu trúc này
+```
+
+## Cách chạy
+- Chỉ cần giải nén và mở trực tiếp file `index.html` bằng trình duyệt (Chrome, Safari, Edge...).
+- Hoặc tải toàn bộ thư mục này lên GitHub / Vercel để xuất bản thành website.
