@@ -94,6 +94,7 @@
                     <option value="Taipa">Taipa</option>
                     <option value="Cotai">Cotai</option>
                     <option value="Coloane">Coloane</option>
+                    <option value="Khác">Khu vực khác</option>
                 </select>
             </div>
         </header>
@@ -210,7 +211,7 @@
                             <div class="min-w-0">
                                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
                                     <span>🥬</span>
-                                    <span>🎄 Noel Rộn Ràng • 🧧 Tết Sum Vầy • Chợ Việt</span>
+                                    <span>Chợ Việt Macao • Tươi Sống Mỗi Ngày</span>
                                 </div>
                                 <h2 class="text-base font-black leading-snug">Đi chợ online – Chốt đơn thẳng chủ sạp!</h2>
                                 <p class="text-[11px] text-emerald-100 mt-0.5">Sạp Rau Trứng • Sạp Thịt Gia Cầm • Sạp Hải Sản</p>
@@ -271,6 +272,7 @@
                                 <option value="phan si cây">phan si cây</option>
                                 <option value="hoàng chiều">hoàng chiều</option>
                                 <option value="thẩm cháy">thẩm cháy</option>
+                                <option value="Khác">📍 Khu vực khác</option>
                             </select>
                         </div>
                     </div>
@@ -902,11 +904,12 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">2. Khu vực *</label>
-                            <select id="post-area" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-500">
+                            <select id="post-area" required onchange="HomeModule.toggleCustomAreaInput()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-500">
                                 <option value="Bán đảo Macao">Bán đảo Macao</option>
                                 <option value="Taipa" selected>Taipa</option>
                                 <option value="Cotai">Cotai</option>
                                 <option value="Coloane">Coloane</option>
+                                <option value="Khác">Khác (Tự nhập địa điểm)</option>
                             </select>
                         </div>
                         <div>
@@ -919,6 +922,18 @@
                                 <option value="Khác">Khác</option>
                             </select>
                         </div>
+                    </div>
+
+                    
+                    <div id="post-custom-area-wrap" class="hidden">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Địa điểm chính xác (khi chọn Khác)</label>
+                        <input id="post-custom-area" type="text" placeholder="Nhập tên đường, tòa nhà, khu vực..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="HomeModule.captureSellerLocation()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold cursor-pointer">
+                            📍 Đính kèm vị trí GPS của tôi (tùy chọn)
+                        </button>
+                        <span id="post-gps-status" class="text-[10px] font-semibold text-slate-500 truncate"></span>
                     </div>
 
                     <div>

@@ -5,6 +5,32 @@ const HomeModule = {
     selectedCategory: 'Tất cả',
     flashSaleOnly: false,
     uploadedListingImgData: null,
+    sellerCoords: null,
+    fixedAreas: ['Tất cả', 'Bán đảo Macao', 'Bán đảo Macau', 'Taipa', 'Cotai', 'Coloane'],
+
+    toggleCustomAreaInput() {
+        const val = document.getElementById('post-area')?.value;
+        const wrap = document.getElementById('post-custom-area-wrap');
+        if (wrap) wrap.classList.toggle('hidden', val !== 'Khác');
+    },
+
+    captureSellerLocation() {
+        const statusEl = document.getElementById('post-gps-status');
+        if (!navigator.geolocation) {
+            if (statusEl) statusEl.textContent = 'Thiết bị không hỗ trợ GPS.';
+            return;
+        }
+        if (statusEl) statusEl.textContent = 'Đang lấy vị trí...';
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                this.sellerCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                if (statusEl) statusEl.textContent = `Đã gắn (${this.sellerCoords.lat.toFixed(4)}, ${this.sellerCoords.lng.toFixed(4)})`;
+            },
+            () => {
+                if (statusEl) statusEl.textContent = 'Không lấy được vị trí.';
+            }
+        );
+    },
 
     renderFreshDishesCarousel() {
         const box = document.getElementById('fresh-dishes-carousel');
@@ -120,6 +146,10 @@ const HomeModule = {
         this.selectedCategory = (this.selectedCategory === catKey && catKey !== 'Tất cả') ? 'Tất cả' : catKey;
         this.renderCategoryGrids();
         this.applyFiltersAndRender();
+        const target = document.getElementById('current-category-label') || document.getElementById('listings-feed');
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     },
 
     toggleFlashSaleOnly() {
@@ -161,9 +191,9 @@ const HomeModule = {
 
         const filtered = DataStore.listings.filter(item => {
             const okCat = this.selectedCategory === 'Tất cả' || item.category === this.selectedCategory;
-            const okArea = area === 'Tất cả' || item.area === area;
+            const okArea = area === 'Tất cả' || (area === 'Khác' ? (!this.fixedAreas.includes(item.area) || Boolean(item.isCustomArea)) : item.area === area);
             const okPrice = this.matchPriceRange(item.priceNum, priceRange);
-            const okAreaZone = areaZone === 'Tất cả' || (item.area && item.area.toLowerCase().includes(areaZone.toLowerCase())) || (item.title && item.title.toLowerCase().includes(areaZone.toLowerCase())) || (item.desc && item.desc.toLowerCase().includes(areaZone.toLowerCase()));
+            const okAreaZone = areaZone === 'Tất cả' || (areaZone === 'Khác' ? (!this.fixedAreas.includes(item.area) || Boolean(item.isCustomArea)) : ((item.area && item.area.toLowerCase().includes(areaZone.toLowerCase())) || (item.title && item.title.toLowerCase().includes(areaZone.toLowerCase())) || (item.desc && item.desc.toLowerCase().includes(areaZone.toLowerCase()))));
             const okFlash = !this.flashSaleOnly || Boolean(item.flashSale);
             const okSearch = !q ||
                 item.title.toLowerCase().includes(q) ||
@@ -253,7 +283,10 @@ const HomeModule = {
     handleCreateListing(e) {
         e.preventDefault();
         const category = document.getElementById('post-category').value;
-        const area = document.getElementById('post-area').value;
+        const rawArea = document.getElementById('post-area').value;
+        const customArea = document.getElementById('post-custom-area')?.value.trim() || '';
+        const isCustomArea = rawArea === 'Khác' && Boolean(customArea);
+        const area = isCustomArea ? customArea : rawArea;
         const origin = document.getElementById('post-origin').value;
         const title = document.getElementById('post-title').value.trim();
         const priceNum = parseFloat(document.getElementById('post-price-num').value) || 0;
@@ -268,6 +301,8 @@ const HomeModule = {
             id: Date.now(),
             category,
             area,
+            isCustomArea,
+            coords: this.sellerCoords,
             origin,
             priceNum,
             priceText,
@@ -281,6 +316,9 @@ const HomeModule = {
         });
 
         this.uploadedListingImgData = null;
+        this.sellerCoords = null;
+        const gpsSt = document.getElementById('post-gps-status'); if (gpsSt) gpsSt.textContent = '';
+        const cWrap = document.getElementById('post-custom-area-wrap'); if (cWrap) cWrap.classList.add('hidden');
         e.target.reset();
         this.populatePostCategoryOptions();
         this.resetAllHomeFilters();

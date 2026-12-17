@@ -70,6 +70,7 @@ const AppCore = {
             MarketModule.renderMarketCart();
         }
         if (typeof lucide !== 'undefined') lucide.createIcons();
+    window.setTetMusicState(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
