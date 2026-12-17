@@ -134,7 +134,7 @@ const HomeModule = {
         document.getElementById('search-input').value = '';
         document.getElementById('area-filter-select').value = 'Tất cả';
         document.getElementById('price-filter-select').value = 'all';
-        document.getElementById('origin-filter-select').value = 'Tất cả';
+        if (document.getElementById('area-zone-filter-select')) document.getElementById('area-zone-filter-select').value = 'Tất cả';
         this.renderCategoryGrids();
         this.applyFiltersAndRender();
     },
@@ -157,23 +157,23 @@ const HomeModule = {
         const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
         const area = document.getElementById('area-filter-select')?.value || 'Tất cả';
         const priceRange = document.getElementById('price-filter-select')?.value || 'all';
-        const origin = document.getElementById('origin-filter-select')?.value || 'Tất cả';
+        const areaZone = document.getElementById('area-zone-filter-select')?.value || 'Tất cả';
 
         const filtered = DataStore.listings.filter(item => {
             const okCat = this.selectedCategory === 'Tất cả' || item.category === this.selectedCategory;
             const okArea = area === 'Tất cả' || item.area === area;
             const okPrice = this.matchPriceRange(item.priceNum, priceRange);
-            const okOrigin = origin === 'Tất cả' || item.origin === origin;
+            const okAreaZone = areaZone === 'Tất cả' || (item.area && item.area.toLowerCase().includes(areaZone.toLowerCase())) || (item.title && item.title.toLowerCase().includes(areaZone.toLowerCase())) || (item.desc && item.desc.toLowerCase().includes(areaZone.toLowerCase()));
             const okFlash = !this.flashSaleOnly || Boolean(item.flashSale);
             const okSearch = !q ||
                 item.title.toLowerCase().includes(q) ||
                 item.desc.toLowerCase().includes(q) ||
                 item.contact.toLowerCase().includes(q) ||
                 item.category.toLowerCase().includes(q);
-            return okCat && okArea && okPrice && okOrigin && okFlash && okSearch;
+            return okCat && okArea && okPrice && okAreaZone && okFlash && okSearch;
         });
 
-        const hasFilter = this.selectedCategory !== 'Tất cả' || area !== 'Tất cả' || priceRange !== 'all' || origin !== 'Tất cả' || this.flashSaleOnly || Boolean(q);
+        const hasFilter = this.selectedCategory !== 'Tất cả' || area !== 'Tất cả' || priceRange !== 'all' || areaZone !== 'Tất cả' || this.flashSaleOnly || Boolean(q);
         if (labelEl) {
             labelEl.textContent = this.selectedCategory === 'Tất cả' ? `Bảng tin cộng đồng (${filtered.length})` : `${this.selectedCategory} (${filtered.length})`;
         }

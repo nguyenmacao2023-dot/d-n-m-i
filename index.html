@@ -55,7 +55,7 @@
                         <span id="header-cart-badge" class="min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">2</span>
                     </button>
         <button id="btn-merchant-orders" type="button" onclick="openMerchantOrdersPanel()"
-          class="hidden relative bg-white hover:bg-amber-50 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl items-center gap-2 shadow border-2 border-amber-300 transition">
+          class="relative bg-white hover:bg-amber-50 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl items-center gap-2 shadow border-2 border-amber-300 transition">
           <span>📦</span>
           <span>Đơn hàng &amp; Thông báo tiệm</span>
           <span id="merchant-order-badge"
@@ -64,6 +64,12 @@
           </span>
         </button>
 
+                                        <button type="button" id="btn-tet-music" onclick="toggleTetMusic()"
+                        class="px-2 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/70 text-amber-200 text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer"
+                        title="Bật/Tắt nhạc Tết">
+                        <span>🎶</span>
+                        <span>Nhạc Tết</span>
+                    </button>
                     <!-- Nút Thông báo thông minh -->
                     <button type="button" onclick="AppCore.openModal('smart-notif-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center relative cursor-pointer" title="Thông báo">
                         <i data-lucide="bell" class="w-4 h-4"></i>
@@ -97,25 +103,7 @@
                  ===================================================================== -->
             <section id="tab-home" class="tab-content block">
 
-                <!-- Hero Banner Đi Chợ & Cộng Đồng -->
-                <div class="px-3.5 pt-3">
-                    <div class="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 text-white p-4 shadow-lg shadow-emerald-700/20 relative overflow-hidden">
-                        <div class="relative z-10 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
-                                    <span>🥬</span>
-                                    <span>Chợ Việt & 10 Gian Hàng Chuyên Biệt</span>
-                                </div>
-                                <h2 class="text-base font-black leading-snug">Đi chợ online – Chốt đơn thẳng chủ sạp!</h2>
-                                <p class="text-[11px] text-emerald-100 mt-0.5">Sạp Rau Trứng • Sạp Thịt Gia Cầm • Sạp Hải Sản</p>
-                            </div>
-                            <button type="button" onclick="AppCore.switchTab('market')" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0 shadow-md cursor-pointer flex items-center gap-1">
-                                <span>🛒</span>
-                                <span>Đi chợ</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                
 
                 <!-- Thanh thành viên đang Online realtime -->
                 <div class="px-3.5 pt-2.5">
@@ -229,7 +217,7 @@
                 <div class="px-3.5 pt-3">
                     <div class="soft-card p-3 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-slate-700">Lọc giá (MOP) & Xuất xứ</span>
+                            <span class="text-[11px] font-bold text-slate-700">Lọc giá (MOP) & Khu vực</span>
                             <button type="button" onclick="HomeModule.resetAllHomeFilters()" class="text-[10px] font-bold text-amber-600 hover:underline cursor-pointer">Đặt lại</button>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
@@ -241,13 +229,24 @@
                                 <option value="over3000">Trên 3.000 MOP</option>
                             </select>
 
-                            <select id="origin-filter-select" onchange="HomeModule.applyFiltersAndRender()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 outline-none focus:border-emerald-500">
-                                <option value="Tất cả">🌍 Mọi xuất xứ</option>
-                                <option value="Việt Nam">Việt Nam</option>
-                                <option value="Macao">Macao</option>
-                                <option value="Hồng Kông">Hồng Kông</option>
-                                <option value="Trung Quốc">Trung Quốc</option>
-                                <option value="Khác">Khác</option>
+                            <select id="area-zone-filter-select" onchange="HomeModule.applyFiltersAndRender()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 outline-none focus:border-emerald-500">
+                                <option value="Tất cả">📍 Tất cả khu vực</option>
+                                <option value="Căm Lùng">Căm Lùng</option>
+                                <option value="Casino Tròn">Casino Tròn</option>
+                                <option value="16 Hầu">16 Hầu</option>
+                                <option value="Sân Phục Kinh">Sân Phục Kinh</option>
+                                <option value="Cà Nhật">Cà Nhật</option>
+                                <option value="Sân Chẩn Tâng">Sân Chẩn Tâng</option>
+                                <option value="Chợ Đỏ">Chợ Đỏ</option>
+                                <option value="Sa Li Thấu">Sa Li Thấu</option>
+                                <option value="Già Hòn">Già Hòn</option>
+                                <option value="Bạc Cai">Bạc Cai</option>
+                                <option value="Công Viên Số Bảy">Công Viên Số Bảy</option>
+                                <option value="Sin Bảy An">Sin Bảy An</option>
+                                <option value="Cửa Khẩu">Cửa Khẩu</option>
+                                <option value="phan si cây">phan si cây</option>
+                                <option value="hoàng chiều">hoàng chiều</option>
+                                <option value="thẩm cháy">thẩm cháy</option>
                             </select>
                         </div>
                     </div>
@@ -263,6 +262,27 @@
                 </div>
 
                 <div id="listings-feed" class="px-3.5 space-y-3"></div>
+
+                <!-- Banner Đi chợ chuyển xuống dưới cộng đồng -->
+                <!-- Hero Banner Đi Chợ & Cộng Đồng -->
+                <div class="px-3.5 pt-3">
+                    <div class="rounded-2xl bg-gradient-to-br from-red-700 via-rose-700 to-emerald-800 border-2 border-amber-400 text-white p-4 shadow-lg shadow-emerald-700/20 relative overflow-hidden">
+                        <div class="relative z-10 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+                                    <span>🥬</span>
+                                    <span>🎄 Noel Rộn Ràng • 🧧 Tết Sum Vầy • Chợ Việt</span>
+                                </div>
+                                <h2 class="text-base font-black leading-snug">Đi chợ online – Chốt đơn thẳng chủ sạp!</h2>
+                                <p class="text-[11px] text-emerald-100 mt-0.5">Sạp Rau Trứng • Sạp Thịt Gia Cầm • Sạp Hải Sản</p>
+                            </div>
+                            <button type="button" onclick="AppCore.switchTab('market')" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0 shadow-md cursor-pointer flex items-center gap-1">
+                                <span>🛒</span>
+                                <span>Đi chợ</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- =====================================================================
@@ -1205,5 +1225,18 @@
     <script src="js/auth-system.js"></script>
   <script src="js/auth-accounts-sync.js"></script>
     <script src="js/app-core.js"></script>
+<div class="festive-snow-layer" aria-hidden="true">
+        <span class="festive-flake" style="left:4%;animation-duration:8s;animation-delay:0s">❄️</span>
+        <span class="festive-flake" style="left:12%;animation-duration:9.5s;animation-delay:1s">🌸</span>
+        <span class="festive-flake" style="left:21%;animation-duration:7.5s;animation-delay:2s">🏮</span>
+        <span class="festive-flake" style="left:30%;animation-duration:10s;animation-delay:0.5s">✨</span>
+        <span class="festive-flake" style="left:39%;animation-duration:8.5s;animation-delay:1.8s">❄️</span>
+        <span class="festive-flake" style="left:48%;animation-duration:9s;animation-delay:2.5s">🌸</span>
+        <span class="festive-flake" style="left:57%;animation-duration:7.8s;animation-delay:0.7s">🏮</span>
+        <span class="festive-flake" style="left:66%;animation-duration:10.5s;animation-delay:1.4s">✨</span>
+        <span class="festive-flake" style="left:75%;animation-duration:8.2s;animation-delay:2.2s">❄️</span>
+        <span class="festive-flake" style="left:84%;animation-duration:9.2s;animation-delay:0.9s">🌸</span>
+        <span class="festive-flake" style="left:92%;animation-duration:8.8s;animation-delay:1.6s">🏮</span>
+    </div>
 </body>
 </html>

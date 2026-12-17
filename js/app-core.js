@@ -6,8 +6,41 @@ const AppCore = {
     toastTimer: null,
     remainingFlashSec: 1 * 3600 + 45 * 60 + 20,
 
-    fmtVnd(n) { return Math.round(n).toLocaleString('vi-VN'); },
-    fmtForeign(n) { return n.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+    normalizeRates() {
+        const defaults = { MOP: 3160, HKD: 3255, CNY: 3510, VND: 1 };
+        if (!this.ratesToVnd || typeof this.ratesToVnd !== 'object') {
+            this.ratesToVnd = { ...defaults };
+            return this.ratesToVnd;
+        }
+        ['MOP', 'HKD', 'CNY', 'VND'].forEach(code => {
+            const val = Number(this.ratesToVnd[code]);
+            if (!Number.isFinite(val) || val <= 0) {
+                this.ratesToVnd[code] = defaults[code];
+            }
+        });
+        return this.ratesToVnd;
+    },
+
+    refreshRateWidgets() {
+        const r = this.normalizeRates();
+        const mopEl = document.getElementById('rate-mop-val');
+        const hkdEl = document.getElementById('rate-hkd-val');
+        const cnyEl = document.getElementById('rate-cny-val');
+        if (mopEl) mopEl.textContent = `${this.fmtVnd(r.MOP)} đ`;
+        if (hkdEl) hkdEl.textContent = `${this.fmtVnd(r.HKD)} đ`;
+        if (cnyEl) cnyEl.textContent = `${this.fmtVnd(r.CNY)} đ`;
+    },
+
+    fmtVnd(n) {
+        const num = Number(n);
+        return Math.round(Number.isFinite(num) ? num : 0).toLocaleString('vi-VN');
+    },
+
+    fmtForeign(n) {
+        const num = Number(n);
+        const safe = Number.isFinite(num) ? num : 0;
+        return safe.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
 
     switchTab(tabName) {
         document.querySelectorAll('.tab-content').forEach(sec => {
@@ -101,8 +134,11 @@ const AppCore = {
     },
 
     openCurrencyConverterModal(fromCurr = 'MOP') {
-        document.getElementById('conv-from').value = fromCurr;
-        document.getElementById('conv-to').value = fromCurr === 'VND' ? 'MOP' : 'VND';
+        this.normalizeRates();
+        const fEl = document.getElementById('conv-from');
+        const tEl = document.getElementById('conv-to');
+        if (fEl) fEl.value = this.ratesToVnd[fromCurr] ? fromCurr : 'MOP';
+        if (tEl) tEl.value = (fEl && fEl.value === 'VND') ? 'MOP' : 'VND';
         this.calculateCurrency();
         this.openModal('currency-converter-modal');
     },
@@ -110,6 +146,7 @@ const AppCore = {
     swapCurrency() {
         const f = document.getElementById('conv-from');
         const to = document.getElementById('conv-to');
+        if (!f || !to) return;
         const tmp = f.value;
         f.value = to.value;
         to.value = tmp;
@@ -117,13 +154,23 @@ const AppCore = {
     },
 
     calculateCurrency() {
-        const amt = parseFloat(document.getElementById('conv-amount')?.value) || 0;
-        const from = document.getElementById('conv-from')?.value || 'MOP';
-        const to = document.getElementById('conv-to')?.value || 'VND';
-        const val = (amt * this.ratesToVnd[from]) / this.ratesToVnd[to];
-        const unit = this.ratesToVnd[from] / this.ratesToVnd[to];
-        document.getElementById('conv-result').textContent = to === 'VND' ? `${this.fmtVnd(val)} đ` : `${this.fmtForeign(val)} ${to}`;
-        document.getElementById('conv-rate-note').textContent = `1 ${from} ≈ ${to === 'VND' ? this.fmtVnd(unit) + ' VND' : this.fmtForeign(unit) + ' ' + to}`;
+        const r = this.normalizeRates();
+        const rawAmt = parseFloat(document.getElementById('conv-amount')?.value);
+        const amt = Number.isFinite(rawAmt) && rawAmt >= 0 ? rawAmt : 0;
+        const from = r[document.getElementById('conv-from')?.value] ? document.getElementById('conv-from').value : 'MOP';
+        const to = r[document.getElementById('conv-to')?.value] ? document.getElementById('conv-to').value : 'VND';
+
+        const val = (amt * r[from]) / r[to];
+        const unit = r[from] / r[to];
+
+        const resEl = document.getElementById('conv-result');
+        const noteEl = document.getElementById('conv-rate-note');
+        if (resEl) {
+            resEl.textContent = to === 'VND' ? `${this.fmtVnd(val)} đ` : `${this.fmtForeign(val)} ${to}`;
+        }
+        if (noteEl) {
+            noteEl.textContent = `1 ${from} ≈ ${to === 'VND' ? this.fmtVnd(unit) + ' VND' : this.fmtForeign(unit) + ' ' + to}`;
+        }
     },
 
     copyReferralInfo() {
@@ -148,6 +195,63 @@ const AppCore = {
     }
 };
 
+window.__tetAudioCtx = null;
+window.__tetMusicTimer = null;
+window.__tetMusicPlaying = false;
+
+window.setTetMusicState = function (play) {
+    const btn = document.getElementById('btn-tet-music');
+    if (play && !window.__tetMusicPlaying) {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx && !window.__tetAudioCtx) window.__tetAudioCtx = new Ctx();
+            if (window.__tetAudioCtx && window.__tetAudioCtx.state === 'suspended') {
+                window.__tetAudioCtx.resume();
+            }
+            const notes = [523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 659.25];
+            let idx = 0;
+            window.__tetMusicPlaying = true;
+            if (btn) {
+                btn.classList.add('ring-2', 'ring-amber-300');
+                btn.innerHTML = '<span>🎶</span><span>Tắt nhạc</span>';
+            }
+            window.__tetMusicTimer = setInterval(() => {
+                if (!window.__tetAudioCtx) return;
+                const osc = window.__tetAudioCtx.createOscillator();
+                const gain = window.__tetAudioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(notes[idx % notes.length], window.__tetAudioCtx.currentTime);
+                gain.gain.setValueAtTime(0.001, window.__tetAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.05, window.__tetAudioCtx.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, window.__tetAudioCtx.currentTime + 0.24);
+                osc.connect(gain);
+                gain.connect(window.__tetAudioCtx.destination);
+                osc.start();
+                osc.stop(window.__tetAudioCtx.currentTime + 0.26);
+                idx++;
+            }, 280);
+            AppCore.showToast('🎶 Đang phát nhạc Tết vui tươi!');
+        } catch (err) {
+            window.__tetMusicPlaying = false;
+        }
+    } else if (!play && window.__tetMusicPlaying) {
+        window.__tetMusicPlaying = false;
+        if (btn) {
+            btn.classList.remove('ring-2', 'ring-amber-300');
+            btn.innerHTML = '<span>🎶</span><span>Nhạc Tết</span>';
+        }
+        if (window.__tetMusicTimer) {
+            clearInterval(window.__tetMusicTimer);
+            window.__tetMusicTimer = null;
+        }
+        AppCore.showToast('Đã tắt nhạc Tết.');
+    }
+};
+
+window.toggleTetMusic = function () {
+    window.setTetMusicState(!window.__tetMusicPlaying);
+};
+
 window.addEventListener('DOMContentLoaded', () => {
     HomeModule.populatePostCategoryOptions();
     HomeModule.renderFreshDishesCarousel();
@@ -158,7 +262,18 @@ window.addEventListener('DOMContentLoaded', () => {
     MarketModule.renderMarketCatalog();
     MarketModule.renderMarketCart();
     BulletinModule.renderBulletinAndReviews();
+    AppCore.refreshRateWidgets();
     AppCore.renderOrdersList();
     AppCore.startFlashCountdown();
     if (typeof lucide !== 'undefined') lucide.createIcons();
+
+    const startAudioOnce = () => {
+        if (!window.__tetMusicPlaying) {
+            window.setTetMusicState(true);
+        }
+        document.removeEventListener('pointerdown', startAudioOnce);
+        document.removeEventListener('keydown', startAudioOnce);
+    };
+    document.addEventListener('pointerdown', startAudioOnce, { once: true });
+    document.addEventListener('keydown', startAudioOnce, { once: true });
 });
