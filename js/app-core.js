@@ -70,8 +70,7 @@ const AppCore = {
             MarketModule.renderMarketCart();
         }
         if (typeof lucide !== 'undefined') lucide.createIcons();
-    window.setTetMusicState(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
     openModal(id) {
@@ -195,58 +194,6 @@ const AppCore = {
         }, 1000);
     }
 };
-
-// Nhạc Tết: Một Năm Mới Bình An - Sơn Tùng M-TP (YouTube Mini-Player)
-window.__tetMusicPlaying = false;
-
-window.setTetMusicState = function (play) {
-    const btn = document.getElementById('btn-tet-music');
-    const playerBox = document.getElementById('tet-music-player');
-    const embedBox = document.getElementById('tet-music-embed');
-
-    if (play && !window.__tetMusicPlaying) {
-        window.__tetMusicPlaying = true;
-        if (btn) {
-            btn.classList.add('ring-2', 'ring-yellow-200');
-            btn.innerHTML = '<span>🔇</span><span>Tắt nhạc</span>';
-        }
-        if (playerBox && embedBox) {
-            playerBox.classList.remove('hidden');
-            embedBox.innerHTML = `
-                <iframe
-                    width="100%"
-                    height="152"
-                    src="https://www.youtube.com/embed?listType=search&list=Mot+Nam+Moi+Binh+An+Son+Tung+M-TP+Official&autoplay=1"
-                    title="Một Năm Mới Bình An - Sơn Tùng M-TP"
-                    frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowfullscreen
-                    style="border:0;">
-                </iframe>`;
-        }
-        if (typeof AppCore !== 'undefined' && AppCore.showToast) {
-            AppCore.showToast('🎶 Đang mở: Một Năm Mới Bình An - Sơn Tùng M-TP');
-        }
-    } else if (!play && window.__tetMusicPlaying) {
-        window.__tetMusicPlaying = false;
-        if (btn) {
-            btn.classList.remove('ring-2', 'ring-yellow-200');
-            btn.innerHTML = '<span>🎶</span><span>Một Năm Mới Bình An</span>';
-        }
-        if (playerBox && embedBox) {
-            playerBox.classList.add('hidden');
-            embedBox.innerHTML = '';
-        }
-        if (typeof AppCore !== 'undefined' && AppCore.showToast) {
-            AppCore.showToast('Đã tắt nhạc Tết.');
-        }
-    }
-};
-
-window.toggleTetMusic = function () {
-    window.setTetMusicState(!window.__tetMusicPlaying);
-};
-
 window.addEventListener('DOMContentLoaded', () => {
     HomeModule.populatePostCategoryOptions();
     HomeModule.renderFreshDishesCarousel();

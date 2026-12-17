@@ -66,13 +66,6 @@
             0
           </span>
         </button>
-
-                                        <button type="button" id="btn-tet-music" onclick="toggleTetMusic()"
-                        class="cartoon-btn px-2.5 py-1.5 rounded-full bg-amber-300 hover:bg-amber-200 border-2 border-red-900 text-red-950 text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer shrink-0"
-                        title="Bật/Tắt nhạc: Một Năm Mới Bình An - Sơn Tùng M-TP">
-                        <span>🎶</span>
-                        <span>Một Năm Mới Bình An</span>
-                    </button>
                     <!-- Nút Thông báo thông minh -->
                     <button type="button" onclick="AppCore.openModal('smart-notif-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center relative cursor-pointer" title="Thông báo">
                         <i data-lucide="bell" class="w-4 h-4"></i>
@@ -1243,17 +1236,5 @@
     <script src="js/auth-system.js"></script>
   <script src="js/auth-accounts-sync.js"></script>
     <script src="js/app-core.js"></script>
-
-    <!-- Mini-player: Một Năm Mới Bình An - Sơn Tùng M-TP -->
-    <div id="tet-music-player" class="fixed bottom-20 right-3 z-50 hidden w-72 max-w-[90vw] rounded-2xl border-[3px] border-red-900 bg-amber-50 shadow-[0_6px_0_#7f1d1d] overflow-hidden">
-        <div class="flex items-center justify-between px-3 py-1.5 bg-gradient-to-r from-red-500 to-amber-500 text-white border-b-2 border-red-900">
-            <div class="text-[11px] font-extrabold truncate">🎶 Một Năm Mới Bình An • Sơn Tùng M-TP</div>
-            <button type="button" onclick="setTetMusicState(false)" class="text-white hover:text-amber-200 font-black text-xs px-1 cursor-pointer" title="Đóng trình phát">✕</button>
-        </div>
-        <div id="tet-music-embed" class="bg-black w-full h-[152px] flex items-center justify-center"></div>
-        <div class="px-2.5 py-1.5 bg-amber-100 text-[10px] font-bold text-red-900 text-center">
-            🎄 Chúc mừng Noel &amp; Năm Mới Bình An! 🧧
-        </div>
-    </div>
 </body>
 </html>

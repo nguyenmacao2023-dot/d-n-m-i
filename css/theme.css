@@ -1,17 +1,17 @@
 /* =========================================================================
-   [MODULE 1] DESIGN SYSTEM & CUSTOM STYLES
+   [MODULE 1] MODERN CLEAN DESIGN SYSTEM
    ========================================================================= */
 :root {
-    --bg-outer: #0f172a;
+    --bg-outer: #f1f5f9;
     --bg-app: #f8fafc;
     --bg-card: #ffffff;
     --text-main: #0f172a;
-    --text-sub: #475569;
-    --amber: #f59e0b;
-    --amber-dark: #d97706;
-    --emerald: #10b981;
-    --emerald-dark: #059669;
-    --border: rgba(226, 232, 240, 0.92);
+    --text-sub: #64748b;
+    --primary: #059669;
+    --primary-hover: #047857;
+    --accent: #f59e0b;
+    --border: #e2e8f0;
+    --radius-card: 16px;
 }
 
 * {
@@ -24,7 +24,7 @@ html, body {
     padding: 0;
     min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+    background: #eef2f6;
     color: var(--text-main);
 }
 
@@ -40,24 +40,66 @@ html, body {
     min-height: 100vh;
     margin: 0 auto;
     background-color: var(--bg-app);
-    box-shadow: 0 0 60px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
     display: flex;
     flex-direction: column;
     position: relative;
     overflow-x: hidden;
 }
 
+/* Header sạch sẽ, nền trắng mờ hiện đại */
+header.sticky {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+header.sticky h1 {
+    color: var(--text-main);
+}
+
+/* Card nhẹ nhàng, bỏ viền đỏ dày */
 .soft-card {
     background-color: var(--bg-card);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    border-radius: var(--radius-card);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .soft-card:hover {
     transform: translateY(-1px);
-    box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+    border-color: #cbd5e1;
+}
+
+/* Banner nổi bật nhưng tinh tế */
+.cartoon-banner {
+    border: none;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+    box-shadow: 0 6px 18px rgba(5, 150, 105, 0.22);
+}
+
+/* Nút đơn hàng gọn gàng */
+#btn-merchant-orders {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    padding: 0.4rem 0.7rem;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 9999px;
+    box-shadow: none;
+    transition: background 0.15s ease;
+}
+
+#btn-merchant-orders:hover {
+    background: #d1fae5;
 }
 
 #leaflet-map-box {
@@ -67,11 +109,12 @@ html, body {
     background: #e0f2fe;
 }
 
+/* Modal gọn gàng */
 .modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgba(15, 23, 42, 0.62);
+    background: rgba(15, 23, 42, 0.5);
     backdrop-filter: blur(4px);
     display: none;
     align-items: flex-end;
@@ -89,174 +132,45 @@ html, body {
     max-width: 460px;
     max-height: 90vh;
     background: #ffffff;
-    border-radius: 26px 26px 0 0;
+    border-radius: 22px 22px 0 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.3);
-    animation: slideUp 0.22s ease-out;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+    animation: slideUp 0.2s ease-out;
 }
 
 @keyframes slideUp {
-    from { transform: translateY(18px); opacity: 0.85; }
+    from { transform: translateY(16px); opacity: 0.85; }
     to { transform: translateY(0); opacity: 1; }
 }
 
 @media (min-width: 640px) {
-    .modal-panel { border-radius: 22px; }
+    .modal-panel { border-radius: 20px; }
 }
 
+/* Toast thông báo */
 .toast-box {
     position: fixed;
     top: 72px;
     left: 50%;
     transform: translateX(-50%) translateY(-8px);
     z-index: 90;
-    background: rgba(15, 23, 42, 0.96);
+    background: rgba(15, 23, 42, 0.94);
     color: #ffffff;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     padding: 10px 18px;
     border-radius: 999px;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.3);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
     max-width: 92%;
     text-align: center;
-    border: 1px solid rgba(255,255,255,0.12);
 }
 
 .toast-box.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
-}
-
-/* =========================================================================
-   PLAYFUL CARTOON NOEL & TET THEME (NO SNOW FALLING)
-   ========================================================================= */
-:root {
-    --bg-outer: #fff1f2;
-    --bg-app: #fffbeb;
-    --bg-card: #ffffff;
-    --text-main: #450a0a;
-    --text-sub: #7c2d12;
-    --amber: #fbbf24;
-    --amber-dark: #d97706;
-    --emerald: #10b981;
-    --emerald-dark: #047857;
-    --border: #991b1b;
-    --cartoon-shadow: 0 5px 0 #7f1d1d;
-    --cartoon-shadow-sm: 0 3px 0 #7f1d1d;
-}
-
-html, body {
-    font-family: "Nunito", "Baloo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    background-color: #fde68a !important;
-    background-image:
-        radial-gradient(#f87171 1.5px, transparent 1.5px),
-        radial-gradient(#34d399 1.5px, transparent 1.5px) !important;
-    background-size: 32px 32px !important;
-    background-position: 0 0, 16px 16px !important;
-    color: var(--text-main) !important;
-}
-
-.app-container {
-    background-color: #fffbeb !important;
-    border-left: 4px solid #7f1d1d;
-    border-right: 4px solid #7f1d1d;
-    box-shadow: 0 0 0 6px #fef3c7, 0 18px 40px rgba(127, 29, 29, 0.28) !important;
-}
-
-header.sticky {
-    background: repeating-linear-gradient(
-        -45deg,
-        #dc2626,
-        #dc2626 16px,
-        #ef4444 16px,
-        #ef4444 32px
-    ) !important;
-    border-bottom: 4px solid #7f1d1d !important;
-    box-shadow: 0 4px 0 #fbbf24 !important;
-}
-
-header.sticky span,
-header.sticky h1 {
-    color: #fffbeb !important;
-    text-shadow: 0 2px 0 rgba(127, 29, 29, 0.55);
-}
-
-header.sticky #btn-tet-music,
-header.sticky #btn-tet-music span {
-    color: #450a0a !important;
-    text-shadow: none !important;
-}
-
-.soft-card {
-    background-color: #ffffff !important;
-    border: 3px solid #7f1d1d !important;
-    border-radius: 22px !important;
-    box-shadow: var(--cartoon-shadow) !important;
-    transition: transform 0.14s ease, box-shadow 0.14s ease !important;
-}
-
-.soft-card:hover {
-    transform: translateY(-2px) !important;
-    box-shadow: 0 7px 0 #7f1d1d !important;
-}
-
-.cartoon-banner {
-    border: 3.5px solid #7f1d1d !important;
-    box-shadow: 0 6px 0 #7f1d1d !important;
-    background-image:
-        radial-gradient(circle at 12% 20%, rgba(254, 240, 138, 0.28) 0 18px, transparent 19px),
-        radial-gradient(circle at 88% 80%, rgba(167, 243, 208, 0.28) 0 24px, transparent 25px),
-        linear-gradient(125deg, #ef4444 0%, #f97316 48%, #10b981 100%) !important;
-}
-
-.cartoon-btn,
-button[onclick*="switchTab"],
-button[onclick*="claimFlashSaleSlot"] {
-    border-width: 2.5px !important;
-    border-color: #7f1d1d !important;
-    box-shadow: var(--cartoon-shadow-sm) !important;
-    transition: transform 0.1s ease, box-shadow 0.1s ease !important;
-}
-
-.cartoon-btn:active,
-button[onclick*="switchTab"]:active,
-button[onclick*="claimFlashSaleSlot"]:active {
-    transform: translateY(2px) !important;
-    box-shadow: 0 1px 0 #7f1d1d !important;
-}
-
-#btn-merchant-orders {
-    display: inline-flex !important;
-    background: linear-gradient(135deg, #fde047, #f59e0b) !important;
-    color: #450a0a !important;
-    border: 2.5px solid #7f1d1d !important;
-    box-shadow: 0 3px 0 #7f1d1d !important;
-    padding: 0.35rem 0.65rem !important;
-    font-size: 10.5px !important;
-    border-radius: 9999px !important;
-    align-items: center !important;
-    gap: 0.25rem !important;
-}
-
-#btn-merchant-orders span {
-    color: #450a0a !important;
-    text-shadow: none !important;
-}
-
-.modal-panel {
-    border: 3.5px solid #7f1d1d !important;
-    box-shadow: 0 10px 0 #7f1d1d !important;
-    background: #fffbeb !important;
-}
-
-.toast-box {
-    background: #7f1d1d !important;
-    color: #fef08a !important;
-    border: 2.5px solid #fde047 !important;
-    box-shadow: 0 5px 0 #450a0a !important;
 }
