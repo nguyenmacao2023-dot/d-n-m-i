@@ -1,10 +1,9 @@
 /**
  * CẤU HÌNH KẾT NỐI SUPABASE CHO CHỢ TỐT MACAO
- * Thay YOUR_SUPABASE_URL và YOUR_SUPABASE_ANON_KEY bằng thông tin trong Supabase -> Settings -> API
  */
 window.SUPABASE_CONFIG = {
-  url: localStorage.getItem('CTM_SUPABASE_URL') || 'https://YOUR_PROJECT_ID.supabase.co',
-  anonKey: localStorage.getItem('CTM_SUPABASE_ANON_KEY') || 'YOUR_SUPABASE_ANON_KEY',
+  url: localStorage.getItem('CTM_SUPABASE_URL') || 'https://uyasjutdzckjaifmmtck.supabase.co',
+  anonKey: localStorage.getItem('CTM_SUPABASE_ANON_KEY') || 'sb_publishable_8Zm8my0QNZqS-UG5Ymm-Bw_llJdMoHz',
 };
 
 window.initSupabaseClient = function () {
