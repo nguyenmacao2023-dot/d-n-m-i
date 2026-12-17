@@ -132,55 +132,131 @@ html, body {
     transform: translateX(-50%) translateY(0);
 }
 
-
 /* =========================================================================
-   NOEL & TET FESTIVE THEME + MERCHANT VISIBILITY ENHANCEMENTS
+   PLAYFUL CARTOON NOEL & TET THEME (NO SNOW FALLING)
    ========================================================================= */
-body {
-    background: radial-gradient(circle at top right, #1b3d2f 0%, #0b1d18 58%, #07130f 100%) !important;
-    color: #f8faf8;
+:root {
+    --bg-outer: #fff1f2;
+    --bg-app: #fffbeb;
+    --bg-card: #ffffff;
+    --text-main: #450a0a;
+    --text-sub: #7c2d12;
+    --amber: #fbbf24;
+    --amber-dark: #d97706;
+    --emerald: #10b981;
+    --emerald-dark: #047857;
+    --border: #991b1b;
+    --cartoon-shadow: 0 5px 0 #7f1d1d;
+    --cartoon-shadow-sm: 0 3px 0 #7f1d1d;
+}
+
+html, body {
+    font-family: "Nunito", "Baloo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    background-color: #fde68a !important;
+    background-image:
+        radial-gradient(#f87171 1.5px, transparent 1.5px),
+        radial-gradient(#34d399 1.5px, transparent 1.5px) !important;
+    background-size: 32px 32px !important;
+    background-position: 0 0, 16px 16px !important;
+    color: var(--text-main) !important;
+}
+
+.app-container {
+    background-color: #fffbeb !important;
+    border-left: 4px solid #7f1d1d;
+    border-right: 4px solid #7f1d1d;
+    box-shadow: 0 0 0 6px #fef3c7, 0 18px 40px rgba(127, 29, 29, 0.28) !important;
 }
 
 header.sticky {
-    background: linear-gradient(90deg, rgba(122, 14, 24, 0.97), rgba(17, 53, 39, 0.97)) !important;
-    border-bottom: 2px solid #f5b727 !important;
+    background: repeating-linear-gradient(
+        -45deg,
+        #dc2626,
+        #dc2626 16px,
+        #ef4444 16px,
+        #ef4444 32px
+    ) !important;
+    border-bottom: 4px solid #7f1d1d !important;
+    box-shadow: 0 4px 0 #fbbf24 !important;
 }
 
 header.sticky span,
-header.sticky button {
-    color: #fff8e1;
+header.sticky h1 {
+    color: #fffbeb !important;
+    text-shadow: 0 2px 0 rgba(127, 29, 29, 0.55);
+}
+
+header.sticky #btn-tet-music,
+header.sticky #btn-tet-music span {
+    color: #450a0a !important;
+    text-shadow: none !important;
+}
+
+.soft-card {
+    background-color: #ffffff !important;
+    border: 3px solid #7f1d1d !important;
+    border-radius: 22px !important;
+    box-shadow: var(--cartoon-shadow) !important;
+    transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+.soft-card:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 7px 0 #7f1d1d !important;
+}
+
+.cartoon-banner {
+    border: 3.5px solid #7f1d1d !important;
+    box-shadow: 0 6px 0 #7f1d1d !important;
+    background-image:
+        radial-gradient(circle at 12% 20%, rgba(254, 240, 138, 0.28) 0 18px, transparent 19px),
+        radial-gradient(circle at 88% 80%, rgba(167, 243, 208, 0.28) 0 24px, transparent 25px),
+        linear-gradient(125deg, #ef4444 0%, #f97316 48%, #10b981 100%) !important;
+}
+
+.cartoon-btn,
+button[onclick*="switchTab"],
+button[onclick*="claimFlashSaleSlot"] {
+    border-width: 2.5px !important;
+    border-color: #7f1d1d !important;
+    box-shadow: var(--cartoon-shadow-sm) !important;
+    transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+}
+
+.cartoon-btn:active,
+button[onclick*="switchTab"]:active,
+button[onclick*="claimFlashSaleSlot"]:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 1px 0 #7f1d1d !important;
 }
 
 #btn-merchant-orders {
     display: inline-flex !important;
-    background: linear-gradient(135deg, #f7c331, #e09100) !important;
-    color: #191103 !important;
-    border: 2px solid #fde68a !important;
+    background: linear-gradient(135deg, #fde047, #f59e0b) !important;
+    color: #450a0a !important;
+    border: 2.5px solid #7f1d1d !important;
+    box-shadow: 0 3px 0 #7f1d1d !important;
     padding: 0.35rem 0.65rem !important;
     font-size: 10.5px !important;
     border-radius: 9999px !important;
     align-items: center !important;
     gap: 0.25rem !important;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35) !important;
 }
 
-.festive-snow-layer {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-    overflow: hidden;
+#btn-merchant-orders span {
+    color: #450a0a !important;
+    text-shadow: none !important;
 }
 
-.festive-flake {
-    position: absolute;
-    top: -24px;
-    font-size: 14px;
-    opacity: 0.72;
-    animation: festiveFall linear infinite;
+.modal-panel {
+    border: 3.5px solid #7f1d1d !important;
+    box-shadow: 0 10px 0 #7f1d1d !important;
+    background: #fffbeb !important;
 }
 
-@keyframes festiveFall {
-    0% { transform: translateY(-24px) rotate(0deg); }
-    100% { transform: translateY(105vh) rotate(360deg); }
+.toast-box {
+    background: #7f1d1d !important;
+    color: #fef08a !important;
+    border: 2.5px solid #fde047 !important;
+    box-shadow: 0 5px 0 #450a0a !important;
 }
