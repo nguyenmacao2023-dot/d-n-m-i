@@ -36,3 +36,26 @@ Dự án đã được bổ sung sẵn:
 2. Vào **Settings -> API** trên Supabase, lấy **Project URL** và **anon public key**.
 3. Dán 2 giá trị đó vào file `js/supabase-config.js`.
 4. Upload lên GitHub / Vercel để xuất bản.
+
+---
+
+# Gói hoàn thiện Supabase, Tài khoản & Đơn hàng Tiểu thương — Chợ Tốt Macao (V2)
+
+## Các file nguồn trong gói ZIP
+1. `supabase/schema_complete_merchant_alerts.sql`:
+   - Tạo đủ bảng cơ sở dữ liệu (`profiles`, `categories`, `listings`, `market_products`, `market_orders`, `map_locations`, `bulletin_posts`, `reviews`, `notifications`, `app_settings`, `app_accounts`).
+   - Đồng bộ cột `role` sang `text` để tránh xung đột kiểu `enum` cũ, bổ sung `shop_name` và `merchant_username` cho `market_orders`, bổ sung `recipient_username` và `shop_name` cho `notifications`.
+   - Cập nhật trigger `notify_admin_new_order()` tự động tạo thông báo khi có đơn mới cho cả tiểu thương nhận đơn lẫn quản trị viên.
+   - Bật Realtime và mở quyền `RLS` / `GRANT` cho `anon` & `authenticated`.
+2. `js/supabase-config.js`:
+   - Cấu hình `https://uyasjutdzckjaifmmtck.supabase.co` và `sb_publishable_8Zm8my0QNZqS-UG5Ymm-Bw_llJdMoHz`.
+3. `js/auth-accounts-sync.js`:
+   - Xử lý đăng ký/đăng nhập lưu trực tiếp vào bảng `app_accounts` trên Supabase, cập nhật trạng thái online và giữ đồng bộ phiên trên trình duyệt.
+4. `js/merchant-order-alerts.js`:
+   - Gửi đơn hàng vào `market_orders` kèm `shop_name` và `merchant_username`, cập nhật huy hiệu `#merchant-order-badge`, nhận thông báo realtime và mở danh sách đơn của tiệm (`openMerchantOrdersPanel()`).
+5. `merchant-banner-snippet.html`:
+   - Giao diện mẫu đặt nút **Đơn hàng & Thông báo tiệm** ngay cạnh nút **Đi chợ** trên banner xanh.
+
+## Cách áp dụng
+1. Chạy `supabase/schema_complete_merchant_alerts.sql` trong **Supabase SQL Editor** (bấm **Run**).
+2. Đưa các file trong `js/` vào dự án web, gắn nút `#btn-merchant-orders` cạnh nút **Đi chợ** trên banner xanh, rồi deploy lại web.

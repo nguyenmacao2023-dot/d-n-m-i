@@ -54,6 +54,15 @@
                         <span>Đi chợ</span>
                         <span id="header-cart-badge" class="min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">2</span>
                     </button>
+        <button id="btn-merchant-orders" type="button" onclick="openMerchantOrdersPanel()"
+          class="hidden relative bg-white hover:bg-amber-50 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl items-center gap-2 shadow border-2 border-amber-300 transition">
+          <span>📦</span>
+          <span>Đơn hàng &amp; Thông báo tiệm</span>
+          <span id="merchant-order-badge"
+            class="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-xs font-extrabold bg-rose-600 text-white">
+            0
+          </span>
+        </button>
 
                     <!-- Nút Thông báo thông minh -->
                     <button type="button" onclick="AppCore.openModal('smart-notif-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center relative cursor-pointer" title="Thông báo">
@@ -1188,11 +1197,13 @@
 <script src="js/data-store.js"></script>
     <script src="js/home-feed.js"></script>
     <script src="js/market-shop.js"></script>
+  <script src="js/merchant-order-alerts.js"></script>
     <script src="js/map-gps.js"></script>
     <script src="js/bulletin-reviews.js"></script>
     <script src="js/role-manager.js"></script>
     <script src="js/social-interactions.js"></script>
     <script src="js/auth-system.js"></script>
+  <script src="js/auth-accounts-sync.js"></script>
     <script src="js/app-core.js"></script>
 </body>
 </html>

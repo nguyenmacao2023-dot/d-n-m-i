@@ -1,11 +1,11 @@
 -- =========================================================================
--- CHỢ TỐT MACAO v5 - COMPLETE SUPABASE (POSTGRESQL) DATABASE SCHEMA
--- Copy và chạy toàn bộ file này trong Supabase SQL Editor
+-- CHỢ TỐT MACAO - COMPLETE SUPABASE (POSTGRESQL) DATABASE SCHEMA (V2)
+-- Chạy toàn bộ 1 lần trong Supabase SQL Editor
 -- =========================================================================
 
 create extension if not exists "pgcrypto";
 
--- 1. ENUM TYPES
+-- 1. ENUM TYPES (an toàn nếu đã tồn tại)
 do $$ begin create type user_role as enum ('user', 'merchant', 'admin'); exception when duplicate_object then null; end $$;
 do $$ begin create type order_status as enum ('pending', 'confirmed', 'preparing', 'delivering', 'completed', 'cancelled'); exception when duplicate_object then null; end $$;
 do $$ begin create type listing_status as enum ('active', 'sold', 'hidden', 'pending_review'); exception when duplicate_object then null; end $$;
@@ -26,7 +26,7 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
--- 3. CATEGORIES (16 danh mục chuẩn)
+-- 3. CATEGORIES (Danh mục chuẩn)
 create table if not exists public.categories (
   id text primary key,
   name_vi text not null,
@@ -35,6 +35,17 @@ create table if not exists public.categories (
   sort_order int not null default 0,
   created_at timestamptz not null default now()
 );
+
+insert into public.categories (id, name_vi, name_zh, icon, sort_order) values
+  ('cho_viet', 'Đi Chợ Việt & Đồ Tươi', '越南市集與生鮮', '🥬', 1),
+  ('an_uong', 'Đồ Ăn & Thức Uống', '美食與飲品', '🍜', 2),
+  ('thoi_trang', 'Thời Trang & Phụ Kiện', '服飾與配件', '👕', 3),
+  ('dien_tu', 'Điện Tử & Điện Thoại', '電子產品與手機', '📱', 4),
+  ('nha_cua', 'Đồ Gia Dụng & Nội Thất', '家居與傢俱', '🏠', 5),
+  ('viec_lam', 'Việc Làm Macao', '澳門招聘', '💼', 6),
+  ('thue_nha', 'Nhà Trọ & Thuê Phòng', '租屋與合租', '🔑', 7),
+  ('dich_vu', 'Dịch Vụ & Vận Chuyển', '服務與物流', '🚚', 8)
+on conflict (id) do nothing;
 
 -- 4. LISTINGS (Tin đăng Trang chủ / Chợ rao vặt)
 create table if not exists public.listings (
@@ -45,7 +56,7 @@ create table if not exists public.listings (
   title text not null,
   description text,
   price_mop numeric(12,2) not null default 0,
-  origin text, -- VD: Vietnam, Macao, China...
+  origin text,
   district text,
   condition text,
   images text[] default '{}',
@@ -61,6 +72,8 @@ create table if not exists public.listings (
 create table if not exists public.market_products (
   id text primary key default ('prd_' || substr(gen_random_uuid()::text, 1, 8)),
   category_id text references public.categories(id) on delete set null,
+  shop_name text,
+  merchant_username text,
   name_vi text not null,
   name_zh text,
   unit text default 'kg',
@@ -73,6 +86,10 @@ create table if not exists public.market_products (
   updated_at timestamptz not null default now()
 );
 
+alter table public.market_products
+  add column if not exists shop_name text,
+  add column if not exists merchant_username text;
+
 -- 6. MARKET ORDERS (Đơn hàng đi chợ)
 create table if not exists public.market_orders (
   id uuid primary key default gen_random_uuid(),
@@ -81,6 +98,8 @@ create table if not exists public.market_orders (
   customer_name text,
   customer_phone text,
   delivery_address text,
+  shop_name text,
+  merchant_username text,
   items jsonb not null default '[]'::jsonb,
   subtotal_mop numeric(12,2) not null default 0,
   discount_mop numeric(12,2) not null default 0,
@@ -92,6 +111,10 @@ create table if not exists public.market_orders (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.market_orders
+  add column if not exists shop_name text,
+  add column if not exists merchant_username text;
 
 -- 7. MAP LOCATIONS (Điểm bản đồ GPS)
 create table if not exists public.map_locations (
@@ -120,7 +143,7 @@ create table if not exists public.bulletin_posts (
 
 create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
-  target_type text not null, -- 'listing', 'product', 'shop', 'bulletin'
+  target_type text not null,
   target_id text not null,
   author_name text not null,
   rating int check (rating between 1 and 5),
@@ -128,18 +151,25 @@ create table if not exists public.reviews (
   created_at timestamptz not null default now()
 );
 
--- 9. NOTIFICATIONS (Thông báo Realtime cho Admin / Tiểu thương / User)
+-- 9. NOTIFICATIONS (Thông báo Realtime cho Tiểu thương & Admin)
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
-  target_role user_role default 'admin',
+  target_role text default 'merchant',
   recipient_id uuid references public.profiles(id) on delete cascade,
+  recipient_username text,
+  shop_name text,
   title text not null,
   body text not null,
-  entity_type text, -- 'order', 'listing', 'review', 'bulletin'
+  entity_type text,
   entity_id text,
   is_read boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.notifications
+  alter column target_role type text using target_role::text,
+  add column if not exists recipient_username text,
+  add column if not exists shop_name text;
 
 -- 10. APP SETTINGS (Tỷ giá MOP->VND, mã giảm giá, cấu hình chung)
 create table if not exists public.app_settings (
@@ -149,24 +179,81 @@ create table if not exists public.app_settings (
 );
 
 insert into public.app_settings (key, value) values
-  ('exchange_rate', '{"mop_to_vnd": 3150}'::jsonb),
+  ('exchange_rate', '{"mop_to_vnd": 3160}'::jsonb),
   ('coupons', '[{"code": "MACAO10", "discount_percent": 10}, {"code": "FREESHIP", "discount_mop": 20}]'::jsonb)
 on conflict (key) do nothing;
 
+-- 11. APP ACCOUNTS (Đăng ký / đăng nhập, online presence & thương gia)
+create table if not exists public.app_accounts (
+  id uuid primary key default gen_random_uuid(),
+  username text unique not null,
+  password_hash text not null,
+  display_name text not null,
+  shop_name text,
+  role text not null default 'user',
+  merchant_status text not null default 'none',
+  is_online boolean not null default false,
+  last_seen_at timestamptz default now(),
+  created_at timestamptz not null default now()
+);
+
+alter table public.app_accounts
+  alter column role type text using role::text;
+
+insert into public.app_accounts (username, password_hash, display_name, shop_name, role, merchant_status, is_online) values
+  ('thuonggia1', '123456', 'Cô Tư Rau Củ', 'Gian 1: Sạp Rau Củ & Trứng Taipa', 'merchant', 'approved', true),
+  ('thuonggia2', '123456', 'Anh Minh Thịt Tươi', 'Gian 2: Sạp Thịt & Gia Cầm Tam Trản', 'merchant', 'approved', true),
+  ('thuonggia3', '123456', 'Chị Lan Hải Sản', 'Gian 3: Sạp Hải Sản & Đồ Tươi Cotai', 'merchant', 'approved', true),
+  ('admin1', 'admin123', 'Admin Tổng (Quản lý 1)', null, 'admin', 'approved', true),
+  ('admin2', 'admin123', 'Admin Phó (Quản lý 2)', null, 'admin', 'approved', false)
+on conflict (username) do nothing;
+
 -- =========================================================================
--- TRIGGERS: Tự động bắn thông báo cho Admin khi có đơn hàng hoặc tin đăng mới
+-- TRIGGERS: Tự động bắn thông báo cho Tiểu thương & Admin khi có đơn mới
 -- =========================================================================
 create or replace function public.notify_admin_new_order()
 returns trigger language plpgsql as $$
 begin
-  insert into public.notifications (target_role, title, body, entity_type, entity_id)
+  if new.merchant_username is not null or new.shop_name is not null then
+    insert into public.notifications (
+      target_role,
+      recipient_username,
+      shop_name,
+      title,
+      body,
+      entity_type,
+      entity_id
+    )
+    values (
+      'merchant',
+      new.merchant_username,
+      new.shop_name,
+      'Đơn hàng mới (' || new.order_code || ') - ' || coalesce(new.shop_name, 'Gian hàng'),
+      coalesce(new.customer_name, 'Khách hàng') || ' vừa đặt đơn trị giá ' || new.total_mop || ' MOP.',
+      'order',
+      new.id::text
+    );
+  end if;
+
+  insert into public.notifications (
+    target_role,
+    recipient_username,
+    shop_name,
+    title,
+    body,
+    entity_type,
+    entity_id
+  )
   values (
     'admin',
+    new.merchant_username,
+    new.shop_name,
     'Đơn hàng đi chợ mới (' || new.order_code || ')',
-    coalesce(new.customer_name, 'Khách hàng') || ' vừa đặt đơn trị giá ' || new.total_mop || ' MOP.',
+    coalesce(new.customer_name, 'Khách hàng') || ' vừa đặt đơn trị giá ' || new.total_mop || ' MOP cho ' || coalesce(new.shop_name, 'gian hàng') || '.',
     'order',
     new.id::text
   );
+
   return new;
 end;
 $$;
@@ -196,73 +283,6 @@ create trigger trg_notify_admin_new_listing
 after insert on public.listings
 for each row execute function public.notify_admin_new_listing();
 
--- Bật Realtime cho các bảng chính
-alter publication supabase_realtime add table public.market_orders;
-alter publication supabase_realtime add table public.listings;
-alter publication supabase_realtime add table public.notifications;
-alter publication supabase_realtime add table public.bulletin_posts;
-
--- Mở quyền đọc/ghi cơ bản cho bản chạy thử (có thể siết lại RLS theo auth.uid() khi chạy production)
-alter table public.profiles enable row level security;
-alter table public.categories enable row level security;
-alter table public.listings enable row level security;
-alter table public.market_products enable row level security;
-alter table public.market_orders enable row level security;
-alter table public.map_locations enable row level security;
-alter table public.bulletin_posts enable row level security;
-alter table public.reviews enable row level security;
-alter table public.notifications enable row level security;
-alter table public.app_settings enable row level security;
-
-create policy "allow_all_demo_profiles" on public.profiles for all using (true) with check (true);
-create policy "allow_all_demo_categories" on public.categories for all using (true) with check (true);
-create policy "allow_all_demo_listings" on public.listings for all using (true) with check (true);
-create policy "allow_all_demo_products" on public.market_products for all using (true) with check (true);
-create policy "allow_all_demo_orders" on public.market_orders for all using (true) with check (true);
-create policy "allow_all_demo_locations" on public.map_locations for all using (true) with check (true);
-create policy "allow_all_demo_bulletins" on public.bulletin_posts for all using (true) with check (true);
-create policy "allow_all_demo_reviews" on public.reviews for all using (true) with check (true);
-create policy "allow_all_demo_notifications" on public.notifications for all using (true) with check (true);
-create policy "allow_all_demo_settings" on public.app_settings for all using (true) with check (true);
-
-
--- =========================================================================
--- CHỢ TỐT MACAO v7: ĐĂNG KÝ / ĐĂNG NHẬP 3 DÒNG, ONLINE PRESENCE & TƯƠNG TÁC
--- =========================================================================
-
--- Bảng tài khoản đăng nhập đơn giản (username, password, display_name, role, is_online, shop_name)
-create table if not exists public.app_accounts (
-  id uuid primary key default gen_random_uuid(),
-  username text unique not null,
-  password_hash text not null, -- lưu demo/hash đơn giản để chạy thử ngay
-  display_name text not null,
-  shop_name text,
-  role user_role not null default 'user',
-  merchant_status text not null default 'none', -- 'none' | 'pending' | 'approved' | 'rejected'
-  is_online boolean not null default false,
-  last_seen_at timestamptz default now(),
-  created_at timestamptz not null default now()
-);
-
-alter table public.app_accounts enable row level security;
-drop policy if exists "allow_all_demo_accounts" on public.app_accounts;
-create policy "allow_all_demo_accounts" on public.app_accounts for all using (true) with check (true);
-
--- Bật realtime cho app_accounts để ai đang online đều hiện rõ ở trang chủ
-do $$ begin
-  alter publication supabase_realtime add table public.app_accounts;
-exception when duplicate_object then null; end $$;
-
--- Seed 3 tài khoản thương gia có sẵn trên web + 2 tài khoản Admin
-insert into public.app_accounts (username, password_hash, display_name, shop_name, role, merchant_status, is_online) values
-  ('thuonggia1', '123456', 'Cô Tư Rau Củ', 'Gian 1: Sạp Rau Củ & Trứng Taipa', 'merchant', 'approved', true),
-  ('thuonggia2', '123456', 'Anh Minh Thịt Tươi', 'Gian 2: Sạp Thịt & Gia Cầm Tam Trản', 'merchant', 'approved', true),
-  ('thuonggia3', '123456', 'Chị Lan Hải Sản', 'Gian 3: Sạp Hải Sản & Đồ Tươi Cotai', 'merchant', 'approved', true),
-  ('admin1', 'admin123', 'Admin Tổng (Quản lý 1)', null, 'admin', 'approved', true),
-  ('admin2', 'admin123', 'Admin Phó (Quản lý 2)', null, 'admin', 'approved', false)
-on conflict (username) do nothing;
-
--- Trigger: Khi có người đăng ký thương gia -> tự bắn thông báo cho Admin
 create or replace function public.notify_admin_merchant_register()
 returns trigger language plpgsql as $$
 begin
@@ -284,3 +304,63 @@ drop trigger if exists trg_notify_admin_merchant_register on public.app_accounts
 create trigger trg_notify_admin_merchant_register
 after insert on public.app_accounts
 for each row execute function public.notify_admin_merchant_register();
+
+-- =========================================================================
+-- REALTIME (Bỏ qua an toàn nếu bảng đã có trong publication)
+-- =========================================================================
+do $$ begin alter publication supabase_realtime add table public.market_orders; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.listings; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.bulletin_posts; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.app_accounts; exception when duplicate_object then null; end $$;
+
+-- =========================================================================
+-- ROW LEVEL SECURITY & GRANTS
+-- =========================================================================
+alter table public.profiles enable row level security;
+alter table public.categories enable row level security;
+alter table public.listings enable row level security;
+alter table public.market_products enable row level security;
+alter table public.market_orders enable row level security;
+alter table public.map_locations enable row level security;
+alter table public.bulletin_posts enable row level security;
+alter table public.reviews enable row level security;
+alter table public.notifications enable row level security;
+alter table public.app_settings enable row level security;
+alter table public.app_accounts enable row level security;
+
+drop policy if exists "allow_all_demo_profiles" on public.profiles;
+create policy "allow_all_demo_profiles" on public.profiles for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_categories" on public.categories;
+create policy "allow_all_demo_categories" on public.categories for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_listings" on public.listings;
+create policy "allow_all_demo_listings" on public.listings for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_products" on public.market_products;
+create policy "allow_all_demo_products" on public.market_products for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_orders" on public.market_orders;
+create policy "allow_all_demo_orders" on public.market_orders for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_locations" on public.map_locations;
+create policy "allow_all_demo_locations" on public.map_locations for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_bulletins" on public.bulletin_posts;
+create policy "allow_all_demo_bulletins" on public.bulletin_posts for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_reviews" on public.reviews;
+create policy "allow_all_demo_reviews" on public.reviews for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_notifications" on public.notifications;
+create policy "allow_all_demo_notifications" on public.notifications for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_settings" on public.app_settings;
+create policy "allow_all_demo_settings" on public.app_settings for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_accounts" on public.app_accounts;
+create policy "allow_all_demo_accounts" on public.app_accounts for all to public using (true) with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;

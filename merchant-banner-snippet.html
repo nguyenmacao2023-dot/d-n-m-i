@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chợ Tốt Macao - Banner Đi Chợ & Đơn Hàng Tiểu Thương</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Banner xanh đặt cụm nút Đi chợ + Đơn hàng & Thông báo tiệm nằm cạnh nhau -->
+    <section class="rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 shadow-xl">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/40 text-emerald-100 text-xs font-bold mb-3">
+        <span>🥬</span>
+        <span>CHỢ VIỆT &amp; 10 GIAN HÀNG CHUYÊN BIỆT</span>
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+            Đi chợ online – Chốt đơn thẳng chủ sạp!
+          </h1>
+          <p class="text-emerald-100 text-sm mt-1.5">
+            Sạp Rau Trứng • Sạp Thịt Gia Cầm • Sạp Hải Sản
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap shrink-0">
+          <button id="btn-go-market" type="button" onclick="demoQuickOrder()"
+            class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-5 py-3.5 rounded-2xl flex items-center gap-2 shadow-lg transition">
+            <span>🛒</span>
+            <span>Đi chợ</span>
+          </button>
+
+          <button id="btn-merchant-orders" type="button" onclick="openMerchantOrdersPanel()"
+            class="relative bg-white hover:bg-amber-50 text-emerald-950 font-extrabold px-5 py-3.5 rounded-2xl flex items-center gap-2.5 shadow-lg border-2 border-amber-300 transition">
+            <span>📦</span>
+            <span>Đơn hàng &amp; Thông báo tiệm</span>
+            <span id="merchant-order-badge"
+              class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full text-xs font-extrabold bg-rose-600 text-white">
+              0
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Khu vực test nhanh đăng nhập tiểu thương & đặt đơn thử -->
+    <section class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div id="test-status" class="text-slate-300">Sẵn sàng kiểm thử kết nối Supabase</div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" onclick="loginTestMerchant()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-semibold">
+          Đăng nhập thuonggia1
+        </button>
+        <button type="button" onclick="demoQuickOrder()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold">
+          Đặt đơn thử cho Gian 1
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth-accounts-sync.js"></script>
+  <script src="js/merchant-order-alerts.js"></script>
+  <script>
+    async function loginTestMerchant() {
+      try {
+        const acc = await window.loginAccountFromSupabase("thuonggia1", "123456");
+        document.getElementById("test-status").innerHTML =
+          `Đã đăng nhập tiểu thương: <b class="text-amber-300">${acc.display_name}</b> (${acc.shop_name})`;
+      } catch (e) {
+        document.getElementById("test-status").textContent = "Lỗi đăng nhập: " + e.message;
+      }
+    }
+
+    async function demoQuickOrder() {
+      try {
+        const ord = await window.submitMarketOrderToMerchant({
+          customer_name: "Khách Test",
+          customer_phone: "66112233",
+          delivery_address: "Taipa, Macao",
+          shop_name: "Gian 1: Sạp Rau Củ & Trứng Taipa",
+          merchant_username: "thuonggia1",
+          items: [{ name: "Rau cải ngọt", qty: 2, price_mop: 18 }],
+          subtotal_mop: 36,
+          total_mop: 36,
+          note: "Giao buổi chiều"
+        });
+        document.getElementById("test-status").innerHTML =
+          `Đã tạo đơn <b class="text-emerald-300">${ord.order_code}</b> gửi tới Gian 1.`;
+      } catch (e) {
+        document.getElementById("test-status").textContent = "Lỗi đặt đơn: " + e.message;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loginTestMerchant();
+    });
+  </script>
+</body>
+</html>
