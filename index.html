@@ -89,7 +89,7 @@
                             <div class="min-w-0">
                                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
                                     <span>🥬</span>
-                                    <span>Chợ Việt & 3 Gian Hàng Chuyên Biệt</span>
+                                    <span>Chợ Việt & 10 Gian Hàng Chuyên Biệt</span>
                                 </div>
                                 <h2 class="text-base font-black leading-snug">Đi chợ online – Chốt đơn thẳng chủ sạp!</h2>
                                 <p class="text-[11px] text-emerald-100 mt-0.5">Sạp Rau Trứng • Sạp Thịt Gia Cầm • Sạp Hải Sản</p>
@@ -254,10 +254,17 @@
 
                     <div class="grid grid-cols-2 gap-2">
                         <select id="mkt-stall-select" onchange="MarketModule.updateMarketStallInfo()" class="px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-[11px] font-bold outline-none">
-                            <option value="all" class="text-slate-900">🏪 Tất cả 3 gian hàng</option>
-                            <option value="stall-rau" class="text-slate-900">🥬 Gian 1: Rau Củ & Trứng (Taipa)</option>
-                            <option value="stall-thit" class="text-slate-900">🥩 Gian 2: Thịt & Gia Cầm (Tam Trản)</option>
-                            <option value="stall-haisan" class="text-slate-900">🦐 Gian 3: Hải Sản & Cá Tươi (Cotai)</option>
+                            <option value="all" class="text-slate-900">🏪 Tất cả 10 gian hàng</option>
+                            <option value="stall-rau" class="text-slate-900">🥬 Gian 1: Sạp Rau Củ & Trứng Taipa</option>
+                            <option value="stall-thit" class="text-slate-900">🥩 Gian 2: Sạp Thịt & Gia Cầm Tam Trản</option>
+                            <option value="stall-haisan" class="text-slate-900">🦐 Gian 3: Sạp Hải Sản & Đồ Tươi Cotai</option>
+                            <option value="stall-giavi" class="text-slate-900">🫙 Gian 4: Tạp Hóa & Gia Vị Việt</option>
+                            <option value="stall-amthuc" class="text-slate-900">🍜 Gian 5: Bếp Việt & Đồ Ăn Nóng</option>
+                            <option value="stall-traicay" class="text-slate-900">🥭 Gian 6: Trái Cây Tươi & Nước Ép</option>
+                            <option value="stall-dongo" class="text-slate-900">🍖 Gian 7: Đồ Khô & Đặc Sản Quê Hương</option>
+                            <option value="stall-anvat" class="text-slate-900">🧋 Gian 8: Ăn Vặt & Trà Sữa Việt</option>
+                            <option value="stall-tienich" class="text-slate-900">🧼 Gian 9: Hóa Phẩm & Đồ Dùng Gia Đình</option>
+                            <option value="stall-suckhoe" class="text-slate-900">💊 Gian 10: Dược Phẩm & Chăm Sóc Sức Khỏe</option>
                         </select>
                         <select id="mkt-delivery-mode" onchange="MarketModule.renderMarketCart()" class="px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-[11px] font-bold outline-none">
                             <option value="delivery" class="text-slate-900">🛵 Giao tận nhà (10 MOP)</option>
@@ -269,7 +276,7 @@
                 <!-- 3 Thẻ Gian Hàng Chuyên Biệt -->
                 <div class="px-3.5 pt-3">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-black text-slate-800">🏪 3 Gian Hàng Đang Mở Cửa</span>
+                        <span class="text-xs font-black text-slate-800">🏪 10 Gian Hàng Đang Mở Cửa</span>
                         <span class="text-[10px] font-bold text-emerald-700">Chạm chọn gian hàng</span>
                     </div>
                     <div id="mkt-stalls-cards" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
@@ -336,7 +343,7 @@
 
                 <div class="px-3.5 pt-3 flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="map-filter-bar">
                     <button type="button" onclick="MapModule.filterMapPlaces('Tất cả', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold shrink-0 cursor-pointer">Tất cả (9)</button>
-                    <button type="button" onclick="MapModule.filterMapPlaces('Chợ Việt Macao', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">3 Gian Hàng Chợ (3)</button>
+                    <button type="button" onclick="MapModule.filterMapPlaces('Chợ Việt Macao', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">10 Gian Hàng Chợ (3)</button>
                     <button type="button" onclick="MapModule.filterMapPlaces('Ẩm thực Việt', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">Ẩm thực Việt (2)</button>
                     <button type="button" onclick="MapModule.filterMapPlaces('Tìm trọ', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">Tìm trọ (2)</button>
                     <button type="button" onclick="MapModule.filterMapPlaces('Gửi đồ', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">Gửi đồ (2)</button>
@@ -609,7 +616,7 @@
                                     <div class="text-[9.5px] text-amber-700 font-semibold mt-0.5">Voucher 15 MOP</div>
                                 </div>
                                 <div class="p-2 rounded-xl bg-slate-900 text-white">
-                                    <div class="text-[10px] font-bold text-amber-400">Khách VIP</div>
+                                    <div class="text-[10px] font-bold text-amber-400">Miễn phí 100%</div>
                                     <div class="text-[11px] font-extrabold mt-0.5">2.500+</div>
                                     <div class="text-[9.5px] text-amber-300 font-semibold mt-0.5">Ưu tiên Flash Sale</div>
                                 </div>
@@ -746,7 +753,7 @@
                 <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
                     <div>
                         <span class="text-sm font-black text-slate-900">🛒 Giỏ Đi Chợ Việt Macao</span>
-                        <div id="cart-stall-subtitle" class="text-[10.5px] font-bold text-emerald-700">Tất cả 3 gian hàng</div>
+                        <div id="cart-stall-subtitle" class="text-[10.5px] font-bold text-emerald-700">Tất cả 10 gian hàng</div>
                     </div>
                     <button type="button" onclick="AppCore.closeModal('market-cart-modal')" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 font-bold cursor-pointer">✕</button>
                 </div>
@@ -1017,7 +1024,7 @@
                 <form onsubmit="MerchantModule.handleSendLoyaltyPromo(event)" class="p-4 space-y-3 overflow-y-auto">
                     <select id="promo-group-select" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
                         <option value="Khách quen">Khách quen của sạp</option>
-                        <option value="Khách VIP">Khách VIP</option>
+                        <option value="Miễn phí 100%">Miễn phí 100%</option>
                         <option value="Toàn cộng đồng">Toàn cộng đồng</option>
                     </select>
                     <textarea id="promo-msg-input" rows="3" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">Chiều nay sạp mới về mẻ ốc hương tươi & rau củ sạch, mời cả nhà đặt sớm!</textarea>
@@ -1091,6 +1098,7 @@
     <script src="js/map-gps.js"></script>
     <script src="js/bulletin-reviews.js"></script>
     <script src="js/role-manager.js"></script>
+    <script src="js/social-interactions.js"></script>
     <script src="js/app-core.js"></script>
 </body>
 </html>

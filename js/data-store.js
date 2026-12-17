@@ -23,7 +23,7 @@ const DataStore = {
         { key: 'Dịch vụ & Giấy tờ', label: 'Giấy tờ/DV', icon: 'file-check', img: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=450&q=80' }
     ],
 
-    // 3 GIAN HÀNG CHUYÊN BIỆT KÈM SẢN PHẨM BÊN TRONG
+    // 10 GIAN HÀNG CHUYÊN BIỆT ĐẦY ĐỦ DỮ LIỆU
     STALLS: [
         {
             id: 'stall-rau',
@@ -48,6 +48,62 @@ const DataStore = {
             hours: '08:00 – 23:00',
             badge: 'Tươi sống & Combo',
             summary: 'Cá lóc đồng, tôm sú, ốc hương xào bơ tỏi & combo bữa cơm gia đình.'
+        },
+        {
+            id: 'stall-giavi',
+            name: 'Gian 4: Tạp Hóa & Gia Vị Việt',
+            area: 'Tam Trản',
+            hours: '07:30 – 22:00',
+            badge: 'Hàng Việt chính hãng',
+            summary: 'Nước mắm Phú Quốc, tương ớt, mì tôm, bún khô, miến dong & gia vị nấu phở.'
+        },
+        {
+            id: 'stall-amthuc',
+            name: 'Gian 5: Bếp Việt & Đồ Ăn Nóng',
+            area: 'Taipa',
+            hours: '10:00 – 23:30',
+            badge: 'Nóng hổi giao nhanh',
+            summary: 'Phở bò tái chín, bún bò Huế, cơm tấm sườn bì chả & bánh mì pate.'
+        },
+        {
+            id: 'stall-traicay',
+            name: 'Gian 6: Trái Cây Tươi & Nước Ép',
+            area: 'Bán đảo Macao',
+            hours: '08:00 – 22:00',
+            badge: 'Nhập mới mỗi ngày',
+            summary: 'Xoài cát Hòa Lộc, bưởi da xanh, sầu riêng, chanh leo & nước ép nguyên chất.'
+        },
+        {
+            id: 'stall-dongo',
+            name: 'Gian 7: Đồ Khô & Đặc Sản Quê Hương',
+            area: 'Cotai',
+            hours: '08:30 – 21:30',
+            badge: 'Đặc sản 3 miền',
+            summary: 'Chả lụa Ước Lễ, nem chua, tôm khô, cá khô, măng khô & hạt điều rang.'
+        },
+        {
+            id: 'stall-anvat',
+            name: 'Gian 8: Ăn Vặt & Trà Sữa Việt',
+            area: 'Tam Trản',
+            hours: '11:00 – 23:59',
+            badge: 'Món hot cộng đồng',
+            summary: 'Bánh tráng trộn, chân gà sả tắc, chè thái & cà phê sữa đá.'
+        },
+        {
+            id: 'stall-tienich',
+            name: 'Gian 9: Hóa Phẩm & Đồ Dùng Gia Đình',
+            area: 'Taipa',
+            hours: '07:00 – 22:00',
+            badge: 'Giá bình dân',
+            summary: 'Nước giặt, nước rửa chén, giấy ăn, dầu gội & vật dụng sinh hoạt.'
+        },
+        {
+            id: 'stall-suckhoe',
+            name: 'Gian 10: Dược Phẩm & Chăm Sóc Sức Khỏe',
+            area: 'Bán đảo Macao',
+            hours: '08:00 – 22:00',
+            badge: 'Tư vấn miễn phí',
+            summary: 'Dầu gió, vitamin, khẩu trang, băng cá nhân & mỹ phẩm thông dụng.'
         }
     ],
 
@@ -525,6 +581,104 @@ const DataStore = {
             img: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=450&q=80',
             name: 'Combo Bữa Cơm Quê (Cá kho + Canh chua + Rau)',
             desc: 'Đủ nguyên liệu sơ chế sẵn cho bữa cơm gia đình 3 người.'
+        },
+        // Gian 4: Tạp Hóa & Gia Vị Việt (stall-giavi)
+        {
+            id: 'm10',
+            stallId: 'stall-giavi',
+            stallName: 'Gian 4: Tạp Hóa & Gia Vị Việt',
+            aisle: 'Đồ ăn vặt & Chế biến',
+            priceMop: 26,
+            oldPriceMop: 32,
+            unit: 'Chai 500ml',
+            badge: 'Hàng chuẩn VN',
+            img: 'https://images.unsplash.com/photo-1580519542036-c47de6196ba5?auto=format&fit=crop&w=450&q=80',
+            name: 'Nước mắm nhĩ truyền thống & Gia vị phở bò',
+            desc: 'Đậm đà hương vị Việt, có sẵn mì tôm, bún khô và tương ớt.'
+        },
+        // Gian 5: Bếp Việt & Đồ Ăn Nóng (stall-amthuc)
+        {
+            id: 'm11',
+            stallId: 'stall-amthuc',
+            stallName: 'Gian 5: Bếp Việt & Đồ Ăn Nóng',
+            aisle: 'Combo Bữa Cơm',
+            priceMop: 45,
+            oldPriceMop: 52,
+            unit: 'Tô / Phần',
+            badge: 'Nóng hổi',
+            img: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=450&q=80',
+            name: 'Phở bò tái nạm & Cơm tấm sườn bì chả',
+            desc: 'Nấu nóng giao tận nơi khu Taipa, Cotai và Bán đảo.'
+        },
+        // Gian 6: Trái Cây Tươi & Nước Ép (stall-traicay)
+        {
+            id: 'm12',
+            stallId: 'stall-traicay',
+            stallName: 'Gian 6: Trái Cây Tươi & Nước Ép',
+            aisle: 'Rau củ tươi',
+            priceMop: 32,
+            oldPriceMop: 38,
+            unit: 'Hộp / Trái',
+            badge: 'Ngọt thanh',
+            img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=450&q=80',
+            name: 'Xoài cát, Bưởi da xanh & Nước ép chanh leo',
+            desc: 'Trái cây tuyển chọn mỗi ngày, ép nguyên chất không đường.'
+        },
+        // Gian 7: Đồ Khô & Đặc Sản Quê Hương (stall-dongo)
+        {
+            id: 'm13',
+            stallId: 'stall-dongo',
+            stallName: 'Gian 7: Đồ Khô & Đặc Sản Quê Hương',
+            aisle: 'Đồ ăn vặt & Chế biến',
+            priceMop: 58,
+            oldPriceMop: 68,
+            unit: 'Gói / Đòn',
+            badge: 'Đặc sản',
+            img: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=450&q=80',
+            name: 'Chả lụa Ước Lễ, Nem chua & Tôm khô loại 1',
+            desc: 'Chuẩn vị quê nhà, đóng gói hút chân không sạch sẽ.'
+        },
+        // Gian 8: Ăn Vặt & Trà Sữa Việt (stall-anvat)
+        {
+            id: 'm14',
+            stallId: 'stall-anvat',
+            stallName: 'Gian 8: Ăn Vặt & Trà Sữa Việt',
+            aisle: 'Đồ ăn vặt & Chế biến',
+            priceMop: 28,
+            oldPriceMop: 35,
+            unit: 'Phần / Ly',
+            badge: 'Hot trend',
+            img: 'https://images.unsplash.com/photo-1554672723-b208dc851348?auto=format&fit=crop&w=450&q=80',
+            name: 'Bánh tráng trộn, Chân gà sả tắc & Cà phê sữa đá',
+            desc: 'Đồ ăn vặt và thức uống giải nhiệt buổi chiều & khuya.'
+        },
+        // Gian 9: Hóa Phẩm & Đồ Dùng Gia Đình (stall-tienich)
+        {
+            id: 'm15',
+            stallId: 'stall-tienich',
+            stallName: 'Gian 9: Hóa Phẩm & Đồ Dùng Gia Đình',
+            aisle: 'Combo Bữa Cơm',
+            priceMop: 36,
+            oldPriceMop: 42,
+            unit: 'Can / Gói',
+            badge: 'Tiết kiệm',
+            img: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=450&q=80',
+            name: 'Nước giặt, Nước rửa chén & Giấy vệ sinh gia đình',
+            desc: 'Đồ dùng thiết yếu giá tốt, giao kèm đơn đi chợ.'
+        },
+        // Gian 10: Dược Phẩm & Chăm Sóc Sức Khỏe (stall-suckhoe)
+        {
+            id: 'm16',
+            stallId: 'stall-suckhoe',
+            stallName: 'Gian 10: Dược Phẩm & Chăm Sóc Sức Khỏe',
+            aisle: 'Combo Bữa Cơm',
+            priceMop: 40,
+            oldPriceMop: 48,
+            unit: 'Hộp / Chai',
+            badge: 'Sức khỏe',
+            img: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=450&q=80',
+            name: 'Dầu gió, Vitamin C & Miếng dán giảm đau',
+            desc: 'Hỗ trợ tư vấn chăm sóc sức khỏe cơ bản cho cộng đồng.'
         }
     ],
 

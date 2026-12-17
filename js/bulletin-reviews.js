@@ -82,6 +82,7 @@ const BulletinModule = {
                     </div>
                     <p class="text-xs text-slate-700 leading-relaxed">${r.comment}</p>
                     <div class="text-[10.5px] text-slate-400 font-semibold">${r.author}</div>
+                    ${typeof SocialInteractions !== 'undefined' ? SocialInteractions.buildWidgetHTML('rev-' + r.id) : ''}
                 </div>
             `;
         }).join('');

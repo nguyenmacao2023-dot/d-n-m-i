@@ -21,6 +21,7 @@ const MarketModule = {
                     <div class="text-xs font-black text-slate-900 line-clamp-1">${st.name}</div>
                     <p class="text-[10px] text-slate-600 line-clamp-2 mt-1">${st.summary}</p>
                     <div class="text-[9.5px] font-bold text-amber-700 mt-1.5">🕒 ${st.hours} ${active ? '• Đang xem ✓' : ''}</div>
+                    ${typeof SocialInteractions !== 'undefined' ? SocialInteractions.buildWidgetHTML('stall-' + st.id) : ''}
                 </div>
             `;
         }).join('');
@@ -48,7 +49,7 @@ const MarketModule = {
         const selVal = document.getElementById('mkt-stall-select')?.value || 'all';
         this.marketStallFilter = selVal;
         const foundStall = DataStore.STALLS.find(s => s.id === selVal);
-        const stallTitle = foundStall ? foundStall.name : 'Tất cả 3 gian hàng';
+        const stallTitle = foundStall ? foundStall.name : 'Tất cả 10 gian hàng';
         const sub = document.getElementById('cart-stall-subtitle');
         if (sub) sub.textContent = stallTitle;
         this.renderStallCards();
@@ -79,7 +80,7 @@ const MarketModule = {
         });
 
         if (filtered.length === 0) {
-            grid.innerHTML = `<div class="col-span-2 soft-card p-5 text-center text-xs text-slate-500">Không có sản phẩm phù hợp trong bộ lọc này. Hãy chọn "Tất cả 3 gian hàng" hoặc "Tất cả quầy" nhé!</div>`;
+            grid.innerHTML = `<div class="col-span-2 soft-card p-5 text-center text-xs text-slate-500">Không có sản phẩm phù hợp trong bộ lọc này. Hãy chọn "Tất cả 10 gian hàng" hoặc "Tất cả quầy" nhé!</div>`;
             return;
         }
 

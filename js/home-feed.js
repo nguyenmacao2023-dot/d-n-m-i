@@ -203,6 +203,7 @@ const HomeModule = {
                         <span class="font-extrabold text-amber-600 truncate">${item.priceText}</span>
                         <span class="text-slate-500 font-semibold shrink-0">📍 ${item.area}</span>
                     </div>
+                    ${typeof SocialInteractions !== 'undefined' ? SocialInteractions.buildWidgetHTML('post-' + item.id) : ''}
                 </div>
             </article>
         `).join('');
