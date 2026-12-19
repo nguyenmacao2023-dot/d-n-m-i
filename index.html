@@ -170,6 +170,107 @@
                     </div>
                 </div>
 
+                <!-- 16 Danh mục phân cấp -->
+                <div class="soft-card mx-3.5 mt-3 pt-3 pb-2.5">
+                    <div class="px-3.5 pb-2 flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-800">Danh mục cộng đồng</span>
+                        <button type="button" onclick="AppCore.openModal('all-categories-modal')" class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full flex items-center gap-1 cursor-pointer">
+                            <span>Tất cả (16)</span>
+                            <i data-lucide="grid" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto no-scrollbar px-3.5">
+                        <div id="category-grid-2row" class="grid grid-rows-2 grid-flow-col gap-x-3 gap-y-2.5 w-max pb-1"></div>
+                    </div>
+                </div>
+
+                <!-- Bản tin nổi bật (Ưu tiên: Thanh lý, Nhà trọ, Việc làm, Ẩm thực) -->
+                <div class="px-3.5 pt-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <h3 class="text-xs font-black text-slate-800 uppercase tracking-wide">🌟 Bản tin nổi bật</h3>
+                        </div>
+                        <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">Quan tâm nhất</span>
+                    </div>
+                    <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                        <!-- Mẫu 1: Thanh lý -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Thanh lý')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-rose-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[9px] font-extrabold uppercase">🏷️ Hàng thanh lý</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 48</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Thanh lý tủ lạnh mini & máy giặt còn mới 90% gần Nova City Taipa</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-rose-600">450 MOP</span>
+                                <span class="text-slate-500 font-semibold">📍 Taipa • 15p trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 2: Nhà trọ -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Tìm trọ')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-sky-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-extrabold uppercase">🏠 Nhà trọ</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 62</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Cần tìm 1 nữ ở ghép phòng đôi sạch sẽ, có ban công gần Cửa Khẩu</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-sky-700">2.800 MOP/tháng</span>
+                                <span class="text-slate-500 font-semibold">📍 Bán đảo • 32p trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 3: Việc làm -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Tìm việc')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-indigo-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-extrabold uppercase">💼 Việc làm</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 79</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Tuyển phụ bếp quán Việt tại Cotai, bao ăn ở + hỗ trợ làm thẻ xanh</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-indigo-700">11.500 MOP</span>
+                                <span class="text-slate-500 font-semibold">📍 Cotai • 1 giờ trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 4: Ẩm thực -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Ẩm thực Việt')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-amber-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[9px] font-extrabold uppercase">🍜 Ẩm thực</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 95</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Bún bò Huế chuẩn vị & chả lụa nhà làm, nhận ship nóng toàn Taipa - Cotai</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-amber-700">55 MOP/tô</span>
+                                <span class="text-slate-500 font-semibold">📍 Taipa • 2 giờ trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 5: Thanh lý -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Thanh lý')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-emerald-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-extrabold uppercase">🏷️ Hàng thanh lý</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 41</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Pass nhanh xe đạp điện chạy êm, pin khỏe, đầy đủ sạc chính hãng</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-emerald-700">1.200 MOP</span>
+                                <span class="text-slate-500 font-semibold">📍 Chợ Đỏ • 3 giờ trước</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Khu vực "Món mới ra lò" -->
                 <div class="px-3.5 pt-3">
                     <div class="flex items-center justify-between mb-2">
@@ -214,20 +315,6 @@
                                 <span>Đi chợ</span>
                             </button>
                         </div>
-                    </div>
-                </div>
-
-                <!-- 16 Danh mục phân cấp -->
-                <div class="soft-card mx-3.5 mt-3 pt-3 pb-2.5">
-                    <div class="px-3.5 pb-2 flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-slate-800">Danh mục cộng đồng</span>
-                        <button type="button" onclick="AppCore.openModal('all-categories-modal')" class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full flex items-center gap-1 cursor-pointer">
-                            <span>Tất cả (16)</span>
-                            <i data-lucide="grid" class="w-3 h-3"></i>
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto no-scrollbar px-3.5">
-                        <div id="category-grid-2row" class="grid grid-rows-2 grid-flow-col gap-x-3 gap-y-2.5 w-max pb-1"></div>
                     </div>
                 </div>
 
