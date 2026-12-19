@@ -364,3 +364,109 @@ create policy "allow_all_demo_accounts" on public.app_accounts for all to public
 
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+
+-- =========================================================================
+-- 12. SOCIAL LIKES & COMMENTS (Đồng bộ thả tim & bình luận thực tế)
+-- =========================================================================
+create table if not exists public.social_likes (
+  id uuid primary key default gen_random_uuid(),
+  target_id text not null,
+  username text not null default 'guest',
+  created_at timestamptz not null default now(),
+  unique(target_id, username)
+);
+
+create table if not exists public.social_comments (
+  id uuid primary key default gen_random_uuid(),
+  target_id text not null,
+  author_name text not null default 'Thành viên',
+  username text default 'guest',
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+-- =========================================================================
+-- 13. FLASH SALES (Xả hàng giờ vàng & giữ suất realtime)
+-- =========================================================================
+create table if not exists public.flash_sales (
+  id text primary key default ('fs_' || substr(gen_random_uuid()::text, 1, 8)),
+  name text not null,
+  stall_name text not null,
+  merchant_username text,
+  old_price numeric(12,2) not null default 0,
+  new_price numeric(12,2) not null default 0,
+  total_slots int not null default 5,
+  claimed_slots int not null default 0,
+  image_url text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- =========================================================================
+-- 14. FRESH DISHES (Món mới ra lò trong ngày)
+-- =========================================================================
+create table if not exists public.fresh_dishes (
+  id text primary key default ('fd_' || substr(gen_random_uuid()::text, 1, 8)),
+  name text not null,
+  stall_name text not null,
+  merchant_username text,
+  price_mop numeric(12,2) not null default 0,
+  image_url text,
+  time_label text default 'Vừa lên',
+  created_at timestamptz not null default now()
+);
+
+-- =========================================================================
+-- 15. STALLS (10 gian hàng chợ Việt)
+-- =========================================================================
+create table if not exists public.stalls (
+  id text primary key,
+  name text not null,
+  merchant_username text,
+  area text,
+  hours text,
+  badge text,
+  summary text,
+  is_open boolean not null default true,
+  notice text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.stalls (id, name, merchant_username, area, hours, badge, summary) values
+  ('stall-rau', 'Gian 1: Sạp Rau Củ & Trứng Taipa', 'thuonggia1', 'Taipa', '07:00 – 22:30', 'Rau sạch & Trứng', 'Rau muống, cải ngọt, bí xanh, cà chua, trứng gà ta & trứng vịt lộn.'),
+  ('stall-thit', 'Gian 2: Sạp Thịt & Gia Cầm Tam Trản', 'thuonggia2', 'Bán đảo Macao', '06:30 – 21:30', 'Thịt nóng mỗi sáng', 'Ba chỉ heo rút sườn, gà ta thả vườn, sườn non & thịt băm tươi.'),
+  ('stall-haisan', 'Gian 3: Sạp Hải Sản & Đồ Tươi Cotai', 'thuonggia3', 'Cotai', '08:00 – 23:00', 'Tươi sống & Combo', 'Cá lóc đồng, tôm sú, ốc hương xào bơ tỏi & combo bữa cơm gia đình.')
+on conflict (id) do nothing;
+
+-- =========================================================================
+-- REALTIME & RLS CHO CÁC BẢNG MỚI
+-- =========================================================================
+do $$ begin alter publication supabase_realtime add table public.social_likes; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.social_comments; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.flash_sales; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.fresh_dishes; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.stalls; exception when duplicate_object then null; end $$;
+
+alter table public.social_likes enable row level security;
+alter table public.social_comments enable row level security;
+alter table public.flash_sales enable row level security;
+alter table public.fresh_dishes enable row level security;
+alter table public.stalls enable row level security;
+
+drop policy if exists "allow_all_demo_social_likes" on public.social_likes;
+create policy "allow_all_demo_social_likes" on public.social_likes for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_social_comments" on public.social_comments;
+create policy "allow_all_demo_social_comments" on public.social_comments for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_flash_sales" on public.flash_sales;
+create policy "allow_all_demo_flash_sales" on public.flash_sales for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_fresh_dishes" on public.fresh_dishes;
+create policy "allow_all_demo_fresh_dishes" on public.fresh_dishes for all to public using (true) with check (true);
+
+drop policy if exists "allow_all_demo_stalls" on public.stalls;
+create policy "allow_all_demo_stalls" on public.stalls for all to public using (true) with check (true);
+
+grant select, insert, update, delete on public.social_likes, public.social_comments, public.flash_sales, public.fresh_dishes, public.stalls to anon, authenticated;

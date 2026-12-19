@@ -262,3 +262,12 @@ const AdminModule = {
         AppCore.showToast('🔓 Admin đã mở khóa giới hạn Bump 24h!');
     }
 };
+/* === DBService Auto-Sync Hook (v9) === */
+(function () {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('db:hydrated', function (e) {
+    if (window.DB_CACHE && typeof window.onDBHydrated === 'function') {
+      try { window.onDBHydrated(window.DB_CACHE); } catch (err) { console.warn(err); }
+    }
+  });
+})();
