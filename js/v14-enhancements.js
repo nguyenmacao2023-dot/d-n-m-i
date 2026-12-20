@@ -535,3 +535,471 @@
     setInterval(renderWidgets, 6000);
   });
 })();
+
+/* =========================================================================
+   CHỢ TỐT MACAO v14 — I18N, POST DETAIL, 4-CHANNEL CONTACT,
+   ADMIN WECHAT (62034176), REALTIME 5 FRESH DISHES, FEATURED SPOTLIGHT
+   & STOREFRONT MENU MODAL WITH CATEGORY FILTER & FOLLOW
+   ========================================================================= */
+const V14Upgrade = {
+  ADMIN_WECHAT: '62034176',
+  LANG_KEY: 'cho_tot_macao_lang_v14',
+  FOLLOW_KEY: 'cho_tot_macao_follows_v14',
+  POSTS_META_KEY: 'cho_tot_macao_meta_v14',
+  lang: 'vi',
+
+  dict: {
+    vi: {
+      navHome: 'Trang chủ',
+      navMarket: 'Đi chợ',
+      navPost: 'Đăng tin',
+      navBulletin: 'Bản tin',
+      navProfile: 'Cá nhân',
+      featuredTitle: 'Bản tin nổi bật nhất',
+      featuredSub: 'Nhiều thả tim & bình luận nhất — bấm vào để tương tác ngay',
+      freshTitle: 'Món mới ra lò hôm nay',
+      freshLive: 'LIVE • 5 món mới nhất',
+      viewMenu: 'Xem Menu / Gian hàng',
+      contactTitle: 'Thông tin liên hệ (4 kênh)',
+      mapTitle: 'Vị trí cửa hàng trên bản đồ',
+      wechatRequired: 'Vui lòng nhập số WeChat (bắt buộc tối thiểu khi đăng bài)!',
+      normalMapLock: 'Tài khoản thường không có quyền gắn bản đồ. Muốn nâng cấp Thương gia vui lòng liên hệ Admin WeChat:',
+      follow: 'Theo dõi',
+      following: 'Đang theo dõi',
+      allCats: 'Tất cả',
+      adminCardTitle: 'Hỗ trợ & Liên hệ Admin',
+      copy: 'Sao chép',
+      copied: 'Đã sao chép!'
+    },
+    zh: {
+      navHome: '首页',
+      navMarket: '买菜',
+      navPost: '发帖',
+      navBulletin: '社区公告',
+      navProfile: '个人',
+      featuredTitle: '最热精选帖',
+      featuredSub: '点赞和评论最多 — 点击直接互动',
+      freshTitle: '今日新鲜出炉',
+      freshLive: '实时 • 最新5道菜',
+      viewMenu: '查看菜单 / 店铺',
+      contactTitle: '联系方式 (4渠道)',
+      mapTitle: '店铺地图位置',
+      wechatRequired: '请至少填写微信号（WeChat 为必填项）！',
+      normalMapLock: '普通账号无法添加地图定位。如需升级商家账号请联系管理员微信：',
+      follow: '关注',
+      following: '已关注',
+      allCats: '全部',
+      adminCardTitle: '联系管理员支持',
+      copy: '复制',
+      copied: '已复制！'
+    },
+    en: {
+      navHome: 'Home',
+      navMarket: 'Market',
+      navPost: 'Post',
+      navBulletin: 'Bulletin',
+      navProfile: 'Profile',
+      featuredTitle: 'Top Featured Post',
+      featuredSub: 'Most liked & commented — click to interact',
+      freshTitle: 'Fresh Out Today',
+      freshLive: 'LIVE • Latest 5 dishes',
+      viewMenu: 'View Menu / Store',
+      contactTitle: 'Contact Info (4 Channels)',
+      mapTitle: 'Store Location Map',
+      wechatRequired: 'Please enter a WeChat ID (required for all posts)!',
+      normalMapLock: 'Standard accounts cannot attach a map location. To upgrade to Merchant, contact Admin WeChat:',
+      follow: 'Follow',
+      following: 'Following',
+      allCats: 'All',
+      adminCardTitle: 'Admin Support & Contact',
+      copy: 'Copy',
+      copied: 'Copied!'
+    }
+  },
+
+  t(key) {
+    return (this.dict[this.lang] && this.dict[this.lang][key]) || this.dict.vi[key] || key;
+  },
+
+  isMerchant() {
+    return typeof RoleModule !== 'undefined' &&
+      (RoleModule.currentRole === 'merchant' || RoleModule.currentRole === 'admin');
+  },
+
+  copyText(text) {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    if (typeof AppCore !== 'undefined' && AppCore.toast) {
+      AppCore.toast(`${this.t('copied')} ${text}`);
+    } else {
+      alert(`${this.t('copied')} ${text}`);
+    }
+  },
+
+  init() {
+    try {
+      this.lang = localStorage.getItem(this.LANG_KEY) || 'vi';
+    } catch { this.lang = 'vi'; }
+
+    this.injectHeaderLangSwitcher();
+    this.injectAdminCardInProfile();
+    this.injectStorefrontModal();
+    this.enhancePostForm();
+    this.renderFeaturedSpotlight();
+    this.renderRealtimeFresh5();
+    this.applyLanguage();
+
+    // Cập nhật thời gian thực mỗi 30 giây cho 5 món mới ra lò & bản tin nổi bật
+    setInterval(() => {
+      this.renderRealtimeFresh5();
+      this.renderFeaturedSpotlight();
+    }, 30000);
+  },
+
+  /* 1. LANGUAGE SWITCHER Ở ĐẦU TRANG */
+  injectHeaderLangSwitcher() {
+    if (document.getElementById('v14-lang-switcher')) return;
+    const header = document.querySelector('header') || document.body.firstElementChild;
+    if (!header) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'v14-lang-switcher';
+    wrap.className = 'v14-lang-switcher';
+    wrap.style.marginLeft = 'auto';
+    wrap.innerHTML = `
+      <button type="button" class="v14-lang-btn" data-lang="vi" onclick="V14Upgrade.setLang('vi')">🇻🇳 VI</button>
+      <button type="button" class="v14-lang-btn" data-lang="zh" onclick="V14Upgrade.setLang('zh')">🇨🇳 中文</button>
+      <button type="button" class="v14-lang-btn" data-lang="en" onclick="V14Upgrade.setLang('en')">🇬🇧 EN</button>
+    `;
+    const row = header.querySelector('.flex') || header;
+    row.appendChild(wrap);
+  },
+
+  setLang(lang) {
+    this.lang = lang;
+    try { localStorage.setItem(this.LANG_KEY, lang); } catch {}
+    this.applyLanguage();
+    this.renderFeaturedSpotlight();
+    this.renderRealtimeFresh5();
+    this.injectAdminCardInProfile(true);
+  },
+
+  applyLanguage() {
+    document.querySelectorAll('#v14-lang-switcher .v14-lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === this.lang);
+    });
+    const navMap = {
+      'nav-home': 'navHome',
+      'nav-market': 'navMarket',
+      'nav-post': 'navPost',
+      'nav-bulletin': 'navBulletin',
+      'nav-profile': 'navProfile'
+    };
+    Object.entries(navMap).forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const span = el.querySelector('span:last-child') || el;
+      if (span && span.childElementCount === 0) span.textContent = this.t(key);
+    });
+  },
+
+  /* 2. THẺ ADMIN WECHAT 62034176 TRONG THẺ CÁ NHÂN */
+  injectAdminCardInProfile(refresh = false) {
+    const profileTab = document.getElementById('tab-profile');
+    if (!profileTab) return;
+    let card = document.getElementById('v14-admin-wechat-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'v14-admin-wechat-card';
+      card.className = 'v14-admin-wechat-card mt-3';
+      const anchor = document.getElementById('profile-hero-card');
+      if (anchor && anchor.parentNode) {
+        anchor.parentNode.insertBefore(card, anchor.nextSibling);
+      } else {
+        profileTab.prepend(card);
+      }
+    } else if (!refresh) {
+      return;
+    }
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:.04em;">
+            🛡️ ${this.t('adminCardTitle')}
+          </div>
+          <div style="font-size:15px;font-weight:900;color:#fff;margin-top:3px;">
+            WeChat Admin: <span style="color:#fbbf24;">${this.ADMIN_WECHAT}</span>
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">
+            Nâng cấp tài khoản Thương gia • Gắn bản đồ • Tạo Menu gian hàng
+          </div>
+        </div>
+        <button type="button" onclick="V14Upgrade.copyText('${this.ADMIN_WECHAT}')"
+          style="padding:7px 14px;border-radius:999px;background:#10b981;color:#052e16;font-size:12px;font-weight:900;border:none;cursor:pointer;">
+          📋 ${this.t('copy')}
+        </button>
+      </div>
+    `;
+  },
+
+  /* 3. FORM ĐĂNG BÀI: BẮT BUỘC WECHAT + 4 KÊNH + KHÓA BẢN ĐỒ TÀI KHOẢN THƯỜNG */
+  enhancePostForm() {
+    const formContact = document.getElementById('post-contact');
+    if (formContact && !document.getElementById('v14-extra-contacts')) {
+      const box = document.createElement('div');
+      box.id = 'v14-extra-contacts';
+      box.style.marginTop = '10px';
+      box.innerHTML = `
+        <div style="font-size:12px;font-weight:800;color:#6ee7b7;margin-bottom:6px;">
+          Thông tin liên hệ (4 kênh) — <span style="color:#fb7185;">WeChat bắt buộc *</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input id="post-wechat-req" required placeholder="WeChat * (bắt buộc)" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-900 border border-emerald-500/60 text-white" />
+          <input id="post-fb-link" placeholder="Link Facebook (tùy chọn)" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-900 border border-slate-700 text-white" />
+          <input id="post-zalo" placeholder="Số/Link Zalo (tùy chọn)" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-900 border border-slate-700 text-white" />
+          <input id="post-whatsapp" placeholder="WhatsApp (tùy chọn)" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-900 border border-slate-700 text-white" />
+        </div>
+      `;
+      formContact.parentNode?.appendChild(box);
+    }
+
+    const gpsStatus = document.getElementById('post-gps-status');
+    if (gpsStatus && !document.getElementById('v14-gps-lock-note')) {
+      const lock = document.createElement('div');
+      lock.id = 'v14-gps-lock-note';
+      if (!this.isMerchant()) {
+        lock.style.cssText = 'margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);font-size:11px;color:#fecdd3;';
+        lock.innerHTML = `🔒 ${this.t('normalMapLock')} <b>${this.ADMIN_WECHAT}</b>`;
+        const gpsBtn = gpsStatus.parentElement?.querySelector('button');
+        if (gpsBtn) gpsBtn.disabled = true;
+      }
+      gpsStatus.parentNode?.appendChild(lock);
+    }
+  },
+
+  /* 4. BẢN TIN NỔI BẬT (NHIỀU TIM & BÌNH LUẬN NHẤT) */
+  renderFeaturedSpotlight() {
+    const host = document.getElementById('bulletin-feed') || document.getElementById('tab-home');
+    if (!host) return;
+    const social = (typeof SocialInteractions !== 'undefined') ? SocialInteractions.load() : { likes: {}, comments: {} };
+    const pool = [
+      ...(window.DataStore?.listings || []).map(x => ({ ...x, _kind: 'listing' })),
+      ...(window.DataStore?.bulletins || []).map(x => ({ ...x, _kind: 'bulletin' }))
+    ];
+    if (!pool.length) return;
+
+    const scored = pool.map(item => {
+      const id = item.id || item.title;
+      const likes = social.likes?.[id]?.count || item.likes || 0;
+      const comments = (social.comments?.[id] || []).length || item.commentsCount || 0;
+      return { item, id, likes, comments, score: likes + comments };
+    }).sort((a, b) => b.score - a.score);
+
+    const top = scored[0];
+    if (!top) return;
+
+    let card = document.getElementById('v14-featured-spotlight');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'v14-featured-spotlight';
+      card.className = 'v14-featured-card p-3.5 mb-3';
+      host.parentNode?.insertBefore(card, host);
+    }
+    const sellerLabel = top.item.stall ? `🏪 ${top.item.stall}` : (top.item.author || top.item.seller || 'Thành viên');
+    card.onclick = () => this.openPostDetail(top.item);
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <span style="font-size:11px;font-weight:900;color:#fbbf24;">🔥 ${this.t('featuredTitle')}</span>
+        <span style="font-size:10px;color:#cbd5e1;">❤️ ${top.likes} &nbsp; 💬 ${top.comments}</span>
+      </div>
+      <div style="font-size:14px;font-weight:900;color:#fff;line-height:1.35;">${top.item.title || top.item.name || 'Bài viết nổi bật'}</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:4px;">${sellerLabel} • ${this.t('featuredSub')}</div>
+    `;
+  },
+
+  /* 5. MÓN MỚI RA LÒ HÔM NAY (5 MÓN THEO THỜI GIAN THỰC) */
+  renderRealtimeFresh5() {
+    const box = document.getElementById('fresh-dishes-carousel');
+    if (!box || !window.DataStore?.freshDishes) return;
+    const sorted = [...window.DataStore.freshDishes]
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .slice(0, 5);
+
+    box.innerHTML = sorted.map(d => {
+      const isShop = Boolean(d.stall);
+      const sellerHtml = isShop
+        ? `<div class="text-[9.5px] font-bold text-emerald-400 truncate mt-0.5">🏪 ${d.stall}</div>`
+        : `<div class="text-[9.5px] font-semibold text-slate-300 truncate mt-0.5">👤 ${d.seller || 'Người bán'}</div>`;
+      return `
+        <div onclick="V14Upgrade.openPostDetail(${JSON.stringify(d).replace(/"/g, '&quot;')})"
+             class="w-44 shrink-0 soft-card overflow-hidden cursor-pointer bg-slate-900/90 border border-emerald-500/30">
+          <div class="h-24 relative bg-slate-800">
+            <img src="${d.img || ''}" alt="${d.name}" class="w-full h-full object-cover">
+            <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[9px] font-black shadow flex items-center gap-1">
+              <span class="v14-live-dot"></span> LIVE
+            </span>
+            <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-slate-950/85 text-amber-300 text-[10px] font-black">${d.price || ''} MOP</span>
+          </div>
+          <div class="p-2">
+            <div class="text-[11px] font-extrabold text-white line-clamp-1">${d.name}</div>
+            ${sellerHtml}
+            <div class="text-[9px] text-slate-400 mt-0.5">⏱️ ${d.timeAgo || 'Vừa xong'}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  },
+
+  /* 6. MỞ CHI TIẾT BÀI VIẾT + 4 KÊNH LIÊN HỆ + BẢN ĐỒ + NÚT XEM MENU */
+  openPostDetail(item) {
+    const modal = document.getElementById('detail-modal');
+    const body = document.getElementById('detail-modal-body');
+    const cat = document.getElementById('detail-modal-cat');
+    if (!modal || !body) return;
+
+    const title = item.title || item.name || 'Chi tiết bài viết';
+    const isMerchant = Boolean(item.stall || item.isMerchant);
+    const shopName = item.stall || item.seller || item.author || 'Người đăng';
+    const wechat = item.wechat || this.ADMIN_WECHAT;
+    const fb = item.facebook || item.fb || '';
+    const zalo = item.zalo || '';
+    const wa = item.whatsapp || '';
+    const postId = item.id || title;
+
+    if (cat) cat.textContent = item.category || (isMerchant ? 'Gian hàng' : 'Cộng đồng');
+
+    const mapHtml = (isMerchant && item.lat && item.lng)
+      ? `<div style="margin-top:12px;">
+           <div style="font-size:12px;font-weight:800;color:#e2e8f0;margin-bottom:6px;">📍 ${this.t('mapTitle')}</div>
+           <iframe style="width:100%;height:180px;border:0;border-radius:12px;"
+             loading="lazy"
+             src="https://maps.google.com/maps?q=${item.lat},${item.lng}&z=15&output=embed"></iframe>
+         </div>`
+      : '';
+
+    const menuBtnHtml = isMerchant
+      ? `<button type="button" onclick="V14Upgrade.openStorefront('${shopName.replace(/'/g, "\\'")}')"
+           style="width:100%;margin-top:10px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13px;font-weight:900;border:none;cursor:pointer;">
+           🍽️ ${this.t('viewMenu')} (${shopName})
+         </button>`
+      : '';
+
+    const socialHtml = (typeof SocialInteractions !== 'undefined')
+      ? SocialInteractions.buildWidgetHTML(postId)
+      : '';
+
+    body.innerHTML = `
+      ${item.img ? `<img src="${item.img}" alt="${title}" style="width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin-bottom:10px;">` : ''}
+      <div style="font-size:18px;font-weight:900;color:#fff;">${title}</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px;">
+        ${isMerchant ? `🏪 <b style="color:#6ee7b7;">${shopName}</b> ✓` : `👤 <b>${shopName}</b>`}
+        ${item.price ? ` • <span style="color:#fbbf24;font-weight:900;">${item.price} MOP</span>` : ''}
+      </div>
+      ${item.desc ? `<p style="font-size:13px;color:#e2e8f0;margin-top:8px;line-height:1.5;">${item.desc}</p>` : ''}
+      ${menuBtnHtml}
+      <div style="margin-top:14px;">
+        <div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:8px;">📞 ${this.t('contactTitle')}</div>
+        <div class="v14-contact-grid">
+          <button type="button" class="v14-contact-pill wc" onclick="V14Upgrade.copyText('${wechat}')">
+            <span>WeChat *</span><small>${wechat}</small>
+          </button>
+          <a class="v14-contact-pill fb ${fb ? '' : 'disabled'}" ${fb ? `href="${fb}" target="_blank" rel="noopener"` : ''}>
+            <span>Facebook</span><small>${fb ? 'Mở link' : 'Chưa có'}</small>
+          </a>
+          <a class="v14-contact-pill zl ${zalo ? '' : 'disabled'}" ${zalo ? `href="https://zalo.me/${zalo}" target="_blank" rel="noopener"` : ''}>
+            <span>Zalo</span><small>${zalo || 'Chưa có'}</small>
+          </a>
+          <a class="v14-contact-pill wa ${wa ? '' : 'disabled'}" ${wa ? `href="https://wa.me/${wa}" target="_blank" rel="noopener"` : ''}>
+            <span>WhatsApp</span><small>${wa || 'Chưa có'}</small>
+          </a>
+        </div>
+      </div>
+      ${mapHtml}
+      ${socialHtml}
+    `;
+    modal.classList.remove('hidden');
+  },
+
+  /* 7. MENU / GIAN HÀNG CHI TIẾT CÓ BỘ LỌC & NÚT THEO DÕI */
+  injectStorefrontModal() {
+    if (document.getElementById('v14-storefront-modal')) return;
+    const div = document.createElement('div');
+    div.id = 'v14-storefront-modal';
+    div.className = 'v14-modal-backdrop hidden';
+    div.onclick = (e) => { if (e.target === div) div.classList.add('hidden'); };
+    div.innerHTML = `<div class="v14-storefront-panel p-4" id="v14-storefront-content"></div>`;
+    document.body.appendChild(div);
+  },
+
+  getFollows() {
+    try { return JSON.parse(localStorage.getItem(this.FOLLOW_KEY)) || {}; } catch { return {}; }
+  },
+
+  toggleFollow(shopName) {
+    const follows = this.getFollows();
+    follows[shopName] = !follows[shopName];
+    try { localStorage.setItem(this.FOLLOW_KEY, JSON.stringify(follows)); } catch {}
+    this.openStorefront(shopName);
+  },
+
+  openStorefront(shopName, selectedCat = 'Tất cả') {
+    const modal = document.getElementById('v14-storefront-modal');
+    const content = document.getElementById('v14-storefront-content');
+    if (!modal || !content) return;
+
+    const allItems = [
+      ...(window.DataStore?.freshDishes || []),
+      ...(window.DataStore?.listings || [])
+    ].filter(x => (x.stall || x.seller || x.author) === shopName);
+
+    const cats = ['Tất cả', ...new Set(allItems.map(x => x.category || 'Món ăn'))];
+    const filtered = selectedCat === 'Tất cả'
+      ? allItems
+      : allItems.filter(x => (x.category || 'Món ăn') === selectedCat);
+    const isFollowing = Boolean(this.getFollows()[shopName]);
+
+    content.innerHTML = `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <div style="font-size:19px;font-weight:900;color:#fff;">🏪 ${shopName} <span style="font-size:12px;color:#34d399;">✓</span></div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${allItems.length} sản phẩm / dịch vụ đang đăng bán</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="v14-follow-btn ${isFollowing ? 'following' : ''}"
+            onclick="V14Upgrade.toggleFollow('${shopName.replace(/'/g, "\\'")}')">
+            ${isFollowing ? `✓ ${this.t('following')}` : `+ ${this.t('follow')}`}
+          </button>
+          <button type="button" onclick="document.getElementById('v14-storefront-modal').classList.add('hidden')"
+            style="width:32px;height:32px;border-radius:999px;background:#1e293b;color:#fff;border:none;cursor:pointer;">✕</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;overflow-x:auto;padding:12px 0;">
+        ${cats.map(c => `
+          <button type="button" class="v14-filter-chip ${c === selectedCat ? 'active' : ''}"
+            onclick="V14Upgrade.openStorefront('${shopName.replace(/'/g, "\\'")}', '${c.replace(/'/g, "\\'")}')">
+            ${c === 'Tất cả' ? this.t('allCats') : c}
+          </button>
+        `).join('')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;">
+        ${filtered.map(it => `
+          <div class="soft-card" style="overflow:hidden;background:#1e293b;border:1px solid rgba(148,163,184,.2);">
+            ${it.img ? `<img src="${it.img}" style="width:100%;height:130px;object-fit:cover;">` : ''}
+            <div style="padding:10px;">
+              <div style="font-size:10px;color:#6ee7b7;font-weight:800;">${it.category || 'Món ăn'}</div>
+              <div style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">${it.name || it.title}</div>
+              ${it.desc ? `<div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${it.desc}</div>` : ''}
+              <div style="font-size:13px;font-weight:900;color:#fbbf24;margin-top:6px;">${it.price || 'Liên hệ'} ${it.price ? 'MOP' : ''}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    modal.classList.remove('hidden');
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => V14Upgrade.init(), 300);
+});

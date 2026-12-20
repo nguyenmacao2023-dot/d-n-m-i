@@ -220,3 +220,133 @@ body:not(.theme-light) select {
     color: var(--text-main) !important;
     border-color: var(--border) !important;
 }
+/* === CHỢ TỐT MACAO v14 — MERGED UPGRADE STYLES === */
+.v14-lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+  padding: 3px;
+}
+.v14-lang-btn {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #cbd5e1;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.v14-lang-btn.active {
+  background: #10b981;
+  color: #052e16;
+}
+.v14-admin-wechat-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: 16px;
+  padding: 14px;
+}
+.v14-featured-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.v14-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #fff;
+  display: inline-block;
+  animation: v14Pulse 1.4s infinite;
+}
+@keyframes v14Pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.3); }
+}
+.v14-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.v14-contact-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #f8fafc;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.v14-contact-pill small {
+  font-size: 10px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.v14-contact-pill.wc { border-color: rgba(16, 185, 129, 0.55); }
+.v14-contact-pill.fb { border-color: rgba(59, 130, 246, 0.55); }
+.v14-contact-pill.zl { border-color: rgba(14, 165, 233, 0.55); }
+.v14-contact-pill.wa { border-color: rgba(34, 197, 94, 0.55); }
+.v14-contact-pill.disabled { opacity: 0.5; pointer-events: none; }
+.v14-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(2, 6, 23, 0.82);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.v14-modal-backdrop.hidden { display: none; }
+.v14-storefront-panel {
+  width: 100%;
+  max-width: 780px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 20px;
+}
+.v14-follow-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #052e16;
+  font-size: 12px;
+  font-weight: 900;
+  border: none;
+  cursor: pointer;
+}
+.v14-follow-btn.following {
+  background: #334155;
+  color: #f8fafc;
+}
+.v14-filter-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.v14-filter-chip.active {
+  background: #10b981;
+  color: #052e16;
+  border-color: #10b981;
+}

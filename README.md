@@ -78,3 +78,7 @@ Dự án đã được bổ sung sẵn:
 - Mandatory WeChat on post/shop creation & Merchant-only map binding
 - Top featured post (most hearts + comments) & real-time ~5 Fresh Dishes Today
 - Merchant menu modal with category filtering (food, rooms, flights, etc.)
+---
+## Cập nhật v14 (Merged Complete Edition)
+- Đã gộp `V14Upgrade` (i18n VI/ZH/EN, thẻ Admin WeChat `62034176`, form đăng bài bắt buộc WeChat + 4 kênh liên hệ + khóa GPS tài khoản thường, bản tin nổi bật, 5 món mới ra lò realtime, modal chi tiết + bản đồ + modal gian hàng có bộ lọc & theo dõi) vào `js/v14-enhancements.js`.
+- Đã bổ sung đầy đủ CSS tương ứng vào `css/theme.css`.
