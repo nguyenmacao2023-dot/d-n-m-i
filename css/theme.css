@@ -220,3 +220,18 @@ body:not(.theme-light) select {
     color: var(--text-main) !important;
     border-color: var(--border) !important;
 }
+
+
+/* === v15 FIXES: Leaflet Map Box & Bottom Nav Safe Padding === */
+#leaflet-map-box {
+    height: 320px;
+    min-height: 320px;
+    width: 100%;
+    display: block;
+    position: relative;
+    z-index: 1;
+}
+
+.tab-content {
+    padding-bottom: 92px;
+}

@@ -1,0 +1,118 @@
+/* =========================================================================
+   CHO TOT MACAO - MERCHANT STOREFRONT & ORDERING MENU STYLES
+   ========================================================================= */
+.merchant-profile-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.85);
+    backdrop-filter: blur(6px);
+    z-index: 90;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+.merchant-profile-overlay.hidden {
+    display: none !important;
+}
+.merchant-profile-sheet {
+    width: 100%;
+    max-width: 460px;
+    max-height: 92vh;
+    background: #18191a;
+    color: #e4e6eb;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    overflow-y: auto;
+    border: 1px solid #3a3b3c;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+}
+.merchant-cover {
+    height: 150px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+.merchant-cover-gradient {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(24,25,26,0.95), rgba(24,25,26,0.15));
+}
+.merchant-avatar-wrap {
+    position: relative;
+    margin-top: -36px;
+    padding: 0 16px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+.merchant-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #18191a;
+    background: #242526;
+}
+.merchant-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+.merchant-status-open {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+}
+.merchant-status-closed {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+}
+.merchant-filter-pill {
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #242526;
+    color: #b0b3b8;
+    border: 1px solid #3a3b3c;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.merchant-filter-pill.active {
+    background: #10b981;
+    color: #052e16;
+    border-color: #10b981;
+}
+.merchant-menu-card {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    background: #242526;
+    border: 1px solid #3a3b3c;
+    border-radius: 14px;
+    align-items: center;
+}
+.merchant-menu-img {
+    width: 84px;
+    height: 84px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #3a3b3c;
+}
+.merchant-stock-in {
+    color: #34d399;
+    font-size: 10px;
+    font-weight: 700;
+}
+.merchant-stock-out {
+    color: #f87171;
+    font-size: 10px;
+    font-weight: 700;
+}

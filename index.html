@@ -16,6 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="merchant/merchant.css" />
 </head>
 <body>
     <div class="app-container">
@@ -441,7 +442,7 @@
 
                 <div class="px-3.5">
                     <div class="soft-card overflow-hidden relative">
-                        <div id="leaflet-map-box" style="width: 100%; height: 420px; min-height: 360px; border-radius: 12px; overflow: hidden;"></div>
+                        <div id="leaflet-map-box"></div>
                         <div class="p-2.5 bg-white/95 border-t border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
                             <span id="gps-status-label" class="font-semibold text-slate-700 truncate">📍 GPS: Mặc định Macao (Taipa) • MapTiler</span>
                             <button type="button" onclick="MapModule.resetMapView()" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-bold shrink-0 cursor-pointer">Tâm bản đồ</button>
@@ -589,6 +590,12 @@
                          GIAO DIỆN DÀNH RIÊNG CHO [ADMIN TỔNG]
                          =============================================================== -->
                     <div id="role-view-admin" class="hidden space-y-3">
+
+                        <div id="ctm-admin-contact-box" class="rounded-xl bg-slate-800/80 border border-indigo-500/30 p-3 text-xs text-slate-200 space-y-1">
+                            <div class="font-bold text-indigo-300">Liên hệ Quản trị viên (Admin)</div>
+                            <div>WeChat: <span class="font-mono font-bold">62034176</span> - Nguyên Phạm</div>
+                        </div>
+
                         <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 shadow-lg border border-indigo-500/30 space-y-3">
                             <div class="flex items-center justify-between">
                                 <div>
@@ -1326,7 +1333,10 @@
 })();
 </script>
 
-<script src="merchant/merchant-logic.js"></script>
-  <script src="js/v14-enhancements.js"></script>
+<script src="js/v14-enhancements.js"></script>
+
+<script src="merchant/merchant-data.js"></script>
+<script src="merchant/merchant-profile.js"></script>
+<script src="js/i18n-full.js"></script>
 </body>
 </html>

@@ -11,11 +11,7 @@
 (function () {
   'use strict';
 
-  const ADMIN_CONTACT = {
-    name: 'Nguyên Phạm',
-    wechat: '62034176',
-    role: 'ADMIN'
-  };
+  const ADMIN_CONTACT = { name: "Admin", wechat: "", note: "Moved to #role-view-admin" };
 
   const LANG_KEY = 'ctm_lang_v14';
   const I18N = {
@@ -29,7 +25,7 @@
       mapTitle: 'Bản đồ & Vị trí cửa hàng',
       merchantOnlyMap: 'Chỉ tài khoản Thương gia mới có quyền gắn bản đồ/vị trí cho bài đăng. Tài khoản thường vui lòng liên hệ Admin.',
       wechatRequired: 'Bắt buộc nhập số/ID WeChat tối thiểu để đăng bài hoặc mở gian hàng.',
-      adminWeChat: 'Liên hệ Admin (WeChat: 62034176 - Nguyên Phạm)',
+      adminViewOnly: 'Liên hệ Admin (WeChat: 62034176 - Nguyên Phạm)',
       restaurantLabel: 'Nhà hàng',
       sellerLabel: 'Người bán',
       allFilter: 'Tất cả',
@@ -52,7 +48,7 @@
       mapTitle: '地图与门店位置',
       merchantOnlyMap: '仅商家账号可为帖子绑定地图位置；普通账号如需绑定请联系管理员。',
       wechatRequired: '发布帖子或开店必须填写微信号/ID。',
-      adminWeChat: '联系管理员（微信：62034176 -  Nguyên Phạm）',
+      adminViewOnly: '联系管理员（微信：62034176 -  Nguyên Phạm）',
       restaurantLabel: '餐厅',
       sellerLabel: '卖家',
       allFilter: '全部',
@@ -75,7 +71,7 @@
       mapTitle: 'Map & Location',
       merchantOnlyMap: 'Only Merchant accounts can attach map locations. Regular users can contact Admin.',
       wechatRequired: 'WeChat ID/number is required to publish a post or shop.',
-      adminWeChat: 'Contact Admin (WeChat: 62034176 - Nguyên Phạm)',
+      adminViewOnly: 'Contact Admin (WeChat: 62034176 - Nguyên Phạm)',
       restaurantLabel: 'Restaurant',
       sellerLabel: 'Seller',
       allFilter: 'All',
@@ -301,7 +297,7 @@
          </div>`
       : `<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
            ⚠️ ${t('merchantOnlyMap')}<br/>
-           <span class="font-bold">${t('adminWeChat')}</span>
+           <span class="font-bold">${t('adminViewOnly')}</span>
          </div>`;
 
     const menuBtnHtml = p.isMerchant
