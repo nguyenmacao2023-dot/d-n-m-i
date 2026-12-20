@@ -42,7 +42,12 @@ const MapModule = {
 
             maptilerStreets.addTo(this.leafletMap);
         }
-        setTimeout(() => this.leafletMap && this.leafletMap.invalidateSize(), 150);
+        setTimeout(() => {
+            if (this.leafletMap) {
+                this.leafletMap.invalidateSize();
+                this.leafletMap.setView([this.userGpsCoords.lat, this.userGpsCoords.lng], this.leafletMap.getZoom() || 13);
+            }
+        }, 250);
         this.updateMapMarkersAndUserPin();
         this.renderMapPlaces();
     },
@@ -50,28 +55,41 @@ const MapModule = {
     locateUserGps(showMsg = false) {
         const labelEl = document.getElementById('gps-status-label');
         if (labelEl) labelEl.textContent = '📡 Đang dò tín hiệu GPS...';
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                pos => {
-                    this.userGpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                    if (labelEl) labelEl.textContent = `📍 GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) • Đã định vị`;
-                    if (this.leafletMap) this.leafletMap.setView([this.userGpsCoords.lat, this.userGpsCoords.lng], 14);
-                    this.updateMapMarkersAndUserPin();
-                    this.renderMapPlaces();
-                    if (showMsg) AppCore.showToast('📍 Đã cập nhật tọa độ GPS của bạn!');
-                },
-                () => {
-                    if (labelEl) labelEl.textContent = '📍 GPS mặc định: Trung tâm Taipa, Macao';
-                    this.updateMapMarkersAndUserPin();
-                    this.renderMapPlaces();
-                    if (showMsg) AppCore.showToast('Trình duyệt chưa cấp quyền GPS — hiển thị tâm Taipa, Macao');
-                },
-                { enableHighAccuracy: true, timeout: 4000 }
-            );
-        } else {
+        if (!navigator.geolocation) {
             if (labelEl) labelEl.textContent = '📍 GPS mặc định: Trung tâm Taipa, Macao';
             if (showMsg) AppCore.showToast('Thiết bị không hỗ trợ GPS');
+            return;
         }
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                this.userGpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                if (labelEl) labelEl.textContent = `📍 GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) • Đã định vị`;
+                if (this.leafletMap) {
+                    this.leafletMap.invalidateSize();
+                    this.leafletMap.setView([this.userGpsCoords.lat, this.userGpsCoords.lng], 14);
+                }
+                this.updateMapMarkersAndUserPin();
+                this.renderMapPlaces();
+                if (showMsg) AppCore.showToast('📍 Đã cập nhật tọa độ GPS của bạn!');
+            },
+            err => {
+                let msg = 'Không thể lấy vị trí GPS — hiển thị tâm Taipa, Macao';
+                if (err && typeof err.code === 'number') {
+                    if (err.code === err.PERMISSION_DENIED) {
+                        msg = 'Trình duyệt đã chặn quyền GPS — vui lòng cấp quyền vị trí';
+                    } else if (err.code === err.POSITION_UNAVAILABLE) {
+                        msg = 'Không xác định được tín hiệu GPS hiện tại';
+                    } else if (err.code === err.TIMEOUT) {
+                        msg = 'Hết thời gian chờ GPS (12s) — vui lòng thử lại';
+                    }
+                }
+                if (labelEl) labelEl.textContent = '📍 GPS mặc định: Trung tâm Taipa, Macao';
+                this.updateMapMarkersAndUserPin();
+                this.renderMapPlaces();
+                if (showMsg) AppCore.showToast(msg);
+            },
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+        );
     },
 
     updateMapMarkersAndUserPin() {

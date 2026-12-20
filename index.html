@@ -100,22 +100,6 @@
                  ===================================================================== -->
             <section id="tab-home" class="tab-content block">
 
-                
-
-                <!-- Thanh thành viên đang Online realtime -->
-                <div class="px-3.5 pt-2.5">
-                    <div class="soft-card px-3 py-2 flex flex-col gap-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                                <span>Đang Online trên Chợ</span>
-                            </span>
-                            <span id="home-online-count" class="text-[10px] font-bold text-emerald-700">4 đang online</span>
-                        </div>
-                        <div id="home-online-users-bar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-                    </div>
-                </div>
-
                 <!-- Widget Tỉ giá MOP / HKD / CNY -> VND -->
                 <div class="px-3.5 pt-3">
                     <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white rounded-2xl p-3.5 shadow-lg border border-slate-700/80">
@@ -148,23 +132,27 @@
                             </div>
                         </div>
 
-                        <!-- 4 Lối tắt nhanh -->
-                        <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-700/70">
-                            <button type="button" onclick="AppCore.switchTab('market')" class="py-1.5 px-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold flex flex-col items-center gap-1 cursor-pointer">
-                                <span>🛒</span>
-                                <span class="truncate w-full text-center">Đi Chợ Việt</span>
+                        <!-- 5 Lối tắt nhanh -->
+                        <div class="grid grid-cols-5 gap-1 mt-2.5 pt-2.5 border-t border-slate-700/70">
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Việc làm')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-sky-400">💼</span>
+                                <span class="truncate w-full text-center">Việc làm</span>
                             </button>
-                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Tin tức thời sự')" class="py-1.5 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[10px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
-                                <span class="text-rose-400">⚖️</span>
-                                <span class="truncate w-full text-center">Thời sự/Luật</span>
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Tìm phòng trọ')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-emerald-400">🏠</span>
+                                <span class="truncate w-full text-center">Tìm trọ</span>
                             </button>
-                            <button type="button" onclick="AppCore.switchTab('map')" class="py-1.5 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[10px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Thanh lý đồ cũ')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-orange-400">📦</span>
+                                <span class="truncate w-full text-center">Thanh lý đồ</span>
+                            </button>
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Ẩm thực Việt')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-rose-400">🍜</span>
+                                <span class="truncate w-full text-center">Ẩm thực Việt</span>
+                            </button>
+                            <button type="button" onclick="AppCore.switchTab('map')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
                                 <span class="text-amber-400">📍</span>
                                 <span class="truncate w-full text-center">Gần tôi</span>
-                            </button>
-                            <button type="button" onclick="HomeModule.toggleFlashSaleOnly()" class="py-1.5 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-[10px] font-bold flex flex-col items-center gap-1 cursor-pointer">
-                                <span>⚡</span>
-                                <span class="truncate w-full text-center">Flash Sale</span>
                             </button>
                         </div>
                     </div>
@@ -281,20 +269,6 @@
                         <span class="text-[10px] font-bold text-emerald-700">Cập nhật theo món</span>
                     </div>
                     <div id="fresh-dishes-carousel" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
-                </div>
-
-                <!-- Khung Flash Sale -->
-                <div class="px-3.5 pt-2.5">
-                    <div class="soft-card p-3 border-amber-300/90 bg-gradient-to-r from-amber-50 to-orange-50 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold uppercase shrink-0">⚡ FLASH SALE</span>
-                                <div class="text-[11px] font-extrabold text-slate-800 truncate">Xả hàng giờ vàng (Giữ suất 10p)</div>
-                            </div>
-                            <span id="flash-countdown" class="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 font-mono text-[11px] font-bold shrink-0">01:45:20</span>
-                        </div>
-                        <div id="flash-sale-cards" class="grid grid-cols-2 gap-2"></div>
-                    </div>
                 </div>
 
                 <!-- Banner Đi chợ đặt ngay dưới Flash Sale giờ vàng -->

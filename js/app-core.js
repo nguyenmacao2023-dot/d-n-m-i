@@ -21,6 +21,26 @@ const AppCore = {
         return this.ratesToVnd;
     },
 
+    async fetchLiveRates() {
+        this.normalizeRates();
+        try {
+            const res = await fetch('https://open.er-api.com/v6/latest/VND');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (data && data.rates) {
+                const r = data.rates;
+                if (r.MOP > 0) this.ratesToVnd.MOP = Math.round(1 / r.MOP);
+                if (r.HKD > 0) this.ratesToVnd.HKD = Math.round(1 / r.HKD);
+                if (r.CNY > 0) this.ratesToVnd.CNY = Math.round(1 / r.CNY);
+                this.normalizeRates();
+                this.refreshRateWidgets();
+            }
+        } catch (err) {
+            console.warn('Không tải được tỉ giá live, dùng tỉ giá mặc định:', err);
+            this.refreshRateWidgets();
+        }
+    },
+
     refreshRateWidgets() {
         const r = this.normalizeRates();
         const mopEl = document.getElementById('rate-mop-val');
@@ -185,6 +205,7 @@ window.scrollTo({ top: 0, behavior: 'smooth' });
 
     startFlashCountdown() {
         const el = document.getElementById('flash-countdown');
+        if (!el) return;
         setInterval(() => {
             this.remainingFlashSec = this.remainingFlashSec > 0 ? this.remainingFlashSec - 1 : 7200;
             const h = String(Math.floor(this.remainingFlashSec / 3600)).padStart(2, '0');
@@ -205,6 +226,7 @@ window.addEventListener('DOMContentLoaded', () => {
     MarketModule.renderMarketCart();
     BulletinModule.renderBulletinAndReviews();
     AppCore.refreshRateWidgets();
+    AppCore.fetchLiveRates();
     AppCore.renderOrdersList();
     AppCore.startFlashCountdown();
     if (typeof lucide !== 'undefined') lucide.createIcons();
