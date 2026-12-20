@@ -1,3 +1,12 @@
+// V11 SHOWCASE MODE: Tắt thông báo/polling đơn hàng phức tạp
+if (window.SHOWCASE_MODE) {
+  window.openMerchantOrdersPanel = function () {
+    if (window.AppCore && AppCore.showToast) {
+      AppCore.showToast('Chế độ trưng bày: khách liên hệ trực tiếp qua SĐT/Zalo.');
+    }
+  };
+  console.log('[Showcase Mode] Đã tắt thông báo đơn hàng phức tạp.');
+} else {
 // Luồng tạo đơn hàng, nhận thông báo realtime & xem danh sách đơn cho tài khoản Tiểu thương
 (function () {
   let merchantChannel = null;
@@ -233,3 +242,5 @@
     }
   });
 })();
+
+}

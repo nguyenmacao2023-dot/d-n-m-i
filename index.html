@@ -52,12 +52,12 @@
                     </button>
 
                     <!-- Nút Đi Chợ nhanh từ Header -->
-                    <button type="button" onclick="AppCore.switchTab('market')" class="px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold flex items-center gap-1 relative cursor-pointer" title="Đi chợ online">
-                        <span>🛒</span>
-                        <span>Đi chợ</span>
+                    <button type="button" onclick="AppCore.switchTab('market')" class="px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold flex items-center gap-1 relative cursor-pointer" title="Xem gian hàng">
+                        <span>🏪</span>
+                        <span>Gian hàng</span>
                         <span id="header-cart-badge" class="min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">2</span>
                     </button>
-        <button id="btn-merchant-orders" type="button" onclick="openMerchantOrdersPanel()"
+        <button id="btn-merchant-orders" type="button" onclick="openMerchantOrdersPanel()" style="display:none"
           class="relative bg-white hover:bg-amber-50 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl items-center gap-2 shadow border-2 border-amber-300 transition">
           <span>📦</span>
           <span>Đơn hàng &amp; Thông báo tiệm</span>
@@ -158,9 +158,9 @@
                                 <span class="text-rose-400">⚖️</span>
                                 <span class="truncate w-full text-center">Thời sự/Luật</span>
                             </button>
-                            <button type="button" onclick="AppCore.openModal('order-tracker-modal')" class="py-1.5 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[10px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
-                                <span class="text-amber-400">📦</span>
-                                <span class="truncate w-full text-center">Theo dõi đơn</span>
+                            <button type="button" onclick="AppCore.switchTab('map')" class="py-1.5 px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[10px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-amber-400">📍</span>
+                                <span class="truncate w-full text-center">Gần tôi</span>
                             </button>
                             <button type="button" onclick="HomeModule.toggleFlashSaleOnly()" class="py-1.5 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-[10px] font-bold flex flex-col items-center gap-1 cursor-pointer">
                                 <span>⚡</span>
@@ -400,7 +400,7 @@
                             <option value="stall-tienich" class="text-slate-900">🧼 Gian 9: Hóa Phẩm & Đồ Dùng Gia Đình</option>
                             <option value="stall-suckhoe" class="text-slate-900">💊 Gian 10: Dược Phẩm & Chăm Sóc Sức Khỏe</option>
                         </select>
-                        <select id="mkt-delivery-mode" onchange="MarketModule.renderMarketCart()" class="px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-[11px] font-bold outline-none">
+                        <select id="mkt-delivery-mode" class="showcase-hidden" onchange="MarketModule.renderMarketCart()" class="px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-[11px] font-bold outline-none">
                             <option value="delivery" class="text-slate-900">🛵 Giao tận nhà (10 MOP)</option>
                             <option value="pickup" class="text-slate-900">🛍️ Tự đến sạp lấy (0 MOP)</option>
                         </select>
@@ -436,7 +436,7 @@
                 <div id="mkt-products-grid" class="px-3.5 grid grid-cols-2 gap-2.5"></div>
 
                 <!-- Thanh tóm tắt Giỏ Đi Chợ nổi phía dưới -->
-                <div id="mkt-floating-cart-bar" class="sticky bottom-20 mx-3.5 mt-3 z-20">
+                <div id="mkt-floating-cart-bar" class="showcase-hidden sticky bottom-20 mx-3.5 mt-3 z-20">
                     <div onclick="AppCore.openModal('market-cart-modal')" class="rounded-2xl bg-slate-900 text-white p-3 shadow-xl border border-slate-700 flex items-center justify-between gap-2 cursor-pointer">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white font-black text-xs flex items-center justify-center shrink-0" id="mkt-bar-qty">2</div>
@@ -792,7 +792,7 @@
 
                         <!-- Theo dõi đơn & Thông báo -->
                         <div class="space-y-2">
-                            <button type="button" onclick="AppCore.openModal('order-tracker-modal')" class="soft-card w-full p-3 flex items-center justify-between text-left cursor-pointer">
+                            <button type="button" onclick="AppCore.openModal('order-tracker-modal')" class="showcase-hidden soft-card w-full p-3 flex items-center justify-between text-left cursor-pointer">
                                 <span class="text-xs font-bold text-slate-800">📦 Đơn đi chợ & Giữ suất Flash Sale</span>
                                 <span id="profile-orders-count" class="text-[11px] font-bold text-amber-600">2 đơn ›</span>
                             </button>
@@ -1310,6 +1310,7 @@
          [MODULE JS] TÁCH RỜI TỪNG MODULE CHỨC NĂNG ĐỂ DỄ CHỈNH SỬA & NÂNG CẤP
          ========================================================================= -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.SHOWCASE_MODE = true;</script>
 <script src="js/supabase-config.js"></script>
 <script src="js/db-service.js"></script>
 <script src="js/data-store.js"></script>

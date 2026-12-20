@@ -174,3 +174,20 @@ header.sticky h1 {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
+
+
+/* =========================================================================
+   V11 SHOWCASE / TRA CỨU CỘNG ĐỒNG MODE
+   Ẩn các tính năng đặt hàng / giỏ hàng phức tạp, giữ giao diện gọn gàng
+   ========================================================================= */
+.showcase-hidden,
+#btn-merchant-orders,
+#header-cart-badge,
+#mkt-floating-cart-bar,
+#mkt-delivery-mode {
+  display: none !important;
+}
+
+.soft-card {
+  border-radius: 16px;
+}

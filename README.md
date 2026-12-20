@@ -1,3 +1,13 @@
+# Chợ Tốt Macao — Modern v11 (Gọn gàng / Chế độ Trưng bày & Tra cứu cộng đồng)
+
+## Thay đổi ở bản v11
+- **Chuyển sang chế độ Trưng bày / Tra cứu (`window.SHOWCASE_MODE = true`)**: gọn gàng giao diện, ẩn giỏ hàng nổi, ẩn theo dõi đơn hàng phức tạp, ẩn dropdown giao hàng, ẩn nút & badge thông báo đơn hàng trên header.
+- **Giữ nguyên mục Thương nhân**: chủ gian hàng vẫn quản lý gian hàng, cập nhật giá, món mới, giảm giá/Flash Sale.
+- **Đồng bộ Database Supabase**: giữ nguyên hoàn toàn `js/supabase-config.js`, `js/db-service.js` và `supabase/schema_complete_merchant_alerts.sql`.
+- **Nút "Gần tôi" trên trang chủ**: thay cho nút "Theo dõi đơn" để người dùng tra cứu nhanh bản đồ/địa điểm.
+
+---
+
 # Chợ Tốt Macao - Phiên bản Modular (v5)
 
 Dự án đã được gộp toàn bộ tính năng, dọn dẹp gọn gàng và tách thành các module rõ ràng để bạn dễ dàng chỉnh sửa, bảo trì hoặc nâng cấp.
