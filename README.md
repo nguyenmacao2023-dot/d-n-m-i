@@ -69,12 +69,3 @@ Dự án đã được bổ sung sẵn:
 ## Cách áp dụng
 1. Chạy `supabase/schema_complete_merchant_alerts.sql` trong **Supabase SQL Editor** (bấm **Run**).
 2. Đưa các file trong `js/` vào dự án web, gắn nút `#btn-merchant-orders` cạnh nút **Đi chợ** trên banner xanh, rồi deploy lại web.
-
-
-## V14 Enhancements
-- Glassmorphism & glow theme (`css/theme.css`)
-- Top language switcher (VI / ZH / EN) & Admin WeChat (`62034176` - Nguyên Phạm)
-- Post detail modal with map + 4 contact channels (FB, WeChat, Zalo, WhatsApp)
-- Mandatory WeChat on post/shop creation & Merchant-only map binding
-- Top featured post (most hearts + comments) & real-time ~5 Fresh Dishes Today
-- Merchant menu modal with category filtering (food, rooms, flights, etc.)
