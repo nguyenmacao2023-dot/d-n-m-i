@@ -83,11 +83,7 @@ const AppCore = {
             activeNav.classList.add('text-emerald-600');
         }
 
-        if (tabName === 'map') {
-            MapModule.initLeafletMap();
-            setTimeout(() => MapModule.leafletMap?.invalidateSize(), 200);
-            setTimeout(() => MapModule.leafletMap?.invalidateSize(), 500);
-        }
+        if (tabName === 'map') MapModule.initLeafletMap();
         if (tabName === 'market') {
             MarketModule.renderStallCards();
             MarketModule.renderMarketCatalog();
