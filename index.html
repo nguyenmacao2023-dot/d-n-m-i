@@ -1324,5 +1324,33 @@
     <script src="js/auth-system.js"></script>
   <script src="js/auth-accounts-sync.js"></script>
     <script src="js/app-core.js"></script>
+
+<!-- Facebook Group Dark Mode Toggle (V12) -->
+<button id="fb-theme-toggle" type="button" aria-label="Chuyển chế độ Sáng/Tối">
+    <span id="fb-theme-icon">☀️</span>
+    <span id="fb-theme-label">Nền sáng</span>
+</button>
+<script>
+(function() {
+    const btn = document.getElementById('fb-theme-toggle');
+    const icon = document.getElementById('fb-theme-icon');
+    const label = document.getElementById('fb-theme-label');
+    const saved = localStorage.getItem('fb_theme_mode');
+    if (saved === 'light') {
+        document.body.classList.add('theme-light');
+        if (icon) icon.textContent = '🌙';
+        if (label) label.textContent = 'Nền tối';
+    }
+    if (btn) {
+        btn.addEventListener('click', function() {
+            const isLight = document.body.classList.toggle('theme-light');
+            localStorage.setItem('fb_theme_mode', isLight ? 'light' : 'dark');
+            if (icon) icon.textContent = isLight ? '🌙' : '☀️';
+            if (label) label.textContent = isLight ? 'Nền tối' : 'Nền sáng';
+        });
+    }
+})();
+</script>
+
 </body>
 </html>

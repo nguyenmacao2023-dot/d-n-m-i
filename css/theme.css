@@ -1,17 +1,37 @@
 /* =========================================================================
-   [MODULE 1] MODERN CLEAN DESIGN SYSTEM
+   [MODULE 1] FACEBOOK GROUP DARK MODE DESIGN SYSTEM (V12)
+   Familiar FB Group UI: Dark Mode default (#18191a / #242526 / #2e89ff)
    ========================================================================= */
 :root {
-    --bg-outer: #f1f5f9;
-    --bg-app: #f8fafc;
+    --bg-outer: #0f1011;
+    --bg-app: #18191a;
+    --bg-card: #242526;
+    --bg-input: #3a3b3c;
+    --bg-hover: #3a3b3c;
+    --text-main: #e4e6eb;
+    --text-sub: #b0b3b8;
+    --primary: #2e89ff;
+    --primary-hover: #1877f2;
+    --fb-blue: #2374e1;
+    --accent: #f7b928;
+    --success: #45bd62;
+    --danger: #f3425f;
+    --border: #3e4042;
+    --radius-card: 12px;
+}
+
+body.theme-light {
+    --bg-outer: #e4e6eb;
+    --bg-app: #f0f2f5;
     --bg-card: #ffffff;
-    --text-main: #0f172a;
-    --text-sub: #64748b;
-    --primary: #059669;
-    --primary-hover: #047857;
-    --accent: #f59e0b;
-    --border: #e2e8f0;
-    --radius-card: 16px;
+    --bg-input: #f0f2f5;
+    --bg-hover: #e4e6eb;
+    --text-main: #050505;
+    --text-sub: #65676b;
+    --primary: #1877f2;
+    --primary-hover: #166fe5;
+    --fb-blue: #1877f2;
+    --border: #ced0d4;
 }
 
 * {
@@ -24,8 +44,8 @@ html, body {
     padding: 0;
     min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #eef2f6;
-    color: var(--text-main);
+    background: var(--bg-outer) !important;
+    color: var(--text-main) !important;
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -36,85 +56,228 @@ html, body {
 
 .app-container {
     width: 100%;
-    max-width: 460px;
+    max-width: 520px;
     min-height: 100vh;
     margin: 0 auto;
-    background-color: var(--bg-app);
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    background-color: var(--bg-app) !important;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
     position: relative;
     overflow-x: hidden;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
 }
 
-/* Header sạch sẽ, nền trắng mờ hiện đại */
+/* Sticky Facebook-style Top Header */
 header.sticky {
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    background: var(--bg-card) !important;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
 }
 
-header.sticky h1 {
+header.sticky h1, header.sticky h2, header.sticky span, header.sticky p {
     color: var(--text-main);
 }
 
-/* Card nhẹ nhàng, bỏ viền đỏ dày */
+/* Override Tailwind light utilities inside Dark Mode */
+body:not(.theme-light) .bg-white,
+body:not(.theme-light) .bg-slate-50,
+body:not(.theme-light) .bg-gray-50 {
+    background-color: var(--bg-card) !important;
+    color: var(--text-main) !important;
+}
+
+body:not(.theme-light) .bg-slate-100,
+body:not(.theme-light) .bg-gray-100,
+body:not(.theme-light) .bg-slate-200\/70,
+body:not(.theme-light) .bg-slate-100\/80 {
+    background-color: var(--bg-input) !important;
+    color: var(--text-main) !important;
+}
+
+body:not(.theme-light) .text-slate-900,
+body:not(.theme-light) .text-slate-800,
+body:not(.theme-light) .text-gray-900,
+body:not(.theme-light) .text-gray-800,
+body:not(.theme-light) .text-slate-700 {
+    color: var(--text-main) !important;
+}
+
+body:not(.theme-light) .text-slate-600,
+body:not(.theme-light) .text-slate-500,
+body:not(.theme-light) .text-slate-400,
+body:not(.theme-light) .text-gray-600,
+body:not(.theme-light) .text-gray-500 {
+    color: var(--text-sub) !important;
+}
+
+body:not(.theme-light) .border-slate-100,
+body:not(.theme-light) .border-slate-200,
+body:not(.theme-light) .border-gray-200,
+body:not(.theme-light) .border-gray-100,
+body:not(.theme-light) .border {
+    border-color: var(--border) !important;
+}
+
+body:not(.theme-light) input,
+body:not(.theme-light) textarea,
+body:not(.theme-light) select {
+    background-color: var(--bg-input) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border) !important;
+}
+
+body:not(.theme-light) input::placeholder,
+body:not(.theme-light) textarea::placeholder {
+    color: var(--text-sub) !important;
+}
+
+/* Facebook-style Post Card */
 .soft-card {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-card) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .soft-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
-    border-color: #cbd5e1;
+    border-color: #4e4f50 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* Banner nổi bật nhưng tinh tế */
+/* Group Cover / Banner style */
 .cartoon-banner {
-    border: none;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
-    box-shadow: 0 6px 18px rgba(5, 150, 105, 0.22);
+    border: none !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #1877f2 0%, #0e4da4 100%) !important;
+    box-shadow: 0 6px 18px rgba(24, 119, 242, 0.28) !important;
 }
 
-/* Nút đơn hàng gọn gàng */
-#btn-merchant-orders {
-    display: inline-flex;
+/* Composer bar ("Bạn viết gì đi...") */
+.fb-composer-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.fb-composer-top {
+    display: flex;
     align-items: center;
-    gap: 0.35rem;
-    background: #ecfdf5;
-    color: #065f46;
-    border: 1px solid #a7f3d0;
-    padding: 0.4rem 0.7rem;
-    font-size: 11px;
-    font-weight: 700;
-    border-radius: 9999px;
-    box-shadow: none;
+    gap: 10px;
+}
+
+.fb-composer-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #2e89ff, #1877f2);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.fb-composer-input {
+    flex: 1;
+    background: var(--bg-input);
+    color: var(--text-sub);
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    text-align: left;
     transition: background 0.15s ease;
 }
 
-#btn-merchant-orders:hover {
-    background: #d1fae5;
+.fb-composer-input:hover {
+    background: #4e4f50;
+}
+
+.fb-composer-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.fb-action-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 6px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sub);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.fb-action-pill:hover {
+    background: var(--bg-hover);
+    color: var(--text-main);
+}
+
+/* Floating Light/Dark Mode Toggle */
+#fb-theme-toggle {
+    position: fixed;
+    bottom: 78px;
+    right: 14px;
+    z-index: 80;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#fb-theme-toggle:hover {
+    background: var(--bg-hover);
+}
+
+/* Bottom nav dark mode */
+body:not(.theme-light) nav.fixed,
+body:not(.theme-light) nav.sticky,
+body:not(.theme-light) .bottom-nav {
+    background-color: var(--bg-card) !important;
+    border-top: 1px solid var(--border) !important;
 }
 
 #leaflet-map-box {
     width: 100%;
     height: 270px;
     z-index: 10;
-    background: #e0f2fe;
+    background: #1c1e21;
 }
 
-/* Modal gọn gàng */
+/* Modal */
 .modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgba(15, 23, 42, 0.5);
+    background: rgba(0, 0, 0, 0.72);
     backdrop-filter: blur(4px);
     display: none;
     align-items: flex-end;
@@ -129,14 +292,16 @@ header.sticky h1 {
 
 .modal-panel {
     width: 100%;
-    max-width: 460px;
+    max-width: 500px;
     max-height: 90vh;
-    background: #ffffff;
-    border-radius: 22px 22px 0 0;
+    background: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
     animation: slideUp 0.2s ease-out;
 }
 
@@ -146,23 +311,23 @@ header.sticky h1 {
 }
 
 @media (min-width: 640px) {
-    .modal-panel { border-radius: 20px; }
+    .modal-panel { border-radius: 16px; }
 }
 
-/* Toast thông báo */
+/* Toast */
 .toast-box {
     position: fixed;
     top: 72px;
     left: 50%;
     transform: translateX(-50%) translateY(-8px);
     z-index: 90;
-    background: rgba(15, 23, 42, 0.94);
+    background: #2e89ff;
     color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     padding: 10px 18px;
     border-radius: 999px;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
@@ -175,19 +340,11 @@ header.sticky h1 {
     transform: translateX(-50%) translateY(0);
 }
 
-
-/* =========================================================================
-   V11 SHOWCASE / TRA CỨU CỘNG ĐỒNG MODE
-   Ẩn các tính năng đặt hàng / giỏ hàng phức tạp, giữ giao diện gọn gàng
-   ========================================================================= */
+/* V11 SHOWCASE / COMMUNITY LOOKUP MODE */
 .showcase-hidden,
 #btn-merchant-orders,
 #header-cart-badge,
 #mkt-floating-cart-bar,
 #mkt-delivery-mode {
   display: none !important;
-}
-
-.soft-card {
-  border-radius: 16px;
 }
