@@ -441,7 +441,7 @@
 
                 <div class="px-3.5">
                     <div class="soft-card overflow-hidden relative">
-                        <div id="leaflet-map-box"></div>
+                        <div id="leaflet-map-box" style="width: 100%; height: 420px; min-height: 360px; border-radius: 12px; overflow: hidden;"></div>
                         <div class="p-2.5 bg-white/95 border-t border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
                             <span id="gps-status-label" class="font-semibold text-slate-700 truncate">📍 GPS: Mặc định Macao (Taipa) • MapTiler</span>
                             <button type="button" onclick="MapModule.resetMapView()" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-bold shrink-0 cursor-pointer">Tâm bản đồ</button>
@@ -1326,6 +1326,7 @@
 })();
 </script>
 
-<script src="js/v14-enhancements.js"></script>
+<script src="merchant/merchant-logic.js"></script>
+  <script src="js/v14-enhancements.js"></script>
 </body>
 </html>
