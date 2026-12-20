@@ -78,3 +78,10 @@ Dự án đã được bổ sung sẵn:
 - Mandatory WeChat on post/shop creation & Merchant-only map binding
 - Top featured post (most hearts + comments) & real-time ~5 Fresh Dishes Today
 - Merchant menu modal with category filtering (food, rooms, flights, etc.)
+
+
+## v15.3 Cleanup Notes
+- Removed duplicate `supabase/schema_complete_merchant_alerts.sql` (identical to `supabase/schema.sql`).
+- Moved unused `merchant-banner-snippet.html` and `categories-16-reference.json` to `docs/archive/`.
+- Added `.env.example` and `vercel.json` SPA rewrite config.
+- Enabled `persistSession` and `autoRefreshToken` in `js/supabase-config.js`.
