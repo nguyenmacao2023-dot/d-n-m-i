@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chợ Tốt Macao - Cộng Đồng & Đi Chợ Người Việt Tại Ma Cao</title>
+
+    <!-- [MODULE 0] THƯ VIỆN NGOÀI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- [MODULE 1] DESIGN SYSTEM CSS -->
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- =========================================================================
+             [MODULE 2] HEADER & THANH TÌM KIẾM THÔNG MINH
+             ========================================================================= -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/85 shadow-sm px-3.5 pt-3 pb-2.5">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div onclick="AppCore.switchTab('home')" class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-amber-500 text-white font-black text-base flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+                        M
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-sm font-extrabold text-slate-900 truncate tracking-tight">Chợ Tốt Macao</span>
+                            <span id="header-role-badge" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-extrabold uppercase">Khách</span>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block truncate">Đi Chợ Việt • Cộng Đồng Macao</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Nút Đăng nhập / Tài khoản -->
+                    <button type="button" id="header-auth-btn" onclick="AuthSystem.openAuthModal('login')" class="px-2 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-extrabold flex items-center gap-1 cursor-pointer" title="Đăng nhập / Đăng ký">
+                        <span>🔐</span>
+                        <span>Đăng nhập</span>
+                    </button>
+
+                    <!-- Nút Chuyển Nhanh Phân Quyền -->
+                    <button type="button" onclick="AppCore.switchTab('profile')" class="px-2 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold flex items-center gap-1 cursor-pointer" title="Đổi vai trò Người dùng / Tiểu thương / Admin">
+                        <span>⚙️</span>
+                        <span>Quyền</span>
+                    </button>
+
+                    <!-- Nút Đi Chợ nhanh từ Header -->
+                    <button type="button" onclick="AppCore.switchTab('market')" class="px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold flex items-center gap-1 relative cursor-pointer" title="Xem gian hàng">
+                        <span>🏪</span>
+                        <span>Gian hàng</span>
+                        <span id="header-cart-badge" class="min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">2</span>
+                    </button>
+        <button id="btn-merchant-orders" type="button" onclick="openMerchantOrdersPanel()" style="display:none"
+          class="relative bg-white hover:bg-amber-50 text-emerald-950 font-extrabold px-4 py-2.5 rounded-xl items-center gap-2 shadow border-2 border-amber-300 transition">
+          <span>📦</span>
+          <span>Đơn hàng &amp; Thông báo tiệm</span>
+          <span id="merchant-order-badge"
+            class="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-xs font-extrabold bg-rose-600 text-white">
+            0
+          </span>
+        </button>
+                    <!-- Nút Thông báo thông minh -->
+                    <button type="button" onclick="AppCore.openModal('smart-notif-modal')" class="w-8 h-8 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center relative cursor-pointer" title="Thông báo">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span class="w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white absolute top-1.5 right-1.5"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh tìm kiếm từ khóa & Bộ lọc khu vực -->
+            <div class="flex gap-2">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="search-input" type="text" oninput="HomeModule.applyFiltersAndRender()" placeholder="Tìm sạp ăn, món mới, rau cá, việc làm, trọ..."
+                           class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl text-xs text-slate-800 outline-none">
+                </div>
+                <select id="area-filter-select" onchange="HomeModule.applyFiltersAndRender()" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-500 shrink-0 cursor-pointer">
+                    <option value="Tất cả">📍 Tất cả khu</option>
+                    <option value="Bán đảo Macao">Bán đảo Macao</option>
+                    <option value="Taipa">Taipa</option>
+                    <option value="Cotai">Cotai</option>
+                    <option value="Coloane">Coloane</option>
+                    <option value="Khác">Khu vực khác</option>
+                </select>
+            </div>
+        </header>
+        <div class="px-3 py-2 flex justify-end bg-slate-900 border-b border-slate-800">
+          <a href="food-vietnam.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold shadow transition">
+            <span>🍜</span><span>Khám phá Ẩm thực Việt</span><span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <!-- NỘI DUNG CHÍNH -->
+        <main class="flex-1 pb-24">
+
+            <!-- =====================================================================
+                 [MODULE 3] TAB 1: TRANG CHỦ (TỈ GIÁ, FLASH SALE, MÓN MỚI, BẢNG TIN)
+                 ===================================================================== -->
+            <section id="tab-home" class="tab-content block">
+
+                <!-- Widget Tỉ giá MOP / HKD / CNY -> VND -->
+                <div class="px-3.5 pt-3">
+                    <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white rounded-2xl p-3.5 shadow-lg border border-slate-700/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold text-amber-400 flex items-center gap-1">
+                                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                                    <span>TỈ GIÁ THAM KHẢO</span>
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-semibold">Live</span>
+                            </div>
+                            <button type="button" onclick="AppCore.openCurrencyConverterModal('MOP')" class="text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="calculator" class="w-3 h-3"></i>
+                                <span>Quy đổi</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div onclick="AppCore.openCurrencyConverterModal('MOP')" class="bg-slate-800/85 hover:bg-slate-700/85 rounded-xl p-2 border border-slate-700/80 cursor-pointer">
+                                <div class="text-[10px] text-slate-400 font-medium">1 MOP</div>
+                                <div id="rate-mop-val" class="text-xs font-extrabold text-white mt-0.5">3.160 đ</div>
+                            </div>
+                            <div onclick="AppCore.openCurrencyConverterModal('HKD')" class="bg-slate-800/85 hover:bg-slate-700/85 rounded-xl p-2 border border-slate-700/80 cursor-pointer">
+                                <div class="text-[10px] text-slate-400 font-medium">1 HKD</div>
+                                <div id="rate-hkd-val" class="text-xs font-extrabold text-white mt-0.5">3.255 đ</div>
+                            </div>
+                            <div onclick="AppCore.openCurrencyConverterModal('CNY')" class="bg-slate-800/85 hover:bg-slate-700/85 rounded-xl p-2 border border-slate-700/80 cursor-pointer">
+                                <div class="text-[10px] text-slate-400 font-medium">1 CNY</div>
+                                <div id="rate-cny-val" class="text-xs font-extrabold text-white mt-0.5">3.510 đ</div>
+                            </div>
+                        </div>
+
+                        <!-- 5 Lối tắt nhanh -->
+                        <div class="grid grid-cols-5 gap-1 mt-2.5 pt-2.5 border-t border-slate-700/70">
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Việc làm')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-sky-400">💼</span>
+                                <span class="truncate w-full text-center">Việc làm</span>
+                            </button>
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Tìm phòng trọ')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-emerald-400">🏠</span>
+                                <span class="truncate w-full text-center">Tìm trọ</span>
+                            </button>
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Thanh lý đồ cũ')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-orange-400">📦</span>
+                                <span class="truncate w-full text-center">Thanh lý đồ</span>
+                            </button>
+                            <button type="button" onclick="HomeModule.selectCategoryFromGrid('Ẩm thực Việt')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-rose-400">🍜</span>
+                                <span class="truncate w-full text-center">Ẩm thực Việt</span>
+                            </button>
+                            <button type="button" onclick="AppCore.switchTab('map')" class="py-1.5 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-[9.5px] font-semibold flex flex-col items-center gap-1 cursor-pointer">
+                                <span class="text-amber-400">📍</span>
+                                <span class="truncate w-full text-center">Gần tôi</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 16 Danh mục phân cấp -->
+                <div class="soft-card mx-3.5 mt-3 pt-3 pb-2.5">
+                    <div class="px-3.5 pb-2 flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-800">Danh mục cộng đồng</span>
+                        <button type="button" onclick="AppCore.openModal('all-categories-modal')" class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full flex items-center gap-1 cursor-pointer">
+                            <span>Tất cả (16)</span>
+                            <i data-lucide="grid" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto no-scrollbar px-3.5">
+                        <div id="category-grid-2row" class="grid grid-rows-2 grid-flow-col gap-x-3 gap-y-2.5 w-max pb-1"></div>
+                    </div>
+                </div>
+
+                <!-- Bản tin nổi bật (Ưu tiên: Thanh lý, Nhà trọ, Việc làm, Ẩm thực) -->
+                <div class="px-3.5 pt-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <h3 class="text-xs font-black text-slate-800 uppercase tracking-wide">🌟 Bản tin nổi bật</h3>
+                        </div>
+                        <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">Quan tâm nhất</span>
+                    </div>
+                    <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                        <!-- Mẫu 1: Thanh lý -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Thanh lý')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-rose-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[9px] font-extrabold uppercase">🏷️ Hàng thanh lý</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 48</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Thanh lý tủ lạnh mini & máy giặt còn mới 90% gần Nova City Taipa</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-rose-600">450 MOP</span>
+                                <span class="text-slate-500 font-semibold">📍 Taipa • 15p trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 2: Nhà trọ -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Tìm trọ')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-sky-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-extrabold uppercase">🏠 Nhà trọ</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 62</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Cần tìm 1 nữ ở ghép phòng đôi sạch sẽ, có ban công gần Cửa Khẩu</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-sky-700">2.800 MOP/tháng</span>
+                                <span class="text-slate-500 font-semibold">📍 Bán đảo • 32p trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 3: Việc làm -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Tìm việc')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-indigo-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-extrabold uppercase">💼 Việc làm</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 79</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Tuyển phụ bếp quán Việt tại Cotai, bao ăn ở + hỗ trợ làm thẻ xanh</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-indigo-700">11.500 MOP</span>
+                                <span class="text-slate-500 font-semibold">📍 Cotai • 1 giờ trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 4: Ẩm thực -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Ẩm thực Việt')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-amber-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[9px] font-extrabold uppercase">🍜 Ẩm thực</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 95</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Bún bò Huế chuẩn vị & chả lụa nhà làm, nhận ship nóng toàn Taipa - Cotai</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-amber-700">55 MOP/tô</span>
+                                <span class="text-slate-500 font-semibold">📍 Taipa • 2 giờ trước</span>
+                            </div>
+                        </div>
+
+                        <!-- Mẫu 5: Thanh lý -->
+                        <div onclick="HomeModule.selectCategoryFromGrid('Thanh lý')" class="w-56 shrink-0 soft-card p-2.5 cursor-pointer flex flex-col justify-between gap-2 border-l-4 border-l-emerald-500">
+                            <div>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-extrabold uppercase">🏷️ Hàng thanh lý</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">❤️ 41</span>
+                                </div>
+                                <div class="text-[11.5px] font-extrabold text-slate-900 line-clamp-2 leading-snug">Pass nhanh xe đạp điện chạy êm, pin khỏe, đầy đủ sạc chính hãng</div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-black text-emerald-700">1.200 MOP</span>
+                                <span class="text-slate-500 font-semibold">📍 Chợ Đỏ • 3 giờ trước</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="px-3.5 pt-3" aria-labelledby="featured-heading"><div class="flex items-center justify-between mb-2"><h3 id="featured-heading" class="text-xs font-black uppercase tracking-wide">🌟 Bản tin nổi bật</h3><span class="text-[10px] text-slate-500">Nhiều lượt thích & bình luận</span></div><div id="featured-listings" class="space-y-2.5"></div></section>
+
+                <!-- Khu vực "Món mới ra lò" -->
+                <div class="px-3.5 pt-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                            <h3 class="text-xs font-black text-slate-800 uppercase tracking-wide">🔥 Món mới ra lò hôm nay</h3>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-700">Cập nhật theo món</span>
+                    </div>
+                    <div id="fresh-dishes-carousel" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <!-- Banner Đi chợ đặt ngay dưới Flash Sale giờ vàng -->
+                <!-- Hero Banner Đi Chợ & Cộng Đồng -->
+                <div class="px-3.5 pt-3">
+                    <div class="cartoon-banner rounded-3xl bg-gradient-to-r from-red-500 via-rose-500 to-emerald-600 text-white p-4 relative overflow-hidden">
+                        <div class="relative z-10 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+                                    <span>🥬</span>
+                                    <span>Chợ Việt Macao • Tươi Sống Mỗi Ngày</span>
+                                </div>
+                                <h2 class="text-base font-black leading-snug">Đi chợ online – Chốt đơn thẳng chủ sạp!</h2>
+                                <p class="text-[11px] text-emerald-100 mt-0.5">Sạp Rau Trứng • Sạp Thịt Gia Cầm • Sạp Hải Sản</p>
+                            </div>
+                            <button type="button" onclick="AppCore.switchTab('market')" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0 shadow-md cursor-pointer flex items-center gap-1">
+                                <span>🛒</span>
+                                <span>Đi chợ</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bộ lọc Giá & Xuất xứ -->
+                <div class="px-3.5 pt-3">
+                    <div class="soft-card p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-700">Lọc giá (MOP) & Khu vực</span>
+                            <button type="button" onclick="HomeModule.resetAllHomeFilters()" class="text-[10px] font-bold text-amber-600 hover:underline cursor-pointer">Đặt lại</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="price-filter-select" onchange="HomeModule.applyFiltersAndRender()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 outline-none focus:border-emerald-500">
+                                <option value="all">💰 Mọi mức giá (MOP)</option>
+                                <option value="under100">Dưới 100 MOP</option>
+                                <option value="100to500">100 – 500 MOP</option>
+                                <option value="500to3000">500 – 3.000 MOP</option>
+                                <option value="over3000">Trên 3.000 MOP</option>
+                            </select>
+
+                            <select id="area-zone-filter-select" onchange="HomeModule.applyFiltersAndRender()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 outline-none focus:border-emerald-500">
+                                <option value="Tất cả">📍 Tất cả khu vực</option>
+                                <option value="Căm Lùng">Căm Lùng</option>
+                                <option value="Casino Tròn">Casino Tròn</option>
+                                <option value="16 Hầu">16 Hầu</option>
+                                <option value="Sân Phục Kinh">Sân Phục Kinh</option>
+                                <option value="Cà Nhật">Cà Nhật</option>
+                                <option value="Sân Chẩn Tâng">Sân Chẩn Tâng</option>
+                                <option value="Chợ Đỏ">Chợ Đỏ</option>
+                                <option value="Sa Li Thấu">Sa Li Thấu</option>
+                                <option value="Già Hòn">Già Hòn</option>
+                                <option value="Bạc Cai">Bạc Cai</option>
+                                <option value="Công Viên Số Bảy">Công Viên Số Bảy</option>
+                                <option value="Sin Bảy An">Sin Bảy An</option>
+                                <option value="Cửa Khẩu">Cửa Khẩu</option>
+                                <option value="phan si cây">phan si cây</option>
+                                <option value="hoàng chiều">hoàng chiều</option>
+                                <option value="thẩm cháy">thẩm cháy</option>
+                                <option value="Khác">📍 Khu vực khác</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Danh sách tin đăng cộng đồng -->
+                <div class="px-3.5 pt-3.5 pb-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h2 id="current-category-label" class="text-sm font-extrabold text-slate-800 truncate">Bảng tin cộng đồng</h2>
+                        <button type="button" id="reset-filter-btn" onclick="HomeModule.resetAllHomeFilters()" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0 cursor-pointer">Tất cả ✕</button>
+                    </div>
+                    <span class="text-[10.5px] text-slate-400 shrink-0">Chạm xem chi tiết</span>
+                </div>
+
+                <div id="listings-feed" class="px-3.5 space-y-3"></div>
+            </section>
+
+            <!-- =====================================================================
+                 [MODULE 4] TAB ĐI CHỢ ONLINE (3 GIAN HÀNG & ĐỦ MẶT HÀNG TƯƠI SỐNG)
+                 ===================================================================== -->
+            <section id="tab-market" class="tab-content hidden">
+                <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-3.5 py-3 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold text-emerald-200 uppercase tracking-wider">CHỢ VIỆT TƯƠI SỐNG MỖI NGÀY</div>
+                            <h2 class="text-sm font-black truncate">Đi Chợ Việt Macao Online</h2>
+                        </div>
+                        <button type="button" onclick="AppCore.openModal('market-cart-modal')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black flex items-center gap-1.5 shrink-0 shadow cursor-pointer">
+                            <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                            <span id="mkt-top-cart-count">2 món</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="mkt-stall-select" onchange="MarketModule.updateMarketStallInfo()" class="px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-[11px] font-bold outline-none">
+                            <option value="all" class="text-slate-900">🏪 Tất cả 10 gian hàng</option>
+                            <option value="stall-rau" class="text-slate-900">🥬 Gian 1: Sạp Rau Củ & Trứng Taipa</option>
+                            <option value="stall-thit" class="text-slate-900">🥩 Gian 2: Sạp Thịt & Gia Cầm Tam Trản</option>
+                            <option value="stall-haisan" class="text-slate-900">🦐 Gian 3: Sạp Hải Sản & Đồ Tươi Cotai</option>
+                            <option value="stall-giavi" class="text-slate-900">🫙 Gian 4: Tạp Hóa & Gia Vị Việt</option>
+                            <option value="stall-amthuc" class="text-slate-900">🍜 Gian 5: Bếp Việt & Đồ Ăn Nóng</option>
+                            <option value="stall-traicay" class="text-slate-900">🥭 Gian 6: Trái Cây Tươi & Nước Ép</option>
+                            <option value="stall-dongo" class="text-slate-900">🍖 Gian 7: Đồ Khô & Đặc Sản Quê Hương</option>
+                            <option value="stall-anvat" class="text-slate-900">🧋 Gian 8: Ăn Vặt & Trà Sữa Việt</option>
+                            <option value="stall-tienich" class="text-slate-900">🧼 Gian 9: Hóa Phẩm & Đồ Dùng Gia Đình</option>
+                            <option value="stall-suckhoe" class="text-slate-900">💊 Gian 10: Dược Phẩm & Chăm Sóc Sức Khỏe</option>
+                        </select>
+                        <select id="mkt-delivery-mode" class="showcase-hidden" onchange="MarketModule.renderMarketCart()" class="px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-[11px] font-bold outline-none">
+                            <option value="delivery" class="text-slate-900">🛵 Giao tận nhà (10 MOP)</option>
+                            <option value="pickup" class="text-slate-900">🛍️ Tự đến sạp lấy (0 MOP)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3 Thẻ Gian Hàng Chuyên Biệt -->
+                <div class="px-3.5 pt-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-black text-slate-800">🏪 10 Gian Hàng Đang Mở Cửa</span>
+                        <span class="text-[10px] font-bold text-emerald-700">Chạm chọn gian hàng</span>
+                    </div>
+                    <div id="mkt-stalls-cards" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <div class="p-3.5 pb-2 space-y-2.5">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input id="mkt-search-input" type="text" oninput="MarketModule.renderMarketCatalog()" placeholder="Tìm rau muống, trứng gà, ba chỉ, cá lóc, ốc hương..."
+                               class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 focus:border-emerald-500 rounded-xl text-xs text-slate-800 outline-none shadow-sm">
+                    </div>
+
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="mkt-aisle-bar">
+                        <button type="button" onclick="MarketModule.setMarketAisle('Tất cả', this)" class="mkt-aisle-btn px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold shrink-0 cursor-pointer">🛒 Tất cả quầy</button>
+                        <button type="button" onclick="MarketModule.setMarketAisle('Rau củ tươi', this)" class="mkt-aisle-btn px-3 py-1.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer">🥬 Rau củ tươi</button>
+                        <button type="button" onclick="MarketModule.setMarketAisle('Thịt & Trứng', this)" class="mkt-aisle-btn px-3 py-1.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer">🥩 Thịt & Trứng</button>
+                        <button type="button" onclick="MarketModule.setMarketAisle('Cá & Hải sản', this)" class="mkt-aisle-btn px-3 py-1.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer">🐟 Cá & Hải sản</button>
+                        <button type="button" onclick="MarketModule.setMarketAisle('Đồ ăn vặt & Chế biến', this)" class="mkt-aisle-btn px-3 py-1.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer">🐌 Đồ ăn & Ốc</button>
+                        <button type="button" onclick="MarketModule.setMarketAisle('Combo Bữa Cơm', this)" class="mkt-aisle-btn px-3 py-1.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer">🍱 Combo Tiết Kiệm</button>
+                    </div>
+                </div>
+
+                <div id="mkt-products-grid" class="px-3.5 grid grid-cols-2 gap-2.5"></div>
+
+                <!-- Thanh tóm tắt Giỏ Đi Chợ nổi phía dưới -->
+                <div id="mkt-floating-cart-bar" class="showcase-hidden sticky bottom-20 mx-3.5 mt-3 z-20">
+                    <div onclick="AppCore.openModal('market-cart-modal')" class="rounded-2xl bg-slate-900 text-white p-3 shadow-xl border border-slate-700 flex items-center justify-between gap-2 cursor-pointer">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white font-black text-xs flex items-center justify-center shrink-0" id="mkt-bar-qty">2</div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-amber-300 truncate" id="mkt-bar-total">66 MOP (≈ 208.560 đ)</div>
+                                <div class="text-[10px] text-slate-300 truncate">Chạm để xem giỏ, tạo tin nhắn chốt Zalo/WeChat</div>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shrink-0">Chốt đơn ›</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =====================================================================
+                 [MODULE 5] TAB 2: BẢN ĐỒ GPS THỜI GIAN THỰC (MAPTILER + LEAFLET)
+                 ===================================================================== -->
+            <section id="tab-map" class="tab-content hidden">
+                <div class="p-3.5 pb-2 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-800">Bản đồ GPS Chợ Việt & Dịch vụ</h2>
+                        <p class="text-[11px] text-slate-500">MapTiler HD • Định vị GPS, giờ mở cửa & sạp gần bạn</p>
+                    </div>
+                    <button type="button" onclick="MapModule.locateUserGps(true)" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 shadow shrink-0 cursor-pointer">
+                        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                        <span>Định vị GPS</span>
+                    </button>
+                </div>
+
+                <div class="px-3.5">
+                    <div class="soft-card overflow-hidden relative">
+                        <div id="leaflet-map-box"></div>
+                        <div class="p-2.5 bg-white/95 border-t border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
+                            <span id="gps-status-label" class="font-semibold text-slate-700 truncate">📍 GPS: Mặc định Macao (Taipa) • MapTiler</span>
+                            <button type="button" onclick="MapModule.resetMapView()" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-bold shrink-0 cursor-pointer">Tâm bản đồ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-3.5 pt-3 flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="map-filter-bar">
+                    <button type="button" onclick="MapModule.filterMapPlaces('Tất cả', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold shrink-0 cursor-pointer">Tất cả (9)</button>
+                    <button type="button" onclick="MapModule.filterMapPlaces('Chợ Việt Macao', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">10 Gian Hàng Chợ (3)</button>
+                    <button type="button" onclick="MapModule.filterMapPlaces('Ẩm thực Việt', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">Ẩm thực Việt (2)</button>
+                    <button type="button" onclick="MapModule.filterMapPlaces('Tìm trọ', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">Tìm trọ (2)</button>
+                    <button type="button" onclick="MapModule.filterMapPlaces('Gửi đồ', this)" class="map-filter-btn px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">Gửi đồ (2)</button>
+                </div>
+
+                <div id="map-places-list" class="px-3.5 pt-2.5 space-y-2.5"></div>
+            </section>
+
+            <!-- =====================================================================
+                 [MODULE 6] TAB 4: BẢN TIN CỘNG ĐỒNG & ĐÁNH GIÁ CÓ BỘ LỌC SAO
+                 ===================================================================== -->
+            <section id="tab-bulletin" class="tab-content hidden">
+                <div class="bg-white border-b border-slate-200/80 p-3.5">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800">Bản tin & Đánh giá cộng đồng</h2>
+                            <p class="text-[11px] text-slate-500">Cập nhật cộng đồng & đánh giá thực tế từng sạp</p>
+                        </div>
+                        <button type="button" onclick="AppCore.openModal('new-bulletin-modal')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0">
+                            + Viết bản tin
+                        </button>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="star-filter-bar">
+                            <button type="button" onclick="BulletinModule.setStarFilter(0, this)" class="star-filter-btn px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold shrink-0 cursor-pointer">Tất cả sao</button>
+                            <button type="button" onclick="BulletinModule.setStarFilter(5, this)" class="star-filter-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">★★★★★ (5)</button>
+                            <button type="button" onclick="BulletinModule.setStarFilter(4, this)" class="star-filter-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 text-[11px] font-semibold shrink-0 cursor-pointer">★★★★☆ (4+)</button>
+                        </div>
+
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="review-type-bar">
+                            <button type="button" onclick="BulletinModule.setReviewTypeFilter('all', this)" class="rtype-btn px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300 text-[10.5px] font-bold shrink-0 cursor-pointer">Tất cả loại</button>
+                            <button type="button" onclick="BulletinModule.setReviewTypeFilter('fast', this)" class="rtype-btn px-2.5 py-1 rounded-lg bg-white text-slate-600 border border-slate-200 text-[10.5px] font-semibold shrink-0 cursor-pointer">Nhanh chóng / Pháp luật</button>
+                            <button type="button" onclick="BulletinModule.setReviewTypeFilter('quality', this)" class="rtype-btn px-2.5 py-1 rounded-lg bg-white text-slate-600 border border-slate-200 text-[10.5px] font-semibold shrink-0 cursor-pointer">Chất lượng / Uy tín</button>
+                            <button type="button" onclick="BulletinModule.setReviewTypeFilter('price', this)" class="rtype-btn px-2.5 py-1 rounded-lg bg-white text-slate-600 border border-slate-200 text-[10.5px] font-semibold shrink-0 cursor-pointer">Giá tốt</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form viết đánh giá sao -->
+                <div class="px-3.5 pt-3">
+                    <form onsubmit="BulletinModule.handleAddReview(event)" class="soft-card p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800">Viết đánh giá cho sạp hàng / dịch vụ</span>
+                            <select id="review-stars-input" class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-amber-600 outline-none">
+                                <option value="5">★★★★★ (5 sao)</option>
+                                <option value="4">★★★★☆ (4 sao)</option>
+                                <option value="3">★★★☆☆ (3 sao)</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="review-target-input" type="text" required placeholder="Tên sạp (VD: Gian Rau Củ Taipa)"
+                                   class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                            <select id="review-type-input" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none">
+                                <option value="quality">Chất lượng / Uy tín</option>
+                                <option value="fast">Nhanh chóng / Tiện lợi</option>
+                                <option value="price">Giá tốt</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="review-comment-input" type="text" required placeholder="Nhận xét trải nghiệm của bạn..."
+                                   class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 cursor-pointer">Gửi</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="bulletin-feed" class="px-3.5 pt-3 space-y-3"></div>
+            </section>
+
+            <!-- =====================================================================
+                 [MODULE 7] TAB 5: CÁ NHÂN & CÀI ĐẶT CHUYỂN PHÂN QUYỀN (USER / MERCHANT / ADMIN)
+                 ===================================================================== -->
+            <section id="tab-profile" class="tab-content hidden">
+                <div class="p-3.5 space-y-3">
+
+                    <!-- Thẻ thông tin tài khoản hiện tại -->
+                    <div id="profile-hero-card" class="soft-card p-3.5 bg-gradient-to-r from-white to-slate-50">
+                        <div class="flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div id="profile-avatar-box" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-black text-base flex items-center justify-center shrink-0 shadow">
+                                    TV
+                                </div>
+                                <div class="min-w-0">
+                                    <div id="account-role-label" class="text-sm font-extrabold text-slate-900 truncate">Thành Viên Cộng Đồng</div>
+                                    <div id="account-tier-sub" class="text-[11px] font-semibold text-emerald-600 truncate">Chế độ Người dùng thường • Khách quen</div>
+                                </div>
+                            </div>
+                            <span id="profile-role-pill" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold shrink-0">USER</span>
+                        </div>
+                    </div>
+                    <div class="soft-card p-3.5 border border-emerald-200 bg-emerald-50/50"><div class="text-xs font-extrabold text-slate-900">📩 Liên hệ Admin</div><div class="flex items-center justify-between gap-2 mt-2"><span class="text-xs text-slate-600">WeChat</span><strong class="text-sm text-emerald-700">62034176</strong><button type="button" onclick="navigator.clipboard?.writeText('62034176'); AppCore.showToast('Đã sao chép WeChat Admin')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Sao chép</button></div></div>
+
+                    <!-- Đổi tên hiển thị & Đăng xuất -->
+                    <div id="profile-rename-card" class="hidden soft-card p-3.5 space-y-2 border-emerald-200 bg-emerald-50/30">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-slate-900">✏️ Đổi tên hiển thị / Tên sạp</span>
+                            <button type="button" id="profile-logout-btn" onclick="AuthSystem.logout()" class="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer">Đăng xuất</button>
+                        </div>
+                        <form onsubmit="AuthSystem.handleRename(event)" class="space-y-2">
+                            <input id="rename-display-input" type="text" required placeholder="Tên hiển thị của bạn" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                            <div id="rename-shop-wrap" class="hidden">
+                                <input id="rename-shop-input" type="text" placeholder="Tên gian hàng / sạp (dành cho thương gia)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                            </div>
+                            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Lưu tên mới</button>
+                        </form>
+                    </div>
+
+                    <!-- BỘ CHUYỂN ĐỔI PHÂN QUYỀN DEMO TRONG CÀI ĐẶT (3 VAI TRÒ RÕ RÀNG) -->
+                    <div class="soft-card p-3.5 border-2 border-indigo-200 bg-indigo-50/40 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
+                                <span class="text-xs font-black text-slate-900">⚙️ Cài đặt Chuyển Phân Quyền (Xem thử)</span>
+                            </div>
+                            <span class="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">3 Giao diện</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 leading-snug">Chọn vai trò bên dưới để xem bảng điều khiển & quyền hạn riêng biệt của từng đối tượng:</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="role-btn-user" onclick="RoleModule.switchRole('user')" class="py-2.5 px-2 rounded-xl bg-slate-900 text-white text-[11px] font-extrabold flex flex-col items-center gap-1 shadow cursor-pointer">
+                                <span>👤</span>
+                                <span>Người dùng</span>
+                            </button>
+                            <button type="button" id="role-btn-merchant" onclick="RoleModule.switchRole('merchant')" class="py-2.5 px-2 rounded-xl bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold flex flex-col items-center gap-1 cursor-pointer">
+                                <span>🏪</span>
+                                <span>Tiểu thương</span>
+                            </button>
+                            <button type="button" id="role-btn-admin" onclick="RoleModule.switchRole('admin')" class="py-2.5 px-2 rounded-xl bg-white text-slate-700 border border-slate-200 text-[11px] font-extrabold flex flex-col items-center gap-1 cursor-pointer">
+                                <span>👑</span>
+                                <span>Admin Tổng</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ===============================================================
+                         GIAO DIỆN DÀNH RIÊNG CHO [ADMIN TỔNG]
+                         =============================================================== -->
+                    <div id="role-view-admin" class="hidden space-y-3">
+                        <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 shadow-lg border border-indigo-500/30 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[9.5px] font-black uppercase">QUẢN TRỊ VIÊN HỆ THỐNG</span>
+                                    <h3 class="text-sm font-black mt-1">Bảng Điều Khiển Admin Tổng</h3>
+                                </div>
+                                <i data-lucide="crown" class="w-6 h-6 text-amber-400"></i>
+                            </div>
+
+                            <!-- Thống kê toàn sàn -->
+                            <div class="grid grid-cols-4 gap-1.5 text-center">
+                                <div class="p-2 rounded-xl bg-white/10">
+                                    <div class="text-sm font-black text-amber-300" id="admin-stat-stalls">3</div>
+                                    <div class="text-[9.5px] text-slate-300">Gian hàng</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-white/10">
+                                    <div class="text-sm font-black text-emerald-300" id="admin-stat-posts">32</div>
+                                    <div class="text-[9.5px] text-slate-300">Tin đăng</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-white/10">
+                                    <div class="text-sm font-black text-sky-300" id="admin-stat-pending">2</div>
+                                    <div class="text-[9.5px] text-slate-300">Chờ duyệt</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-white/10">
+                                    <div class="text-sm font-black text-rose-300">0</div>
+                                    <div class="text-[9.5px] text-slate-300">Spam chặn</div>
+                                </div>
+                            </div>
+
+                            <!-- Công cụ điều hành trung gian của Admin -->
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <button type="button" onclick="AdminModule.approveAllPending()" class="py-2 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                    <span>Duyệt sạp mới</span>
+                                </button>
+                                <button type="button" onclick="AdminModule.resetAllBumpLocks()" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Reset khóa Bump 24h</span>
+                                </button>
+                                <button type="button" onclick="AppCore.openModal('loyalty-promo-modal')" class="py-2 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="megaphone" class="w-3.5 h-3.5 text-amber-300"></i>
+                                    <span>Thông báo toàn sàn</span>
+                                </button>
+                                <button type="button" onclick="AppCore.openModal('post-listing-modal')" class="py-2 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="pin" class="w-3.5 h-3.5 text-emerald-300"></i>
+                                    <span>Ghim tin nổi bật</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Thông báo trực tiếp gửi tới Admin -->
+                        <div class="soft-card p-3.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-900">🔔 Thông báo mới cho Admin</span>
+                                <span class="text-[10px] font-bold text-rose-600">Đăng ký & Bài mới</span>
+                            </div>
+                            <div id="admin-live-notifs-box" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                        </div>
+
+                        <!-- Danh sách duyệt sạp / quản lý bài đăng của Admin -->
+                        <div class="soft-card p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-900">🛡️ Kiểm duyệt Sạp hàng & Tin mới</span>
+                                <span class="text-[10px] font-bold text-slate-500">Chống spam tự động</span>
+                            </div>
+                            <div id="admin-moderation-list" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- ===============================================================
+                         GIAO DIỆN CHUYÊN BIỆT CHO [TIỂU THƯƠNG]
+                         =============================================================== -->
+                    <div id="role-view-merchant" class="hidden space-y-3">
+                        <div class="soft-card p-3.5 space-y-3 border-2 border-amber-300 bg-gradient-to-b from-amber-50/70 to-white">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[9.5px] font-extrabold uppercase">BẢNG ĐIỀU KHIỂN TIỂU THƯƠNG</span>
+                                    <h3 id="merchant-panel-shopname" class="text-sm font-black text-slate-900 mt-1">Gian Hàng Chợ Việt Taipa</h3>
+                                    <div id="merchant-live-summary" class="text-[11px] text-slate-500">Đang mở cửa • 07:00 - 22:30</div>
+                                </div>
+                                <span id="merchant-status-pill" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Đang mở</span>
+                            </div>
+
+                            <!-- 3 Nút thao tác cốt lõi của Tiểu thương -->
+                            <div class="grid grid-cols-1 gap-2">
+                                <button type="button" id="merchant-bump-btn" onclick="MerchantModule.triggerBumpStall()" class="w-full py-3 px-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-black flex items-center justify-between shadow cursor-pointer">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="arrow-up-circle" class="w-4 h-4"></i>
+                                        <span>Làm mới sạp lên đầu bảng tin (Bump)</span>
+                                    </span>
+                                    <span id="merchant-bump-timer" class="px-2 py-0.5 rounded bg-black/25 text-[10px] font-mono">Sẵn sàng</span>
+                                </button>
+
+                                <button type="button" onclick="AppCore.openModal('merchant-new-dish-modal')" class="w-full py-2.5 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-between shadow-sm cursor-pointer">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                        <span>+ Thêm món mới trong ngày lên kệ</span>
+                                    </span>
+                                    <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded">Gắn nhãn Mới</span>
+                                </button>
+
+                                <button type="button" onclick="AppCore.openModal('merchant-flash-modal')" class="w-full py-2.5 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center justify-between shadow-sm cursor-pointer">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="zap" class="w-4 h-4"></i>
+                                        <span>⚡ Tạo Flash Sale xả hàng cuối ngày</span>
+                                    </span>
+                                    <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded">Tối đa 1 lần/ngày</span>
+                                </button>
+                            </div>
+
+                            <!-- Công tắc Bật/Tắt nhanh tình trạng từng món trong sạp -->
+                            <div class="pt-2 border-t border-amber-200/80 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-slate-800">📋 Thực đơn sạp (Gạt tắt khi hết hàng)</span>
+                                    <button type="button" onclick="AppCore.openModal('merchant-manage-modal')" class="text-[10.5px] font-bold text-amber-700 underline cursor-pointer">Sửa giờ / Thông báo</button>
+                                </div>
+                                <div id="merchant-menu-toggles" class="space-y-1.5"></div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <button type="button" onclick="MerchantModule.openBilingualPosterModal()" class="py-2 px-2.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i>
+                                    <span>Poster song ngữ VI-ZH</span>
+                                </button>
+                                <button type="button" onclick="AppCore.openModal('loyalty-promo-modal')" class="py-2 px-2.5 rounded-xl bg-amber-100 text-amber-900 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="gift" class="w-3.5 h-3.5"></i>
+                                    <span>Gửi ưu đãi khách quen</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===============================================================
+                         GIAO DIỆN CHUNG CHO [NGƯỜI DÙNG BÌNH THƯỜNG]
+                         =============================================================== -->
+                    <div id="role-view-user" class="space-y-3">
+                        <button type="button" onclick="AppCore.openModal('post-listing-modal')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Đăng tin rao vặt / Tìm việc / Tìm trọ</span>
+                        </button>
+
+                        <!-- Khách hàng thân thiết -->
+                        <div class="soft-card p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-800">💎 Hạng thành viên cộng đồng</span>
+                                <span class="text-[11px] font-bold text-emerald-600">1.450 MOP tích lũy</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                                    <div class="text-[10px] font-bold text-slate-500">Khách mới</div>
+                                    <div class="text-[11px] font-extrabold text-slate-800 mt-0.5">0 - 500</div>
+                                    <div class="text-[9.5px] text-emerald-600 font-semibold mt-0.5">Freeship 1 đơn</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-amber-50/80 border border-amber-300">
+                                    <div class="text-[10px] font-bold text-amber-700">Khách quen ✓</div>
+                                    <div class="text-[11px] font-extrabold text-slate-900 mt-0.5">500 - 2.500</div>
+                                    <div class="text-[9.5px] text-amber-700 font-semibold mt-0.5">Voucher 15 MOP</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-slate-900 text-white">
+                                    <div class="text-[10px] font-bold text-amber-400">Miễn phí 100%</div>
+                                    <div class="text-[11px] font-extrabold mt-0.5">2.500+</div>
+                                    <div class="text-[9.5px] text-amber-300 font-semibold mt-0.5">Ưu tiên Flash Sale</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Giới thiệu bạn bè -->
+                        <div class="soft-card p-3.5 flex items-center justify-between gap-2.5 bg-gradient-to-r from-emerald-50/80 to-teal-50/80 border-emerald-200/90">
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-emerald-900">🎁 Giới thiệu bạn bè — Nhận 20 MOP</div>
+                                <p class="text-[10.5px] text-emerald-700 mt-0.5 truncate">Mã mời: MACAO2026 • Cả hai cùng có ưu đãi</p>
+                            </div>
+                            <button type="button" onclick="AppCore.openModal('referral-modal')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 cursor-pointer">Mời ngay</button>
+                        </div>
+
+                        <!-- Theo dõi đơn & Thông báo -->
+                        <div class="space-y-2">
+                            <button type="button" onclick="AppCore.openModal('order-tracker-modal')" class="showcase-hidden soft-card w-full p-3 flex items-center justify-between text-left cursor-pointer">
+                                <span class="text-xs font-bold text-slate-800">📦 Đơn đi chợ & Giữ suất Flash Sale</span>
+                                <span id="profile-orders-count" class="text-[11px] font-bold text-amber-600">2 đơn ›</span>
+                            </button>
+                            <button type="button" onclick="AppCore.openModal('smart-notif-modal')" class="soft-card w-full p-3 flex items-center justify-between text-left cursor-pointer">
+                                <span class="text-xs font-bold text-slate-800">🔔 Cài đặt thông báo món mới</span>
+                                <span class="text-[11px] font-bold text-emerald-600">Đang bật ›</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+
+        <!-- =========================================================================
+             [MODULE 8] THANH ĐIỀU HƯỚNG DƯỚI CÙNG
+             ========================================================================= -->
+        <nav class="fixed bottom-0 w-full max-w-[460px] bg-white/95 backdrop-blur-md border-t border-slate-200/85 shadow-lg px-1.5 py-1.5 flex items-center justify-around z-30">
+            <button type="button" id="nav-home" onclick="AppCore.switchTab('home')" class="nav-btn flex flex-col items-center py-1 px-2 text-emerald-600 cursor-pointer">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold mt-0.5">Trang chủ</span>
+            </button>
+
+            <button type="button" id="nav-map" onclick="AppCore.switchTab('map')" class="nav-btn flex flex-col items-center py-1 px-2 text-slate-400 cursor-pointer">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold mt-0.5">Bản đồ</span>
+            </button>
+
+            <!-- Nút trung tâm: ĐĂNG TIN -->
+            <button type="button" id="nav-post" onclick="AppCore.openModal('post-listing-modal')" class="flex flex-col items-center -mt-5 cursor-pointer">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/35 flex items-center justify-center border-4 border-white">
+                    <i data-lucide="plus" class="w-6 h-6"></i>
+                </div>
+                <span class="text-[10px] font-extrabold text-amber-700 mt-0.5">Đăng tin</span>
+            </button>
+
+            <button type="button" id="nav-bulletin" onclick="AppCore.switchTab('bulletin')" class="nav-btn flex flex-col items-center py-1 px-2 text-slate-400 cursor-pointer">
+                <i data-lucide="newspaper" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold mt-0.5">Bản tin</span>
+            </button>
+
+            <button type="button" id="nav-profile" onclick="AppCore.switchTab('profile')" class="nav-btn flex flex-col items-center py-1 px-2 text-slate-400 cursor-pointer">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold mt-0.5">Cá nhân</span>
+            </button>
+        </nav>
+
+        <!-- =========================================================================
+             [MODULE 9] CÁC MODAL CHỨC NĂNG
+             ========================================================================= -->
+
+        <!-- Modal Thêm Món Mới Trong Ngày (Dành cho Tiểu thương) -->
+        <div id="merchant-new-dish-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-amber-50">
+                    <span class="text-sm font-black text-slate-900">✨ Thêm Món Mới Trong Ngày</span>
+                    <button type="button" onclick="AppCore.closeModal('merchant-new-dish-modal')" class="w-8 h-8 rounded-full bg-white text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="MerchantModule.handleAddFreshDish(event)" class="p-4 space-y-3 overflow-y-auto">
+                    <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+                        Món mới sẽ tự động gắn nhãn <strong>"Mới lên"</strong> trên đầu trang chủ mà không làm xáo trộn vị trí sạp chính (chống spam).
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tên món mới vừa ra lò *</label>
+                        <input id="new-dish-name" type="text" required placeholder="VD: Ốc hương xào bơ tỏi / Rau cải ngồng" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-amber-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Giá bán (MOP) *</label>
+                            <input id="new-dish-price" type="number" required value="45" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Đơn vị tính</label>
+                            <input id="new-dish-unit" type="text" value="Phần / Đĩa" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow cursor-pointer">Đăng món mới lên kệ ngay</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Tạo Flash Sale (Dành cho Tiểu thương) -->
+        <div id="merchant-flash-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-rose-50">
+                    <span class="text-sm font-black text-rose-900">⚡ Tạo Flash Sale Giờ Vàng</span>
+                    <button type="button" onclick="AppCore.closeModal('merchant-flash-modal')" class="w-8 h-8 rounded-full bg-white text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="MerchantModule.handleCreateFlashSale(event)" class="p-4 space-y-3 overflow-y-auto">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tên món xả hàng giá sốc *</label>
+                        <input id="fs-dish-name" type="text" required placeholder="VD: Gà ta luộc nguyên con (Xả cuối ngày)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Giá gốc (MOP)</label>
+                            <input id="fs-old-price" type="number" required value="95" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-rose-700 mb-1">Giá sốc (MOP)</label>
+                            <input id="fs-new-price" type="number" required value="68" class="w-full p-2 bg-rose-50 border border-rose-200 rounded-xl text-xs font-black text-rose-700 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Số suất</label>
+                            <input id="fs-slots" type="number" required min="1" max="20" value="5" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow cursor-pointer">Kích hoạt Flash Sale ngay</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Giỏ Hàng Đi Chợ & Tạo Tin Nhắn Chốt Đơn Zalo/WeChat -->
+        <div id="market-cart-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-emerald-50/60">
+                    <div>
+                        <span class="text-sm font-black text-slate-900">🛒 Giỏ Đi Chợ Việt Macao</span>
+                        <div id="cart-stall-subtitle" class="text-[10.5px] font-bold text-emerald-700">Tất cả 10 gian hàng</div>
+                    </div>
+                    <button type="button" onclick="AppCore.closeModal('market-cart-modal')" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+
+                <div class="p-4 overflow-y-auto space-y-3">
+                    <div id="cart-items-list" class="space-y-2"></div>
+
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
+                        <div class="text-xs font-extrabold text-slate-800">🔪 Ghi chú sơ chế & Khung giờ</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="MarketModule.togglePrepNote('Làm sạch cá & đánh vảy')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-700 hover:border-emerald-500 cursor-pointer">+ Làm sạch cá</button>
+                            <button type="button" onclick="MarketModule.togglePrepNote('Chặt sẵn gà/vịt')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-700 hover:border-emerald-500 cursor-pointer">+ Chặt sẵn gà/vịt</button>
+                            <button type="button" onclick="MarketModule.togglePrepNote('Nhặt sạch rau củ')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-700 hover:border-emerald-500 cursor-pointer">+ Nhặt sạch rau</button>
+                        </div>
+                        <input id="cart-prep-note" type="text" placeholder="Ghi chú thêm cho chủ sạp..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input id="cart-coupon-input" type="text" placeholder="Mã giảm giá (VD: CHOVIET15)" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold uppercase outline-none focus:border-emerald-500">
+                        <button type="button" onclick="MarketModule.applyMarketCoupon()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold shrink-0 cursor-pointer">Áp dụng</button>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-slate-900 text-white space-y-1.5 text-xs">
+                        <div class="flex justify-between text-slate-300">
+                            <span>Tạm tính thực phẩm:</span>
+                            <span id="cart-subtotal-val" class="font-bold">0 MOP</span>
+                        </div>
+                        <div class="flex justify-between text-slate-300">
+                            <span>Phí giao hàng:</span>
+                            <span id="cart-ship-val" class="font-bold">10 MOP</span>
+                        </div>
+                        <div class="flex justify-between text-emerald-400">
+                            <span>Ưu đãi giảm giá:</span>
+                            <span id="cart-discount-val" class="font-bold">-0 MOP</span>
+                        </div>
+                        <div class="pt-2 border-t border-slate-700 flex items-center justify-between">
+                            <span class="font-extrabold text-sm">Tổng cộng nhẩm:</span>
+                            <div class="text-right">
+                                <div id="cart-grand-mop" class="text-base font-black text-amber-400">0 MOP</div>
+                                <div id="cart-grand-vnd" class="text-[10.5px] text-slate-400">≈ 0 VND</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="MarketModule.copyOrderMessageForZalo()" class="py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black shadow cursor-pointer">
+                            📋 Copy tin nhắn Zalo
+                        </button>
+                        <button type="button" onclick="MarketModule.checkoutMarketOrder()" class="py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-black shadow cursor-pointer">
+                            ✅ Gửi đơn cho sạp
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Đăng Tin Rao Vặt Mới -->
+        <div id="post-listing-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Đăng tin / Chia sẻ thông tin</span>
+                    <button type="button" onclick="AppCore.closeModal('post-listing-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="HomeModule.handleCreateListing(event)" class="p-4 overflow-y-auto space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1. Danh mục *</label>
+                        <select id="post-category" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-500"></select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">2. Khu vực *</label>
+                            <select id="post-area" required onchange="HomeModule.toggleCustomAreaInput()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-500">
+                                <option value="Bán đảo Macao">Bán đảo Macao</option>
+                                <option value="Taipa" selected>Taipa</option>
+                                <option value="Cotai">Cotai</option>
+                                <option value="Coloane">Coloane</option>
+                                <option value="Khác">Khác (Tự nhập địa điểm)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">3. Xuất xứ</label>
+                            <select id="post-origin" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-500">
+                                <option value="Việt Nam">Việt Nam</option>
+                                <option value="Macao">Macao</option>
+                                <option value="Hồng Kông">Hồng Kông</option>
+                                <option value="Trung Quốc">Trung Quốc</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    
+                    <div id="post-custom-area-wrap" class="hidden">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Địa điểm chính xác (khi chọn Khác)</label>
+                        <input id="post-custom-area" type="text" placeholder="Nhập tên đường, tòa nhà, khu vực..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500">
+                    </div>
+                    <div id="post-gps-controls" class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="HomeModule.captureSellerLocation()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold cursor-pointer">
+                            📍 Đính kèm vị trí GPS của tôi (tùy chọn)
+                        </button>
+                        <span id="post-gps-status" class="text-[10px] font-semibold text-slate-500 truncate"></span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">4. Tiêu đề tin đăng *</label>
+                        <input id="post-title" type="text" required placeholder="VD: Cần tìm phòng trọ gần Nova City Taipa..."
+                               class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">5. Giá / Lương (MOP)</label>
+                            <input id="post-price-num" type="number" min="0" step="any" placeholder="VD: 3500"
+                                   class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">6. WeChat (bắt buộc) *</label>
+                            <input id="post-contact" type="text" required title="Vui lòng nhập WeChat hoặc 微信 và ID/số liên hệ" placeholder="WeChat: ID hoặc số WeChat"
+                                   class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">7. Mô tả chi tiết</label>
+                        <textarea id="post-desc" rows="2" placeholder="Chi tiết thông tin, giờ liên hệ, vị trí..."
+                                  class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">8. Hình ảnh minh họa</label>
+                        <input id="post-image-input" type="file" accept="image/*" onchange="HomeModule.handlePostImageSelect(event)" class="hidden">
+                        <div id="post-image-preview" onclick="document.getElementById('post-image-input').click()" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 rounded-xl min-h-[76px] p-2.5 flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden">
+                            <i data-lucide="camera" class="w-5 h-5 text-emerald-600 mb-1"></i>
+                            <span class="text-xs font-semibold text-slate-600">Chạm để chọn ảnh từ thiết bị</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-extrabold shadow-md cursor-pointer">
+                        Đăng tin ngay lên Trang chủ
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Tất cả 16 Danh mục -->
+        <div id="all-categories-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Tất cả 16 Danh mục Chợ Tốt Macao</span>
+                    <button type="button" onclick="AppCore.closeModal('all-categories-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div id="all-categories-list" class="p-4 overflow-y-auto grid grid-cols-2 gap-2.5 bg-slate-50"></div>
+            </div>
+        </div>
+
+        <!-- Modal Chi tiết tin đăng -->
+        <div id="detail-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span id="detail-modal-cat" class="text-xs font-extrabold text-amber-600 uppercase">Chi tiết</span>
+                    <button type="button" onclick="AppCore.closeModal('detail-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div id="detail-modal-body" class="p-4 overflow-y-auto"></div>
+            </div>
+        </div>
+
+        <!-- Modal Quy đổi tiền tệ -->
+        <div id="currency-converter-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Quy đổi tiền tệ nhanh</span>
+                    <button type="button" onclick="AppCore.closeModal('currency-converter-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3 overflow-y-auto">
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-semibold text-slate-500">Số tiền nhập</span>
+                            <select id="conv-from" onchange="AppCore.calculateCurrency()" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold">
+                                <option value="MOP">MOP</option>
+                                <option value="HKD">HKD</option>
+                                <option value="CNY">CNY</option>
+                                <option value="VND">VND</option>
+                            </select>
+                        </div>
+                        <input id="conv-amount" type="number" value="100" min="0" step="any" oninput="AppCore.calculateCurrency()" class="w-full bg-transparent text-xl font-extrabold text-slate-900 outline-none">
+                    </div>
+                    <div class="flex justify-center">
+                        <button type="button" onclick="AppCore.swapCurrency()" class="px-3 py-1.5 rounded-full bg-amber-500 text-white text-xs font-bold cursor-pointer">⇅ Đổi chiều</button>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-900 text-white">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] text-slate-400">Kết quả quy đổi</span>
+                            <select id="conv-to" onchange="AppCore.calculateCurrency()" class="bg-slate-800 border border-slate-700 text-amber-400 rounded-lg px-2 py-1 text-xs font-bold">
+                                <option value="VND" selected>VND</option>
+                                <option value="MOP">MOP</option>
+                                <option value="HKD">HKD</option>
+                                <option value="CNY">CNY</option>
+                            </select>
+                        </div>
+                        <div id="conv-result" class="text-2xl font-extrabold text-amber-400">316.000 đ</div>
+                        <div id="conv-rate-note" class="text-[11px] text-slate-400 mt-1">1 MOP ≈ 3.160 VND</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Theo dõi đơn hàng -->
+        <div id="order-tracker-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">📦 Theo dõi đơn & Suất giữ chỗ</span>
+                    <button type="button" onclick="AppCore.closeModal('order-tracker-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3 overflow-y-auto">
+                    <div id="orders-list-container" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Quản lý gian hàng Tiểu thương -->
+        <div id="merchant-manage-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Cài đặt sạp hàng</span>
+                    <button type="button" onclick="AppCore.closeModal('merchant-manage-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="MerchantModule.handleSaveMerchantStore(event)" class="p-4 space-y-3 overflow-y-auto">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Trạng thái sạp</label>
+                            <select id="store-open-status" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                                <option value="open">Đang mở cửa</option>
+                                <option value="paused">Tạm nghỉ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Giờ mở cửa</label>
+                            <input id="store-hours-input" type="text" value="07:00 - 22:30" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Lời chào / Thông báo sạp</label>
+                        <input id="store-notice-input" type="text" value="Sạp vừa về rau củ tươi, thịt heo nóng & hải sản trong ngày!" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer">Lưu thay đổi</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Poster song ngữ Việt - Trung -->
+        <div id="bilingual-poster-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Poster song ngữ Việt - Trung</span>
+                    <button type="button" onclick="AppCore.closeModal('bilingual-poster-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3 overflow-y-auto">
+                    <div id="poster-render-card" class="rounded-2xl border-2 border-amber-500 bg-gradient-to-b from-amber-50 to-white p-4 text-center space-y-2 shadow-sm">
+                        <div class="inline-block px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase">CHỢ TỐT MACAO • 澳門好集市</div>
+                        <h3 id="poster-shop-vi" class="text-base font-extrabold text-slate-900">Gian Hàng Chợ Việt Taipa</h3>
+                        <p class="text-sm font-bold text-amber-700">澳门越南集市档口（走地鸡·鲜鸭·田螺·海鲜）</p>
+                        <div class="border-y border-amber-200 py-2 text-xs text-slate-700 space-y-1">
+                            <div><strong>Mặt hàng:</strong> Gà ta, vịt cỏ, ốc hương, rau xanh & gia vị Việt</div>
+                            <div><strong>Giờ mở / 營業時間:</strong> <span id="poster-hours-val">07:00 - 22:30</span></div>
+                        </div>
+                        <div id="poster-contact-val" class="text-xs font-bold text-slate-800">WeChat: choviet_taipa • +853 6288 1920</div>
+                    </div>
+                    <button type="button" onclick="MerchantModule.copyPosterText()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">📋 Sao chép nội dung Poster</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Gửi ưu đãi tự động -->
+        <div id="loyalty-promo-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Gửi thông báo ưu đãi</span>
+                    <button type="button" onclick="AppCore.closeModal('loyalty-promo-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="MerchantModule.handleSendLoyaltyPromo(event)" class="p-4 space-y-3 overflow-y-auto">
+                    <select id="promo-group-select" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                        <option value="Khách quen">Khách quen của sạp</option>
+                        <option value="Miễn phí 100%">Miễn phí 100%</option>
+                        <option value="Toàn cộng đồng">Toàn cộng đồng</option>
+                    </select>
+                    <textarea id="promo-msg-input" rows="3" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none">Chiều nay sạp mới về mẻ ốc hương tươi & rau củ sạch, mời cả nhà đặt sớm!</textarea>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold cursor-pointer">Gửi thông báo ngay</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Thông báo thông minh -->
+        <div id="smart-notif-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">🔔 Thông báo cộng đồng</span>
+                    <button type="button" onclick="AppCore.closeModal('smart-notif-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-2.5 overflow-y-auto">
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                        <strong class="text-amber-800">🔥 Món mới ra lò:</strong> Gian Hải Sản Cotai vừa thêm món Ốc hương xào bơ tỏi!
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs">
+                        <strong class="text-rose-800">⚡ Flash Sale:</strong> Còn 2 suất Gà ta luộc giảm giá 68 MOP (Kết thúc sau 1h45p).
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs">
+                        <strong class="text-sky-800">⚖️ Pháp luật:</strong> Lưu ý quy định thuế & khai báo hải quan khi mang quà >10 triệu về VN.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Giới thiệu bạn bè -->
+        <div id="referral-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">🎁 Giới thiệu bạn bè</span>
+                    <button type="button" onclick="AppCore.closeModal('referral-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                        Chia sẻ mã <strong>MACAO2026</strong> cho đồng hương tại Macao để cùng nhận ưu đãi 20 MOP.
+                    </div>
+                    <button type="button" onclick="AppCore.copyReferralInfo()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Sao chép mã mời MACAO2026</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Đăng bản tin mới -->
+        <div id="new-bulletin-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-slate-800">Viết bản tin cộng đồng</span>
+                    <button type="button" onclick="AppCore.closeModal('new-bulletin-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <form onsubmit="BulletinModule.handleAddBulletinPost(event)" class="p-4 space-y-3">
+                    <input id="bulletin-title-input" type="text" required placeholder="Tiêu đề bản tin..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none">
+                    <textarea id="bulletin-body-input" rows="3" required placeholder="Nội dung chia sẻ..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none"></textarea>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold cursor-pointer">Đăng bản tin</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Đăng nhập & Đăng ký đơn giản (3 dòng) -->
+        <div id="auth-modal" class="modal-overlay">
+            <div class="modal-panel">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span class="text-sm font-black text-slate-900">🔐 Tài khoản Chợ Tốt Macao</span>
+                    <button type="button" onclick="AppCore.closeModal('auth-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3 overflow-y-auto">
+                    <div class="flex gap-2">
+                        <button type="button" id="auth-tab-login" onclick="AuthSystem.switchAuthTab('login')" class="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Đăng nhập</button>
+                        <button type="button" id="auth-tab-register" onclick="AuthSystem.switchAuthTab('register')" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer">Đăng ký mới</button>
+                    </div>
+
+                    <!-- Form Đăng nhập -->
+                    <form id="auth-login-form" onsubmit="AuthSystem.handleLogin(event)" class="space-y-2.5">
+                        <input id="login-username" type="text" required placeholder="Tài khoản (VD: thuonggia1, admin1)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <input id="login-password" type="password" required placeholder="Mật khẩu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Đăng nhập ngay</button>
+
+                        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                            <div class="text-[10.5px] font-bold text-slate-500">Tài khoản tạo sẵn (chạm để điền nhanh):</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" onclick="AuthSystem.quickFillLogin('thuonggia1','123456')" class="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 cursor-pointer">🏪 thuonggia1 / 123456</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('thuonggia2','123456')" class="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 cursor-pointer">🏪 thuonggia2 / 123456</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('thuonggia3','123456')" class="py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800 cursor-pointer">🏪 thuonggia3 / 123456</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('admin1','admin123')" class="py-1.5 px-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[10px] font-bold text-indigo-800 cursor-pointer">👑 admin1 / admin123</button>
+                                <button type="button" onclick="AuthSystem.quickFillLogin('admin2','admin123')" class="py-1.5 px-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[10px] font-bold text-indigo-800 cursor-pointer col-span-2">👑 admin2 / admin123</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Form Đăng ký đơn giản 3 dòng -->
+                    <form id="auth-register-form" onsubmit="AuthSystem.handleRegister(event)" class="hidden space-y-2.5">
+                        <input id="reg-username" type="text" required placeholder="1. Tài khoản (viết liền, không dấu)" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <input id="reg-password" type="password" required placeholder="2. Mật khẩu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <input id="reg-password-confirm" type="password" required placeholder="3. Nhập lại mật khẩu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-500">
+                        <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                            <input id="reg-as-merchant" type="checkbox" class="rounded">
+                            <span>Đăng ký làm <strong>Thương gia</strong> (gửi thông báo duyệt tới Admin)</span>
+                        </label>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Đăng ký & Vào Chợ</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST THÔNG BÁO -->
+        <div id="toast-box" class="toast-box">Thông báo</div>
+    </div>
+
+    <!-- =========================================================================
+         [MODULE JS] TÁCH RỜI TỪNG MODULE CHỨC NĂNG ĐỂ DỄ CHỈNH SỬA & NÂNG CẤP
+         ========================================================================= -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.SHOWCASE_MODE = true;</script>
+<script src="js/supabase-config.js"></script>
+<script src="js/db-service.js"></script>
+<script src="js/data-store.js"></script>
+    <script src="js/home-feed.js"></script>
+    <script src="js/market-shop.js"></script>
+  <script src="js/merchant-order-alerts.js"></script>
+    <script src="js/map-gps.js"></script>
+    <script src="js/bulletin-reviews.js"></script>
+    <script src="js/role-manager.js"></script>
+    <script src="js/social-interactions.js"></script>
+    <script src="js/auth-system.js"></script>
+  <script src="js/auth-accounts-sync.js"></script>
+    <script src="js/app-core.js"></script>
+    <script src="js/i18n.js"></script>
+
+<!-- Facebook Group Dark Mode Toggle (V12) -->
+<button id="fb-theme-toggle" type="button" aria-label="Chuyển chế độ Sáng/Tối">
+    <span id="fb-theme-icon">☀️</span>
+    <span id="fb-theme-label">Nền sáng</span>
+</button>
+<script>
+(function() {
+    const btn = document.getElementById('fb-theme-toggle');
+    const icon = document.getElementById('fb-theme-icon');
+    const label = document.getElementById('fb-theme-label');
+    const saved = localStorage.getItem('fb_theme_mode');
+    if (saved === 'light') {
+        document.body.classList.add('theme-light');
+        if (icon) icon.textContent = '🌙';
+        if (label) label.textContent = 'Nền tối';
+    }
+    if (btn) {
+        btn.addEventListener('click', function() {
+            const isLight = document.body.classList.toggle('theme-light');
+            localStorage.setItem('fb_theme_mode', isLight ? 'light' : 'dark');
+            if (icon) icon.textContent = isLight ? '🌙' : '☀️';
+            if (label) label.textContent = isLight ? 'Nền tối' : 'Nền sáng';
+        });
+    }
+})();
+</script>
+
+</body>
+</html>
