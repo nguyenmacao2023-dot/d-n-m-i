@@ -83,3 +83,14 @@ Dự án đã được bổ sung sẵn:
 - Đã chạy `node --check` trên toàn bộ tệp JavaScript.
 - Đã phân tích cú pháp HTML và kiểm tra không có ID trùng lặp.
 - Dự án không có cấu hình package/build/lint trong gói nguồn này; vì vậy không thể báo cáo build hoặc lint riêng. Nên chạy thử trong trình duyệt với cấu hình Supabase thật trước khi triển khai.
+
+
+## Chuyên mục mới: Ẩm thực Việt (Dark Showcase)
+- Mở `food-vietnam.html` để dùng trang tra cứu món ăn theo phong cách mobile-first, dark mode.
+- Có tìm kiếm, lọc đang mở/còn món/có ghim bản đồ, tabs danh mục cố định, 8 món mẫu và trạng thái quán/món.
+- Bấm thẻ món để xem chi tiết; hai hành động chính là **Vị trí cửa hàng** và **Liên hệ**. Không có giỏ hàng, đặt món, checkout hoặc phí giao hàng trong chuyên mục này.
+- Bản đồ dùng OpenStreetMap embed khi có tọa độ; nếu chưa có ghim chính xác, trang hiển thị tìm kiếm địa chỉ trên Google Maps.
+- Thông tin liên hệ mẫu gồm điện thoại, Zalo, WhatsApp, Messenger, Facebook, TikTok, website, địa chỉ, giờ hoạt động và ngày nghỉ.
+- i18n giao diện riêng hỗ trợ Tiếng Việt (mặc định) và English, lưu lựa chọn ở `localStorage` bằng khóa `ctm_food_lang`.
+- Dữ liệu mock nằm trong `js/food-vietnam-data.js`; logic UI ở `js/food-vietnam.js`; giao diện ở `css/food-vietnam.css`.
+- Đây là dữ liệu minh họa. Thay bằng dữ liệu cửa hàng thực và xác minh thông tin liên hệ/tọa độ trước khi xuất bản.
