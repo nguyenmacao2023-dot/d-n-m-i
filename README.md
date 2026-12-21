@@ -33,3 +33,9 @@ V17 là bản mẫu giao diện và luồng tương tác ưu tiên điện tho�
 - `index-v16.html`: giao diện chính của bản V16 trước đó.
 - `food-vietnam.html`, `css/food-vietnam.css`, `js/food-vietnam.js`, `js/food-vietnam-data.js`: trang Ẩm thực Việt V16.
 - `supabase/` và các module `js/` cũ: được giữ lại để đối chiếu/tích hợp trong giai đoạn tiếp theo.
+
+
+## V17 — tinh chỉnh theo mẫu giao diện người dùng cung cấp
+- Banner trang chủ dùng ảnh chiến dịch Macao theo mẫu tham chiếu; bố cục ưu tiên điện thoại.
+- Giữ nền xanh đen, điểm nhấn xanh ngọc, thẻ bo góc và thanh điều hướng dưới cùng.
+- Đây vẫn là bản mẫu giao diện; ảnh và dữ liệu demo không đại diện cho dữ liệu thật.

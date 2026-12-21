@@ -2,3 +2,13 @@
 @media(min-width:700px){.app-shell{padding-bottom:28px}.topbar{padding-inline:28px}.hero{margin:22px 24px 0;min-height:230px;padding:36px}.search-wrap{margin-inline:24px}.section-block{padding:28px 24px 0}.category-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}.category-card{min-height:105px}.category-card .cat-name{font-size:11px}.listing-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.listing-image{height:155px}.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.currency-strip{margin-inline:24px}.bottom-nav{display:none}.app-shell{max-width:1100px}.modal-backdrop{align-items:center;padding:20px}.modal-sheet{border-radius:24px;max-height:86dvh}.hero:after{font-size:150px;right:45px}.two-col{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:360px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:22px 17px}.hero h1{font-size:27px}.brand small{font-size:9px}.top-actions{gap:5px}.icon-btn,.avatar{width:33px;height:33px}.currency-strip{align-items:flex-start;flex-direction:column}.listing-image{height:105px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* V17 reference-aligned home banner: visual direction supplied by the user. */
+.hero{min-height:178px;height:clamp(168px,52vw,220px);padding:0;background-image:linear-gradient(180deg,rgba(4,13,24,.02),rgba(4,13,24,.10)),url('../assets/v17-macao-hero.jpg');background-size:cover;background-position:center;border:1px solid #28495a;box-shadow:0 10px 26px #0005}
+.hero:after,.hero-orb,.hero-copy{display:none!important}
+.brand-mark{font-size:24px;line-height:1}
+@media(min-width:700px){.hero{height:245px;min-height:245px;background-position:center 46%}}
+
+.home-quick-filters{padding-top:10px;padding-bottom:2px;margin-bottom:0}
+.home-quick-filters .filter-chip{font-size:10px;padding:8px 12px}
+@media(max-width:390px){.hero{height:168px;min-height:168px}.home-quick-filters{gap:6px}.home-quick-filters .filter-chip{padding:8px 10px}}

@@ -11,14 +11,11 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <button class="brand" data-action="home" aria-label="Về trang chủ"><span class="brand-mark">✦</span><span><b>Chợ Tốt <em>Macao</em></b><small>Kết nối cộng đồng Việt tại Macao</small></span></button>
+      <button class="brand" data-action="home" aria-label="Về trang chủ"><span class="brand-mark" aria-hidden="true">🛍️</span><span><b>Chợ Tốt <em>Macao</em></b><small>Kết nối cộng đồng Việt tại Macao</small></span></button>
       <div class="top-actions"><button class="icon-btn" data-action="currency" aria-label="Quy đổi tiền">¥</button><button class="icon-btn" data-action="notifications" aria-label="Thông báo">♧</button><button class="avatar" data-action="profile">U</button></div>
     </header>
     <main id="app-main" tabindex="-1">
-      <section class="hero">
-        <div class="hero-copy"><span class="eyebrow">CỘNG ĐỒNG NGƯỜI VIỆT</span><h1>Mọi điều bạn cần,<br><span>ngay tại Macao.</span></h1><p>Tìm kiếm · Kết nối · Chia sẻ · Phát triển</p></div>
-        <div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div>
-      </section>
+      <section class="hero" role="img" aria-label="Cùng nhau xây dựng cộng đồng Việt tại Macao"></section>
       <section class="search-wrap"><span>⌕</span><input id="global-search" placeholder="Tìm trọ, việc làm, cửa hàng, sản phẩm…" autocomplete="off"><button data-action="search">Tìm</button></section>
       <section class="section-block"><div class="section-heading"><div><span class="section-kicker">KHÁM PHÁ</span><h2>16 mục cộng đồng</h2></div><button class="text-btn" data-action="all-categories">Xem tất cả ↗</button></div><div id="category-grid" class="category-grid"></div></section>
       <section class="section-block"><div class="section-heading"><div><span class="section-kicker">DÀNH CHO BẠN</span><h2>Nổi bật hôm nay</h2></div><button class="text-btn" data-action="show-all">Xem thêm ↗</button></div><div id="featured-listings" class="listing-grid"></div></section>
