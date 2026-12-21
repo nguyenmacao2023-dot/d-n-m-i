@@ -69,3 +69,17 @@ Dự án đã được bổ sung sẵn:
 ## Cách áp dụng
 1. Chạy `supabase/schema_complete_merchant_alerts.sql` trong **Supabase SQL Editor** (bấm **Run**).
 2. Đưa các file trong `js/` vào dự án web, gắn nút `#btn-merchant-orders` cạnh nút **Đi chợ** trên banner xanh, rồi deploy lại web.
+
+
+## Cập nhật v14.2 — UI, bài đăng và gian hàng
+- Làm mới bố cục responsive, focus states, chuyển động giảm theo thiết lập hệ điều hành và tối ưu modal chi tiết.
+- Trang chi tiết bài đăng bổ sung thông tin người đăng, kênh liên hệ Facebook/WeChat/Zalo/WhatsApp, bản đồ OpenStreetMap khi bài có tọa độ, và tương tác like/bình luận.
+- Bắt buộc nhập thông tin WeChat khi đăng tin; chỉ tài khoản thương gia được hiển thị và sử dụng điều khiển đính kèm GPS.
+- Bản tin nổi bật được xếp hạng theo lượt thích và bình luận; khu món mới ưu tiên các bài ẩm thực mới nhất và cập nhật khi dữ liệu danh sách thay đổi.
+- Bài đăng của thương gia có tên gian hàng, nút xem menu, bộ lọc danh mục và theo dõi cửa hàng. Menu chỉ tổng hợp những bài đã được gắn cùng danh tính gian hàng; dữ liệu cũ không có thông tin chủ đăng sẽ không tự được gán chủ.
+- Thẻ cá nhân hiển thị WeChat Admin: 62034176. Bộ chọn VI/EN/ZH lưu lựa chọn bằng localStorage.
+
+### Kiểm tra
+- Đã chạy `node --check` trên toàn bộ tệp JavaScript.
+- Đã phân tích cú pháp HTML và kiểm tra không có ID trùng lặp.
+- Dự án không có cấu hình package/build/lint trong gói nguồn này; vì vậy không thể báo cáo build hoặc lint riêng. Nên chạy thử trong trình duyệt với cấu hình Supabase thật trước khi triển khai.

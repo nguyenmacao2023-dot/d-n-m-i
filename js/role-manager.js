@@ -8,6 +8,8 @@ const RoleModule = {
 
     switchRole(role) {
         this.currentRole = role;
+        if (typeof HomeModule !== 'undefined' && HomeModule.syncPostGpsPermission) HomeModule.syncPostGpsPermission();
+        if (typeof HomeModule !== 'undefined' && HomeModule.syncPostGpsPermission) HomeModule.syncPostGpsPermission();
 
         ['user', 'merchant', 'admin'].forEach(r => {
             const btn = document.getElementById('role-btn-' + r);

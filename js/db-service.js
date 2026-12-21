@@ -426,3 +426,13 @@ document.addEventListener('DOMContentLoaded', () => {
     window.DBBridge.hydrateAll();
   }
 });
+
+
+// Keep home highlights synchronized when the database cache receives fresh rows.
+window.addEventListener('db:listings', function () {
+  if (typeof HomeModule !== 'undefined') {
+    HomeModule.renderFreshDishesCarousel?.();
+    HomeModule.renderFeaturedListings?.();
+    HomeModule.applyFiltersAndRender?.();
+  }
+});

@@ -8,6 +8,12 @@ const HomeModule = {
     sellerCoords: null,
     fixedAreas: ['Tất cả', 'Bán đảo Macao', 'Bán đảo Macau', 'Taipa', 'Cotai', 'Coloane'],
 
+    syncPostGpsPermission() {
+        const role = typeof AuthSystem !== 'undefined' && AuthSystem.currentUser ? AuthSystem.currentUser.role : (typeof RoleModule !== 'undefined' ? RoleModule.currentRole : 'user');
+        const wrap = document.getElementById('post-gps-controls');
+        if (wrap) { wrap.classList.toggle('hidden', role !== 'merchant'); wrap.setAttribute('aria-hidden', role !== 'merchant' ? 'true' : 'false'); }
+    },
+
     toggleCustomAreaInput() {
         const val = document.getElementById('post-area')?.value;
         const wrap = document.getElementById('post-custom-area-wrap');
@@ -16,6 +22,8 @@ const HomeModule = {
 
     captureSellerLocation() {
         const statusEl = document.getElementById('post-gps-status');
+        const role = typeof AuthSystem !== 'undefined' ? AuthSystem.currentUser?.role : (typeof RoleModule !== 'undefined' ? RoleModule.currentRole : 'user');
+        if (role !== 'merchant') { if(statusEl) statusEl.textContent = 'Chỉ tài khoản thương gia được gắn vị trí.'; AppCore.showToast('Tài khoản thường không có quyền gắn vị trí.'); return; }
         if (!navigator.geolocation) {
             if (statusEl) statusEl.textContent = 'Thiết bị không hỗ trợ GPS.';
             return;
@@ -34,21 +42,26 @@ const HomeModule = {
 
     renderFreshDishesCarousel() {
         const box = document.getElementById('fresh-dishes-carousel');
-        if (!box) return;
-        box.innerHTML = DataStore.freshDishes.map(d => `
-            <div onclick="AppCore.switchTab('market')" class="w-44 shrink-0 soft-card overflow-hidden cursor-pointer border-emerald-200/90">
-                <div class="h-24 relative bg-amber-50">
-                    <img src="${d.img}" alt="${d.name}" class="w-full h-full object-cover">
-                    <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[9px] font-black shadow">MỚI LÊN</span>
-                    <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-slate-900/85 text-amber-300 text-[10px] font-black">${d.price} MOP</span>
-                </div>
-                <div class="p-2">
-                    <div class="text-[11px] font-extrabold text-slate-900 line-clamp-1">${d.name}</div>
-                    <div class="text-[9.5px] font-semibold text-emerald-700 truncate mt-0.5">🏪 ${d.stall}</div>
-                    <div class="text-[9px] text-slate-400 mt-0.5">${d.timeAgo}</div>
-                </div>
-            </div>
-        `).join('');
+        if (!box || typeof DataStore === 'undefined') return;
+        const liveListings = (DataStore.listings || []).slice().sort((a,b)=>(Number(b.createdAt)||Number(b.id)||0)-(Number(a.createdAt)||Number(a.id)||0))
+            .filter(x => /ẩm thực|đồ ăn|chợ việt|rau củ|thịt|hải sản|món ăn|đồ uống/i.test((x.category||'')+' '+(x.title||'')))
+            .slice(0,5).map(x=>({id:x.id,name:x.title,stall:x.shopName||x.sellerName||x.area,price:x.priceText||'Liên hệ',timeAgo:x.bumpedText||'Mới đăng',img:x.image,listing:true}));
+        const seeds = (DataStore.freshDishes || []).map(d=>({...d,listing:false}));
+        const items = [...liveListings, ...seeds].slice(0,5);
+        box.innerHTML = items.map(d => `
+            <article role="button" tabindex="0" onclick="${d.listing ? `HomeModule.openListingDetail(${Number(d.id)})` : `AppCore.switchTab('market')`}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" class="w-44 shrink-0 soft-card overflow-hidden cursor-pointer border-emerald-200/90 transition hover:-translate-y-0.5 hover:shadow-lg">
+                <div class="h-24 relative bg-amber-50"><img src="${d.img||''}" alt="${String(d.name||'').replace(/"/g,'&quot;')}" loading="lazy" class="w-full h-full object-cover"><span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[9px] font-black shadow">MỚI LÊN</span><span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-slate-900/85 text-amber-300 text-[10px] font-black">${d.price}</span></div>
+                <div class="p-2"><div class="text-[11px] font-extrabold text-slate-900 line-clamp-2">${d.name}</div><div class="text-[9.5px] font-semibold text-emerald-700 truncate mt-0.5">🏪 ${d.stall||'Chợ Việt Macao'}</div><div class="text-[9px] text-slate-400 mt-0.5">${d.timeAgo||'Vừa đăng'}</div></div>
+            </article>`).join('');
+    },
+
+    renderFeaturedListings() {
+        const box = document.getElementById('featured-listings');
+        if (!box || typeof DataStore === 'undefined') return;
+        const social = typeof SocialInteractions !== 'undefined' ? SocialInteractions.load() : {likes:{},comments:{}};
+        const ranked = (DataStore.listings||[]).map(x=>({item:x,score:(social.likes['post-'+x.id]?.count||0)*2+(social.comments['post-'+x.id]?.length||0)}))
+            .sort((a,b)=>b.score-a.score || (Number(b.item.createdAt)||Number(b.item.id)||0)-(Number(a.item.createdAt)||Number(a.item.id)||0)).slice(0,4);
+        box.innerHTML = ranked.map(({item})=>`<article onclick="HomeModule.openListingDetail(${Number(item.id)})" class="soft-card p-3 flex gap-3 cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg"><img src="${item.image||''}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover shrink-0"><div class="min-w-0 flex-1"><div class="text-xs font-extrabold line-clamp-2">${item.title}</div><div class="text-[10px] text-slate-500 mt-1">${item.category} · ${item.priceText||''}</div>${SocialInteractions.buildWidgetHTML('post-'+item.id)}</div></article>`).join('');
     },
 
     renderFlashSaleCards() {
@@ -179,6 +192,7 @@ const HomeModule = {
     },
 
     applyFiltersAndRender() {
+        this.renderFeaturedListings();
         const feed = document.getElementById('listings-feed');
         const labelEl = document.getElementById('current-category-label');
         const resetBtn = document.getElementById('reset-filter-btn');
@@ -240,33 +254,55 @@ const HomeModule = {
     },
 
     openListingDetail(id) {
-        const item = DataStore.listings.find(x => x.id === id);
+        const item = DataStore.listings.find(x => String(x.id) === String(id));
         if (!item) return;
-        document.getElementById('detail-modal-cat').textContent = item.category;
+        const safe = v => String(v == null ? '' : v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const user = typeof AuthSystem !== 'undefined' ? AuthSystem.currentUser : null;
+        const isMerchant = Boolean(item.ownerRole === 'merchant' || item.merchant === true || item.shopName);
+        const coords = item.coords && Number.isFinite(Number(item.coords.lat)) && Number.isFinite(Number(item.coords.lng)) ? item.coords : null;
+        const contactText = String(item.contact||'');
+        const findContact = name => { const m=contactText.match(new RegExp(name+'\\s*[:：]\\s*([^•|,;]+)','i')); return m ? m[1].trim() : ''; };
+        const wechat = item.wechat || findContact('WeChat') || (contactText.match(/WeChat\s*:\s*([^•|,;]+)/i)||[])[1] || '';
+        const facebook = item.facebook || findContact('Facebook');
+        const zalo = item.zalo || findContact('Zalo');
+        const whatsapp = item.whatsapp || findContact('WhatsApp');
+        const seller = item.shopName || item.sellerName || item.ownerName || 'Người đăng';
+        document.getElementById('detail-modal-cat').textContent = item.category || 'Chi tiết';
+        const map = coords ? `<section class="mt-4"><h4 class="font-extrabold text-sm mb-2">📍 Bản đồ vị trí</h4><iframe title="Bản đồ vị trí bài đăng" class="w-full h-52 rounded-xl border" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng-0.008}%2C${coords.lat-0.005}%2C${coords.lng+0.008}%2C${coords.lat+0.005}&layer=mapnik&marker=${coords.lat}%2C${coords.lng}"></iframe><a class="text-xs text-emerald-700 font-bold inline-block mt-2" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}#map=16/${coords.lat}/${coords.lng}">Mở bản đồ lớn ↗</a></section>` : '';
+        const contactRow=(label,value,href)=>`<div class="flex items-center justify-between gap-3 py-2 border-b last:border-0"><span class="text-xs text-slate-500">${label}</span>${value?`<a class="text-xs font-bold text-emerald-700 break-all text-right" ${href?`href="${safe(href)}" target="_blank" rel="noopener"`:''}>${safe(value)}</a>`:'<span class="text-xs text-slate-400">Chưa cung cấp</span>'}</div>`;
+        const menuButton = isMerchant ? `<button type="button" onclick="HomeModule.openMerchantMenu(${Number(item.id)})" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">🏪 Xem Menu cửa hàng</button>` : '';
         document.getElementById('detail-modal-body').innerHTML = `
-            <div class="w-full h-44 rounded-2xl overflow-hidden border border-slate-200 mb-3">
-                <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover">
-            </div>
-            <div class="flex items-center justify-between mb-1">
-                <span class="text-base font-extrabold text-amber-600">${item.priceText}</span>
-                <span class="text-xs font-semibold text-slate-500">📍 ${item.area} • ${item.origin}</span>
-            </div>
-            <h3 class="text-sm font-extrabold text-slate-900 mb-2">${item.title}</h3>
-            ${item.hours ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900 mb-2">🕒 ${item.hours}</div>` : ''}
-            <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-900 mb-2.5">
-                📞 ${item.contact}
-            </div>
-            <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200 mb-3">${item.desc}</p>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="AppCore.closeModal('detail-modal'); AppCore.switchTab('map');" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
-                    🗺️ Xem bản đồ
-                </button>
-                <button type="button" onclick="AppCore.closeModal('detail-modal'); AppCore.switchTab('market');" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                    🛒 Đi chợ / Đặt món
-                </button>
-            </div>
-        `;
+            <div class="w-full h-52 sm:h-64 rounded-2xl overflow-hidden border border-slate-200 mb-4 bg-slate-100"><img src="${safe(item.image)}" alt="${safe(item.title)}" class="w-full h-full object-cover"></div>
+            <div class="flex items-start justify-between gap-3 mb-2"><span class="text-xs rounded-full px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200">${safe(item.category)}</span><span class="text-base font-extrabold text-amber-600 text-right">${safe(item.priceText||'Thỏa thuận')}</span></div>
+            <h2 class="text-lg font-extrabold leading-snug mb-2">${safe(item.title)}</h2><div class="text-xs text-slate-500 mb-3">📍 ${safe(item.area||'')} · ${safe(item.origin||'')} ${item.hours?'· 🕒 '+safe(item.hours):''}</div>
+            <p class="text-sm leading-relaxed whitespace-pre-wrap rounded-xl bg-slate-50 border border-slate-200 p-3">${safe(item.desc||'Chưa có mô tả chi tiết.')}</p>
+            <div class="mt-4 rounded-xl border p-3"><h3 class="text-sm font-extrabold mb-1">👤 Thông tin người đăng</h3><div class="text-sm font-bold">${safe(seller)} ${isMerchant?'<span class="text-[10px] text-amber-700">· THƯƠNG GIA</span>':''}</div><div class="text-xs text-slate-500 mt-1">${safe(item.contact||'')}</div><div class="mt-2">${contactRow('Facebook',facebook,facebook && (/^https?:\/\//i.test(facebook)?facebook:'https://www.facebook.com/'+facebook))}${contactRow('WeChat',wechat)}${contactRow('Zalo',zalo,zalo?'https://zalo.me/'+zalo.replace(/\D/g,''):'')}${contactRow('WhatsApp',whatsapp,whatsapp?'https://wa.me/'+whatsapp.replace(/\D/g,''):'')}</div></div>
+            ${map}<div class="mt-4">${typeof SocialInteractions!=='undefined'?SocialInteractions.buildWidgetHTML('post-'+item.id):''}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">${menuButton}<button type="button" onclick="AppCore.closeModal('detail-modal'); AppCore.switchTab('market')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">🛒 Đi chợ / Đặt món</button></div>`;
         AppCore.openModal('detail-modal');
+    },
+
+    openMerchantMenu(listingId) {
+        const current = DataStore.listings.find(x=>String(x.id)===String(listingId));
+        if (!current) return;
+        const seller = current.shopName || current.sellerName || current.ownerName || current.contact || 'Cửa hàng';
+        const items = DataStore.listings.filter(x=>(x.shopName||x.sellerName||x.ownerName||x.contact)===seller);
+        const body = document.getElementById('detail-modal-body');
+        body.innerHTML = `<div class="rounded-2xl p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white mb-4"><div class="text-xs opacity-80">GIAN HÀNG</div><h2 class="text-xl font-black mt-1">${String(seller).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</h2><p class="text-xs mt-1">Danh mục sản phẩm và dịch vụ đang đăng</p><button type="button" onclick="HomeModule.followMerchant('${String(seller).replace(/\\/g,'').replace(/'/g,"\\'")}')" class="mt-3 px-4 py-2 rounded-xl bg-white text-emerald-700 font-extrabold text-xs">＋ Theo dõi cửa hàng</button></div><div class="flex gap-2 overflow-x-auto pb-2"><button class="px-3 py-2 rounded-full bg-slate-900 text-white text-xs" onclick="HomeModule.filterMerchantMenu('all')">Tất cả</button>${[...new Set(items.map(x=>x.category))].map(c=>`<button class="px-3 py-2 rounded-full border text-xs shrink-0" onclick="HomeModule.filterMerchantMenu('${String(c).replace(/'/g,"\\'")}')">${c}</button>`).join('')}</div><div id="merchant-menu-items" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">${items.map(x=>`<button type="button" onclick="HomeModule.openListingDetail(${Number(x.id)})" class="text-left soft-card overflow-hidden"><img src="${x.image||''}" class="w-full h-32 object-cover"><div class="p-3"><div class="font-extrabold text-sm">${String(x.title).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</div><div class="text-xs text-slate-500 mt-1">${x.category}</div><div class="text-sm font-black text-emerald-700 mt-2">${x.priceText||'Liên hệ'}</div><p class="text-xs mt-2">${String(x.desc||'').slice(0,160)}</p></div></button>`).join('')}</div>`;
+        this._merchantMenuItems = items;
+        AppCore.openModal('detail-modal');
+    },
+
+    filterMerchantMenu(category) {
+        const items = (this._merchantMenuItems||[]).filter(x=>category==='all'||x.category===category);
+        const box=document.getElementById('merchant-menu-items'); if(!box)return;
+        box.innerHTML=items.map(x=>`<button type="button" onclick="HomeModule.openListingDetail(${Number(x.id)})" class="text-left soft-card overflow-hidden"><img src="${x.image||''}" class="w-full h-32 object-cover"><div class="p-3"><div class="font-extrabold text-sm">${String(x.title||'')}</div><div class="text-xs text-slate-500 mt-1">${x.category}</div><div class="text-sm font-black text-emerald-700 mt-2">${x.priceText||'Liên hệ'}</div><p class="text-xs mt-2">${String(x.desc||'').slice(0,160)}</p></div></button>`).join('');
+    },
+
+    followMerchant(name) {
+        const key='ctm_followed_merchants'; let list=[]; try{list=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+        if(list.includes(name)){AppCore.showToast('Bạn đã theo dõi cửa hàng này.');return;}
+        list.push(name); localStorage.setItem(key,JSON.stringify(list)); AppCore.showToast('Đã theo dõi '+name+'!');
     },
 
     handlePostImageSelect(event) {
@@ -291,7 +327,12 @@ const HomeModule = {
         const title = document.getElementById('post-title').value.trim();
         const priceNum = parseFloat(document.getElementById('post-price-num').value) || 0;
         const priceText = priceNum > 0 ? `${priceNum.toLocaleString('vi-VN')} MOP` : 'Thỏa thuận';
-        const contact = document.getElementById('post-contact').value.trim() || 'Liên hệ trực tiếp';
+        const contact = document.getElementById('post-contact').value.trim();
+        if (!contact) { AppCore.showToast('Vui lòng nhập số hoặc ID WeChat trước khi đăng tin.'); document.getElementById('post-contact').focus(); return; }
+        const activeUser = typeof AuthSystem !== 'undefined' ? AuthSystem.currentUser : null;
+        const role = activeUser ? activeUser.role : (typeof RoleModule !== 'undefined' ? RoleModule.currentRole : 'user');
+        const isMerchant = role === 'merchant';
+        if (!isMerchant) this.sellerCoords = null;
         const desc = document.getElementById('post-desc').value.trim() || title;
 
         const catObj = DataStore.CATEGORIES.find(c => c.key === category);
@@ -299,6 +340,13 @@ const HomeModule = {
 
         DataStore.listings.unshift({
             id: Date.now(),
+            createdAt: Date.now(),
+            ownerId: activeUser?.id || null,
+            ownerName: activeUser?.displayName || 'Khách',
+            sellerName: activeUser?.displayName || 'Khách',
+            shopName: isMerchant ? (activeUser.shopName || activeUser.displayName) : '',
+            ownerRole: isMerchant ? 'merchant' : 'user',
+            wechat: (contact.match(/(?:WeChat|微信)\s*[:：]?\s*([^•|,;]+)/i)||[])[1]?.trim() || contact,
             category,
             area,
             isCustomArea,
@@ -322,6 +370,7 @@ const HomeModule = {
         e.target.reset();
         this.populatePostCategoryOptions();
         this.resetAllHomeFilters();
+        this.renderFreshDishesCarousel(); this.renderFeaturedListings();
         AppCore.closeModal('post-listing-modal');
         AppCore.switchTab('home');
         if (typeof AuthSystem !== 'undefined') {

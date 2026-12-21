@@ -26,6 +26,7 @@ const SocialInteractions = {
         if (data.likes[targetId].count < 0) data.likes[targetId].count = 0;
         this.save(data);
         this.refreshWidget(targetId);
+        if (typeof HomeModule !== 'undefined' && HomeModule.renderFeaturedListings) HomeModule.renderFeaturedListings();
     },
 
     addComment(targetId, inputEl) {
@@ -41,6 +42,7 @@ const SocialInteractions = {
         this.save(data);
         inputEl.value = '';
         this.refreshWidget(targetId);
+        if (typeof HomeModule !== 'undefined' && HomeModule.renderFeaturedListings) HomeModule.renderFeaturedListings();
     },
 
     buildWidgetHTML(targetId) {
