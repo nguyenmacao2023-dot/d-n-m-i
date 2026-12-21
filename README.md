@@ -1,32 +1,34 @@
-# Chợ Tốt Macao V17 — Fresh Mobile-first Prototype
+# Chợ Tốt Macao V17 — Standalone UI Prototype
 
-Đây là bản dựng mới từ đầu, không phụ thuộc vào mã nguồn V16.
+Dự án mới độc lập, ưu tiên trải nghiệm mobile theo mẫu V17: nền xanh đen, điểm nhấn xanh ngọc, banner Macao, thẻ bo góc và thanh điều hướng cố định phía dưới.
 
-## Mở bản mẫu
-- Giải nén ZIP.
-- Mở `index.html` bằng trình duyệt hiện đại.
-- Nên chạy bằng VS Code Live Server hoặc một static web server để trải nghiệm ổn định hơn.
+## Chạy thử
 
-## Những phần đã có
-- Trang chủ mobile-first, tông xanh đen và xanh ngọc.
-- 16 chuyên mục cộng đồng.
-- Tìm kiếm toàn cục và tìm kiếm trong chuyên mục.
-- Danh sách tin, trang chi tiết, trang cửa hàng đa ngành, trang liên hệ.
-- Hồ sơ thành viên, dashboard thương gia và dashboard Admin demo.
-- Đăng tin mẫu, trạng thái tin và thao tác demo lưu trong localStorage.
-- Bộ quy đổi VND, MOP, HKD, CNY, USD.
-- Thanh điều hướng dưới cùng, responsive cho mobile và desktop.
+Mở `index.html` trực tiếp trong trình duyệt, hoặc chạy một static server trong thư mục dự án:
 
-## Cần lưu ý trước khi phát hành
-- Đây là prototype front-end. Dữ liệu mẫu và thao tác demo lưu trong localStorage trên trình duyệt hiện tại.
-- Vai trò User/Merchant/Admin chỉ để xem thử UI, không phải xác thực hay phân quyền an toàn.
-- Chưa tích hợp Supabase, upload ảnh, xác thực tài khoản, tin nhắn thật hay kiểm duyệt server-side.
-- Tỷ giá trong `app.js` là số minh họa cố định, không phải dữ liệu thị trường trực tiếp. Phải thay bằng nguồn đáng tin cậy trước khi sử dụng thực tế.
-- Ảnh minh họa và font Google Fonts tải từ Internet; nên thay bằng tài sản được cấp phép và tự host nếu cần hoạt động ổn định ngoại tuyến.
-- Không có giỏ hàng, đặt hàng, checkout hoặc phí giao hàng.
+```bash
+python -m http.server 8000
+```
 
-## Kiến trúc tiếp theo
-1. Tạo schema Supabase cho profiles, stores, listings, categories, follows, reviews, reports và audit logs.
-2. Cấu hình Row Level Security cho quyền sở hữu tin/cửa hàng và quyền quản trị.
-3. Tích hợp đăng nhập, lưu dữ liệu, upload ảnh và quy trình duyệt tin.
-4. Thay tỷ giá mẫu bằng API hoặc dữ liệu được cập nhật có ghi rõ thời điểm.
+Sau đó truy cập `http://localhost:8000`.
+
+## Đã có trong giai đoạn 1
+
+- Trang chủ responsive với banner, tìm kiếm, 16 danh mục, tin nổi bật và tin mới.
+- Trang khám phá: lọc theo danh mục, tìm kiếm và sắp xếp theo giá.
+- Chi tiết tin dạng modal; nội dung linh hoạt theo danh mục, thông tin người đăng, lưu tin và nút liên hệ demo.
+- Form đăng tin xem trước, chọn danh mục và một trong năm loại tiền: VND, MOP, HKD, CNY, USD.
+- Trang thông báo, tài khoản và bộ chọn vai trò demo: người dùng, thương nhân, quản trị viên.
+- Thiết kế mobile-first, có responsive breakpoint cho màn hình lớn.
+
+## Giới hạn hiện tại
+
+Đây là prototype giao diện phía trình duyệt. Tin đăng mới và danh sách lưu chỉ tồn tại trong bộ nhớ của phiên đang mở. Đăng nhập, phân quyền bảo mật, tin nhắn, tải ảnh, cửa hàng nhiều danh mục và quản trị thực tế chưa được kết nối. Nút liên hệ hiện chỉ hiển thị thông tin liên hệ trong thông báo demo. Không có giỏ hàng, checkout, thanh toán hay phí giao hàng.
+
+## Giai đoạn tiếp theo: Supabase
+
+1. Tạo project Supabase và cấu hình URL/anon key qua biến cấu hình phía client.
+2. Áp dụng `supabase/schema.sql` trong SQL Editor.
+3. Kết nối Auth, Storage và CRUD cho hồ sơ, cửa hàng, danh mục, tin đăng, ảnh, yêu thích, hội thoại và báo cáo.
+4. Bổ sung Row Level Security (RLS) để kiểm soát quyền người dùng/thương nhân/quản trị viên ở phía database; không dựa vào bộ chọn vai trò demo ở giao diện để bảo vệ dữ liệu.
+5. Kiểm thử luồng mobile và phân quyền trước khi đưa lên production.

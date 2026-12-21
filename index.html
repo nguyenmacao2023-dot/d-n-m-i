@@ -1,166 +1,33 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071321">
-  <meta name="description" content="Chợ Tốt Macao — kết nối cộng đồng Việt tại Macao.">
-  <title>Chợ Tốt Macao — V17</title>
-  <link rel="preconnect" href="https://images.unsplash.com">
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111e"><meta name="description" content="Chợ Tốt Macao — kết nối cộng đồng Việt tại Macao">
+  <title>Chợ Tốt Macao V17</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <button class="brand" data-view="home" aria-label="Về trang chủ">
-        <span class="brand-mark">🛍️</span>
-        <span class="brand-copy"><strong>Chợ Tốt <em>Macao</em></strong><small>Kết nối cộng đồng Việt tại Macao</small></span>
-      </button>
-      <div class="top-actions">
-        <button class="icon-btn" id="languageBtn" aria-label="Đổi ngôn ngữ" title="Ngôn ngữ">文</button>
-        <button class="icon-btn notification-button" data-view="notifications" aria-label="Thông báo">♧<i>3</i></button>
-        <button class="icon-btn" id="menuBtn" aria-label="Mở menu">☰</button>
-      </div>
-    </header>
-
-    <main id="appMain">
-      <section class="view active" id="view-home">
-        <div class="hero">
-          <div class="hero-copy">
-            <span class="eyebrow">CỘNG ĐỒNG VIỆT TẠI MACAO</span>
-            <h1>Cùng nhau xây dựng cộng đồng<br><em>Việt tại Macao</em> ❤️</h1>
-            <p>Tìm kiếm dễ dàng · Thông tin hữu ích · Kết nối nhanh chóng</p>
-          </div>
-          <div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div>
-          <div class="hero-city">澳門 · MACAO</div>
-        </div>
-        <form class="searchbar" id="globalSearch">
-          <span>⌕</span><input id="globalSearchInput" placeholder="Tìm kiếm món ăn, việc làm, nhà ở..." aria-label="Tìm kiếm"><button aria-label="Tìm">⌕</button>
-        </form>
-        <div class="quick-filters">
-          <button class="filter-chip active" data-homefilter="all">✦ Tất cả</button>
-          <button class="filter-chip" data-homefilter="open">● Đang mở cửa</button>
-          <button class="filter-chip" data-homefilter="available">♧ Còn tin mới</button>
-          <button class="filter-chip" data-view="money">⇄ Tỷ giá</button>
-        </div>
-        <section class="section-block">
-          <div class="section-heading"><div><span class="eyebrow">KHÁM PHÁ</span><h2>Chuyên mục cộng đồng</h2></div><button class="text-action" data-view="explore">Xem tất cả ↗</button></div>
-          <div class="category-grid" id="categoryGrid"></div>
-        </section>
-        <section class="section-block">
-          <div class="section-heading"><div><span class="eyebrow">ĐƯỢC QUAN TÂM</span><h2>🔥 Tin nổi bật</h2></div><button class="text-action" data-view="explore">Xem tất cả ↗</button></div>
-          <div class="featured-grid" id="featuredGrid"></div>
-        </section>
-        <section class="section-block">
-          <div class="section-heading"><div><span class="eyebrow">GIAN HÀNG</span><h2>🏪 Cửa hàng nổi bật</h2></div><button class="text-action" data-view="stores">Khám phá ↗</button></div>
-          <div class="store-strip" id="featuredStores"></div>
-        </section>
-      </section>
-
-      <section class="view" id="view-category">
-        <div class="page-heading"><button class="back-btn" data-view="home">‹</button><div><span class="eyebrow" id="categoryEyebrow">CHUYÊN MỤC</span><h1 id="categoryTitle">Ẩm thực Việt</h1><p id="categoryDescription">Khám phá nội dung cộng đồng.</p></div></div>
-        <form class="searchbar compact" id="categorySearch"><span>⌕</span><input id="categorySearchInput" placeholder="Tìm trong chuyên mục..." aria-label="Tìm trong chuyên mục"><button aria-label="Tìm">⌕</button></form>
-        <div class="horizontal-chips" id="categoryChips"></div>
-        <div class="result-meta"><span id="resultCount">Đang hiển thị nội dung</span><button class="sort-btn" id="sortBtn">Mới nhất⌄</button></div>
-        <div class="listing-list" id="listingList"></div>
-      </section>
-
-      <section class="view" id="view-explore">
-        <div class="page-heading"><div><span class="eyebrow">KHÁM PHÁ</span><h1>Tìm điều bạn cần</h1><p>Khám phá tin đăng từ cộng đồng Việt tại Macao.</p></div></div>
-        <form class="searchbar compact" id="exploreSearch"><span>⌕</span><input id="exploreSearchInput" placeholder="Từ khóa, khu vực, loại tin..." aria-label="Tìm kiếm"><button aria-label="Tìm">⌕</button></form>
-        <div class="category-grid" id="exploreCategoryGrid"></div>
-        <div class="section-heading"><h2>Tin mới cập nhật</h2></div><div class="listing-list" id="exploreListings"></div>
-      </section>
-
-      <section class="view" id="view-stores">
-        <div class="page-heading"><div><span class="eyebrow">GIAN HÀNG ĐA NGÀNH</span><h1>Cửa hàng cộng đồng</h1><p>Mỗi cửa hàng có thể giới thiệu nhiều nhóm sản phẩm.</p></div></div>
-        <form class="searchbar compact" id="storeSearch"><span>⌕</span><input id="storeSearchInput" placeholder="Tìm cửa hàng..." aria-label="Tìm cửa hàng"><button aria-label="Tìm">⌕</button></form>
-        <div class="store-list" id="storeList"></div>
-      </section>
-
-      <section class="view" id="view-detail">
-        <div class="detail-top"><button class="back-btn" id="detailBack">‹</button><span>Chi tiết tin</span><button class="icon-btn" id="shareBtn">↗</button></div>
-        <div id="detailContent"></div>
-      </section>
-
-      <section class="view" id="view-store">
-        <div class="detail-top"><button class="back-btn" id="storeBack">‹</button><span>Gian hàng</span><button class="icon-btn" id="storeShareBtn">↗</button></div>
-        <div id="storeDetailContent"></div>
-      </section>
-
-      <section class="view" id="view-contact">
-        <div class="page-heading"><button class="back-btn" data-view="home">‹</button><div><span class="eyebrow">KẾT NỐI</span><h1>Liên hệ cửa hàng</h1><p>Thông tin liên hệ được cung cấp bởi người đăng.</p></div></div>
-        <div id="contactContent"></div>
-      </section>
-
-      <section class="view" id="view-profile">
-        <div class="page-heading"><div><span class="eyebrow">TÀI KHOẢN CỦA BẠN</span><h1>Tài khoản</h1><p>Quản lý hồ sơ và hoạt động cộng đồng.</p></div></div>
-        <div id="profileContent"></div>
-      </section>
-
-      <section class="view" id="view-merchant">
-        <div class="page-heading"><div><span class="eyebrow">KHÔNG GIAN KINH DOANH</span><h1>Quản lý cửa hàng</h1><p>Quản lý tin đăng, nhóm hàng và thông tin cửa hàng.</p></div><span class="role-pill merchant">Thương gia</span></div>
-        <div id="merchantContent"></div>
-      </section>
-
-      <section class="view" id="view-admin">
-        <div class="page-heading"><div><span class="eyebrow">QUẢN TRỊ HỆ THỐNG</span><h1>Bảng điều khiển Admin</h1><p>Quản lý nội dung và cộng đồng.</p></div><span class="role-pill admin">Admin</span></div>
-        <div id="adminContent"></div>
-      </section>
-
-      <section class="view" id="view-post">
-        <div class="page-heading"><div><span class="eyebrow">CHIA SẺ VỚI CỘNG ĐỒNG</span><h1>Đăng tin mới</h1><p>Bản mẫu lưu tin trên thiết bị này.</p></div></div>
-        <form id="postForm" class="panel form-panel">
-          <label>Tiêu đề tin<input required name="title" maxlength="90" placeholder="Ví dụ: Phòng sạch gần trung tâm"></label>
-          <label>Chuyên mục<select required name="category" id="postCategory"></select></label>
-          <label>Giá tham khảo (MOP, nếu có)<input name="price" type="number" min="0" placeholder="Ví dụ: 3500"></label>
-          <label>Mô tả<textarea required name="description" rows="4" placeholder="Mô tả rõ ràng, trung thực..."></textarea></label>
-          <label>Liên hệ<input name="contact" placeholder="Số điện thoại hoặc tên tài khoản liên hệ"></label>
-          <button class="primary-btn" type="submit">＋ Đăng tin thử nghiệm</button>
-          <p class="muted small">Không có thanh toán hoặc đặt hàng. Tin thử nghiệm chỉ lưu trong trình duyệt hiện tại.</p>
-        </form>
-      </section>
-
-      <section class="view" id="view-money">
-        <div class="page-heading"><div><span class="eyebrow">TIỆN ÍCH CỘNG ĐỒNG</span><h1>Quy đổi tiền tệ</h1><p>Chỉ hỗ trợ VND, MOP, HKD, CNY và USD.</p></div></div>
-        <div class="panel money-panel">
-          <label>Số tiền<input type="number" id="moneyAmount" value="1000000" min="0" inputmode="decimal"></label>
-          <div class="currency-row"><label>Từ<select id="currencyFrom"><option value="VND">VND · Việt Nam đồng</option><option value="MOP">MOP · Pataca Macao</option><option value="HKD">HKD · Đô la Hong Kong</option><option value="CNY">CNY · Nhân dân tệ</option><option value="USD">USD · Đô la Mỹ</option></select></label><button id="swapCurrency" class="swap-btn" aria-label="Đổi chiều">⇄</button><label>Sang<select id="currencyTo"><option value="MOP">MOP · Pataca Macao</option><option value="VND">VND · Việt Nam đồng</option><option value="HKD">HKD · Đô la Hong Kong</option><option value="CNY">CNY · Nhân dân tệ</option><option value="USD">USD · Đô la Mỹ</option></select></label></div>
-          <div class="conversion-result"><span>Kết quả tham khảo</span><strong id="moneyResult">—</strong><small id="moneyRateNote">Tỷ giá minh họa, không phải tỷ giá trực tiếp.</small></div>
-          <p class="muted small">Tỷ giá đang dùng là giá trị mẫu cố định để thử giao diện. Cần cập nhật nguồn tỷ giá đáng tin cậy trước khi sử dụng thực tế.</p>
-        </div>
-      </section>
-
-      <section class="view" id="view-notifications">
-        <div class="page-heading"><div><span class="eyebrow">CẬP NHẬT</span><h1>Thông báo</h1><p>Những hoạt động gần đây của bạn.</p></div></div>
-        <div class="panel notification-list"><div class="notification-row"><span class="notice-icon">♥</span><div><strong>Tin nổi bật đang được quan tâm</strong><p>Một số tin cộng đồng đang nhận được nhiều lượt xem.</p><small>Hôm nay</small></div></div><div class="notification-row"><span class="notice-icon">✓</span><div><strong>Chào mừng bạn đến với V17</strong><p>Khám phá các chuyên mục và kết nối với cộng đồng.</p><small>Mới đây</small></div></div></div>
-      </section>
-
-      <section class="view" id="view-settings">
-        <div class="page-heading"><div><span class="eyebrow">TÙY CHỈNH</span><h1>Cài đặt</h1><p>Thiết lập trải nghiệm mẫu.</p></div></div>
-        <div class="panel settings-list"><button id="settingsLanguage">🌐 Ngôn ngữ <span>Tiếng Việt / English ›</span></button><button data-view="money">⇄ Quy đổi tiền tệ <span>VND · MOP · HKD · CNY · USD ›</span></button><button id="resetDemo">↻ Đặt lại dữ liệu mẫu <span>›</span></button><button data-view="admin">🛡️ Khu vực quản trị demo <span>›</span></button></div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav" id="bottomNav" aria-label="Điều hướng chính">
-      <button class="nav-item active" data-view="home"><span>⌂</span><small>Trang chủ</small></button>
-      <button class="nav-item" data-view="explore"><span>⌕</span><small>Khám phá</small></button>
-      <button class="nav-item post-nav" data-view="post"><span>＋</span><small>Đăng tin</small></button>
-      <button class="nav-item" data-view="notifications"><span>♧<i>3</i></span><small>Thông báo</small></button>
-      <button class="nav-item" data-view="profile"><span>♙</span><small>Tài khoản</small></button>
-    </nav>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="modal-backdrop" id="roleModal" hidden>
-    <div class="modal-card">
-      <div class="modal-head"><div><span class="eyebrow">CHẾ ĐỘ TRẢI NGHIỆM</span><h2>Chọn vai trò demo</h2></div><button class="icon-btn" data-close-modal>×</button></div>
-      <p class="muted">Chuyển vai trò chỉ phục vụ xem giao diện. Đây chưa phải xác thực hoặc phân quyền bảo mật.</p>
-      <button class="role-option" data-role="user"><span>♙</span><div><strong>Người dùng bình thường</strong><small>Khám phá, lưu tin và đăng tin thử nghiệm</small></div><span>›</span></button>
-      <button class="role-option" data-role="merchant"><span>▣</span><div><strong>Thương gia</strong><small>Quản lý cửa hàng và sản phẩm demo</small></div><span>›</span></button>
-      <button class="role-option" data-role="admin"><span>♛</span><div><strong>Admin</strong><small>Quản lý nội dung demo</small></div><span>›</span></button>
-    </div>
-  </div>
-  <script src="app.js"></script>
-</body>
-</html>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Chợ Tốt Macao trang chủ"><span class="brand-mark">🛍️</span><span><b>Chợ Tốt <em>Macao</em></b><small>Kết nối cộng đồng Việt tại Macao</small></span></a>
+    <div class="top-actions"><button class="icon-btn" id="languageBtn" aria-label="Ngôn ngữ">◎</button><button class="icon-btn" id="menuBtn" aria-label="Mở menu">☰</button></div>
+  </header>
+  <main id="mainContent">
+    <section class="page active" id="homePage">
+      <section class="hero"><img src="assets/macao-hero.jpg" alt="Toàn cảnh Macao về đêm"><div class="hero-shade"></div><div class="hero-copy"><span class="eyebrow">CỘNG ĐỒNG VIỆT TẠI MACAO</span><h1>Cùng nhau xây dựng<br>cộng đồng <em>Việt tại Macao</em> ❤️</h1><p>Mua bán, chia sẻ và kết nối dễ dàng hơn.</p></div><div class="hero-dots"><i></i><i></i><i></i></div></section>
+      <form class="searchbar" id="searchForm"><span>⌕</span><input id="searchInput" placeholder="Tìm món ăn, việc làm, nhà ở..." autocomplete="off"><button aria-label="Tìm kiếm">⌕</button></form>
+      <div class="quick-filters"><button class="filter-chip active" data-filter="all">● Đang hoạt động</button><button class="filter-chip" data-filter="food">♨ Còn món</button><button class="filter-chip" data-filter="map">⌖ Có bản đồ</button></div>
+      <section class="section-block"><div class="section-head"><div><span class="section-kicker">KHÁM PHÁ</span><h2>Danh mục cộng đồng</h2></div><button class="text-action" data-page="explore">Tất cả <span>→</span></button></div><div class="category-grid" id="categoryGrid"></div></section>
+      <section class="section-block"><div class="section-head"><div><span class="section-kicker">ĐƯỢC QUAN TÂM</span><h2>🔥 Tin nổi bật</h2></div><button class="text-action" data-page="explore">Xem tất cả →</button></div><div class="featured-row" id="featuredRow"></div></section>
+      <section class="section-block"><div class="section-head"><div><span class="section-kicker">MỚI TRONG CỘNG ĐỒNG</span><h2>Tin mới đăng</h2></div><button class="text-action" data-page="explore">Khám phá →</button></div><div class="listing-list" id="homeListings"></div></section>
+    </section>
+    <section class="page" id="explorePage"><div class="page-heading"><div><span class="section-kicker">CHỢ CỘNG ĐỒNG</span><h1>Khám phá tin đăng</h1><p>Tìm những điều hữu ích quanh bạn.</p></div><button class="round-action" id="filterBtn">☷</button></div><form class="searchbar compact" id="exploreSearch"><span>⌕</span><input id="exploreInput" placeholder="Bạn đang tìm gì?"><button>⌕</button></form><div class="category-pills" id="categoryPills"></div><div class="result-meta"><span id="resultCount">Đang hiển thị tin đăng</span><select id="sortSelect" aria-label="Sắp xếp"><option value="recent">Mới nhất</option><option value="priceAsc">Giá thấp trước</option><option value="priceDesc">Giá cao trước</option></select></div><div class="listing-list" id="exploreListings"></div></section>
+    <section class="page" id="postPage"><div class="page-heading"><div><span class="section-kicker">CHIA SẺ CÙNG CỘNG ĐỒNG</span><h1>Đăng tin mới</h1><p>Thông tin rõ ràng giúp mọi người dễ tìm thấy bạn.</p></div></div><form class="form-card" id="postForm"><label>Tiêu đề tin đăng<input required name="title" placeholder="Ví dụ: Phở bò Hà Nội chuẩn vị"></label><label>Danh mục<select name="category" id="postCategory" required></select></label><div class="two-col"><label>Giá<input type="number" min="0" name="price" placeholder="0" required></label><label>Đơn vị tiền<select name="currency" id="currencySelect"><option>MOP</option><option>VND</option><option>HKD</option><option>CNY</option><option>USD</option></select></label></div><label>Mô tả<textarea name="description" rows="4" placeholder="Mô tả chi tiết, tình trạng, cách liên hệ..."></textarea></label><label>Khu vực tại Macao<input name="location" placeholder="Ví dụ: Taipa, Macau Peninsula"></label><label>Thông tin liên hệ<input name="contact" placeholder="Điện thoại / WhatsApp / Zalo"></label><button class="primary-btn full" type="submit">＋ Đăng tin xem trước</button><p class="form-note">Bản demo: tin mới chỉ lưu trong phiên trình duyệt, chưa gửi lên máy chủ.</p></form></section>
+    <section class="page" id="notificationsPage"><div class="page-heading"><div><span class="section-kicker">CẬP NHẬT</span><h1>Thông báo</h1><p>Những hoạt động mới trong cộng đồng.</p></div></div><div class="empty-state"><span class="empty-icon">♧</span><h3>Chưa có thông báo mới</h3><p>Khi có tin nhắn hoặc cập nhật, bạn sẽ thấy chúng ở đây.</p><button class="secondary-btn" data-page="explore">Khám phá tin đăng</button></div></section>
+    <section class="page" id="profilePage"><div class="profile-cover"><div class="avatar">M</div><div><span class="section-kicker">TÀI KHOẢN CỦA BẠN</span><h1 id="profileName">Thành viên Macao</h1><p>Tham gia cộng đồng Việt tại Macao</p></div><button class="icon-btn profile-settings" id="settingsBtn">⚙</button></div><div class="stats-row"><div><b id="myListingCount">0</b><span>Tin đăng</span></div><div><b>0</b><span>Lượt thích</span></div><div><b>0</b><span>Đang theo dõi</span></div></div><div class="role-card"><div class="role-icon">♛</div><div><b>Chế độ trải nghiệm</b><p>Chọn vai trò để xem luồng giao diện phù hợp.</p><select id="roleSelect"><option value="user">Người dùng</option><option value="merchant">Thương nhân</option><option value="admin">Quản trị viên</option></select></div></div><div class="menu-list"><button data-action="myPosts"><span>▤</span>Tin đăng của tôi <b>›</b></button><button data-action="messages"><span>✉</span>Tin nhắn <b>›</b></button><button data-action="saved"><span>♡</span>Tin đã lưu <b>›</b></button><button data-action="settings"><span>⚙</span>Cài đặt tài khoản <b>›</b></button><button data-action="help"><span>ⓘ</span>Trợ giúp & hỗ trợ <b>›</b></button></div><div class="currency-note"><b>Đơn vị tiền tệ hỗ trợ</b><p>VND · MOP · HKD · CNY · USD</p><small>Giá hiển thị theo đơn vị người đăng chọn; không có giỏ hàng, thanh toán hay phí giao hàng.</small></div></section>
+  </main>
+  <nav class="bottom-nav" aria-label="Điều hướng chính"><button class="nav-item active" data-page="home"><span>⌂</span><small>Trang chủ</small></button><button class="nav-item" data-page="explore"><span>⌕</span><small>Khám phá</small></button><button class="nav-item create-nav" data-page="post"><span>＋</span><small>Đăng tin</small></button><button class="nav-item" data-page="notifications"><span>♧<i class="nav-dot"></i></span><small>Thông báo</small></button><button class="nav-item" data-page="profile"><span>♙</span><small>Tài khoản</small></button></nav>
+</div>
+<div class="modal-backdrop" id="modalBackdrop" hidden><section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><button class="modal-close" id="modalClose" aria-label="Đóng">×</button><div id="detailContent"></div></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
