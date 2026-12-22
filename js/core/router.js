@@ -1,0 +1,76 @@
+// Router theo hash (#/...) nên chạy được trên GitHub Pages mà không cần cấu hình rewrite.
+const routes = [];
+let onRender = () => {};
+const scrollMemory = new Map();
+let currentKey = null;
+let goingBack = false;
+let depth = 0;
+
+export function route(pattern, page) {
+  const keys = [];
+  const regex = new RegExp(`^${pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; })}$`);
+  routes.push({ regex, keys, page });
+}
+
+export function parseHash(hash = location.hash) {
+  const [path, search = ''] = (hash.replace(/^#/, '') || '/').split('?');
+  return { path, query: Object.fromEntries(new URLSearchParams(search)) };
+}
+
+export function match(path) {
+  for (const { regex, keys, page } of routes) {
+    const m = path.match(regex);
+    if (!m) continue;
+    try {
+      return { page, params: Object.fromEntries(keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function buildHash(path, query = {}) {
+  const clean = Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false);
+  const search = new URLSearchParams(clean.map(([k, v]) => [k, v === true ? '1' : String(v)])).toString();
+  return `#${path}${search ? `?${search}` : ''}`;
+}
+
+export const navigate = (hash) => { location.hash = hash; };
+
+export function replaceRoute(hash) {
+  history.replaceState({ depth }, '', hash);
+  currentKey = hash;
+}
+
+export function goBack(fallback = '#/') {
+  if (depth > 0) history.back();
+  else { replaceRoute(fallback); refresh(); }
+}
+
+export const refresh = () => onRender({ ...parseHash(), scrollTo: window.scrollY });
+
+function handleChange() {
+  if (currentKey !== null) scrollMemory.set(currentKey, lastScroll);
+  const state = history.state;
+  if (state && typeof state.depth === 'number') {
+    goingBack = true;
+    depth = state.depth;
+  } else {
+    goingBack = false;
+    depth = currentKey === null ? 0 : depth + 1;
+    history.replaceState({ depth }, '');
+  }
+  currentKey = location.hash;
+  onRender({ ...parseHash(), scrollTo: goingBack ? scrollMemory.get(currentKey) ?? 0 : 0 });
+}
+
+// Ghi vị trí cuộn liên tục vì trình duyệt có thể đổi scrollY trước sự kiện hashchange.
+let lastScroll = 0;
+export function startRouter(render) {
+  onRender = render;
+  history.scrollRestoration = 'manual';
+  window.addEventListener('scroll', () => { lastScroll = window.scrollY; }, { passive: true });
+  window.addEventListener('hashchange', handleChange);
+  handleChange();
+}

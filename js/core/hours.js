@@ -1,0 +1,53 @@
+import { CONFIG } from './config.js';
+
+// Lịch mở cửa: mảng 7 phần tử, chỉ số 0 = Chủ nhật; mỗi ngày là danh sách [mở, đóng].
+export const DAY_NAMES = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const DAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+export function macauNow(date = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: CONFIG.timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date).map((p) => [p.type, p.value]));
+  return { day: DAY_KEYS.indexOf(parts.weekday), minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+// Trả về null khi cửa hàng chưa khai báo giờ, để giao diện không đoán.
+export function isOpen(schedule, date = new Date()) {
+  if (!schedule) return null;
+  const { day, minutes } = macauNow(date);
+  const covers = ([open, close], offset) => {
+    const start = toMinutes(open) + offset;
+    let end = toMinutes(close) + offset;
+    if (end <= start) end += 1440; // qua nửa đêm
+    return minutes >= start && minutes < end;
+  };
+  return schedule[day].some((r) => covers(r, 0)) || schedule[(day + 6) % 7].some((r) => covers(r, -1440));
+}
+
+export const formatRanges = (ranges) => (ranges.length ? ranges.map((r) => r.join(' – ')).join(', ') : 'Nghỉ');
+
+export function todayHours(schedule, date = new Date()) {
+  return schedule ? formatRanges(schedule[macauNow(date).day]) : 'Chưa cập nhật giờ mở cửa';
+}
+
+export function closedDays(schedule) {
+  if (!schedule) return 'Chưa cập nhật';
+  const days = DAY_NAMES.filter((_, i) => !schedule[i].length);
+  return days.length ? days.join(', ') : 'Không nghỉ cố định';
+}
+
+// Gộp các ngày liền nhau có cùng giờ, bắt đầu từ thứ Hai.
+export function groupedHours(schedule) {
+  const groups = [];
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    const text = formatRanges(schedule[day]);
+    const last = groups.at(-1);
+    if (last?.text === text) last.to = day;
+    else groups.push({ from: day, to: day, text });
+  }
+  return groups.map((g) => ({
+    label: g.from === g.to ? DAY_NAMES[g.from] : `${DAY_NAMES[g.from]} – ${DAY_NAMES[g.to]}`,
+    hours: g.text,
+  }));
+}

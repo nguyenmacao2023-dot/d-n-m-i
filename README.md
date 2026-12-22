@@ -1,34 +1,37 @@
-# Chợ Tốt Macao V17 — Standalone UI Prototype
+# Chợ Tốt Macao V17
 
-Dự án mới độc lập, ưu tiên trải nghiệm mobile theo mẫu V17: nền xanh đen, điểm nhấn xanh ngọc, banner Macao, thẻ bo góc và thanh điều hướng cố định phía dưới.
+Nền tảng cộng đồng và chợ cho người Việt tại Macao. Web mobile-first, viết bằng HTML, CSS và JavaScript thuần (ES modules), không cần bước build.
+
+**Trạng thái: xong Giai đoạn 1 (giao diện, dữ liệu mẫu).** Chưa nối Supabase. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md).
 
 ## Chạy thử
 
-Mở `index.html` trực tiếp trong trình duyệt, hoặc chạy một static server trong thư mục dự án:
-
 ```bash
-python -m http.server 8000
+python3 -m http.server 8000
 ```
 
-Sau đó truy cập `http://localhost:8000`.
+Mở `http://localhost:8000`. Mở thẳng file `index.html` sẽ không chạy vì trình duyệt chặn ES modules trên `file://`.
 
-## Đã có trong giai đoạn 1
+## Triển khai GitHub Pages
 
-- Trang chủ responsive với banner, tìm kiếm, 16 danh mục, tin nổi bật và tin mới.
-- Trang khám phá: lọc theo danh mục, tìm kiếm và sắp xếp theo giá.
-- Chi tiết tin dạng modal; nội dung linh hoạt theo danh mục, thông tin người đăng, lưu tin và nút liên hệ demo.
-- Form đăng tin xem trước, chọn danh mục và một trong năm loại tiền: VND, MOP, HKD, CNY, USD.
-- Trang thông báo, tài khoản và bộ chọn vai trò demo: người dùng, thương nhân, quản trị viên.
-- Thiết kế mobile-first, có responsive breakpoint cho màn hình lớn.
+Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư mục `/ (root)`. Đường dẫn dùng `#/...` nên không cần cấu hình rewrite.
 
-## Giới hạn hiện tại
+## Cấu trúc
 
-Đây là prototype giao diện phía trình duyệt. Tin đăng mới và danh sách lưu chỉ tồn tại trong bộ nhớ của phiên đang mở. Đăng nhập, phân quyền bảo mật, tin nhắn, tải ảnh, cửa hàng nhiều danh mục và quản trị thực tế chưa được kết nối. Nút liên hệ hiện chỉ hiển thị thông tin liên hệ trong thông báo demo. Không có giỏ hàng, checkout, thanh toán hay phí giao hàng.
+| Thư mục | Nội dung |
+|---|---|
+| `js/core` | Router, template tự escape, cấu hình, giờ mở cửa, định dạng |
+| `js/data/categories.js` | 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc |
+| `js/data/sample.js` | Dữ liệu mẫu, bỏ đi ở Giai đoạn 2 |
+| `js/services` | Lớp dữ liệu. Giao diện chỉ gọi qua đây |
+| `js/ui`, `js/pages` | Thành phần dùng chung và từng màn hình |
+| `css` | `base` (màu, cỡ), `components`, `pages`, `fonts` |
+| `supabase/schema.sql` | Bản nháp cũ, sẽ thay bằng migration ở Giai đoạn 2 |
 
-## Giai đoạn tiếp theo: Supabase
+Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
 
-1. Tạo project Supabase và cấu hình URL/anon key qua biến cấu hình phía client.
-2. Áp dụng `supabase/schema.sql` trong SQL Editor.
-3. Kết nối Auth, Storage và CRUD cho hồ sơ, cửa hàng, danh mục, tin đăng, ảnh, yêu thích, hội thoại và báo cáo.
-4. Bổ sung Row Level Security (RLS) để kiểm soát quyền người dùng/thương nhân/quản trị viên ở phía database; không dựa vào bộ chọn vai trò demo ở giao diện để bảo vệ dữ liệu.
-5. Kiểm thử luồng mobile và phân quyền trước khi đưa lên production.
+## Quy ước an toàn
+
+- Mọi thứ trong repo đều công khai: không đưa secret key, `service_role` key hoặc mật khẩu database vào đây.
+- Dựng HTML bằng `html` trong `js/core/html.js`. Không dùng `raw()` với dữ liệu người dùng.
+- Không có giỏ hàng, thanh toán hay phí giao hàng.
