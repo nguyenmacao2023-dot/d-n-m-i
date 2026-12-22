@@ -40,6 +40,15 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 - Khám phá và danh mục: nút Bộ lọc có chữ, ba lọc nhanh luôn thấy đủ, thêm ô sắp xếp ở trang danh mục.
 - Trang chủ: banner và ô danh mục gọn hơn, thấy đủ 16 danh mục ở 360 x 800.
 
+## Khám phá cộng đồng (nhánh `preview-ui`)
+
+- Khám phá là dòng tin: bài cộng đồng xen tin rao vặt, bốn tab Dành cho bạn, Mới nhất, Cộng đồng, Mua bán. Danh sách tin và bộ lọc cũ nằm ở tab Mua bán.
+- Tin rao vặt trong dòng tin đọc thẳng từ tin đăng, không có bản sao giá hay trạng thái. Thích tin chính là Yêu thích.
+- Bài viết (chữ, tối đa 4 ảnh), sửa, xóa, thích, bình luận hai tầng, theo dõi người, hồ sơ công khai/riêng tư, thông báo đã đọc, báo cáo.
+- **Tất cả vẫn là demo:** lưu trong trình duyệt, người khác không thấy, báo cáo chưa tới quản trị viên, thông báo thích/bình luận/theo dõi là dữ liệu mẫu.
+- Migration, RLS và Storage đã viết và thử trên Postgres tạm, **chờ duyệt**: [SUPABASE-CONG-DONG.md](SUPABASE-CONG-DONG.md).
+- Chưa thử: điện thoại thật, Safari, bàn phím thật, Supabase thật.
+
 ## Việc tiếp theo
 
 2. Supabase: migration, 16 danh mục, RLS, Storage, kiểm thử ba vai (khách, người dùng, quản trị viên)

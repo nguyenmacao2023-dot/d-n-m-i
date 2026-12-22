@@ -110,6 +110,8 @@ export function storeRow(s) {
     ${followButton(s)}</article>`;
 }
 
+export const avatar = (name, cls = '') => html`<span class="person-avatar ${cls}" aria-hidden="true">${name.slice(0, 1)}</span>`;
+
 export function emptyState({ iconName = 'package-search', title, text, action = '' }) {
   return html`<div class="state">${icon(iconName)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
 }
@@ -118,7 +120,7 @@ export const guestState = (text) => emptyState({ iconName: 'log-in', title: 'B�
 export const errorState = () => emptyState({ iconName: 'wifi-off', title: 'Không tải được nội dung', text: 'Kiểm tra kết nối mạng rồi thử lại.',
   action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}Thử lại</button>` });
 export const notFound = (title = 'Không tìm thấy nội dung', text = 'Tin có thể đã hết hạn, bị ẩn hoặc đường dẫn không đúng.') =>
-  emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha">Xem tin khác</a>` });
+  emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">Xem tin khác</a>` });
 
 export const skeleton = () => html`<div class="skeleton" aria-busy="true" aria-label="Đang tải">${[1, 2, 3, 4].map(() => html`<div></div>`)}</div>`;
 

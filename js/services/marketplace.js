@@ -5,13 +5,8 @@ import { CATEGORIES, getCategory } from '../data/categories.js';
 import { CONFIG, CURRENCIES, AREAS } from '../core/config.js';
 import { fold } from '../core/format.js';
 import { isOpen } from '../core/hours.js';
-import { readStore, writeStore } from '../core/storage.js';
+import { own, save } from './local.js';
 import { getUser, requireUser } from './session.js';
-
-const own = (key, fallback) => { const u = getUser(); return u ? readStore(`${key}:${u.id}`, fallback) : fallback; };
-function save(key, value) {
-  if (!writeStore(`${key}:${requireUser().id}`, value)) throw new Error('Trình duyệt không cho lưu dữ liệu. Hãy kiểm tra bộ nhớ hoặc chế độ ẩn danh.');
-}
 
 const favorites = () => own('favorites', []);
 const follows = () => own('follows', []);

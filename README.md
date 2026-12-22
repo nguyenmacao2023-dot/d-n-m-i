@@ -2,7 +2,7 @@
 
 Nền tảng cộng đồng và chợ cho người Việt tại Macao. Web mobile-first, viết bằng HTML, CSS và JavaScript thuần (ES modules), không cần bước build.
 
-**Trạng thái: xong Giai đoạn 1 (giao diện, dữ liệu mẫu).** Chưa nối Supabase. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md).
+**Trạng thái: giao diện chạy bằng dữ liệu mẫu, lưu trên từng máy.** Chưa nối Supabase. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md).
 
 ## Chạy thử
 
@@ -22,11 +22,13 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 |---|---|
 | `js/core` | Router, template tự escape, cấu hình, giờ mở cửa, định dạng |
 | `js/data/categories.js` | 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc |
-| `js/data/sample.js` | Dữ liệu mẫu, bỏ đi ở Giai đoạn 2 |
+| `js/data/sample.js`, `social-sample.js` | Dữ liệu mẫu, bỏ đi khi nối Supabase |
 | `js/services` | Lớp dữ liệu. Giao diện chỉ gọi qua đây |
 | `js/ui`, `js/pages` | Thành phần dùng chung và từng màn hình |
-| `css` | `base` (màu, cỡ), `components`, `pages`, `fonts` |
-| `supabase/schema.sql` | Bản nháp cũ, sẽ thay bằng migration ở Giai đoạn 2 |
+| `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `fonts` |
+| `supabase/schema.sql` | Schema gốc của phần chợ |
+| `supabase/migrations` | Phần cộng đồng, chạy sau `schema.sql`. Chưa áp dụng ở đâu, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
+| `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
 

@@ -48,6 +48,7 @@ export function goBack(fallback = '#/') {
   else { replaceRoute(fallback); refresh(); }
 }
 
+// Trả về Promise của lần vẽ, để nơi gọi chờ được nội dung mới.
 export const refresh = () => onRender({ ...parseHash(), scrollTo: window.scrollY });
 
 function handleChange() {

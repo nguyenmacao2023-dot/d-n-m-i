@@ -1,11 +1,11 @@
-// Trang danh mục (#/danh-muc/:slug) và Khám phá (#/kham-pha) dùng chung tìm kiếm, bộ lọc và phân trang.
+// Trang danh mục (#/danh-muc/:slug). Bộ lọc và ô tìm kiếm ở đây cũng được feed.js (Khám phá) dùng lại.
 // Mọi bộ lọc nằm trên URL nên quay lại, tải lại hay chia sẻ đều giữ nguyên kết quả.
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { CURRENCIES, areaName } from '../core/config.js';
 import { buildHash, parseHash, replaceRoute, refresh } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
-import { listCategories, searchListings } from '../services/marketplace.js';
+import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
 import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, notFound, notice, photo } from '../ui/components.js';
@@ -13,7 +13,7 @@ import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, notFou
 const SORTS = [['', 'Mới nhất'], ['gia_tang', 'Giá thấp đến cao'], ['gia_giam', 'Giá cao đến thấp'], ['yeu_thich', 'Nhiều lượt thích']];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching'];
 
-function toSearch(category, query) {
+export function toSearch(category, query) {
   const attributes = {};
   category?.fields.filter((f) => f.filter).forEach((f) => { if (query[f.key]) attributes[f.key] = query[f.key]; });
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: getArea() };
@@ -26,7 +26,7 @@ async function results(category, path, query) {
     const filtered = Object.keys(query).some((k) => !['page', 'category', 'searching', 'sort'].includes(k));
     return emptyState(filtered || area
       ? { title: 'Không có tin phù hợp', text: `Thử từ khóa khác hoặc bớt bộ lọc${area ? `. Đang xem khu vực ${areaName(area)}` : ''}.`,
-          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path, path === '/kham-pha' ? { category: query.category } : {})}">Xóa bộ lọc</a>${area && html`<button class="btn btn-quiet" data-action="area">Đổi khu vực</button>`}</div>` }
+          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">Xóa bộ lọc</a>${area && html`<button class="btn btn-quiet" data-action="area">Đổi khu vực</button>`}</div>` }
       : { title: 'Danh mục chưa có tin', text: 'Bạn có thể là người đăng tin đầu tiên.', action: html`<a class="btn btn-primary" href="#/dang-tin?category=${category?.slug ?? ''}">Đăng tin</a>` });
   }
   return html`<p class="result-count" role="status">${total} tin${area && ` ở ${areaName(area)}`}</p>
@@ -34,7 +34,7 @@ async function results(category, path, query) {
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: (Number(query.page) || 1) + 1 })}">Tải thêm (còn ${total - items.length})</a>`}`;
 }
 
-function filterSheet(category, path, query) {
+export function filterSheet(category, path, query) {
   const check = (name, label) => html`<label class="check"><input type="checkbox" name="${name}" value="1" ${query[name] ? 'checked' : ''}><span>${label}</span></label>`;
   const el = openSheet('Bộ lọc', html`<form class="form" data-filter-form>
     <fieldset class="checks"><legend>Tình trạng</legend>
@@ -47,7 +47,7 @@ function filterSheet(category, path, query) {
     <label class="field"><span>Sắp xếp</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
     <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>Xóa bộ lọc</button><button class="btn btn-primary">Xem kết quả</button></div>
   </form>`);
-  const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, category: path === '/kham-pha' ? query.category : '', searching: query.searching, ...values })); refresh(); };
+  const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
   el.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -58,17 +58,11 @@ function filterSheet(category, path, query) {
   });
 }
 
-function mountBrowse(root, category, path) {
-  root.querySelector('[data-open-filters]')?.addEventListener('click', () => filterSheet(category, path, parseHash().query));
-  const active = root.querySelector('.chips-scroll [aria-current]');
-  if (active) active.parentElement.scrollLeft = active.offsetLeft - (active.parentElement.clientWidth - active.offsetWidth) / 2;
-  root.querySelector('[data-sort]')?.addEventListener('change', (e) => {
-    replaceRoute(buildHash(path, { ...parseHash().query, sort: e.target.value, page: '' }));
-    refresh();
-  });
+// render(query) trả về nội dung mới cho [data-results] mỗi khi người dùng gõ tìm kiếm.
+export function mountSearch(root, path, render) {
   root.querySelector('[data-toggle-search]')?.addEventListener('click', () => {
     const { query } = parseHash();
-    replaceRoute(buildHash(path, query.searching ? { ...query, searching: '', q: '' } : { ...query, searching: 1 }));
+    replaceRoute(buildHash(path, query.searching || query.q ? { ...query, searching: '', q: '' } : { ...query, searching: 1 }));
     refresh();
   });
   const input = root.querySelector('[data-search] input');
@@ -79,7 +73,7 @@ function mountBrowse(root, category, path) {
     const mine = ++run;
     const query = { ...parseHash().query, q: input.value.trim(), page: '' };
     replaceRoute(buildHash(path, query));
-    const content = await results(category, path, parseHash().query);
+    const content = await render(parseHash().query);
     const box = root.querySelector('[data-results]');
     if (mine === run && box) box.innerHTML = String(content);
   };
@@ -87,8 +81,19 @@ function mountBrowse(root, category, path) {
   root.querySelector('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); update(); input.blur(); });
 }
 
-const activeFilters = (category, q) => ['open', 'available', 'map', 'min', 'max', ...(category?.fields.filter((f) => f.filter && !f.chips).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
-const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}Bộ lọc${n > 0 && html`<b class="badge">${n}<span class="sr-only"> đang bật</span></b>`}</button>`;
+function mountBrowse(root, category, path) {
+  root.querySelector('[data-open-filters]')?.addEventListener('click', () => filterSheet(category, path, parseHash().query));
+  const active = root.querySelector('.chips-scroll [aria-current]');
+  if (active) active.parentElement.scrollLeft = active.offsetLeft - (active.parentElement.clientWidth - active.offsetWidth) / 2;
+  root.querySelector('[data-sort]')?.addEventListener('change', (e) => {
+    replaceRoute(buildHash(path, { ...parseHash().query, sort: e.target.value, page: '' }));
+    refresh();
+  });
+  mountSearch(root, path, (query) => results(category, path, query));
+}
+
+export const activeFilters = (category, q, withChips = false) => ['open', 'available', 'map', 'min', 'max', ...(category?.fields.filter((f) => f.filter && (withChips || !f.chips)).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
+export const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}Bộ lọc${n > 0 && html`<b class="badge">${n}<span class="sr-only"> đang bật</span></b>`}</button>`;
 const sortSelect = (query) => html`<select data-sort aria-label="Sắp xếp">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
 
 export async function categoryPage({ slug }, query) {
@@ -106,36 +111,10 @@ export async function categoryPage({ slug }, query) {
         : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
       ${category.notice && notice(category.notice)}
       ${chips && html`<nav class="chips chips-scroll" aria-label="Lọc theo loại">
-        ${ [chipLink('Tất cả', !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(o, query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
+        ${[chipLink('Tất cả', !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(o, query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}
       <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>
       <div data-results>${await results(category, path, query)}</div>`,
     mount: (root) => mountBrowse(root, category, path),
-  };
-}
-
-export async function explorePage(_, query) {
-  const path = '/kham-pha';
-  const category = getCategory(query.category);
-  const without = { ...query, page: '' };
-  const toggle = (key, label) => chipLink(label, Boolean(query[key]), path, { ...without, [key]: query[key] ? '' : 1 });
-  return {
-    title: 'Khám phá', nav: 'explore',
-    body: html`
-      ${topBar({ title: 'Khám phá', actions: html`<button class="icon-btn ${getArea() ? 'is-active' : ''}" data-action="area" aria-label="Chọn khu vực">${icon('map-pin')}</button>${menuButton()}` })}
-      ${searchBar({ value: query.q })}
-      <div class="toolbar"><select data-category aria-label="Danh mục"><option value="">Tất cả danh mục</option>${(await listCategories()).map((c) => html`<option value="${c.slug}" ${c === category ? 'selected' : ''}>${c.name}</option>`)}</select>${filterButton(activeFilters(category, query))}</div>
-      <nav class="chips chips-fit" aria-label="Lọc nhanh">${toggle('open', 'Đang mở cửa')}${(!category || category.availability) && toggle('available', category?.availability?.[0] ?? 'Còn hàng')}${toggle('map', 'Có bản đồ')}</nav>
-      <div data-results>${await results(category, path, query)}</div>`,
-    mount: (root) => {
-      mountBrowse(root, category, path);
-      // Đổi danh mục thì bỏ các bộ lọc riêng của danh mục cũ.
-      root.querySelector('[data-category]').addEventListener('change', (e) => {
-        const { q, open, map, ...rest } = parseHash().query;
-        const available = getCategory(e.target.value)?.availability === null ? '' : rest.available;
-        replaceRoute(buildHash(path, { q, open, available, map, category: e.target.value }));
-        refresh();
-      });
-    },
   };
 }
