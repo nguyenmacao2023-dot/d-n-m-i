@@ -77,9 +77,10 @@ Tên từ Google/Facebook chỉ dùng lúc tạo tài khoản. Người dùng đ
 |---|---|
 | `user` Thành viên | Đăng tin, viết bài, bình luận, báo cáo, sửa nội dung của mình |
 | `merchant` Thương gia | Thêm quyền mở cửa hàng ở Tài khoản → Cửa hàng của tôi, tối đa 3 cửa hàng |
-| `admin` Quản trị viên | Thêm trang Quản trị: xử lý báo cáo, ẩn/hiện nội dung, tìm thành viên, đổi vai trò |
+| `admin` Quản trị viên | Thêm trang Quản trị: xử lý báo cáo, ẩn/hiện nội dung, duyệt đơn xin làm thương gia, tìm thành viên, đổi vai trò |
 
 - Vai trò nằm ở `public.user_roles`. Không ai ghi thẳng được qua API; chỉ hàm `set_user_role` ghi, và hàm này tự kiểm tra người gọi là quản trị viên.
+- Thành viên gửi đơn ở Tài khoản → Xin làm thương gia; quản trị viên duyệt ở Quản trị → Đơn xin.
 - Quản trị viên không tự đổi vai trò của mình. Mỗi lần đổi được ghi vào `private.role_log`.
 - Database kiểm tra quyền ở từng lệnh. Sửa dữ liệu trên máy để hiện nút quản trị cũng không đọc hay làm được gì.
 - Quản trị viên đầu tiên được thêm trong Supabase Dashboard.

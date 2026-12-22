@@ -19,7 +19,7 @@ export function showErrors(form, errors) {
   form.querySelectorAll('[data-field]').forEach((el) => {
     const message = errors[el.dataset.field] ?? '';
     el.querySelector('.error').textContent = message;
-    el.querySelector('input').toggleAttribute('aria-invalid', Boolean(message));
+    el.querySelector('input, textarea').toggleAttribute('aria-invalid', Boolean(message));
   });
   form.querySelector('[aria-invalid]')?.focus();
   return !Object.keys(errors).length;

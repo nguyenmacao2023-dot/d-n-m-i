@@ -8,3 +8,5 @@ export const reviewReport = (id, status) => api.rpc('review_report', { p_report:
 export const hideContent = (type, id, hidden) => api.rpc('moderate_content', { p_type: type, p_id: id, p_hidden: hidden });
 export const listMembers = async (query) => (await api.rpc('admin_members', { p_query: query })).map((m) => ({ id: m.id, displayName: m.display_name, username: m.username, role: m.role, createdAt: m.created_at }));
 export const setRole = (id, role) => api.rpc('set_user_role', { p_user: id, p_role: role });
+export const listRequests = async () => (await api.rpc('admin_merchant_requests', {})).map((r) => ({ id: r.id, userId: r.user_id, displayName: r.display_name, username: r.username, joinedAt: r.joined_at, shopName: r.shop_name, about: r.about, createdAt: r.created_at }));
+export const reviewRequest = (id, approve, reply = '') => api.rpc('review_merchant_request', { p_id: id, p_approve: approve, p_reply: reply });

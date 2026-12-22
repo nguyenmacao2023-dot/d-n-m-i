@@ -22,7 +22,7 @@ async function allowed() {
   if (!canOpenStore()) await loadProfile();
   return canOpenStore();
 }
-const onlyMerchants = () => emptyState({ iconName: 'store', title: t('store.onlyMerchant'), text: t('store.onlyMerchantText') });
+const onlyMerchants = () => emptyState({ iconName: 'store', title: t('store.onlyMerchant'), text: t('store.onlyMerchantText'), action: html`<a class="btn btn-primary" href="#/xin-lam-thuong-gia">${t('merchant.title')}</a>` });
 
 export async function myStoresPage() {
   const title = t('store.mine');

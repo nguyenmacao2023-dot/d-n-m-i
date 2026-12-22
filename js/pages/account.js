@@ -8,6 +8,8 @@ import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { changePassword, isRecovering } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';
 import { countMessages } from '../services/chat.js';
+import { getMyRequest } from '../services/merchant.js';
+import { listRequests } from '../services/admin.js';
 import { isDemo } from '../core/config.js';
 import { goBack } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
@@ -26,7 +28,10 @@ export async function profilePage() {
   const user = getUser();
   const bar = html`<header class="topbar"><h1 class="topbar-title start">${t('nav.account')}</h1><div class="topbar-actions"><a class="icon-btn" href="#/tai-khoan/cai-dat" aria-label="${t('settings.title')}">${icon('settings')}</a></div></header>`;
   if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, MENU.slice(4))}` };
-  const [stats, unread, posts, me, people, chats] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages()]);
+  const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
+    // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
+    !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? listRequests().then((x) => x.length, () => 0) : 0]);
+  const canSell = isDemo || ['merchant', 'admin'].includes(me?.role);
   return {
     title: t('nav.account'), nav: 'profile',
     body: html`${bar}
@@ -35,8 +40,9 @@ export async function profilePage() {
       <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
         .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
-      ${(isDemo || ['merchant', 'admin'].includes(me?.role)) && html`<nav class="menu-list card" aria-label="${t('store.mine')}"><a href="#/tai-khoan/cua-hang">${icon('store')}<span>${t('store.mine')}</span>${icon('chevron-right')}</a>
-        ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${icon('chevron-right')}</a>`}</nav>`}
+      ${!canSell && html`<nav class="menu-list card" aria-label="${t('merchant.title')}"><a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a></nav>`}
+      ${canSell && html`<nav class="menu-list card" aria-label="${t('store.mine')}"><a href="#/tai-khoan/cua-hang">${icon('store')}<span>${t('store.mine')}</span>${icon('chevron-right')}</a>
+        ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}</nav>`}
       ${user.username && !user.hasRecovery && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
       ${menu(unread, MENU, chats)}
       ${user.isDemo && notice(t('account.demo'))}
@@ -83,7 +89,7 @@ export const notificationsPage = async () => {
   return {
     title: t('nav.notifications'), nav: 'notifications',
     body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.notifications')}</h1><div class="topbar-actions">${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}</div></header>
-      ${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
+      ${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle', merchant_request: 'store', merchant_approved: 'store' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
         : guestState(t('notif.guest'))}`,
     mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]).catch(() => {}))),
   };

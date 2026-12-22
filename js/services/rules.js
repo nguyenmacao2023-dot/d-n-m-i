@@ -8,7 +8,7 @@ import { getCategory } from '../data/categories.js';
 export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
 export const VISIBILITY = { public: t('visibility.public'), followers: t('visibility.followers'), private: t('visibility.private') };
 export const REPORT_REASONS = { spam: t('reason.spam'), abuse: t('reason.abuse'), illegal: t('reason.illegal'), false_info: t('reason.false_info'), privacy: t('reason.privacy'), other: t('reason.other') };
-export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300, stores: 3, storeName: 80, storeAbout: 1000 };
+export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300, stores: 3, storeName: 80, storeAbout: 1000, merchantAbout: 500, reply: 300 };
 
 /** Số điện thoại: có thể bắt đầu bằng +, có khoảng trắng hoặc gạch nối, và đủ 8–15 chữ số. */
 export function isPhone(input) {
@@ -145,4 +145,12 @@ export function validatePost({ content = '', media = [], topic, visibility }) {
 /** Ném lỗi kèm {errors} khi kết quả kiểm tra có lỗi. */
 export function assertValid(errors) {
   if (Object.keys(errors).length) throw Object.assign(new Error(Object.values(errors)[0]), { errors });
+}
+
+/* Đơn xin làm thương gia */
+export function validateMerchant({ shopName, about }) {
+  const errors = {};
+  if ((shopName?.trim() ?? '').length < 2) errors.shopName = t('store.error.name');
+  if ((about?.trim() ?? '').length < 10) errors.about = t('merchant.error.about');
+  return errors;
 }

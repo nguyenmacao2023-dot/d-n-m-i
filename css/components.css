@@ -203,8 +203,8 @@
 
 /* Quản trị */
 .admin-card { margin-top: 12px; padding: 14px; }
-.admin-card h3 { margin: 2px 0 6px; font-size: 15.5px; }
-.admin-card > p { overflow-wrap: anywhere; }
+.admin-card h2, .admin-card h3 { margin: 2px 0 6px; font-size: 15.5px; }
+.admin-card, .notice > span { min-width: 0; overflow-wrap: anywhere; }
 .admin-card blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--text-2); overflow-wrap: anywhere; }
 .admin-card blockquote footer { margin-top: 4px; font-size: 12.5px; }
 .admin-card .btn-row { flex-wrap: wrap; }

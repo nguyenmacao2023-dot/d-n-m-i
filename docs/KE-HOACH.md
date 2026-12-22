@@ -102,6 +102,14 @@ File `supabase/migrations/20261222235000_v17_stores.sql`, đã áp dụng vào C
 - Xóa cửa hàng thì tin vẫn còn và về tên cá nhân. Đổi tên thì mất dấu xác minh.
 - Ai cũng báo cáo được cửa hàng; quản trị viên ẩn hoặc hiện lại, tin của cửa hàng ẩn hiện theo.
 
+## Xin làm thương gia (22/12/2026)
+
+File `supabase/migrations/20261222236000_v17_merchant_requests.sql`, đã áp dụng vào CHỢ MACAO, không xóa dữ liệu.
+
+- Thành viên vào **Tài khoản → Xin làm thương gia**, ghi tên cửa hàng và bán gì. Mỗi người một đơn, tối đa 5 lần gửi mỗi ngày, rút được khi đang chờ.
+- Quản trị viên được báo trong mục Thông báo, đọc và trả lời ở **Quản trị → Đơn xin**. Không duyệt thì ghi được lý do. Người gửi được báo kết quả và gửi lại được.
+- Chỉ người gửi và quản trị viên đọc được đơn. Duyệt đơn đi qua `set_user_role` nên có ghi nhật ký.
+
 ## Việc tiếp theo
 
 1. Trang chính sách quyền riêng tư và xóa dữ liệu, để mở Google và Facebook cho mọi người

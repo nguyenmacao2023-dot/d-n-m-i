@@ -9,7 +9,8 @@ import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
 import { startConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
-import { reviewReport, hideContent, setRole } from '../services/admin.js';
+import { reviewReport, hideContent, setRole, reviewRequest } from '../services/admin.js';
+import { withdrawRequest } from '../services/merchant.js';
 import { getCategory } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
@@ -99,6 +100,15 @@ function openReport({ type, id }) {
       toast(t(isDemo ? 'report.savedDemo' : 'report.saved'));
     } catch (error) { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
   });
+}
+
+// Đơn có thể vừa bị rút hoặc do người khác xử lý: báo rồi vẽ lại danh sách.
+async function decide(id, approve, reply) {
+  let gone = false;
+  try { await reviewRequest(id, approve, reply); } catch (error) { if (error.code !== 'P0002') throw error; gone = true; }
+  closeSheet();
+  toast(t(gone ? 'admin.requestGone' : approve ? 'admin.approved' : 'admin.rejected'));
+  refresh();
 }
 
 const handlers = {
@@ -195,6 +205,20 @@ const handlers = {
   'admin-ask': (el) => openSheet(t('admin.askAdmin'), html`<p class="sheet-text">${t('admin.askAdminText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-set" data-id="${el.dataset.id}" data-role="admin">${t('admin.askAdminYes')}</button></div>`),
   'admin-set': async (el) => { await setRole(el.dataset.id, el.dataset.role); closeSheet(); toast(t('admin.saved')); refresh(); },
+  'request-approve': async (el) => { await decide(el.dataset.id, true); },
+  'request-reject': (el) => {
+    openSheet(t('admin.rejectOf', { name: el.dataset.name }), html`<form class="form" data-reject><label class="field"><span>${t('admin.reason')}</span><textarea name="reply" rows="3" maxlength="${LIMITS.reply}"></textarea><small>${t('admin.reasonHint')}</small></label>
+      <em class="error" role="alert"></em><button class="btn btn-danger btn-block">${t('admin.reject')}</button></form>`).querySelector('[data-reject]').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = e.target.querySelector('.btn');
+      if (button.disabled) return;
+      button.disabled = true;
+      try { await decide(el.dataset.id, false, new FormData(e.target).get('reply').trim()); } catch (error) { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
+    });
+  },
+  'ask-withdraw': () => openSheet(t('merchant.withdrawQ'), html`<p class="sheet-text">${t('merchant.withdrawText')}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="withdraw">${t('merchant.withdraw')}</button></div>`),
+  withdraw: async () => { const done = await withdrawRequest(); closeSheet(); toast(t(done ? 'merchant.withdrawn' : 'merchant.changed')); refresh(); },
   'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
   reset: () => { clearStore(); location.hash = '#/'; location.reload(); },

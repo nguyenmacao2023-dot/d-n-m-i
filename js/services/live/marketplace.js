@@ -206,15 +206,16 @@ export async function deleteListing(id) {
   await dropFiles('listing-images', paths);
 }
 
-/* Thông báo do database tạo khi có người thích, bình luận, trả lời hoặc theo dõi. */
+/* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */
+const MERCHANT_LINKS = { merchant_request: '#/quan-tri?tab=don-xin', merchant_approved: '#/tai-khoan/cua-hang', merchant_rejected: '#/xin-lam-thuong-gia' };
 const shorten = (text) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
 export async function listNotifications() {
   requireUser();
   const rows = await api.select('notifications', [['order', 'created_at.desc'], ['limit', 50],
     ['select', 'id,type,read_at,created_at,actor_id,actor:public_authors!notifications_actor_id_fkey(display_name),post:posts(id,content,listing_id,listings(title)),comment:post_comments(content)']]);
   return rows.map((r) => ({ id: r.id, type: r.type === 'reply' ? 'comment' : r.type, title: t(`notif.${r.type}`, { name: r.actor?.display_name ?? t('member') }), createdAt: r.created_at, isRead: Boolean(r.read_at),
-    body: r.type === 'follow' ? t('notif.followPerson') : r.comment?.content ? `“${shorten(r.comment.content)}”` : shorten(r.post?.listings?.title ?? r.post?.content ?? ''),
-    link: r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao' }));
+    body: MERCHANT_LINKS[r.type] ? t(`notif.${r.type}Body`) : r.type === 'follow' ? t('notif.followPerson') : r.comment?.content ? `“${shorten(r.comment.content)}”` : shorten(r.post?.listings?.title ?? r.post?.content ?? ''),
+    link: MERCHANT_LINKS[r.type] ?? (r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao') }));
 }
 let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điều hướng vẽ lại ở mọi trang
 onSessionChange(() => { unread = null; });
