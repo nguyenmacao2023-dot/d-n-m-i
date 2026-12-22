@@ -1,11 +1,11 @@
 import { t, lang, LANGS } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { CONFIG, areaName } from '../core/config.js';
+import { CONFIG, areaName, isDemo } from '../core/config.js';
 import { searchListings, listCategories } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
-import { logo, wordmark, menuButton, searchBar, featuredCard, listingRow, photo, emptyState, sampleNotice } from '../ui/components.js';
+import { logo, wordmark, menuButton, searchBar, featuredCard, listingRow, photo, emptyState, sampleNotice, firstListing } from '../ui/components.js';
 
 // Ảnh bìa gốc có sẵn chữ tiếng Việt trong ảnh. Ngôn ngữ khác dùng ảnh không chữ và chữ thật đã dịch.
 const hero = () => (lang === 'vi'
@@ -39,15 +39,15 @@ export async function homePage() {
       <nav class="category-grid" aria-label="${t('category.label')}">
         ${categories.map((c) => html`<a class="category-tile" href="#/danh-muc/${c.slug}"><span aria-hidden="true">${c.icon}</span><b>${c.name}</b></a>`)}
       </nav>
-      <section class="block">
+      ${(isDemo || featured.items.length > 0) && html`<section class="block">
         <div class="block-head"><h2>${t('home.featured')}</h2><a href="#/kham-pha?tab=mua-ban&sort=yeu_thich">${t('list.viewAll')}${icon('chevron-right')}</a></div>
         ${featured.items.length ? html`<div class="feature-strip">${featured.items.map(featuredCard)}</div>`
           : html`<p class="muted">${t('home.noFeatured', { area: areaName(area) })}</p>`}
-      </section>
+      </section>`}
       <section class="block">
         <div class="block-head"><h2>${t('home.latest')}</h2><a href="#/kham-pha?tab=mua-ban">${t('list.viewAll')}${icon('chevron-right')}</a></div>
         ${latest.items.length ? html`<div class="row-list">${latest.items.map(listingRow)}</div>`
-          : emptyState({ title: t('home.emptyArea'), text: t('home.emptyAreaText'), action: html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` })}
+          : !area ? firstListing() : emptyState({ title: t('home.emptyArea'), text: t('home.emptyAreaText'), action: html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` })}
       </section>
       ${sampleNotice()}`,
     mount: mountRates,

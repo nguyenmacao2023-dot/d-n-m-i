@@ -1,0 +1,147 @@
+// Chế độ xem thử: dữ liệu mẫu và localStorage. Cùng tên hàm và kiểu trả về với live/marketplace.js.
+import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
+import { CATEGORIES, getCategory } from '../../data/categories.js';
+import { CONFIG, CURRENCIES } from '../../core/config.js';
+import { fold } from '../../core/format.js';
+import { readPrice } from '../../core/amount.js';
+import { isOpen } from '../../core/hours.js';
+import { own, save } from './local.js';
+import { getUser, requireUser } from '../session.js';
+import { validateListing, listingFields, assertValid } from '../rules.js';
+
+const favorites = () => own('favorites', []);
+const follows = () => own('follows', []);
+const myListings = () => own('listings', []);
+
+function decorateStore(store) {
+  if (!store) return null;
+  const followed = follows().includes(store.id);
+  return { ...store, isOpen: isOpen(store.openingHours), isVerified: store.verificationStatus === 'verified',
+    hasMap: store.latitude !== null && store.longitude !== null, isFollowed: followed, followerCount: store.followerCount + (followed ? 1 : 0) };
+}
+
+function decorate(listing) {
+  const store = decorateStore(STORES.find((s) => s.id === listing.storeId));
+  const favorited = favorites().includes(listing.id);
+  return { ...listing, store, area: store?.area ?? listing.area, sellerName: store?.name ?? listing.sellerName,
+    contacts: store?.contacts ?? listing.contacts ?? {}, isFavorited: favorited, favoriteCount: listing.favoriteCount + (favorited ? 1 : 0) };
+}
+
+const allListings = () => [...myListings(), ...LISTINGS].filter((l) => l.status === 'published').map(decorate);
+
+export async function listCategories() {
+  return CATEGORIES.filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+/**
+ * @param {object} o category, q, area, available, open, map, featured, min, max, currency, attributes, sort, page, pageSize
+ * @returns {Promise<{items: object[], total: number, hasMore: boolean}>} các trang 1..page gộp lại
+ */
+export async function searchListings(o = {}) {
+  const words = fold(o.q).split(/\s+/).filter(Boolean);
+  const min = readPrice(o.min).value;
+  const max = readPrice(o.max).value;
+  const found = allListings().filter((l) => {
+    if (o.category && l.category !== o.category) return false;
+    if (o.storeId && l.storeId !== o.storeId) return false;
+    if (o.excludeId && l.id === o.excludeId) return false;
+    if (o.area && l.area !== o.area) return false;
+    if (o.featured && !l.featured) return false;
+    // Danh mục không có khái niệm còn/hết (tin tức, rao vặt) thì không tính là "còn hàng".
+    if (o.available && !(l.available && getCategory(l.category)?.availability)) return false;
+    if (o.open && l.store?.isOpen !== true) return false;
+    if (o.map && !l.store?.hasMap) return false;
+    // Lọc giá chỉ so sánh trong cùng một loại tiền, không tự quy đổi.
+    if (min !== null || max !== null) {
+      if (l.price === null || l.currency !== (o.currency || 'MOP')) return false;
+      if (min !== null && l.price < min) return false;
+      if (max !== null && l.price > max) return false;
+    }
+    for (const [key, value] of Object.entries(o.attributes ?? {})) if (value && l.attributes[key] !== value) return false;
+    if (words.length) {
+      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi}`);
+      if (!words.every((w) => text.includes(w))) return false;
+    }
+    return true;
+  });
+  const byDate = (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
+  // Tin không ghi giá luôn nằm cuối; các loại tiền khác nhau được xếp theo nhóm.
+  const byPrice = (dir) => (a, b) => (a.price === null) - (b.price === null)
+    || CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency) || dir * (a.price - b.price) || byDate(a, b);
+  found.sort({ gia_tang: byPrice(1), gia_giam: byPrice(-1), yeu_thich: (a, b) => b.favoriteCount - a.favoriteCount || byDate(a, b) }[o.sort] ?? byDate);
+  const end = (Number(o.page) || 1) * (o.pageSize ?? CONFIG.pageSize);
+  return { items: found.slice(0, end), total: found.length, hasMore: found.length > end };
+}
+
+// Chủ tin vẫn mở được tin đã ẩn hoặc đã bán của mình.
+export const getListing = async (id) => { const l = [...myListings(), ...LISTINGS.filter((x) => x.status === 'published')].find((x) => x.id === id); return l && (l.status === 'published' || l.ownerId === getUser()?.id) ? decorate(l) : null; };
+export const listStores = async () => STORES.map(decorateStore);
+export const getStore = async (id) => decorateStore(STORES.find((s) => s.id === id));
+
+/** on: true hoặc false để đặt hẳn trạng thái, bỏ trống để đảo. */
+export async function toggleFavorite(listingId, on) {
+  requireUser();
+  const current = favorites();
+  if (on === current.includes(listingId)) return getListing(listingId);
+  const next = current.includes(listingId) ? current.filter((id) => id !== listingId) : [listingId, ...current];
+  save('favorites', next);
+  return getListing(listingId);
+}
+
+export async function toggleFollow(storeId, on) {
+  requireUser();
+  const current = follows();
+  if (on === current.includes(storeId)) return getStore(storeId);
+  save('follows', current.includes(storeId) ? current.filter((id) => id !== storeId) : [storeId, ...current]);
+  return getStore(storeId);
+}
+
+export async function listFavorites() {
+  requireUser();
+  const all = allListings();
+  return favorites().map((id) => all.find((l) => l.id === id)).filter(Boolean);
+}
+export async function listFollowedStores() {
+  requireUser();
+  return follows().map((id) => decorateStore(STORES.find((s) => s.id === id))).filter(Boolean);
+}
+export async function listMyListings() {
+  requireUser();
+  return myListings().map(decorate);
+}
+
+export async function getProfileStats() {
+  requireUser();
+  const mine = await listMyListings();
+  return { listings: mine.length, likes: mine.reduce((n, l) => n + l.favoriteCount, 0), following: follows().length, followers: DEMO_FOLLOWERS.length };
+}
+
+export async function saveListing(input, id = null) {
+  const user = requireUser();
+  assertValid(validateListing(input));
+  const { phone, ...fields } = listingFields(input);
+  const old = id && myListings().find((l) => l.id === id);
+  const listing = {
+    id: `local-${crypto.randomUUID()}`, storeId: null, ownerId: user.id, sellerName: user.displayName, priceUnit: '', available: true, featured: false,
+    publishedAt: new Date().toISOString(), favoriteCount: 0, status: 'published', ...old, ...fields, images: input.images ?? [], contacts: { phone },
+  };
+  save('listings', old ? myListings().map((l) => (l.id === id ? listing : l)) : [listing, ...myListings()]);
+  return listing.id;
+}
+const patch = (id, change) => save('listings', myListings().map((l) => (l.id === id ? { ...l, ...change } : l)));
+export async function setListingStatus(id, status) { requireUser(); patch(id, { status }); }
+export async function setListingAvailable(id, available) { requireUser(); patch(id, { available }); }
+export const getListingContacts = async (id) => (await getListing(id))?.contacts ?? {};
+
+export async function deleteListing(id) {
+  requireUser();
+  save('listings', myListings().filter((l) => l.id !== id));
+}
+
+export async function listNotifications() {
+  requireUser();
+  const read = own('read', []);
+  return DEMO_NOTIFICATIONS.map((n) => ({ ...n, isRead: read.includes(n.id) }));
+}
+export async function markNotificationsRead(ids) { save('read', [...new Set([...own('read', []), ...ids])]); }
+export const countUnread = async () => (getUser() ? (await listNotifications()).filter((n) => !n.isRead).length : 0);

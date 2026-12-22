@@ -1,6 +1,20 @@
 # Phần cộng đồng trên Supabase
 
-File: `supabase/migrations/20261222120000_social_discovery.sql`. **Đã áp dụng vào dự án CHỢ MACAO ngày 22/12/2026.** Ứng dụng chưa nối vào, vẫn dùng dữ liệu mẫu. Không chạy lại các file SQL này trên CHỢ MACAO; thay đổi sau này viết thành file mới. Chạy sau `supabase/schema.sql`, chỉ thêm bảng/cột và siết quyền, không xóa dữ liệu.
+## Cài đặt cần làm trong Dashboard
+
+Dự án CHỢ MACAO, mục **Authentication**:
+
+1. **URL Configuration.** Site URL: địa chỉ trang đang dùng. Redirect URLs: thêm địa chỉ đó kèm `/**`. Thiếu bước này thì liên kết trong email dẫn sai chỗ.
+2. **Email.** Máy gửi thư có sẵn của Supabase chỉ gửi cho thành viên dự án và rất ít thư mỗi giờ. Trước khi mời người ngoài đăng ký, chọn một trong hai:
+   - Nối SMTP của một dịch vụ gửi email (nên làm trước khi ra mắt, quên mật khẩu cũng cần).
+   - Tạm tắt "Confirm email" để thử. Khi đó ai cũng đăng ký được bằng email không phải của mình.
+3. **Mật khẩu.** Đặt độ dài tối thiểu 8 cho khớp với ứng dụng.
+
+Máy chủ CHỢ MACAO đặt ở London nên mỗi lượt gọi từ Macao khá chậm. Muốn nhanh hơn thì tạo dự án ở Singapore hoặc Tokyo **trước khi có dữ liệu thật**, rồi chạy lại các file SQL.
+
+## Các file SQL
+
+File: `supabase/migrations/20261222120000_social_discovery.sql`. **Đã áp dụng vào dự án CHỢ MACAO ngày 22/12/2026.** Không chạy lại các file SQL này trên CHỢ MACAO; thay đổi sau này viết thành file mới. Chạy sau `supabase/schema.sql`, chỉ thêm bảng/cột và siết quyền, không xóa dữ liệu.
 
 ## Bảng
 
@@ -42,6 +56,14 @@ File: `supabase/migrations/20261222190000_v17_listings.sql`, chạy sau hai file
 - Ảnh tin: bucket công khai `listing-images`, tối đa 6 ảnh mỗi tin, 5 MB mỗi ảnh.
 - Tin nhắn và bảng tỷ giá đóng hoàn toàn vì ứng dụng chưa dùng.
 
+## Bổ sung cho ứng dụng
+
+File: `supabase/migrations/20261222193000_v17_app.sql`.
+
+- Tìm không dấu và xếp theo giá ngay trong database. Giá chỉ so trong cùng một loại tiền.
+- `save_listing` và `save_post` lưu nội dung, số điện thoại và ảnh trong một lần, chạy bằng quyền của người gọi. Mất mạng rồi gửi lại không sinh tin trùng.
+- Tên hiển thị lấy từ ô đăng ký, 1–60 ký tự.
+
 ## Lỗ hổng cũ được vá
 
 1. Ai cũng đọc được số điện thoại/WhatsApp trong `profiles`.
@@ -61,7 +83,7 @@ Trên máy (không chạm Supabase): `bash supabase/tests/run_local.sh`.
 
 Sau khi được duyệt, trên **dự án thử nghiệm**:
 
-1. SQL Editor: chạy `schema.sql`, rồi hai file migration theo thứ tự tên. Không chạy các file trong `supabase/tests`.
+1. SQL Editor: chạy `schema.sql`, rồi các file migration theo thứ tự tên. Không chạy các file trong `supabase/tests`.
 2. Authentication: tạo ba tài khoản thử A, B, M bằng email không phải của người thật.
 3. Table Editor: thêm M vào `user_roles` với `role = admin`.
 4. Đăng nhập lần lượt và thử theo bảng quyền ở trên, gồm cả sửa bài của người khác, tự thêm quyền admin và mở ảnh của bài riêng tư: tất cả phải bị từ chối.

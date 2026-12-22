@@ -2,7 +2,7 @@ import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatNumber, timeAgo } from '../core/format.js';
-import { areaName, CONFIG } from '../core/config.js';
+import { areaName, isDemo } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
@@ -126,9 +126,15 @@ export const errorState = () => emptyState({ iconName: 'wifi-off', title: t('err
 export const notFound = (title = t('error.notFound'), text = t('error.notFoundText')) =>
   emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a>` });
 
+// Chợ chưa có tin nào: mời đăng tin đầu tiên, hoặc xem thử giao diện bằng dữ liệu mẫu.
+export const firstListing = () => emptyState({ iconName: 'tag', title: t('home.first'), text: t('category.emptyText'),
+  action: html`<div class="btn-row"><a class="btn btn-primary" href="#/dang-tin">${t('nav.post')}</a>${!isDemo && html`<button class="btn btn-quiet" data-action="enter-demo">${t('demo.enter')}</button>`}</div>` });
+
 export const skeleton = () => html`<div class="skeleton" aria-busy="true" aria-label="${t('state.loading')}">${[1, 2, 3, 4].map(() => html`<div></div>`)}</div>`;
 
 export const notice = (text) => html`<p class="notice">${icon('info')}<span>${text}</span></p>`;
-export const sampleNotice = () => CONFIG.dataSource === 'sample' && notice(t('home.sample'));
+export const sampleNotice = () => isDemo && notice(t('home.sample'));
+// Chỉ chủ tin thấy: tin đang không hiện với người khác và vì sao.
+export const ownerStatus = (l) => (l.isHidden ? notice(t('listing.state.hidden')) : l.status !== 'published' && notice(t(`listing.state.${l.status}`)));
 
 export const chipLink = (label, active, path, query) => html`<a class="chip" href="${buildHash(path, query)}" data-replace ${active ? html`aria-current="true"` : ''}>${label}</a>`;

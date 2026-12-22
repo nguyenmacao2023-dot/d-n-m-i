@@ -2,7 +2,7 @@
 
 Nền tảng cộng đồng và chợ cho người Việt tại Macao. Web mobile-first, viết bằng HTML, CSS và JavaScript thuần (ES modules), không cần bước build.
 
-**Trạng thái: giao diện chạy bằng dữ liệu mẫu, lưu trên từng máy.** Chưa nối Supabase. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md).
+**Trạng thái: đã nối Supabase (dự án CHỢ MACAO).** Tin đăng, bài viết, bình luận, thích, theo dõi, thông báo và báo cáo là dữ liệu thật. Dữ liệu mẫu chỉ còn ở chế độ "Xem thử", có thanh báo ở đầu mọi trang. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md).
 
 ## Chạy thử
 
@@ -24,8 +24,10 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `js/core` | Router, template tự escape, cấu hình, giờ mở cửa, định dạng, `i18n` (đa ngôn ngữ), `amount` (đọc số tiền) |
 | `js/i18n` | Toàn bộ chữ giao diện: `vi` (gốc), `zh-CN`, `en` |
 | `js/data/categories.js` | 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc |
-| `js/data/sample.js`, `social-sample.js` | Dữ liệu mẫu, bỏ đi khi nối Supabase |
-| `js/services` | Lớp dữ liệu. Giao diện chỉ gọi qua đây |
+| `js/data/sample.js`, `social-sample.js`, `demo-user.js` | Dữ liệu mẫu, chỉ dùng ở chế độ Xem thử |
+| `js/services/marketplace.js`, `social.js` | Cửa vào của dữ liệu. Giao diện chỉ gọi qua đây; tự chọn `live/` (Supabase) hoặc `demo/` (Xem thử) |
+| `js/services/supabase.js`, `session.js` | Nơi duy nhất gọi mạng tới Supabase, và phiên đăng nhập |
+| `js/services/rules.js` | Quy tắc kiểm tra tin, bài và các giới hạn, dùng chung cho cả hai chế độ |
 | `js/ui`, `js/pages` | Thành phần dùng chung và từng màn hình |
 | `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `fonts` |
 | `supabase/schema.sql` | Schema gốc của phần chợ |
@@ -33,6 +35,10 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
+
+## Supabase
+
+Địa chỉ và khóa **publishable** nằm ở `js/core/config.js`. Khóa này được phép công khai; quyền đọc và ghi do RLS trong database quyết định. Cài đặt cần làm trong Dashboard: xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md).
 
 ## Đa ngôn ngữ
 

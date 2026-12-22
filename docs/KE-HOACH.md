@@ -70,10 +70,20 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 - Kiểm thử (Chromium): lỗi mạng, phản hồi sai, bị giới hạn lượt gọi, dữ liệu cũ, mất mạng, đang tải, quy đổi hai chiều cả 4 loại tiền, ba ngôn ngữ ở bề ngang 320px. Chưa thử trên điện thoại thật và Safari.
 - Bản dịch tiếng Trung và tiếng Anh chưa được người bản ngữ đọc lại.
 
+## Nối Supabase thật (nhánh `preview-ui`)
+
+- Đăng ký, đăng nhập, quên mật khẩu, đổi mật khẩu, sửa tên và giới thiệu.
+- Đăng tin với tối đa 6 ảnh, sửa, đổi còn/hết, đánh dấu đã bán, tạm ẩn, đăng lại, xóa.
+- Bài viết, bình luận, thích, theo dõi, thông báo và báo cáo đều lưu trong database, nhiều người cùng thấy.
+- Số điện thoại người đăng chỉ hiện với người đã đăng nhập.
+- Bản nháp tin và bài giữ trên máy (trừ ảnh), xóa khi đăng xong hoặc đăng xuất.
+- Đã chạy thử trên CHỢ MACAO với hai tài khoản tạm rồi xóa hết. Luồng email mới thử trên máy chủ đăng nhập tạm, chưa thử thư thật.
+- Chưa thử: điện thoại thật, Safari.
+
 ## Việc tiếp theo
 
-2. Supabase: migration, 16 danh mục, RLS, Storage, kiểm thử ba vai (khách, người dùng, quản trị viên)
-3. Đăng ký, đăng nhập, hồ sơ
-4. Cửa hàng, đăng tin có ảnh, sửa tin, trạng thái duyệt
-5. Tin nhắn, thông báo, báo cáo, quản trị, tỷ giá
-6. Kiểm thử tổng thể và bàn giao
+1. Cài đặt email và địa chỉ trang trong Dashboard, xem [SUPABASE-CONG-DONG.md](SUPABASE-CONG-DONG.md)
+2. Màn hình quản trị: duyệt báo cáo, ẩn nội dung (hàm trong database đã có)
+3. Tạo và quản lý cửa hàng
+4. Tin nhắn trong ứng dụng, ảnh đại diện
+5. Kiểm thử trên điện thoại thật và bàn giao

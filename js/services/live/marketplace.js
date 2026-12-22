@@ -1,0 +1,196 @@
+// Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
+import { t } from '../../core/i18n.js';
+import { CATEGORIES, getCategory } from '../../data/categories.js';
+import { CONFIG } from '../../core/config.js';
+import { fold } from '../../core/format.js';
+import { readPrice } from '../../core/amount.js';
+import { isOpen } from '../../core/hours.js';
+import * as api from '../supabase.js';
+import { getUser, requireUser, onSessionChange } from '../session.js';
+import { validateListing, listingFields, assertValid } from '../rules.js';
+import { listingPhoto, storeWithPhotos, dropFiles } from './files.js';
+
+const ALL = 500; // mức chặn cho các danh sách không phân trang
+export const isId = (id) => /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i.test(id ?? '');
+/** Các từ cần tìm, đã bỏ dấu. Chỉ giữ chữ và số nên đưa thẳng vào bộ lọc được. */
+export const wordsOf = (q) => fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
+
+/* Những gì người đang đăng nhập đã lưu hoặc theo dõi, đọc một lần rồi giữ trong lúc mở trang. */
+let mine = {};
+onSessionChange(() => { mine = {}; });
+/** @returns {Promise<Set<string>>} */
+export function mySet(table, column, owner = 'user_id') {
+  const me = getUser();
+  if (!me) return Promise.resolve(new Set());
+  const load = () => api.select(table, [[owner, `eq.${me.id}`], ['select', column], ['order', 'created_at.desc'], ['limit', 5000]]).then((rows) => new Set(rows.map((r) => r[column])));
+  mine[table] ??= load().catch((error) => { delete mine[table]; throw error; });
+  return mine[table];
+}
+/** Bật hoặc tắt một liên kết (thích, theo dõi). on để trống thì đảo trạng thái. */
+export async function toggleLink(table, column, id, on, owner = 'user_id') {
+  const me = requireUser();
+  const set = await mySet(table, column, owner);
+  const next = on ?? !set.has(id);
+  if (next === set.has(id)) return;
+  if (next) await api.insert(table, { [owner]: me.id, [column]: id }, { ignoreDuplicates: true });
+  else await api.remove(table, [[owner, `eq.${me.id}`], [column, `eq.${id}`]], column);
+  if (next) mine[table] = Promise.resolve(new Set([id, ...set]));
+  else set.delete(id);
+}
+
+/* Chuyển dòng trong bảng thành dạng giao diện dùng */
+const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url';
+const LISTING = `id,owner_id,store_id,category_id,title,description,price,currency,price_unit,area,is_available,is_featured,is_hidden,favorite_count,status,published_at,created_at,category_data,`
+  + `listing_images(storage_path,sort_order),owner:public_authors!listings_owner_profile_fkey(id,display_name,is_public),stores(${STORE}),post:posts(comment_count)`;
+const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+
+function toStore(r, followed) {
+  const openingHours = Array.isArray(r.opening_hours) && r.opening_hours.length === 7 ? r.opening_hours : null;
+  return { id: r.id, ownerId: r.owner_id, name: r.name, storeType: r.store_type ?? '', description: r.description ?? '', logo: r.logo_url, cover: r.cover_url, area: r.area, address: r.address ?? '',
+    latitude: r.latitude, longitude: r.longitude, hasMap: r.latitude !== null, openingHours, isOpen: isOpen(openingHours), isVerified: r.is_verified, isFollowed: followed.has(r.id), followerCount: r.follower_count,
+    contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }) };
+}
+async function toListings(rows) {
+  const [favorites, followed] = await Promise.all([mySet('favorites', 'listing_id'), mySet('store_follows', 'store_id')]);
+  return rows.map((r) => {
+    const store = r.stores ? toStore(r.stores, followed) : null;
+    return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
+      area: store?.area ?? r.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
+      publishedAt: r.published_at ?? r.created_at, attributes: r.category_data ?? {}, images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
+      store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
+  });
+}
+
+export async function listCategories() { return CATEGORIES.filter((c) => c.isActive); }
+// Danh sách cửa hàng ít đổi mà tìm kiếm nào cũng cần, nên giữ một phút.
+let storeRows = null;
+function loadStores() {
+  if (storeRows?.until > Date.now()) return storeRows.rows;
+  const rows = api.select('stores', [['select', STORE], ['order', 'follower_count.desc'], ['limit', ALL]]);
+  storeRows = { rows, until: Date.now() + 60000 };
+  rows.catch(() => { storeRows = null; });
+  return rows;
+}
+export async function listStores() {
+  const [rows, followed] = await Promise.all([loadStores(), mySet('store_follows', 'store_id')]);
+  return rows.map((r) => toStore(r, followed));
+}
+export async function getStore(id) {
+  if (!isId(id)) return null;
+  const [rows, followed] = await Promise.all([api.select('stores', [['select', STORE], ['id', `eq.${id}`]]), mySet('store_follows', 'store_id')]);
+  return rows[0] ? toStore(rows[0], followed) : null;
+}
+
+const SORT = { gia_tang: 'price_group.asc,price.asc,published_at.desc,id', gia_giam: 'price_group.asc,price.desc,published_at.desc,id', yeu_thich: 'favorite_count.desc,published_at.desc,id' };
+const inList = (values) => `in.(${values.join(',')})`;
+
+/** Tham số và kết quả như bản xem thử; việc lọc và sắp xếp do database làm. */
+export async function searchListings(o = {}) {
+  const params = [['select', LISTING], ['status', 'eq.published'], ['is_hidden', 'is.false']];
+  const add = (key, value) => params.push([key, value]);
+  if (o.category) add('category_id', `eq.${o.category}`);
+  if (o.storeId) add('store_id', `eq.${o.storeId}`);
+  if (o.ownerId) { add('owner_id', `eq.${o.ownerId}`); add('store_id', 'is.null'); }
+  if (o.excludeId) add('id', `neq.${o.excludeId}`);
+  if (o.area) add('area', `eq.${o.area}`);
+  if (o.featured) add('is_featured', 'is.true');
+  // Danh mục không có khái niệm còn/hết (tin tức, rao vặt) thì không tính là "còn hàng".
+  if (o.available) { add('is_available', 'is.true'); add('category_id', inList(CATEGORIES.filter((c) => c.availability).map((c) => c.slug))); }
+  const min = readPrice(o.min).value;
+  const max = readPrice(o.max).value;
+  // Lọc giá chỉ so sánh trong cùng một loại tiền, không tự quy đổi.
+  if (min !== null || max !== null) add('currency', `eq.${o.currency || 'MOP'}`);
+  if (min !== null) add('price', `gte.${min}`);
+  if (max !== null) add('price', `lte.${max}`);
+  for (const [key, value] of Object.entries(o.attributes ?? {})) if (value) add(`category_data->>${key}`, `eq.${value}`);
+  const words = wordsOf(o.q);
+  if (o.q?.trim() && !words.length) return { items: [], total: 0, hasMore: false };
+  const stores = o.open || o.map || words.length ? await listStores() : [];
+  if (o.open || o.map) add('store_id', inList(stores.filter((s) => (!o.open || s.isOpen) && (!o.map || s.hasMap)).map((s) => s.id)));
+  for (const w of words) {
+    const categories = CATEGORIES.filter((c) => fold(`${c.name} ${c.nameVi}`).includes(w)).map((c) => c.slug);
+    const sellers = stores.filter((s) => fold(s.name).includes(w)).map((s) => s.id);
+    add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''})`);
+  }
+  const end = Math.min((Number(o.page) || 1) * (o.pageSize ?? CONFIG.pageSize), ALL);
+  const { rows, total } = await api.selectCounted('listings', [...params, ['order', SORT[o.sort] ?? 'published_at.desc,id'], ['limit', end]]);
+  return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
+}
+
+async function listingsById(ids) {
+  if (!ids.length) return [];
+  const items = await toListings(await api.select('listings', [['select', LISTING], ['id', inList(ids)], ['status', 'eq.published'], ['is_hidden', 'is.false']]));
+  return ids.map((id) => items.find((l) => l.id === id)).filter(Boolean);
+}
+// Chủ tin vẫn mở được tin đã ẩn hoặc đã bán của mình; người khác thì RLS không trả về.
+export async function getListing(id) {
+  return isId(id) ? (await toListings(await api.select('listings', [['select', LISTING], ['id', `eq.${id}`]])))[0] ?? null : null;
+}
+export async function getListingContacts(id) {
+  requireUser();
+  const [row] = await api.select('listing_contacts', [['select', 'phone,whatsapp'], ['listing_id', `eq.${id}`]]);
+  return kept(row ?? {});
+}
+
+export async function toggleFavorite(id, on) { await toggleLink('favorites', 'listing_id', id, on); return getListing(id); }
+export async function toggleFollow(id, on) { await toggleLink('store_follows', 'store_id', id, on); storeRows = null; return getStore(id); }
+export async function listFavorites() { requireUser(); return listingsById([...await mySet('favorites', 'listing_id')].slice(0, 100)); }
+export async function listFollowedStores() { requireUser(); return (await listStores()).filter((s) => s.isFollowed); }
+export async function listMyListings() {
+  const me = requireUser();
+  return toListings(await api.select('listings', [['select', LISTING], ['owner_id', `eq.${me.id}`], ['order', 'created_at.desc'], ['limit', ALL]]));
+}
+export async function getProfileStats() {
+  const me = requireUser();
+  const [rows, stores, [profile]] = await Promise.all([
+    api.select('listings', [['select', 'favorite_count'], ['owner_id', `eq.${me.id}`], ['limit', ALL]]), mySet('store_follows', 'store_id'), api.select('profiles', [['select', 'follower_count'], ['id', `eq.${me.id}`]])]);
+  return { listings: rows.length, likes: rows.reduce((n, r) => n + r.favorite_count, 0), following: stores.size, followers: profile?.follower_count ?? 0 };
+}
+
+/* Quản lý tin của mình */
+const pathsOf = async (id) => (await api.select('listing_images', [['select', 'storage_path'], ['listing_id', `eq.${id}`]])).map((r) => r.storage_path);
+/** input.draftId: mã do form giữ, để gửi lại sau khi mất mạng không tạo tin trùng. */
+export async function saveListing(input, id = null) {
+  requireUser();
+  assertValid(validateListing(input));
+  const { category, attributes, ...fields } = listingFields(input);
+  const target = id ?? input.draftId ?? crypto.randomUUID();
+  const before = id ? await pathsOf(id) : [];
+  await storeWithPhotos('listing-images', input.images ?? [], async (paths) => {
+    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, category_id: category, category_data: attributes }, p_images: paths });
+    await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
+  });
+  return target;
+}
+async function change(id, values) { requireUser(); if (!await api.update('listings', [['id', `eq.${id}`]], values)) throw new Error(t('error.ownListingOnly')); }
+export const setListingStatus = (id, status) => change(id, { status });
+export const setListingAvailable = (id, available) => change(id, { is_available: available });
+export async function deleteListing(id) {
+  requireUser();
+  const paths = await pathsOf(id);
+  if (!await api.remove('listings', [['id', `eq.${id}`]])) throw new Error(t('error.ownListingOnly'));
+  await dropFiles('listing-images', paths);
+}
+
+/* Thông báo do database tạo khi có người thích, bình luận, trả lời hoặc theo dõi. */
+const shorten = (text) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
+export async function listNotifications() {
+  requireUser();
+  const rows = await api.select('notifications', [['order', 'created_at.desc'], ['limit', 50],
+    ['select', 'id,type,read_at,created_at,actor_id,actor:public_authors!notifications_actor_id_fkey(display_name),post:posts(id,content,listing_id,listings(title)),comment:post_comments(content)']]);
+  return rows.map((r) => ({ id: r.id, type: r.type === 'reply' ? 'comment' : r.type, title: t(`notif.${r.type}`, { name: r.actor?.display_name ?? t('member') }), createdAt: r.created_at, isRead: Boolean(r.read_at),
+    body: r.type === 'follow' ? t('notif.followPerson') : r.comment?.content ? `“${shorten(r.comment.content)}”` : shorten(r.post?.listings?.title ?? r.post?.content ?? ''),
+    link: r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao' }));
+}
+let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điều hướng vẽ lại ở mọi trang
+onSessionChange(() => { unread = null; });
+export async function markNotificationsRead(ids) {
+  if (!ids.length) return;
+  await api.update('notifications', [['id', inList(ids)], ['read_at', 'is.null']], { read_at: new Date().toISOString() });
+  unread = null;
+}
+export async function countUnread() {
+  if (!getUser()) return 0;
+  if (!(unread?.at > Date.now() - 30000)) unread = { at: Date.now(), n: await api.count('notifications', [['select', 'id'], ['read_at', 'is.null']]).catch(() => unread?.n ?? 0) };
+  return unread.n;
+}

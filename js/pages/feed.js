@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { areaName } from '../core/config.js';
+import { areaName, isDemo } from '../core/config.js';
 import { clockIn } from '../core/format.js';
 import { nextOpening } from '../core/hours.js';
 import { buildHash, parseHash } from '../core/router.js';
@@ -11,7 +11,7 @@ import { listCategories, listStores, searchListings } from '../services/marketpl
 import { listFeed, questionToAnswer } from '../services/social.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
-import { logo, menuButton, searchBar, emptyState, avatar } from '../ui/components.js';
+import { logo, menuButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
 import { toSearch, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
 
@@ -36,6 +36,7 @@ function filterChips(tab, category, query) {
 
 function emptyFeed(tab, query) {
   if (query.q) return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
+  if (tab === 'market' && !activeFilters(null, query) && !query.category && !getArea()) return firstListing();
   if (tab === 'market') return emptyState({ title: t('filter.noMatch'), text: t('filter.tryOther'), action: html`<a class="btn btn-primary" data-replace href="#/kham-pha?tab=mua-ban">${t('filter.clear')}</a>` });
   return emptyState({ iconName: 'message-circle', title: t('feed.empty'), text: t('feed.emptyText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
 }
@@ -90,6 +91,7 @@ export async function feedPage(_, query) {
   const market = tab === 'market';
   const category = market ? getCategory(query.category) : null;
   const searching = query.searching || query.q;
+  const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail(), results(query)]);
   return {
     title: t('nav.explore'), nav: 'explore',
     body: html`
@@ -98,11 +100,11 @@ export async function feedPage(_, query) {
         <div class="topbar-actions"><button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}</div></header>
         ${searching ? searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true }) : composer(getUser())}</div>
       <nav class="feed-tabs" aria-label="${t('feed.kinds')}">${TABS.map(([s, , label]) => html`<a data-replace href="${buildHash(PATH, { tab: s, q: query.q, searching: query.searching })}" ${s === slug ? html`aria-current="true"` : ''}><span>${label}</span></a>`)}</nav>
-      <p class="demo-line">${t('feed.demo')}</p>
-      ${tab === 'for-you' && !searching && await nowRail()}
+      ${isDemo ? html`<p class="demo-line">${t('feed.demo')}</p>` : html`<div class="feed-gap"></div>`}
+      ${tab === 'for-you' && !searching && rail}
       ${market && categoryRail(await listCategories(), category, query)}
       ${filterChips(tab, category, query)}
-      <div data-results>${await results(query)}</div>`,
+      <div data-results>${list}</div>`,
     mount(root) {
       mountSearch(root, PATH, results);
       root.querySelector('[data-open-filters]')?.addEventListener('click', () => filterSheet(category, PATH, { ...parseHash().query, tab: 'mua-ban' }));

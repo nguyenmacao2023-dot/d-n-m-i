@@ -4,19 +4,17 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { goBack, refresh, navigate } from '../core/router.js';
-import { AREAS, areaName } from '../core/config.js';
+import { AREAS, areaName, isDemo } from '../core/config.js';
+import { clearDrafts } from '../core/draft.js';
+import { openLogin } from './auth.js';
+import { getCategory } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
-import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost, REPORT_REASONS, LIMITS } from '../services/social.js';
-import { toggleFavorite, toggleFollow, getStore, deleteListing, markNotificationsRead, listNotifications } from '../services/marketplace.js';
+import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
+import { REPORT_REASONS, LIMITS } from '../services/rules.js';
+import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, setListingAvailable, deleteListing, markNotificationsRead, listNotifications } from '../services/marketplace.js';
 
 export const getArea = () => { const a = readStore('area', ''); return AREAS.some((x) => x.id === a) ? a : ''; };
-
-export function openLogin(message = t('login.default')) {
-  openSheet(t('login.title'), html`<p class="sheet-text">${message}</p>
-    <p class="notice">${icon('info')}<span>${t('login.note')}</span></p>
-    <button class="btn btn-primary btn-block" data-action="login-demo">${t('login.useDemo')}</button>`);
-}
 
 async function copy(text) {
   try {
@@ -61,10 +59,22 @@ async function openPostMenu({ id, mine, type, listing }) {
   openSheet(t('menu.options'), html`<div class="menu-list">
     ${mine === 'true' && type === 'community' && html`<a href="#/bai/${id}/sua">${icon('pencil')}<span>${t('post.edit')}</span></a>
       ${row(html`data-action="ask-delete-post" data-id="${id}"`, 'trash-2', t('post.delete'))}`}
-    ${mine === 'true' && type === 'listing' && html`<a href="#/tai-khoan/bai-dang">${icon('settings')}<span>${t('listing.manage')}</span></a>`}
+    ${mine === 'true' && type === 'listing' && html`${row(html`data-action="manage-listing" data-id="${listing}"`, 'settings', t('listing.manage'))}`}
     ${author?.canFollow && !author.isMe && row(html`data-action="${author.kind === 'store' ? 'follow' : 'follow-user'}" data-id="${author.id}"`, author.isFollowed ? 'check' : 'user-plus', t(author.isFollowed ? 'follow.unfollowName' : 'follow.followName', { name: author.name }))}
     ${row(html`data-action="copy" data-text="${new URL(path, location.href).href}"`, 'copy', t('action.copyLink'))}
     ${mine !== 'true' && row(html`data-action="report" data-type="${type === 'listing' ? 'listing' : 'post'}" data-id="${type === 'listing' ? listing : id}"`, 'flag', type === 'listing' ? t('report.listing') : t('report.post'))}</div>`);
+}
+
+async function openManage(id) {
+  const l = await getListing(id);
+  if (!l) throw new Error(t('error.notFound'));
+  const labels = getCategory(l.category).availability;
+  const status = (to, i, label) => html`<button data-action="set-status" data-id="${id}" data-to="${to}">${icon(i)}<span>${label}</span></button>`;
+  openSheet(t('listing.manage'), html`<p class="sheet-text"><b>${l.title}</b></p><div class="menu-list">
+    <a href="#/tin/${id}/sua">${icon('pencil')}<span>${t('listing.edit')}</span></a>
+    ${l.status === 'published' && labels && html`<button data-action="set-available" data-id="${id}" data-to="${l.available ? '' : '1'}">${icon('tag')}<span>${t('listing.markAs', { status: labels[l.available ? 1 : 0] })}</span></button>`}
+    ${l.status === 'published' ? html`${status('sold', 'check', t('listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : status('published', 'refresh-cw', t('listing.republish'))}
+    <button data-action="ask-delete" data-id="${id}" data-title="${l.title}">${icon('trash-2')}<span>${t('listing.deleteYes')}</span></button></div>`);
 }
 
 function openReport({ type, id }) {
@@ -72,7 +82,7 @@ function openReport({ type, id }) {
   const el = openSheet(t('report.title'), html`<form class="form"><fieldset class="radios"><legend>${t('report.question')}</legend>
       ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required><span>${label}</span></label>`)}</fieldset>
     <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}"></textarea><em class="error"></em></label>
-    <p class="notice">${icon('info')}<span>${t('report.note')}</span></p>
+    <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : 'report.note')}</span></p>
     <button class="btn btn-primary btn-block">${t('report.save')}</button></form>`);
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -80,7 +90,7 @@ function openReport({ type, id }) {
     try {
       await reportContent({ targetType: type, targetId: id, reason, details });
       closeSheet();
-      toast(t('report.saved'));
+      toast(t(isDemo ? 'report.savedDemo' : 'report.saved'));
     } catch (error) { e.target.querySelector('.error').textContent = error.message; }
   });
 }
@@ -103,9 +113,11 @@ const handlers = {
   'set-area': (el) => { writeStore('area', el.dataset.id); closeSheet(); refresh(); },
   login: () => openLogin(),
   'login-demo': async () => { await signInDemo(); closeSheet(); toast(t('login.done')); refresh(); },
-  logout: async () => { await signOut(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
+  'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
+  'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
+  logout: async () => { await signOut(); clearDrafts(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
-    const l = await toggleFavorite(el.dataset.id);
+    const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     document.querySelectorAll(`[data-action="favorite"][data-id="${CSS.escape(l.id)}"]`).forEach((b) => {
       b.setAttribute('aria-pressed', String(l.isFavorited));
       b.setAttribute('aria-label', t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title }));
@@ -115,17 +127,17 @@ const handlers = {
     toast(l.isFavorited ? t('fav.added') : t('fav.removed'));
   },
   follow: async (el) => {
-    const s = await toggleFollow(el.dataset.id);
+    const s = await toggleFollow(el.dataset.id, el.dataset.on);
     toast(s.isFollowed ? t('follow.nowFollowing', { name: s.name }) : t('follow.unfollowed', { name: s.name }));
     afterFollow('follow', s.id, s.isFollowed);
   },
   'follow-user': async (el) => {
-    const p = await toggleFollowUser(el.dataset.id);
+    const p = await toggleFollowUser(el.dataset.id, el.dataset.on);
     toast(p.isFollowed ? t('follow.nowFollowing', { name: p.displayName }) : t('follow.unfollowed', { name: p.displayName }));
     afterFollow('follow-user', p.id, p.isFollowed);
   },
   like: async (el) => {
-    const p = await toggleLike(el.dataset.id);
+    const p = await toggleLike(el.dataset.id, el.dataset.on);
     document.querySelectorAll(`[data-action="like"][data-id="${CSS.escape(p.id)}"]`).forEach((b) => {
       b.setAttribute('aria-pressed', String(p.isLiked));
       b.querySelector('[data-count]').textContent = p.likeCount || '';
@@ -144,11 +156,14 @@ const handlers = {
     const url = el.dataset.path ? new URL(el.dataset.path, location.href).href : location.href;
     if (navigator.share) { try { await navigator.share({ title: document.title, url }); } catch { /* người dùng đóng bảng chia sẻ */ } } else copy(url);
   },
-  'ask-delete': (el) => openSheet(t('listing.deleteQ'), html`<p class="sheet-text">${t('listing.deleteText', { title: el.dataset.title })}</p>
+  'manage-listing': (el) => openManage(el.dataset.id),
+  'set-status': async (el) => { await setListingStatus(el.dataset.id, el.dataset.to); closeSheet(); toast(t(`listing.now.${el.dataset.to}`)); refresh(); },
+  'set-available': async (el) => { await setListingAvailable(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t('listing.nowSaved')); refresh(); },
+  'ask-delete': (el) => openSheet(t('listing.deleteQ'), html`<p class="sheet-text">${t(isDemo ? 'listing.deleteTextDemo' : 'listing.deleteText', { title: el.dataset.title })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-listing" data-id="${el.dataset.id}">${t('listing.deleteYes')}</button></div>`),
-  'delete-listing': async (el) => { await deleteListing(el.dataset.id); closeSheet(); toast(t('listing.deleted')); refresh(); },
+  'delete-listing': async (el) => { await deleteListing(el.dataset.id); closeSheet(); toast(t('listing.deleted')); if (location.hash.startsWith('#/tin/')) goBack('#/tai-khoan/bai-dang'); else refresh(); },
   'read-all': async () => { await markNotificationsRead((await listNotifications()).map((n) => n.id)); refresh(); },
-  'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t('settings.resetText')}</p>
+  'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
   reset: () => { clearStore(); location.hash = '#/'; location.reload(); },
 };
@@ -162,7 +177,10 @@ export function initActions() {
     try {
       await handlers[el.dataset.action](el);
     } catch (error) {
-      if (error instanceof AuthRequiredError) openLogin(t('login.social'));
+      // Đăng nhập xong thì làm tiếp đúng việc vừa bấm. on: đặt hẳn "đã thích / đã theo dõi" thay vì đảo trạng thái.
+      if (error instanceof AuthRequiredError) openLogin(t('login.social'), async () => {
+        try { await handlers[el.dataset.action]({ dataset: { ...el.dataset, on: true } }); } catch (again) { toast(again.message, 'error'); }
+      });
       else toast(error.message || t('error.generic'), 'error');
     } finally {
       el.disabled = false;

@@ -12,7 +12,7 @@ const except = (day, ...ranges) => daily(...ranges).map((r, i) => (i === day ? [
 const photo = (name) => `assets/photos/${name}.jpg`;
 
 export const STORES = [
-  { id: 'pho-viet-nam', ownerId: 'm-1', name: 'Phở Việt Nam', storeType: 'Nhà hàng Việt Nam', verificationStatus: 'verified',
+  { id: 'pho-viet-nam', ownerId: 'm-1', name: 'Phở Việt Nam', storeType: 'Nhà hàng Việt Nam', verificationStatus: 'none',
     description: 'Quán phở gia đình, nước dùng ninh xương mỗi ngày. Có chỗ ngồi cho nhóm nhỏ, vui lòng gọi trước nếu đi trên 6 người.',
     logo: null, cover: photo('quan-an'), area: 'peninsula', address: 'Rua de Cinco de Outubro, Macao', latitude: 22.1977, longitude: 113.5392,
     openingHours: daily(['06:00', '22:00']), followerCount: 128,
@@ -26,7 +26,7 @@ export const STORES = [
   { id: 'com-tam-123', ownerId: 'm-4', name: 'Cơm Tấm 123', storeType: 'Quán ăn', verificationStatus: 'none',
     description: 'Cơm tấm, xôi và món cơm phần mang đi.', logo: null, cover: null, area: 'cotai', address: 'Cotai, Macao', latitude: null, longitude: null,
     openingHours: except(0, ['10:00', '21:00']), followerCount: 41, contacts: { phone: '+853 0000 0004' } },
-  { id: 'cho-viet-taipa', ownerId: 'm-5', name: 'Tạp Hóa Việt Taipa', storeType: 'Cửa hàng tạp hóa', verificationStatus: 'verified',
+  { id: 'cho-viet-taipa', ownerId: 'm-5', name: 'Tạp Hóa Việt Taipa', storeType: 'Cửa hàng tạp hóa', verificationStatus: 'none',
     description: 'Thực phẩm khô, gia vị và đồ gia dụng Việt Nam.', logo: null, cover: null, area: 'taipa', address: 'Taipa, Macao', latitude: 22.1569, longitude: 113.5560,
     openingHours: daily(['09:00', '22:00']), followerCount: 210, contacts: { phone: '+853 0000 0005', whatsapp: '+853 0000 0005', messenger: 'https://www.messenger.com/' } },
   { id: 'tho-viet', ownerId: 'm-6', name: 'Thợ Việt Macao', storeType: 'Dịch vụ tại nhà', verificationStatus: 'none',
@@ -69,10 +69,6 @@ export const LISTINGS = [
   item('dich-ho-so', 'giay-to-dich-vu', 'Dịch hồ sơ Việt – Trung', 'Dịch giấy tờ cá nhân. Hỏi trước cơ quan nhận hồ sơ về yêu cầu công chứng.', 150, { docService: 'Dịch thuật', provider: 'Dịch giả mẫu', conditions: 'Gửi bản chụp rõ nét' }, 4 * D, { priceUnit: 'trang', favoriteCount: 8 }),
 ];
 
-export const DEMO_USER = {
-  id: 'demo-user', displayName: 'Minh Anh', avatar: null, bio: t('account.demoBio'),
-  role: 'user', createdAt: '2025-03-12T04:00:00.000Z', isDemo: true,
-};
 // Những người đang theo dõi tài khoản mẫu (thay cho truy vấn count ở Giai đoạn 2).
 export const DEMO_FOLLOWERS = ['m-1', 'm-3', 'm-5'];
 // Câu thông báo do ứng dụng viết nên đi qua bản dịch; tên người, tên món và lời bình luận giữ nguyên.

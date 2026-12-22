@@ -3,10 +3,16 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { getUser } from '../services/session.js';
-import { getPerson, listFollowedPeople, listMyPosts, listMyReports, REPORT_REASONS } from '../services/social.js';
+import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPosts, listMyReports } from '../services/social.js';
+import { REPORT_REASONS, LIMITS } from '../services/rules.js';
+import { setPassword } from '../services/supabase.js';
+import { isDemo } from '../core/config.js';
+import { goBack } from '../core/router.js';
+import { toast } from '../ui/overlay.js';
+import { newPassword } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
-import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, photo, avatar, initialOf } from '../ui/components.js';
+import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, photo, avatar, initialOf, ownerStatus } from '../ui/components.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
@@ -23,8 +29,8 @@ export async function profilePage() {
     title: t('nav.account'), nav: 'profile',
     body: html`${bar}
       <section class="profile-head"><span class="avatar">${user.avatar ? photo(user.avatar, '') : html`<span aria-hidden="true">${initialOf(user.displayName)}</span>`}</span>
-        <div><h2>${user.displayName}</h2><span class="member-badge">${icon('shield-check')}${t('member')}</span><p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p></div></section>
-      <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
+        <div><h2>${user.displayName}</h2><span class="member-badge">${icon('shield-check')}${t('member')}</span>${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}</div></section>
+      <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
         .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
       ${menu(unread)}
@@ -41,7 +47,7 @@ const guarded = (title, guestText, render, nav = 'profile') => async () => ({
 export const myListingsPage = guarded(t('account.myPosts'), t('account.myPostsGuest'), async () => {
   const [items, posts] = await Promise.all([listMyListings(), listMyPosts()]);
   if (!items.length && !posts.length) return emptyState({ iconName: 'file-text', title: t('account.noPosts'), text: t('account.noPostsText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
-  return html`${items.length > 0 && html`<h2 class="sub-title">${t('account.listingsCount', { n: items.length })}</h2>`}<div class="row-list">${items.map((l) => html`<div class="managed">${listingRow(l)}<button class="btn btn-small btn-quiet" data-action="ask-delete" data-id="${l.id}" data-title="${l.title}">${icon('trash-2')}${t('action.delete')}</button></div>`)}</div>
+  return html`${items.length > 0 && html`<h2 class="sub-title">${t('account.listingsCount', { n: items.length })}</h2>`}<div class="row-list">${items.map((l) => html`<div class="managed">${listingRow(l)}${ownerStatus(l)}<button class="btn btn-small btn-quiet" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manage')}</button></div>`)}</div>
     ${posts.length > 0 && html`<h2 class="sub-title">${t('account.postsCount', { n: posts.length })}</h2><div class="person-posts">${posts.map((p) => postCard(p))}</div>`}`;
 });
 
@@ -62,7 +68,7 @@ export const reportsPage = guarded(t('report.sent'), t('report.guest'), async ()
   const types = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind') };
   const states = { open: t('report.open'), reviewing: t('report.reviewing'), resolved: t('report.resolved'), dismissed: t('report.dismissed') };
   if (!items.length) return emptyState({ iconName: 'flag', title: t('report.none'), text: t('report.noneText') });
-  return html`<dl class="facts card reports">${items.map((r) => html`<div><dt>${types[r.targetType]}: ${REPORT_REASONS[r.reason]}<br><small>${timeAgo(r.createdAt)}</small></dt><dd>${states[r.status]}</dd></div>`)}</dl>${notice(t('report.demoNote'))}`;
+  return html`<dl class="facts card reports">${items.map((r) => html`<div><dt>${types[r.targetType]}: ${REPORT_REASONS[r.reason]}<br><small>${timeAgo(r.createdAt)}</small></dt><dd>${states[r.status]}</dd></div>`)}</dl>${isDemo && notice(t('report.demoNote'))}`;
 });
 
 export const messagesPage = guarded(t('account.messages'), t('messages.guest'), async () => emptyState({
@@ -76,7 +82,7 @@ export const notificationsPage = async () => {
   return {
     title: t('nav.notifications'), nav: 'notifications',
     body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.notifications')}</h1><div class="topbar-actions">${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}</div></header>
-      ${user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${notice(t('notif.sample'))}`
+      ${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
         : guestState(t('notif.guest'))}`,
     mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]))),
   };
@@ -88,19 +94,47 @@ export async function settingsPage() {
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
+      ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>
+      <a href="#/mat-khau-moi">${icon('lock')}<span>${t('auth.changePassword')}</span>${icon('chevron-right')}</a>`}
       ${me && html`<button data-action="privacy" role="switch" aria-checked="${String(me.isPublic)}">${icon(me.isPublic ? 'globe' : 'lock')}<span>${t('settings.publicProfile')}</span><b class="switch-state">${me.isPublic ? t('settings.on') : t('settings.off')}</b>${icon('chevron-right')}</button>
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}
       <a href="#/gioi-thieu">${icon('info')}<span>${t('settings.intro')}</span>${icon('chevron-right')}</a>
+      <button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>
       <button data-action="ask-reset">${icon('trash-2')}<span>${t('settings.reset')}</span>${icon('chevron-right')}</button></div>
-    <p class="muted small">${t('settings.later')}</p>` };
+    ${isDemo && html`<p class="muted small">${t('settings.later')}</p>`}` };
 }
+
+// Form ngắn có một nút lưu: khóa nút khi gửi, lỗi hiện ngay dưới các ô.
+const mountForm = (save) => (root) => root.querySelector('form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector('.btn-primary');
+  if (button.disabled) return;
+  button.disabled = true;
+  e.target.querySelector('.error').textContent = '';
+  try { await save(Object.fromEntries(new FormData(e.target))); } catch (error) { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
+});
+export const editProfilePage = async () => ({
+  ...await guarded(t('profile.edit'), t('account.guest'), async () => {
+    const me = await getMyProfile();
+    return html`<form class="form card"><label class="field"><span>${t('auth.name')}</span><input name="displayName" required maxlength="${LIMITS.name}" autocomplete="name" value="${me.displayName}"><small>${t('auth.nameHint')}</small></label>
+      <label class="field"><span>${t('profile.bio')}</span><textarea name="bio" rows="4" maxlength="${LIMITS.bio}">${me.bio}</textarea></label><em class="error" role="alert"></em>
+      <button class="btn btn-primary btn-block">${t('post.saveChanges')}</button></form>`;
+  })(),
+  mount: mountForm(async (input) => { await updateMyProfile(input); toast(t('post.changesSaved')); goBack('#/tai-khoan'); }),
+});
+export const passwordPage = async () => ({
+  ...await guarded(t('auth.changePassword'), t('account.guest'), async () => html`<form class="form card">
+    <input type="email" autocomplete="username" value="${getUser().email}" hidden>${newPassword()}<em class="error" role="alert"></em>
+    <button class="btn btn-primary btn-block">${t('auth.savePassword')}</button></form>`)(),
+  mount: mountForm(async ({ password }) => { await setPassword(password); toast(t('auth.passwordSaved')); goBack('#/tai-khoan'); }),
+});
 
 const FAQ = [
   [t('faq.q1'), t('faq.a1')],
   [t('faq.q2'), t('faq.a2')],
   [t('faq.q3'), t('faq.a3')],
   [t('faq.q4'), t('faq.a4')],
-  [t('faq.q5'), t('faq.a5')],
+  [t(isDemo ? 'faq.q5Demo' : 'faq.q5'), t(isDemo ? 'faq.a5Demo' : 'faq.a5')],
 ];
 export async function helpPage() {
   return { title: t('account.help'), nav: 'profile', body: html`${topBar({ title: t('account.help'), back: '#/tai-khoan' })}<div class="faq card">${FAQ.map(([q, a]) => html`<details><summary>${q}${icon('chevron-right')}</summary><p>${a}</p></details>`)}</div>` };

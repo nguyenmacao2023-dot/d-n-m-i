@@ -49,7 +49,7 @@ export function goBack(fallback = '#/') {
 }
 
 // Trả về Promise của lần vẽ, để nơi gọi chờ được nội dung mới.
-export const refresh = () => onRender({ ...parseHash(), scrollTo: window.scrollY });
+export const refresh = () => onRender({ ...parseHash(), scrollTo: window.scrollY, isRefresh: true });
 
 function handleChange() {
   if (currentKey !== null) scrollMemory.set(currentKey, lastScroll);

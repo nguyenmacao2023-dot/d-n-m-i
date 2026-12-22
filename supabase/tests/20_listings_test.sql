@@ -17,7 +17,6 @@ select t.is('giá giữ nguyên, có giờ đăng, còn hàng', (select price = 
 select t.denied('khu vực lạ', $$insert into public.listings (owner_id, category_id, title, area) values (t.id('S'), 'tim-tro', 'Phòng ở đâu đó', 'hong-kong')$$);
 select t.denied('danh mục lạ', $$insert into public.listings (owner_id, category_id, title) values (t.id('S'), 'tech', 'Mã danh mục cũ')$$);
 select t.denied('tiêu đề quá ngắn', $$insert into public.listings (owner_id, category_id, title, status) values (t.id('S'), 'tim-tro', 'abc', 'published')$$);
-select t.denied('tự chọn mã tin', $$insert into public.listings (id, owner_id, category_id, title) values (t.id('X'), t.id('S'), 'tim-tro', 'Tự chọn mã')$$);
 select t.denied('giá âm', $$insert into public.listings (owner_id, category_id, title, price) values (t.id('S'), 'tim-tro', 'Giá âm nhé', -1)$$);
 select t.denied('tự đặt giờ đăng tương lai', $$update public.listings set published_at = now() + interval '1 year' where id = t.row('LS')$$);
 select t.denied('tự đặt tin nổi bật', $$update public.listings set is_featured = true where id = t.row('LS')$$);

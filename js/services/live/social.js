@@ -1,0 +1,200 @@
+// Cộng đồng từ Supabase. Kiểu trả về giống demo/social.js. Tin rao vặt trong dòng tin đọc thẳng từ bảng tin đăng,
+// "thích" một tin chính là "yêu thích" tin đó, nên giá, trạng thái và số đếm chỉ có một nguồn.
+import { t } from '../../core/i18n.js';
+import * as api from '../supabase.js';
+import { getUser, requireUser, rememberProfile } from '../session.js';
+import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
+import { formatOf, score, mix } from '../ranking.js';
+import { signPostPhotos, storeWithPhotos, dropFiles } from './files.js';
+import { searchListings, getListing, mySet, toggleLink, isId, wordsOf } from './marketplace.js';
+
+const LISTING_PREFIX = 'tin-';
+const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,is_public),post_media(storage_path,sort_order)';
+const COMMENT = 'id,post_id,parent_id,author_id,content,status,created_at,author:public_authors!post_comments_author_id_fkey(id,display_name,is_public)';
+const followSet = () => mySet('user_follows', 'following_id', 'follower_id');
+
+/* Người dùng */
+const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_name ?? t('member'), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
+
+export async function getPerson(id) {
+  if (!isId(id)) return null;
+  const isMe = getUser()?.id === id;
+  const [[p], follows] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,bio,is_public,follower_count,following_count,created_at']]), followSet()]);
+  const isFollowed = follows.has(id);
+  if (p) return { id, displayName: p.display_name, isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count };
+  const [name] = await api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name']]); // hồ sơ riêng tư chỉ lộ tên
+  return name ? { id, displayName: name.display_name, isPublic: false, isMe, isFollowed } : null;
+}
+export async function toggleFollowUser(id, on) {
+  const me = requireUser();
+  if (id === me.id) throw new Error(t('error.followSelf'));
+  await toggleLink('user_follows', 'following_id', id, on, 'follower_id');
+  return getPerson(id);
+}
+export async function listFollowedPeople() {
+  requireUser();
+  const ids = [...await followSet()].slice(0, 200);
+  if (!ids.length) return [];
+  return (await api.select('public_authors', [['id', `in.(${ids.join(',')})`], ['select', 'id,display_name']])).map((p) => ({ id: p.id, displayName: p.display_name }));
+}
+export async function getMyProfile() { const p = await getPerson(requireUser().id); return { displayName: p.displayName, bio: p.bio, isPublic: p.isPublic }; }
+const changeProfile = (values) => api.update('profiles', [['id', `eq.${requireUser().id}`]], values);
+export const setProfilePublic = (isPublic) => changeProfile({ is_public: Boolean(isPublic) });
+export async function updateMyProfile({ displayName, bio }) {
+  const name = displayName.trim();
+  if (!name || name.length > LIMITS.name) throw new Error(t('error.name', { n: LIMITS.name }));
+  if (bio.trim().length > LIMITS.bio) throw new Error(t('error.maxChars', { n: LIMITS.bio }));
+  await changeProfile({ display_name: name, bio: bio.trim() || null });
+  rememberProfile(requireUser().id, { displayName: name });
+}
+
+/* Bài viết */
+async function toPosts(rows) {
+  const paths = rows.flatMap((r) => r.post_media.map((m) => m.storage_path));
+  const [likes, follows, url] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPostPhotos(paths)]);
+  return rows.map((r) => ({ id: r.id, type: 'community', photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, content: r.content, visibility: r.visibility, status: r.status,
+    media: r.post_media.sort((a, b) => a.sort_order - b.sort_order).map((m) => url(m.storage_path)).filter(Boolean), createdAt: r.created_at, editedAt: r.edited_at,
+    isMine: r.author_id === getUser()?.id, isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));
+}
+async function listingPosts(items) {
+  const follows = await followSet();
+  return items.map((l) => ({ id: LISTING_PREFIX + l.id, type: 'listing', listing: l, createdAt: l.publishedAt, visibility: 'public', status: 'published', content: l.description, media: [],
+    author: l.store ? { kind: 'store', id: l.store.id, name: l.store.name, isVerified: l.store.isVerified, href: `#/cua-hang/${l.store.id}`, isFollowed: l.store.isFollowed, canFollow: true, isMe: false }
+      : personAuthor(l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows),
+    isMine: l.ownerId === getUser()?.id, isLiked: l.isFavorited, likeCount: l.favoriteCount, commentCount: l.commentCount }));
+}
+export async function getPost(id) {
+  if (id.startsWith(LISTING_PREFIX)) { const l = await getListing(id.slice(LISTING_PREFIX.length)); return l && (await listingPosts([l]))[0]; }
+  return isId(id) ? (await toPosts(await api.select('posts', [['select', POST], ['id', `eq.${id}`], ['post_type', 'eq.community']])))[0] ?? null : null;
+}
+async function searchPosts({ q, authorId, limit, extra = [], order = 'created_at.desc,id.desc' }) {
+  const words = wordsOf(q);
+  if (q?.trim() && !words.length) return { items: [], total: 0 };
+  const { rows, total } = await api.selectCounted('posts', [['select', POST], ['post_type', 'eq.community'], ['status', 'eq.published'], ['author_id', authorId && `eq.${authorId}`],
+    ...words.map((w) => ['search_text', `ilike.*${w}*`]), ...extra, ['order', order], ['limit', limit]]);
+  return { items: await toPosts(rows), total };
+}
+// Câu trả lời đầu tiên hiện ngay dưới câu hỏi trong dòng tin.
+async function withAnswers(items) {
+  const asked = items.filter((p) => formatOf(p) === 'question');
+  if (!asked.length) return items;
+  const some = asked.filter((p) => p.commentCount);
+  const rows = some.length ? await api.select('post_comments', [['select', COMMENT], ['post_id', `in.(${some.map((p) => p.id).join(',')})`], ['parent_id', 'is.null'], ['status', 'eq.published'], ['order', 'created_at.asc'], ['limit', 200]]) : [];
+  const follows = await followSet();
+  return items.map((p) => { if (!asked.includes(p)) return p; const first = rows.find((c) => c.post_id === p.id); return { ...p, answer: first ? toComment(first, follows) : null }; });
+}
+/** Câu hỏi của người khác đang có ít câu trả lời nhất; cùng số thì lấy câu mới hơn. */
+export async function questionToAnswer() {
+  const me = getUser();
+  const { items } = await searchPosts({ limit: 1, extra: [['topic', 'eq.question'], ['author_id', me && `neq.${me.id}`]], order: 'comment_count.asc,created_at.desc' });
+  return items[0] ?? null;
+}
+
+const WINDOW = 60; // "Dành cho bạn" xếp hạng trong số bài và tin mới nhất này
+export async function listFeed(o = {}) {
+  const end = Math.min((Number(o.page) || 1) * (o.pageSize ?? 8), 500);
+  const limit = o.tab === 'for-you' ? Math.max(WINDOW, end) : end;
+  const [posts, listings] = await Promise.all([
+    o.tab === 'market' ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit }),
+    o.tab === 'community' ? { items: [], total: 0 } : searchListings({ ...o.listing, q: o.q, ownerId: o.authorId, page: 1, pageSize: limit })]);
+  const market = await listingPosts(listings.items);
+  let items = [...posts.items, ...market];
+  if (o.tab === 'for-you') {
+    const s = new Map(items.map((p) => [p, score(p)]));
+    const ranked = (list) => [...list].sort((a, b) => s.get(b) - s.get(a));
+    items = mix(ranked(posts.items), ranked(market));
+  } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const total = posts.total + listings.total;
+  return { items: await withAnswers(items.slice(0, end)), total, hasMore: total > end && end < 500 };
+}
+export async function listMyPosts() {
+  const me = requireUser();
+  // Gồm cả bài bị quản trị viên ẩn, để chủ bài biết và xóa được.
+  return toPosts(await api.select('posts', [['select', POST], ['author_id', `eq.${me.id}`], ['post_type', 'eq.community'], ['order', 'created_at.desc'], ['limit', 200]]));
+}
+
+async function savePost(id, input) {
+  assertValid(validatePost(input));
+  const mediaOf = async () => (await api.select('post_media', [['select', 'storage_path'], ['post_id', `eq.${id}`]])).map((m) => m.storage_path);
+  const before = await mediaOf();
+  await storeWithPhotos('post-images', input.media, async (paths) => {
+    await api.rpc('save_post', { p_id: id, p_topic: input.topic, p_content: input.content, p_visibility: input.visibility, p_images: paths });
+    await dropFiles('post-images', before.filter((p) => !paths.includes(p)));
+  });
+}
+export async function createPost(input) {
+  requireUser();
+  const id = input.draftId ?? crypto.randomUUID();
+  await savePost(id, input);
+  return { id };
+}
+export async function updatePost(id, input) {
+  if (!(await getPost(id))?.isMine) throw new Error(t('error.ownPostOnly'));
+  await savePost(id, input);
+}
+export async function deletePost(id) {
+  requireUser();
+  const media = (await api.select('post_media', [['select', 'storage_path'], ['post_id', `eq.${id}`]])).map((m) => m.storage_path);
+  if (!await api.remove('posts', [['id', `eq.${id}`]])) throw new Error(t('error.ownPostOnly'));
+  await dropFiles('post-images', media);
+}
+export async function toggleLike(id, on) {
+  await toggleLink('post_likes', 'post_id', id, on);
+  const post = await getPost(id);
+  if (!post) throw new Error(t('error.postGone'));
+  return post;
+}
+
+/* Bình luận: hai tầng. Trả lời một câu trả lời sẽ nằm chung dưới bình luận gốc. */
+const toComment = (c, follows) => ({ id: c.id, postId: c.post_id, parentId: c.parent_id, content: c.content, status: c.status, createdAt: c.created_at, author: personAuthor(c.author_id, c.author, follows), isMine: c.author_id === getUser()?.id });
+// Tin đăng có một dòng tương ứng trong bảng bài viết; bình luận gắn vào dòng đó.
+async function postIdOf(id) {
+  if (!id.startsWith(LISTING_PREFIX)) return isId(id) ? id : null;
+  const listing = id.slice(LISTING_PREFIX.length);
+  return isId(listing) ? (await api.select('posts', [['select', 'id'], ['listing_id', `eq.${listing}`]]))[0]?.id ?? null : null;
+}
+export async function listComments(postId) {
+  const id = await postIdOf(postId);
+  if (!id) return [];
+  const [rows, follows] = await Promise.all([api.select('post_comments', [['select', COMMENT], ['post_id', `eq.${id}`], ['order', 'created_at.asc'], ['limit', 1000]]), followSet()]);
+  const all = rows.map((c) => toComment(c, follows));
+  return all.filter((c) => !c.parentId).map((c) => ({ ...c, replies: all.filter((r) => r.parentId === c.id && r.status === 'published') }))
+    .filter((c) => c.status === 'published' || c.replies.length);
+}
+/** clientId: mã của lần viết này, để gửi lại sau khi mất mạng không tạo bình luận trùng. */
+export async function addComment({ postId, parentId = null, content, clientId = crypto.randomUUID() }) {
+  const me = requireUser();
+  const text = content.trim();
+  if (!text) throw new Error(t('error.emptyComment'));
+  if (text.length > LIMITS.comment) throw new Error(t('error.maxComment', { n: LIMITS.comment }));
+  const id = await postIdOf(postId);
+  if (!id) throw new Error(t('error.postGone'));
+  try {
+    return await api.insert('post_comments', { post_id: id, author_id: me.id, parent_id: parentId, content: text, client_id: clientId }, { returning: 'id' });
+  } catch (error) {
+    if (error.code === '23505') return (await api.select('post_comments', [['select', 'id'], ['author_id', `eq.${me.id}`], ['client_id', `eq.${clientId}`]]))[0];
+    if (error.code === '23514') throw new Error(t('error.commentGone'));
+    if (error.code === '42501') throw new Error(t('error.postGone'));
+    throw error;
+  }
+}
+export async function deleteComment(id) { requireUser(); await api.rpc('delete_comment', { p_comment: id }); }
+
+/* Báo cáo */
+export async function reportContent({ targetType, targetId, reason, details = '' }) {
+  const me = requireUser();
+  if (!REPORT_REASONS[reason]) throw new Error(t('error.chooseReason'));
+  if (reason === 'other' && !details.trim()) throw new Error(t('error.reasonDetails'));
+  try {
+    await api.insert('reports', { reporter_id: me.id, target_type: targetType, target_id: targetId, reason, details: details.trim().slice(0, LIMITS.report) || null });
+  } catch (error) {
+    if (error.code === '23505') throw new Error(t('error.alreadyReported'));
+    if (error.code === '23514') throw new Error(t('error.cannotReport'));
+    throw error;
+  }
+}
+export async function listMyReports() {
+  const me = requireUser();
+  return (await api.select('reports', [['select', 'id,target_type,target_id,reason,details,status,created_at'], ['reporter_id', `eq.${me.id}`], ['order', 'created_at.desc'], ['limit', 100]]))
+    .map((r) => ({ id: r.id, targetType: r.target_type, targetId: r.target_id, reason: r.reason, details: r.details ?? '', status: r.status, createdAt: r.created_at }));
+}

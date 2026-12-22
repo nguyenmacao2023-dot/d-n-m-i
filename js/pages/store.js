@@ -2,9 +2,11 @@ import { t, term } from '../core/i18n.js';
 import { html, safeUrl } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { groupedHours, closedDays, todayHours } from '../core/hours.js';
-import { getStore, getListing, searchListings } from '../services/marketplace.js';
+import { getStore, getListing, getListingContacts, searchListings } from '../services/marketplace.js';
+import { getUser } from '../services/session.js';
+import { isDemo } from '../core/config.js';
 import { directionsUrl } from '../ui/actions.js';
-import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice } from '../ui/components.js';
+import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice, guestState } from '../ui/components.js';
 import { storeCard } from './listing.js';
 
 export async function storePage({ id }, query) {
@@ -55,7 +57,7 @@ export async function storeContactPage({ id }) {
     body: html`${topBar({ title: t('contact.title'), back: `#/cua-hang/${s.id}`, closeIcon: true })}
       <section class="card contact-hero">${storeAvatar(s)}<div><h2>${storeName(s)}</h2><p>${term(s.storeType)}</p><p>${openState(s)}</p></div></section>
       <ul class="contact-list">${channelRows(s.contacts)}
-        ${contactRow({ kind: 'address', iconName: 'map-pin', label: t('contact.address'), value: s.address, copy: true, href: directionsUrl(s), action: t('contact.directions') })}</ul>
+        ${s.address && contactRow({ kind: 'address', iconName: 'map-pin', label: t('contact.address'), value: s.address, copy: true, href: directionsUrl(s), action: t('contact.directions') })}</ul>
       <section class="card hours"><h2>${icon('clock')}${t('hours.title')}</h2>
         <dl><div class="today"><dt>${t('hours.today')}</dt><dd>${todayHours(s.openingHours)}</dd></div>
           ${s.openingHours && groupedHours(s.openingHours).map((g) => html`<div><dt>${g.label}</dt><dd>${g.hours}</dd></div>`)}
@@ -67,11 +69,14 @@ export async function storeContactPage({ id }) {
 export async function listingContactPage({ id }) {
   const l = await getListing(id);
   if (!l) return { title: t('contact.title'), nav: null, body: html`${topBar({ title: t('contact.title'), closeIcon: true })}${notFound()}` };
+  // Số điện thoại người đăng chỉ dành cho người đã đăng nhập; database cũng chặn đúng như vậy.
+  const guest = !isDemo && !getUser();
+  const contacts = guest ? {} : await getListingContacts(l.id);
   return {
     title: t('contact.poster'), nav: null,
     body: html`${topBar({ title: t('contact.title'), back: `#/tin/${l.id}`, closeIcon: true })}
       <section class="card contact-hero"><span class="store-avatar">${icon('user')}</span><div><h2>${l.sellerName}</h2><p>${l.title}</p></div></section>
-      <ul class="contact-list">${channelRows(l.contacts)}</ul>
+      ${guest ? guestState(t('contact.guest')) : Object.keys(contacts).length ? html`<ul class="contact-list">${channelRows(contacts)}</ul>` : emptyState({ iconName: 'phone', title: t('contact.none'), text: t('contact.noneText') })}
       ${notice(t('contact.safety'))}`,
   };
 }

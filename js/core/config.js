@@ -1,13 +1,20 @@
 // Cấu hình tập trung. Không đặt secret key hoặc service_role key ở đây:
 // mọi thứ trong thư mục js/ đều công khai với người xem trang.
 import { t } from './i18n.js';
+import { readStore } from './storage.js';
 export const CONFIG = {
   appName: 'Chợ Tốt Macao',
   tagline: t('app.tagline'),
   timeZone: 'Asia/Macau',
   pageSize: 6,
-  dataSource: 'sample', // Giai đoạn 2 sẽ thêm 'supabase'
 };
+
+// Dự án Supabase CHỢ MACAO. Khóa publishable được phép công khai: mọi quyền do RLS trong database quyết định.
+export const SUPABASE_URL = 'https://oblkqkabncxrkmldsckv.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq';
+
+// Chế độ xem thử: toàn bộ là dữ liệu mẫu, chỉ lưu trên máy, không bao giờ trộn với dữ liệu thật.
+export const isDemo = readStore('demo', false) === true;
 
 export const CURRENCIES = ['MOP', 'VND', 'HKD', 'CNY', 'USD'];
 

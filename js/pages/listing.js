@@ -8,7 +8,7 @@ import { getCategory } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
-import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound } from '../ui/components.js';
+import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound, ownerStatus } from '../ui/components.js';
 
 function gallery(l, icon_) {
   const n = l.images.length;
@@ -44,8 +44,9 @@ export async function listingPage({ id }) {
   if (!l) return { title: t('listing.notFound'), nav: 'explore', body: html`${topBar({ title: t('listing.detail') })}${notFound()}` };
   const category = getCategory(l.category);
   const s = l.store;
-  const { commentCount } = await getPost(`tin-${l.id}`);
-  const more = s ? await searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }) : { items: [], total: 0 };
+  const mine = l.ownerId === getUser()?.id;
+  const [{ commentCount }, more] = await Promise.all([l.commentCount === undefined ? getPost(`tin-${l.id}`) : l, s ? searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }) : { items: [], total: 0 }]);
+  const person = l.sellerIsPublic || mine;
   const tags = category.fields.filter((f) => f.list).flatMap((f) => l.attributes[f.key] ?? []);
   return {
     title: l.title, nav: null,
@@ -55,21 +56,23 @@ export async function listingPage({ id }) {
         <div class="detail-title"><h1>${l.title}</h1>${favoriteButton(l, { count: true })}</div>
         <div class="detail-price">${priceText(l)}</div>
         ${statusLine(l)}
+        ${mine && ownerStatus(l)}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${category.availability && l.available ? `${t('listing.closedNote', { status: category.availability[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         <p class="detail-desc">${l.description}</p>
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${facts(l, category)}
         ${category.notice && notice(category.notice)}
-        ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${icon('user')}</span><div><b>${l.sellerName}</b><p>${t('listing.poster')}</p></div></div></section>`}
+        ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
         ${more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.moreFromStore')}</h2><a href="#/cua-hang/${s.id}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">
           <a href="#/bai/tin-${l.id}?viet=1">${icon('message-circle')}<span>${commentCount ? t('listing.viewComments', { n: commentCount }) : t('listing.ask')}</span>${icon('chevron-right')}</a>
-          ${l.ownerId !== getUser()?.id && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
+          ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
         <p class="muted small">${t('listing.disclaimer')}</p>
       </div>
       <div class="action-bar">
         ${s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}
-        <a class="btn btn-primary" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a>
+        ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
+        ${!mine && html`<a class="btn btn-primary" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a>`}
       </div>
     </article>`,
     mount(root) {

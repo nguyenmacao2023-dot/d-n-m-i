@@ -6,7 +6,8 @@ import { icon } from './icons.js';
 import { timeAgo } from '../core/format.js';
 import { shortAreaName } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
-import { TOPICS, VISIBILITY, formatOf } from '../services/social.js';
+import { TOPICS, VISIBILITY } from '../services/rules.js';
+import { formatOf } from '../services/ranking.js';
 import { photo, avatar, priceText, statusLine, availabilityTag, favoriteButton } from './components.js';
 
 const LONG_TEXT = 260;
