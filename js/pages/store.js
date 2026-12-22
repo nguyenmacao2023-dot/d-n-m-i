@@ -3,6 +3,7 @@ import { html, safeUrl } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { groupedHours, closedDays, todayHours } from '../core/hours.js';
 import { getStore, getListing, getListingContacts, searchListings } from '../services/marketplace.js';
+import { pageNumber } from '../core/router.js';
 import { getUser } from '../services/session.js';
 import { isDemo } from '../core/config.js';
 import { directionsUrl } from '../ui/actions.js';
@@ -12,7 +13,7 @@ import { storeCard } from './listing.js';
 export async function storePage({ id }, query) {
   const s = await getStore(id);
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
-  const page = Number(query.page) || 1;
+  const page = pageNumber(query.page);
   const { items, total, hasMore } = await searchListings({ storeId: s.id, page });
   return {
     title: s.name, nav: null,
@@ -71,12 +72,13 @@ export async function listingContactPage({ id }) {
   if (!l) return { title: t('contact.title'), nav: null, body: html`${topBar({ title: t('contact.title'), closeIcon: true })}${notFound()}` };
   // Số điện thoại người đăng chỉ dành cho người đã đăng nhập; database cũng chặn đúng như vậy.
   const guest = !isDemo && !getUser();
-  const contacts = guest ? {} : await getListingContacts(l.id);
+  let limit = '';
+  const contacts = guest ? {} : await getListingContacts(l.id).catch((error) => { if (error.code !== 'PT429') throw error; limit = error.message; return {}; });
   return {
     title: t('contact.poster'), nav: null,
     body: html`${topBar({ title: t('contact.title'), back: `#/tin/${l.id}`, closeIcon: true })}
       <section class="card contact-hero"><span class="store-avatar">${icon('user')}</span><div><h2>${l.sellerName}</h2><p>${l.title}</p></div></section>
-      ${guest ? guestState(t('contact.guest')) : Object.keys(contacts).length ? html`<ul class="contact-list">${channelRows(contacts)}</ul>` : emptyState({ iconName: 'phone', title: t('contact.none'), text: t('contact.noneText') })}
+      ${guest ? guestState(t('contact.guest')) : Object.keys(contacts).length ? html`<ul class="contact-list">${channelRows(contacts)}</ul>` : limit ? emptyState({ iconName: 'clock', title: t('contact.limit'), text: limit }) : emptyState({ iconName: 'phone', title: t('contact.none'), text: t('contact.noneText') })}
       ${notice(t('contact.safety'))}`,
   };
 }

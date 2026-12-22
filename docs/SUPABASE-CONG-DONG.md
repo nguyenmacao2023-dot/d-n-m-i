@@ -51,7 +51,7 @@ File: `supabase/migrations/20261222190000_v17_listings.sql`, chạy sau hai file
 
 - 16 danh mục dùng đúng mã của ứng dụng.
 - Tin đăng có khu vực, còn/hết hàng, đơn vị giá. Giờ đăng do máy chủ ghi, tin nổi bật chỉ đặt được trong Dashboard.
-- `listing_contacts` (mới): số điện thoại người đăng, chỉ người đã đăng nhập đọc được.
+- `listing_contacts` (mới): số điện thoại người đăng. Chỉ chủ tin đọc thẳng được bảng; người đã đăng nhập xem từng tin qua hàm `listing_contact()`, tối đa 60 số mỗi giờ.
 - Cửa hàng có loại, khu vực, tọa độ, Zalo, Messenger, Facebook, TikTok, website và số người theo dõi.
 - Ảnh tin: bucket công khai `listing-images`, tối đa 6 ảnh mỗi tin, 5 MB mỗi ảnh.
 - Bảng tỷ giá đóng hoàn toàn vì ứng dụng chưa dùng. Tin nhắn: xem [CHAT.md](CHAT.md).

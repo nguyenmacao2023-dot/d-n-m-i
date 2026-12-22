@@ -18,7 +18,7 @@ export async function inboxPage() {
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (isDemo) return page(noDemo());
   if (!getUser()) return page(guestState(t('messages.guest')));
-  return page(html`<div data-inbox>${inboxList(await listConversations())}</div>`, (root) => {
+  return page(html`<h2 class="sr-only">${t('chat.conversation')}</h2><div data-inbox>${inboxList(await listConversations())}</div>`, (root) => {
     const el = root.querySelector('[data-inbox]');
     let ticks = 0;
     const stop = () => { offPing(); clearInterval(timer); };
@@ -59,7 +59,7 @@ export async function threadPage({ id }) {
   const menu = html`<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
   return page(c.otherName, html`${productCard(c)}
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
-    <ul class="chat-list" data-chat role="log" aria-label="${t('account.messages')}"></ul>
+    <div role="log" aria-label="${t('account.messages')}"><ul class="chat-list" data-chat></ul></div>
     <div class="comment-bar">${c.isBlocked ? html`<div class="chat-blocked"><span>${t('chat.youBlocked', { name: c.otherName })}</span><button class="btn btn-small btn-quiet" data-action="unblock" data-id="${c.otherId}">${t('chat.unblock')}</button></div>`
       : html`<form data-chat-form><div><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div></form>`}</div>`,
   (root) => mountThread(root, c, first), menu);

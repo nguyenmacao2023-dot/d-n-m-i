@@ -4,10 +4,11 @@ import { CATEGORIES, getCategory } from '../../data/categories.js';
 import { CONFIG } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
-import { isOpen } from '../../core/hours.js';
+import { isOpen, cleanSchedule } from '../../core/hours.js';
+import { pageNumber } from '../../core/router.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
-import { validateListing, listingFields, assertValid } from '../rules.js';
+import { validateListing, listingFields, cleanAttributes, assertValid } from '../rules.js';
 import { listingPhoto, storeWithPhotos, dropFiles } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
@@ -45,7 +46,7 @@ const LISTING = `id,owner_id,store_id,category_id,title,description,price,curren
 const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 
 function toStore(r, followed) {
-  const openingHours = Array.isArray(r.opening_hours) && r.opening_hours.length === 7 ? r.opening_hours : null;
+  const openingHours = cleanSchedule(r.opening_hours);
   return { id: r.id, ownerId: r.owner_id, name: r.name, storeType: r.store_type ?? '', description: r.description ?? '', logo: r.logo_url, cover: r.cover_url, area: r.area, address: r.address ?? '',
     latitude: r.latitude, longitude: r.longitude, hasMap: r.latitude !== null, openingHours, isOpen: isOpen(openingHours), isVerified: r.is_verified, isFollowed: followed.has(r.id), followerCount: r.follower_count,
     contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }) };
@@ -56,7 +57,7 @@ async function toListings(rows) {
     const store = r.stores ? toStore(r.stores, followed) : null;
     return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
       area: store?.area ?? r.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
-      publishedAt: r.published_at ?? r.created_at, attributes: r.category_data ?? {}, images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
+      publishedAt: r.published_at ?? r.created_at, attributes: cleanAttributes(r.category_id, r.category_data), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
       store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
 }
@@ -112,7 +113,7 @@ export async function searchListings(o = {}) {
     const sellers = stores.filter((s) => fold(s.name).includes(w)).map((s) => s.id);
     add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''})`);
   }
-  const end = Math.min((Number(o.page) || 1) * (o.pageSize ?? CONFIG.pageSize), ALL);
+  const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
   const { rows, total } = await api.selectCounted('listings', [...params, ['order', SORT[o.sort] ?? 'published_at.desc,id'], ['limit', end]]);
   return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
 }
@@ -128,7 +129,7 @@ export async function getListing(id) {
 }
 export async function getListingContacts(id) {
   requireUser();
-  const [row] = await api.select('listing_contacts', [['select', 'phone,whatsapp'], ['listing_id', `eq.${id}`]]);
+  const [row] = await api.rpc('listing_contact', { p_listing: id }); // từng tin một và có giới hạn mỗi giờ, để không ai gom được số của mọi người
   return kept(row ?? {});
 }
 
@@ -184,9 +185,9 @@ export async function listNotifications() {
 }
 let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điều hướng vẽ lại ở mọi trang
 onSessionChange(() => { unread = null; });
-export async function markNotificationsRead(ids) {
-  if (!ids.length) return;
-  await api.update('notifications', [['id', inList(ids)], ['read_at', 'is.null']], { read_at: new Date().toISOString() });
+/** Bỏ trống ids: đánh dấu tất cả, kể cả thông báo cũ không còn nằm trong danh sách đang hiện. */
+export async function markNotificationsRead(ids = null) {
+  await api.update('notifications', [['id', ids && inList(ids)], ['recipient_id', `eq.${requireUser().id}`], ['read_at', 'is.null']], { read_at: new Date().toISOString() });
   unread = null;
 }
 export async function countUnread() {

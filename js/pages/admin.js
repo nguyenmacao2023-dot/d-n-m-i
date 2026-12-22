@@ -38,7 +38,8 @@ export async function adminPage(_, query) {
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const tab = ['da-xu-ly', 'thanh-vien'].includes(query.tab) ? query.tab : 'bao-cao';
   const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : await listReports(tab === 'bao-cao');
-  return page(html`<nav class="feed-tabs" aria-label="${title}">${[['bao-cao', t('admin.reports')], ['da-xu-ly', t('admin.done')], ['thanh-vien', t('admin.members')]].map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}</span></a>`)}</nav>
+  const heading = t({ 'bao-cao': 'admin.reports', 'da-xu-ly': 'admin.done', 'thanh-vien': 'admin.members' }[tab]);
+  return page(html`<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${[['bao-cao', t('admin.reports')], ['da-xu-ly', t('admin.done')], ['thanh-vien', t('admin.members')]].map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
       : items.length ? items.map((r) => reportCard(r, tab === 'bao-cao')) : emptyState({ iconName: 'flag', title: t('admin.noReports'), text: t('admin.noReportsText') })}`,

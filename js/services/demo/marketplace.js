@@ -1,4 +1,5 @@
 // Chế độ xem thử: dữ liệu mẫu và localStorage. Cùng tên hàm và kiểu trả về với live/marketplace.js.
+import { pageNumber } from '../../core/router.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
 import { CATEGORIES, getCategory } from '../../data/categories.js';
 import { CONFIG, CURRENCIES } from '../../core/config.js';
@@ -69,7 +70,7 @@ export async function searchListings(o = {}) {
   const byPrice = (dir) => (a, b) => (a.price === null) - (b.price === null)
     || CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency) || dir * (a.price - b.price) || byDate(a, b);
   found.sort({ gia_tang: byPrice(1), gia_giam: byPrice(-1), yeu_thich: (a, b) => b.favoriteCount - a.favoriteCount || byDate(a, b) }[o.sort] ?? byDate);
-  const end = (Number(o.page) || 1) * (o.pageSize ?? CONFIG.pageSize);
+  const end = pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize);
   return { items: found.slice(0, end), total: found.length, hasMore: found.length > end };
 }
 
@@ -143,5 +144,5 @@ export async function listNotifications() {
   const read = own('read', []);
   return DEMO_NOTIFICATIONS.map((n) => ({ ...n, isRead: read.includes(n.id) }));
 }
-export async function markNotificationsRead(ids) { save('read', [...new Set([...own('read', []), ...ids])]); }
+export async function markNotificationsRead(ids = null) { save('read', [...new Set([...own('read', []), ...ids ?? (await listNotifications()).map((n) => n.id)])]); }
 export const countUnread = async () => (getUser() ? (await listNotifications()).filter((n) => !n.isRead).length : 0);

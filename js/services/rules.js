@@ -52,6 +52,11 @@ export function listingFields(input) {
     price: category.hasPrice ? readPrice(input.price).value : null, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 
+/** Chỉ giữ giá trị đúng kiểu, vì dữ liệu có thể được ghi thẳng qua API: một ngày hay một số hỏng không được làm hỏng trang. */
+const FITS = { date: (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v)), number: Number.isFinite };
+export const cleanAttributes = (slug, data) => Object.fromEntries((getCategory(slug)?.fields ?? []).map((f) => [f.key, data?.[f.key]])
+  .filter(([key, v]) => { const f = getCategory(slug).fields.find((x) => x.key === key); return f.list ? Array.isArray(v) && v.every((x) => typeof x === 'string') : (FITS[f.type] ?? ((x) => typeof x === 'string'))(v); }));
+
 /* Tài khoản. Máy chủ kiểm tra lại y như vậy; ở đây chỉ để báo lỗi sớm. */
 export const MIN_PASSWORD = 8;
 export const usernameError = (value) => (!value ? t('auth.error.nameEmpty') : /^[a-z][a-z0-9_]{2,19}$/i.test(value) ? '' : t('auth.error.nameForm'));

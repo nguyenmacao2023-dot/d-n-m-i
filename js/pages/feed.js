@@ -5,7 +5,7 @@ import { icon } from '../ui/icons.js';
 import { areaName, isDemo } from '../core/config.js';
 import { clockIn } from '../core/format.js';
 import { nextOpening } from '../core/hours.js';
-import { buildHash, parseHash } from '../core/router.js';
+import { buildHash, parseHash, pageNumber } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
 import { listCategories, listStores, searchListings } from '../services/marketplace.js';
 import { listFeed, questionToAnswer } from '../services/social.js';
@@ -50,7 +50,7 @@ async function results(query) {
   if (!total) return emptyFeed(tab, query);
   return html`${(query.q || market) && html`<p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>`}
     ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(items)}
-    ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: (Number(query.page) || 1) + 1 })}">${t('list.more')}</a>`
+    ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.more')}</a>`
       : html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
 }
 

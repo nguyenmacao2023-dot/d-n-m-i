@@ -670,6 +670,10 @@ export default {
   'admin.chatNote': 'Up to 20 messages before the report. This view has been logged.',
   'chat.error.own': 'This is your own listing, so there is nobody to message',
   'post.viewPhotos': 'View photos in {name}\'s post',
+  'auth.noPassword': 'This account has no password',
+  'auth.noPasswordText': 'You sign in with Google or Facebook. To change your password, change it there.',
+  'image.quota': 'You have uploaded too many photos. Wait an hour, or delete some old listings and posts, then try again.',
+  'contact.limit': 'You have viewed too many contacts',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

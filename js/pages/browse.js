@@ -5,12 +5,12 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { CURRENCIES, areaName } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
-import { buildHash, parseHash, replaceRoute, refresh } from '../core/router.js';
+import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
-import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, notFound, notice, photo } from '../ui/components.js';
+import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, notice, photo } from '../ui/components.js';
 
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching'];
@@ -33,7 +33,7 @@ async function results(category, path, query) {
   }
   return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
     <div class="row-list">${items.map(listingRow)}</div>
-    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: (Number(query.page) || 1) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}`;
+    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}`;
 }
 
 export function filterSheet(category, path, query) {
@@ -97,7 +97,7 @@ export function mountSearch(root, path, render) {
     const mine = ++run;
     const query = { ...parseHash().query, q: input.value.trim(), page: '' };
     replaceRoute(buildHash(path, query));
-    const content = await render(parseHash().query);
+    const content = await render(parseHash().query).catch(() => errorState()); // không để kết quả của từ khóa cũ nằm dưới từ khóa mới
     const box = root.querySelector('[data-results]');
     if (mine === run && box) box.innerHTML = String(content);
   };
@@ -138,7 +138,7 @@ export async function categoryPage({ slug }, query) {
         ${[chipLink(t('filter.all'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}
       <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>
-      <div data-results>${await results(category, path, query)}</div>`,
+      <h2 class="sr-only">${t('menu.allListings')}</h2><div data-results>${await results(category, path, query)}</div>`,
     mount: (root) => mountBrowse(root, category, path),
   };
 }

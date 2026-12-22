@@ -15,7 +15,7 @@ import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
-import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, setListingAvailable, deleteListing, markNotificationsRead, listNotifications } from '../services/marketplace.js';
+import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, setListingAvailable, deleteListing, markNotificationsRead } from '../services/marketplace.js';
 
 export const getArea = () => { const a = readStore('area', ''); return AREAS.some((x) => x.id === a) ? a : ''; };
 
@@ -89,12 +89,15 @@ function openReport({ type, id }) {
     <button class="btn btn-primary btn-block">${t('report.save')}</button></form>`);
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const button = e.target.querySelector('.btn-primary');
+    if (button.disabled) return;
+    button.disabled = true;
     const { reason, details } = Object.fromEntries(new FormData(e.target));
     try {
       await reportContent({ targetType: type, targetId: id, reason, details });
       closeSheet();
       toast(t(isDemo ? 'report.savedDemo' : 'report.saved'));
-    } catch (error) { e.target.querySelector('.error').textContent = error.message; }
+    } catch (error) { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
   });
 }
 
@@ -137,9 +140,10 @@ const handlers = {
   logout: async () => { await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
+    const label = t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title });
     document.querySelectorAll(`[data-action="favorite"][data-id="${CSS.escape(l.id)}"]`).forEach((b) => {
       b.setAttribute('aria-pressed', String(l.isFavorited));
-      b.setAttribute('aria-label', t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title }));
+      b.setAttribute('aria-label', b.querySelector('[data-count]') ? `${label}, ${l.favoriteCount}` : label);
       const count = b.querySelector('[data-count]');
       if (count) count.textContent = l.favoriteCount;
     });
@@ -181,7 +185,7 @@ const handlers = {
   'ask-delete': (el) => openSheet(t('listing.deleteQ'), html`<p class="sheet-text">${t(isDemo ? 'listing.deleteTextDemo' : 'listing.deleteText', { title: el.dataset.title })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-listing" data-id="${el.dataset.id}">${t('listing.deleteYes')}</button></div>`),
   'delete-listing': async (el) => { await deleteListing(el.dataset.id); closeSheet(); toast(t('listing.deleted')); if (location.hash.startsWith('#/tin/')) goBack('#/tai-khoan/bai-dang'); else refresh(); },
-  'read-all': async () => { await markNotificationsRead((await listNotifications()).map((n) => n.id)); refresh(); },
+  'read-all': async () => { await markNotificationsRead(); refresh(); },
   'admin-review': async (el) => { await reviewReport(el.dataset.id, el.dataset.to); toast(t('admin.saved')); refresh(); },
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
   'admin-role': (el) => openSheet(t('admin.roleOf', { name: el.dataset.name }), html`<div class="option-list">${['user', 'merchant', 'admin'].map((role) => html`<button data-action="${role === 'admin' ? 'admin-ask' : 'admin-set'}" data-id="${el.dataset.id}" data-name="${el.dataset.name}" data-role="${role}" aria-pressed="${String(role === el.dataset.role)}" ${role === el.dataset.role ? html`disabled` : ''}>${icon({ user: 'user', merchant: 'store', admin: 'shield-check' }[role])}<span>${t(`role.${role}`)}<small>${t(`role.${role}Can`)}</small></span>${role === el.dataset.role && icon('check')}</button>`)}</div>`),

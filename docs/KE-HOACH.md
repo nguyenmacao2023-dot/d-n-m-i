@@ -82,6 +82,16 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 - Đã chạy thử trên CHỢ MACAO với hai tài khoản tạm rồi xóa hết. Luồng email mới thử trên máy chủ đăng nhập tạm, chưa thử thư thật.
 - Chưa thử: điện thoại thật, Safari.
 
+## Gia cố (22/12/2026)
+
+File `supabase/migrations/20261222230000_v17_hardening.sql`, đã áp dụng vào CHỢ MACAO, không xóa dữ liệu.
+
+- Mức tối đa mỗi người mỗi giờ: 20 tin, 20 bài, 100 bình luận, 20 báo cáo, 120 lượt theo dõi, 600 lượt thích, xem 60 số điện thoại, tải 200 ảnh. Mỗi người giữ tối đa 600 ảnh, mỗi ảnh tối đa 2 MB.
+- Đổi mật khẩu phải nhập mật khẩu hiện tại, trừ khi vừa bấm liên kết đặt lại trong email.
+- Đọc dòng tin nhanh hơn: với 8.000 bài, từ khoảng 877 ms còn 14 ms (đo trên máy thử).
+- `vercel.json` chỉ thêm tiêu đề bảo mật, trong đó có chặn trang khác nhúng ứng dụng vào khung.
+- Quét bằng axe-core 27 trang, trước và sau khi đăng nhập, ba ngôn ngữ; không còn tràn ngang ở 320, 768 và 1280 px.
+
 ## Việc tiếp theo
 
 1. Trang chính sách quyền riêng tư và xóa dữ liệu, để mở Google và Facebook cho mọi người

@@ -1,5 +1,6 @@
 // Cộng đồng ở chế độ xem thử, cùng tên hàm và kiểu trả về với live/social.js. Tin rao vặt trong dòng tin được đọc từ marketplace.js, không sao chép giá hay trạng thái.
 // "Thích" một tin rao vặt chính là "yêu thích" tin đó, nên số đếm luôn khớp với trang chi tiết.
+import { pageNumber } from '../../core/router.js';
 import { t } from '../../core/i18n.js';
 import { PEOPLE, POSTS, DEMO_USER_POSTS, COMMENTS } from '../../data/social-sample.js';
 import { DEMO_USER } from '../../data/demo-user.js';
@@ -121,7 +122,7 @@ export async function listFeed(o = {}) {
     const hit = new Map(items.map((p) => [p, whole(p)]));
     items.sort((a, b) => hit.get(b) - hit.get(a));
   }
-  const end = (Number(o.page) || 1) * (o.pageSize ?? 8);
+  const end = pageNumber(o.page) * (o.pageSize ?? 8);
   return { items: items.slice(0, end).map(withAnswer), total: items.length, hasMore: items.length > end };
 }
 

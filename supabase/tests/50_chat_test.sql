@@ -81,7 +81,7 @@ select t.login('Y'); select t.allowed('Y bỏ chặn', $$delete from public.user
 select t.login('X');
 do $$ declare n int := 0; begin for i in 1..30 loop if t.code(format($q$select public.send_message(t.v('xy'), 'spam %s', gen_random_uuid())$q$, i)) = 'ok' then n := n + 1; end if; end loop; perform t.is('một phút tối đa 20 tin', n = 19); end $$;
 select t.is('mã lỗi quá nhanh', t.code($$select public.send_message(t.v('xy'), 'x', gen_random_uuid())$$) = 'PT429');
-reset role; insert into public.listings (id, owner_id, category_id, title, status) select t.id('sp' || i), t.id('Y'), 'cong-nghe', 'Sản phẩm', 'published' from generate_series(1, 35) i;
+select t.login('guest'); reset role; insert into public.listings (id, owner_id, category_id, title, status) select t.id('sp' || i), t.id('Y'), 'cong-nghe', 'Sản phẩm', 'published' from generate_series(1, 35) i;
 select t.login('X');
 do $$ declare n int := 0; begin for i in 1..35 loop if t.code(format($q$select public.start_conversation(t.id('sp%s'))$q$, i)) = 'ok' then n := n + 1; end if; end loop; perform t.is('một ngày tối đa 30 cuộc mới', n = 29); end $$;
 

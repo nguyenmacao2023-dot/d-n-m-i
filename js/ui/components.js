@@ -67,7 +67,7 @@ export function openState(store) {
 }
 
 export const favoriteButton = (l, { count = false } = {}) => html`
-  <button class="fav ${count ? 'fav-count' : ''}" data-action="favorite" data-id="${l.id}" aria-pressed="${String(l.isFavorited)}" aria-label="${t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title })}">
+  <button class="fav ${count ? 'fav-count' : ''}" data-action="favorite" data-id="${l.id}" aria-pressed="${String(l.isFavorited)}" aria-label="${t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title })}${count && `, ${l.favoriteCount}`}">
     ${icon('heart')}${count && html`<span data-count>${l.favoriteCount}</span>`}
   </button>`;
 

@@ -43,7 +43,8 @@ select t.denied('khách không đăng tin', $$insert into public.listings (owner
 select t.denied('khách không tải ảnh', $$insert into storage.objects (bucket_id, name) values ('listing-images', 'x/1.jpg')$$);
 
 select t.login('K');
-select t.is('K đọc đúng một số, không thấy số của nháp', (select array_agg(phone) from public.listing_contacts) = array['+853 0000 1234']);
+select t.is('K xem được số của từng tin, không thấy số của nháp', (select phone from public.listing_contact(t.row('LS'))) = '+853 0000 1234' and not exists (select 1 from public.listing_contact(t.row('LD'))));
+select t.is('K không tải được cả bảng số điện thoại', not exists (select 1 from public.listing_contacts));
 select t.denied('K sửa tin S', $$update public.listings set price = 1 where id = t.row('LS')$$);
 select t.denied('K xóa tin S', $$delete from public.listings where id = t.row('LS')$$);
 select t.denied('K sửa số của S', $$update public.listing_contacts set phone = '+853 1111 1111'$$);
@@ -65,8 +66,9 @@ select t.allowed('S bỏ theo dõi', $$delete from public.store_follows$$);
 select t.is('số theo dõi giảm', (select follower_count from public.stores where id = t.row('QK')) = 0);
 select t.allowed('S báo đã bán', $$update public.listings set status = 'sold' where id = t.row('LS')$$);
 select t.login('K');
-select t.is('tin đã bán: ẩn khỏi người khác, cả số điện thoại', not exists (select 1 from public.listings where id = t.row('LS')) and not exists (select 1 from public.listing_contacts));
+select t.is('tin đã bán: ẩn khỏi người khác, cả số điện thoại', not exists (select 1 from public.listings where id = t.row('LS')) and not exists (select 1 from public.listing_contact(t.row('LS'))));
 select t.login('S');
+select t.is('chủ tin vẫn đọc được số của mình', (select phone from public.listing_contact(t.row('LS'))) = '+853 0000 1234');
 select t.allowed('S xóa tin', $$delete from public.listings where id = t.row('LS')$$);
 -- Mọi bảng trong public phải bật RLS.
 reset role;

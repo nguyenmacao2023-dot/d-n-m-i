@@ -142,7 +142,7 @@ if (isDemo) {
   document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar"><span>${t('demo.bar')}</span><button class="text-btn" data-action="exit-demo">${t('demo.exit')}</button></aside>`));
 }
 // Phiên hết hạn hoặc đăng xuất ở tab khác: vẽ lại trang như khách. Đang viết dở thì để yên, bấm gửi sẽ được mời đăng nhập lại.
-onSessionChange((user) => { if (!user && shownPath) refresh(); });
+onSessionChange((user, elsewhere) => { if ((!user || elsewhere) && shownPath) refresh(); });
 initOverlay();
 initActions();
 initKeyboard();

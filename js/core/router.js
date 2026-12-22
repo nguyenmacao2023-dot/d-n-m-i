@@ -36,6 +36,9 @@ export function buildHash(path, query = {}) {
   return `#${path}${search ? `?${search}` : ''}`;
 }
 
+/** Số trang lấy từ địa chỉ: người dùng sửa thành -1, 0.5 hay chữ thì về trang 1. */
+export const pageNumber = (value) => Math.min(Math.max(1, Math.trunc(Number(value)) || 1), 1000);
+
 export const navigate = (hash) => { location.hash = hash; };
 
 export function replaceRoute(hash) {

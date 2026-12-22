@@ -59,7 +59,7 @@
 .gallery-nav.next { right: var(--gutter); }
 .gallery-count { position: absolute; right: var(--gutter); bottom: 12px; padding: 3px 11px; border-radius: 10px; background: rgb(11 20 36 / .8); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .detail-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 16px; }
-.detail-title h1 { font-size: 23px; padding-top: 4px; }
+.detail-title h1 { font-size: 23px; padding-top: 4px; min-width: 0; overflow-wrap: anywhere; }
 .detail-title .fav { padding: 0 12px; height: 42px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .detail-price { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .detail-price .price { font-size: 22px; }
@@ -74,7 +74,7 @@
 .facts dd, .hours dd { text-align: right; font-weight: 500; overflow-wrap: anywhere; }
 .store-card { margin-top: 14px; padding: 14px; }
 .store-head { display: flex; align-items: center; gap: 12px; }
-.store-head > div { flex: 1; min-width: 0; }
+.store-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .store-head p { color: var(--text-2); font-size: 12.5px; }
 .store-hours { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 12px; font-size: 13.5px; }
 .store-hours > .icon { width: 17px; color: var(--text-2); }
@@ -88,6 +88,7 @@
 /* D. Liên hệ */
 .contact-hero { display: flex; align-items: center; gap: 14px; padding: 16px; }
 .contact-hero .store-avatar { width: 64px; height: 64px; font-size: 27px; border-radius: 18px; }
+.contact-hero > div { min-width: 0; overflow-wrap: anywhere; }
 .contact-hero h2 { font-size: 18px; }
 .contact-hero p { color: var(--text-2); font-size: 13.5px; }
 .contact-list { display: grid; gap: 8px; margin-top: 12px; }
@@ -111,6 +112,7 @@
 /* E. Hồ sơ */
 .profile-head { display: flex; align-items: center; gap: 16px; padding: 8px 0 16px; }
 .avatar { width: 84px; height: 84px; flex: none; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #0f4a45; border: 3px solid var(--accent); color: var(--accent); font-size: 34px; font-weight: 700; }
+.profile-head > div { min-width: 0; overflow-wrap: anywhere; }
 .profile-head h2 { font-size: 21px; }
 .profile-head p { margin-top: 6px; color: var(--text-2); font-size: 13px; }
 .profile-head p .icon { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; }

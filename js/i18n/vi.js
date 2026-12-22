@@ -670,6 +670,10 @@ export default {
   'admin.chatNote': 'Tối đa 20 tin trước lúc báo cáo. Lần xem này đã được ghi nhật ký.',
   'chat.error.own': 'Đây là tin của bạn nên không cần chat với chính mình',
   'post.viewPhotos': 'Xem ảnh trong bài của {name}',
+  'auth.noPassword': 'Tài khoản này không dùng mật khẩu',
+  'auth.noPasswordText': 'Bạn đang đăng nhập bằng Google hoặc Facebook. Muốn đổi mật khẩu, hãy đổi ở đó.',
+  'image.quota': 'Bạn đã tải lên quá nhiều ảnh. Hãy đợi một giờ, hoặc xóa bớt tin và bài cũ rồi thử lại.',
+  'contact.limit': 'Bạn đã xem quá nhiều số liên hệ',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

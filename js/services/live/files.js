@@ -1,4 +1,5 @@
 // Ảnh của người dùng: tải lên khi lưu, dọn khi bỏ. Ảnh mới là data URL, ảnh đã có là đường dẫn đang hiển thị.
+import { t } from '../../core/i18n.js';
 import * as api from '../supabase.js';
 import { requireUser } from '../session.js';
 
@@ -41,7 +42,7 @@ export async function storeWithPhotos(bucket, images, store) {
     for (const src of fresh) {
       if (uploaded.has(src)) continue;
       const path = `${me.id}/${crypto.randomUUID()}.jpg`;
-      await api.uploadFile(bucket, path, toBlob(src));
+      await api.uploadFile(bucket, path, toBlob(src)).catch((error) => { throw error.code === '403' ? new api.ApiError(t('image.quota'), error) : error; });
       uploaded.set(src, path);
     }
     await store(images.map((src) => pathOfUrl.get(src) ?? uploaded.get(src)));

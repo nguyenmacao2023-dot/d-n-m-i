@@ -5,7 +5,7 @@ import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { getUser, renewRecoveryCode } from '../services/session.js';
 import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPosts, listMyReports } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
-import { setPassword } from '../services/supabase.js';
+import { changePassword, isRecovering } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';
 import { countMessages } from '../services/chat.js';
 import { isDemo } from '../core/config.js';
@@ -84,7 +84,7 @@ export const notificationsPage = async () => {
     body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.notifications')}</h1><div class="topbar-actions">${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}</div></header>
       ${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
         : guestState(t('notif.guest'))}`,
-    mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]))),
+    mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]).catch(() => {}))),
   };
 };
 
@@ -125,10 +125,10 @@ export const editProfilePage = async () => ({
   mount: mountForm(async (input) => { await updateMyProfile(input); toast(t('post.changesSaved')); goBack('#/tai-khoan'); }),
 });
 export const passwordPage = async () => ({
-  ...await guarded(t('auth.changePassword'), t('account.guest'), async () => html`<form class="form card" novalidate>
-    <input autocomplete="username" value="${getUser().username ?? getUser().email}" hidden>${newPassword(t('auth.newPassword'))}<em class="error" role="alert"></em>
-    <button class="btn btn-primary btn-block">${t('auth.savePassword')}</button></form>`)(),
-  mount: mountForm(async (input, form) => { if (!showErrors(form, passwordErrors({ ...input, username: getUser().username ?? '' }))) return false; await setPassword(input.password); toast(t('auth.passwordSaved')); goBack('#/tai-khoan'); return true; }),
+  ...await guarded(t('auth.changePassword'), t('account.guest'), async () => (getUser().hasPassword || isRecovering() ? html`<form class="form card" novalidate>
+    <input autocomplete="username" value="${getUser().username ?? getUser().email}" hidden>${!isRecovering() && passwordInput('current', t('auth.currentPassword'), 'current-password')}${newPassword(t('auth.newPassword'))}<em class="error" role="alert"></em>
+    <button class="btn btn-primary btn-block">${t('auth.savePassword')}</button></form>` : emptyState({ iconName: 'key-round', title: t('auth.noPassword'), text: t('auth.noPasswordText') })))(),
+  mount: mountForm(async (input, form) => { if (!showErrors(form, { ...(input.current === '' && { current: t('auth.error.passwordEmpty') }), ...passwordErrors({ ...input, username: getUser().username ?? '' }) })) return false; await changePassword(input); toast(t('auth.passwordSaved')); goBack('#/tai-khoan'); return true; }),
 });
 export const recoveryPage = async () => ({
   ...await guarded(t('recovery.title'), t('account.guest'), async () => (getUser().username ? html`<form class="form card" novalidate>

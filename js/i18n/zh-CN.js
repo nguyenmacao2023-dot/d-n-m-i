@@ -670,6 +670,10 @@ export default {
   'admin.chatNote': '举报前最多 20 条消息。本次查看已被记录。',
   'chat.error.own': '这是你自己发布的信息，无需与自己聊天',
   'post.viewPhotos': '查看 {name} 帖子中的图片',
+  'auth.noPassword': '此账号不使用密码',
+  'auth.noPasswordText': '你使用 Google 或 Facebook 登录。如需修改密码，请前往相应平台。',
+  'image.quota': '你上传的图片过多。请一小时后再试，或先删除部分旧信息和帖子。',
+  'contact.limit': '你查看的联系方式过多',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

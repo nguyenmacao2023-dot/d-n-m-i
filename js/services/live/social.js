@@ -4,6 +4,7 @@ import { t } from '../../core/i18n.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
+import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix } from '../ranking.js';
 import { signPostPhotos, storeWithPhotos, dropFiles } from './files.js';
 import { searchListings, getListing, mySet, toggleLink, isId, wordsOf } from './marketplace.js';
@@ -79,7 +80,9 @@ async function withAnswers(items) {
   const asked = items.filter((p) => formatOf(p) === 'question');
   if (!asked.length) return items;
   const some = asked.filter((p) => p.commentCount);
-  const rows = some.length ? await api.select('post_comments', [['select', COMMENT], ['post_id', `in.(${some.map((p) => p.id).join(',')})`], ['parent_id', 'is.null'], ['status', 'eq.published'], ['order', 'created_at.asc'], ['limit', 200]]) : [];
+  // Lấy đúng một câu trả lời cho mỗi câu hỏi, để câu hỏi đông người không chiếm hết chỗ của câu khác.
+  const rows = some.length ? (await api.select('posts', [['select', `id,first:post_comments(${COMMENT})`], ['id', `in.(${some.map((p) => p.id).join(',')})`],
+    ['first.parent_id', 'is.null'], ['first.status', 'eq.published'], ['first.order', 'created_at.asc'], ['first.limit', 1]])).flatMap((r) => r.first) : [];
   const follows = await followSet();
   return items.map((p) => { if (!asked.includes(p)) return p; const first = rows.find((c) => c.post_id === p.id); return { ...p, answer: first ? toComment(first, follows) : null }; });
 }
@@ -92,7 +95,7 @@ export async function questionToAnswer() {
 
 const WINDOW = 60; // "Dành cho bạn" xếp hạng trong số bài và tin mới nhất này
 export async function listFeed(o = {}) {
-  const end = Math.min((Number(o.page) || 1) * (o.pageSize ?? 8), 500);
+  const end = Math.min(pageNumber(o.page) * (o.pageSize ?? 8), 500);
   const limit = o.tab === 'for-you' ? Math.max(WINDOW, end) : end;
   const [posts, listings] = await Promise.all([
     o.tab === 'market' ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit }),

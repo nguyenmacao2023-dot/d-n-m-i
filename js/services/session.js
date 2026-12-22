@@ -29,7 +29,11 @@ export function rememberProfile(id, change) {
   user = { ...user, ...profile };
 }
 if (!isDemo) {
-  api.onAuthChange((auth) => setUser(fromAuth(auth)));
+  api.onAuthChange((auth, elsewhere) => {
+    setUser(fromAuth(auth));
+    // Tab khác vừa vào tài khoản: tab này cũng phải vẽ lại, nếu không sẽ hiện tên người cũ mà gửi bằng người mới.
+    if (elsewhere && auth) loadProfile().catch(() => {}).finally(() => listeners.forEach((fn) => fn(user, true)));
+  });
   loadProfile().catch(() => {}); // mất mạng thì dùng tên đã lưu
 }
 
@@ -39,7 +43,7 @@ export async function signUp(input) { const done = await api.signUp(input); awai
 export async function recover(input) { const done = await api.recover(input); await loadProfile().catch(() => {}); return done; }
 export async function renewRecoveryCode(password) { const code = await api.newRecoveryCode(password); if (user) rememberProfile(user.id, { hasRecovery: true }); return code; }
 export async function signOut() {
-  if (!isDemo) { await api.signOut(); return; }
+  if (!isDemo) { if (user) writeStore(`profile:${user.id}`, {}); await api.signOut(); return; } // không để lại tên người vừa thoát trên máy
   writeStore('session', null);
   setUser(null);
 }

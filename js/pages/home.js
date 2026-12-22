@@ -23,7 +23,7 @@ export async function homePage() {
       <header class="topbar home-bar">
         <a class="brand" href="#/">${logo()}<span><b>${wordmark()}</b><small>${CONFIG.tagline}</small></span></a>
         <div class="topbar-actions">
-          <button class="icon-btn lang-btn" data-action="lang" aria-label="${t('lang.current', { name: LANGS.find((l) => l.id === lang).name })}">${LANGS.find((l) => l.id === lang).short}</button>
+          <button class="icon-btn lang-btn" data-action="lang" aria-label="${LANGS.find((l) => l.id === lang).short}: ${t('lang.current', { name: LANGS.find((l) => l.id === lang).name })}">${LANGS.find((l) => l.id === lang).short}</button>
           <button class="icon-btn ${area ? 'is-active' : ''}" data-action="area" aria-label="${t('area.current', { area: area ? areaName(area) : t('area.all') })}">${icon('map-pin')}</button>${menuButton()}
         </div>
       </header>

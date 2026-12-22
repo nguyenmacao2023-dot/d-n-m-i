@@ -10,7 +10,7 @@ export class ApiError extends Error {
 }
 export class AuthRequiredError extends Error {}
 const listeners = new Set();
-/** Gọi fn khi phiên đổi: đăng nhập, đăng xuất, hết hạn hoặc đổi ở tab khác. */
+/** Gọi fn(auth, elsewhere) khi phiên đổi: đăng nhập, đăng xuất, hết hạn; elsewhere là true khi đổi ở tab khác. */
 export const onAuthChange = (fn) => listeners.add(fn);
 
 let auth = readStore('auth', null); // { access_token, refresh_token, expiresAt, user: { id, email } }
@@ -25,7 +25,7 @@ window.addEventListener('storage', (e) => {
   if (e.key !== 'ctm17:auth' && e.key !== null) return;
   const before = auth?.user.id;
   auth = readStore('auth', null);
-  if (before !== auth?.user.id) listeners.forEach((fn) => fn(auth));
+  if (before !== auth?.user.id) listeners.forEach((fn) => fn(auth, true));
 });
 
 async function send(path, { method = 'GET', body, headers = {}, token, timeout = 20000 } = {}) {
@@ -70,7 +70,7 @@ const refresh = (stale) => (refreshing ??= lock(async () => {
   if (!auth || auth.access_token !== stale) return; // tab khác vừa làm mới hoặc đăng xuất
   try {
     const { data } = await send('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: auth.refresh_token } });
-    setAuth(keep(data));
+    setAuth({ ...keep(data), recovery: auth.recovery });
   } catch (error) {
     if (error.status < 400 || error.status >= 500 || error.status === 429) throw error; // lỗi mạng hoặc máy chủ: giữ phiên, thử lại sau
     const other = readStore('auth', null); // tab khác vừa đổi mã mà máy này đọc trễ một nhịp: dùng phiên của tab đó
@@ -129,7 +129,19 @@ export async function signOut() {
   if (used) await send('/auth/v1/logout?scope=local', { method: 'POST', token: used }).catch(() => {});
 }
 export const sendReset = (email) => send(`/auth/v1/recover?redirect_to=${encodeURIComponent(appUrl())}`, { method: 'POST', body: { email } });
-export const setPassword = (password) => authed('/auth/v1/user', { method: 'PUT', body: { password } });
+/** Vừa bấm liên kết đặt lại mật khẩu trong email thì không cần mật khẩu cũ. */
+export const isRecovering = () => Boolean(auth?.recovery);
+/** Hỏi lại mật khẩu cũ để người mượn máy không chiếm được tài khoản. Đổi xong, các máy khác bị đăng xuất. */
+export async function changePassword({ current, password }) {
+  if (!isRecovering()) {
+    if (!auth) throw new AuthRequiredError(t('error.auth'));
+    try {
+      setAuth(keep((await send('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: auth.user.email, password: current } })).data));
+    } catch (error) { throw error.code === 'invalid_credentials' ? new ApiError(t('auth.error.password'), error) : error; }
+  }
+  await authed('/auth/v1/user', { method: 'PUT', body: { password } });
+  if (auth) setAuth({ ...auth, recovery: undefined });
+}
 
 /* Google và Facebook. Dùng PKCE: trang chỉ nhận một mã tạm, và chỉ trình duyệt đã bắt đầu mới đổi được mã đó lấy phiên. */
 let enabled = null;
@@ -168,7 +180,7 @@ export async function readEmailLink(hash) {
   if (!p.get('access_token')) return { error: t('auth.linkExpired') };
   try {
     const { data } = await send('/auth/v1/user', { token: p.get('access_token') });
-    setAuth(keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in')) || 3600, user: data }));
+    setAuth({ ...keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in')) || 3600, user: data }), recovery: p.get('type') === 'recovery' || undefined });
     return { type: p.get('type') };
   } catch (error) { return { error: error.code === 'network' ? error.message : t('auth.linkExpired') }; }
 }

@@ -6,6 +6,10 @@ export const DAY_NAMES = [t('day.0'), t('day.1'), t('day.2'), t('day.3'), t('day
 const DAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
+// Chủ cửa hàng có thể ghi giờ thẳng qua API. Sai dạng thì coi như chưa khai báo, để một cửa hàng không làm hỏng danh sách của mọi người.
+const isTime = (x) => /^([01]\d|2[0-4]):[0-5]\d$/.test(x);
+export const cleanSchedule = (days) => (Array.isArray(days) && days.length === 7 && days.every((d) => Array.isArray(d) && d.every((r) => Array.isArray(r) && r.length === 2 && r.every(isTime))) ? days : null);
+
 export function macauNow(date = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: CONFIG.timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',

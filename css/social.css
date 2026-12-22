@@ -191,6 +191,7 @@
 .radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 
 .person-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 18px; text-align: center; }
+.person-head > h2, .person-head > p { max-width: 100%; overflow-wrap: anywhere; }
 .person-head h2 { margin-top: 6px; font-size: 21px; }
 .person-head .muted { font-size: 13px; }
 .person-head .icon { width: 15px; height: 15px; vertical-align: -2px; }
