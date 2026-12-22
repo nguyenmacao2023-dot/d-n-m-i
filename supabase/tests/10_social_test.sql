@@ -31,8 +31,8 @@ select t.denied('A giả danh B', $$insert into public.posts (author_id, topic, 
 select t.denied('bài quá 2000 ký tự', $$insert into public.posts (author_id, topic, content) values (t.id('A'), 'share', repeat('x', 2001))$$);
 select t.denied('A tự đặt like_count', $$insert into public.posts (author_id, topic, content, like_count) values (t.id('A'), 'share', 'x', 999)$$);
 select t.denied('A tự tạo bài loại listing', $$insert into public.posts (author_id, post_type, listing_id) values (t.id('A'), 'listing', t.id('L1'))$$);
-select t.allowed('A đăng tin', $$insert into public.listings (owner_id, category_id, title, price, status) values (t.id('A'), 'tech', 'Điện thoại', 2300, 'published')$$);
-select t.allowed('A lưu tin nháp', $$insert into public.listings (owner_id, category_id, title, price, status) values (t.id('A'), 'tech', 'Nháp', 1, 'draft')$$);
+select t.allowed('A đăng tin', $$insert into public.listings (owner_id, category_id, title, price, status) values (t.id('A'), 'cong-nghe', 'Điện thoại', 2300, 'published')$$);
+select t.allowed('A lưu tin nháp', $$insert into public.listings (owner_id, category_id, title, price, status) values (t.id('A'), 'cong-nghe', 'Nháp', 1, 'draft')$$);
 select t.denied('A tự gỡ cờ ẩn', $$update public.listings set is_hidden = false$$);
 select t.login('P');
 select t.allowed('P chuyển riêng tư', $$update public.profiles set is_public = false where id = t.id('P')$$);
@@ -80,11 +80,11 @@ select t.denied('lý do khác phải có chi tiết', $$insert into public.repor
 select t.allowed('B tạo cửa hàng', $$insert into public.stores (owner_id, name) values (t.id('B'), 'Quán B')$$);
 select t.denied('B tự xác minh cửa hàng', $$update public.stores set is_verified = true$$);
 
-select t.allowed('B đăng tin vào cửa hàng mình', $$insert into public.listings (owner_id, store_id, category_id, title, price, status) select t.id('B'), id, 'tech', 'nháp B', 1, 'draft' from public.stores$$);
+select t.allowed('B đăng tin vào cửa hàng mình', $$insert into public.listings (owner_id, store_id, category_id, title, price, status) select t.id('B'), id, 'cong-nghe', 'nháp B', 1, 'draft' from public.stores$$);
 
 -- C: trả lời, người ngoài
 select t.login('C');
-select t.denied('C gắn tin vào cửa hàng B', $$insert into public.listings (owner_id, store_id, category_id, title, price, status) select t.id('C'), id, 'tech', 'giả', 1, 'draft' from public.stores$$);
+select t.denied('C gắn tin vào cửa hàng B', $$insert into public.listings (owner_id, store_id, category_id, title, price, status) select t.id('C'), id, 'cong-nghe', 'giả', 1, 'draft' from public.stores$$);
 select t.allowed('C trả lời B', $$insert into public.post_comments (post_id, author_id, parent_id, content) select post_id, t.id('C'), id, 'trả lời C' from public.post_comments where content = 'bình luận B'$$);
 select t.denied('không có tầng thứ ba', $$insert into public.post_comments (post_id, author_id, parent_id, content) select post_id, t.id('C'), id, 'x' from public.post_comments where content = 'trả lời C'$$);
 select t.denied('C sửa bình luận B', $$update public.post_comments set content = 'hack' where author_id = t.id('B')$$);

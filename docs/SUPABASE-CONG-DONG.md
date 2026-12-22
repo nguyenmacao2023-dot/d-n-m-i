@@ -1,6 +1,6 @@
-# Phần cộng đồng trên Supabase: bản chờ duyệt
+# Phần cộng đồng trên Supabase
 
-File: `supabase/migrations/20261222120000_social_discovery.sql`. **Chưa chạy trên dự án Supabase nào.** Chạy sau `supabase/schema.sql`, chỉ thêm bảng/cột và siết quyền, không xóa dữ liệu.
+File: `supabase/migrations/20261222120000_social_discovery.sql`. **Đã áp dụng vào dự án CHỢ MACAO ngày 22/12/2026.** Ứng dụng chưa nối vào, vẫn dùng dữ liệu mẫu. Không chạy lại các file SQL này trên CHỢ MACAO; thay đổi sau này viết thành file mới. Chạy sau `supabase/schema.sql`, chỉ thêm bảng/cột và siết quyền, không xóa dữ liệu.
 
 ## Bảng
 
@@ -31,6 +31,17 @@ File: `supabase/migrations/20261222120000_social_discovery.sql`. **Chưa chạy 
 - Quyền quản trị nằm ở `user_roles`, chỉ thêm được trong Supabase Dashboard.
 - Ảnh: JPG/PNG/WebP, tối đa 5 MB, mỗi người một thư mục riêng, chỉ người xem được bài mới xem được ảnh.
 
+## Bổ sung cho tin đăng
+
+File: `supabase/migrations/20261222190000_v17_listings.sql`, chạy sau hai file trên. Dự án dùng cho V17 là **CHỢ MACAO**.
+
+- 16 danh mục dùng đúng mã của ứng dụng.
+- Tin đăng có khu vực, còn/hết hàng, đơn vị giá. Giờ đăng do máy chủ ghi, tin nổi bật chỉ đặt được trong Dashboard.
+- `listing_contacts` (mới): số điện thoại người đăng, chỉ người đã đăng nhập đọc được.
+- Cửa hàng có loại, khu vực, tọa độ, Zalo, Messenger, Facebook, TikTok, website và số người theo dõi.
+- Ảnh tin: bucket công khai `listing-images`, tối đa 6 ảnh mỗi tin, 5 MB mỗi ảnh.
+- Tin nhắn và bảng tỷ giá đóng hoàn toàn vì ứng dụng chưa dùng.
+
 ## Lỗ hổng cũ được vá
 
 1. Ai cũng đọc được số điện thoại/WhatsApp trong `profiles`.
@@ -39,9 +50,10 @@ File: `supabase/migrations/20261222120000_social_discovery.sql`. **Chưa chạy 
 
 ## Cần bạn quyết định
 
-1. **Dự án Supabase.** Nên tạo dự án mới để thử. Bản SQL cũ trong lịch sử git có policy `allow_all_demo_*` cho phép bất kỳ ai đọc và ghi mọi bảng; nếu dự án cũ đang dùng bản đó thì cần khóa lại hoặc xóa.
+1. **Dự án Supabase.** Đã chọn: CHỢ MACAO.
 2. **Quản trị viên có được đọc bài "Chỉ mình tôi" không?** Hiện là có, để xử lý vi phạm.
 3. **Tin rao vặt có cần duyệt trước khi hiện không?** Hiện chủ tin tự đăng được ngay, quản trị viên ẩn sau.
+4. **Khách chưa đăng nhập có xem được số điện thoại người đăng không?** Hiện là không.
 
 ## Kiểm thử
 
@@ -49,7 +61,7 @@ Trên máy (không chạm Supabase): `bash supabase/tests/run_local.sh`.
 
 Sau khi được duyệt, trên **dự án thử nghiệm**:
 
-1. SQL Editor: chạy `schema.sql`, rồi file migration. Không chạy các file trong `supabase/tests`.
+1. SQL Editor: chạy `schema.sql`, rồi hai file migration theo thứ tự tên. Không chạy các file trong `supabase/tests`.
 2. Authentication: tạo ba tài khoản thử A, B, M bằng email không phải của người thật.
 3. Table Editor: thêm M vào `user_roles` với `role = admin`.
 4. Đăng nhập lần lượt và thử theo bảng quyền ở trên, gồm cả sửa bài của người khác, tự thêm quyền admin và mở ảnh của bài riêng tư: tất cả phải bị từ chối.

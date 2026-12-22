@@ -1,6 +1,6 @@
 -- Chợ Tốt Macao: phần cộng đồng cho mục Khám phá.
 -- Chạy SAU supabase/schema.sql. Chỉ thêm và siết quyền, không xóa bảng hay dữ liệu.
--- CHƯA áp dụng ở đâu. Chỉ chạy trên dự án thử nghiệm sau khi đã được duyệt.
+-- Đã áp dụng vào dự án CHỢ MACAO ngày 22/12/2026. Không chạy lại; thay đổi sau này viết thành file mới.
 --
 -- Tái sử dụng: profiles, user_roles, listings, favorites, stores, store_follows, reports.
 -- Thêm mới:    posts, post_media, post_likes, post_comments, user_follows, notifications.

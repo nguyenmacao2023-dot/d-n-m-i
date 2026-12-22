@@ -29,7 +29,7 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `js/ui`, `js/pages` | Thành phần dùng chung và từng màn hình |
 | `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `fonts` |
 | `supabase/schema.sql` | Schema gốc của phần chợ |
-| `supabase/migrations` | Phần cộng đồng, chạy sau `schema.sql`. Chưa áp dụng ở đâu, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
+| `supabase/migrations` | Phần cộng đồng và tin đăng, chạy sau `schema.sql`. Đã áp dụng vào dự án CHỢ MACAO, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.

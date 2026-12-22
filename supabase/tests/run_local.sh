@@ -12,4 +12,4 @@ sql() { psql -h "$dir" -U postgres -qX -v ON_ERROR_STOP=1 "$@"; }
 sql -f "$here/tests/00_local_stub.sql"
 sql -f "$here/schema.sql"
 for f in "$here"/migrations/*.sql; do sql -f "$f"; done
-sql -f "$here/tests/10_social_test.sql" | grep -E 'LỖI|đạt'
+for f in "$here"/tests/[1-9]*_test.sql; do sql -f "$f" | grep -E 'LỖI|đạt'; done
