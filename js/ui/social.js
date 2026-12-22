@@ -1,11 +1,15 @@
+// Mỗi loại nội dung có một hình dáng riêng để nhận ra ngay khi lướt:
+// bài cộng đồng nằm thẳng trên nền và lấy chữ làm chính, câu hỏi hiện kèm câu trả lời, tin rao vặt là thẻ có ảnh và giá.
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { timeAgo } from '../core/format.js';
+import { shortAreaName } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
-import { TOPICS, VISIBILITY } from '../services/social.js';
-import { photo, avatar, priceText, statusLine, availabilityTag } from './components.js';
+import { TOPICS, VISIBILITY, formatOf } from '../services/social.js';
+import { photo, avatar, priceText, statusLine, availabilityTag, favoriteButton } from './components.js';
 
 const LONG_TEXT = 260;
+const SHORT_TEXT = 110;
 
 const authorName = (a) => html`${a.name}${a.isVerified && html`<span class="verified" title="Cửa hàng đã xác minh">${icon('badge-check')}<span class="sr-only">Đã xác minh</span></span>`}`;
 export const authorLink = (a) => (a.href ? html`<a href="${a.href}">${authorName(a)}</a>` : authorName(a));
@@ -13,42 +17,99 @@ export const authorLink = (a) => (a.href ? html`<a href="${a.href}">${authorName
 export const followAuthor = (a) => a.canFollow && !a.isMe && html`
   <button class="follow-btn" data-action="${a.kind === 'store' ? 'follow' : 'follow-user'}" data-id="${a.id}" aria-pressed="${String(a.isFollowed)}">${a.isFollowed ? 'Đang theo dõi' : 'Theo dõi'}</button>`;
 
+const moreButton = (p) => html`<button class="post-more" data-action="post-menu" data-id="${p.id}" data-type="${p.type}" data-mine="${String(p.isMine)}" data-listing="${p.listing?.id ?? ''}" aria-label="Tùy chọn cho bài của ${p.author.name}">${icon('ellipsis')}</button>`;
+
+function actions(p) {
+  const isListing = p.type === 'listing';
+  const verb = formatOf(p) === 'question' ? 'Trả lời' : 'Bình luận';
+  return html`<footer class="post-actions">
+    <button data-action="${isListing ? 'favorite' : 'like'}" data-id="${isListing ? p.listing.id : p.id}" aria-pressed="${String(p.isLiked)}">${icon('heart')}<span>Thích</span><b data-count>${p.likeCount || ''}</b></button>
+    <a href="#/bai/${p.id}?viet=1">${icon('message-circle')}<span>${verb}</span><b>${p.commentCount || ''}</b></a>
+    <button class="post-share" data-action="share" data-path="${isListing ? `#/tin/${p.listing.id}` : `#/bai/${p.id}`}" aria-label="Chia sẻ">${icon('share-2')}</button>
+  </footer>`;
+}
+
 function media(post, full) {
   if (!post.media.length) return '';
   const images = post.media.map((src, i) => photo(src, `Ảnh ${i + 1} trong bài của ${post.author.name}`));
   return html`<a class="post-media n${post.media.length}" ${full ? '' : html`href="#/bai/${post.id}"`}>${images}</a>`;
 }
 
-function listingEmbed(l) {
-  const c = getCategory(l.category);
-  return html`<a class="post-listing" href="#/tin/${l.id}">
-    <span class="post-listing-photo">${photo(l.images[0], '', { emoji: c.icon })}${!l.available && availabilityTag(l)}</span>
-    <span class="post-listing-body"><b>${l.title}</b>${priceText(l)}${statusLine(l)}</span></a>`;
+function postText(p, full) {
+  if (!p.content) return '';
+  const lines = p.content.split('\n');
+  const long = !full && (p.content.length > LONG_TEXT || lines.length > 6);
+  const size = p.content.length <= SHORT_TEXT && !p.media.length ? 'is-short' : '';
+  // Bài kinh nghiệm nhiều dòng: dòng đầu là tiêu đề.
+  const lead = p.topic === 'experience' && lines.length > 2 && lines[0].length <= 90 ? lines.shift() : '';
+  return html`${lead && html`<h3 class="post-lead">${lead}</h3>`}
+    <p class="post-text ${size} ${long ? 'is-clamped' : ''}">${lines.join('\n')}</p>
+    ${long && html`<a class="post-readmore" href="#/bai/${p.id}">Xem thêm</a>`}`;
 }
 
-/** Thẻ bài dùng chung cho dòng tin, trang bài viết và hồ sơ. full: hiện trọn nội dung; showFollow: tắt ở trang hồ sơ. */
-export function postCard(p, { full = false, showFollow = true } = {}) {
-  const isListing = p.type === 'listing';
-  const long = !full && (p.content.length > LONG_TEXT || p.content.split('\n').length > 6);
-  return html`<article class="post card" data-post="${p.id}" data-type="${p.type}">
-    <header class="post-head">
-      ${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '')}
+const answerPreview = (p) => (p.answer
+  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
+  : html`<a class="answer is-empty" href="#/bai/${p.id}?viet=1">Chưa ai trả lời. Bạn biết thì chỉ giúp nhé.${icon('chevron-right')}</a>`);
+
+function communityPost(p, { full, showFollow }) {
+  return html`<article class="post is-${formatOf(p)}" data-post="${p.id}" data-type="community">
+    <header class="post-head">${avatar(p.author.name)}
       <div class="post-author"><h2>${authorLink(p.author)}</h2>
-        <p><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time>${p.editedAt && ' · đã sửa'}
-          <span class="post-kind ${isListing ? 'is-market' : ''}">${isListing ? 'Rao vặt' : TOPICS[p.topic]}</span>
+        <p><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time><span class="post-kind">${TOPICS[p.topic]}</span>${p.editedAt && html`<span>đã sửa</span>`}
           ${p.visibility !== 'public' && html`<span title="${VISIBILITY[p.visibility]}">${icon(p.visibility === 'private' ? 'lock' : 'users')}<span class="sr-only">${VISIBILITY[p.visibility]}</span></span>`}</p></div>
-      ${showFollow && followAuthor(p.author)}
-      <button class="post-more" data-action="post-menu" data-id="${p.id}" data-type="${p.type}" data-mine="${String(p.isMine)}" data-listing="${p.listing?.id ?? ''}" aria-label="Tùy chọn cho bài của ${p.author.name}">${icon('ellipsis')}</button>
-    </header>
-    ${p.content && html`<p class="post-text ${long ? 'is-clamped' : ''} ${isListing && !full ? 'is-brief' : ''}">${p.content}</p>`}
-    ${long && !isListing && html`<a class="post-readmore" href="#/bai/${p.id}">Xem thêm</a>`}
-    ${isListing ? listingEmbed(p.listing) : media(p, full)}
-    <footer class="post-actions">
-      <button data-action="${isListing ? 'favorite' : 'like'}" data-id="${isListing ? p.listing.id : p.id}" aria-pressed="${String(p.isLiked)}">${icon('heart')}<span>Thích</span><b data-count>${p.likeCount || ''}</b></button>
-      <a href="#/bai/${p.id}?viet=1">${icon('message-circle')}<span>Bình luận</span><b>${p.commentCount || ''}</b></a>
-      <button data-action="share" data-path="${isListing ? `#/tin/${p.listing.id}` : `#/bai/${p.id}`}">${icon('share-2')}<span>Chia sẻ</span></button>
-    </footer>
+      ${showFollow && followAuthor(p.author)}${moreButton(p)}</header>
+    ${postText(p, full)}
+    ${media(p, full)}
+    ${!full && 'answer' in p && answerPreview(p)}
+    ${actions(p)}
   </article>`;
+}
+
+const listingPhoto = (l) => html`${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${!l.images.length && html`<span class="no-photo-note">Chưa có ảnh</span>`}${!l.available && availabilityTag(l)}`;
+
+/** Tin rao vặt cỡ lớn: ảnh, giá, tên hàng, tình trạng, người bán. */
+function listingPost(p, { full }) {
+  const l = p.listing;
+  return html`<article class="post sale ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
+    <a class="post-listing" href="#/tin/${l.id}">
+      <span class="sale-photo ${l.images.length ? '' : 'no-photo'}">${listingPhoto(l)}</span>
+      <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${statusLine(l)}</span></a>
+    ${full && html`<p class="post-text">${p.content}</p>`}
+    <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '')}
+      <div><h2>${authorLink(p.author)}</h2><p><span class="post-kind">Rao vặt</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
+    ${actions(p)}
+  </article>`;
+}
+
+/** Tin rao vặt dạng ô, xếp hai cột để so ảnh và giá nhanh. */
+export function saleTile(p) {
+  const l = p.listing;
+  return html`<article class="post tile ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
+    <div class="tile-photo">${listingPhoto(l)}</div>
+    <div class="tile-body">${priceText(l)}<h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>
+      ${statusLine(l)}
+      <p class="tile-seller"><span class="ellipsis">${authorName(p.author)}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>
+    ${favoriteButton(l)}
+  </article>`;
+}
+
+/** Bài viết hoặc tin rao vặt đầy đủ. full: hiện trọn nội dung; showFollow: tắt ở trang hồ sơ. */
+export const postCard = (p, { full = false, showFollow = true } = {}) => (p.type === 'listing' ? listingPost(p, { full }) : communityPost(p, { full, showFollow }));
+
+/** Dòng tin: một tin rao vặt lẻ thì hiện lớn, nhiều tin liền nhau thì gom thành lưới. */
+export function feedList(items) {
+  const blocks = [];
+  for (const p of items) {
+    const last = blocks.at(-1);
+    if (p.type === 'listing' && Array.isArray(last)) last.push(p);
+    else blocks.push(p.type === 'listing' ? [p] : p);
+  }
+  return html`<div class="feed">${blocks.map((b) => {
+    if (!Array.isArray(b)) return postCard(b);
+    const lead = b.length % 2 ? postCard(b[0]) : '';
+    const rest = lead ? b.slice(1) : b;
+    return html`${lead}${rest.length > 0 && html`<div class="tile-grid">${rest.map(saleTile)}</div>`}`;
+  })}</div>`;
 }
 
 const commentBody = (c, parentId) => html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name)}

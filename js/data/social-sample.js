@@ -21,9 +21,12 @@ const post = (id, authorId, topic, content, media, minutes, likeCount, extra = {
 });
 
 export const POSTS = [
-  post('p-pho-nha', 'u-lan', 'share', 'Cuối tuần mình nấu phở bò đãi mấy bạn cùng nhà. Lần đầu ninh xương 6 tiếng, nước trong hơn hẳn!\nAi có mẹo khử mùi xương thì chỉ mình với.', ['pho-bo-2'], 18, 34),
+  post('p-pho-nha', 'u-lan', 'share', 'Cuối tuần mình nấu phở bò đãi mấy bạn cùng nhà. Lần đầu ninh xương 6 tiếng, nước trong hơn hẳn!\nAi có mẹo khử mùi xương thì chỉ mình với.', ['pho-bo-2'], 200, 34),
   post('p-xe-buyt', 'u-kiet', 'question', 'Mọi người cho mình hỏi: tan ca sau 23 giờ ở Cotai thì về bán đảo bằng cách nào tiện nhất? Mình mới sang nên chưa rành đường.', [], 95, 12),
   post('p-xem-phong', 'u-ngoc', 'experience', 'Mấy điều mình luôn kiểm tra khi đi xem phòng trọ:\n1. Mở thử vòi nước và máy lạnh.\n2. Hỏi rõ tiền điện nước tính thế nào.\n3. Chụp ảnh hiện trạng trước khi nhận phòng.\n4. Xem hợp đồng ghi tên ai và ngày trả cọc.\n5. Đến vào buổi tối một lần để biết có ồn không.\nMọi người bổ sung giúp mình nhé.', ['phong-tro'], 5 * H, 88),
+  post('p-tieng-quang', 'u-lan', 'question', 'Có ai biết lớp tiếng Quảng Đông buổi tối cho người mới bắt đầu không? Mình đi làm ca sáng nên chỉ học được sau 19 giờ.', [], 4 * H, 6),
+  post('p-ba-mon', 'u-kiet', 'share', 'Chủ nhật ở nhà nấu ba món cho đỡ nhớ quê. Món nào ngon nhất thì tuần sau nấu tiếp.', ['bun-bo', 'pho-ga', 'banner-am-thuc'], 9 * H, 57),
+  post('p-ao-mua', 'u-ngoc', 'share', 'Nhắc nhẹ cả nhà: đi làm nhớ mang áo mưa, hôm nay mình ướt như chuột rồi.', [], 6 * H, 23),
   post('p-ve-que', 'u-ngoc', 'share', 'Đếm ngược ngày về quê. Hành lý thì chưa xếp mà quà thì mua xong rồi.', ['may-bay'], 26 * H, 41),
   post('p-ban-moi', 'u-lan', 'share', 'Góc ăn quen của nhóm mình tối thứ Sáu. Bài này chỉ người theo dõi mới thấy.', ['quan-an'], 7 * H, 9, { visibility: 'followers' }),
   post('p-rieng', 'u-phuong', 'share', 'Bài của hồ sơ riêng tư, người khác không thấy.', [], 3 * H, 2),
@@ -36,9 +39,9 @@ export const DEMO_USER_POSTS = [
 
 const comment = (id, postId, authorId, content, minutes, parentId = null) => ({ id, postId, authorId, content, parentId, status: 'published', createdAt: ago(minutes) });
 export const COMMENTS = [
-  comment('c1', 'p-pho-nha', 'u-ngoc', 'Chần xương với gừng trước rồi rửa lại là đỡ mùi nhiều lắm.', 14),
-  comment('c2', 'p-pho-nha', 'u-lan', 'Cảm ơn bạn, lần sau mình thử!', 12, 'c1'),
-  comment('c3', 'p-pho-nha', 'u-kiet', 'Nhìn ngon quá, tuần sau cho mình một suất nhé.', 9),
+  comment('c1', 'p-pho-nha', 'u-ngoc', 'Chần xương với gừng trước rồi rửa lại là đỡ mùi nhiều lắm.', 170),
+  comment('c2', 'p-pho-nha', 'u-lan', 'Cảm ơn bạn, lần sau mình thử!', 160, 'c1'),
+  comment('c3', 'p-pho-nha', 'u-kiet', 'Nhìn ngon quá, tuần sau cho mình một suất nhé.', 120),
   comment('c4', 'p-xe-buyt', 'u-ngoc', 'Bạn xem giờ xe đêm trên ứng dụng xe buýt trước khi tan ca cho chắc, lịch có thể thay đổi.', 80),
   comment('c5', 'p-xem-phong', 'u-lan', 'Thêm: hỏi luôn chỗ đổ rác và giờ ra vào của tòa nhà.', 4 * H),
   comment('c6', 'p-ca-phe', 'u-lan', 'Quán nào thế bạn ơi?', 9 * H),

@@ -12,6 +12,9 @@ export function timeAgo(iso, now = Date.now()) {
   return formatDate(iso);
 }
 
+export const clockIn = (timeZone, date = new Date()) =>
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date);
+
 export const formatDate = (iso) =>
   new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Macau' }).format(new Date(iso));
 

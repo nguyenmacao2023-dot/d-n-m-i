@@ -5,6 +5,8 @@ import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
 import { getCategory } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
+import { getUser } from '../services/session.js';
+import { getPost } from '../services/social.js';
 import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound } from '../ui/components.js';
 
 function gallery(l, icon_) {
@@ -41,6 +43,7 @@ export async function listingPage({ id }) {
   if (!l) return { title: 'Không tìm thấy tin', nav: 'explore', body: html`${topBar({ title: 'Chi tiết tin' })}${notFound()}` };
   const category = getCategory(l.category);
   const s = l.store;
+  const { commentCount } = await getPost(`tin-${l.id}`);
   const more = s ? await searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }) : { items: [], total: 0 };
   const tags = category.fields.filter((f) => f.list).flatMap((f) => l.attributes[f.key] ?? []);
   return {
@@ -58,6 +61,9 @@ export async function listingPage({ id }) {
         ${category.notice && notice(category.notice)}
         ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${icon('user')}</span><div><b>${l.sellerName}</b><p>Người đăng tin</p></div></div></section>`}
         ${more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>Tin khác của cửa hàng</h2><a href="#/cua-hang/${s.id}">Xem tất cả${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`}
+        <nav class="card menu-list" aria-label="Hỏi đáp và báo cáo">
+          <a href="#/bai/tin-${l.id}?viet=1">${icon('message-circle')}<span>${commentCount ? `Xem ${commentCount} bình luận` : 'Hỏi công khai về tin này'}</span>${icon('chevron-right')}</a>
+          ${l.ownerId !== getUser()?.id && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>Báo cáo tin</span>${icon('chevron-right')}</button>`}</nav>
         <p class="muted small">Giá và thông tin do người đăng cung cấp. Hãy tự kiểm tra trước khi giao dịch.</p>
       </div>
       <div class="action-bar">

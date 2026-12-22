@@ -161,11 +161,12 @@
 /* Thanh điều hướng dưới */
 .bottom-nav { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 1040px; margin: 0 auto; height: calc(var(--nav-h) + var(--safe-b)); padding: 0 6px var(--safe-b); background: var(--surface-2); border-top: 1px solid var(--line); }
 .bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--text-2); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
-.bottom-nav a > span { position: relative; display: grid; place-items: center; height: 26px; }
+.bottom-nav a > span { position: relative; display: grid; place-items: center; height: 28px; }
 .bottom-nav .icon { width: 23px; height: 23px; }
 .bottom-nav [aria-current] { color: var(--accent); }
-.bottom-nav .nav-post > span { width: 54px; height: 54px; margin-top: -30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 4px solid var(--bg); }
-.bottom-nav .nav-post .icon { width: 27px; height: 27px; stroke-width: 2.5; }
+/* Nút Đăng tin nằm gọn trong thanh để không che nội dung phía trên. */
+.bottom-nav .nav-post > span { width: 46px; height: 28px; border-radius: 11px; background: var(--accent); color: var(--on-accent); }
+.bottom-nav .nav-post .icon { width: 21px; height: 21px; stroke-width: 2.6; }
 .dot { position: absolute; top: 0; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); border: 2px solid var(--surface-2); box-sizing: content-box; }
 .bare .bottom-nav, .keyboard-open .bottom-nav, .keyboard-open .action-bar { display: none; }
 @media (min-width: 700px) { .bottom-nav { border-radius: 20px 20px 0 0; border-inline: 1px solid var(--line); } }

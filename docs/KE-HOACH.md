@@ -49,6 +49,17 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 - Migration, RLS và Storage đã viết và thử trên Postgres tạm, **chờ duyệt**: [SUPABASE-CONG-DONG.md](SUPABASE-CONG-DONG.md).
 - Chưa thử: điện thoại thật, Safari, bàn phím thật, Supabase thật.
 
+## WOW Pass: bảng tin (nhánh `preview-ui`)
+
+- **Hình dáng thay cho nhãn:** bài cộng đồng nằm thẳng trên nền, chữ là chính; câu hỏi hiện chữ lớn kèm câu trả lời đầu tiên; chỉ tin rao vặt mới có khung thẻ, ảnh lớn và giá.
+- **Nhịp "Dành cho bạn":** hai bài cộng đồng khác dạng, rồi một tin khác danh mục với tin trước. Tin đứng một mình thì lớn, nhiều tin liền nhau thì gom hai cột (`feedList` trong `js/ui/social.js`).
+- **Mua bán:** lưới hai cột, danh mục vuốt ngang. Sắp xếp nằm trong Bộ lọc.
+- **Dấu ấn Macao:** sóng gạch lát quảng trường Senado (`assets/brand/song-senado.svg`), giờ Macao và Việt Nam, khu "Macao lúc này".
+- "Macao lúc này" chỉ hiện số đếm được từ dữ liệu: câu hỏi ít câu trả lời nhất, cửa hàng đang mở theo giờ Macao, tin trong khu vực đã chọn.
+- Trên mỗi bài chỉ còn Thích, Bình luận, Chia sẻ. Báo cáo, sao chép, theo dõi cửa hàng nằm trong nút "…". Trang chi tiết tin có thêm lối hỏi công khai và báo cáo.
+- Thanh dưới thấp hơn, nút Đăng tin nằm gọn bên trong nên không che nội dung.
+- Còn thiếu: ảnh đời sống Macao thật và ảnh cho các tin đang ghi "Chưa có ảnh".
+
 ## Việc tiếp theo
 
 2. Supabase: migration, 16 danh mục, RLS, Storage, kiểm thử ba vai (khách, người dùng, quản trị viên)

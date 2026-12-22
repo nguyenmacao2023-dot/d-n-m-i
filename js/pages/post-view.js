@@ -13,15 +13,17 @@ export async function postPageView({ id }) {
   const post = await getPost(id);
   if (!post) return { title: 'Bài viết', nav: 'explore', body: html`${topBar({ title: 'Bài viết', back: '#/kham-pha' })}${notFound('Không xem được bài này', 'Bài có thể đã bị xóa, bị ẩn hoặc chỉ dành cho người theo dõi.')}` };
   const comments = await listComments(id);
+  const asking = post.topic === 'question';
+  const noun = asking ? 'Câu trả lời' : 'Bình luận';
   return {
     title: `Bài của ${post.author.name}`, nav: 'explore',
     body: html`${topBar({ title: 'Bài viết', back: '#/kham-pha' })}
       <div class="post-page">${postCard(post, { full: true })}
-        <section aria-label="Bình luận"><h2 class="comments-title">Bình luận (${post.commentCount})</h2>
-          ${comments.length ? html`<ul class="comments">${comments.map(commentThread)}</ul>` : html`<p class="muted">Chưa có bình luận. Hãy là người đầu tiên.</p>`}</section></div>
+        <section aria-label="Bình luận"><h2 class="comments-title">${noun} (${post.commentCount})</h2>
+          ${comments.length ? html`<ul class="comments">${comments.map(commentThread)}</ul>` : html`<p class="muted">${asking ? 'Chưa ai trả lời. Bạn biết thì chỉ giúp nhé.' : 'Chưa có bình luận. Hãy là người đầu tiên.'}</p>`}</section></div>
       <div class="comment-bar">${getUser() ? html`<form data-comment-form>
           <p class="replying" hidden><span></span><button type="button" class="post-more" data-cancel-reply aria-label="Hủy trả lời">${icon('x')}</button></p>
-          <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="Viết bình luận..." aria-label="Viết bình luận"></textarea>
+          <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="${asking ? 'Viết câu trả lời...' : 'Viết bình luận...'}" aria-label="Viết bình luận"></textarea>
           <button class="send" aria-label="Gửi bình luận">${icon('send')}</button></div></form>`
         : html`<button class="btn btn-primary btn-block" data-action="login">Đăng nhập để bình luận</button>`}</div>`,
     mount(root) {
@@ -63,7 +65,7 @@ function composePage(post) {
   return {
     title, nav: 'explore',
     body: html`${topBar({ title, back: '#/kham-pha', closeIcon: true })}
-      ${!post && html`<nav class="feed-tabs two" aria-label="Loại bài"><a aria-current="true">Bài cộng đồng</a><a data-replace href="#/dang-tin">Tin rao vặt</a></nav>`}
+      ${!post && html`<nav class="feed-tabs two" aria-label="Loại bài"><a aria-current="true"><span>Bài cộng đồng</span></a><a data-replace href="#/dang-tin"><span>Tin rao vặt</span></a></nav>`}
       <form class="form card compose" novalidate>
         <label class="field" data-field="content"><span class="sr-only">Nội dung</span><textarea name="content" rows="6" maxlength="${LIMITS.post}" placeholder="Bạn muốn chia sẻ gì với cộng đồng?">${post?.content ?? ''}</textarea><small class="counter"></small><em class="error"></em></label>
         <div class="compose-media" data-previews></div>

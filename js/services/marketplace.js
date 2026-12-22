@@ -73,6 +73,7 @@ export async function searchListings(o = {}) {
 }
 
 export const getListing = async (id) => allListings().find((l) => l.id === id) ?? null;
+export const listStores = async () => STORES.map(decorateStore);
 export const getStore = async (id) => decorateStore(STORES.find((s) => s.id === id));
 
 export async function toggleFavorite(listingId) {

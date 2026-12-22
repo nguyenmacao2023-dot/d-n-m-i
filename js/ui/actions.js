@@ -6,7 +6,7 @@ import { goBack, refresh, navigate } from '../core/router.js';
 import { AREAS } from '../core/config.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
-import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, REPORT_REASONS, LIMITS } from '../services/social.js';
+import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost, REPORT_REASONS, LIMITS } from '../services/social.js';
 import { toggleFavorite, toggleFollow, getStore, deleteListing, markNotificationsRead, listNotifications } from '../services/marketplace.js';
 
 export const getArea = () => { const a = readStore('area', ''); return AREAS.some((x) => x.id === a) ? a : ''; };
@@ -45,6 +45,7 @@ function openLocation(store) {
 
 // Trong dòng tin chỉ đổi nút tại chỗ: tải lại sẽ xếp hạng lại và làm bài viết nhảy vị trí.
 function afterFollow(action, id, isFollowed) {
+  closeSheet();
   if (!document.querySelector('#main .feed')) { refresh(); return; }
   document.querySelectorAll(`[data-action="${action}"][data-id="${CSS.escape(id)}"]`).forEach((b) => {
     b.setAttribute('aria-pressed', String(isFollowed));
@@ -52,13 +53,15 @@ function afterFollow(action, id, isFollowed) {
   });
 }
 
-function openPostMenu({ id, mine, type, listing }) {
+async function openPostMenu({ id, mine, type, listing }) {
+  const author = type === 'listing' ? (await getPost(id))?.author : null;
   const row = (attrs, i, label) => html`<button ${attrs}>${icon(i)}<span>${label}</span></button>`;
   const path = type === 'listing' ? `#/tin/${listing}` : `#/bai/${id}`;
   openSheet('Tùy chọn', html`<div class="menu-list">
     ${mine === 'true' && type === 'community' && html`<a href="#/bai/${id}/sua">${icon('pencil')}<span>Sửa bài viết</span></a>
       ${row(html`data-action="ask-delete-post" data-id="${id}"`, 'trash-2', 'Xóa bài viết')}`}
     ${mine === 'true' && type === 'listing' && html`<a href="#/tai-khoan/bai-dang">${icon('settings')}<span>Quản lý tin đăng</span></a>`}
+    ${author?.canFollow && !author.isMe && row(html`data-action="${author.kind === 'store' ? 'follow' : 'follow-user'}" data-id="${author.id}"`, author.isFollowed ? 'check' : 'user-plus', `${author.isFollowed ? 'Bỏ theo dõi' : 'Theo dõi'} ${author.name}`)}
     ${row(html`data-action="copy" data-text="${new URL(path, location.href).href}"`, 'copy', 'Sao chép liên kết')}
     ${mine !== 'true' && row(html`data-action="report" data-type="${type === 'listing' ? 'listing' : 'post'}" data-id="${type === 'listing' ? listing : id}"`, 'flag', type === 'listing' ? 'Báo cáo tin' : 'Báo cáo bài viết')}</div>`);
 }

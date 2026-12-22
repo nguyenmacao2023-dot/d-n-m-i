@@ -6,7 +6,7 @@ import { getUser } from '../services/session.js';
 import { getPerson, listFollowedPeople, listMyPosts, listMyReports, REPORT_REASONS } from '../services/social.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
-import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, photo, avatar } from '../ui/components.js';
+import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, photo, avatar, initialOf } from '../ui/components.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', 'Bài đăng của tôi'], ['#/tai-khoan/da-luu', 'heart', 'Tin yêu thích'], ['#/tai-khoan/tin-nhan', 'message-circle', 'Tin nhắn'],
@@ -22,7 +22,7 @@ export async function profilePage() {
   return {
     title: 'Tài khoản', nav: 'profile',
     body: html`${bar}
-      <section class="profile-head"><span class="avatar">${user.avatar ? photo(user.avatar, '') : html`<span aria-hidden="true">${user.displayName.slice(0, 1)}</span>`}</span>
+      <section class="profile-head"><span class="avatar">${user.avatar ? photo(user.avatar, '') : html`<span aria-hidden="true">${initialOf(user.displayName)}</span>`}</span>
         <div><h2>${user.displayName}</h2><span class="member-badge">${icon('shield-check')}${user.badge}</span><p>${icon('calendar')}Tham gia ${formatDate(user.createdAt)}</p></div></section>
       <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me.isPublic ? 'globe' : 'lock')}Xem hồ sơ công khai</a>
       <dl class="stats card">${[['Bài đăng', stats.listings + posts.length, '#/tai-khoan/bai-dang'], ['Lượt thích', stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], ['Đang theo dõi', stats.following + people.length, '#/tai-khoan/theo-doi'], ['Người theo dõi', stats.followers]]

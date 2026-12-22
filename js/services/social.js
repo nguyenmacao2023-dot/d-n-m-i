@@ -67,6 +67,14 @@ function decoratePost(p) {
   const isLiked = likes().includes(p.id);
   return { ...p, type: 'community', author: personAuthor(p.authorId), isMine: p.authorId === getUser()?.id, isLiked, likeCount: p.likeCount + (isLiked ? 1 : 0), commentCount: countComments(p.id) };
 }
+/** Dạng trình bày: câu hỏi, bài có ảnh hay chỉ có chữ. */
+export const formatOf = (p) => (p.type === 'listing' ? 'listing' : p.topic === 'question' ? 'question' : p.media.length ? 'photo' : 'text');
+// Câu trả lời đầu tiên hiện ngay dưới câu hỏi trong dòng tin.
+const withAnswer = (p) => {
+  if (formatOf(p) !== 'question') return p;
+  const [first] = commentsOf(p.id).filter((c) => c.status === 'published' && !c.parentId).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  return { ...p, answer: first ? decorateComment(first) : null };
+};
 function listingPost(l) {
   const id = LISTING_PREFIX + l.id;
   const author = l.store
@@ -82,8 +90,38 @@ export async function getPost(id) {
   return p && canRead(p) ? decoratePost(p) : null;
 }
 
-// "Dành cho bạn": người đã theo dõi lên trước, rồi đến bài mới và nhiều tương tác.
-const score = (p) => (p.author.isFollowed ? 6 : 0) + Math.log2(1 + p.likeCount + 2 * p.commentCount) - (Date.now() - Date.parse(p.createdAt)) / 3600000 / 6;
+// "Dành cho bạn": người đã theo dõi lên trước, rồi đến bài mới và nhiều tương tác; tin có ảnh được ưu tiên.
+const score = (p) => (p.listing?.images.length ? 2 : 0) + (p.author.isFollowed ? 6 : 0) + Math.log2(1 + p.likeCount + 2 * p.commentCount) - (Date.now() - Date.parse(p.createdAt)) / 3600000 / 6;
+
+// Nhịp của dòng tin: hai bài cộng đồng khác dạng nhau rồi một tin rao vặt khác danh mục với tin trước. Hết bài cộng đồng thì tới các tin còn lại.
+function mix(community, market) {
+  const posts = [...community];
+  const listings = [...market];
+  const out = [];
+  let last = null;
+  let lastCategory = null;
+  while (posts.length) {
+    for (let i = 0; i < 2 && posts.length; i++) {
+      const other = posts.findIndex((p) => formatOf(p) !== last);
+      const [p] = posts.splice(Math.max(0, other), 1);
+      last = formatOf(p);
+      out.push(p);
+    }
+    if (listings.length) {
+      const other = listings.findIndex((p) => p.listing.category !== lastCategory);
+      const [p] = listings.splice(Math.max(0, other), 1);
+      lastCategory = p.listing.category;
+      out.push(p);
+    }
+  }
+  return [...out, ...listings];
+}
+
+/** Câu hỏi của người khác đang có ít câu trả lời nhất; cùng số thì lấy câu mới hơn. */
+export async function questionToAnswer() {
+  const { items } = await listFeed({ tab: 'community', pageSize: Infinity });
+  return items.filter((p) => p.topic === 'question' && !p.isMine).sort((a, b) => a.commentCount - b.commentCount)[0] ?? null;
+}
 
 /** @param {object} o tab: for-you | latest | community | market; q, page, pageSize, listing (bộ lọc tin rao vặt), authorId */
 export async function listFeed(o = {}) {
@@ -97,16 +135,20 @@ export async function listFeed(o = {}) {
   if (o.authorId) listings = listings.filter((l) => !l.store && l.ownerId === o.authorId);
   let items = [...posts, ...listings.map(listingPost)];
   if (o.tab === 'for-you') {
-    // Xếp hạng từng loại rồi xen kẽ một bài, một tin, để tin rao vặt không lấn át bài cộng đồng.
     const s = new Map(items.map((p) => [p, score(p)]));
     items.sort((a, b) => s.get(b) - s.get(a));
     const community = items.filter((p) => p.type === 'community');
     const market = items.filter((p) => p.type === 'listing');
-    items = Array.from({ length: Math.max(community.length, market.length) }, (_, i) => [community[i], market[i]]).flat().filter(Boolean);
+    items = mix(community, market);
+  } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  if (words.length) {
+    // Khớp trọn từ lên trước: tìm "pho" thì "phở" đứng trên "phòng".
+    const whole = (p) => { const text = fold(`${p.listing?.title ?? ''} ${p.content} ${p.author.name}`).split(/[^a-z0-9]+/); return words.every((w) => text.includes(w)); };
+    const hit = new Map(items.map((p) => [p, whole(p)]));
+    items.sort((a, b) => hit.get(b) - hit.get(a));
   }
-  else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const end = (Number(o.page) || 1) * (o.pageSize ?? 8);
-  return { items: items.slice(0, end), total: items.length, hasMore: items.length > end };
+  return { items: items.slice(0, end).map(withAnswer), total: items.length, hasMore: items.length > end };
 }
 
 export function validatePost({ content = '', media = [], topic, visibility }) {

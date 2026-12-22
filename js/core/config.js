@@ -11,9 +11,10 @@ export const CONFIG = {
 export const CURRENCIES = ['MOP', 'VND', 'HKD', 'CNY', 'USD'];
 
 export const AREAS = [
-  { id: 'peninsula', name: 'Bán đảo Macao' },
+  { id: 'peninsula', name: 'Bán đảo Macao', short: 'Bán đảo' },
   { id: 'taipa', name: 'Taipa' },
   { id: 'cotai', name: 'Cotai' },
   { id: 'coloane', name: 'Coloane' },
 ];
+export const shortAreaName = (id) => { const a = AREAS.find((x) => x.id === id); return a?.short ?? a?.name ?? 'Macao'; };
 export const areaName = (id) => AREAS.find((a) => a.id === id)?.name ?? 'Macao';

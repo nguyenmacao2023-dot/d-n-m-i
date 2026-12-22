@@ -25,6 +25,17 @@ export function isOpen(schedule, date = new Date()) {
   return schedule[day].some((r) => covers(r, 0)) || schedule[(day + 6) % 7].some((r) => covers(r, -1440));
 }
 
+// Lần mở cửa kế tiếp trong 7 ngày tới: { inDays, time } hoặc null khi chưa có lịch.
+export function nextOpening(schedule, date = new Date()) {
+  if (!schedule) return null;
+  const { day, minutes } = macauNow(date);
+  for (let inDays = 0; inDays < 8; inDays++) {
+    const times = schedule[(day + inDays) % 7].map((r) => r[0]).filter((t) => inDays > 0 || toMinutes(t) > minutes).sort();
+    if (times.length) return { inDays, time: times[0] };
+  }
+  return null;
+}
+
 export const formatRanges = (ranges) => (ranges.length ? ranges.map((r) => r.join(' – ')).join(', ') : 'Nghỉ');
 
 export function todayHours(schedule, date = new Date()) {

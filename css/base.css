@@ -14,7 +14,7 @@
   --bad-fill: #c93440;
   --radius: 16px;
   --gutter: 14px;
-  --nav-h: 68px;
+  --nav-h: 62px;
   --keyboard: 0px; /* js/ui/keyboard.js cập nhật khi bàn phím mở */
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -28,8 +28,9 @@ a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+::placeholder { color: var(--text-2); opacity: 1; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#main { max-width: 1040px; margin: 0 auto; padding: 0 var(--gutter) calc(var(--nav-h) + var(--safe-b) + 44px); min-height: 100dvh; outline: 0; }
+#main { max-width: 1040px; margin: 0 auto; padding: 0 var(--gutter) calc(var(--nav-h) + var(--safe-b) + 24px); min-height: 100dvh; outline: 0; }
 .keyboard-open { --nav-h: 0px; }
 .keyboard-open #main { padding-bottom: calc(var(--keyboard) + 24px); }
 :root:has(.keyboard-open) { scroll-padding-bottom: calc(var(--keyboard) + 16px); }

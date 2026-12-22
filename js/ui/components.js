@@ -110,7 +110,10 @@ export function storeRow(s) {
     ${followButton(s)}</article>`;
 }
 
-export const avatar = (name, cls = '') => html`<span class="person-avatar ${cls}" aria-hidden="true">${name.slice(0, 1)}</span>`;
+// Tên riêng của người Việt đứng cuối, nên "Thu Lan" lấy chữ L. Màu cố định theo tên để dễ nhận ra người quen.
+export const initialOf = (name) => name.trim().split(/\s+/).at(-1).slice(0, 1).toUpperCase();
+const hueOf = (name) => [...name].reduce((n, ch) => n + ch.codePointAt(0), 0) % 6;
+export const avatar = (name, cls = '') => html`<span class="person-avatar tone-${hueOf(name)} ${cls}" aria-hidden="true">${cls.includes('is-store') ? name.slice(0, 1) : initialOf(name)}</span>`;
 
 export function emptyState({ iconName = 'package-search', title, text, action = '' }) {
   return html`<div class="state">${icon(iconName)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
