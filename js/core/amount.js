@@ -1,34 +1,57 @@
-// Đọc và viết số tiền trong ô nhập. Dấu phẩy ngăn hàng nghìn, dấu chấm ngăn phần lẻ, giống giá ở mọi nơi trong ứng dụng.
-export const MAX_DIGITS = 13;
-const group = (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ',');
+// Đọc số tiền người dùng gõ hoặc dán. Một quy tắc duy nhất cho mọi loại tiền, dấu chấm và dấu phẩy có vai trò như nhau:
+//   - đúng 3 chữ số sau dấu ngăn là hàng nghìn:      1.500 = 1,500 = 1500
+//   - 1 hoặc 2 chữ số sau dấu ngăn cuối là phần lẻ:  1,5 = 1.5     1.234,56 = 1,234.56
+//   - số nhỏ hơn 1 được có tới 4 chữ số lẻ:          0.0774
+// Cách viết nào không khớp thì báo lỗi, không đoán và không tự bỏ bớt ký tự.
+
+const DECIMAL = /^(?:\d{1,2})$/;
+const DECIMAL_BELOW_ONE = /^\d{1,4}$/;
+const WHOLE = /^\d+$/;
+const group = (digits, mark) => digits.replace(/\B(?=(\d{3})+$)/g, mark);
+const isGrouped = (text, mark) => text.split(mark).every((part, i) => (i ? /^\d{3}$/ : /^[1-9]\d{0,2}$/).test(part));
+
+function split(text) {
+  const marks = [...new Set(text.replace(/\d/g, ''))];
+  if (!marks.length) return { whole: text };
+  const last = Math.max(...marks.map((m) => text.lastIndexOf(m)));
+  const mark = text[last];
+  const head = text.slice(0, last);
+  const tail = text.slice(last + 1);
+  if (marks.length === 1) {
+    if (isGrouped(text, mark)) return { whole: text.replaceAll(mark, '') };
+    if (mark === ' ' || head.includes(mark)) return null;
+    if (/^0+$/.test(head) && DECIMAL_BELOW_ONE.test(tail)) return { whole: '0', fraction: tail };
+    return (head === '' || WHOLE.test(head)) && DECIMAL.test(tail) ? { whole: head || '0', fraction: tail } : null;
+  }
+  // Hai loại dấu: dấu cuối là phần lẻ, dấu còn lại ngăn hàng nghìn.
+  if (marks.length > 2 || mark === ' ' || head.includes(mark) || !DECIMAL.test(tail)) return null;
+  const thousands = marks.find((m) => m !== mark);
+  return isGrouped(head, thousands) ? { whole: head.replaceAll(thousands, ''), fraction: tail } : null;
+}
 
 /**
- * Chuẩn hóa chữ người dùng gõ hoặc dán. decimals = 0 (VND): mọi dấu chấm, phẩy đều là dấu ngăn hàng nghìn.
- * @returns {{text: string, value: number|null, error: ''|'invalid'|'tooLong'}} value null khi để trống
+ * @returns {{value: number|null, text: string, plain: string, error: ''|'negative'|'invalid'|'unclear'}}
+ * value null khi để trống hoặc có lỗi. text: viết lại theo kiểu của ứng dụng (1,500.50).
+ * plain: ngăn hàng nghìn bằng khoảng trắng (1 500.50) để nhắc lại cho người dùng mà không gây hiểu nhầm dấu.
  */
-export function readAmount(input, decimals) {
-  const raw = String(input).normalize('NFKC').replace(/。/g, '.').replace(/[\s_']/g, '');
-  const error = /[^\d.,]/.test(raw) ? 'invalid' : '';
-  let clean = raw.replace(/[^\d.,]/g, '');
-  let fraction = null;
-  if (decimals > 0) {
-    const dot = clean.lastIndexOf('.');
-    const comma = clean.lastIndexOf(',');
-    // Dạng dán "1.234,56": dấu phẩy đứng sau dấu chấm và không giống nhóm ba chữ số.
-    const at = comma > dot && dot >= 0 ? comma : comma > dot && !/,\d{3}$/.test(clean) && clean.indexOf(',') === comma ? comma : dot;
-    if (at >= 0 && !(at === dot && clean.indexOf('.') !== dot && comma < 0)) { fraction = clean.slice(at + 1).replace(/\D/g, '').slice(0, decimals); clean = clean.slice(0, at); }
-  }
-  let whole = clean.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  const tooLong = whole.length > MAX_DIGITS;
-  whole = whole.slice(0, MAX_DIGITS);
-  if (!whole && fraction === null) return { text: '', value: null, error };
-  const text = `${group(whole || '0')}${fraction === null ? '' : `.${fraction}`}`;
-  return { text, value: Number(`${whole || '0'}.${fraction || '0'}`), error: error || (tooLong ? 'tooLong' : '') };
+export function readAmount(input) {
+  // NFKC đổi chữ số và dấu toàn khổ của bàn phím tiếng Trung, cùng khoảng trắng đặc biệt, về dạng thường.
+  const raw = String(input).normalize('NFKC').replace(/。/g, '.').trim();
+  const fail = (error) => ({ value: null, text: raw, plain: '', error });
+  if (!raw) return fail('');
+  if (/^[-−–]\s*[\d.,]*$/.test(raw)) return fail('negative');
+  if (/[^\d., ]/.test(raw)) return fail('invalid');
+  const parts = split(raw.replace(/(\d)[.,]$/, '$1')); // "1500." là đang gõ dở, chưa phải lỗi
+  if (!parts) return fail('unclear');
+  const whole = parts.whole.replace(/^0+(?=\d)/, '');
+  const fraction = parts.fraction ? `.${parts.fraction}` : '';
+  return { value: Number(whole + fraction), text: group(whole, ',') + fraction, plain: group(whole, '\u00a0') + fraction, error: '' };
 }
 
 /** VND làm tròn tới đồng; ngoại tệ hai số lẻ, số nhỏ hơn 1 giữ bốn số lẻ để không thành 0.00. */
 export function writeAmount(value, decimals) {
   if (value === null) return '';
+  if (decimals > 0 && value > 0 && value < 0.00005) return '< 0.0001';
   const places = decimals === 0 ? 0 : value !== 0 && value < 1 ? 4 : 2;
   return new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals === 0 ? 0 : 2, maximumFractionDigits: places }).format(value);
 }

@@ -3,15 +3,16 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { formatDateTime, timeAgo } from '../core/format.js';
-import { readAmount, writeAmount, MAX_DIGITS } from '../core/amount.js';
+import { readAmount, writeAmount } from '../core/amount.js';
 import { FOREIGN, SOURCE, vndPer, toVnd, fromVnd, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 
 const UNIT_VND = 100000; // chiều VND → ngoại tệ hiện theo 100,000 VND để số dễ đọc
+const MAX_VND = 999999999999; // trên mức này ô nhập không còn đọc được và phép tính mất chữ số
 const prefs = readStore('ratesView', {});
-// side: ô người dùng gõ sau cùng. Ô còn lại luôn được tính từ ô này.
-const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', reverse: prefs.reverse === true, open: prefs.open === true, side: 'foreign', value: 100 };
+// side: ô người dùng gõ sau cùng; amount: kết quả đọc ô đó. Ô còn lại luôn được tính từ đây.
+const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', reverse: prefs.reverse === true, open: prefs.open === true, side: 'foreign', amount: readAmount('100') };
 const remember = () => writeStore('ratesView', { code: view.code, reverse: view.reverse, open: view.open });
 
 const boardValue = (data, code) => (view.reverse
@@ -23,7 +24,7 @@ const quote = (code) => html`<button class="rate" data-rate="${code}" aria-press
 
 const amountField = (side) => html`<div class="convert-row" data-side="${side}">
   ${side === 'foreign' ? html`<select data-currency aria-label="${t('rates.currency')}">${FOREIGN.map((c) => html`<option>${c}</option>`)}</select>` : html`<b>VND</b>`}
-  <input type="text" inputmode="${side === 'foreign' ? 'decimal' : 'numeric'}" autocomplete="off" enterkeyhint="done" data-amount="${side}" aria-describedby="rateError"></div>`;
+  <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="40" data-amount="${side}" aria-describedby="rateRead rateHint"></div>`;
 
 export const ratesCard = () => html`<section class="rates" data-rates aria-labelledby="ratesTitle">
   <div class="rates-head"><div><h2 id="ratesTitle">${t('rates.title')}</h2><p data-status role="status"></p></div>
@@ -31,16 +32,18 @@ export const ratesCard = () => html`<section class="rates" data-rates aria-label
   <div class="rates-body" data-body>
     <div class="rates-dir" role="group" aria-label="${t('rates.direction')}"><button data-dir="">${t('rates.toVnd')}</button><button data-dir="1">${t('rates.fromVnd')}</button></div>
     <div class="rates-board">${FOREIGN.map(quote)}</div>
+    <p class="rates-note">${icon('info')}<span>${t('rates.notice')}</span></p>
     <div class="rates-foot"><button class="rates-toggle" data-toggle aria-controls="ratesMore"><span>${t('rates.convert')}</span>${icon('chevron-right')}</button>
       <a href="${SOURCE.url}" target="_blank" rel="noopener">${SOURCE.name}</a></div>
     <div id="ratesMore" class="rates-more" data-more>
       <div class="convert" data-convert>${amountField('foreign')}<button class="icon-btn convert-swap" data-swap aria-label="${t('rates.swap')}">${icon('arrow-up-down')}</button>${amountField('vnd')}</div>
-      <p class="error" id="rateError" data-error role="alert"></p>
+      <p class="rates-read" id="rateRead" data-read role="status"></p>
+      <p class="rates-hint" id="rateHint">${t('rates.hint')}</p>
       <dl class="rates-facts"><div><dt>${t('rates.sourceTime')}</dt><dd data-source-time></dd></div><div><dt>${t('rates.checkedTime')}</dt><dd data-checked-time></dd></div><div><dt>${t('rates.nextTime')}</dt><dd data-next-time></dd></div></dl>
       <p class="rates-about">${t('rates.about')}</p>
     </div>
   </div>
-  <div class="rates-none" data-none><b>${t('rates.none')}</b><p>${t('rates.noneText')}</p><button class="btn btn-small btn-outline" data-refresh>${icon('refresh-cw')}${t('action.retry')}</button></div>
+  <div class="rates-none" data-none><b data-none-title></b><p data-none-text></p><button class="btn btn-small btn-outline" data-refresh>${icon('refresh-cw')}${t('action.retry')}</button></div>
 </section>`;
 
 let card = null;
@@ -48,7 +51,7 @@ const $ = (selector) => card.querySelector(selector);
 
 function statusText({ data, status }) {
   const time = data && formatDateTime(data.updatedAt);
-  return { loading: t('rates.loading'), updating: t('rates.updating'), none: '', ok: data && t('rates.updated', { ago: timeAgo(new Date(data.updatedAt).toISOString()).toLowerCase() }),
+  return { loading: t('rates.loading'), updating: t('rates.updating'), none: '', unverified: '', suspect: t('rates.suspect', { time }), ok: data && t('rates.updated', { ago: timeAgo(new Date(data.updatedAt).toISOString()).toLowerCase() }),
     failed: t('rates.stale', { time }), offline: t('rates.offline', { time }), late: t('rates.late', { time }) }[status];
 }
 
@@ -61,11 +64,23 @@ function setValue(el, text, animate) {
 }
 const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
+/** keep: không viết lại ô người dùng đang gõ, để con trỏ và cách viết của họ giữ nguyên. */
 function paintConverter(data, keep) {
-  const foreign = view.side === 'foreign' ? view.value : view.value === null ? null : fromVnd(data, view.code, view.value);
-  const vnd = view.side === 'vnd' ? view.value : view.value === null ? null : toVnd(data, view.code, view.value);
-  if (keep !== 'foreign') $('[data-amount=foreign]').value = writeAmount(foreign, 2);
-  if (keep !== 'vnd') $('[data-amount=vnd]').value = writeAmount(vnd, 0);
+  const { value, text, plain } = view.amount;
+  const vnd = value === null ? null : view.side === 'vnd' ? value : toVnd(data, view.code, value);
+  const error = view.amount.error || (vnd > MAX_VND ? 'tooLarge' : '');
+  // Có lỗi thì để trống ô kết quả: số cũ nằm cạnh số nhập sai sẽ bị đọc nhầm là kết quả.
+  const result = error || value === null ? '' : view.side === 'vnd' ? writeAmount(fromVnd(data, view.code, value), 2) : writeAmount(vnd, 0);
+  const source = $(`[data-amount=${view.side}]`);
+  const target = $(`[data-amount=${view.side === 'vnd' ? 'foreign' : 'vnd'}]`);
+  if (!keep) source.value = text;
+  target.value = result;
+  source.toggleAttribute('aria-invalid', Boolean(error));
+  target.removeAttribute('aria-invalid');
+  for (const el of [source, target]) el.dataset.size = el.value.length > 14 ? 's' : el.value.length > 11 ? 'm' : '';
+  const read = $('[data-read]');
+  read.classList.toggle('error', Boolean(error));
+  setText(read, error ? t(`rates.error.${error}`, { max: writeAmount(MAX_VND, 0) }) : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.side === 'vnd' ? 'VND' : view.code}` }));
 }
 
 function paint({ animate = false } = {}) {
@@ -75,8 +90,11 @@ function paint({ animate = false } = {}) {
   card.dataset.state = status;
   setText($('[data-status]'), statusText(state));
   card.querySelectorAll('[data-refresh]').forEach((b) => { b.disabled = status === 'loading' || status === 'updating'; });
-  $('[data-none]').hidden = status !== 'none';
-  $('[data-body]').hidden = status === 'none';
+  const empty = status === 'none' || status === 'unverified';
+  $('[data-none]').hidden = !empty;
+  $('[data-body]').hidden = empty;
+  setText($('[data-none-title]'), t(status === 'unverified' ? 'rates.needsCheck' : 'rates.none'));
+  setText($('[data-none-text]'), t(status === 'unverified' ? 'rates.unverifiedText' : 'rates.noneText'));
   $('[data-body]').inert = !data;
   card.querySelectorAll('[data-dir]').forEach((b) => b.setAttribute('aria-pressed', String(Boolean(b.dataset.dir) === view.reverse)));
   card.querySelectorAll('[data-rate]').forEach((el) => {
@@ -101,40 +119,13 @@ function paint({ animate = false } = {}) {
   setText($('[data-source-time]'), formatDateTime(data.updatedAt));
   setText($('[data-checked-time]'), formatDateTime(data.checkedAt));
   setText($('[data-next-time]'), formatDateTime(data.nextAt));
-  const typing = document.activeElement?.dataset?.amount;
-  paintConverter(data, typing === view.side ? typing : null);
+  paintConverter(data, document.activeElement === $(`[data-amount=${view.side}]`));
 }
 
-function onAmount(input, event) {
-  const side = input.dataset.amount;
-  const decimals = side === 'vnd' ? 0 : 2;
-  let raw = input.value;
-  let caret = input.selectionStart ?? raw.length;
-  // Bàn phím tiếng Việt gõ dấu phẩy cho phần lẻ: đổi thành dấu chấm. Dấu phẩy có sẵn trong ô chỉ là dấu ngăn hàng nghìn.
-  if (decimals && event.data) {
-    const typed = event.data.normalize('NFKC');
-    const separator = typed === ',' || typed === '.' || typed === '。';
-    const rest = raw.slice(0, caret - 1) + raw.slice(caret);
-    if (separator && rest.includes('.')) raw = rest.replace(/,/g, ''); // đã có phần lẻ, bỏ dấu gõ thừa
-    else if (separator) raw = `${raw.slice(0, caret - 1).replace(/,/g, '')}.${raw.slice(caret).replace(/,/g, '')}`;
-    else raw = raw.replace(/,/g, '');
-    caret = caret - (input.value.slice(0, caret).match(/,/g)?.length ?? 0) + (typed === ',' ? 1 : 0);
-  } else if (decimals && event.inputType?.startsWith('delete')) {
-    caret -= raw.slice(0, caret).match(/,/g)?.length ?? 0;
-    raw = raw.replace(/,/g, '');
-  }
-  const { text, value, error } = readAmount(raw, decimals);
-  // Giữ con trỏ sau đúng ký tự số người dùng vừa gõ, dù dấu ngăn hàng nghìn đổi chỗ.
-  const kept = raw.slice(0, caret).replace(decimals ? /[^\d.]/g : /\D/g, '').length;
-  input.value = text;
-  let at = 0;
-  for (let seen = 0; at < text.length && seen < kept; at++) if (text[at] !== ',') seen++;
-  input.setSelectionRange(at, at);
-  view.side = side;
-  view.value = value;
-  $('[data-error]').textContent = error ? t(`rates.${error}`, { n: MAX_DIGITS }) : '';
-  input.toggleAttribute('aria-invalid', Boolean(error));
-  paintConverter(getRates().data, side);
+function onAmount(input) {
+  view.side = input.dataset.amount;
+  view.amount = readAmount(input.value);
+  paintConverter(getRates().data, true);
 }
 
 async function onRefresh() {
@@ -156,10 +147,12 @@ export function mountRates(root) {
     remember();
     paint();
   });
-  card.addEventListener('input', (e) => { if (e.target.dataset.amount && !e.isComposing) onAmount(e.target, e); });
-  card.addEventListener('compositionend', (e) => { if (e.target.dataset.amount) onAmount(e.target, e); });
+  card.addEventListener('input', (e) => { if (e.target.dataset.amount && !e.isComposing) onAmount(e.target); });
+  card.addEventListener('compositionend', (e) => { if (e.target.dataset.amount) onAmount(e.target); });
   card.addEventListener('change', (e) => {
     if (e.target.matches('[data-currency]')) { view.code = e.target.value; remember(); paint(); }
+    // Rời ô: viết lại số hợp lệ theo kiểu chung (1,500.50). Số sai giữ nguyên để người dùng tự sửa.
+    if (e.target.dataset.amount) paintConverter(getRates().data, false);
   });
   card.addEventListener('focusin', (e) => { if (e.target.dataset.amount) e.target.select(); });
   checkRates();

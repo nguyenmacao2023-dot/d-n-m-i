@@ -5,7 +5,7 @@
 .rates-head h2 { font-size: 16px; }
 .rates-head p { font-size: 12.5px; color: #b9cad3; min-height: 19px; }
 .rates-head .icon-btn { margin: -4px -4px 0 0; background: rgb(11 20 36 / .45); border-color: transparent; }
-.rates[data-state=failed] [data-status], .rates[data-state=offline] [data-status], .rates[data-state=late] [data-status] { color: var(--price); }
+.rates[data-state=failed] [data-status], .rates[data-state=offline] [data-status], .rates[data-state=late] [data-status], .rates[data-state=suspect] [data-status] { color: var(--price); }
 .rates[data-state=loading] .rates-head .icon-btn .icon, .rates[data-state=updating] .rates-head .icon-btn .icon { animation: rate-spin 1s linear infinite; }
 .rates-dir { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding: 3px; border-radius: 13px; background: rgb(11 20 36 / .5); }
 .rates-dir button { min-height: 38px; padding: 0 6px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }
@@ -38,12 +38,18 @@
 .convert-row select option { background: var(--surface); }
 .convert-row input { flex: 1; min-width: 0; height: 100%; padding: 0 62px 0 6px; text-align: right; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0; }
 .convert-swap { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 1; background: var(--accent); color: var(--on-accent); border: 0; }
-.rates .error { color: #ff9b9b; font-size: 12.5px; margin-top: 6px; }
-.rates .error:empty { display: none; }
+.convert-row input[data-size=m] { font-size: 17px; }
+.convert-row input[data-size=s] { font-size: 14px; }
+.convert-row:has([aria-invalid]) { border-color: #ff9b9b; }
+.rates-read { margin-top: 8px; font-size: 13px; font-weight: 600; }
+.rates-read.error { color: #ff9b9b; }
+.rates-hint { margin-top: 2px; font-size: 12px; color: #b9cad3; }
+.rates-note { display: flex; gap: 7px; margin-top: 10px; font-size: 12px; line-height: 1.45; color: #dbe6ec; }
+.rates-note .icon { width: 15px; height: 15px; margin-top: 1px; color: var(--price); }
 .rates-facts { margin-top: 12px; font-size: 12.5px; }
 .rates-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
 .rates-facts dt { color: #b9cad3; }
-.rates-facts dd { text-align: right; }
+.rates-facts dd { text-align: right; white-space: nowrap; }
 .rates-about { margin-top: 8px; font-size: 12.5px; color: #b9cad3; }
 .rates-none { padding: 12px 0 2px; }
 .rates-none p { margin: 2px 0 12px; font-size: 13px; color: #b9cad3; }
@@ -70,3 +76,9 @@
 @media (max-width: 429px) { .home-bar .brand small { display: none; } }
 /* Màn hình hẹp: nút khu vực nhường chỗ cho nút ngôn ngữ, vẫn mở được từ Menu. */
 @media (max-width: 379px) { .home-bar [data-action=area] { display: none; } }
+@media (max-width: 359px) {
+  .convert-row b, .convert-row select { width: 70px; padding-left: 12px; }
+  .convert-row select { padding-left: 8px; }
+  .convert-row input { padding-left: 0; }
+  .convert-row input[data-size=s] { font-size: 13px; }
+}

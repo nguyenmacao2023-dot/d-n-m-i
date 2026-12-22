@@ -48,6 +48,8 @@ Nguồn: điểm truy cập mở của [ExchangeRate-API](https://www.exchangera
 
 - Tỷ giá **tham khảo**, nguồn cập nhật mỗi ngày một lần. Không phải giá mua bán của ngân hàng hay quầy đổi tiền.
 - Mỗi máy lưu bản mới nhất và chỉ gọi lại khi nguồn tới giờ cập nhật. Lỗi thì chờ 10 phút, bị giới hạn lượt gọi thì chờ 20 phút.
+- Bản mới lệch quá 5% so với bản gần nhất (nới 1% mỗi ngày cách nhau, tối đa 20%) bị tạm giữ và báo cần xác minh. Bản kế tiếp của nguồn vẫn ở mức đó thì chấp nhận.
+- Ô nhập tiền (`js/core/amount.js`): dấu chấm và phẩy như nhau. Đúng 3 chữ số phía sau là hàng nghìn, 1–2 chữ số là phần lẻ, cách viết không rõ thì báo lỗi và không tính.
 - Nguồn yêu cầu giữ dòng liên kết ghi nguồn trên thẻ tỷ giá. Đừng xóa.
 - Đổi nguồn: sửa `ENDPOINT`, `parseRates` và `connect-src` trong `index.html`. Nguồn nào cần khóa bí mật thì phải gọi qua serverless function, không đặt khóa trong `js/`.
 

@@ -30,15 +30,32 @@ export function parseRates(body, now = Date.now()) {
   if (rates.MOP !== 1 || !(updatedAt > 0) || updatedAt > now + DAY || !(nextAt > updatedAt)) return null;
   return { rates, updatedAt, nextAt, checkedAt: now };
 }
-const isSaved = (d) => Boolean(d?.rates) && [...FOREIGN, 'VND'].every((c) => d.rates[c] > 0) && d.updatedAt > 0 && d.nextAt > 0 && d.checkedAt > 0;
 
 /** Số VND cho một đơn vị ngoại tệ. */
 export const vndPer = (data, code) => data.rates.VND / data.rates[code];
 export const toVnd = (data, code, amount) => amount * vndPer(data, code);
 export const fromVnd = (data, code, amount) => amount / vndPer(data, code);
 
-const saved = readStore('rates', null);
-let data = isSaved(saved) ? saved : null;
+// Giới hạn rất rộng (VND cho một đơn vị), chỉ để loại số sai cỡ hàng chục, hàng trăm lần. Đây không phải tỷ giá và không bao giờ được hiển thị.
+const PLAUSIBLE = { MOP: [1000, 10000], HKD: [1000, 10000], CNY: [1000, 12000], USD: [8000, 80000] };
+export const isPlausible = (d) => FOREIGN.every((c) => vndPer(d, c) >= PLAUSIBLE[c][0] && vndPer(d, c) <= PLAUSIBLE[c][1]);
+
+/** Hai bản có lệch nhau quá mức thường thấy không: 5%, nới thêm 1% cho mỗi ngày cách nhau, tối đa 20%. */
+export function isBigJump(from, to) {
+  const days = Math.abs(to.updatedAt - from.updatedAt) / DAY;
+  const limit = Math.min(0.05 + 0.01 * days, 0.2);
+  return FOREIGN.some((c) => Math.abs(vndPer(to, c) / vndPer(from, c) - 1) > limit);
+}
+
+const isRecord = (d) => Boolean(d?.rates) && [...FOREIGN, 'VND'].every((c) => Number.isFinite(d.rates[c]) && d.rates[c] > 0)
+  && [d.updatedAt, d.nextAt, d.checkedAt].every((n) => Number.isFinite(n) && n > 0);
+const readRecord = (key) => { const d = readStore(key, null); return isRecord(d) ? d : null; };
+
+let data = readRecord('rates');
+if (data && !isPlausible(data)) data = null; // bản lưu trên máy bị hỏng hoặc bị sửa
+// Bản mới lệch bất thường: giữ riêng để đối chiếu với lần cập nhật sau của nguồn, không dùng để hiển thị hay tính tiền.
+let suspect = data ? readRecord('ratesSuspect') : null;
+let implausible = false; // chưa có bản nào để giữ mà nguồn trả số ngoài giới hạn
 let loading = null;
 // Lệnh giới hạn lượt gọi của nguồn được nhớ qua lần tải lại trang.
 let blockedUntil = Math.min(Number(readStore('ratesLimited', 0)) || 0, Date.now() + RATE_LIMIT_WAIT);
@@ -48,17 +65,39 @@ const listeners = new Set();
 const notify = () => listeners.forEach((fn) => fn());
 export const onRates = (fn) => listeners.add(fn);
 
-/** @returns {{data: object|null, status: 'loading'|'updating'|'ok'|'late'|'failed'|'offline'|'none'}} */
+/** @returns {{data: object|null, status: 'loading'|'updating'|'ok'|'late'|'suspect'|'failed'|'offline'|'none'|'unverified'}} */
 export function getRates(now = Date.now()) {
   if (loading) return { data, status: data ? 'updating' : 'loading' };
+  if (!data && implausible) return { data, status: 'unverified' };
   if (!data) return { data, status: failed || !navigator.onLine ? 'none' : 'loading' };
   if (failed) return { data, status: navigator.onLine ? 'failed' : 'offline' };
+  if (suspect) return { data, status: 'suspect' };
   if (now > data.nextAt + LATE) return { data, status: navigator.onLine ? 'late' : 'offline' };
   return { data, status: 'ok' };
 }
 
 // Đồng hồ máy có thể sai, nên dù nguồn báo gì cũng kiểm tra lại sau tối đa một ngày.
 const dueAt = () => (data ? Math.max(Math.min(data.nextAt, data.checkedAt + DAY), data.checkedAt + LATE_RETRY) : 0);
+
+/**
+ * Quyết định có dùng bản vừa nhận không. Biến động lớn có thể là thật, nên bản lệch nhiều chỉ bị tạm giữ:
+ * khi nguồn ra thêm một bản khác vẫn ở mức đó thì chấp nhận, còn khi nguồn trở về mức cũ thì bỏ.
+ */
+function review(next) {
+  implausible = !isPlausible(next);
+  if (implausible && !data) { blockedUntil = Date.now() + LATE_RETRY; return; }
+  if (!data) { data = next; return; }
+  // Nguồn có thể trả bản cũ hơn từ bộ đệm trung gian: giữ số mới nhất đã có.
+  const isOlder = next.updatedAt < data.updatedAt;
+  const confirmed = suspect && next.updatedAt > suspect.updatedAt && !isBigJump(suspect, next);
+  if (!isOlder && (implausible || (isBigJump(data, next) && !confirmed))) {
+    if (implausible || !suspect || next.updatedAt > suspect.updatedAt) suspect = next;
+    data = { ...data, nextAt: next.nextAt, checkedAt: next.checkedAt };
+  } else {
+    if (!isOlder) suspect = null;
+    data = isOlder ? { ...data, nextAt: next.nextAt, checkedAt: next.checkedAt } : next;
+  }
+}
 
 async function load() {
   const abort = new AbortController();
@@ -69,10 +108,10 @@ async function load() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const next = parseRates(await response.json());
     if (!next) throw new Error('Phản hồi tỷ giá không hợp lệ');
-    // Nguồn có thể trả bản cũ hơn từ bộ đệm trung gian: giữ số mới nhất đã có.
-    data = data && next.updatedAt < data.updatedAt ? { ...data, nextAt: next.nextAt, checkedAt: next.checkedAt } : next;
+    review(next);
     failed = false;
-    writeStore('rates', data); // không lưu được thì vẫn dùng trong phiên này
+    if (data) writeStore('rates', data); // không lưu được thì vẫn dùng trong phiên này
+    writeStore('ratesSuspect', suspect);
   } catch (error) {
     console.warn('Không tải được tỷ giá:', error.message);
     failed = true;
@@ -108,5 +147,6 @@ export async function refreshRates(now = Date.now()) {
   const before = data?.updatedAt;
   await (loading ?? start());
   if (failed) return limited ? { error: true, key: 'rates.limited', params: { n: RATE_LIMIT_WAIT / MINUTE } } : { error: true, key: 'rates.failed' };
+  if (suspect || !data) return { error: true, key: 'rates.needsCheck' };
   return { key: data.updatedAt === before ? 'rates.noNewer' : 'rates.refreshed' };
 }
