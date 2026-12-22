@@ -1,5 +1,6 @@
 // Lớp truy cập dữ liệu. Giao diện chỉ gọi các hàm bất đồng bộ ở đây, không đọc thẳng dữ liệu mẫu.
 // Giai đoạn 2 thay phần thân hàm bằng truy vấn Supabase, giữ nguyên tên hàm và kiểu trả về.
+import { t, lang } from '../core/i18n.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../data/sample.js';
 import { CATEGORIES, getCategory } from '../data/categories.js';
 import { CONFIG, CURRENCIES, AREAS } from '../core/config.js';
@@ -58,7 +59,7 @@ export async function searchListings(o = {}) {
     }
     for (const [key, value] of Object.entries(o.attributes ?? {})) if (value && l.attributes[key] !== value) return false;
     if (words.length) {
-      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name}`);
+      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi}`);
       if (!words.every((w) => text.includes(w))) return false;
     }
     return true;
@@ -115,20 +116,20 @@ export async function getProfileStats() {
 export function validateListing(input) {
   const errors = {};
   const category = getCategory(input.category);
-  if (!category) return { category: 'Hãy chọn danh mục' };
+  if (!category) return { category: t('error.chooseCategory') };
   const title = input.title?.trim() ?? '';
-  if (title.length < 5) errors.title = 'Tiêu đề cần ít nhất 5 ký tự';
-  if (title.length > 120) errors.title = 'Tiêu đề tối đa 120 ký tự';
-  if ((input.description?.trim().length ?? 0) < 10) errors.description = 'Mô tả cần ít nhất 10 ký tự';
-  if (!AREAS.some((a) => a.id === input.area)) errors.area = 'Hãy chọn khu vực';
-  if (category.hasPrice && input.price !== '' && !(Number(input.price) >= 0 && Number(input.price) < 1e12)) errors.price = 'Giá phải là số từ 0 trở lên';
-  if (category.hasPrice && !CURRENCIES.includes(input.currency)) errors.currency = 'Loại tiền không được hỗ trợ';
-  if (!/^\+?[\d\s-]{8,18}$/.test(input.phone?.trim() ?? '')) errors.phone = 'Nhập số điện thoại hợp lệ, ví dụ +853 6xxx xxxx';
+  if (title.length < 5) errors.title = t('error.titleShort');
+  if (title.length > 120) errors.title = t('error.titleLong');
+  if ((input.description?.trim().length ?? 0) < 10) errors.description = t('error.descriptionShort');
+  if (!AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
+  if (category.hasPrice && input.price !== '' && !(Number(input.price) >= 0 && Number(input.price) < 1e12)) errors.price = t('error.price');
+  if (category.hasPrice && !CURRENCIES.includes(input.currency)) errors.currency = t('error.currency');
+  if (!/^\+?[\d\s-]{8,18}$/.test(input.phone?.trim() ?? '')) errors.phone = t('error.phone');
   for (const f of category.fields) {
     const value = String(input.attributes?.[f.key] ?? '').trim();
-    if (f.required && !value) errors[f.key] = `Hãy ${f.type === 'select' ? 'chọn' : 'nhập'} ${f.label.toLowerCase()}`;
-    else if (value && f.type === 'select' && !f.options.includes(value)) errors[f.key] = 'Giá trị không hợp lệ';
-    else if (value && f.type === 'number' && !(Number(value) > 0)) errors[f.key] = 'Nhập số lớn hơn 0';
+    if (f.required && !value) errors[f.key] = t(f.type === 'select' ? 'error.choose' : 'error.enter', { field: lang === 'zh-CN' ? f.label : f.label.toLowerCase() });
+    else if (value && f.type === 'select' && !f.options.includes(value)) errors[f.key] = t('error.value');
+    else if (value && f.type === 'number' && !(Number(value) > 0)) errors[f.key] = t('error.positive');
   }
   return errors;
 }
@@ -136,7 +137,7 @@ export function validateListing(input) {
 export async function createListing(input) {
   const user = requireUser();
   const errors = validateListing(input);
-  if (Object.keys(errors).length) throw Object.assign(new Error('Thông tin chưa hợp lệ'), { errors });
+  if (Object.keys(errors).length) throw Object.assign(new Error(t('error.invalid')), { errors });
   const category = getCategory(input.category);
   const attributes = {};
   for (const f of category.fields) {

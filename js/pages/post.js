@@ -1,3 +1,4 @@
+import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { AREAS, CURRENCIES } from '../core/config.js';
 import { navigate } from '../core/router.js';
@@ -11,7 +12,7 @@ const field = (name, label, control, { required = false, hint = '' } = {}) => ht
 
 function control(f) {
   const common = html`name="${f.key}" aria-describedby="err-${f.key}"`;
-  if (f.type === 'select') return html`<select ${common}><option value="">Chọn</option>${f.options.map((o) => html`<option>${o}</option>`)}</select>`;
+  if (f.type === 'select') return html`<select ${common}><option value="">${t('form.choose')}</option>${f.options.map((o) => html`<option value="${o}">${term(o)}</option>`)}</select>`;
   if (f.type === 'textarea') return html`<textarea ${common} rows="3" maxlength="1000"></textarea>`;
   return html`<input ${common} type="${f.type}" ${f.type === 'number' ? html`inputmode="decimal" min="0" step="any"` : html`maxlength="160"`} placeholder="${f.placeholder ?? ''}">`;
 }
@@ -19,26 +20,26 @@ function control(f) {
 function categoryFields(c) {
   if (!c) return '';
   return html`${c.notice && notice(c.notice)}
-    ${c.hasPrice && html`<div class="field-row">${field('price', c.priceLabel, html`<input name="price" type="number" inputmode="decimal" min="0" step="any" aria-describedby="err-price">`, { hint: 'Để trống nếu muốn người xem liên hệ hỏi giá' })}
-      ${field('currency', 'Loại tiền', html`<select name="currency">${CURRENCIES.map((x) => html`<option>${x}</option>`)}</select>`)}</div>`}
+    ${c.hasPrice && html`<div class="field-row">${field('price', c.priceLabel, html`<input name="price" type="number" inputmode="decimal" min="0" step="any" aria-describedby="err-price">`, { hint: t('form.priceHint') })}
+      ${field('currency', t('field.currency'), html`<select name="currency">${CURRENCIES.map((x) => html`<option>${x}</option>`)}</select>`)}</div>`}
     ${c.fields.map((f) => field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f), f))}`;
 }
 
 export async function postPage(_, query) {
-  const bar = topBar({ title: 'Đăng tin' });
-  if (!getUser()) return { title: 'Đăng tin', nav: 'post', body: html`${bar}${guestState('Đăng nhập để đăng tin cho cộng đồng.')}` };
+  const bar = topBar({ title: t('nav.post') });
+  if (!getUser()) return { title: t('nav.post'), nav: 'post', body: html`${bar}${guestState(t('listing.guest'))}` };
   const selected = getCategory(query.category);
   return {
-    title: 'Đăng tin', nav: 'post',
+    title: t('nav.post'), nav: 'post',
     body: html`${bar}<form class="form card" novalidate data-post>
-      ${field('category', 'Danh mục', html`<select name="category" aria-describedby="err-category"><option value="">Chọn danh mục</option>${(await listCategories()).map((c) => html`<option value="${c.slug}" ${c === selected ? 'selected' : ''}>${c.name}</option>`)}</select>`, { required: true })}
-      ${field('title', 'Tiêu đề', html`<input name="title" maxlength="120" aria-describedby="err-title">`, { required: true })}
+      ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${(await listCategories()).map((c) => html`<option value="${c.slug}" ${c === selected ? 'selected' : ''}>${c.name}</option>`)}</select>`, { required: true })}
+      ${field('title', t('form.title'), html`<input name="title" maxlength="120" aria-describedby="err-title">`, { required: true })}
       <div data-extra>${categoryFields(selected)}</div>
-      ${field('description', 'Mô tả', html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description"></textarea>`, { required: true })}
-      ${field('area', 'Khu vực', html`<select name="area" aria-describedby="err-area"><option value="">Chọn khu vực</option>${AREAS.map((a) => html`<option value="${a.id}">${a.name}</option>`)}</select>`, { required: true })}
-      ${field('phone', 'Số điện thoại liên hệ', html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="err-phone">`, { required: true, hint: 'Số này sẽ hiện công khai trong tin' })}
-      ${notice('Bản xem trước: tin chỉ lưu trên máy này và chưa thêm được ảnh.')}
-      <button class="btn btn-primary btn-block">Đăng tin</button></form>`,
+      ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description"></textarea>`, { required: true })}
+      ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('area.choose')}</option>${AREAS.map((a) => html`<option value="${a.id}">${a.name}</option>`)}</select>`, { required: true })}
+      ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="err-phone">`, { required: true, hint: t('form.phoneHint') })}
+      ${notice(t('form.preview'))}
+      <button class="btn btn-primary btn-block">${t('nav.post')}</button></form>`,
     mount(root) {
       const form = root.querySelector('[data-post]');
       const read = () => {
@@ -57,18 +58,18 @@ export async function postPage(_, query) {
         const input = read();
         const errors = validateListing(input);
         show(errors);
-        if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast('Hãy kiểm tra các ô được đánh dấu', 'error'); return; }
+        if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
         const button = form.querySelector('.btn-primary');
         button.disabled = true;
-        button.textContent = 'Đang lưu...';
+        button.textContent = t('form.saving');
         try {
           const listing = await createListing(input);
-          toast('Đã đăng tin');
+          toast(t('listing.published'));
           navigate(`#/tin/${listing.id}`);
         } catch (error) {
           toast(error.message, 'error');
           button.disabled = false;
-          button.textContent = 'Đăng tin';
+          button.textContent = t('nav.post');
         }
       });
     },

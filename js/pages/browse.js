@@ -1,5 +1,6 @@
 // Trang danh mục (#/danh-muc/:slug). Bộ lọc và ô tìm kiếm ở đây cũng được feed.js (Khám phá) dùng lại.
 // Mọi bộ lọc nằm trên URL nên quay lại, tải lại hay chia sẻ đều giữ nguyên kết quả.
+import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { CURRENCIES, areaName } from '../core/config.js';
@@ -10,7 +11,7 @@ import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
 import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, notFound, notice, photo } from '../ui/components.js';
 
-const SORTS = [['', 'Mới nhất'], ['gia_tang', 'Giá thấp đến cao'], ['gia_giam', 'Giá cao đến thấp'], ['yeu_thich', 'Nhiều lượt thích']];
+const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching'];
 
 export function toSearch(category, query) {
@@ -25,27 +26,27 @@ async function results(category, path, query) {
   if (!total) {
     const filtered = Object.keys(query).some((k) => !['page', 'category', 'searching', 'sort'].includes(k));
     return emptyState(filtered || area
-      ? { title: 'Không có tin phù hợp', text: `Thử từ khóa khác hoặc bớt bộ lọc${area ? `. Đang xem khu vực ${areaName(area)}` : ''}.`,
-          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">Xóa bộ lọc</a>${area && html`<button class="btn btn-quiet" data-action="area">Đổi khu vực</button>`}</div>` }
-      : { title: 'Danh mục chưa có tin', text: 'Bạn có thể là người đăng tin đầu tiên.', action: html`<a class="btn btn-primary" href="#/dang-tin?category=${category?.slug ?? ''}">Đăng tin</a>` });
+      ? { title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
+          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>` }
+      : { title: t('category.empty'), text: t('category.emptyText'), action: html`<a class="btn btn-primary" href="#/dang-tin?category=${category?.slug ?? ''}">${t('nav.post')}</a>` });
   }
-  return html`<p class="result-count" role="status">${total} tin${area && ` ở ${areaName(area)}`}</p>
+  return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
     <div class="row-list">${items.map(listingRow)}</div>
-    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: (Number(query.page) || 1) + 1 })}">Tải thêm (còn ${total - items.length})</a>`}`;
+    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: (Number(query.page) || 1) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}`;
 }
 
 export function filterSheet(category, path, query) {
   const check = (name, label) => html`<label class="check"><input type="checkbox" name="${name}" value="1" ${query[name] ? 'checked' : ''}><span>${label}</span></label>`;
-  const el = openSheet('Bộ lọc', html`<form class="form" data-filter-form>
-    <fieldset class="checks"><legend>Tình trạng</legend>
-      ${(!category || category.availability) && check('available', category?.availability?.[0] ?? 'Còn hàng')}${check('open', 'Đang mở cửa')}${check('map', 'Có bản đồ')}</fieldset>
-    ${category?.fields.filter((f) => f.filter).map((f) => html`<label class="field"><span>${f.label}</span><select name="${f.key}"><option value="">Tất cả</option>${f.options.map((o) => html`<option ${query[f.key] === o ? 'selected' : ''}>${o}</option>`)}</select></label>`)}
+  const el = openSheet(t('filter.title'), html`<form class="form" data-filter-form>
+    <fieldset class="checks"><legend>${t('filter.status')}</legend>
+      ${(!category || category.availability) && check('available', category?.availability?.[0] ?? t('filter.available'))}${check('open', t('filter.open'))}${check('map', t('filter.map'))}</fieldset>
+    ${category?.fields.filter((f) => f.filter).map((f) => html`<label class="field"><span>${f.label}</span><select name="${f.key}"><option value="">${t('filter.all')}</option>${f.options.map((o) => html`<option value="${o}" ${query[f.key] === o ? 'selected' : ''}>${term(o)}</option>`)}</select></label>`)}
     ${category?.hasPrice !== false && html`<div class="field-row three">
-      <label class="field"><span>Giá từ</span><input type="number" inputmode="decimal" min="0" step="any" name="min" value="${query.min ?? ''}"></label>
-      <label class="field"><span>Đến</span><input type="number" inputmode="decimal" min="0" step="any" name="max" value="${query.max ?? ''}"></label>
-      <label class="field"><span>Loại tiền</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label></div>`}
-    <label class="field"><span>Sắp xếp</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
-    <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>Xóa bộ lọc</button><button class="btn btn-primary">Xem kết quả</button></div>
+      <label class="field"><span>${t('filter.priceFrom')}</span><input type="number" inputmode="decimal" min="0" step="any" name="min" value="${query.min ?? ''}"></label>
+      <label class="field"><span>${t('filter.priceTo')}</span><input type="number" inputmode="decimal" min="0" step="any" name="max" value="${query.max ?? ''}"></label>
+      <label class="field"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label></div>`}
+    <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
+    <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);
   const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
@@ -93,12 +94,12 @@ function mountBrowse(root, category, path) {
 }
 
 export const activeFilters = (category, q, withChips = false) => ['open', 'available', 'map', 'min', 'max', ...(category?.fields.filter((f) => f.filter && (withChips || !f.chips)).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
-export const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}Bộ lọc${n > 0 && html`<b class="badge">${n}<span class="sr-only"> đang bật</span></b>`}</button>`;
-const sortSelect = (query) => html`<select data-sort aria-label="Sắp xếp">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
+export const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}${t('filter.title')}${n > 0 && html`<b class="badge">${n}<span class="sr-only"> ${t('filter.on')}</span></b>`}</button>`;
+const sortSelect = (query) => html`<select data-sort aria-label="${t('filter.sort')}">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
 
 export async function categoryPage({ slug }, query) {
   const category = getCategory(slug);
-  if (!category) return { title: 'Không tìm thấy danh mục', nav: 'explore', body: html`${topBar({ title: 'Danh mục' })}${notFound('Không có danh mục này', 'Đường dẫn có thể đã thay đổi.')}` };
+  if (!category) return { title: t('category.notFound'), nav: 'explore', body: html`${topBar({ title: t('category.label') })}${notFound(t('category.notFoundTitle'), t('page.linkChanged'))}` };
   const path = `/danh-muc/${slug}`;
   const chips = category.fields.find((f) => f.chips);
   const without = { ...query, page: '' };
@@ -106,12 +107,12 @@ export async function categoryPage({ slug }, query) {
   return {
     title: category.name, nav: 'explore',
     body: html`
-      ${topBar({ title: category.name, actions: html`<button class="icon-btn" data-toggle-search aria-label="${searching ? 'Đóng tìm kiếm' : 'Tìm trong danh mục'}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}` })}
-      ${searching ? searchBar({ value: query.q, placeholder: `Tìm trong ${category.name}`, autofocus: true })
+      ${topBar({ title: category.name, actions: html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.inCategory')}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}` })}
+      ${searching ? searchBar({ value: query.q, placeholder: t('search.in', { name: category.name }), autofocus: true })
         : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
       ${category.notice && notice(category.notice)}
-      ${chips && html`<nav class="chips chips-scroll" aria-label="Lọc theo loại">
-        ${[chipLink('Tất cả', !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(o, query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
+      ${chips && html`<nav class="chips chips-scroll" aria-label="${t('filter.byType')}">
+        ${[chipLink(t('filter.all'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}
       <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>
       <div data-results>${await results(category, path, query)}</div>`,

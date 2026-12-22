@@ -2,7 +2,7 @@
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; height: 60px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); background: var(--bg); }
 .topbar-title { flex: 1; min-width: 0; font-size: 18px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-title.start { text-align: left; font-size: 21px; }
-.topbar-actions { display: flex; gap: 8px; min-width: 42px; justify-content: flex-end; align-items: center; }
+.topbar-actions { flex: none; display: flex; gap: 8px; min-width: 42px; justify-content: flex-end; align-items: center; }
 .icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); }
 .icon-btn.is-active { color: var(--accent); border-color: var(--accent); }
 .text-btn { color: var(--accent); font-weight: 600; font-size: 13px; padding: 10px 4px; }

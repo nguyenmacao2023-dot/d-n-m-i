@@ -1,3 +1,4 @@
+import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh } from './core/router.js';
 import { CONFIG } from './core/config.js';
@@ -42,9 +43,11 @@ route('/tai-khoan/tin-nhan', messagesPage);
 route('/tai-khoan/cai-dat', settingsPage);
 route('/tai-khoan/tro-giup', helpPage);
 
+document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
-const NAV = [['home', '#/', 'house', 'Trang chủ'], ['explore', '#/kham-pha', 'compass', 'Khám phá'], ['post', '#/dang-tin', 'plus', 'Đăng tin'], ['notifications', '#/thong-bao', 'bell', 'Thông báo'], ['profile', '#/tai-khoan', 'user', 'Tài khoản']];
+nav.setAttribute('aria-label', t('nav.label'));
+const NAV = [['home', '#/', 'house', t('nav.home')], ['explore', '#/kham-pha', 'compass', t('nav.explore')], ['post', '#/dang-tin', 'plus', t('nav.post')], ['notifications', '#/thong-bao', 'bell', t('nav.notifications')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
 
 async function renderNav(active) {
   const unread = await countUnread();
@@ -61,10 +64,10 @@ async function render({ path, query, scrollTo }) {
   let view;
   try {
     const found = match(path);
-    view = found ? await found.page(found.params, query) : { title: 'Không tìm thấy trang', nav: null, body: html`${topBar({ title: 'Không tìm thấy trang' })}${notFound('Không có trang này', 'Đường dẫn có thể đã thay đổi.')}` };
+    view = found ? await found.page(found.params, query) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
   } catch (error) {
     console.error(error);
-    view = { title: 'Lỗi', nav: null, body: errorState() };
+    view = { title: t('page.error'), nav: null, body: errorState() };
   } finally {
     clearTimeout(slow);
   }

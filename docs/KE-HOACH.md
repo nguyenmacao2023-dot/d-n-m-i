@@ -60,6 +60,16 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 - Thanh dưới thấp hơn, nút Đăng tin nằm gọn bên trong nên không che nội dung.
 - Còn thiếu: ảnh đời sống Macao thật và ảnh cho các tin đang ghi "Chưa có ảnh".
 
+## Đa ngôn ngữ và tỷ giá (nhánh `preview-ui`)
+
+- Ba ngôn ngữ vi, zh-CN, en. Bộ chọn ở đầu trang chủ, Menu, Cài đặt và màn hình giới thiệu. Đổi ngôn ngữ thì tải lại trang để không còn sót chữ cũ.
+- Thẻ tỷ giá MOP, HKD, CNY, USD ↔ VND trên trang chủ, máy quy đổi hai chiều, giờ cập nhật của nguồn, nút làm mới.
+- Nguồn: ExchangeRate-API, điểm truy cập mở, không cần khóa. Nguồn cập nhật **mỗi ngày một lần**, nên không làm mới mỗi 60 giây và không ghi LIVE. Cứ 60 giây ứng dụng tự xem đã tới giờ cập nhật chưa, chỉ gọi mạng khi tới giờ.
+- Đã gọi API thật ngày 22/12/2026: có đủ 5 loại tiền; bản dữ liệu 08:02 giờ Macao, 1 MOP = 3,231.66 VND. So với một nguồn độc lập cùng ngày lệch 0,15–0,24%.
+- Gói miễn phí không cam kết duy trì lâu dài. Muốn cập nhật nhanh hơn thì cần gói trả phí có khóa, gọi qua serverless function với biến môi trường.
+- Kiểm thử (Chromium): lỗi mạng, phản hồi sai, bị giới hạn lượt gọi, dữ liệu cũ, mất mạng, đang tải, quy đổi hai chiều cả 4 loại tiền, ba ngôn ngữ ở bề ngang 320px. Chưa thử trên điện thoại thật và Safari.
+- Bản dịch tiếng Trung và tiếng Anh chưa được người bản ngữ đọc lại.
+
 ## Việc tiếp theo
 
 2. Supabase: migration, 16 danh mục, RLS, Storage, kiểm thử ba vai (khách, người dùng, quản trị viên)

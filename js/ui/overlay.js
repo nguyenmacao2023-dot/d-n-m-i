@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 
@@ -18,7 +19,7 @@ export function toast(message, kind = 'ok') {
 export function openSheet(title, body) {
   const el = sheet();
   el.innerHTML = String(html`<div class="sheet-inner">
-    <div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="icon-btn" data-action="close-sheet" aria-label="Đóng">${icon('x')}</button></div>
+    <div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="icon-btn" data-action="close-sheet" aria-label="${t('action.close')}">${icon('x')}</button></div>
     ${body}</div>`);
   if (!el.open) el.showModal();
   return el;

@@ -20,7 +20,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding: 76px 0 calc(var(--nav-h) + var(--safe-b) + 36px); background: var(--bg); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 'Be Vietnam Pro', system-ui, sans-serif; overflow-x: hidden; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 'Be Vietnam Pro', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif; overflow-x: hidden; }
 h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2, h3 { line-height: 1.3; font-weight: 700; text-wrap: balance; }

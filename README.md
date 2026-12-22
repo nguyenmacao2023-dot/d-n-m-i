@@ -20,17 +20,36 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 
 | Thư mục | Nội dung |
 |---|---|
-| `js/core` | Router, template tự escape, cấu hình, giờ mở cửa, định dạng |
+| `js/boot.js` | Điểm khởi động: nạp ngôn ngữ rồi mới nạp ứng dụng |
+| `js/core` | Router, template tự escape, cấu hình, giờ mở cửa, định dạng, `i18n` (đa ngôn ngữ), `amount` (đọc số tiền) |
+| `js/i18n` | Toàn bộ chữ giao diện: `vi` (gốc), `zh-CN`, `en` |
 | `js/data/categories.js` | 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc |
 | `js/data/sample.js`, `social-sample.js` | Dữ liệu mẫu, bỏ đi khi nối Supabase |
 | `js/services` | Lớp dữ liệu. Giao diện chỉ gọi qua đây |
 | `js/ui`, `js/pages` | Thành phần dùng chung và từng màn hình |
-| `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `fonts` |
+| `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `fonts` |
 | `supabase/schema.sql` | Schema gốc của phần chợ |
 | `supabase/migrations` | Phần cộng đồng, chạy sau `schema.sql`. Chưa áp dụng ở đâu, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
+
+## Đa ngôn ngữ
+
+Mặc định tiếng Việt. Lựa chọn được lưu trên máy (`ctm17:lang`).
+
+- Thêm chữ mới: thêm cùng một khóa vào cả ba file trong `js/i18n`, rồi gọi `t('khoa.ten')`. Thiếu bản dịch thì hiện tiếng Việt.
+- Lựa chọn cố định của danh mục (loại phòng, tình trạng…) được **lưu bằng tiếng Việt** và dịch khi hiển thị, qua bảng `terms` ở cuối file `zh-CN.js` và `en.js`.
+- Không dịch bài viết, tên người, tên cửa hàng, tên món và nội dung người dùng nhập.
+
+## Tỷ giá
+
+Nguồn: điểm truy cập mở của [ExchangeRate-API](https://www.exchangerate-api.com/docs/free), không cần khóa nên không cần backend. Mã nằm ở `js/services/rates.js`.
+
+- Tỷ giá **tham khảo**, nguồn cập nhật mỗi ngày một lần. Không phải giá mua bán của ngân hàng hay quầy đổi tiền.
+- Mỗi máy lưu bản mới nhất và chỉ gọi lại khi nguồn tới giờ cập nhật. Lỗi thì chờ 10 phút, bị giới hạn lượt gọi thì chờ 20 phút.
+- Nguồn yêu cầu giữ dòng liên kết ghi nguồn trên thẻ tỷ giá. Đừng xóa.
+- Đổi nguồn: sửa `ENDPOINT`, `parseRates` và `connect-src` trong `index.html`. Nguồn nào cần khóa bí mật thì phải gọi qua serverless function, không đặt khóa trong `js/`.
 
 ## Quy ước an toàn
 

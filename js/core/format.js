@@ -1,14 +1,15 @@
+import { t, lang } from './i18n.js';
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const formatNumber = (n) => number.format(n);
 
 export function timeAgo(iso, now = Date.now()) {
   const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
-  if (minutes < 1) return 'Vừa xong';
-  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 1) return t('time.now');
+  if (minutes < 60) return t('time.minutes', { n: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
+  if (hours < 24) return t('time.hours', { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days} ngày trước`;
+  if (days < 30) return t('time.days', { n: days });
   return formatDate(iso);
 }
 
@@ -16,7 +17,10 @@ export const clockIn = (timeZone, date = new Date()) =>
   new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date);
 
 export const formatDate = (iso) =>
-  new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Macau' }).format(new Date(iso));
+  new Intl.DateTimeFormat({ vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB' }[lang], { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Macau' }).format(new Date(iso));
+
+export const formatDateTime = (time) =>
+  `${clockIn('Asia/Macau', new Date(time))}, ${formatDate(time)}`;
 
 // Bỏ dấu để tìm "pho" ra "Phở".
 export const fold = (text) =>

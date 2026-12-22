@@ -1,5 +1,6 @@
 // Lớp dữ liệu cộng đồng. Tin rao vặt trong dòng tin được đọc từ marketplace.js, không sao chép giá hay trạng thái.
 // "Thích" một tin rao vặt chính là "yêu thích" tin đó, nên số đếm luôn khớp với trang chi tiết.
+import { t } from '../core/i18n.js';
 import { PEOPLE, POSTS, DEMO_USER_POSTS, COMMENTS } from '../data/social-sample.js';
 import { DEMO_USER, DEMO_FOLLOWERS } from '../data/sample.js';
 import { fold } from '../core/format.js';
@@ -7,9 +8,9 @@ import { own, save } from './local.js';
 import { getUser, requireUser } from './session.js';
 import { searchListings, getListing } from './marketplace.js';
 
-export const TOPICS = { share: 'Chia sẻ', question: 'Hỏi đáp', experience: 'Kinh nghiệm' };
-export const VISIBILITY = { public: 'Công khai', followers: 'Người theo dõi', private: 'Chỉ mình tôi' };
-export const REPORT_REASONS = { spam: 'Spam hoặc lừa đảo', abuse: 'Xúc phạm, quấy rối', illegal: 'Hàng hóa hoặc nội dung bị cấm', false_info: 'Thông tin sai sự thật', privacy: 'Lộ thông tin cá nhân', other: 'Lý do khác' };
+export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
+export const VISIBILITY = { public: t('visibility.public'), followers: t('visibility.followers'), private: t('visibility.private') };
+export const REPORT_REASONS = { spam: t('reason.spam'), abuse: t('reason.abuse'), illegal: t('reason.illegal'), false_info: t('reason.false_info'), privacy: t('reason.privacy'), other: t('reason.other') };
 export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4 };
 const LISTING_PREFIX = 'tin-';
 
@@ -36,17 +37,17 @@ export async function getPerson(id) {
 }
 export async function toggleFollowUser(id) {
   const me = requireUser();
-  if (id === me.id) throw new Error('Bạn không thể tự theo dõi chính mình');
+  if (id === me.id) throw new Error(t('error.followSelf'));
   const person = rawPerson(id);
-  if (!person) throw new Error('Không tìm thấy người dùng');
-  if (!person.isPublic && !follows().includes(id)) throw new Error('Hồ sơ này đang để riêng tư');
+  if (!person) throw new Error(t('person.notFound'));
+  if (!person.isPublic && !follows().includes(id)) throw new Error(t('error.privateProfile'));
   save('userFollows', toggle(follows(), id));
   return getPerson(id);
 }
 export async function listFollowedPeople() { requireUser(); return Promise.all(follows().map(getPerson)); }
 export async function setProfilePublic(isPublic) { save('profilePublic', Boolean(isPublic)); }
 
-function personAuthor(id, fallbackName = 'Thành viên') {
+function personAuthor(id, fallbackName = t('member')) {
   const p = rawPerson(id);
   return { kind: 'user', id, name: p?.displayName ?? fallbackName, href: p ? `#/nguoi-dung/${id}` : null,
     isMe: getUser()?.id === id, isFollowed: follows().includes(id), canFollow: Boolean(p?.isPublic) };
@@ -154,11 +155,11 @@ export async function listFeed(o = {}) {
 export function validatePost({ content = '', media = [], topic, visibility }) {
   const errors = {};
   const text = content.trim();
-  if (!text && !media.length) errors.content = 'Hãy viết vài dòng hoặc thêm ảnh';
-  if (text.length > LIMITS.post) errors.content = `Tối đa ${LIMITS.post} ký tự`;
-  if (media.length > LIMITS.images) errors.media = `Tối đa ${LIMITS.images} ảnh`;
-  if (!TOPICS[topic]) errors.topic = 'Hãy chọn loại bài';
-  if (!VISIBILITY[visibility]) errors.visibility = 'Hãy chọn ai xem được';
+  if (!text && !media.length) errors.content = t('error.emptyPost');
+  if (text.length > LIMITS.post) errors.content = t('error.maxChars', { n: LIMITS.post });
+  if (media.length > LIMITS.images) errors.media = t('error.maxPhotos', { n: LIMITS.images });
+  if (!TOPICS[topic]) errors.topic = t('error.chooseTopic');
+  if (!VISIBILITY[visibility]) errors.visibility = t('error.chooseVisibility');
   return errors;
 }
 function assertValid(input) {
@@ -175,7 +176,7 @@ export async function createPost(input) {
 function ownPost(id) {
   requireUser();
   const p = myPosts().find((x) => x.id === id && x.authorId === getUser().id);
-  if (!p) throw new Error('Bạn chỉ sửa hoặc xóa được bài của mình');
+  if (!p) throw new Error(t('error.ownPostOnly'));
   return p;
 }
 export async function updatePost(id, input) {
@@ -192,7 +193,7 @@ export async function deletePost(id) {
 export async function toggleLike(id) {
   requireUser();
   const p = await getPost(id);
-  if (!p || p.type !== 'community') throw new Error('Bài viết không còn');
+  if (!p || p.type !== 'community') throw new Error(t('error.postGone'));
   save('postLikes', toggle(likes(), id));
   return getPost(id);
 }
@@ -208,11 +209,11 @@ export async function listComments(postId) {
 export async function addComment({ postId, parentId = null, content }) {
   const me = requireUser();
   const text = content.trim();
-  if (!text) throw new Error('Hãy viết nội dung bình luận');
-  if (text.length > LIMITS.comment) throw new Error(`Bình luận tối đa ${LIMITS.comment} ký tự`);
-  if (!await getPost(postId)) throw new Error('Bài viết không còn');
+  if (!text) throw new Error(t('error.emptyComment'));
+  if (text.length > LIMITS.comment) throw new Error(t('error.maxComment', { n: LIMITS.comment }));
+  if (!await getPost(postId)) throw new Error(t('error.postGone'));
   const parent = parentId && commentsOf(postId).find((c) => c.id === parentId && c.status === 'published');
-  if (parentId && !parent) throw new Error('Bình luận này đã bị xóa');
+  if (parentId && !parent) throw new Error(t('error.commentGone'));
   const comment = { id: newId('c'), postId, parentId: parent ? parent.parentId ?? parent.id : null, authorId: me.id, content: text, status: 'published', createdAt: new Date().toISOString() };
   save('comments', [...myComments(), comment]);
   return comment;
@@ -220,7 +221,7 @@ export async function addComment({ postId, parentId = null, content }) {
 export async function deleteComment(id) {
   const me = requireUser();
   const target = myComments().find((c) => c.id === id && c.authorId === me.id);
-  if (!target) throw new Error('Bạn chỉ xóa được bình luận của mình');
+  if (!target) throw new Error(t('error.ownCommentOnly'));
   // Giữ chỗ để các câu trả lời không bị mất ngữ cảnh.
   save('comments', myComments().map((c) => (c.id === id ? { ...c, status: 'deleted', content: '' } : c)));
 }
@@ -228,11 +229,11 @@ export async function deleteComment(id) {
 /* Báo cáo */
 export async function reportContent({ targetType, targetId, reason, details = '' }) {
   requireUser();
-  if (!['post', 'comment', 'profile', 'listing'].includes(targetType)) throw new Error('Không báo cáo được nội dung này');
-  if (!REPORT_REASONS[reason]) throw new Error('Hãy chọn lý do');
-  if (reason === 'other' && !details.trim()) throw new Error('Hãy ghi rõ lý do');
+  if (!['post', 'comment', 'profile', 'listing'].includes(targetType)) throw new Error(t('error.cannotReport'));
+  if (!REPORT_REASONS[reason]) throw new Error(t('error.chooseReason'));
+  if (reason === 'other' && !details.trim()) throw new Error(t('error.reasonDetails'));
   const reports = own('reports', []);
-  if (reports.some((r) => r.targetType === targetType && r.targetId === targetId && r.status === 'open')) throw new Error('Bạn đã báo cáo nội dung này rồi');
+  if (reports.some((r) => r.targetType === targetType && r.targetId === targetId && r.status === 'open')) throw new Error(t('error.alreadyReported'));
   save('reports', [{ id: newId('r'), targetType, targetId, reason, details: details.trim().slice(0, LIMITS.report), status: 'open', createdAt: new Date().toISOString() }, ...reports]);
 }
 export async function listMyReports() { requireUser(); return own('reports', []); }

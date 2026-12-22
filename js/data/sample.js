@@ -1,6 +1,7 @@
 // DỮ LIỆU MẪU cho Giai đoạn 1. Cửa hàng, người đăng, giá và lượt thích đều là minh họa.
 // Số điện thoại dạng +853 0000 xxxx là số không có thật, để không gọi nhầm cho ai.
 // Cấu trúc bám theo các bảng stores / listings / listing_images / listing_favorites của Giai đoạn 2.
+import { t } from '../core/i18n.js';
 import { PEOPLE, LISTING_OWNERS } from './social-sample.js';
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
@@ -39,7 +40,7 @@ const food = (id, storeId, title, description, price, priceUnit, dishType, tags,
   attributes: { dishType, tags }, ...extra,
 });
 const item = (id, category, title, description, price, attributes, minutes, extra = {}) => ({
-  id, storeId: null, ownerId: LISTING_OWNERS[id] ?? null, sellerName: PEOPLE.find((p) => p.id === LISTING_OWNERS[id])?.displayName ?? 'Thành viên', category, title, description, price, currency: 'MOP', priceUnit: '',
+  id, storeId: null, ownerId: LISTING_OWNERS[id] ?? null, sellerName: PEOPLE.find((p) => p.id === LISTING_OWNERS[id])?.displayName ?? t('member'), category, title, description, price, currency: 'MOP', priceUnit: '',
   available: true, featured: false, images: [], publishedAt: ago(minutes), favoriteCount: 0, status: 'published', area: 'peninsula',
   contacts: { phone: '+853 0000 0099' }, attributes, ...extra,
 });
@@ -69,15 +70,16 @@ export const LISTINGS = [
 ];
 
 export const DEMO_USER = {
-  id: 'demo-user', displayName: 'Minh Anh', avatar: null, bio: 'Tài khoản mẫu để xem thử giao diện.', badge: 'Thành viên',
+  id: 'demo-user', displayName: 'Minh Anh', avatar: null, bio: t('account.demoBio'),
   role: 'user', createdAt: '2025-03-12T04:00:00.000Z', isDemo: true,
 };
 // Những người đang theo dõi tài khoản mẫu (thay cho truy vấn count ở Giai đoạn 2).
 export const DEMO_FOLLOWERS = ['m-1', 'm-3', 'm-5'];
+// Câu thông báo do ứng dụng viết nên đi qua bản dịch; tên người, tên món và lời bình luận giữ nguyên.
 export const DEMO_NOTIFICATIONS = [
-  { id: 'n4', type: 'like', title: 'Thu Lan thích bài viết của bạn', body: 'Sáng chủ nhật, một ly cà phê sữa đá…', link: '#/bai/p-ca-phe', createdAt: ago(12) },
-  { id: 'n5', type: 'comment', title: 'Thu Lan bình luận bài viết của bạn', body: '“Quán nào thế bạn ơi?”', link: '#/bai/p-ca-phe', createdAt: ago(20) },
-  { id: 'n1', type: 'follow', title: 'Phở Việt Nam đã theo dõi bạn', body: 'Xem cửa hàng và các món mới.', link: '#/cua-hang/pho-viet-nam', createdAt: ago(35) },
-  { id: 'n2', type: 'listing', title: 'Quán Việt 88 vừa cập nhật món', body: 'Bún thịt nướng đang còn món.', link: '#/tin/bun-thit-nuong', createdAt: ago(5 * H) },
-  { id: 'n3', type: 'system', title: 'Chào mừng đến Chợ Tốt Macao', body: 'Đọc hướng dẫn giao dịch an toàn trước khi liên hệ.', link: '#/tai-khoan/tro-giup', createdAt: ago(2 * D) },
+  { id: 'n4', type: 'like', title: t('notif.like', { name: 'Thu Lan' }), body: 'Sáng chủ nhật, một ly cà phê sữa đá…', link: '#/bai/p-ca-phe', createdAt: ago(12) },
+  { id: 'n5', type: 'comment', title: t('notif.comment', { name: 'Thu Lan' }), body: '“Quán nào thế bạn ơi?”', link: '#/bai/p-ca-phe', createdAt: ago(20) },
+  { id: 'n1', type: 'follow', title: t('notif.follow', { name: 'Phở Việt Nam' }), body: t('notif.followBody'), link: '#/cua-hang/pho-viet-nam', createdAt: ago(35) },
+  { id: 'n2', type: 'listing', title: t('notif.listing', { name: 'Quán Việt 88' }), body: t('notif.available', { name: 'Bún thịt nướng' }), link: '#/tin/bun-thit-nuong', createdAt: ago(5 * H) },
+  { id: 'n3', type: 'system', title: t('notif.welcome'), body: t('notif.welcomeBody'), link: '#/tai-khoan/tro-giup', createdAt: ago(2 * D) },
 ];

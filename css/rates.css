@@ -1,0 +1,72 @@
+/* Thẻ tỷ giá và nút chọn ngôn ngữ */
+.rates { margin-top: 12px; padding: 14px; border-radius: 20px; border: 1px solid #1f5a5c; background: linear-gradient(155deg, #12403f 0%, #13293b 46%, var(--surface-2) 100%); }
+.rates [hidden] { display: none; }
+.rates-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rates-head h2 { font-size: 16px; }
+.rates-head p { font-size: 12.5px; color: #b9cad3; min-height: 19px; }
+.rates-head .icon-btn { margin: -4px -4px 0 0; background: rgb(11 20 36 / .45); border-color: transparent; }
+.rates[data-state=failed] [data-status], .rates[data-state=offline] [data-status], .rates[data-state=late] [data-status] { color: var(--price); }
+.rates[data-state=loading] .rates-head .icon-btn .icon, .rates[data-state=updating] .rates-head .icon-btn .icon { animation: rate-spin 1s linear infinite; }
+.rates-dir { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding: 3px; border-radius: 13px; background: rgb(11 20 36 / .5); }
+.rates-dir button { min-height: 38px; padding: 0 6px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.rates-dir button[aria-pressed=true] { background: #1f5a5c; color: var(--text); }
+.rates-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin-top: 6px; }
+.rate { display: block; min-width: 0; padding: 9px 2px 8px; text-align: left; border-bottom: 2px solid transparent; font-variant-numeric: tabular-nums; }
+.rate strong { display: block; min-height: 1.3em; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; }
+.rate span { font-size: 12px; color: #b9cad3; }
+.rate[aria-pressed=true] { border-color: var(--accent); }
+.rate:not(:first-child) .rate-to { display: none; }
+.rate:first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; border-bottom-width: 1px; border-bottom-color: rgb(255 255 255 / .1); }
+.rate:first-child[aria-pressed=true] { border-bottom-width: 2px; border-color: var(--accent); }
+.rate:first-child strong { margin-left: auto; font-size: 34px; line-height: 1.2; color: var(--accent); }
+.rate:first-child span { font-size: 14px; font-weight: 600; color: var(--text); }
+.rates[data-state=loading] .rate strong { border-radius: 8px; background: rgb(255 255 255 / .08); }
+.rates[data-state=loading] .rate:first-child strong { width: 45%; }
+.rate-changed { animation: rate-in .45s ease-out; }
+.rates-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 4px 0 -8px; }
+.rates-foot a { padding: 12px 0; font-size: 11.5px; color: #b9cad3; text-decoration: underline; text-underline-offset: 3px; }
+.rates-toggle { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13.5px; font-weight: 600; color: var(--accent); }
+.rates-toggle .icon { width: 17px; height: 17px; transform: rotate(90deg); transition: transform .2s; }
+.rates-toggle[aria-expanded=true] .icon { transform: rotate(-90deg); }
+.rates-more { padding: 14px 0 2px; }
+.convert { display: flex; flex-direction: column; position: relative; gap: 6px; }
+.convert.reverse { flex-direction: column-reverse; }
+.convert-row { display: flex; align-items: center; height: 58px; border-radius: 14px; background: rgb(11 20 36 / .62); border: 1px solid var(--line); }
+.convert-row:focus-within { border-color: var(--accent); }
+.convert-row b, .convert-row select { flex: none; width: 82px; padding: 0 0 0 16px; font-size: 15px; font-weight: 700; }
+.convert-row select { height: 100%; padding-left: 12px; background: transparent; border: 0; }
+.convert-row select option { background: var(--surface); }
+.convert-row input { flex: 1; min-width: 0; height: 100%; padding: 0 62px 0 6px; text-align: right; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0; }
+.convert-swap { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 1; background: var(--accent); color: var(--on-accent); border: 0; }
+.rates .error { color: #ff9b9b; font-size: 12.5px; margin-top: 6px; }
+.rates .error:empty { display: none; }
+.rates-facts { margin-top: 12px; font-size: 12.5px; }
+.rates-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.rates-facts dt { color: #b9cad3; }
+.rates-facts dd { text-align: right; }
+.rates-about { margin-top: 8px; font-size: 12.5px; color: #b9cad3; }
+.rates-none { padding: 12px 0 2px; }
+.rates-none p { margin: 2px 0 12px; font-size: 13px; color: #b9cad3; }
+@keyframes rate-in { from { opacity: .25; transform: translateY(5px); } }
+@keyframes rate-spin { to { transform: rotate(1turn); } }
+
+.lang-btn { font-size: 12.5px; font-weight: 700; }
+.lang-code { min-width: 34px; color: var(--accent); font-size: 13px; }
+.lang-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.lang-pick button { min-height: 44px; padding: 0 14px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13.5px; }
+.lang-pick button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.hero-text { position: relative; display: flex; align-items: center; background: #0e2a3a; }
+.hero-text > :first-child { position: absolute; inset: 0 0 0 auto; width: 52%; height: 100%; }
+.hero-text::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0e2a3a 48%, transparent 85%); }
+.hero-text p { position: relative; z-index: 1; width: 60%; padding-left: 18px; font-size: clamp(17px, 5vw, 30px); font-weight: 700; line-height: 1.3; text-wrap: balance; word-break: keep-all; }
+
+@media (min-width: 700px) {
+  .rates { padding: 18px 20px; }
+  .rates-board { grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 0 20px; align-items: end; }
+  .rate:not(:first-child) .rate-to { display: none; }
+.rate:first-child { grid-column: auto; border-bottom-color: transparent; }
+  .convert, .rates-facts { max-width: 560px; }
+}
+@media (max-width: 429px) { .home-bar .brand small { display: none; } }
+/* Màn hình hẹp: nút khu vực nhường chỗ cho nút ngôn ngữ, vẫn mở được từ Menu. */
+@media (max-width: 379px) { .home-bar [data-action=area] { display: none; } }

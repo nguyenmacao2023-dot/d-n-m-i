@@ -1,6 +1,8 @@
 // Nguồn duy nhất cho 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc và nhãn tình trạng.
 // field.type: text | number | select | date | textarea. filter: hiện trong bộ lọc nâng cao.
 // chips: các giá trị hiện thành chip ngay dưới banner của danh mục.
+import { term } from '../core/i18n.js';
+
 const CONDITION = { key: 'condition', label: 'Tình trạng sản phẩm', type: 'select', options: ['Mới', 'Như mới', 'Đã qua sử dụng'], required: true, filter: true };
 const PROVIDER = { key: 'provider', label: 'Đơn vị cung cấp', type: 'text' };
 const GOODS = ['Còn hàng', 'Hết hàng'];
@@ -98,6 +100,12 @@ const DEFINITIONS = [
     ] },
 ];
 
-export const CATEGORIES = DEFINITIONS.map((c, i) => ({ hasPrice: true, priceLabel: 'Giá', isActive: true, ...c, sortOrder: i + 1 }));
+// Nhãn hiển thị theo ngôn ngữ đang chọn. f.options giữ nguyên giá trị tiếng Việt vì đó là dữ liệu được lưu và lọc.
+const localizeField = (f) => ({ ...f, label: term(f.label), placeholder: term(f.placeholder), hint: term(f.hint) });
+export const CATEGORIES = DEFINITIONS.map((c, i) => ({
+  hasPrice: true, isActive: true, ...c, sortOrder: i + 1,
+  nameVi: c.name, name: term(c.name), notice: term(c.notice), priceLabel: term(c.priceLabel ?? 'Giá'),
+  availability: c.availability?.map(term) ?? null, fields: c.fields.map(localizeField),
+}));
 const bySlug = new Map(CATEGORIES.map((c) => [c.slug, c]));
 export const getCategory = (slug) => bySlug.get(slug) ?? null;

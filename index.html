@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.supabase.co; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.supabase.co; style-src 'self' 'unsafe-inline'; connect-src 'self' https://open.er-api.com https://*.supabase.co wss://*.supabase.co; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#0b1424">
   <meta name="description" content="Chợ Tốt Macao: tìm món ăn, nhà ở, việc làm và dịch vụ trong cộng đồng Việt tại Macao.">
   <title>Chợ Tốt Macao</title>
@@ -14,12 +14,50 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
   <link rel="stylesheet" href="css/social.css">
+  <link rel="stylesheet" href="css/rates.css">
+  <!-- Tải trước các module cùng lúc cho nhanh. Thêm file trong js/ thì thêm dòng ở đây; thiếu dòng chỉ làm chậm, không gây lỗi. -->
+  <link rel="modulepreload" href="js/core/amount.js">
+  <link rel="modulepreload" href="js/core/config.js">
+  <link rel="modulepreload" href="js/core/format.js">
+  <link rel="modulepreload" href="js/core/hours.js">
+  <link rel="modulepreload" href="js/core/html.js">
+  <link rel="modulepreload" href="js/core/i18n.js">
+  <link rel="modulepreload" href="js/core/router.js">
+  <link rel="modulepreload" href="js/core/storage.js">
+  <link rel="modulepreload" href="js/data/categories.js">
+  <link rel="modulepreload" href="js/data/sample.js">
+  <link rel="modulepreload" href="js/data/social-sample.js">
+  <link rel="modulepreload" href="js/i18n/vi.js">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/pages/account.js">
+  <link rel="modulepreload" href="js/pages/browse.js">
+  <link rel="modulepreload" href="js/pages/feed.js">
+  <link rel="modulepreload" href="js/pages/home.js">
+  <link rel="modulepreload" href="js/pages/listing.js">
+  <link rel="modulepreload" href="js/pages/onboarding.js">
+  <link rel="modulepreload" href="js/pages/person.js">
+  <link rel="modulepreload" href="js/pages/post-view.js">
+  <link rel="modulepreload" href="js/pages/post.js">
+  <link rel="modulepreload" href="js/pages/store.js">
+  <link rel="modulepreload" href="js/services/local.js">
+  <link rel="modulepreload" href="js/services/marketplace.js">
+  <link rel="modulepreload" href="js/services/rates.js">
+  <link rel="modulepreload" href="js/services/session.js">
+  <link rel="modulepreload" href="js/services/social.js">
+  <link rel="modulepreload" href="js/ui/actions.js">
+  <link rel="modulepreload" href="js/ui/components.js">
+  <link rel="modulepreload" href="js/ui/icons.js">
+  <link rel="modulepreload" href="js/ui/image.js">
+  <link rel="modulepreload" href="js/ui/keyboard.js">
+  <link rel="modulepreload" href="js/ui/overlay.js">
+  <link rel="modulepreload" href="js/ui/rates.js">
+  <link rel="modulepreload" href="js/ui/social.js">
 </head>
 <body>
   <main id="main" tabindex="-1"><noscript>Hãy bật JavaScript để dùng Chợ Tốt Macao.</noscript></main>
   <nav id="nav" class="bottom-nav" aria-label="Điều hướng chính"></nav>
   <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/boot.js"></script>
 </body>
 </html>

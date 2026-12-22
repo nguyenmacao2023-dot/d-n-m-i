@@ -1,7 +1,8 @@
+import { t } from './i18n.js';
 import { CONFIG } from './config.js';
 
 // Lịch mở cửa: mảng 7 phần tử, chỉ số 0 = Chủ nhật; mỗi ngày là danh sách [mở, đóng].
-export const DAY_NAMES = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+export const DAY_NAMES = [t('day.0'), t('day.1'), t('day.2'), t('day.3'), t('day.4'), t('day.5'), t('day.6')];
 const DAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
@@ -36,16 +37,16 @@ export function nextOpening(schedule, date = new Date()) {
   return null;
 }
 
-export const formatRanges = (ranges) => (ranges.length ? ranges.map((r) => r.join(' – ')).join(', ') : 'Nghỉ');
+export const formatRanges = (ranges) => (ranges.length ? ranges.map((r) => r.join(' – ')).join(', ') : t('hours.closed'));
 
 export function todayHours(schedule, date = new Date()) {
-  return schedule ? formatRanges(schedule[macauNow(date).day]) : 'Chưa cập nhật giờ mở cửa';
+  return schedule ? formatRanges(schedule[macauNow(date).day]) : t('hours.unknownToday');
 }
 
 export function closedDays(schedule) {
-  if (!schedule) return 'Chưa cập nhật';
+  if (!schedule) return t('hours.unknown');
   const days = DAY_NAMES.filter((_, i) => !schedule[i].length);
-  return days.length ? days.join(', ') : 'Không nghỉ cố định';
+  return days.length ? days.join(', ') : t('hours.noDayOff');
 }
 
 // Gộp các ngày liền nhau có cùng giờ, bắt đầu từ thứ Hai.

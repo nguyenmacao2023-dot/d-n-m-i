@@ -1,4 +1,5 @@
 // Phiên đăng nhập. Giai đoạn 1 chỉ có tài khoản mẫu lưu trên máy; Giai đoạn 3 thay bằng Supabase Auth.
+import { t } from '../core/i18n.js';
 import { DEMO_USER } from '../data/sample.js';
 import { readStore, writeStore } from '../core/storage.js';
 
@@ -18,6 +19,6 @@ export const signOut = async () => setUser(null);
 
 export class AuthRequiredError extends Error {}
 export function requireUser() {
-  if (!user) throw new AuthRequiredError('Cần đăng nhập');
+  if (!user) throw new AuthRequiredError(t('error.auth'));
   return user;
 }
