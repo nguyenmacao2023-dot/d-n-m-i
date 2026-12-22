@@ -32,9 +32,9 @@ function facts(l, category) {
 
 export function storeCard(s) {
   return html`<section class="card store-card" aria-label="${t('store.info')}">
-    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${term(s.storeType)} · ${t('store.followers', { n: s.followerCount })}</p></div>${followButton(s)}</div>
+    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${term(s.storeType)} · ${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
     <p class="store-hours">${icon('clock')}${openState(s)}<span>${t('store.todayHours', { hours: todayHours(s.openingHours) })}</span></p>
-    <p class="store-desc">${s.description}</p>
+    ${s.description && html`<p class="store-desc">${s.description}</p>`}
     <button class="store-place" data-action="location" data-id="${s.id}">${icon('map-pin')}<span>${s.address}</span>${icon('chevron-right')}</button>
   </section>`;
 }

@@ -9,8 +9,9 @@ import { navigate, goBack } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
-import { listCategories, getListing, getListingContacts, saveListing } from '../services/marketplace.js';
+import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS } from '../services/rules.js';
+import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, notFound } from '../ui/components.js';
@@ -40,15 +41,19 @@ function categoryFields(c, v = {}) {
 function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
     .map((f) => [f.key, f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
-  return { category: l.category, title: l.title, description: l.description, area: l.area, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
+  return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
 async function listingForm({ title, user, listing = null, values: v, restored = false }) {
   const selected = getCategory(v.category);
+  // Tin mới vẫn viết được khi chưa tải được danh sách cửa hàng. Sửa tin thì không, vì lưu lại sẽ làm tin rời cửa hàng.
+  // Cửa hàng đang bị ẩn thì không nhận tin mới.
+  const stores = (await listMyStores().catch((error) => { if (listing) throw error; return []; })).filter((s) => !s.isHidden || s.id === listing?.storeId);
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}<form class="form card" novalidate data-post>
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
+      ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
@@ -56,6 +61,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description">${v.description ?? ''}</textarea>`, { required: true })}
       ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('area.choose')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { required: true })}
       ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
+      <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${isDemo && notice(t('form.preview'))}
       <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
     mount(root) {
@@ -67,8 +73,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const read = () => {
         const data = Object.fromEntries(new FormData(form));
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, data[f.key]]));
-        const { category, title: name, description, area, phone, price = '', currency } = data;
-        return { category, title: name, description, area, phone, price, currency, attributes };
+        const { category, title: name, description, area, phone, price = '', currency, storeId = '' } = data;
+        return { category, storeId, title: name, description, area, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -112,10 +118,17 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         saved = false;
       });
       paintPrice();
+      // Tin của cửa hàng dùng thông tin liên hệ của cửa hàng, nên không hỏi số lần nữa.
+      const storeOf = () => stores.find((s) => s.id === form.elements.storeId?.value);
+      const paintStore = () => { const usesStore = Boolean(storeOf()?.contacts.phone); form.querySelector('[data-field=phone]').hidden = usesStore; form.querySelector('[data-store-phone]').hidden = !usesStore; };
+      form.elements.storeId?.addEventListener('change', () => { paintStore(); if (storeOf()?.area) form.elements.area.value = storeOf().area; });
+      paintStore();
+      if (!listing && !form.elements.area.value && storeOf()?.area) form.elements.area.value = storeOf().area;
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
         const input = { ...read(), images: [...images], draftId };
+        if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
         const errors = validateListing(input);
         show(errors);
         if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
@@ -142,7 +155,7 @@ export async function postPage(_, query) {
   if (!user) return { title, nav: 'post', body: html`${topBar({ title })}${guestState(t('listing.guest'))}` };
   const draft = readDraft('listing', user.id);
   const typed = draft && (draft.title || draft.description || draft.price || draft.phone);
-  return listingForm({ title, user, values: typed ? draft : { category: query.category }, restored: Boolean(typed) });
+  return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed) });
 }
 
 export async function editListingPage({ id }) {

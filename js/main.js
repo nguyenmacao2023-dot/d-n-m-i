@@ -25,6 +25,7 @@ import { profilePage, myListingsPage, favoritesPage, followingPage, reportsPage,
 import { inboxPage, threadPage } from './pages/chat.js';
 import { adminPage } from './pages/admin.js';
 import { postPage, editListingPage } from './pages/post.js';
+import { myStoresPage, newStorePage, editStorePage } from './pages/store-form.js';
 import { onboardingPage } from './pages/onboarding.js';
 
 route('/', homePage);
@@ -40,6 +41,9 @@ route('/tin/:id/lien-he', listingContactPage);
 route('/tin/:id/sua', editListingPage);
 route('/cua-hang/:id', storePage);
 route('/cua-hang/:id/lien-he', storeContactPage);
+route('/cua-hang/:id/sua', editStorePage);
+route('/mo-cua-hang', newStorePage);
+route('/tai-khoan/cua-hang', myStoresPage);
 route('/dang-tin', postPage);
 route('/thong-bao', notificationsPage);
 route('/tai-khoan', profilePage);

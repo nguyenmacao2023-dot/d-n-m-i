@@ -15,7 +15,7 @@ import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
-import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, setListingAvailable, deleteListing, markNotificationsRead } from '../services/marketplace.js';
+import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
 export const getArea = () => { const a = readStore('area', ''); return AREAS.some((x) => x.id === a) ? a : ''; };
 
@@ -188,6 +188,9 @@ const handlers = {
   'read-all': async () => { await markNotificationsRead(); refresh(); },
   'admin-review': async (el) => { await reviewReport(el.dataset.id, el.dataset.to); toast(t('admin.saved')); refresh(); },
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
+  'ask-delete-store': (el) => openSheet(t('store.deleteQ'), html`<p class="sheet-text">${t('store.deleteText', { name: el.dataset.name })}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-store" data-id="${el.dataset.id}">${t('store.delete')}</button></div>`),
+  'delete-store': async (el) => { await deleteStore(el.dataset.id); closeSheet(); toast(t('store.deleted')); navigate('#/tai-khoan/cua-hang'); },
   'admin-role': (el) => openSheet(t('admin.roleOf', { name: el.dataset.name }), html`<div class="option-list">${['user', 'merchant', 'admin'].map((role) => html`<button data-action="${role === 'admin' ? 'admin-ask' : 'admin-set'}" data-id="${el.dataset.id}" data-name="${el.dataset.name}" data-role="${role}" aria-pressed="${String(role === el.dataset.role)}" ${role === el.dataset.role ? html`disabled` : ''}>${icon({ user: 'user', merchant: 'store', admin: 'shield-check' }[role])}<span>${t(`role.${role}`)}<small>${t(`role.${role}Can`)}</small></span>${role === el.dataset.role && icon('check')}</button>`)}</div>`),
   'admin-ask': (el) => openSheet(t('admin.askAdmin'), html`<p class="sheet-text">${t('admin.askAdminText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-set" data-id="${el.dataset.id}" data-role="admin">${t('admin.askAdminYes')}</button></div>`),

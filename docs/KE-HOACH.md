@@ -92,9 +92,18 @@ File `supabase/migrations/20261222230000_v17_hardening.sql`, đã áp dụng và
 - `vercel.json` chỉ thêm tiêu đề bảo mật, trong đó có chặn trang khác nhúng ứng dụng vào khung.
 - Quét bằng axe-core 27 trang, trước và sau khi đăng nhập, ba ngôn ngữ; không còn tràn ngang ở 320, 768 và 1280 px.
 
+## Cửa hàng (22/12/2026)
+
+File `supabase/migrations/20261222235000_v17_stores.sql`, đã áp dụng vào CHỢ MACAO, không xóa dữ liệu.
+
+- Thương gia và quản trị viên vào **Tài khoản → Cửa hàng của tôi** để mở, sửa, xóa. Mỗi tài khoản tối đa 3 cửa hàng. Quản trị viên cấp vai trò ở **Quản trị → Thành viên**.
+- Thông tin: tên, loại, khu vực, địa chỉ, vị trí bản đồ, giới thiệu, ảnh đại diện, ảnh bìa, giờ mở cửa từng ngày, điện thoại và các kênh liên hệ. Thông tin liên hệ của cửa hàng là công khai, form có ghi rõ.
+- Form đăng tin có thêm ô **Đăng dưới tên**. Tin của cửa hàng dùng số liên hệ của cửa hàng.
+- Xóa cửa hàng thì tin vẫn còn và về tên cá nhân. Đổi tên thì mất dấu xác minh.
+- Ai cũng báo cáo được cửa hàng; quản trị viên ẩn hoặc hiện lại, tin của cửa hàng ẩn hiện theo.
+
 ## Việc tiếp theo
 
 1. Trang chính sách quyền riêng tư và xóa dữ liệu, để mở Google và Facebook cho mọi người
-2. Tạo và quản lý cửa hàng
-3. Ảnh đại diện, gửi ảnh trong chat, thông báo đẩy
-4. Kiểm thử trên điện thoại thật và bàn giao
+2. Ảnh đại diện, gửi ảnh trong chat, thông báo đẩy
+3. Kiểm thử trên điện thoại thật và bàn giao

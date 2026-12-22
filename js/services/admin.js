@@ -3,7 +3,7 @@ import * as api from './supabase.js';
 
 export const listReports = async (open) => (await api.rpc('admin_reports', { p_open: open })).map((r) => ({
   id: r.id, targetType: r.target_type, targetId: r.target_id, reason: r.reason, details: r.details ?? '', status: r.status, createdAt: r.created_at, reporterName: r.reporter_name ?? '', ownerId: r.owner_id, ownerName: r.owner_name ?? '',
-  content: r.content, isHidden: r.is_hidden, link: r.owner_id === null ? null : r.listing_id ? `#/tin/${r.listing_id}` : r.post_id ? `#/bai/${r.post_id}` : r.target_type === 'profile' ? `#/nguoi-dung/${r.target_id}` : null }));
+  content: r.content, isHidden: r.is_hidden, link: r.owner_id === null ? null : r.listing_id ? `#/tin/${r.listing_id}` : r.post_id ? `#/bai/${r.post_id}` : r.target_type === 'profile' ? `#/nguoi-dung/${r.target_id}` : r.target_type === 'store' ? `#/cua-hang/${r.target_id}` : null }));
 export const reviewReport = (id, status) => api.rpc('review_report', { p_report: id, p_status: status });
 export const hideContent = (type, id, hidden) => api.rpc('moderate_content', { p_type: type, p_id: id, p_hidden: hidden });
 export const listMembers = async (query) => (await api.rpc('admin_members', { p_query: query })).map((m) => ({ id: m.id, displayName: m.display_name, username: m.username, role: m.role, createdAt: m.created_at }));

@@ -8,7 +8,7 @@ import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { pageNumber } from '../../core/router.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
-import { validateListing, listingFields, cleanAttributes, assertValid } from '../rules.js';
+import { validateListing, listingFields, validateStore, storeFields, cleanAttributes, assertValid } from '../rules.js';
 import { listingPhoto, storeWithPhotos, dropFiles } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
@@ -40,14 +40,14 @@ export async function toggleLink(table, column, id, on, owner = 'user_id') {
 }
 
 /* Chuyển dòng trong bảng thành dạng giao diện dùng */
-const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url';
+const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url,is_hidden';
 const LISTING = `id,owner_id,store_id,category_id,title,description,price,currency,price_unit,area,is_available,is_featured,is_hidden,favorite_count,status,published_at,created_at,category_data,`
   + `listing_images(storage_path,sort_order),owner:public_authors!listings_owner_profile_fkey(id,display_name,is_public),stores(${STORE}),post:posts(comment_count)`;
 const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 
 function toStore(r, followed) {
   const openingHours = cleanSchedule(r.opening_hours);
-  return { id: r.id, ownerId: r.owner_id, name: r.name, storeType: r.store_type ?? '', description: r.description ?? '', logo: r.logo_url, cover: r.cover_url, area: r.area, address: r.address ?? '',
+  return { id: r.id, ownerId: r.owner_id, name: r.name, storeType: r.store_type ?? '', description: r.description ?? '', logo: r.logo_url && listingPhoto(r.logo_url), cover: r.cover_url && listingPhoto(r.cover_url), isHidden: r.is_hidden, area: r.area, address: r.address ?? '',
     latitude: r.latitude, longitude: r.longitude, hasMap: r.latitude !== null, openingHours, isOpen: isOpen(openingHours), isVerified: r.is_verified, isFollowed: followed.has(r.id), followerCount: r.follower_count,
     contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }) };
 }
@@ -56,7 +56,7 @@ async function toListings(rows) {
   return rows.map((r) => {
     const store = r.stores ? toStore(r.stores, followed) : null;
     return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
-      area: store?.area ?? r.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
+      area: r.area ?? store?.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
       publishedAt: r.published_at ?? r.created_at, attributes: cleanAttributes(r.category_id, r.category_data), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
       store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
@@ -80,6 +80,39 @@ export async function getStore(id) {
   if (!isId(id)) return null;
   const [rows, followed] = await Promise.all([api.select('stores', [['select', STORE], ['id', `eq.${id}`]]), mySet('store_follows', 'store_id')]);
   return rows[0] ? toStore(rows[0], followed) : null;
+}
+
+/* Cửa hàng của mình */
+export async function listMyStores() {
+  const me = requireUser();
+  const [rows, followed] = await Promise.all([api.select('stores', [['select', STORE], ['owner_id', `eq.${me.id}`], ['order', 'created_at']]), mySet('store_follows', 'store_id')]);
+  return rows.map((r) => toStore(r, followed));
+}
+const storePaths = async (id) => { const [r] = await api.select('stores', [['select', 'logo_url,cover_url'], ['id', `eq.${id}`]]); return [r?.logo_url, r?.cover_url].filter(Boolean); };
+/** input.draftId: mã do form giữ, để gửi lại sau khi mất mạng không tạo hai cửa hàng. */
+export async function saveStore(input, id = null) {
+  requireUser();
+  assertValid(validateStore(input));
+  const { contacts: c, ...f } = storeFields(input);
+  const target = id ?? input.draftId ?? crypto.randomUUID();
+  const before = id ? await storePaths(id) : [];
+  const images = [input.logo, input.cover].filter(Boolean);
+  await storeWithPhotos('listing-images', images, async (paths) => {
+    const pathOf = (src) => (src ? paths[images.indexOf(src)] : null);
+    await api.rpc('save_store', { p_id: target, p_data: { name: f.name, store_type: f.storeType, description: f.description, area: f.area, address: f.address, latitude: f.latitude, longitude: f.longitude, opening_hours: f.openingHours ?? {},
+      logo_url: pathOf(input.logo), cover_url: pathOf(input.cover), phone: c.phone, whatsapp: c.whatsapp, zalo_url: c.zalo, messenger_url: c.messenger, facebook_url: c.facebook, tiktok_url: c.tiktok, website_url: c.website } });
+    await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
+  });
+  storeRows = null;
+  return target;
+}
+/** Tin của cửa hàng không bị xóa: database chuyển chúng về tên cá nhân. */
+export async function deleteStore(id) {
+  requireUser();
+  const paths = await storePaths(id);
+  if (!await api.remove('stores', [['id', `eq.${id}`]])) throw new Error(t('error.ownStoreOnly'));
+  storeRows = null;
+  await dropFiles('listing-images', paths);
 }
 
 const SORT = { gia_tang: 'price_group.asc,price.asc,published_at.desc,id', gia_giam: 'price_group.asc,price.desc,published_at.desc,id', yeu_thich: 'favorite_count.desc,published_at.desc,id' };
@@ -158,7 +191,7 @@ export async function saveListing(input, id = null) {
   const target = id ?? input.draftId ?? crypto.randomUUID();
   const before = id ? await pathsOf(id) : [];
   await storeWithPhotos('listing-images', input.images ?? [], async (paths) => {
-    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, category_id: category, category_data: attributes }, p_images: paths });
+    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: attributes }, p_images: paths });
     await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
   });
   return target;

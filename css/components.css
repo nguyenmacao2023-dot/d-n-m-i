@@ -86,7 +86,7 @@
 .verified .icon { width: 17px; height: 17px; vertical-align: -3px; }
 .store-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .store-row-body { flex: 1; min-width: 0; }
-.store-row h3 { font-size: 15px; }
+.store-row h2, .store-row h3 { font-size: 15px; }
 .store-row p { color: var(--text-2); font-size: 12.5px; }
 .store-row .btn { position: relative; z-index: 2; }
 
@@ -118,6 +118,7 @@
 .form [data-extra] { display: grid; gap: 14px; }
 .form [data-extra]:empty { display: none; }
 .form .notice { margin: 0; }
+.form [hidden] { display: none; }
 .field { display: block; min-width: 0; }
 .field > span { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 500; }
 .field i { color: var(--bad); font-style: normal; }
@@ -211,4 +212,32 @@
 .admin-search .field { flex: 1; min-width: 0; }
 .option-list small { display: block; color: var(--text-2); font-size: 12.5px; font-weight: 400; }
 .row-list > .store-row { min-width: 0; }
-.store-row-body h3, .store-row-body p { overflow-wrap: anywhere; }
+.store-row-body h2, .store-row-body h3, .store-row-body p { overflow-wrap: anywhere; }
+
+/* Form cửa hàng */
+.form-group { min-width: 0; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
+.form-group legend { float: left; width: 100%; margin-bottom: 4px; padding: 0; font-size: 16px; font-weight: 600; }
+.form-group legend + * { clear: both; }
+.form-group > .error { display: block; margin-top: 6px; color: var(--bad); font-style: normal; font-size: 13px; }
+.store-photo .compose-media { grid-template-columns: 1fr; }
+.store-photo.is-logo .compose-media > div { width: 120px; aspect-ratio: 1; }
+.store-photo.is-cover .compose-media > div { aspect-ratio: 16 / 7; }
+.pin-here { margin-top: 8px; }
+.hours-day { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.hours-day:last-child { margin-bottom: 12px; }
+.hours-day > div { display: grid; gap: 8px; align-content: center; }
+.hours-on { min-height: 40px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.hours-on input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--accent); }
+.hours-shift { display: flex; align-items: center; gap: 6px; }
+.hours-shift input { flex: 1 1 0; min-width: 0; max-width: 130px; min-height: 42px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 15px; color-scheme: dark; }
+.hours-shift input::-webkit-calendar-picker-indicator { margin-left: 0; }
+.hours-shift .text-btn { flex: none; margin-left: auto; }
+@media (max-width: 479px) { .hours-shift input::-webkit-calendar-picker-indicator { display: none; } .hours-day:has(.muted) { grid-template-columns: 1fr auto; } }
+@media (max-width: 359px) { .hours-shift input { padding: 6px; font-size: 13.5px; } }
+@media (min-width: 480px) { .hours-day { grid-template-columns: 116px 1fr; } }
+.form > .btn, .form-group .btn-small, .pin-here { max-width: 100%; white-space: normal; text-align: left; }
+.form > .btn { text-align: center; }
+.form > * { min-width: 0; }
+.btn.is-danger { color: var(--bad); }
+.store-place span, .store-desc, .store-head > div, .contact-row > div { min-width: 0; overflow-wrap: anywhere; }
+.store-place .icon { flex: none; }

@@ -7,4 +7,4 @@ export function readDraft(key, userId) {
 }
 export const writeDraft = (key, userId, values) => writeStore(`draft:${key}`, { userId, values });
 export const clearDraft = (key) => writeStore(`draft:${key}`, null);
-export const clearDrafts = () => ['listing', 'post'].forEach(clearDraft);
+export const clearDrafts = () => ['listing', 'post', 'store'].forEach(clearDraft);

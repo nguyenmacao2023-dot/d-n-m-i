@@ -8,11 +8,13 @@ import { readPrice } from '../../core/amount.js';
 import { isOpen } from '../../core/hours.js';
 import { own, save } from './local.js';
 import { getUser, requireUser } from '../session.js';
-import { validateListing, listingFields, assertValid } from '../rules.js';
+import { validateListing, listingFields, validateStore, storeFields, assertValid } from '../rules.js';
 
 const favorites = () => own('favorites', []);
 const follows = () => own('follows', []);
 const myListings = () => own('listings', []);
+const myStores = () => own('stores', []);
+const allStores = () => [...myStores(), ...STORES];
 
 function decorateStore(store) {
   if (!store) return null;
@@ -22,7 +24,7 @@ function decorateStore(store) {
 }
 
 function decorate(listing) {
-  const store = decorateStore(STORES.find((s) => s.id === listing.storeId));
+  const store = decorateStore(allStores().find((s) => s.id === listing.storeId));
   const favorited = favorites().includes(listing.id);
   return { ...listing, store, area: store?.area ?? listing.area, sellerName: store?.name ?? listing.sellerName,
     contacts: store?.contacts ?? listing.contacts ?? {}, isFavorited: favorited, favoriteCount: listing.favoriteCount + (favorited ? 1 : 0) };
@@ -76,8 +78,23 @@ export async function searchListings(o = {}) {
 
 // Chủ tin vẫn mở được tin đã ẩn hoặc đã bán của mình.
 export const getListing = async (id) => { const l = [...myListings(), ...LISTINGS.filter((x) => x.status === 'published')].find((x) => x.id === id); return l && (l.status === 'published' || l.ownerId === getUser()?.id) ? decorate(l) : null; };
-export const listStores = async () => STORES.map(decorateStore);
-export const getStore = async (id) => decorateStore(STORES.find((s) => s.id === id));
+export const listStores = async () => allStores().map(decorateStore);
+export const getStore = async (id) => decorateStore(allStores().find((s) => s.id === id));
+
+export async function listMyStores() { requireUser(); return myStores().map(decorateStore); }
+export async function saveStore(input, id = null) {
+  const user = requireUser();
+  assertValid(validateStore(input));
+  const old = myStores().find((s) => s.id === id);
+  const store = { id: `local-${crypto.randomUUID()}`, ownerId: user.id, verificationStatus: 'none', followerCount: 0, ...old, ...storeFields(input), logo: input.logo, cover: input.cover };
+  save('stores', old ? myStores().map((s) => (s.id === id ? store : s)) : [...myStores(), store]);
+  return store.id;
+}
+export async function deleteStore(id) {
+  requireUser();
+  save('listings', myListings().map((l) => (l.storeId === id ? { ...l, storeId: null } : l)));
+  save('stores', myStores().filter((s) => s.id !== id));
+}
 
 /** on: true hoặc false để đặt hẳn trạng thái, bỏ trống để đảo. */
 export async function toggleFavorite(listingId, on) {
@@ -104,7 +121,7 @@ export async function listFavorites() {
 }
 export async function listFollowedStores() {
   requireUser();
-  return follows().map((id) => decorateStore(STORES.find((s) => s.id === id))).filter(Boolean);
+  return follows().map((id) => decorateStore(allStores().find((s) => s.id === id))).filter(Boolean);
 }
 export async function listMyListings() {
   requireUser();
@@ -124,7 +141,7 @@ export async function saveListing(input, id = null) {
   const old = id && myListings().find((l) => l.id === id);
   const listing = {
     id: `local-${crypto.randomUUID()}`, storeId: null, ownerId: user.id, sellerName: user.displayName, priceUnit: '', available: true, featured: false,
-    publishedAt: new Date().toISOString(), favoriteCount: 0, status: 'published', ...old, ...fields, images: input.images ?? [], contacts: { phone },
+    publishedAt: new Date().toISOString(), favoriteCount: 0, status: 'published', ...old, ...fields, storeId: input.storeId || null, images: input.images ?? [], contacts: { phone },
   };
   save('listings', old ? myListings().map((l) => (l.id === id ? listing : l)) : [listing, ...myListings()]);
   return listing.id;

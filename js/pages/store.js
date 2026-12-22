@@ -13,17 +13,20 @@ import { storeCard } from './listing.js';
 export async function storePage({ id }, query) {
   const s = await getStore(id);
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
+  const mine = s.ownerId === getUser()?.id;
   const page = pageNumber(query.page);
   const { items, total, hasMore } = await searchListings({ storeId: s.id, page });
   return {
     title: s.name, nav: null,
     body: html`${topBar({ title: s.name, actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}
       ${s.cover && html`<div class="store-cover">${photo(s.cover, '', { eager: true })}</div>`}
+      ${s.isHidden && notice(t('store.hidden'))}
       ${storeCard(s)}
       <section class="block"><div class="block-head"><h2>${t('store.listings', { n: total })}</h2></div>
-        ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t('store.noListingsText') })}
+        ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
         ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>
-      <div class="action-bar"><button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button><a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${t('contact.title')}</a></div>`,
+      ${!mine && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="store" data-id="${s.id}">${icon('flag')}<span>${t('report.store')}</span>${icon('chevron-right')}</button></nav>`}
+      <div class="action-bar"><button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>${mine && !s.isHidden ? html`<a class="btn btn-primary" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>` : html`<a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${t('contact.title')}</a>`}</div>`,
   };
 }
 

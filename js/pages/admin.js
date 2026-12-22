@@ -11,7 +11,7 @@ import { listReports, listMembers } from '../services/admin.js';
 import { topBar, guestState, emptyState, avatar, roleBadge } from '../ui/components.js';
 
 const PATH = '/quan-tri';
-const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), conversation: t('chat.conversation'), message: t('chat.message') };
+const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), store: t('store.label'), conversation: t('chat.conversation'), message: t('chat.message') };
 
 const reportCard = (r, open) => html`<article class="card admin-card">
   <p class="muted small">${kinds[r.targetType] ?? r.targetType} · ${timeAgo(r.createdAt)}</p>

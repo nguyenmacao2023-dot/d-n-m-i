@@ -13,6 +13,8 @@ const fromAuth = (auth) => (auth ? { id: auth.user.id, email: auth.user.email, u
 let user = isDemo ? (readStore('session', null) === DEMO_USER.id ? DEMO_USER : null) : fromAuth(api.currentAuth());
 
 export const getUser = () => user;
+/** Chỉ để vẽ giao diện; database tự kiểm tra vai trò khi lưu. */
+export const canOpenStore = () => isDemo || ['merchant', 'admin'].includes(user?.role);
 function setUser(next) { user = next; listeners.forEach((fn) => fn(user)); }
 
 export async function loadProfile() {

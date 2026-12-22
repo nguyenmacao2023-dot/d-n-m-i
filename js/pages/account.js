@@ -35,7 +35,8 @@ export async function profilePage() {
       <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
         .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
-      ${me?.role === 'admin' && html`<nav class="menu-list card"><a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${icon('chevron-right')}</a></nav>`}
+      ${(isDemo || ['merchant', 'admin'].includes(me?.role)) && html`<nav class="menu-list card" aria-label="${t('store.mine')}"><a href="#/tai-khoan/cua-hang">${icon('store')}<span>${t('store.mine')}</span>${icon('chevron-right')}</a>
+        ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${icon('chevron-right')}</a>`}</nav>`}
       ${user.username && !user.hasRecovery && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
       ${menu(unread, MENU, chats)}
       ${user.isDemo && notice(t('account.demo'))}

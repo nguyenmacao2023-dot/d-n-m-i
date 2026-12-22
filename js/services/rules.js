@@ -2,12 +2,13 @@
 import { t, lang } from '../core/i18n.js';
 import { CURRENCIES, AREAS } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
+import { DAY_NAMES } from '../core/hours.js';
 import { getCategory } from '../data/categories.js';
 
 export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
 export const VISIBILITY = { public: t('visibility.public'), followers: t('visibility.followers'), private: t('visibility.private') };
 export const REPORT_REASONS = { spam: t('reason.spam'), abuse: t('reason.abuse'), illegal: t('reason.illegal'), false_info: t('reason.false_info'), privacy: t('reason.privacy'), other: t('reason.other') };
-export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300 };
+export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300, stores: 3, storeName: 80, storeAbout: 1000 };
 
 /** Số điện thoại: có thể bắt đầu bằng +, có khoảng trắng hoặc gạch nối, và đủ 8–15 chữ số. */
 export function isPhone(input) {
@@ -56,6 +57,68 @@ export function listingFields(input) {
 const FITS = { date: (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v)), number: Number.isFinite };
 export const cleanAttributes = (slug, data) => Object.fromEntries((getCategory(slug)?.fields ?? []).map((f) => [f.key, data?.[f.key]])
   .filter(([key, v]) => { const f = getCategory(slug).fields.find((x) => x.key === key); return f.list ? Array.isArray(v) && v.every((x) => typeof x === 'string') : (FITS[f.type] ?? ((x) => typeof x === 'string'))(v); }));
+
+/* Cửa hàng */
+export const STORE_TYPES = ['Nhà hàng Việt Nam', 'Quán ăn', 'Quán cà phê', 'Cửa hàng tạp hóa', 'Dịch vụ tại nhà', 'Làm đẹp', 'Thời trang', 'Công nghệ', 'Khác'];
+// Nút ghi tên kênh nào thì chỉ nhận liên kết của kênh đó; database kiểm tra lại.
+export const STORE_LINKS = [
+  { key: 'zalo', label: 'Zalo', hosts: ['zalo.me'], example: 'zalo.me/…' }, { key: 'messenger', label: 'Messenger', hosts: ['m.me', 'messenger.com'], example: 'm.me/…' },
+  { key: 'facebook', label: 'Facebook', hosts: ['facebook.com', 'fb.com', 'fb.me'], example: 'facebook.com/…' }, { key: 'tiktok', label: 'TikTok', hosts: ['tiktok.com'], example: 'tiktok.com/@…' }, { key: 'website', label: 'Website', hosts: null, example: 'example.com' }];
+/** Đường dẫn https đã chuẩn hóa, '' khi để trống, null khi không hợp lệ. Zalo nhận cả số điện thoại. */
+export function readLink({ key, hosts }, input) {
+  const text = String(input ?? '').trim();
+  if (!text) return '';
+  if (key === 'zalo' && isPhone(text)) return `https://zalo.me/${text.replace(/\D/g, '')}`;
+  try {
+    const url = new URL(/^https?:\/\//i.test(text) ? text.replace(/^http:/i, 'https:') : `https://${text}`);
+    const fits = hosts ? hosts.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`)) : /\.[a-z][a-z\d-]+$/i.test(url.hostname);
+    return fits && !url.username && !url.password && !url.port && url.href.length <= 300 ? url.href : null;
+  } catch { return null; }
+}
+/** Đọc tọa độ "22.19, 113.54" hoặc liên kết Google Maps đầy đủ. Trả về { pin: [vĩ độ, kinh độ] | null, error }. */
+export function readPin(input) {
+  let text = String(input ?? '').trim();
+  if (!text) return { pin: null, error: '' };
+  try { text = decodeURIComponent(text); } catch { /* giữ nguyên */ }
+  const n = '(-?\\d{1,3}(?:\\.\\d+)?)';
+  const found = [`!3d${n}!4d${n}`, `[?&](?:q|query|ll|destination)=${n},\\s*${n}`, `@${n},${n}`, `^${n}\\s*[,;\\s]\\s*${n}$`].map((r) => text.match(new RegExp(r))).find(Boolean);
+  if (!found) return { pin: null, error: t('store.error.pin') };
+  const pin = [Number(found[1]), Number(found[2])];
+  const inMacau = pin[0] > 22.05 && pin[0] < 22.25 && pin[1] > 113.5 && pin[1] < 113.65;
+  return inMacau ? { pin, error: '' } : { pin: null, error: t('store.error.pinFar') };
+}
+const minutesOf = (time) => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
+/** Chỉ số ngày đầu tiên có giờ chưa hợp lệ, hoặc -1. Hai ca không được chồng nhau; chỉ ca cuối được qua nửa đêm. */
+export const wrongDay = (days) => days.findIndex((shifts) => shifts.some(([open, close], i) => {
+  if (!/^\d\d:\d\d$/.test(open) || !/^\d\d:\d\d$/.test(close) || (open === close && open !== '00:00')) return true;
+  const next = shifts[i + 1];
+  return Boolean(next) && /^\d\d:\d\d$/.test(next[0]) && !(minutesOf(open) < minutesOf(close) && minutesOf(close) <= minutesOf(next[0]));
+}));
+
+export function validateStore(input) {
+  const errors = {};
+  const name = input.name?.trim() ?? '';
+  if (name.length < 2 || name.length > LIMITS.storeName) errors.name = t('store.error.name');
+  if (!input.storeType) errors.storeType = t('store.error.type');
+  if (!AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
+  if (!input.address?.trim()) errors.address = t('store.error.address');
+  const { error } = readPin(input.pin);
+  if (error) errors.pin = error;
+  const day = wrongDay(input.days);
+  if (day >= 0) errors.hours = t('store.error.hours', { day: DAY_NAMES[day] });
+  if (!isPhone(input.phone)) errors.phone = t('error.phone');
+  if (input.whatsapp?.trim() && !isPhone(input.whatsapp)) errors.whatsapp = t('error.phone');
+  for (const link of STORE_LINKS) if (readLink(link, input[link.key]) === null) errors[link.key] = t('store.error.link', { name: link.label });
+  return errors;
+}
+/** Chuyển nội dung form thành dữ liệu để lưu. Chỉ gọi sau khi validateStore không còn lỗi. */
+export function storeFields(input) {
+  const { pin } = readPin(input.pin);
+  return { name: input.name.trim(), storeType: input.storeType, description: input.description?.trim() ?? '', area: input.area, address: input.address.trim(), latitude: pin?.[0] ?? null, longitude: pin?.[1] ?? null,
+    // Không ghi ngày nào nghĩa là chưa khai báo giờ, không phải nghỉ cả tuần.
+    openingHours: input.days.some((d) => d.length) ? input.days.map((d) => d.map(([open, close]) => (open === '00:00' && close === '00:00' ? ['00:00', '24:00'] : [open, close]))) : null,
+    contacts: Object.fromEntries([['phone', input.phone.trim()], ['whatsapp', input.whatsapp?.trim() ?? ''], ...STORE_LINKS.map((l) => [l.key, readLink(l, input[l.key])])].filter(([, v]) => v)) };
+}
 
 /* Tài khoản. Máy chủ kiểm tra lại y như vậy; ở đây chỉ để báo lỗi sớm. */
 export const MIN_PASSWORD = 8;
