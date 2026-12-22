@@ -74,7 +74,7 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 
 - Đăng ký, đăng nhập bằng tên đăng nhập, mã khôi phục, đổi mật khẩu, sửa tên và giới thiệu. Xem [DANG-NHAP.md](DANG-NHAP.md).
 - Vai trò thành viên, thương gia, quản trị viên. Trang quản trị: báo cáo, ẩn nội dung, thành viên.
-- Google và Facebook: xong phần ứng dụng, **chưa hoạt động** vì chưa có khóa của Google và Facebook.
+- Google và Facebook: đã đăng nhập thật trên Preview, đang giới hạn cho người thử. Xem [DANG-NHAP.md](DANG-NHAP.md).
 - Đăng tin với tối đa 6 ảnh, sửa, đổi còn/hết, đánh dấu đã bán, tạm ẩn, đăng lại, xóa.
 - Bài viết, bình luận, thích, theo dõi, thông báo và báo cáo đều lưu trong database, nhiều người cùng thấy.
 - Số điện thoại người đăng chỉ hiện với người đã đăng nhập.
@@ -84,7 +84,7 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 
 ## Việc tiếp theo
 
-1. Bật Google và Facebook, đặt địa chỉ trang trong Dashboard, xem [DANG-NHAP.md](DANG-NHAP.md)
+1. Trang chính sách quyền riêng tư và xóa dữ liệu, để mở Google và Facebook cho mọi người
 2. Tạo và quản lý cửa hàng
 3. Ảnh đại diện, gửi ảnh trong chat, thông báo đẩy
 4. Kiểm thử trên điện thoại thật và bàn giao

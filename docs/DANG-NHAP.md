@@ -23,15 +23,22 @@ Lúc đăng ký, người dùng nhận một **mã khôi phục** hiện một l
 
 ## Google và Facebook
 
-Nút, chuyển hướng và phần quay về đã viết xong. **Chưa hoạt động cho đến khi bạn làm các bước dưới và đăng nhập thử thật.** Khi chưa bật, nút ghi "Chưa hoạt động" và không giả vờ đăng nhập.
+Cả hai đã bật trên CHỢ MACAO và đã có người đăng nhập thật qua trang Preview. Khi một nhà cung cấp bị tắt, nút của nó ghi "Chưa hoạt động" và không giả vờ đăng nhập.
 
-| Nhà cung cấp | Trạng thái kiểm tra ngày 22/12/2026 |
+| Mục | Trạng thái ngày 23/12/2026 (giờ Macao) |
 |---|---|
-| Google | **Chờ cấu hình**: chưa bật trong Supabase, chưa có Client ID/Secret |
-| Facebook | **Chờ cấu hình**: chưa bật trong Supabase, chưa có App ID/Secret |
-| Địa chỉ quay về | **Chưa đúng**: Site URL đang là `http://localhost:3000`, địa chỉ Preview chưa có trong Redirect URLs |
+| Google | **Đã đăng nhập thật**: chuyển đi, quay về, mở phiên, đăng xuất. Nếu ứng dụng Google còn ở chế độ Testing thì chỉ người trong Test users vào được |
+| Facebook | **Đã đăng nhập thật**: chuyển đi, quay về, mở phiên. Ứng dụng Meta còn "Chưa đăng" nên chỉ người có vai trò trong ứng dụng vào được |
+| Site URL | Đã đặt là địa chỉ Preview. Khi lên Production phải đổi sang địa chỉ Production |
 
-Mã nguồn mới chỉ được thử với một nhà cung cấp giả trên máy thử: quay về đúng tin đang xem, giữ phiên khi tải lại, đăng xuất, không ghi đè tên đã sửa. Việc đó không chứng minh Google hay Facebook thật đã chạy.
+Chưa thấy bằng chứng thử thật: đổi tên rồi đăng nhập lại, bấm Hủy, điện thoại. Các việc này mới thử với nhà cung cấp giả hoặc chưa thử.
+
+### Mở cho mọi người
+
+- Google: Google Auth Platform → Audience → Publish app.
+- Facebook: thường cần địa chỉ Chính sách quyền riêng tư và cách xóa dữ liệu mở được công khai, rồi bấm Đăng. Ứng dụng chưa có hai trang này, và trang Preview đang bị khóa bằng đăng nhập Vercel.
+
+### Cách cấu hình (khi dựng dự án mới)
 
 **Chung (làm trước).** Supabase → CHỢ MACAO → Authentication → URL Configuration:
 
@@ -55,7 +62,7 @@ Dán khóa bí mật thẳng vào Supabase. Không gửi vào cuộc trò chuy�
 
 Tên từ Google/Facebook chỉ dùng lúc tạo tài khoản. Người dùng đổi tên rồi thì các lần đăng nhập sau không ghi đè.
 
-**Trùng tài khoản.** Ứng dụng không tự gộp tài khoản. Supabase chỉ nối Google và Facebook vào cùng một tài khoản khi hai bên trả về cùng một email đã xác minh. Tài khoản mở bằng tên đăng nhập không có email thật nên luôn là tài khoản riêng.
+**Trùng tài khoản.** Ứng dụng không tự gộp tài khoản. Supabase chỉ nối Google, Facebook và tài khoản email cũ vào cùng một tài khoản khi trùng một email đã xác minh. Tài khoản mở bằng tên đăng nhập không có email thật nên luôn là tài khoản riêng.
 
 **Thử sau khi cấu hình** (làm với từng nhà cung cấp):
 
