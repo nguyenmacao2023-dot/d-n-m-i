@@ -4,6 +4,7 @@ import { CONFIG } from './core/config.js';
 import { readStore } from './core/storage.js';
 import { initOverlay, closeSheet } from './ui/overlay.js';
 import { initActions } from './ui/actions.js';
+import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
 import { countUnread } from './services/marketplace.js';
@@ -91,5 +92,6 @@ document.addEventListener('submit', (e) => {
 
 initOverlay();
 initActions();
+initKeyboard();
 if (!readStore('introSeen', false) && !location.hash) replaceRoute('#/gioi-thieu');
 startRouter(render);

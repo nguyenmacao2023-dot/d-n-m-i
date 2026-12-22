@@ -5,7 +5,7 @@ import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
 import { getCategory } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
-import { topBar, photo, priceText, availabilityTag, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound } from '../ui/components.js';
+import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound } from '../ui/components.js';
 
 function gallery(l, icon_) {
   const n = l.images.length;
@@ -49,8 +49,9 @@ export async function listingPage({ id }) {
       ${gallery(l, category.icon)}
       <div class="detail-main">
         <div class="detail-title"><h1>${l.title}</h1>${favoriteButton(l, { count: true })}</div>
-        <div class="detail-price">${priceText(l)}${availabilityTag(l)}</div>
-        ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>Cửa hàng đang đóng cửa. Giờ hôm nay: ${todayHours(s.openingHours)}.</span></p>`}
+        <div class="detail-price">${priceText(l)}</div>
+        ${statusLine(l)}
+        ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${category.availability && l.available ? `Tin vẫn ghi “${category.availability[0].toLowerCase()}”, nhưng cửa hàng chưa mở cửa lúc này. ` : ''}Giờ mở cửa hôm nay: ${todayHours(s.openingHours)}.</span></p>`}
         <p class="detail-desc">${l.description}</p>
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${facts(l, category)}

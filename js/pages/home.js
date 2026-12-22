@@ -22,7 +22,7 @@ export async function homePage() {
       <h1 class="sr-only">Chợ Tốt Macao</h1>
       <div class="hero">${photo('assets/brand/hero-macao.jpg', 'Cùng nhau xây dựng cộng đồng Việt tại Macao', { eager: true })}</div>
       ${searchBar()}
-      <nav class="chips" aria-label="Lọc nhanh">
+      <nav class="chips chips-fit" aria-label="Lọc nhanh">
         <a class="chip" href="#/kham-pha?open=1">${icon('clock')}Đang mở cửa</a>
         <a class="chip" href="#/kham-pha?available=1&category=am-thuc">${icon('utensils')}Còn món</a>
         <a class="chip" href="#/kham-pha?map=1">${icon('map-pin')}Có bản đồ</a>

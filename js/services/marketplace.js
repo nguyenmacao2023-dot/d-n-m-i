@@ -51,7 +51,8 @@ export async function searchListings(o = {}) {
     if (o.excludeId && l.id === o.excludeId) return false;
     if (o.area && l.area !== o.area) return false;
     if (o.featured && !l.featured) return false;
-    if (o.available && !l.available) return false;
+    // Danh mục không có khái niệm còn/hết (tin tức, rao vặt) thì không tính là "còn hàng".
+    if (o.available && !(l.available && getCategory(l.category)?.availability)) return false;
     if (o.open && l.store?.isOpen !== true) return false;
     if (o.map && !l.store?.hasMap) return false;
     // Lọc giá chỉ so sánh trong cùng một loại tiền, không tự quy đổi.
@@ -129,7 +130,7 @@ export function validateListing(input) {
   if (!/^\+?[\d\s-]{8,18}$/.test(input.phone?.trim() ?? '')) errors.phone = 'Nhập số điện thoại hợp lệ, ví dụ +853 6xxx xxxx';
   for (const f of category.fields) {
     const value = String(input.attributes?.[f.key] ?? '').trim();
-    if (f.required && !value) errors[f.key] = `Hãy nhập ${f.label.toLowerCase()}`;
+    if (f.required && !value) errors[f.key] = `Hãy ${f.type === 'select' ? 'chọn' : 'nhập'} ${f.label.toLowerCase()}`;
     else if (value && f.type === 'select' && !f.options.includes(value)) errors[f.key] = 'Giá trị không hợp lệ';
     else if (value && f.type === 'number' && !(Number(value) > 0)) errors[f.key] = 'Nhập số lớn hơn 0';
   }

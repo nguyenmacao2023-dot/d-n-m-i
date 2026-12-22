@@ -32,6 +32,14 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 - [ ] Điện thoại Android thật, Safari
 - [ ] Nền bản đồ OpenStreetMap (khung và ghim đã tải, ảnh nền bản đồ chưa kiểm tra được)
 
+## Tinh chỉnh UI 01 (nhánh `preview-ui`)
+
+- Bàn phím mở: ẩn thanh điều hướng, cuộn ô đang nhập vào tầm nhìn (`js/ui/keyboard.js`). Mới kiểm tra bằng cách thu nhỏ khung nhìn, chưa thử bàn phím thật.
+- Trạng thái tin và cửa hàng tách riêng: "Còn món · Cửa hàng đã đóng cửa". Thiếu dữ liệu thì không hiện.
+- Lọc "Còn hàng" bỏ qua danh mục không có khái niệm còn/hết (tin tức, rao vặt).
+- Khám phá và danh mục: nút Bộ lọc có chữ, ba lọc nhanh luôn thấy đủ, thêm ô sắp xếp ở trang danh mục.
+- Trang chủ: banner và ô danh mục gọn hơn, thấy đủ 16 danh mục ở 360 x 800.
+
 ## Việc tiếp theo
 
 2. Supabase: migration, 16 danh mục, RLS, Storage, kiểm thử ba vai (khách, người dùng, quản trị viên)

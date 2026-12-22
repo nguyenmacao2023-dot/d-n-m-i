@@ -57,10 +57,10 @@ export async function postPage(_, query) {
         const input = read();
         const errors = validateListing(input);
         show(errors);
-        if (Object.keys(errors).length) { form.querySelector('[aria-invalid]')?.focus(); toast('Hãy kiểm tra các ô được đánh dấu', 'error'); return; }
+        if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast('Hãy kiểm tra các ô được đánh dấu', 'error'); return; }
         const button = form.querySelector('.btn-primary');
         button.disabled = true;
-        button.textContent = 'Đang đăng...';
+        button.textContent = 'Đang lưu...';
         try {
           const listing = await createListing(input);
           toast('Đã đăng tin');

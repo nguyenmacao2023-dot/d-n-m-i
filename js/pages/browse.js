@@ -38,7 +38,7 @@ function filterSheet(category, path, query) {
   const check = (name, label) => html`<label class="check"><input type="checkbox" name="${name}" value="1" ${query[name] ? 'checked' : ''}><span>${label}</span></label>`;
   const el = openSheet('Bộ lọc', html`<form class="form" data-filter-form>
     <fieldset class="checks"><legend>Tình trạng</legend>
-      ${check('available', category?.availability?.[0] ?? 'Đang còn')}${check('open', 'Đang mở cửa')}${check('map', 'Có bản đồ')}</fieldset>
+      ${(!category || category.availability) && check('available', category?.availability?.[0] ?? 'Còn hàng')}${check('open', 'Đang mở cửa')}${check('map', 'Có bản đồ')}</fieldset>
     ${category?.fields.filter((f) => f.filter).map((f) => html`<label class="field"><span>${f.label}</span><select name="${f.key}"><option value="">Tất cả</option>${f.options.map((o) => html`<option ${query[f.key] === o ? 'selected' : ''}>${o}</option>`)}</select></label>`)}
     ${category?.hasPrice !== false && html`<div class="field-row three">
       <label class="field"><span>Giá từ</span><input type="number" inputmode="decimal" min="0" step="any" name="min" value="${query.min ?? ''}"></label>
@@ -60,6 +60,12 @@ function filterSheet(category, path, query) {
 
 function mountBrowse(root, category, path) {
   root.querySelector('[data-open-filters]')?.addEventListener('click', () => filterSheet(category, path, parseHash().query));
+  const active = root.querySelector('.chips-scroll [aria-current]');
+  if (active) active.parentElement.scrollLeft = active.offsetLeft - (active.parentElement.clientWidth - active.offsetWidth) / 2;
+  root.querySelector('[data-sort]')?.addEventListener('change', (e) => {
+    replaceRoute(buildHash(path, { ...parseHash().query, sort: e.target.value, page: '' }));
+    refresh();
+  });
   root.querySelector('[data-toggle-search]')?.addEventListener('click', () => {
     const { query } = parseHash();
     replaceRoute(buildHash(path, query.searching ? { ...query, searching: '', q: '' } : { ...query, searching: 1 }));
@@ -82,7 +88,8 @@ function mountBrowse(root, category, path) {
 }
 
 const activeFilters = (category, q) => ['open', 'available', 'map', 'min', 'max', ...(category?.fields.filter((f) => f.filter && !f.chips).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
-const filterButton = (n) => html`<button class="chip chip-filter ${n ? 'has-filters' : ''}" data-open-filters aria-label="Bộ lọc nâng cao${n ? `, đang bật ${n}` : ''}">${icon('sliders-horizontal')}${n ? n : ''}</button>`;
+const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}Bộ lọc${n > 0 && html`<b class="badge">${n}<span class="sr-only"> đang bật</span></b>`}</button>`;
+const sortSelect = (query) => html`<select data-sort aria-label="Sắp xếp">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
 
 export async function categoryPage({ slug }, query) {
   const category = getCategory(slug);
@@ -98,9 +105,10 @@ export async function categoryPage({ slug }, query) {
       ${searching ? searchBar({ value: query.q, placeholder: `Tìm trong ${category.name}`, autofocus: true })
         : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
       ${category.notice && notice(category.notice)}
-      <div class="filter-line"><nav class="chips" aria-label="Lọc theo loại">
-        ${chips && [chipLink('Tất cả', !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(o, query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
-      </nav>${filterButton(activeFilters(category, query))}</div>
+      ${chips && html`<nav class="chips chips-scroll" aria-label="Lọc theo loại">
+        ${ [chipLink('Tất cả', !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(o, query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
+      </nav>`}
+      <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>
       <div data-results>${await results(category, path, query)}</div>`,
     mount: (root) => mountBrowse(root, category, path),
   };
@@ -116,14 +124,15 @@ export async function explorePage(_, query) {
     body: html`
       ${topBar({ title: 'Khám phá', actions: html`<button class="icon-btn ${getArea() ? 'is-active' : ''}" data-action="area" aria-label="Chọn khu vực">${icon('map-pin')}</button>${menuButton()}` })}
       ${searchBar({ value: query.q })}
-      <label class="field inline-field"><span class="sr-only">Danh mục</span><select data-category><option value="">Tất cả danh mục</option>${(await listCategories()).map((c) => html`<option value="${c.slug}" ${c === category ? 'selected' : ''}>${c.name}</option>`)}</select></label>
-      <div class="filter-line"><nav class="chips" aria-label="Lọc nhanh">${toggle('open', 'Đang mở cửa')}${toggle('available', category?.availability?.[0] ?? 'Đang còn')}${toggle('map', 'Có bản đồ')}</nav>${filterButton(activeFilters(category, query))}</div>
+      <div class="toolbar"><select data-category aria-label="Danh mục"><option value="">Tất cả danh mục</option>${(await listCategories()).map((c) => html`<option value="${c.slug}" ${c === category ? 'selected' : ''}>${c.name}</option>`)}</select>${filterButton(activeFilters(category, query))}</div>
+      <nav class="chips chips-fit" aria-label="Lọc nhanh">${toggle('open', 'Đang mở cửa')}${(!category || category.availability) && toggle('available', category?.availability?.[0] ?? 'Còn hàng')}${toggle('map', 'Có bản đồ')}</nav>
       <div data-results>${await results(category, path, query)}</div>`,
     mount: (root) => {
       mountBrowse(root, category, path);
       // Đổi danh mục thì bỏ các bộ lọc riêng của danh mục cũ.
       root.querySelector('[data-category]').addEventListener('change', (e) => {
-        const { q, open, available, map } = parseHash().query;
+        const { q, open, map, ...rest } = parseHash().query;
+        const available = getCategory(e.target.value)?.availability === null ? '' : rest.available;
         replaceRoute(buildHash(path, { q, open, available, map, category: e.target.value }));
         refresh();
       });

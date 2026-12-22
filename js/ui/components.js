@@ -47,6 +47,19 @@ export function availabilityTag(l) {
   return labels && html`<span class="tag ${l.available ? 'tag-ok' : 'tag-off'}">${labels[l.available ? 0 : 1]}</span>`;
 }
 
+// Nhãn trên ảnh chỉ báo điều người xem cần biết trước khi bấm: tin không còn nhận.
+const soldOutTag = (l) => !l.available && availabilityTag(l);
+
+// Tình trạng tin và giờ mở cửa là hai dữ liệu độc lập, luôn ghi rõ cái nào của tin, cái nào của cửa hàng.
+// Phần nào không có dữ liệu thì bỏ qua, không suy đoán.
+export function statusLine(l) {
+  const labels = getCategory(l.category)?.availability;
+  const parts = [];
+  if (labels) parts.push(html`<span class="${l.available ? 'is-open' : 'is-closed'}">${labels[l.available ? 0 : 1]}</span>`);
+  if (l.store && l.store.isOpen !== null) parts.push(html`<span class="${l.store.isOpen ? 'is-open' : 'is-closed'}">Cửa hàng ${l.store.isOpen ? 'đang mở cửa' : 'đã đóng cửa'}</span>`);
+  return parts.length > 0 && html`<p class="status-line">${parts}</p>`;
+}
+
 export function openState(store) {
   if (!store || store.isOpen === null) return '';
   return html`<span class="open-state ${store.isOpen ? 'is-open' : 'is-closed'}">${store.isOpen ? 'Đang mở cửa' : 'Đã đóng cửa'}</span>`;
@@ -63,12 +76,13 @@ export const followButton = (s) => html`
 export function listingRow(l) {
   const c = getCategory(l.category);
   return html`<article class="row-card">
-    <div class="row-photo">${photo(l.images[0], '', { emoji: c.icon })}${availabilityTag(l)}</div>
+    <div class="row-photo">${photo(l.images[0], '', { emoji: c.icon })}${soldOutTag(l)}</div>
     <div class="row-body">
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
       <p class="row-desc">${l.description}</p>
       ${priceText(l)}
-      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${openState(l.store) || html`<span>${areaName(l.area)}</span>`}</p>
+      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${areaName(l.area)}</span>`}</p>
+      ${statusLine(l)}
     </div>
     ${favoriteButton(l)}
   </article>`;
@@ -77,10 +91,11 @@ export function listingRow(l) {
 export function featuredCard(l) {
   const c = getCategory(l.category);
   return html`<article class="feature-card">
-    <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${availabilityTag(l)}</div>
+    <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${soldOutTag(l)}</div>
     <div class="feature-body">
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
       <p>${c.name}</p>
+      ${statusLine(l)}
       <div class="feature-foot"><span>${icon('clock')}${timeAgo(l.publishedAt)}</span>${favoriteButton(l, { count: true })}</div>
     </div>
   </article>`;
