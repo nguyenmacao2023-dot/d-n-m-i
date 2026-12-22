@@ -50,7 +50,7 @@ async function send(path, { method = 'GET', body, headers = {}, token, timeout =
 const MESSAGES = {
   invalid_credentials: 'auth.error.wrong', email_not_confirmed: 'auth.error.unconfirmed', user_already_exists: 'auth.error.exists', email_exists: 'auth.error.exists',
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
-  username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit',
+  username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit', sign_in_again: 'delete.again', last_admin: 'delete.lastAdmin',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
   CB001: 'chat.error.blocked', CB002: 'store.limit', PT429: 'chat.error.fast', P0002: 'error.notFound',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
@@ -123,6 +123,19 @@ export async function newRecoveryCode(password) {
   if (!used) throw new AuthRequiredError(t('error.auth'));
   return (await account({ action: 'new-code', password }, used)).recoveryCode;
 }
+/** Xóa hẳn tài khoản đang đăng nhập. Mã sign_in_again: tài khoản Google/Facebook cần đăng nhập lại rồi mới xóa được. */
+export async function deleteAccount(password) {
+  const used = await token();
+  if (!used) throw new AuthRequiredError(t('error.auth'));
+  try { await account({ action: 'delete', password }, used); } catch (error) {
+    if (error.code !== 'sign_in') throw error;
+    setAuth(null);
+    throw new ApiError(t('delete.gone'), error);
+  }
+  setAuth(null);
+}
+/** Google/Facebook mà tài khoản này đang dùng. */
+export const myProviders = async () => ((await authed('/auth/v1/user')).data.app_metadata?.providers ?? []).filter((p) => p !== 'email');
 export async function signOut() {
   const used = auth?.access_token;
   setAuth(null); // thoát trên máy này ngay cả khi mất mạng

@@ -21,7 +21,7 @@ export async function loadProfile() {
   if (!user || isDemo) return;
   const { id } = user;
   const [[row], [account]] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,created_at']]), api.rpc('my_account', {})]);
-  if (!row) { await api.signOut(); return; } // tài khoản đã bị xóa
+  if (!row) { await api.signOut(); listeners.forEach((fn) => fn(user, true)); return; } // tài khoản đã bị xóa ở máy khác: vẽ lại trang như khách
   rememberProfile(id, { displayName: row.display_name, createdAt: row.created_at, role: account?.role ?? 'user', hasRecovery: Boolean(account?.has_recovery) });
 }
 export function rememberProfile(id, change) {
@@ -48,6 +48,12 @@ export async function signOut() {
   if (!isDemo) { if (user) writeStore(`profile:${user.id}`, {}); await api.signOut(); return; } // không để lại tên người vừa thoát trên máy
   writeStore('session', null);
   setUser(null);
+}
+
+export async function deleteAccount(password) {
+  const { id } = requireUser();
+  await api.deleteAccount(password);
+  writeStore(`profile:${id}`, {});
 }
 
 export const { AuthRequiredError } = api;

@@ -36,7 +36,7 @@ Chưa thấy bằng chứng thử thật: đổi tên rồi đăng nhập lại,
 ### Mở cho mọi người
 
 - Google: Google Auth Platform → Audience → Publish app.
-- Facebook: thường cần địa chỉ Chính sách quyền riêng tư và cách xóa dữ liệu mở được công khai, rồi bấm Đăng. Ứng dụng chưa có hai trang này, và trang Preview đang bị khóa bằng đăng nhập Vercel.
+- Facebook: thường cần địa chỉ Chính sách quyền riêng tư và cách xóa dữ liệu mở được công khai, rồi bấm Đăng. Ứng dụng đã có cả hai trong `quyen-rieng-tu.html` (chính sách) và `quyen-rieng-tu.html#xoa-du-lieu` (cách xóa dữ liệu). Còn thiếu hai việc: điền tên người quản lý và địa chỉ liên hệ vào mục cuối của trang (cả ba ngôn ngữ), và đặt trang ở địa chỉ ai cũng mở được, vì Preview đang bị khóa bằng đăng nhập Vercel.
 
 ### Cách cấu hình (khi dựng dự án mới)
 

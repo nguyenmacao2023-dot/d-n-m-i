@@ -110,8 +110,19 @@ File `supabase/migrations/20261222236000_v17_merchant_requests.sql`, đã áp d�
 - Quản trị viên được báo trong mục Thông báo, đọc và trả lời ở **Quản trị → Đơn xin**. Không duyệt thì ghi được lý do. Người gửi được báo kết quả và gửi lại được.
 - Chỉ người gửi và quản trị viên đọc được đơn. Duyệt đơn đi qua `set_user_role` nên có ghi nhật ký.
 
+## Xóa tài khoản và chính sách quyền riêng tư (23/12/2026)
+
+Không đổi cấu trúc database. Edge Function `account` có thêm thao tác `delete`, đã đưa lên CHỢ MACAO.
+
+- **Tài khoản → Cài đặt tài khoản → Xóa tài khoản** (`#/xoa-tai-khoan`). Phải nhập lại mật khẩu; tài khoản Google/Facebook phải vừa đăng nhập trong 10 phút.
+- Xóa ảnh trước, rồi xóa tài khoản; các bảng khác tự xóa theo. Kho ảnh lỗi thì dừng, tài khoản còn nguyên để thử lại.
+- Quản trị viên duy nhất không tự xóa được.
+- Cuộc trò chuyện mất ở cả hai phía. Báo cáo về người đó vẫn còn nhưng nội dung thì không, nên hãy xử lý báo cáo lừa đảo sớm.
+- `quyen-rieng-tu.html` là trang tĩnh ba ngôn ngữ, đọc được khi không có JavaScript. Đổi cách dùng dữ liệu trong ứng dụng thì phải sửa trang này theo.
+- `supabase/tests/90_delete_account_test.sql` tự dò mọi bảng, kể cả bảng thêm sau này, xem còn dấu vết của người đã xóa không.
+
 ## Việc tiếp theo
 
-1. Trang chính sách quyền riêng tư và xóa dữ liệu, để mở Google và Facebook cho mọi người
+1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
 2. Ảnh đại diện, gửi ảnh trong chat, thông báo đẩy
 3. Kiểm thử trên điện thoại thật và bàn giao

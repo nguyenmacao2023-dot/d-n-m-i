@@ -26,6 +26,7 @@ import { inboxPage, threadPage } from './pages/chat.js';
 import { adminPage } from './pages/admin.js';
 import { postPage, editListingPage } from './pages/post.js';
 import { merchantPage } from './pages/merchant.js';
+import { deleteAccountPage } from './pages/delete-account.js';
 import { myStoresPage, newStorePage, editStorePage } from './pages/store-form.js';
 import { onboardingPage } from './pages/onboarding.js';
 
@@ -60,6 +61,7 @@ route('/tai-khoan/tro-giup', helpPage);
 route('/tai-khoan/ho-so', editProfilePage);
 route('/mat-khau-moi', passwordPage);
 route('/ma-khoi-phuc', recoveryPage);
+route('/xoa-tai-khoan', deleteAccountPage);
 route('/quan-tri', adminPage);
 
 document.querySelector('meta[name=description]').content = t('app.description');

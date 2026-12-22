@@ -1,4 +1,4 @@
-// Edge Function "account": tạo tài khoản bằng tên đăng nhập, khôi phục bằng mã, tạo mã khôi phục mới.
+// Edge Function "account": tạo tài khoản bằng tên đăng nhập, khôi phục bằng mã, tạo mã khôi phục mới, tự xóa tài khoản.
 // Khóa bí mật chỉ đọc từ biến môi trường của máy chủ. Đăng nhập thường không đi qua đây mà đi thẳng tới Supabase Auth.
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SECRET: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -108,11 +108,17 @@ async function recover(req: Request, body: Record<string, unknown>) {
   return json(200, { session: session.ok ? session.data : null, recoveryCode });
 }
 
-// Tạo mã mới phải nhập lại mật khẩu, để người mượn máy không lấy được đường vào lâu dài.
-async function renewCode(req: Request, body: Record<string, unknown>) {
+// Người gọi được xác định bằng phiên của chính họ, không bao giờ bằng mã gửi kèm trong yêu cầu.
+async function whoIs(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
   const me = token ? await call("/auth/v1/user", undefined, { method: "GET", token }) : null;
-  if (!me?.ok) throw new Refuse(401, "sign_in");
+  if (!me?.ok) throw me && me.status >= 500 ? new Error(`user ${me.status}`) : new Refuse(401, "sign_in");
+  return me;
+}
+
+// Tạo mã mới phải nhập lại mật khẩu, để người mượn máy không lấy được đường vào lâu dài.
+async function renewCode(req: Request, body: Record<string, unknown>) {
+  const me = await whoIs(req);
   if (!me.data.app_metadata?.username) throw new Refuse(400, "no_username");
   await limit(`renew:${me.data.id}`, 10, HOUR);
   const check = await grant(me.data.email, String(body.password ?? ""));
@@ -121,7 +127,39 @@ async function renewCode(req: Request, body: Record<string, unknown>) {
   return json(200, { recoveryCode: await giveCode(me.data.id) });
 }
 
-const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => Promise<Response>> = { signup: signUp, recover, "new-code": renewCode };
+// Ảnh nằm ngoài database nên không tự mất theo tài khoản.
+async function removeFiles(user: string) {
+  for (const bucket of ["listing-images", "post-images"]) {
+    for (let round = 0; ; round++) {
+      const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${user}/`, limit: 500, offset: 0 });
+      if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
+      if (!found.data.length) break;
+      const gone = await call(`/storage/v1/object/${bucket}`, { prefixes: found.data.map((f: { name: string }) => `${user}/${f.name}`) }, { method: "DELETE" });
+      if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
+    }
+  }
+}
+const FRESH = 10 * 60 * 1000;
+// Tự xóa tài khoản: phải nhập lại mật khẩu; tài khoản Google/Facebook không có mật khẩu thì phải vừa đăng nhập lại.
+async function removeAccount(req: Request, body: Record<string, unknown>) {
+  const { data: me } = await whoIs(req);
+  await limit(`delete:${me.id}`, 10, HOUR);
+  if ((me.app_metadata?.providers ?? ["email"]).includes("email")) {
+    const check = await grant(me.email, String(body.password ?? ""));
+    if (!check.ok) throw check.status >= 500 ? new Error(`grant ${check.status}`) : new Refuse(check.status === 429 ? 429 : 400, check.status === 429 ? "too_many" : "password_wrong");
+    await call("/auth/v1/logout?scope=local", undefined, { token: check.data.access_token });
+  } else if (!(Date.now() - Date.parse(me.last_sign_in_at) < FRESH)) throw new Refuse(403, "sign_in_again");
+  const admins = await call("/rest/v1/user_roles?role=eq.admin&select=user_id", undefined, { method: "GET" });
+  if (!admins.ok) throw new Error(`admins ${admins.status}`);
+  if (admins.data.length === 1 && admins.data[0].user_id === me.id) throw new Refuse(409, "last_admin"); // không để ứng dụng mất người quản trị
+  await removeFiles(me.id); // làm trước: hỏng giữa chừng thì tài khoản còn đó để thử lại, không để ảnh mồ côi
+  const gone = await call(`/auth/v1/admin/users/${me.id}`, undefined, { method: "DELETE" });
+  if (!gone.ok && gone.status !== 404) throw new Error(`delete ${gone.status}`);
+  await removeFiles(me.id).catch((error) => console.error("account", error.message)); // ảnh vừa tải lên từ máy khác trong lúc đang xóa
+  return json(200, { deleted: true });
+}
+
+const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => Promise<Response>> = { signup: signUp, recover, "new-code": renewCode, delete: removeAccount };
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
