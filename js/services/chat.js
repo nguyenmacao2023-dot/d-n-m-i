@@ -14,7 +14,10 @@ const toConversation = (r) => ({ id: r.id, listingId: r.listing_id, title: r.lis
   lastBody: r.last_body ?? '', lastMine: Boolean(r.last_mine), lastAt: r.last_message_at, unread: r.unread, isBlocked: r.is_blocked });
 
 /** Mở lại cuộc trò chuyện đã có về tin này, chưa có thì tạo. */
-export async function startConversation(listingId) { requireUser(); return api.rpc('start_conversation', { p_listing: listingId }); }
+export async function startConversation(listingId) {
+  requireUser();
+  try { return await api.rpc('start_conversation', { p_listing: listingId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.own')) : error; } // khách đăng nhập xong mới biết là tin của mình
+}
 export async function listConversations() { requireUser(); return (await api.rpc('my_conversations', {})).map(toConversation); }
 export async function getConversation(id) {
   requireUser();
@@ -39,12 +42,17 @@ export async function unblockUser(id) { await api.remove('user_blocks', [['block
 
 /* Tin chưa gửi được: giữ trên máy theo từng người để tải lại trang không mất chữ. Gửi lại dùng đúng mã cũ nên không bị lặp. */
 export function readOutbox(id) { const box = readStore('outbox', null); return box?.userId === getUser()?.id ? box.items[id] ?? [] : []; }
-export function writeOutbox(id, list) {
+function changeOutbox(id, change) {
+  const me = getUser();
+  if (!me) return;
   const box = readStore('outbox', null);
-  const items = { ...(box?.userId === requireUser().id ? box.items : {}), [id]: list };
-  if (!list.length) delete items[id];
-  writeStore('outbox', { userId: getUser().id, items });
+  const items = { ...(box?.userId === me.id ? box.items : {}) };
+  items[id] = change(items[id] ?? []);
+  if (!items[id].length) delete items[id];
+  writeStore('outbox', { userId: me.id, items });
 }
+export const addToOutbox = (id, message) => changeOutbox(id, (list) => [...list, message]);
+export const dropFromOutbox = (id, clientIds) => changeOutbox(id, (list) => list.filter((m) => !clientIds.includes(m.clientId)));
 export const clearOutbox = () => writeStore('outbox', null);
 
 let unread = null; // đếm lại tối đa mỗi nửa phút, hoặc ngay khi có tin

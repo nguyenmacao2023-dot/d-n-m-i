@@ -668,6 +668,8 @@ export default {
   'admin.chat': 'View messages',
   'admin.chatTitle': 'Reported conversation',
   'admin.chatNote': 'Up to 20 messages before the report. This view has been logged.',
+  'chat.error.own': 'This is your own listing, so there is nobody to message',
+  'post.viewPhotos': 'View photos in {name}\'s post',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -8,6 +8,7 @@ const WAIT = [1000, 2000, 5000, 10000, 30000];
 const listeners = new Set();
 let socket = null;
 let live = false;
+let probe = null; // thử xem kết nối đang có còn sống không
 let tries = 0;
 let retry;
 
@@ -35,6 +36,7 @@ async function connect() {
     if (socket !== ws) return;
     socket = null;
     live = false;
+    probe = null;
     if (getUser()) again();
   };
   ws.onopen = () => {
@@ -59,6 +61,12 @@ async function connect() {
     else if (m.event === 'phx_close' || m.event === 'phx_error') ws.close();
   };
   ws.onclose = drop;
+  probe = () => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    waiting = push('phoenix', 'heartbeat', {});
+    const asked = waiting;
+    setTimeout(() => { if (waiting === asked) { ws.close(); drop(); } }, 4000);
+  };
 }
 function again() { clearTimeout(retry); retry = setTimeout(connect, WAIT[Math.min(tries, WAIT.length - 1)]); tries += 1; }
 
@@ -71,11 +79,12 @@ export function initRealtime() {
     const old = socket;
     socket = null;
     live = false;
+    probe = null;
     tries = 0;
     old?.close();
     connect();
   });
-  const wake = () => { if (document.visibilityState === 'visible') { tries = 0; connect(); emit({ event: 'sync' }); } };
+  const wake = () => { if (document.visibilityState === 'visible') { tries = 0; if (socket) probe?.(); else connect(); emit({ event: 'sync' }); } };
   document.addEventListener('visibilitychange', wake); // điện thoại ngắt kết nối khi tắt màn hình
   window.addEventListener('online', wake);
   connect();

@@ -668,6 +668,8 @@ export default {
   'admin.chat': 'Xem đoạn chat',
   'admin.chatTitle': 'Đoạn chat bị báo cáo',
   'admin.chatNote': 'Tối đa 20 tin trước lúc báo cáo. Lần xem này đã được ghi nhật ký.',
+  'chat.error.own': 'Đây là tin của bạn nên không cần chat với chính mình',
+  'post.viewPhotos': 'Xem ảnh trong bài của {name}',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

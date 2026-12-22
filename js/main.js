@@ -69,7 +69,7 @@ function paintNav(active) {
 }
 
 let shownNav = null;
-const countChats = () => countMessages().then((n) => { if (n !== chats) { chats = n; paintNav(shownNav); } }).catch(() => {});
+const countChats = async () => { const before = chats; const n = await countMessages(); if (n !== chats) { chats = n; paintNav(shownNav); } return n > before; };
 
 let run = 0;
 let shownPath = null;
@@ -163,4 +163,7 @@ if (link) {
 }
 startRouter(render); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
 initRealtime();
-onPing(({ event, conversationId }) => { countChats(); if (event === 'message' && location.hash !== `#/tro-chuyen/${conversationId}`) countMessages().then((n) => { if (n > 0) toast(t('chat.newMessage')); }); });
+onPing(async ({ event, conversationId }) => {
+  const more = await countChats();
+  if (event === 'message' && more && ![`#/tro-chuyen/${conversationId}`, '#/tai-khoan/tin-nhan'].includes(location.hash)) toast(t('chat.newMessage'));
+});

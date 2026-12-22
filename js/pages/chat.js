@@ -3,13 +3,12 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo } from '../core/config.js';
 import { clockIn, formatDate, timeAgo } from '../core/format.js';
-import { refresh } from '../core/router.js';
 import { icon } from '../ui/icons.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate } from '../ui/auth.js';
 import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notFound, photo, avatar } from '../ui/components.js';
-import { MESSAGE_LIMIT, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, writeOutbox } from '../services/chat.js';
+import { MESSAGE_LIMIT, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, addToOutbox, dropFromOutbox } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
 
 const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noDemo'), text: t('chat.noDemoText'), action: html`<button class="btn btn-primary" data-action="exit-demo">${t('demo.exit')}</button>` });
@@ -19,13 +18,19 @@ export async function inboxPage() {
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (isDemo) return page(noDemo());
   if (!getUser()) return page(guestState(t('messages.guest')));
-  const items = await listConversations();
-  return page(html`<div data-inbox>${items.length ? html`<div class="row-list">${items.map((c) => html`<article class="store-row chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName)}
+  return page(html`<div data-inbox>${inboxList(await listConversations())}</div>`, (root) => {
+    const el = root.querySelector('[data-inbox]');
+    let ticks = 0;
+    const stop = () => { offPing(); clearInterval(timer); };
+    const pull = () => { if (!el.isConnected) { stop(); return; } listConversations().then((items) => { el.innerHTML = String(inboxList(items)); }).catch(() => {}); }; // mất mạng thì giữ danh sách đang có
+    const offPing = onPing(pull);
+    const timer = setInterval(() => { ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 6 === 0)) pull(); }, 10000);
+  });
+}
+const inboxList = (items) => html`${items.length ? html`<div class="row-list">${items.map((c) => html`<article class="store-row chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName)}
       <div class="store-row-body"><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
         <p class="chat-about">${c.title}</p><p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${c.lastBody}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p></div></article>`)}</div>`
-    : emptyState({ iconName: 'message-circle', title: t('chat.none'), text: t('chat.noneText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` })}</div>`,
-  (root) => { const el = root.querySelector('[data-inbox]'); const stop = onPing(() => { stop(); if (el.isConnected) refresh(); }); });
-}
+    : emptyState({ iconName: 'message-circle', title: t('chat.none'), text: t('chat.noneText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` })}`;
 
 const dayOf = (iso) => formatDate(iso);
 const productCard = (c) => {
@@ -51,7 +56,7 @@ export async function threadPage({ id }) {
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
   const [c, first] = await Promise.all([getConversation(id), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);
   if (!c) return page(t('account.messages'), notFound(t('chat.notFound'), t('chat.notFoundText')));
-  const menu = html`<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" data-empty="${first.items.some((m) => !m.isMine) ? '' : '1'}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
+  const menu = html`<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
   return page(c.otherName, html`${productCard(c)}
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
     <ul class="chat-list" data-chat role="log" aria-label="${t('account.messages')}"></ul>
@@ -64,22 +69,26 @@ function mountThread(root, c, first) {
   const list = root.querySelector('[data-chat]');
   const older = root.querySelector('[data-older]');
   const form = root.querySelector('[data-chat-form]');
+  const menu = root.querySelector('[data-action=chat-menu]');
   let rows = first.items;
-  let failed = new Map(readOutbox(c.id).map((m) => [m.clientId, t('chat.notSent')])); // tin còn kẹt từ lần trước
+  const failed = new Map(readOutbox(c.id).map((m) => [m.clientId, t('chat.notSent')])); // tin còn kẹt từ lần trước
   let waiting = readOutbox(c.id);
   older.hidden = !first.hasMore;
 
   const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
   const nearEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
+  let shown = '';
   function paint(stick = nearEnd()) {
-    list.innerHTML = String(rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : html`<li class="chat-hint">${t('chat.hello')}<br><small>${t('chat.safety')}</small></li>`);
+    menu.dataset.empty = rows.some((m) => !m.isMine) ? '' : '1'; // có tin của người kia rồi mới báo cáo được
+    const next = String(rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : html`<li class="chat-hint">${t('chat.hello')}<br><small>${t('chat.safety')}</small></li>`);
+    if (next !== shown) { shown = next; list.innerHTML = next; } // giữ nguyên chữ đang bôi đen khi không có gì mới
     if (stick) toEnd();
   }
   function merge(items) {
     const known = new Map([...rows, ...items].map((m) => [m.id, m]));
     rows = [...known.values()].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1));
     const arrived = new Set(items.filter((m) => m.isMine).map((m) => m.clientId)); // máy chủ đã có dù lần gửi trước báo lỗi
-    if (waiting.some((m) => arrived.has(m.clientId))) { waiting = waiting.filter((m) => !arrived.has(m.clientId)); writeOutbox(c.id, waiting); }
+    if (waiting.some((m) => arrived.has(m.clientId))) { waiting = waiting.filter((m) => !arrived.has(m.clientId)); dropFromOutbox(c.id, [...arrived]); }
   }
   const seen = () => { if (document.visibilityState === 'visible' && rows.some((m) => !m.isMine && !m.isRead)) { rows = rows.map((m) => (m.isMine ? m : { ...m, isRead: true })); markConversationRead(c.id).catch(() => {}); } };
 
@@ -120,7 +129,7 @@ function mountThread(root, c, first) {
     const again = e.target.closest('[data-retry]')?.dataset.retry;
     const forget = e.target.closest('[data-forget]')?.dataset.forget;
     if (again) deliver(waiting.find((m) => m.clientId === again));
-    if (forget) { waiting = waiting.filter((m) => m.clientId !== forget); writeOutbox(c.id, waiting); }
+    if (forget) { waiting = waiting.filter((m) => m.clientId !== forget); dropFromOutbox(c.id, [forget]); }
     if (again || forget) paint();
   });
   older.addEventListener('click', async () => {
@@ -150,7 +159,7 @@ function mountThread(root, c, first) {
       if (!body) return;
       const m = { clientId: crypto.randomUUID(), body };
       waiting = [...waiting, m];
-      writeOutbox(c.id, waiting);
+      addToOutbox(c.id, m);
       input.value = '';
       grow();
       deliver(m);

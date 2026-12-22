@@ -668,6 +668,8 @@ export default {
   'admin.chat': '查看聊天',
   'admin.chatTitle': '被举报的聊天',
   'admin.chatNote': '举报前最多 20 条消息。本次查看已被记录。',
+  'chat.error.own': '这是你自己发布的信息，无需与自己聊天',
+  'post.viewPhotos': '查看 {name} 帖子中的图片',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -34,7 +34,7 @@ function actions(p) {
 function media(post, full) {
   if (!post.media.length) return '';
   const images = post.media.map((src, i) => photo(src, t('post.photoBy', { n: i + 1, name: post.author.name })));
-  return html`<a class="post-media n${post.media.length}" ${full ? '' : html`href="#/bai/${post.id}"`}>${images}</a>`;
+  return html`<a class="post-media n${post.media.length}" ${full ? '' : html`href="#/bai/${post.id}" aria-label="${t('post.viewPhotos', { name: post.author.name })}"`}>${images}</a>`;
 }
 
 function postText(p, full) {
