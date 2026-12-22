@@ -72,7 +72,9 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 
 ## Nối Supabase thật (nhánh `preview-ui`)
 
-- Đăng ký, đăng nhập, quên mật khẩu, đổi mật khẩu, sửa tên và giới thiệu.
+- Đăng ký, đăng nhập bằng tên đăng nhập, mã khôi phục, đổi mật khẩu, sửa tên và giới thiệu. Xem [DANG-NHAP.md](DANG-NHAP.md).
+- Vai trò thành viên, thương gia, quản trị viên. Trang quản trị: báo cáo, ẩn nội dung, thành viên.
+- Google và Facebook: xong phần ứng dụng, **chưa hoạt động** vì chưa có khóa của Google và Facebook.
 - Đăng tin với tối đa 6 ảnh, sửa, đổi còn/hết, đánh dấu đã bán, tạm ẩn, đăng lại, xóa.
 - Bài viết, bình luận, thích, theo dõi, thông báo và báo cáo đều lưu trong database, nhiều người cùng thấy.
 - Số điện thoại người đăng chỉ hiện với người đã đăng nhập.
@@ -82,8 +84,7 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 
 ## Việc tiếp theo
 
-1. Cài đặt email và địa chỉ trang trong Dashboard, xem [SUPABASE-CONG-DONG.md](SUPABASE-CONG-DONG.md)
-2. Màn hình quản trị: duyệt báo cáo, ẩn nội dung (hàm trong database đã có)
-3. Tạo và quản lý cửa hàng
-4. Tin nhắn trong ứng dụng, ảnh đại diện
-5. Kiểm thử trên điện thoại thật và bàn giao
+1. Bật Google và Facebook, đặt địa chỉ trang trong Dashboard, xem [DANG-NHAP.md](DANG-NHAP.md)
+2. Tạo và quản lý cửa hàng
+3. Tin nhắn trong ứng dụng, ảnh đại diện
+4. Kiểm thử trên điện thoại thật và bàn giao

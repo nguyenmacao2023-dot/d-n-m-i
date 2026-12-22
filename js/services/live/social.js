@@ -19,11 +19,11 @@ const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_n
 export async function getPerson(id) {
   if (!isId(id)) return null;
   const isMe = getUser()?.id === id;
-  const [[p], follows] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,bio,is_public,follower_count,following_count,created_at']]), followSet()]);
+  const [[p], [name], follows] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,bio,is_public,follower_count,following_count,created_at']]),
+    api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
   const isFollowed = follows.has(id);
-  if (p) return { id, displayName: p.display_name, isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count };
-  const [name] = await api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name']]); // hồ sơ riêng tư chỉ lộ tên
-  return name ? { id, displayName: name.display_name, isPublic: false, isMe, isFollowed } : null;
+  if (p) return { id, displayName: p.display_name, role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count };
+  return name ? { id, displayName: name.display_name, role: name.role, isPublic: false, isMe, isFollowed } : null;
 }
 export async function toggleFollowUser(id, on) {
   const me = requireUser();
@@ -35,7 +35,7 @@ export async function listFollowedPeople() {
   requireUser();
   const ids = [...await followSet()].slice(0, 200);
   if (!ids.length) return [];
-  return (await api.select('public_authors', [['id', `in.(${ids.join(',')})`], ['select', 'id,display_name']])).map((p) => ({ id: p.id, displayName: p.display_name }));
+  return (await api.select('public_authors', [['id', `in.(${ids.join(',')})`], ['select', 'id,display_name,role']])).map((p) => ({ id: p.id, displayName: p.display_name, role: p.role }));
 }
 export async function getMyProfile() { const p = await getPerson(requireUser().id); return { displayName: p.displayName, bio: p.bio, isPublic: p.isPublic }; }
 const changeProfile = (values) => api.update('profiles', [['id', `eq.${requireUser().id}`]], values);

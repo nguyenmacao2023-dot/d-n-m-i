@@ -3,26 +3,59 @@ import { t } from '../core/i18n.js';
 import { isDemo } from '../core/config.js';
 import { html } from '../core/html.js';
 import { refresh } from '../core/router.js';
-import { icon } from './icons.js';
+import { icon, googleIcon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
-import { signIn, signUp } from '../services/session.js';
-import { sendReset, resendConfirm } from '../services/supabase.js';
-import { LIMITS } from '../services/rules.js';
+import { signIn, signUp, recover } from '../services/session.js';
+import { sendReset, oauthProviders, startOAuth } from '../services/supabase.js';
+import { MIN_PASSWORD, usernameError, passwordErrors } from '../services/rules.js';
 
-export const MIN_PASSWORD = 8;
-const input = (name, label, attrs, hint = '') => html`<label class="field"><span>${label}</span><input name="${name}" required ${attrs}>${hint && html`<small>${hint}</small>`}</label>`;
-const email = (value) => input('email', t('auth.email'), html`type="email" autocomplete="email" inputmode="email" maxlength="200" value="${value}"`);
-export const newPassword = () => input('password', t('auth.password'), html`type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" maxlength="72"`, t('auth.passwordHint', { n: MIN_PASSWORD }));
+const field = (name, label, attrs, hint = '') => html`<label class="field" data-field="${name}"><span>${label}</span><input name="${name}" ${attrs}>${hint && html`<small>${hint}</small>`}<em class="error"></em></label>`;
+export const passwordInput = (name, label, autocomplete, hint = '') => field(name, label, html`type="password" autocomplete="${autocomplete}" maxlength="72"`, hint);
+export const newPassword = (label = t('auth.password')) => html`${passwordInput('password', label, 'new-password', t('auth.passwordHint', { n: MIN_PASSWORD }))}${passwordInput('confirm', t('auth.confirm'), 'new-password')}`;
+const username = (value, label = t('auth.username'), hint = '') => field('username', label, html`type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" value="${value}"`, hint);
+
+/** Hiện lỗi dưới từng ô. Trả về true nếu không có lỗi. */
+export function showErrors(form, errors) {
+  form.querySelectorAll('[data-field]').forEach((el) => {
+    const message = errors[el.dataset.field] ?? '';
+    el.querySelector('.error').textContent = message;
+    el.querySelector('input').toggleAttribute('aria-invalid', Boolean(message));
+  });
+  form.querySelector('[aria-invalid]')?.focus();
+  return !Object.keys(errors).length;
+}
+
+/** Mã khôi phục chỉ hiện một lần. next chạy khi người dùng báo đã lưu. */
+export function showRecoveryCode(code, next = () => {}) {
+  const el = openSheet(t('recovery.title'), html`<p class="sheet-text">${t('recovery.save')}</p>
+    <p class="recovery-code" translate="no">${code}</p>
+    <p class="notice notice-warn">${icon('circle-alert')}<span>${t('recovery.warn')}</span></p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="copy" data-text="${code}">${icon('copy')}${t('action.copy')}</button><button class="btn btn-primary" data-saved>${t('recovery.saved')}</button></div>`);
+  el.querySelector('[data-saved]').addEventListener('click', closeSheet);
+  el.addEventListener('close', () => next(), { once: true }); // đóng bằng cách nào cũng làm tiếp việc đang dở
+}
 
 const MODES = {
   in: { title: t('login.title'), submit: t('login.title'),
-    body: (v) => html`${email(v.email)}${input('password', t('auth.password'), html`type="password" autocomplete="current-password" maxlength="72"`)}`,
+    body: (v) => html`${username(v.username)}${passwordInput('password', t('auth.password'), 'current-password')}`,
+    check: (d) => ({ ...(!d.username && { username: t('auth.error.nameEmpty') }), ...(!d.password && { password: t('auth.error.passwordEmpty') }) }),
     links: [['up', t('auth.toSignUp')], ['forgot', t('auth.forgot')]] },
   up: { title: t('auth.signUp'), submit: t('auth.signUp'),
-    body: (v) => html`${input('displayName', t('auth.name'), html`autocomplete="name" maxlength="${LIMITS.name}" value="${v.displayName ?? ''}"`, t('auth.nameHint'))}${email(v.email)}${newPassword()}`,
+    body: (v) => html`${username(v.username, t('auth.username'), t('auth.usernameHint'))}${newPassword()}`,
+    check: (d) => ({ ...(usernameError(d.username) && { username: usernameError(d.username) }), ...passwordErrors(d) }),
     links: [['in', t('auth.toSignIn')]] },
-  forgot: { title: t('auth.forgot'), submit: t('auth.sendLink'), body: (v) => email(v.email), links: [['in', t('auth.toSignIn')]] },
+  forgot: { title: t('auth.forgot'), submit: t('auth.savePassword'),
+    body: (v) => html`<p class="sheet-text">${t('recovery.use')}</p>${username(v.username)}${field('code', t('recovery.title'), html`autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"`)}${newPassword(t('auth.newPassword'))}`,
+    check: (d) => ({ ...(!d.username && { username: t('auth.error.nameEmpty') }), ...(!d.code && { code: t('auth.error.codeEmpty') }), ...passwordErrors(d) }),
+    links: [['in', t('auth.toSignIn')], ['email', t('auth.useEmail')]] },
+  // Chỉ dành cho tài khoản mở bằng email thật từ trước.
+  email: { title: t('auth.forgot'), submit: t('auth.sendLink'),
+    body: () => html`<p class="sheet-text">${t('auth.useEmailText')}</p>${field('email', t('auth.email'), html`type="email" autocomplete="email" maxlength="200"`)}`,
+    check: (d) => (/^\S+@\S+\.\S+$/.test(d.email) ? {} : { email: t('auth.error.email') }),
+    links: [['in', t('auth.toSignIn')]] },
 };
+const FIELD_OF = { username_taken: 'username', username_invalid: 'username', password_short: 'password', password_long: 'password', password_weak: 'password', recovery_wrong: 'code' };
+const SOCIAL = { google: 'Google', facebook: 'Facebook' };
 
 /** after: việc người dùng đang làm dở trước khi bị mời đăng nhập, chạy tiếp sau khi vào được. */
 export function openLogin(message = t('login.default'), after = null) {
@@ -31,49 +64,55 @@ export function openLogin(message = t('login.default'), after = null) {
       <button class="btn btn-primary btn-block" data-action="login-demo">${t('login.useDemo')}</button>`);
     return;
   }
-  const values = { email: '' };
-  const done = async (text) => { closeSheet(); toast(text); await refresh(); await after?.(); };
-
-  function checkEmail(kind) {
-    const el = openSheet(t('auth.checkEmail'), html`<p class="sheet-text">${t(kind === 'signup' ? 'auth.sentConfirm' : 'auth.sentReset', { email: values.email })}</p>
-      <p class="notice">${icon('info')}<span>${t('auth.spam')}</span></p>
-      <div class="btn-row"><button class="btn btn-quiet" data-resend>${t('auth.resend')}</button><button class="btn btn-primary" data-back>${t('login.title')}</button></div>`);
-    el.querySelector('[data-back]').addEventListener('click', () => show('in'));
-    el.querySelector('[data-resend]').addEventListener('click', async (e) => {
-      e.target.disabled = true;
-      try { await (kind === 'signup' ? resendConfirm : sendReset)(values.email); toast(t('auth.resent')); } catch (error) { toast(error.message, 'error'); }
-      e.target.disabled = false;
-    });
-  }
+  let typed = '';
+  const enter = async (text, { signedIn = true, recoveryCode = null } = {}) => {
+    const next = async () => { if (signedIn) await after?.(); else show('in'); };
+    if (!recoveryCode) closeSheet();
+    toast(text);
+    if (signedIn) await refresh();
+    if (recoveryCode) showRecoveryCode(recoveryCode, next); else await next();
+  };
+  const SUBMIT = {
+    in: async (d) => { await signIn(d); await enter(t('auth.signedIn')); },
+    up: async (d) => { await enter(t('auth.welcome'), await signUp(d)); },
+    forgot: async (d) => { await enter(t('auth.passwordSaved'), await recover(d)); },
+    email: async (d) => { await sendReset(d.email); openSheet(t('auth.checkEmail'), html`<p class="sheet-text">${t('auth.sentReset', { email: d.email })}</p><p class="notice">${icon('info')}<span>${t('auth.spam')}</span></p><button class="btn btn-primary btn-block" data-action="close-sheet">${t('action.close')}</button>`); },
+  };
 
   function show(mode) {
     const m = MODES[mode];
+    const social = mode === 'in' || mode === 'up';
     const el = openSheet(m.title, html`${mode === 'in' && html`<p class="sheet-text">${message}</p>`}
-      <form class="form" data-auth="${mode}">${m.body(values)}<em class="error" role="alert"></em>
+      <form class="form" data-auth="${mode}" novalidate>${m.body({ username: typed })}<em class="error" role="alert"></em>
         <button class="btn btn-primary btn-block">${m.submit}</button></form>
+      ${social && html`<p class="auth-or"><span>${t('auth.or')}</span></p>
+        ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${t('auth.continueWith', { name })}</span><small hidden>${t('auth.oauth.soon')}</small></button>`)}`}
       <div class="auth-links">${m.links.map(([to, label]) => html`<button class="text-btn" data-mode="${to}">${label}</button>`)}</div>
-      ${mode !== 'forgot' && html`<p class="muted small auth-demo">${t('demo.invite')} <button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button></p>`}`);
+      ${social && html`<p class="muted small auth-demo">${t('demo.invite')} <button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button></p>`}`);
     const form = el.querySelector('form');
-    const keep = () => { for (const k of ['email', 'displayName']) if (form.elements[k]) values[k] = form.elements[k].value.trim(); };
-    el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { keep(); show(b.dataset.mode); }));
+    el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { typed = form.elements.username?.value.trim() ?? typed; show(b.dataset.mode); }));
+    // Nút của nhà cung cấp chưa bật thật vẫn hiện, nhưng ghi rõ là chưa dùng được.
+    const buttons = el.querySelectorAll('[data-oauth]');
+    if (social) oauthProviders().then((on) => buttons.forEach((b) => { b.querySelector('small').hidden = on[b.dataset.oauth]; })).catch(() => {});
+    buttons.forEach((b) => b.addEventListener('click', async () => {
+      const name = SOCIAL[b.dataset.oauth];
+      try { if ((await oauthProviders())[b.dataset.oauth]) await startOAuth(b.dataset.oauth); else toast(t('auth.oauth.off', { name }), 'error'); } catch (error) { toast(error.message, 'error'); }
+    }));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      keep();
       const button = form.querySelector('.btn-primary');
-      const error = form.querySelector('.error');
+      const box = form.querySelector('.error[role=alert]');
       if (button.disabled) return;
-      error.textContent = '';
+      box.textContent = '';
+      const data = Object.fromEntries(new FormData(form));
+      for (const k of ['username', 'code', 'email']) if (k in data) data[k] = data[k].trim();
+      typed = data.username ?? typed;
+      if (!showErrors(form, m.check(data))) return;
       button.disabled = true;
       button.textContent = t('state.wait');
-      try {
-        const password = form.elements.password?.value;
-        if (mode === 'forgot') { await sendReset(values.email); checkEmail('reset'); return; }
-        if (mode === 'up') { if (await signUp({ ...values, password })) await done(t('auth.welcome')); else checkEmail('signup'); return; }
-        await signIn({ email: values.email, password });
-        await done(t('auth.signedIn'));
-      } catch (problem) {
-        if (problem.code === 'email_not_confirmed') { checkEmail('signup'); toast(problem.message, 'error'); return; }
-        error.textContent = problem.message;
+      try { await SUBMIT[mode](data); } catch (problem) {
+        const at = FIELD_OF[problem.code];
+        if (at && form.elements[at]) showErrors(form, { [at]: problem.message }); else box.textContent = problem.message;
         button.disabled = false;
         button.textContent = m.submit;
       }

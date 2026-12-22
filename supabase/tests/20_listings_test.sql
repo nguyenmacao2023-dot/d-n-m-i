@@ -7,6 +7,7 @@ create function t.row(k text) returns uuid language sql stable security definer 
   union all select id from public.stores where k = 'QK' and name = 'Quán K' $$;
 grant execute on function t.row(text) to anon, authenticated;
 insert into auth.users select t.id(k) from unnest(array['S','K']) k;
+insert into public.user_roles values (t.id('K'), 'merchant');
 
 select t.is('16 danh mục đúng mã của ứng dụng', (select array_agg(id order by sort_order) from public.categories) =
   array['cho-viet','tin-tuc-luat','am-thuc','tim-tro','viec-lam','sua-chuyen-nha','gui-do','thanh-ly','ve-may-bay','lam-dep','cong-nghe','thuoc-my-pham','gui-tien','rao-vat','suc-khoe','giay-to-dich-vu']);

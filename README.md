@@ -32,13 +32,14 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `fonts` |
 | `supabase/schema.sql` | Schema gốc của phần chợ |
 | `supabase/migrations` | Phần cộng đồng và tin đăng, chạy sau `schema.sql`. Đã áp dụng vào dự án CHỢ MACAO, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
+| `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
 
 ## Supabase
 
-Địa chỉ và khóa **publishable** nằm ở `js/core/config.js`. Khóa này được phép công khai; quyền đọc và ghi do RLS trong database quyết định. Cài đặt cần làm trong Dashboard: xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md).
+Địa chỉ và khóa **publishable** nằm ở `js/core/config.js`. Khóa này được phép công khai; quyền đọc và ghi do RLS trong database quyết định. Cài đặt cần làm trong Dashboard: xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md). Đăng nhập, Google/Facebook và vai trò: [docs/DANG-NHAP.md](docs/DANG-NHAP.md).
 
 ## Đa ngôn ngữ
 

@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { formatDate, formatNumber } from '../core/format.js';
 import { getPerson, listFeed } from '../services/social.js';
-import { topBar, notFound, emptyState, avatar } from '../ui/components.js';
+import { topBar, notFound, emptyState, avatar, roleBadge } from '../ui/components.js';
 import { postCard, followAuthor } from '../ui/social.js';
 
 export async function personPage({ id }) {
@@ -14,7 +14,7 @@ export async function personPage({ id }) {
   return {
     title: p.displayName, nav: 'explore',
     body: html`${topBar({ title: t('profile.title'), back: '#/kham-pha', actions: !p.isMe && html`<button class="icon-btn" data-action="report" data-type="profile" data-id="${id}" aria-label="${t('report.profile')}">${icon('flag')}</button>` })}
-      <section class="person-head">${avatar(p.displayName, 'is-large')}<h2>${p.displayName}</h2>
+      <section class="person-head">${avatar(p.displayName, 'is-large')}<h2>${p.displayName}</h2>${roleBadge(p.role ?? 'user')}
         ${p.isMe && !p.isPublic && html`<p class="muted">${icon('lock')} ${t('person.onlyYou')}</p>`}
         ${!hidden && html`${p.bio && html`<p>${p.bio}</p>`}<p class="muted">${t('account.joined', { date: formatDate(p.createdAt) })}</p>
           <p class="person-counts"><span><b>${formatNumber(p.followerCount)}</b> ${t('person.followers')}</span><span><b>${formatNumber(p.followingCount)}</b> ${t('person.following')}</span></p>`}

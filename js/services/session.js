@@ -9,7 +9,7 @@ const listeners = new Set();
 export const onSessionChange = (fn) => listeners.add(fn);
 
 // Tên hiển thị được giữ lại để vẽ trang ngay, rồi cập nhật theo database.
-const fromAuth = (auth) => (auth ? { id: auth.user.id, email: auth.user.email, displayName: t('member'), avatar: null, createdAt: null, ...readStore(`profile:${auth.user.id}`, {}) } : null);
+const fromAuth = (auth) => (auth ? { id: auth.user.id, email: auth.user.email, username: auth.user.username ?? null, hasPassword: auth.user.hasPassword !== false, displayName: t('member'), avatar: null, createdAt: null, role: 'user', hasRecovery: false, ...readStore(`profile:${auth.user.id}`, {}) } : null);
 let user = isDemo ? (readStore('session', null) === DEMO_USER.id ? DEMO_USER : null) : fromAuth(api.currentAuth());
 
 export const getUser = () => user;
@@ -18,13 +18,13 @@ function setUser(next) { user = next; listeners.forEach((fn) => fn(user)); }
 export async function loadProfile() {
   if (!user || isDemo) return;
   const { id } = user;
-  const [row] = await api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,created_at']]);
+  const [[row], [account]] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,created_at']]), api.rpc('my_account', {})]);
   if (!row) { await api.signOut(); return; } // tài khoản đã bị xóa
-  rememberProfile(id, { displayName: row.display_name, createdAt: row.created_at });
+  rememberProfile(id, { displayName: row.display_name, createdAt: row.created_at, role: account?.role ?? 'user', hasRecovery: Boolean(account?.has_recovery) });
 }
 export function rememberProfile(id, change) {
   if (user?.id !== id) return;
-  const profile = { displayName: user.displayName, createdAt: user.createdAt, ...change };
+  const profile = { displayName: user.displayName, createdAt: user.createdAt, role: user.role, hasRecovery: user.hasRecovery, ...change }; // vai trò ở đây chỉ để vẽ giao diện, database luôn tự kiểm tra lại
   writeStore(`profile:${id}`, profile);
   user = { ...user, ...profile };
 }
@@ -35,7 +35,9 @@ if (!isDemo) {
 
 export const signInDemo = async () => { writeStore('session', DEMO_USER.id); setUser(DEMO_USER); };
 export async function signIn(input) { await api.signIn(input); await loadProfile().catch(() => {}); }
-export async function signUp(input) { const done = await api.signUp(input); if (done) await loadProfile().catch(() => {}); return done; }
+export async function signUp(input) { const done = await api.signUp(input); await loadProfile().catch(() => {}); return done; }
+export async function recover(input) { const done = await api.recover(input); await loadProfile().catch(() => {}); return done; }
+export async function renewRecoveryCode(password) { const code = await api.newRecoveryCode(password); if (user) rememberProfile(user.id, { hasRecovery: true }); return code; }
 export async function signOut() {
   if (!isDemo) { await api.signOut(); return; }
   writeStore('session', null);

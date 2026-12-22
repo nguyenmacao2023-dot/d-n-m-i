@@ -18,7 +18,7 @@ create function t.allowed(p_name text, p_sql text) returns void language plpgsql
 grant execute on all functions in schema t to anon, authenticated;
 
 insert into auth.users select t.id(k) from unnest(array['A','B','C','P','M']) k;
-insert into public.user_roles values (t.id('M'), 'admin');
+insert into public.user_roles values (t.id('M'), 'admin'), (t.id('B'), 'merchant');
 update public.profiles set phone = '+853 0000 0001', display_name = 'P' where id = t.id('P');
 
 -- Tạo dữ liệu bằng chính quyền người dùng

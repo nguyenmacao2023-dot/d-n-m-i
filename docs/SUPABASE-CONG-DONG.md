@@ -5,7 +5,7 @@
 Dự án CHỢ MACAO, mục **Authentication**:
 
 1. **URL Configuration.** Site URL: địa chỉ trang đang dùng. Redirect URLs: thêm địa chỉ đó kèm `/**`. Thiếu bước này thì liên kết trong email dẫn sai chỗ.
-2. **Email.** Máy gửi thư có sẵn của Supabase chỉ gửi cho thành viên dự án và rất ít thư mỗi giờ. Trước khi mời người ngoài đăng ký, chọn một trong hai:
+2. **Email.** Đăng ký bằng tên đăng nhập không cần email, xem [DANG-NHAP.md](DANG-NHAP.md). Phần này chỉ cần nếu còn tài khoản mở bằng email. Máy gửi thư có sẵn của Supabase chỉ gửi cho thành viên dự án và rất ít thư mỗi giờ. Muốn gửi cho người khác thì chọn một trong hai:
    - Nối SMTP của một dịch vụ gửi email (nên làm trước khi ra mắt, quên mật khẩu cũng cần).
    - Tạm tắt "Confirm email" để thử. Khi đó ai cũng đăng ký được bằng email không phải của mình.
 3. **Mật khẩu.** Đặt độ dài tối thiểu 8 cho khớp với ứng dụng.
@@ -42,7 +42,7 @@ File: `supabase/migrations/20261222120000_social_discovery.sql`. **Đã áp dụ
 
 - Người dùng xóa bài thì bài mất hẳn. Xóa bình luận thì còn dòng trống để giữ câu trả lời. Quản trị viên chỉ ẩn, chủ bài không tự bỏ ẩn được.
 - Báo cáo không bao giờ tự xóa nội dung và vẫn còn sau khi bài bị xóa.
-- Quyền quản trị nằm ở `user_roles`, chỉ thêm được trong Supabase Dashboard.
+- Quyền quản trị nằm ở `user_roles`. Quản trị viên đầu tiên thêm trong Supabase Dashboard, sau đó quản trị viên cấp trong ứng dụng.
 - Ảnh: JPG/PNG/WebP, tối đa 5 MB, mỗi người một thư mục riêng, chỉ người xem được bài mới xem được ảnh.
 
 ## Bổ sung cho tin đăng
@@ -62,7 +62,7 @@ File: `supabase/migrations/20261222193000_v17_app.sql`.
 
 - Tìm không dấu và xếp theo giá ngay trong database. Giá chỉ so trong cùng một loại tiền.
 - `save_listing` và `save_post` lưu nội dung, số điện thoại và ảnh trong một lần, chạy bằng quyền của người gọi. Mất mạng rồi gửi lại không sinh tin trùng.
-- Tên hiển thị lấy từ ô đăng ký, 1–60 ký tự.
+- Tên hiển thị 1–60 ký tự. Tài khoản mới có tên tạm "Thành viên 1234", đổi trong Sửa hồ sơ.
 
 ## Lỗ hổng cũ được vá
 

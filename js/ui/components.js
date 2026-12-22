@@ -114,6 +114,8 @@ export function storeRow(s) {
 // Tên riêng của người Việt đứng cuối, nên "Thu Lan" lấy chữ L. Màu cố định theo tên để dễ nhận ra người quen.
 export const initialOf = (name) => name.trim().split(/\s+/).at(-1).slice(0, 1).toUpperCase();
 const hueOf = (name) => [...name].reduce((n, ch) => n + ch.codePointAt(0), 0) % 6;
+// Vai trò lấy từ database. Đây không phải dấu xác minh, nên không dùng biểu tượng khiên hay dấu tích cho thành viên.
+export const roleBadge = (role) => html`<span class="member-badge role-${role}">${icon({ merchant: 'store', admin: 'shield-check' }[role] ?? 'user')}${t(`role.${role}`)}</span>`;
 export const avatar = (name, cls = '') => html`<span class="person-avatar tone-${hueOf(name)} ${cls}" aria-hidden="true">${cls.includes('is-store') ? name.slice(0, 1) : initialOf(name)}</span>`;
 
 export function emptyState({ iconName = 'package-search', title, text, action = '' }) {

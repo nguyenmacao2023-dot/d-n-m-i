@@ -7,6 +7,7 @@ import { goBack, refresh, navigate } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin } from './auth.js';
+import { reviewReport, hideContent, setRole } from '../services/admin.js';
 import { getCategory } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
@@ -163,6 +164,12 @@ const handlers = {
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-listing" data-id="${el.dataset.id}">${t('listing.deleteYes')}</button></div>`),
   'delete-listing': async (el) => { await deleteListing(el.dataset.id); closeSheet(); toast(t('listing.deleted')); if (location.hash.startsWith('#/tin/')) goBack('#/tai-khoan/bai-dang'); else refresh(); },
   'read-all': async () => { await markNotificationsRead((await listNotifications()).map((n) => n.id)); refresh(); },
+  'admin-review': async (el) => { await reviewReport(el.dataset.id, el.dataset.to); toast(t('admin.saved')); refresh(); },
+  'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
+  'admin-role': (el) => openSheet(t('admin.roleOf', { name: el.dataset.name }), html`<div class="option-list">${['user', 'merchant', 'admin'].map((role) => html`<button data-action="${role === 'admin' ? 'admin-ask' : 'admin-set'}" data-id="${el.dataset.id}" data-name="${el.dataset.name}" data-role="${role}" aria-pressed="${String(role === el.dataset.role)}" ${role === el.dataset.role ? html`disabled` : ''}>${icon({ user: 'user', merchant: 'store', admin: 'shield-check' }[role])}<span>${t(`role.${role}`)}<small>${t(`role.${role}Can`)}</small></span>${role === el.dataset.role && icon('check')}</button>`)}</div>`),
+  'admin-ask': (el) => openSheet(t('admin.askAdmin'), html`<p class="sheet-text">${t('admin.askAdminText', { name: el.dataset.name })}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-set" data-id="${el.dataset.id}" data-role="admin">${t('admin.askAdminYes')}</button></div>`),
+  'admin-set': async (el) => { await setRole(el.dataset.id, el.dataset.role); closeSheet(); toast(t('admin.saved')); refresh(); },
   'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
   reset: () => { clearStore(); location.hash = '#/'; location.reload(); },

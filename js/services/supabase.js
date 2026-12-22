@@ -3,6 +3,7 @@
 import { t } from '../core/i18n.js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
+import { MIN_PASSWORD } from './rules.js';
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = '' } = {}) { super(message); this.status = status; this.code = code; }
@@ -49,13 +50,16 @@ async function send(path, { method = 'GET', body, headers = {}, token, timeout =
 const MESSAGES = {
   invalid_credentials: 'auth.error.wrong', email_not_confirmed: 'auth.error.unconfirmed', user_already_exists: 'auth.error.exists', email_exists: 'auth.error.exists',
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
+  username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
 };
-const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'));
+const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'), { n: MIN_PASSWORD });
 
 /* Phiên đăng nhập */
-const keep = (s) => ({ access_token: s.access_token, refresh_token: s.refresh_token, expiresAt: Date.now() + s.expires_in * 1000, user: { id: s.user.id, email: s.user.email } });
+// app_metadata chỉ máy chủ ghi được. hasPassword: tài khoản Google/Facebook không có mật khẩu để đổi.
+const userOf = (u) => ({ id: u.id, email: u.email, username: u.app_metadata?.username ?? null, hasPassword: (u.app_metadata?.providers ?? ['email']).includes('email') });
+const keep = (s) => ({ access_token: s.access_token, refresh_token: s.refresh_token, expiresAt: Date.now() + s.expires_in * 1000, user: userOf(s.user) });
 
 // Chỉ một tab làm mới tại một thời điểm, vì mỗi refresh token chỉ dùng được một lần.
 const lock = (fn) => (navigator.locks ? navigator.locks.request('ctm17-auth', fn) : fn());
@@ -68,7 +72,8 @@ const refresh = (stale) => (refreshing ??= lock(async () => {
     setAuth(keep(data));
   } catch (error) {
     if (error.status < 400 || error.status >= 500 || error.status === 429) throw error; // lỗi mạng hoặc máy chủ: giữ phiên, thử lại sau
-    setAuth(null);
+    const other = readStore('auth', null); // tab khác vừa đổi mã mà máy này đọc trễ một nhịp: dùng phiên của tab đó
+    if (other && other.access_token !== stale) auth = other; else setAuth(null);
   }
 }).finally(() => { refreshing = null; }));
 
@@ -93,26 +98,64 @@ async function authed(path, options) {
   }
 }
 
-const appUrl = () => encodeURIComponent(location.origin + location.pathname);
-/** Trả về true nếu đã đăng nhập ngay, false nếu cần bấm liên kết trong email. */
-export async function signUp({ email, password, displayName }) {
-  const { data } = await send(`/auth/v1/signup?redirect_to=${appUrl()}`, { method: 'POST', body: { email, password, data: { display_name: displayName } } });
-  if (!data.access_token) return false;
-  setAuth(keep(data));
-  return true;
-}
-export async function signIn({ email, password }) {
+const appUrl = () => location.origin + location.pathname;
+
+/** Tên đăng nhập được đổi thành địa chỉ nội bộ ở máy chủ, còn mật khẩu do Supabase Auth kiểm tra. Tài khoản cũ dùng email vẫn vào được bằng email. */
+export async function signIn({ username, password }) {
+  const name = username.trim();
+  const email = name.includes('@') ? name : (await send('/rest/v1/rpc/login_handle', { method: 'POST', body: { p_username: name } })).data;
   const { data } = await send('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
   setAuth(keep(data));
+}
+const account = async (body, token) => (await send('/functions/v1/account', { method: 'POST', body, token, timeout: 30000 })).data;
+async function enter({ session, recoveryCode }, input) {
+  // Máy chủ đã làm xong nhưng chưa mở được phiên (ví dụ đang đông người): tự đăng nhập tiếp, không được nữa thì mời đăng nhập.
+  if (session) setAuth(keep(session)); else await signIn(input).catch(() => {});
+  return { signedIn: Boolean(auth), recoveryCode };
+}
+export const signUp = async ({ username, password }) => enter(await account({ action: 'signup', username, password }), { username, password });
+export const recover = async ({ username, code, password }) => enter(await account({ action: 'recover', username, code, password }), { username, password });
+export async function newRecoveryCode(password) {
+  const used = await token();
+  if (!used) throw new AuthRequiredError(t('error.auth'));
+  return (await account({ action: 'new-code', password }, used)).recoveryCode;
 }
 export async function signOut() {
   const used = auth?.access_token;
   setAuth(null); // thoát trên máy này ngay cả khi mất mạng
   if (used) await send('/auth/v1/logout?scope=local', { method: 'POST', token: used }).catch(() => {});
 }
-export const sendReset = (email) => send(`/auth/v1/recover?redirect_to=${appUrl()}`, { method: 'POST', body: { email } });
-export const resendConfirm = (email) => send(`/auth/v1/resend?redirect_to=${appUrl()}`, { method: 'POST', body: { type: 'signup', email } });
+export const sendReset = (email) => send(`/auth/v1/recover?redirect_to=${encodeURIComponent(appUrl())}`, { method: 'POST', body: { email } });
 export const setPassword = (password) => authed('/auth/v1/user', { method: 'PUT', body: { password } });
+
+/* Google và Facebook. Dùng PKCE: trang chỉ nhận một mã tạm, và chỉ trình duyệt đã bắt đầu mới đổi được mã đó lấy phiên. */
+let enabled = null;
+/** Nhà cung cấp nào đã được bật thật trong Supabase. */
+export const oauthProviders = () => (enabled ??= send('/auth/v1/settings').then(({ data }) => ({ google: Boolean(data.external?.google), facebook: Boolean(data.external?.facebook) })).catch((error) => { enabled = null; throw error; }));
+const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+export async function startOAuth(provider) {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  writeStore('oauth', { verifier, back: location.hash || '#/' });
+  location.assign(`${SUPABASE_URL}/auth/v1/authorize?${new URLSearchParams({ provider, redirect_to: appUrl(), code_challenge: challenge, code_challenge_method: 's256' })}`);
+}
+/** Khi nhà cung cấp đưa người dùng quay về (?code= hoặc ?error=). Trả về null nếu không phải, {} nếu đã vào, { error } nếu không vào được. */
+export async function finishOAuth() {
+  const query = new URLSearchParams(location.search);
+  const code = query.get('code');
+  if (!code && !query.get('error')) return null;
+  const pending = readStore('oauth', null);
+  writeStore('oauth', null);
+  history.replaceState(null, '', location.pathname + (pending?.back ?? '#/tai-khoan')); // bỏ mã khỏi thanh địa chỉ
+  if (query.get('error') === 'access_denied') return { error: t('auth.oauth.cancelled') };
+  if (/email/i.test(query.get('error_description') ?? '')) return { error: t('auth.oauth.noEmail') };
+  if (!code || !pending) return { error: t('auth.oauth.failed') };
+  try {
+    const { data } = await send('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: pending.verifier } });
+    setAuth(keep(data));
+    return {};
+  } catch (error) { return { error: error.code === 'network' ? error.message : t('auth.oauth.failed') }; }
+}
 
 /** Liên kết trong email quay về dạng #access_token=... hoặc #error=... Trả về { type } hoặc { error }, null nếu không phải. */
 export async function readEmailLink(hash) {

@@ -52,6 +52,18 @@ export function listingFields(input) {
     price: category.hasPrice ? readPrice(input.price).value : null, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 
+/* Tài khoản. Máy chủ kiểm tra lại y như vậy; ở đây chỉ để báo lỗi sớm. */
+export const MIN_PASSWORD = 8;
+export const usernameError = (value) => (!value ? t('auth.error.nameEmpty') : /^[a-z][a-z0-9_]{2,19}$/i.test(value) ? '' : t('auth.error.nameForm'));
+export function passwordErrors({ username = '', password, confirm }) {
+  const errors = {};
+  if ([...password].length < MIN_PASSWORD) errors.password = t('auth.error.short', { n: MIN_PASSWORD });
+  else if (new TextEncoder().encode(password).length > 72) errors.password = t('auth.error.long');
+  else if (username && password.toLowerCase() === username.toLowerCase()) errors.password = t('auth.error.weak');
+  if (confirm !== password) errors.confirm = t(confirm ? 'auth.error.mismatch' : 'auth.error.confirmEmpty');
+  return errors;
+}
+
 export function validatePost({ content = '', media = [], topic, visibility }) {
   const errors = {};
   const text = content.trim();

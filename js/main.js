@@ -3,13 +3,13 @@ import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh } from './core/router.js';
 import { CONFIG, isDemo } from './core/config.js';
 import { readStore, writeStore } from './core/storage.js';
-import { readEmailLink } from './services/supabase.js';
+import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, closeSheet, toast } from './ui/overlay.js';
 import { initActions } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
-import { loadProfile, onSessionChange } from './services/session.js';
+import { getUser, loadProfile, onSessionChange } from './services/session.js';
 import { countUnread } from './services/marketplace.js';
 import { homePage } from './pages/home.js';
 import { categoryPage } from './pages/browse.js';
@@ -18,7 +18,8 @@ import { postPageView, writePage, editPage } from './pages/post-view.js';
 import { personPage } from './pages/person.js';
 import { listingPage } from './pages/listing.js';
 import { storePage, storeContactPage, listingContactPage } from './pages/store.js';
-import { profilePage, myListingsPage, favoritesPage, followingPage, reportsPage, messagesPage, notificationsPage, settingsPage, helpPage, editProfilePage, passwordPage } from './pages/account.js';
+import { profilePage, myListingsPage, favoritesPage, followingPage, reportsPage, messagesPage, notificationsPage, settingsPage, helpPage, editProfilePage, passwordPage, recoveryPage } from './pages/account.js';
+import { adminPage } from './pages/admin.js';
 import { postPage, editListingPage } from './pages/post.js';
 import { onboardingPage } from './pages/onboarding.js';
 
@@ -47,6 +48,8 @@ route('/tai-khoan/cai-dat', settingsPage);
 route('/tai-khoan/tro-giup', helpPage);
 route('/tai-khoan/ho-so', editProfilePage);
 route('/mat-khau-moi', passwordPage);
+route('/ma-khoi-phuc', recoveryPage);
+route('/quan-tri', adminPage);
 
 document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
@@ -69,9 +72,11 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   if (!samePage) closeSheet();
   const slow = setTimeout(() => { if (mine === run && !samePage) main.innerHTML = String(skeleton()); }, 150);
   let view;
+  const wasIn = Boolean(getUser());
   try {
     const found = match(path);
-    view = found ? await found.page(found.params, query) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
+    // Phiên bị máy chủ hủy giữa lúc đang tải trang (ví dụ vừa đổi mật khẩu trên máy khác): tải lại một lần như khách.
+    view = found ? await found.page(found.params, query).catch((error) => { if (wasIn && !getUser()) return found.page(found.params, query); throw error; }) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
   } catch (error) {
     console.error(error);
     view = { title: t('page.error'), nav: null, body: errorState() };
@@ -121,6 +126,12 @@ onSessionChange((user) => { if (!user && shownPath) refresh(); });
 initOverlay();
 initActions();
 initKeyboard();
+// Quay về từ Google hoặc Facebook.
+const oauth = isDemo ? null : await finishOAuth();
+if (oauth) {
+  if (!oauth.error) await loadProfile().catch(() => {});
+  toast(oauth.error ?? t('auth.signedIn'), oauth.error ? 'error' : 'ok');
+}
 // Bấm liên kết trong email (xác nhận tài khoản, đặt lại mật khẩu) thì quay về đây kèm phiên đăng nhập.
 const isEmailLink = /^#(access_token|error)=/.test(location.hash);
 if (isEmailLink && isDemo) { writeStore('demo', false); location.reload(); await new Promise(() => {}); }
