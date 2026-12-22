@@ -268,6 +268,7 @@ export default {
   'post.cannotEditText': '只能编辑自己的帖子。',
   'form.choose': '请选择',
   'form.priceHint': '留空则由对方联系询价',
+  'form.priceReading': '信息将显示价格：{price}',
   'listing.guest': '登录后发布信息。',
   'form.chooseCategory': '选择分类',
   'form.title': '标题',
@@ -301,7 +302,6 @@ export default {
   'error.titleLong': '标题最多 120 个字符',
   'error.descriptionShort': '描述至少 10 个字符',
   'error.chooseArea': '请选择区域',
-  'error.price': '价格必须是不小于 0 的数字',
   'error.currency': '不支持此货币',
   'error.phone': '请输入有效电话，例如 +853 6xxx xxxx',
   'error.choose': '请选择{field}',
@@ -467,7 +467,7 @@ export default {
   'rates.error.negative': '不能输入负数。',
   'rates.error.invalid': '只能输入数字、句点和逗号。',
   'rates.error.unclear': '金额不明确。分隔符后应为 3 位数字（千位）或 1–2 位数字（小数）。',
-  'rates.error.tooLarge': '金额过大，最多 {max} VND。',
+  'rates.error.tooLarge': '金额过大，最多 {max}。',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

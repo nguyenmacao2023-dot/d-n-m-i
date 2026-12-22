@@ -1,6 +1,8 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { AREAS, CURRENCIES } from '../core/config.js';
+import { readPrice, amountError } from '../core/amount.js';
+import { formatNumber } from '../core/format.js';
 import { navigate } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
 import { getUser } from '../services/session.js';
@@ -20,8 +22,9 @@ function control(f) {
 function categoryFields(c) {
   if (!c) return '';
   return html`${c.notice && notice(c.notice)}
-    ${c.hasPrice && html`<div class="field-row">${field('price', c.priceLabel, html`<input name="price" type="number" inputmode="decimal" min="0" step="any" aria-describedby="err-price">`, { hint: t('form.priceHint') })}
-      ${field('currency', t('field.currency'), html`<select name="currency">${CURRENCIES.map((x) => html`<option>${x}</option>`)}</select>`)}</div>`}
+    ${c.hasPrice && html`<div class="field-row">${field('price', c.priceLabel, html`<input name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="40" aria-describedby="err-price price-read">`)}
+      ${field('currency', t('field.currency'), html`<select name="currency">${CURRENCIES.map((x) => html`<option>${x}</option>`)}</select>`)}
+      <small id="price-read" role="status">${t('form.priceHint')}\n${t('rates.hint')}</small></div>`}
     ${c.fields.map((f) => field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f), f))}`;
 }
 
@@ -52,6 +55,17 @@ export async function postPage(_, query) {
         el.querySelector('.error').textContent = message;
         el.querySelector('input,select,textarea').toggleAttribute('aria-invalid', Boolean(message));
       });
+      // Nhắc lại đúng giá sẽ hiện trên tin để người đăng thấy ngay nếu số bị hiểu khác ý mình.
+      const paintPrice = () => {
+        const { price: input, currency } = form.elements;
+        const { value, error } = readPrice(input.value);
+        input.closest('.field').querySelector('.error').textContent = amountError(error);
+        input.toggleAttribute('aria-invalid', Boolean(error));
+        form.querySelector('#price-read').textContent = value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}` }) : `${error ? '' : `${t('form.priceHint')}\n`}${t('rates.hint')}`;
+      };
+      form.addEventListener('input', (e) => { if (['price', 'currency'].includes(e.target.name) && !e.isComposing) paintPrice(); });
+      form.addEventListener('compositionend', (e) => { if (e.target.name === 'price') paintPrice(); });
+      form.addEventListener('change', (e) => { if (e.target.name === 'price') { const { text, error } = readPrice(e.target.value); if (!error) e.target.value = text; } });
       form.elements.category.addEventListener('change', (e) => { form.querySelector('[data-extra]').innerHTML = String(categoryFields(getCategory(e.target.value))); show({}); });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();

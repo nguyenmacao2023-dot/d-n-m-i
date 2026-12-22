@@ -4,6 +4,11 @@
 //   - số nhỏ hơn 1 được có tới 4 chữ số lẻ:          0.0774
 // Cách viết nào không khớp thì báo lỗi, không đoán và không tự bỏ bớt ký tự.
 
+import { t } from './i18n.js';
+
+/** Số tiền lớn nhất ứng dụng nhận, dùng chung cho quy đổi, giá tin và bộ lọc. */
+export const MAX_AMOUNT = 999999999999;
+
 const DECIMAL = /^(?:\d{1,2})$/;
 const DECIMAL_BELOW_ONE = /^\d{1,4}$/;
 const WHOLE = /^\d+$/;
@@ -47,6 +52,15 @@ export function readAmount(input) {
   const fraction = parts.fraction ? `.${parts.fraction}` : '';
   return { value: Number(whole + fraction), text: group(whole, ',') + fraction, plain: group(whole, '\u00a0') + fraction, error: '' };
 }
+
+/** Giá tin và giá trong bộ lọc: đọc bằng readAmount, thêm mức tối đa và chỉ nhận tới hai số lẻ vì giá được lưu tới hai số lẻ. */
+export function readPrice(input) {
+  const amount = readAmount(input ?? '');
+  const error = amount.value > MAX_AMOUNT ? 'tooLarge' : amount.value !== null && Number(amount.value.toFixed(2)) !== amount.value ? 'unclear' : amount.error;
+  return error ? { ...amount, value: null, error } : amount;
+}
+
+export const amountError = (error, unit = '') => (error ? t(`rates.error.${error}`, { max: `${writeAmount(MAX_AMOUNT, 0)}${unit && ` ${unit}`}` }) : '');
 
 /** VND làm tròn tới đồng; ngoại tệ hai số lẻ, số nhỏ hơn 1 giữ bốn số lẻ để không thành 0.00. */
 export function writeAmount(value, decimals) {

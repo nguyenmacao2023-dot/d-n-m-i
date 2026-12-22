@@ -5,6 +5,7 @@ import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../data/sa
 import { CATEGORIES, getCategory } from '../data/categories.js';
 import { CONFIG, CURRENCIES, AREAS } from '../core/config.js';
 import { fold } from '../core/format.js';
+import { readPrice, amountError } from '../core/amount.js';
 import { isOpen } from '../core/hours.js';
 import { own, save } from './local.js';
 import { getUser, requireUser } from './session.js';
@@ -39,8 +40,8 @@ export async function listCategories() {
  */
 export async function searchListings(o = {}) {
   const words = fold(o.q).split(/\s+/).filter(Boolean);
-  const min = o.min === undefined || o.min === '' ? null : Number(o.min);
-  const max = o.max === undefined || o.max === '' ? null : Number(o.max);
+  const min = readPrice(o.min).value;
+  const max = readPrice(o.max).value;
   const found = allListings().filter((l) => {
     if (o.category && l.category !== o.category) return false;
     if (o.storeId && l.storeId !== o.storeId) return false;
@@ -122,7 +123,8 @@ export function validateListing(input) {
   if (title.length > 120) errors.title = t('error.titleLong');
   if ((input.description?.trim().length ?? 0) < 10) errors.description = t('error.descriptionShort');
   if (!AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
-  if (category.hasPrice && input.price !== '' && !(Number(input.price) >= 0 && Number(input.price) < 1e12)) errors.price = t('error.price');
+  const { error: priceError } = readPrice(input.price);
+  if (category.hasPrice && priceError) errors.price = amountError(priceError);
   if (category.hasPrice && !CURRENCIES.includes(input.currency)) errors.currency = t('error.currency');
   if (!/^\+?[\d\s-]{8,18}$/.test(input.phone?.trim() ?? '')) errors.phone = t('error.phone');
   for (const f of category.fields) {
@@ -146,7 +148,7 @@ export async function createListing(input) {
   }
   const listing = {
     id: `local-${crypto.randomUUID()}`, storeId: null, ownerId: user.id, sellerName: user.displayName, category: category.slug,
-    title: input.title.trim(), description: input.description.trim(), price: category.hasPrice && input.price !== '' ? Number(input.price) : null,
+    title: input.title.trim(), description: input.description.trim(), price: category.hasPrice ? readPrice(input.price).value : null,
     currency: category.hasPrice ? input.currency : 'MOP', priceUnit: '', available: true, featured: false, images: [], publishedAt: new Date().toISOString(),
     favoriteCount: 0, status: 'published', area: input.area, contacts: { phone: input.phone.trim() }, attributes,
   };

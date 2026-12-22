@@ -3,13 +3,12 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { formatDateTime, timeAgo } from '../core/format.js';
-import { readAmount, writeAmount } from '../core/amount.js';
+import { readAmount, writeAmount, amountError, MAX_AMOUNT } from '../core/amount.js';
 import { FOREIGN, SOURCE, vndPer, toVnd, fromVnd, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 
 const UNIT_VND = 100000; // chiều VND → ngoại tệ hiện theo 100,000 VND để số dễ đọc
-const MAX_VND = 999999999999; // trên mức này ô nhập không còn đọc được và phép tính mất chữ số
 const prefs = readStore('ratesView', {});
 // side: ô người dùng gõ sau cùng; amount: kết quả đọc ô đó. Ô còn lại luôn được tính từ đây.
 const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', reverse: prefs.reverse === true, open: prefs.open === true, side: 'foreign', amount: readAmount('100') };
@@ -68,7 +67,7 @@ const setText = (el, text) => { if (el.textContent !== text) el.textContent = te
 function paintConverter(data, keep) {
   const { value, text, plain } = view.amount;
   const vnd = value === null ? null : view.side === 'vnd' ? value : toVnd(data, view.code, value);
-  const error = view.amount.error || (vnd > MAX_VND ? 'tooLarge' : '');
+  const error = view.amount.error || (vnd > MAX_AMOUNT ? 'tooLarge' : '');
   // Có lỗi thì để trống ô kết quả: số cũ nằm cạnh số nhập sai sẽ bị đọc nhầm là kết quả.
   const result = error || value === null ? '' : view.side === 'vnd' ? writeAmount(fromVnd(data, view.code, value), 2) : writeAmount(vnd, 0);
   const source = $(`[data-amount=${view.side}]`);
@@ -80,7 +79,7 @@ function paintConverter(data, keep) {
   for (const el of [source, target]) el.dataset.size = el.value.length > 14 ? 's' : el.value.length > 11 ? 'm' : '';
   const read = $('[data-read]');
   read.classList.toggle('error', Boolean(error));
-  setText(read, error ? t(`rates.error.${error}`, { max: writeAmount(MAX_VND, 0) }) : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.side === 'vnd' ? 'VND' : view.code}` }));
+  setText(read, error ? amountError(error, 'VND') : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.side === 'vnd' ? 'VND' : view.code}` }));
 }
 
 function paint({ animate = false } = {}) {

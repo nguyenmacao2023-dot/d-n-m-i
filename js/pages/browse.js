@@ -4,6 +4,7 @@ import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { CURRENCIES, areaName } from '../core/config.js';
+import { readPrice, amountError } from '../core/amount.js';
 import { buildHash, parseHash, replaceRoute, refresh } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
@@ -42,19 +43,41 @@ export function filterSheet(category, path, query) {
       ${(!category || category.availability) && check('available', category?.availability?.[0] ?? t('filter.available'))}${check('open', t('filter.open'))}${check('map', t('filter.map'))}</fieldset>
     ${category?.fields.filter((f) => f.filter).map((f) => html`<label class="field"><span>${f.label}</span><select name="${f.key}"><option value="">${t('filter.all')}</option>${f.options.map((o) => html`<option value="${o}" ${query[f.key] === o ? 'selected' : ''}>${term(o)}</option>`)}</select></label>`)}
     ${category?.hasPrice !== false && html`<div class="field-row three">
-      <label class="field"><span>${t('filter.priceFrom')}</span><input type="number" inputmode="decimal" min="0" step="any" name="min" value="${query.min ?? ''}"></label>
-      <label class="field"><span>${t('filter.priceTo')}</span><input type="number" inputmode="decimal" min="0" step="any" name="max" value="${query.max ?? ''}"></label>
-      <label class="field"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label></div>`}
+      <label class="field"><span>${t('filter.priceFrom')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="min" value="${readPrice(query.min).text}" aria-describedby="err-range range-hint"></label>
+      <label class="field"><span>${t('filter.priceTo')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="max" value="${readPrice(query.max).text}" aria-describedby="err-range range-hint"></label>
+      <label class="field"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label>
+      <em class="error" id="err-range" role="alert"></em><small id="range-hint">${t('rates.hint')}</small></div>`}
     <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
     <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);
   const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
-  el.querySelector('form').addEventListener('submit', (e) => {
+  const form = el.querySelector('form');
+  const range = [form.elements.min, form.elements.max].filter(Boolean);
+  // Trả về ô giá sai đầu tiên, nếu có.
+  const checkRange = () => {
+    if (!range.length) return null;
+    range.forEach((input) => input.toggleAttribute('aria-invalid', Boolean(readPrice(input.value).error)));
+    const wrong = range.find((input) => input.hasAttribute('aria-invalid'));
+    form.querySelector('#err-range').textContent = wrong ? amountError(readPrice(wrong.value).error) : '';
+    return wrong;
+  };
+  range.forEach((input) => {
+    input.addEventListener('input', (e) => { if (!e.isComposing) checkRange(); });
+    input.addEventListener('compositionend', checkRange);
+    input.addEventListener('change', () => { const { text, error } = readPrice(input.value); if (!error) input.value = text; });
+  });
+  checkRange();
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const values = Object.fromEntries(new FormData(e.target));
-    if (values.min && values.max && Number(values.min) > Number(values.max)) [values.min, values.max] = [values.max, values.min];
-    if (!values.min && !values.max) delete values.currency;
+    const wrong = checkRange();
+    if (wrong) { wrong.focus(); return; }
+    const values = Object.fromEntries(new FormData(form));
+    // Trên URL giá là số thường (1500, 1234.56), không có dấu ngăn hàng nghìn.
+    const [min, max] = [readPrice(values.min).value, readPrice(values.max).value];
+    const [low, high] = min !== null && max !== null && min > max ? [max, min] : [min, max];
+    Object.assign(values, { min: low ?? '', max: high ?? '' });
+    if (min === null && max === null) delete values.currency;
     apply(values);
   });
 }

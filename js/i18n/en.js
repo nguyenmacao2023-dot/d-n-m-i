@@ -268,6 +268,7 @@ export default {
   'post.cannotEditText': 'You can only edit your own posts.',
   'form.choose': 'Choose',
   'form.priceHint': 'Leave empty if people should ask for the price',
+  'form.priceReading': 'The listing will show: {price}',
   'listing.guest': 'Log in to post a listing.',
   'form.chooseCategory': 'Choose a category',
   'form.title': 'Title',
@@ -301,7 +302,6 @@ export default {
   'error.titleLong': 'The title can have up to 120 characters',
   'error.descriptionShort': 'The description needs at least 10 characters',
   'error.chooseArea': 'Choose an area',
-  'error.price': 'The price must be 0 or more',
   'error.currency': 'This currency is not supported',
   'error.phone': 'Enter a valid phone number, for example +853 6xxx xxxx',
   'error.choose': 'Choose: {field}',
@@ -467,7 +467,7 @@ export default {
   'rates.error.negative': 'Negative amounts are not allowed.',
   'rates.error.invalid': 'Use only digits, dots and commas.',
   'rates.error.unclear': 'This amount is unclear. Put 3 digits after a separator for thousands, or 1–2 for decimals.',
-  'rates.error.tooLarge': 'This amount is too large. The limit is {max} VND.',
+  'rates.error.tooLarge': 'This amount is too large. The limit is {max}.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

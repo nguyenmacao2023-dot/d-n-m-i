@@ -268,6 +268,7 @@ export default {
   'post.cannotEditText': 'Bạn chỉ sửa được bài của chính mình.',
   'form.choose': 'Chọn',
   'form.priceHint': 'Để trống nếu muốn người xem liên hệ hỏi giá',
+  'form.priceReading': 'Tin sẽ hiện giá: {price}',
   'listing.guest': 'Đăng nhập để đăng tin cho cộng đồng.',
   'form.chooseCategory': 'Chọn danh mục',
   'form.title': 'Tiêu đề',
@@ -301,7 +302,6 @@ export default {
   'error.titleLong': 'Tiêu đề tối đa 120 ký tự',
   'error.descriptionShort': 'Mô tả cần ít nhất 10 ký tự',
   'error.chooseArea': 'Hãy chọn khu vực',
-  'error.price': 'Giá phải là số từ 0 trở lên',
   'error.currency': 'Loại tiền không được hỗ trợ',
   'error.phone': 'Nhập số điện thoại hợp lệ, ví dụ +853 6xxx xxxx',
   'error.choose': 'Hãy chọn {field}',
@@ -467,7 +467,7 @@ export default {
   'rates.error.negative': 'Không nhập số âm.',
   'rates.error.invalid': 'Chỉ nhập chữ số, dấu chấm và dấu phẩy.',
   'rates.error.unclear': 'Chưa rõ số tiền. Sau dấu ngăn cần 3 chữ số (hàng nghìn) hoặc 1–2 chữ số (phần lẻ).',
-  'rates.error.tooLarge': 'Số tiền quá lớn. Tối đa {max} VND.',
+  'rates.error.tooLarge': 'Số tiền quá lớn. Tối đa {max}.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
