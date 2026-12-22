@@ -72,7 +72,7 @@ export async function listingPage({ id }) {
       <div class="action-bar">
         ${s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}
         ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
-        ${!mine && html`<a class="btn btn-primary" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a>`}
+        ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}">${icon('message-circle')}${t('chat.start')}</button>`}
       </div>
     </article>`,
     mount(root) {

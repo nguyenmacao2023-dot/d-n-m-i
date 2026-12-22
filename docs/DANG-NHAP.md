@@ -25,7 +25,15 @@ Lúc đăng ký, người dùng nhận một **mã khôi phục** hiện một l
 
 Nút, chuyển hướng và phần quay về đã viết xong. **Chưa hoạt động cho đến khi bạn làm các bước dưới và đăng nhập thử thật.** Khi chưa bật, nút ghi "Chưa hoạt động" và không giả vờ đăng nhập.
 
-**Chung.** Supabase → CHỢ MACAO → Authentication → URL Configuration:
+| Nhà cung cấp | Trạng thái kiểm tra ngày 22/12/2026 |
+|---|---|
+| Google | **Chờ cấu hình**: chưa bật trong Supabase, chưa có Client ID/Secret |
+| Facebook | **Chờ cấu hình**: chưa bật trong Supabase, chưa có App ID/Secret |
+| Địa chỉ quay về | **Chưa đúng**: Site URL đang là `http://localhost:3000`, địa chỉ Preview chưa có trong Redirect URLs |
+
+Mã nguồn mới chỉ được thử với một nhà cung cấp giả trên máy thử: quay về đúng tin đang xem, giữ phiên khi tải lại, đăng xuất, không ghi đè tên đã sửa. Việc đó không chứng minh Google hay Facebook thật đã chạy.
+
+**Chung (làm trước).** Supabase → CHỢ MACAO → Authentication → URL Configuration:
 
 - Site URL: `https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app`
 - Redirect URLs: thêm `https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app/**`
@@ -46,6 +54,15 @@ Nút, chuyển hướng và phần quay về đã viết xong. **Chưa hoạt đ
 Dán khóa bí mật thẳng vào Supabase. Không gửi vào cuộc trò chuyện và không đưa vào GitHub.
 
 Tên từ Google/Facebook chỉ dùng lúc tạo tài khoản. Người dùng đổi tên rồi thì các lần đăng nhập sau không ghi đè.
+
+**Trùng tài khoản.** Ứng dụng không tự gộp tài khoản. Supabase chỉ nối Google và Facebook vào cùng một tài khoản khi hai bên trả về cùng một email đã xác minh. Tài khoản mở bằng tên đăng nhập không có email thật nên luôn là tài khoản riêng.
+
+**Thử sau khi cấu hình** (làm với từng nhà cung cấp):
+
+1. Mở một tin khi chưa đăng nhập → Chat với người bán → Đăng nhập → Google/Facebook. Phải quay về đúng tin đó.
+2. Tải lại trang: vẫn đăng nhập.
+3. Tài khoản → sửa tên → đăng xuất → đăng nhập lại: tên đã sửa còn nguyên.
+4. Bấm Hủy ở trang Google/Facebook: quay về và báo "Bạn đã hủy đăng nhập".
 
 ## Vai trò
 

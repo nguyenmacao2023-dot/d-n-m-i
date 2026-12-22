@@ -86,5 +86,5 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 
 1. Bật Google và Facebook, đặt địa chỉ trang trong Dashboard, xem [DANG-NHAP.md](DANG-NHAP.md)
 2. Tạo và quản lý cửa hàng
-3. Tin nhắn trong ứng dụng, ảnh đại diện
+3. Ảnh đại diện, gửi ảnh trong chat, thông báo đẩy
 4. Kiểm thử trên điện thoại thật và bàn giao

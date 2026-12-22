@@ -2,7 +2,7 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh } from './core/router.js';
 import { CONFIG, isDemo } from './core/config.js';
-import { readStore, writeStore } from './core/storage.js';
+import { writeStore } from './core/storage.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, closeSheet, toast } from './ui/overlay.js';
 import { initActions } from './ui/actions.js';
@@ -11,6 +11,9 @@ import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
 import { getUser, loadProfile, onSessionChange } from './services/session.js';
 import { countUnread } from './services/marketplace.js';
+import { countMessages } from './services/chat.js';
+import { initRealtime, onPing } from './services/realtime.js';
+import { openGate } from './ui/auth.js';
 import { homePage } from './pages/home.js';
 import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
@@ -18,7 +21,8 @@ import { postPageView, writePage, editPage } from './pages/post-view.js';
 import { personPage } from './pages/person.js';
 import { listingPage } from './pages/listing.js';
 import { storePage, storeContactPage, listingContactPage } from './pages/store.js';
-import { profilePage, myListingsPage, favoritesPage, followingPage, reportsPage, messagesPage, notificationsPage, settingsPage, helpPage, editProfilePage, passwordPage, recoveryPage } from './pages/account.js';
+import { profilePage, myListingsPage, favoritesPage, followingPage, reportsPage, notificationsPage, settingsPage, helpPage, editProfilePage, passwordPage, recoveryPage } from './pages/account.js';
+import { inboxPage, threadPage } from './pages/chat.js';
 import { adminPage } from './pages/admin.js';
 import { postPage, editListingPage } from './pages/post.js';
 import { onboardingPage } from './pages/onboarding.js';
@@ -43,7 +47,8 @@ route('/tai-khoan/bai-dang', myListingsPage);
 route('/tai-khoan/da-luu', favoritesPage);
 route('/tai-khoan/theo-doi', followingPage);
 route('/tai-khoan/bao-cao', reportsPage);
-route('/tai-khoan/tin-nhan', messagesPage);
+route('/tai-khoan/tin-nhan', inboxPage);
+route('/tro-chuyen/:id', threadPage);
 route('/tai-khoan/cai-dat', settingsPage);
 route('/tai-khoan/tro-giup', helpPage);
 route('/tai-khoan/ho-so', editProfilePage);
@@ -58,9 +63,13 @@ nav.setAttribute('aria-label', t('nav.label'));
 const NAV = [['home', '#/', 'house', t('nav.home')], ['explore', '#/kham-pha', 'compass', t('nav.explore')], ['post', '#/dang-tin', 'plus', t('nav.post')], ['notifications', '#/thong-bao', 'bell', t('nav.notifications')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
 
 let unread = 0;
+let chats = 0;
 function paintNav(active) {
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'notifications' && unread > 0 && html`<i class="dot"></i>`}</span>${label}</a>`)}`);
+  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${(key === 'notifications' ? unread : key === 'profile' ? chats : 0) > 0 && html`<i class="dot"></i>`}</span>${label}</a>`)}`);
 }
+
+let shownNav = null;
+const countChats = () => countMessages().then((n) => { if (n !== chats) { chats = n; paintNav(shownNav); } }).catch(() => {});
 
 let run = 0;
 let shownPath = null;
@@ -95,8 +104,10 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
   // Đếm thông báo cần gọi mạng: vẽ mục đang mở ngay, chấm báo cập nhật sau, không bắt trang phải chờ.
   paintNav(view.nav);
+  shownNav = view.nav;
   countUnread().then((n) => { unread = n; if (mine === run) paintNav(view.nav); }).catch(() => {});
-  window.scrollTo({ top: scrollTo ?? 0, behavior: 'instant' });
+  countChats();
+  if (!view.atEnd) window.scrollTo({ top: scrollTo ?? 0, behavior: 'instant' }); // trang chat tự cuộn xuống tin mới nhất
   const auto = main.querySelector('[autofocus]');
   if (auto && samePage) { auto.focus(); auto.setSelectionRange(auto.value.length, auto.value.length); } else if (!samePage) main.focus({ preventScroll: true });
 }
@@ -111,6 +122,15 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   replaceRoute(link.getAttribute('href'));
   refresh();
+});
+// Khách bấm Đăng tin, Viết bài hoặc Tin nhắn: hỏi ngay trên trang đang xem, "Để sau" thì không mất chỗ. Đăng nhập xong mới đi tiếp.
+const NEEDS_ACCOUNT = [['#/dang-tin', 'listing.guest'], ['#/viet-bai', 'post.guest'], ['#/tai-khoan/tin-nhan', 'messages.guest']];
+document.addEventListener('click', (e) => {
+  const href = e.target.closest('a[href^="#/"]')?.getAttribute('href');
+  const gate = !isDemo && !getUser() && href && NEEDS_ACCOUNT.find(([path]) => href.split('?')[0] === path);
+  if (!gate || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  openGate(t(gate[1]), () => navigate(href), href);
 });
 document.addEventListener('submit', (e) => {
   if (!e.target.matches('[data-search]')) return;
@@ -141,5 +161,6 @@ if (link) {
   await loadProfile().catch(() => {});
   toast(link.error ?? t(link.type === 'recovery' ? 'auth.chooseNew' : 'auth.confirmed'), link.error ? 'error' : 'ok');
 }
-if (!readStore('introSeen', false) && !location.hash) replaceRoute('#/gioi-thieu');
-startRouter(render);
+startRouter(render); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
+initRealtime();
+onPing(({ event, conversationId }) => { countChats(); if (event === 'message' && location.hash !== `#/tro-chuyen/${conversationId}`) countMessages().then((n) => { if (n > 0) toast(t('chat.newMessage')); }); });

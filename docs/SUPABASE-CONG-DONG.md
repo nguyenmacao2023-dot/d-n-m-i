@@ -54,7 +54,7 @@ File: `supabase/migrations/20261222190000_v17_listings.sql`, chạy sau hai file
 - `listing_contacts` (mới): số điện thoại người đăng, chỉ người đã đăng nhập đọc được.
 - Cửa hàng có loại, khu vực, tọa độ, Zalo, Messenger, Facebook, TikTok, website và số người theo dõi.
 - Ảnh tin: bucket công khai `listing-images`, tối đa 6 ảnh mỗi tin, 5 MB mỗi ảnh.
-- Tin nhắn và bảng tỷ giá đóng hoàn toàn vì ứng dụng chưa dùng.
+- Bảng tỷ giá đóng hoàn toàn vì ứng dụng chưa dùng. Tin nhắn: xem [CHAT.md](CHAT.md).
 
 ## Bổ sung cho ứng dụng
 

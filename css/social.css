@@ -202,3 +202,48 @@
 .btn-block.profile-public { margin: 0 0 14px; min-height: 44px; font-size: 14px; }
 .reports { margin-top: 4px; padding: 0 14px; }
 .reports > div:first-child { border-top: 0; }
+
+/* Hỏi khách khi cần tài khoản */
+.gate { display: grid; justify-items: center; gap: 8px; margin: 6px 0 18px; text-align: center; }
+.gate-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: #0f4a45; color: var(--accent); }
+.gate-icon .icon { width: 26px; height: 26px; }
+.gate + .btn + .btn { margin-top: 10px; }
+.gate-later { display: block; min-height: 46px; margin: 6px auto 0; padding: 0 20px; }
+
+/* Hộp thư và cuộc trò chuyện */
+.btn-chat { flex: 1.5 !important; }
+.chat-row h3 { display: flex; align-items: baseline; gap: 10px; }
+.chat-row h3 a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-row time { flex: none; color: var(--text-2); font-size: 12px; font-weight: 400; }
+.chat-row .chat-about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
+.chat-last { display: flex; align-items: center; gap: 8px; }
+.chat-last span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-last .badge { color: #fff; font-weight: 700; }
+.is-unread .chat-last span { color: var(--text); font-weight: 600; }
+.chat-product { position: sticky; top: 60px; z-index: 5; display: flex; align-items: center; gap: 11px; max-width: 640px; margin: 0 auto 12px; padding: 9px 12px 9px 9px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.chat-product > :first-child { width: 48px; height: 48px; flex: none; border-radius: 9px; overflow: hidden; }
+.chat-product > span:not(:first-child) { flex: 1; min-width: 0; }
+.chat-product b, .chat-product small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-product small { color: var(--text-2); }
+.chat-older { display: block; margin: 0 auto 12px; }
+.chat-older[hidden] { display: none; }
+.chat-list { display: flex; flex-direction: column; gap: 8px; max-width: 640px; margin: 0 auto; }
+.chat-day, .chat-hint { align-self: center; padding: 6px 0; color: var(--text-2); font-size: 12.5px; text-align: center; }
+.chat-hint { max-width: 320px; padding-top: 40px; font-size: 14px; }
+.chat-hint small { display: block; margin-top: 8px; }
+.bubble { position: relative; align-self: flex-start; max-width: 82%; padding-right: 40px; }
+.bubble.is-mine { align-self: flex-end; padding-right: 0; text-align: right; }
+.bubble p { display: inline-block; padding: 9px 13px; border-radius: 4px 16px 16px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.is-mine p { border-radius: 16px 4px 16px 16px; background: #0f4a45; border-color: #17635b; }
+.bubble small { display: block; margin-top: 2px; color: var(--text-2); font-size: 11.5px; }
+.bubble-more { position: absolute; top: 0; right: -6px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-2); }
+.bubble-more .icon { width: 17px; height: 17px; }
+.is-waiting p { opacity: .7; }
+.is-failed p { border-color: var(--bad); }
+.is-failed small { display: flex; align-items: center; justify-content: flex-end; gap: 5px; color: var(--bad); }
+.is-failed small .icon { width: 14px; height: 14px; }
+.bubble-fix { display: flex; justify-content: flex-end; gap: 4px; }
+.bubble-fix .text-btn { min-height: 44px; padding: 0 10px; }
+.chat-blocked { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-chat { display: grid; gap: 12px; margin-top: 12px; }
+.admin-chat p { overflow-wrap: anywhere; white-space: pre-line; }

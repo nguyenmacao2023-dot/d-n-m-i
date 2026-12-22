@@ -11,7 +11,7 @@ import { listReports, listMembers } from '../services/admin.js';
 import { topBar, guestState, emptyState, avatar, roleBadge } from '../ui/components.js';
 
 const PATH = '/quan-tri';
-const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind') };
+const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), conversation: t('chat.conversation'), message: t('chat.message') };
 
 const reportCard = (r, open) => html`<article class="card admin-card">
   <p class="muted small">${kinds[r.targetType] ?? r.targetType} · ${timeAgo(r.createdAt)}</p>
@@ -20,6 +20,7 @@ const reportCard = (r, open) => html`<article class="card admin-card">
   <blockquote>${r.content === null ? t('admin.gone') : html`${r.content || t('admin.photoOnly')}<footer>${r.ownerName}${r.isHidden && html` · <b>${t('admin.hidden')}</b>`}</footer>`}</blockquote>
   <p class="muted small">${t('admin.reportedBy', { name: r.reporterName })}</p>
   <div class="btn-row">
+    ${open && r.targetType === 'conversation' && r.content !== null && html`<button class="btn btn-small btn-quiet" data-action="admin-chat" data-id="${r.id}">${t('admin.chat')}</button>`}
     ${r.link && html`<a class="btn btn-small btn-quiet" href="${r.link}">${t('admin.view')}</a>`}
     ${r.isHidden !== null && r.content !== null && html`<button class="btn btn-small btn-quiet" data-action="admin-hide" data-type="${r.targetType}" data-id="${r.targetId}" data-to="${r.isHidden ? '' : '1'}">${t(r.isHidden ? 'admin.unhide' : 'admin.hide')}</button>`}
     ${open ? html`<button class="btn btn-small btn-primary" data-action="admin-review" data-id="${r.id}" data-to="resolved">${t('admin.resolve')}</button><button class="btn btn-small btn-quiet" data-action="admin-review" data-id="${r.id}" data-to="dismissed">${t('admin.dismiss')}</button>`

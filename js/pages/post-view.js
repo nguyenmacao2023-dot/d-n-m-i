@@ -4,7 +4,7 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { goBack, refresh, parseHash, replaceRoute } from '../core/router.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
-import { openLogin } from '../ui/auth.js';
+import { openLogin, openGate } from '../ui/auth.js';
 import { getPost, listComments, addComment, createPost, updatePost } from '../services/social.js';
 import { validatePost, TOPICS, VISIBILITY, LIMITS } from '../services/rules.js';
 import { isDemo } from '../core/config.js';
@@ -29,7 +29,7 @@ export async function postPageView({ id }) {
           <p class="replying" hidden><span></span><button type="button" class="post-more" data-cancel-reply aria-label="${t('comment.cancelReply')}">${icon('x')}</button></p>
           <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="${asking ? t('comment.writeAnswer') : t('comment.writePlaceholder')}" aria-label="${t('comment.write')}"></textarea>
           <button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div></form>`
-        : html`<button class="btn btn-primary btn-block" data-action="login">${t('comment.login')}</button>`}</div>`,
+        : html`<button class="btn btn-primary btn-block" data-action="gate" data-text="${t('comment.login')}">${t('comment.login')}</button>`}</div>`,
     mount(root) {
       const form = root.querySelector('[data-comment-form]');
       const { query } = parseHash();
@@ -58,7 +58,7 @@ export async function postPageView({ id }) {
           await refresh();
           document.querySelector(`[data-comment="${c.id}"]`)?.scrollIntoView({ block: 'center' });
           toast(t(isDemo ? 'comment.savedDemo' : 'comment.saved'));
-        } catch (error) { if (error instanceof AuthRequiredError) openLogin(t('comment.login')); else toast(error.message, 'error'); } finally { sending = false; }
+        } catch (error) { if (error instanceof AuthRequiredError) openGate(t('comment.login')); else toast(error.message, 'error'); } finally { sending = false; }
       });
     },
   };

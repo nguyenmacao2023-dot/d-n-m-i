@@ -5,8 +5,10 @@ import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { goBack, refresh, navigate } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
+import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
-import { openLogin } from './auth.js';
+import { openLogin, openGate } from './auth.js';
+import { startConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
 import { reviewReport, hideContent, setRole } from '../services/admin.js';
 import { getCategory } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
@@ -83,7 +85,7 @@ function openReport({ type, id }) {
   const el = openSheet(t('report.title'), html`<form class="form"><fieldset class="radios"><legend>${t('report.question')}</legend>
       ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required><span>${label}</span></label>`)}</fieldset>
     <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}"></textarea><em class="error"></em></label>
-    <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : 'report.note')}</span></p>
+    <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : type === 'conversation' ? 'chat.reportNote' : type === 'message' ? 'chat.reportMessageNote' : 'report.note')}</span></p>
     <button class="btn btn-primary btn-block">${t('report.save')}</button></form>`);
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -101,7 +103,7 @@ const handlers = {
   retry: () => refresh(),
   'close-sheet': closeSheet,
   menu: () => openSheet(t('menu.title'), html`<nav class="menu-list">${[
-    ['#/kham-pha?tab=mua-ban', 'tag', t('menu.allListings')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/theo-doi', 'store', t('menu.followedStores')],
+    ['#/kham-pha?tab=mua-ban', 'tag', t('menu.allListings')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/theo-doi', 'store', t('menu.followedStores')],
     ['#/tai-khoan/cai-dat', 'settings', t('settings.title')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')], ['#/gioi-thieu', 'info', t('menu.about')],
   ].map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${icon('chevron-right')}</a>`)}<button data-action="area">${icon('map-pin')}<span>${t('field.area')}</span><b class="switch-state">${getArea() ? areaName(getArea()) : t('area.all')}</b>${icon('chevron-right')}</button>
     <button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button></nav>`),
@@ -112,11 +114,27 @@ const handlers = {
     <p class="muted small">${t('lang.note')}</p>`),
   'set-lang': (el) => { setLang(el.dataset.id); closeSheet(); },
   'set-area': (el) => { writeStore('area', el.dataset.id); closeSheet(); refresh(); },
-  login: () => openLogin(),
+  login: (el) => openLogin(undefined, null, { mode: el.dataset.start }),
+  gate: (el) => openGate(el.dataset.text),
+  chat: async (el) => {
+    if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
+    navigate(`#/tro-chuyen/${await startConversation(el.dataset.listing)}`);
+  },
+  'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
+    ${!d.empty && html`<button data-action="report" data-type="conversation" data-id="${d.id}">${icon('flag')}<span>${t('chat.report')}</span></button>`}
+    ${d.blocked ? html`<button data-action="unblock" data-id="${d.other}">${icon('check')}<span>${t('chat.unblock')}</span></button>` : html`<button data-action="ask-block" data-id="${d.other}" data-name="${d.name}">${icon('lock')}<span>${t('chat.block')}</span></button>`}</div>`),
+  'message-menu': ({ dataset: d }) => openSheet(t('chat.message'), html`<div class="menu-list"><button data-action="copy" data-text="${d.text}">${icon('copy')}<span>${t('action.copy')}</span></button><button data-action="report" data-type="message" data-id="${d.id}">${icon('flag')}<span>${t('chat.reportMessage')}</span></button></div>`),
+  'ask-block': ({ dataset: d }) => openSheet(t('chat.blockQ', { name: d.name }), html`<p class="sheet-text">${t('chat.blockText')}</p><div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="block" data-id="${d.id}">${t('chat.block')}</button></div>`),
+  block: async (el) => { await blockUser(el.dataset.id); closeSheet(); toast(t('chat.blocked')); refresh(); },
+  unblock: async (el) => { await unblockUser(el.dataset.id); closeSheet(); toast(t('chat.unblocked')); refresh(); },
+  'admin-chat': async (el) => {
+    const items = await readReportedChat(el.dataset.id);
+    openSheet(t('admin.chatTitle'), html`<p class="notice">${icon('info')}<span>${t('admin.chatNote')}</span></p><div class="admin-chat">${items.map((m) => html`<p><b>${m.name}</b> <small>${timeAgo(m.createdAt)}</small><br>${m.body}</p>`)}</div>`);
+  },
   'login-demo': async () => { await signInDemo(); closeSheet(); toast(t('login.done')); refresh(); },
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
-  logout: async () => { await signOut(); clearDrafts(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     document.querySelectorAll(`[data-action="favorite"][data-id="${CSS.escape(l.id)}"]`).forEach((b) => {
@@ -185,7 +203,7 @@ export function initActions() {
       await handlers[el.dataset.action](el);
     } catch (error) {
       // Đăng nhập xong thì làm tiếp đúng việc vừa bấm. on: đặt hẳn "đã thích / đã theo dõi" thay vì đảo trạng thái.
-      if (error instanceof AuthRequiredError) openLogin(t('login.social'), async () => {
+      if (error instanceof AuthRequiredError) openGate(t(el.dataset.action === 'chat' ? 'chat.gate' : 'login.social'), async () => {
         try { await handlers[el.dataset.action]({ dataset: { ...el.dataset, on: true } }); } catch (again) { toast(again.message, 'error'); }
       });
       else toast(error.message || t('error.generic'), 'error');

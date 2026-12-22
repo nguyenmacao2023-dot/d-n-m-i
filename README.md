@@ -39,7 +39,7 @@ Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh m�
 
 ## Supabase
 
-Địa chỉ và khóa **publishable** nằm ở `js/core/config.js`. Khóa này được phép công khai; quyền đọc và ghi do RLS trong database quyết định. Cài đặt cần làm trong Dashboard: xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md). Đăng nhập, Google/Facebook và vai trò: [docs/DANG-NHAP.md](docs/DANG-NHAP.md).
+Địa chỉ và khóa **publishable** nằm ở `js/core/config.js`. Khóa này được phép công khai; quyền đọc và ghi do RLS trong database quyết định. Cài đặt cần làm trong Dashboard: xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md). Đăng nhập, Google/Facebook và vai trò: [docs/DANG-NHAP.md](docs/DANG-NHAP.md). Chat và chế độ khách: [docs/CHAT.md](docs/CHAT.md).
 
 ## Đa ngôn ngữ
 

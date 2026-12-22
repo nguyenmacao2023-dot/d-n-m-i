@@ -7,6 +7,7 @@ import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPos
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { setPassword } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';
+import { countMessages } from '../services/chat.js';
 import { isDemo } from '../core/config.js';
 import { goBack } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
@@ -19,13 +20,13 @@ const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
   ['#/thong-bao', 'bell', t('nav.notifications')], ['#/tai-khoan/cai-dat', 'settings', t('account.settings')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')],
 ];
-const menu = (unread, items = MENU) => html`<nav class="menu-list card" aria-label="${t('nav.account')}">${items.map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${href === '#/thong-bao' && unread > 0 && html`<b class="badge">${unread}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
+const menu = (unread, items = MENU, chats = 0) => html`<nav class="menu-list card" aria-label="${t('nav.account')}">${items.map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${href === '#/thong-bao' && unread > 0 && html`<b class="badge">${unread}</b>`}${href === '#/tai-khoan/tin-nhan' && chats > 0 && html`<b class="badge">${chats}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
 export async function profilePage() {
   const user = getUser();
   const bar = html`<header class="topbar"><h1 class="topbar-title start">${t('nav.account')}</h1><div class="topbar-actions"><a class="icon-btn" href="#/tai-khoan/cai-dat" aria-label="${t('settings.title')}">${icon('settings')}</a></div></header>`;
   if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, MENU.slice(4))}` };
-  const [stats, unread, posts, me, people] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople()]);
+  const [stats, unread, posts, me, people, chats] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages()]);
   return {
     title: t('nav.account'), nav: 'profile',
     body: html`${bar}
@@ -36,7 +37,7 @@ export async function profilePage() {
         .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
       ${me?.role === 'admin' && html`<nav class="menu-list card"><a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${icon('chevron-right')}</a></nav>`}
       ${user.username && !user.hasRecovery && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
-      ${menu(unread)}
+      ${menu(unread, MENU, chats)}
       ${user.isDemo && notice(t('account.demo'))}
       <button class="btn btn-quiet btn-block" data-action="logout">${icon('log-out')}${t('account.logout')}</button>`,
   };
@@ -68,15 +69,11 @@ export const followingPage = guarded(t('follow.following'), t('account.following
 
 export const reportsPage = guarded(t('report.sent'), t('report.guest'), async () => {
   const items = await listMyReports();
-  const types = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind') };
+  const types = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), conversation: t('chat.conversation'), message: t('chat.message') };
   const states = { open: t('report.open'), reviewing: t('report.reviewing'), resolved: t('report.resolved'), dismissed: t('report.dismissed') };
   if (!items.length) return emptyState({ iconName: 'flag', title: t('report.none'), text: t('report.noneText') });
   return html`<dl class="facts card reports">${items.map((r) => html`<div><dt>${types[r.targetType]}: ${REPORT_REASONS[r.reason]}<br><small>${timeAgo(r.createdAt)}</small></dt><dd>${states[r.status]}</dd></div>`)}</dl>${isDemo && notice(t('report.demoNote'))}`;
 });
-
-export const messagesPage = guarded(t('account.messages'), t('messages.guest'), async () => emptyState({
-  iconName: 'message-circle', title: t('messages.soon'), text: t('messages.soonText'),
-  action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('messages.find')}</a>` }));
 
 export const notificationsPage = async () => {
   const user = getUser();

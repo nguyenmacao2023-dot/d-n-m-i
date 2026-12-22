@@ -52,6 +52,7 @@ const MESSAGES = {
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
   username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
+  CB001: 'chat.error.blocked', PT429: 'chat.error.fast', P0002: 'error.notFound',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
 };
 const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'), { n: MIN_PASSWORD });
@@ -81,6 +82,8 @@ async function token() {
   if (auth && auth.expiresAt - Date.now() < 60000) await refresh(auth.access_token);
   return auth?.access_token;
 }
+/** Mã phiên còn hạn, cho kênh báo tức thì. */
+export const accessToken = token;
 async function authed(path, options) {
   const wasSignedIn = Boolean(auth);
   const used = await token();
@@ -133,10 +136,11 @@ let enabled = null;
 /** Nhà cung cấp nào đã được bật thật trong Supabase. */
 export const oauthProviders = () => (enabled ??= send('/auth/v1/settings').then(({ data }) => ({ google: Boolean(data.external?.google), facebook: Boolean(data.external?.facebook) })).catch((error) => { enabled = null; throw error; }));
 const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-export async function startOAuth(provider) {
+/** back: trang cần quay lại sau khi đăng nhập, mặc định là trang đang xem. */
+export async function startOAuth(provider, back = location.hash) {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
-  writeStore('oauth', { verifier, back: location.hash || '#/' });
+  writeStore('oauth', { verifier, back: back || '#/' });
   location.assign(`${SUPABASE_URL}/auth/v1/authorize?${new URLSearchParams({ provider, redirect_to: appUrl(), code_challenge: challenge, code_challenge_method: 's256' })}`);
 }
 /** Khi nhà cung cấp đưa người dùng quay về (?code= hoặc ?error=). Trả về null nếu không phải, {} nếu đã vào, { error } nếu không vào được. */

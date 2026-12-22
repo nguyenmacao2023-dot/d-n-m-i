@@ -12,3 +12,11 @@ grant all on storage.objects to anon, authenticated;
 -- Supabase mặc định cấp toàn quyền trên bảng mới trong public; giữ y như vậy để kiểm tra migration tự thu hồi.
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;
+-- Kênh báo tức thì của Supabase Realtime, giả lập đủ để thử quyền.
+create schema realtime;
+create table realtime.messages (id bigint generated always as identity, topic text, extension text, payload jsonb, event text, private boolean);
+create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$
+  insert into realtime.messages (payload, event, topic, private, extension) values ($1, $2, $3, $4, 'broadcast') $$;
+alter table realtime.messages enable row level security;
+grant usage on schema realtime to anon, authenticated; grant select, insert on realtime.messages to anon, authenticated;

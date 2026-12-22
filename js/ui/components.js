@@ -122,7 +122,7 @@ export function emptyState({ iconName = 'package-search', title, text, action = 
   return html`<div class="state">${icon(iconName)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
 }
 export const guestState = (text) => emptyState({ iconName: 'log-in', title: t('login.needed'), text,
-  action: html`<button class="btn btn-primary" data-action="login">${t('login.title')}</button>` });
+  action: html`<div class="btn-row"><button class="btn btn-primary" data-action="login">${t('login.title')}</button>${!isDemo && html`<button class="btn btn-quiet" data-action="login" data-start="up">${t('gate.signUp')}</button>`}</div>` });
 export const errorState = () => emptyState({ iconName: 'wifi-off', title: t('error.load'), text: t('error.loadText'),
   action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` });
 export const notFound = (title = t('error.notFound'), text = t('error.notFoundText')) =>

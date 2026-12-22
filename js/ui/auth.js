@@ -54,11 +54,22 @@ const MODES = {
     check: (d) => (/^\S+@\S+\.\S+$/.test(d.email) ? {} : { email: t('auth.error.email') }),
     links: [['in', t('auth.toSignIn')]] },
 };
+/** Khách bấm việc cần tài khoản: hỏi nhẹ nhàng, đóng lại thì vẫn ở nguyên trang đang xem.
+    after: việc làm tiếp khi đã vào. back: trang cần tới nếu đăng nhập bằng Google/Facebook. */
+export function openGate(message, after = null, back = undefined) {
+  if (isDemo) { openLogin(message, after); return; }
+  const el = openSheet(t('gate.title'), html`<div class="gate"><span class="gate-icon">${icon('user-plus')}</span><p>${message}</p><p class="muted small">${t('gate.note')}</p></div>
+    <button class="btn btn-primary btn-block" data-gate="in">${t('login.title')}</button>
+    <button class="btn btn-quiet btn-block" data-gate="up">${t('gate.signUp')}</button>
+    <button class="text-btn gate-later" data-action="close-sheet">${t('gate.later')}</button>`);
+  el.querySelectorAll('[data-gate]').forEach((b) => b.addEventListener('click', () => openLogin(message, after, { mode: b.dataset.gate, back })));
+}
+
 const FIELD_OF = { username_taken: 'username', username_invalid: 'username', password_short: 'password', password_long: 'password', password_weak: 'password', recovery_wrong: 'code' };
 const SOCIAL = { google: 'Google', facebook: 'Facebook' };
 
 /** after: việc người dùng đang làm dở trước khi bị mời đăng nhập, chạy tiếp sau khi vào được. */
-export function openLogin(message = t('login.default'), after = null) {
+export function openLogin(message = t('login.default'), after = null, { mode: firstMode = 'in', back } = {}) {
   if (isDemo) {
     openSheet(t('login.title'), html`<p class="sheet-text">${message}</p><p class="notice">${icon('info')}<span>${t('login.demoNote')}</span></p>
       <button class="btn btn-primary btn-block" data-action="login-demo">${t('login.useDemo')}</button>`);
@@ -96,7 +107,7 @@ export function openLogin(message = t('login.default'), after = null) {
     if (social) oauthProviders().then((on) => buttons.forEach((b) => { b.querySelector('small').hidden = on[b.dataset.oauth]; })).catch(() => {});
     buttons.forEach((b) => b.addEventListener('click', async () => {
       const name = SOCIAL[b.dataset.oauth];
-      try { if ((await oauthProviders())[b.dataset.oauth]) await startOAuth(b.dataset.oauth); else toast(t('auth.oauth.off', { name }), 'error'); } catch (error) { toast(error.message, 'error'); }
+      try { if ((await oauthProviders())[b.dataset.oauth]) await startOAuth(b.dataset.oauth, back); else toast(t('auth.oauth.off', { name }), 'error'); } catch (error) { toast(error.message, 'error'); }
     }));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -118,5 +129,5 @@ export function openLogin(message = t('login.default'), after = null) {
       }
     });
   }
-  show('in');
+  show(firstMode);
 }
