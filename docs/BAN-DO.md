@@ -30,13 +30,28 @@ Nhãn không gộp chung: `owner` (cột `is_verified`, quản trị viên đã 
 
 Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác, không cần khóa. Khi đông người dùng, nên chuyển ảnh nền sang nhà cung cấp có cam kết dịch vụ: đổi `TILES` và `img-src` trong `index.html`.
 
-## Phần backend đề xuất, CHƯA làm
+## Phần backend đề xuất, CHƯA áp dụng ở đâu
 
-Preview và Production dùng chung dự án Supabase (`js/core/config.js`), nên phải có dự án staging riêng trước.
+Preview và Production dùng chung dự án Supabase CHỢ MACAO (`js/core/config.js`), nên phải có dự án staging riêng trước.
 
-- Dùng lại `stores`, `reports`, luồng xin làm thương gia và `is_verified`. Không tạo bảng cửa hàng thứ hai.
-- `place_suggestions`: cộng đồng đề xuất địa điểm. Người gửi chỉ đọc đề xuất của mình, quản trị viên duyệt, có giới hạn số lần gửi.
-- `store_claims`: xin nhận quyền quản lý. Bằng chứng nằm trong bucket riêng tư, chỉ người gửi và quản trị viên đọc.
-- `rooms`: giá, tiền cọc, tiện nghi, tình trạng, `updated_at`. Tọa độ làm tròn tới khu vực để không lộ chỗ ở.
-- `store_changes`: lịch sử, ghi bằng trigger, không ai sửa được.
-- Quay lui: chỉ thêm bảng mới nên gỡ bằng cách xóa bảng mới, không đụng bảng cũ.
+### Đợt 1, đã soạn và thử trên Postgres tạm: cộng đồng đề xuất địa điểm
+
+`supabase/proposals/places.sql`, hoàn tác bằng `places_rollback.sql`, thử bằng `bash supabase/proposals/run_local.sh`. Thư mục này tách khỏi `migrations` để không bị chạy nhầm.
+
+- Thêm bảng `places` và bốn hàm. Thay ba hàm báo cáo đang chạy (`check_report`, `moderate_content`, `admin_reports`), mỗi hàm thêm một dòng. Nếu ba hàm này được sửa sau ngày 24/12/2026 thì phải cập nhật lại đề xuất trước khi chạy.
+- Thành viên đăng nhập mới gửi được, tối đa 5 lần một ngày và 5 đề xuất đang chờ. Không ai ghi thẳng vào bảng.
+- Chỉ quản trị viên duyệt, với hai mức: "Cộng đồng đề xuất, chưa xác minh" và "Đã kiểm tra thông tin". "Chủ đã xác minh" vẫn chỉ có ở cửa hàng.
+- API công khai không trả về người đề xuất và lý do từ chối.
+- Không nhận nhà trọ và không có ô số điện thoại, để không ai ghim chỗ ở hay số của người khác.
+- Chủ quán muốn tự quản lý thì đi theo luồng xin làm thương gia có sẵn, rồi quản trị viên ẩn địa điểm trùng.
+- Hoàn tác sẽ xóa các đề xuất đã nhận.
+
+### Đợt sau, chưa soạn
+
+- Phòng trọ: giá, tiền cọc, tiện nghi, tình trạng; vị trí chỉ tới khu vực.
+- Bằng chứng xác minh trong kho riêng tư, chỉ người gửi và quản trị viên đọc.
+- Lịch sử thay đổi của cửa hàng.
+
+### Staging
+
+Tổ chức đang ở gói Free, chỉ có hai dự án được chạy cùng lúc, và đã dùng đủ hai: CHỢ MACAO và một ứng dụng khác không thuộc dự án này. Không dùng ứng dụng kia làm staging.

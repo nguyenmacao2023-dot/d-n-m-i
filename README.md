@@ -35,6 +35,7 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `supabase/migrations` | Phần cộng đồng và tin đăng, chạy sau `schema.sql`. Đã áp dụng vào dự án CHỢ MACAO, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
 | `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |
 | `supabase/functions/push`, `sw.js` | Gửi và nhận thông báo đẩy, xem mục Thông báo đẩy trong [docs/KE-HOACH.md](docs/KE-HOACH.md) |
+| `supabase/proposals` | Đề xuất database CHƯA áp dụng, chờ duyệt, xem [docs/BAN-DO.md](docs/BAN-DO.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
