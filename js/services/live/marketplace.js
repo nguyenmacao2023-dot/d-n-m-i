@@ -10,7 +10,7 @@ import { visit } from '../../core/fresh.js';
 import { closePush } from '../push.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
-import { validateListing, listingFields, validateStore, storeFields, cleanAttributes, assertValid } from '../rules.js';
+import { validateListing, listingFields, validateStore, storeFields, cleanAttributes, cleanPlace, assertValid } from '../rules.js';
 import { listingPhoto, storeWithPhotos, dropFiles, personPhoto } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
@@ -59,7 +59,7 @@ async function toListings(rows) {
     const store = r.stores ? toStore(r.stores, followed) : null;
     return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
       area: r.area ?? store?.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
-      publishedAt: r.published_at ?? r.created_at, expiresAt: r.expires_at, attributes: cleanAttributes(r.category_id, r.category_data), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
+      publishedAt: r.published_at ?? r.created_at, expiresAt: r.expires_at, attributes: cleanAttributes(r.category_id, r.category_data), place: cleanPlace(r.category_data?.place), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
       store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), sellerAvatar: store ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
 }
@@ -197,11 +197,11 @@ const pathsOf = async (id) => (await api.select('listing_images', [['select', 's
 export async function saveListing(input, id = null) {
   requireUser();
   assertValid(validateListing(input));
-  const { category, attributes, ...fields } = listingFields(input);
+  const { category, attributes, place, ...fields } = listingFields(input);
   const target = id ?? input.draftId ?? crypto.randomUUID();
   const before = id ? await pathsOf(id) : [];
   await storeWithPhotos('listing-images', input.images ?? [], async (paths) => {
-    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: attributes }, p_images: paths });
+    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: { ...attributes, ...(place && { place }) } }, p_images: paths });
     await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
   });
   return target;

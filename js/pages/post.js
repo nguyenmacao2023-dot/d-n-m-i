@@ -10,7 +10,8 @@ import { getCategory } from '../data/categories.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
-import { validateListing, LIMITS } from '../services/rules.js';
+import { validateListing, LIMITS, splitPlace, cleanPlace, readPin, areaAt } from '../services/rules.js';
+import { createMap } from '../ui/map-view.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
@@ -41,7 +42,7 @@ function categoryFields(c, v = {}) {
 function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
     .map((f) => [f.key, f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
-  return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
+  return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
 async function listingForm({ title, user, listing = null, values: v, restored = false }) {
@@ -59,7 +60,13 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
       <div data-extra>${categoryFields(selected, v)}</div>
       ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description">${v.description ?? ''}</textarea>`, { required: true })}
-      ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('area.choose')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { required: true })}
+      <div class="field" data-field="place"><span id="place-label">${t('form.place')}</span>
+        <input name="place" maxlength="1000" autocomplete="off" value="${v.place?.name ?? ''}" placeholder="${t('form.placeExample')}" aria-labelledby="place-label" aria-describedby="err-place place-hint">
+        <small id="place-hint">${t('form.placeHint')}</small>
+        <div class="place-tools"><button type="button" class="btn btn-small btn-quiet" data-here>${icon('locate-fixed')}${t('form.placeHere')}</button><button type="button" class="btn btn-small btn-quiet" data-pick-map aria-expanded="false">${icon('map-pin')}${t('form.placeMap')}</button></div>
+        <div class="vm-mapbox vm-pinbox" data-pinbox hidden><div class="vm-map" data-map tabindex="-1"></div></div>
+        <div class="place-set" data-place-set role="status"></div><em class="error" id="err-place"></em></div>
+      ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('form.areaAny')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { hint: t('form.areaHint') })}
       ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
       <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${isDemo && notice(t('form.preview'))}
@@ -71,11 +78,71 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const label = button.textContent;
       const draftId = crypto.randomUUID();
       const images = mountPhotos(form, listing?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button });
+      /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
+      const placeField = form.querySelector('[data-field=place]');
+      const { name: _, ...kept } = cleanPlace(v.place) ?? {};
+      let spot = Object.keys(kept).length ? kept : null;
+      let view = null;
+      let guessed = ''; // khu vực do ghim điền, chưa phải người đăng chọn
+      const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; form.elements.place.toggleAttribute('aria-invalid', Boolean(message)); };
+      const paintSpot = () => {
+        placeField.querySelector('[data-place-set]').innerHTML = spot ? String(html`<p>${icon('check')}<span>${t(spot.url ? 'form.placeLinked' : 'form.placePinned')}</span><button type="button" class="text-btn" data-unpin>${t('form.placeRemove')}</button></p><small>${t('form.placePublic')}</small>`) : '';
+      };
+      const setSpot = (next, move = true) => {
+        spot = next;
+        placeError();
+        paintSpot();
+        const area = form.elements.area;
+        if (next?.lat !== undefined) {
+          if (!area.value || area.value === guessed) { guessed = areaAt(next); area.value = guessed; }
+          view?.spot(next, move);
+        }
+      };
+      const setPin = (lat, lng, move) => {
+        const at = { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
+        const { error } = readPin(`${at.lat}, ${at.lng}`);
+        if (error) placeError(error); else { setSpot(at, move); keepDraft(); }
+      };
+      const readPlaceText = () => {
+        const { name, spot: found, error } = splitPlace(form.elements.place.value);
+        placeError(error);
+        if (found) { form.elements.place.value = name; setSpot(found); }
+      };
+      async function toggleMap(b) {
+        const box = placeField.querySelector('[data-pinbox]');
+        box.hidden = !box.hidden;
+        b.setAttribute('aria-expanded', String(!box.hidden));
+        if (box.hidden || view) { view?.resize(); return; }
+        const canvas = box.querySelector('[data-map]');
+        canvas.innerHTML = String(html`<p class="vm-wait" role="status">${t('state.loading')}</p>`);
+        try {
+          view = await createMap(canvas, { onPick() {}, onTiles() {}, onSpot: ({ lat, lng }) => setPin(lat, lng, false) });
+          canvas.querySelector('.vm-wait')?.remove();
+          if (spot?.lat !== undefined) view?.spot(spot, true);
+        } catch (error) { console.error(error); box.hidden = true; b.setAttribute('aria-expanded', 'false'); placeError(t('form.placeMapBad')); }
+      }
+      function locate(b) {
+        const failed = () => { b.disabled = false; if (form.isConnected) placeError(t('form.placeHereBad')); };
+        if (!navigator.geolocation) { failed(); return; }
+        b.disabled = true;
+        navigator.geolocation.getCurrentPosition(({ coords }) => { b.disabled = false; if (form.isConnected) setPin(coords.latitude, coords.longitude, true); }, failed, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+      }
+      placeField.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (b?.matches('[data-here]')) locate(b);
+        if (b?.matches('[data-pick-map]')) toggleMap(b);
+        if (b?.matches('[data-unpin]')) { if (form.elements.area.value === guessed) form.elements.area.value = ''; guessed = ''; spot = null; view?.unspot(); paintSpot(); form.elements.place.focus(); keepDraft(); }
+      });
+      // Dán thì đọc ngay. Gõ từng chữ thì đợi rời ô, để liên kết đang gõ dở không bị báo lỗi.
+      let typed = form.elements.place.value.length;
+      form.elements.place.addEventListener('input', (e) => { const n = e.target.value.length; const pasted = e.inputType === 'insertFromPaste' || n - typed > 5 || (e.data?.length ?? 0) > 5; if (pasted && !e.isComposing) readPlaceText(); else placeError(); typed = form.elements.place.value.length; });
+      form.elements.place.addEventListener('change', readPlaceText);
+      paintSpot();
       const read = () => {
         const data = Object.fromEntries(new FormData(form));
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, data[f.key]]));
-        const { category, title: name, description, area, phone, price = '', currency, storeId = '' } = data;
-        return { category, storeId, title: name, description, area, phone, price, currency, attributes };
+        const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
+        return { category, storeId, title: name, description, area, place: { name: place, ...spot }, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -114,6 +181,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         form.querySelectorAll('input:not([type=file]),textarea').forEach((x) => { x.value = ''; });
         form.elements.category.value = '';
         form.elements.area.value = '';
+        guessed = ''; spot = null; view?.unspot(); paintSpot(); placeError();
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();
         saved = false;
@@ -128,6 +196,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
+        readPlaceText();
         const input = { ...read(), images: [...images], draftId };
         if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
         const errors = validateListing(input);
@@ -155,7 +224,7 @@ export async function postPage(_, query) {
   const user = getUser();
   if (!user) return { title, nav: 'post', body: html`${topBar({ title })}${guestState(t('listing.guest'))}` };
   const draft = readDraft('listing', user.id);
-  const typed = draft && (draft.title || draft.description || draft.price || draft.phone);
+  const typed = draft && (draft.title || draft.description || draft.price || draft.phone || cleanPlace(draft.place));
   return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed) });
 }
 

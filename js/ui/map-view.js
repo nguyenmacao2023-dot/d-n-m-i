@@ -99,6 +99,7 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
       put = L.marker([at.lat, at.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'vm-pin is-on', html: String(icon('map-pin')), iconSize: [44, 44], iconAnchor: [22, 40] }) }).addTo(map);
       if (move) map.setView([at.lat, at.lng], 17, { animate: !calm });
     },
+    unspot() { put?.remove(); put = null; },
     home() { map.fitBounds(MACAO, FIT); },
     resize() { map.invalidateSize({ animate: false }); },
     retry() { good = false; tiles.redraw(); },

@@ -6,6 +6,7 @@ import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
 import { getCategory } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
+import { placeUrl } from '../services/rules.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
 import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
@@ -27,7 +28,8 @@ const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'nu
 function facts(l, category) {
   const rows = category.fields.filter((f) => !f.list && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
   return html`<dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${fieldValue(f, l.attributes[f.key])}</dd></div>`)}
-    <div><dt>${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div><div><dt>${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div></dl>`;
+    ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t('listing.openMap')}</a>`}</dd></div>`}
+    ${(l.area || !l.place) && html`<div><dt>${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div></dl>`;
 }
 
 export function storeCard(s) {

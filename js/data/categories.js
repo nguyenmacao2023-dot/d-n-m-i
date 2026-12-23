@@ -35,7 +35,7 @@ const DEFINITIONS = [
   { slug: 'viec-lam', name: 'Việc làm', icon: '💼', availability: ['Đang tuyển', 'Đã tuyển đủ'],
     priceLabel: 'Mức lương',
     fields: [
-      { key: 'position', label: 'Vị trí', type: 'text', required: true },
+      { key: 'position', label: 'Công việc', type: 'text', placeholder: 'Ví dụ: Phục vụ bàn, phụ bếp, trông trẻ' },
       { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true },
       { key: 'requirements', label: 'Yêu cầu', type: 'textarea' },
     ] },

@@ -26,7 +26,10 @@ export function validateListing(input) {
   if (title.length < 5) errors.title = t('error.titleShort');
   if (title.length > 120) errors.title = t('error.titleLong');
   if ((input.description?.trim().length ?? 0) < 10) errors.description = t('error.descriptionShort');
-  if (!AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
+  if (input.area && !AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
+  const { error: placeError } = splitPlace(input.place?.name);
+  if (placeError) errors.place = placeError;
+  else if ((input.place?.name?.trim().length ?? 0) > PLACE_NAME) errors.place = t('form.placeLong', { n: PLACE_NAME });
   const { error: priceError } = readPrice(input.price);
   if (category.hasPrice && priceError) errors.price = amountError(priceError);
   if (category.hasPrice && !CURRENCIES.includes(input.currency)) errors.currency = t('error.currency');
@@ -49,7 +52,7 @@ export function listingFields(input) {
     const value = String(input.attributes?.[f.key] ?? '').trim();
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
-  return { category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area, phone: input.phone.trim(), attributes,
+  return { category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
     price: category.hasPrice ? readPrice(input.price).value : null, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 
@@ -87,6 +90,47 @@ export function readPin(input) {
   const inMacau = pin[0] > 22.05 && pin[0] < 22.25 && pin[1] > 113.5 && pin[1] < 113.65;
   return inMacau ? { pin, error: '' } : { pin: null, error: t('store.error.pinFar') };
 }
+
+/* Địa điểm của tin: tên tự đặt, kèm ghim hoặc liên kết Google Maps. Lưu trong category_data.place. */
+export const PLACE_NAME = 120;
+/** Liên kết Google Maps, hoặc null. Liên kết rút gọn từ nút Chia sẻ trên điện thoại không đọc được tọa độ nên giữ nguyên để mở. */
+export function mapLink(input) {
+  try {
+    const url = new URL(String(input ?? '').replace(/^http:/i, 'https:'));
+    const google = /^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(url.hostname) && url.pathname.startsWith('/maps');
+    const fits = google || /^maps\.google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(url.hostname) || url.hostname === 'maps.app.goo.gl' || (url.hostname === 'goo.gl' && url.pathname.startsWith('/maps/'));
+    return url.protocol === 'https:' && fits && !url.username && !url.password && !url.port ? url.href : null;
+  } catch { return null; }
+}
+/** Tách ô Địa điểm: chữ là tên, còn liên kết Google Maps hoặc tọa độ thành spot ({ lat, lng } hoặc { url }). */
+export function splitPlace(input) {
+  const text = String(input ?? '').trim();
+  if (/^-?\d{1,3}\.\d+\s*[,;\s]\s*-?\d{1,3}\.\d+$/.test(text)) {
+    const { pin, error } = readPin(text);
+    return pin ? { name: '', spot: { lat: pin[0], lng: pin[1] }, error: '' } : { name: text, spot: null, error };
+  }
+  const [found] = text.match(/https?:\/\/\S+/i) ?? [];
+  if (!found) return { name: text, spot: null, error: '' };
+  const url = mapLink(found);
+  if (!url) return { name: text, spot: null, error: t('form.placeBadLink') };
+  let label = '';
+  try { label = decodeURIComponent(new URL(url).pathname.match(/\/place\/([^/@]+)/)?.[1] ?? '').replaceAll('+', ' ').trim(); } catch { /* tên trong liên kết hỏng thì bỏ */ }
+  const name = (text.replace(found, ' ').replace(/\s+/g, ' ').trim() || (/^[-\d.,\s]+$|°/.test(label) ? '' : label)).slice(0, PLACE_NAME);
+  const { pin, error } = readPin(url);
+  if (pin) return { name, spot: { lat: pin[0], lng: pin[1] }, error: '' };
+  if (error === t('store.error.pinFar')) return { name: text, spot: null, error };
+  return url.length <= 500 ? { name, spot: { url }, error: '' } : { name: text, spot: null, error: t('form.placeBadLink') };
+}
+/** Dữ liệu có thể được ghi thẳng qua API, nên đọc lên cũng kiểm tra lại. */
+export function cleanPlace(p) {
+  const name = typeof p?.name === 'string' ? p.name.trim().slice(0, PLACE_NAME) : '';
+  const pinned = Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && !readPin(`${p.lat}, ${p.lng}`).error;
+  const url = !pinned && typeof p?.url === 'string' && p.url.length <= 500 ? mapLink(p.url) : null;
+  return name || pinned || url ? { ...(name && { name }), ...(pinned && { lat: p.lat, lng: p.lng }), ...(url && { url }) } : null;
+}
+export const placeUrl = (p) => (p?.lat !== undefined ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}` : p?.url ?? null);
+/** Đoán khu vực từ ghim để điền sẵn; người đăng vẫn đổi được. */
+export const areaAt = ({ lat }) => (lat >= 22.178 ? 'peninsula' : lat >= 22.1515 ? 'taipa' : lat >= 22.131 ? 'cotai' : 'coloane');
 const minutesOf = (time) => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
 /** Chỉ số ngày đầu tiên có giờ chưa hợp lệ, hoặc -1. Hai ca không được chồng nhau; chỉ ca cuối được qua nửa đêm. */
 export const wrongDay = (days) => days.findIndex((shifts) => shifts.some(([open, close], i) => {
