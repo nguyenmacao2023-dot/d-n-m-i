@@ -109,6 +109,13 @@ export async function calendarPage() {
         else if (el.dataset.dayStep) go(state.day + Number(el.dataset.dayStep), `[data-day-step="${el.dataset.dayStep}"]`);
         else if (el.hasAttribute('data-today')) go(state.today, '.day[aria-pressed=true]');
       });
+      let { today } = readState();
+      const tick = setInterval(() => { // để mở qua nửa đêm thì "Hôm nay" phải sang ngày mới
+        if (!box.isConnected) { clearInterval(tick); return; }
+        if (readState().today === today || box.contains(document.activeElement)) return;
+        ({ today } = readState());
+        box.innerHTML = String(body(readState()));
+      }, 30000);
       box.addEventListener('keydown', (e) => {
         const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
         if (!move || !e.target.closest('.day')) return;

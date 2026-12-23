@@ -38,7 +38,8 @@ async function send(path, { method = 'GET', body, headers = {}, token, timeout =
       headers: { apikey: SUPABASE_KEY, ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': isFile ? body.type : 'application/json' }), ...headers },
     });
   } catch { throw new ApiError(t('error.network'), { code: 'network' }); }
-  const text = await response.text().catch(() => '');
+  let text;
+  try { text = await response.text(); } catch { throw new ApiError(t('error.network'), { code: 'network' }); } // đứt mạng khi đang nhận câu trả lời
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* máy chủ trả về trang lỗi, không phải JSON */ }
   if (response.ok) return { data, response };

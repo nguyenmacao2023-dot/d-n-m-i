@@ -477,6 +477,7 @@ export default {
   'rates.error.invalid': 'Chỉ nhập chữ số, dấu chấm và dấu phẩy.',
   'rates.error.unclear': 'Chưa rõ số tiền. Sau dấu ngăn cần 3 chữ số (hàng nghìn) hoặc 1–2 chữ số (phần lẻ).',
   'rates.error.tooLarge': 'Số tiền quá lớn. Tối đa {max}.',
+  'comment.sentBefore': 'Bình luận bạn gửi lúc nãy đã lên rồi. Bấm gửi lần nữa nếu muốn đăng thêm nội dung mới.',
   'comment.saved': 'Đã gửi bình luận',
   'post.changesSaved': 'Đã lưu thay đổi',
   'post.saved': 'Đã đăng bài',

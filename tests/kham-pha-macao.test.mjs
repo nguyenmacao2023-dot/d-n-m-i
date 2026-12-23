@@ -59,7 +59,8 @@ test('xe buýt: mọi kỳ chạy và tên trong bảng dịch đều dùng đư
 test('xe buýt: thông báo tạm tự hết hạn, số tuyến không nhầm với ngày giờ', () => {
   assert.equal(B.changesFor('60', '2027-03-01').length, 1);
   assert.equal(B.changesFor('3', '2026-12-24').length, 1);
-  assert.equal(B.changesFor('3', '2026-12-25').length, 0);
+  assert.equal(B.changesFor('3', '2026-12-25').length, 1); // xe chạy tới 1 giờ sáng ngày 25, thông báo phải còn qua nửa đêm
+  assert.equal(B.changesFor('3', '2026-12-26').length, 0);
   assert.equal(B.mentions('60及61路線巴士12日起延伸', '61'), true);
   assert.equal(B.mentions('60及61路線巴士12日起延伸', '12'), false);
   assert.equal(B.mentions('8條日間巴士路線', '8'), false);

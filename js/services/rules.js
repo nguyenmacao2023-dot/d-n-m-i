@@ -97,8 +97,9 @@ export const PLACE_NAME = 120;
 export function mapLink(input) {
   try {
     const url = new URL(String(input ?? '').replace(/^http:/i, 'https:'));
-    const google = /^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(url.hostname) && url.pathname.startsWith('/maps');
-    const fits = google || /^maps\.google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(url.hostname) || url.hostname === 'maps.app.goo.gl' || (url.hostname === 'goo.gl' && url.pathname.startsWith('/maps/'));
+    const domain = url.hostname.match(/^(?:(www|maps)\.)?google\.(com|pt|vn|cn|mo|hk|tw|com\.(?:vn|hk|tw|mo|sg|ph|my)|co\.(?:id|th|jp|kr|uk))$/);
+    const isMaps = domain?.[1] === 'maps' || /^\/maps(\/|$)/.test(url.pathname);
+    const fits = domain ? isMaps : url.hostname === 'maps.app.goo.gl' || (url.hostname === 'goo.gl' && url.pathname.startsWith('/maps/'));
     return url.protocol === 'https:' && fits && !url.username && !url.password && !url.port ? url.href : null;
   } catch { return null; }
 }

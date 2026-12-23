@@ -70,7 +70,7 @@ export const onWeather = (fn) => listeners.add(fn);
 export function getWeather(now = Date.now()) {
   const shown = data && now - data.observedAt < DROP ? data : null;
   const old = Boolean(shown) && now - shown.observedAt > OLD;
-  const status = loading ? (shown ? 'updating' : 'loading') : !shown ? (failed || !navigator.onLine ? 'none' : 'loading') : !navigator.onLine ? 'offline' : failed ? 'failed' : old ? 'late' : 'ok';
+  const status = loading ? (shown ? 'updating' : 'loading') : !shown ? (failed || !navigator.onLine || data ? 'none' : 'loading') : !navigator.onLine ? 'offline' : failed ? 'failed' : old ? 'late' : 'ok';
   return { data: shown, status, old };
 }
 

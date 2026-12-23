@@ -23,6 +23,8 @@ function loadLeaflet() {
   return ready;
 }
 
+/** Tải sẵn thư viện bản đồ trong lúc chờ dữ liệu. Lỗi thì createMap sẽ tải lại và báo. */
+export const preloadMap = () => { loadLeaflet().catch(() => {}); };
 let live = null; // mỗi lúc chỉ có một bản đồ
 /** onSpot({lat,lng}): chế độ đặt ghim, dùng khi đề xuất địa điểm. onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): ảnh nền tải được hay không. */
 export async function createMap(box, { onPick, onTiles, onSpot }) {

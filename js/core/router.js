@@ -48,7 +48,7 @@ export function replaceRoute(hash) {
 
 export function goBack(fallback = '#/') {
   if (depth > 0) history.back();
-  else { replaceRoute(fallback); refresh(); }
+  else { replaceRoute(fallback); onRender({ ...parseHash(), scrollTo: 0 }); }
 }
 
 // Trả về Promise của lần vẽ, để nơi gọi chờ được nội dung mới.

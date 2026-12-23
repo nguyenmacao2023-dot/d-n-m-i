@@ -54,7 +54,7 @@ const LATER = {
   shops: [listStores, (stores) => stores.length > 0 && html`<section class="block">${head('store', t('home.shops'), '#/cua-hang', 'is-red')}<div class="shop-strip">${stores.slice(0, 8).map(shopCard)}</div></section>`],
   news: [() => searchListings({ category: 'tin-tuc-luat', pageSize: 3 }), ({ items }) => items.length > 0 && html`<section class="block">${head('newspaper', getCategory('tin-tuc-luat').name, '#/danh-muc/tin-tuc-luat', 'is-blue')}<div class="row-list">${items.map(listingRow)}</div></section>`],
 };
-const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]) => load().then((data) => fillLater(root, name, view(data)), () => {}));
+const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]) => { const box = root.querySelector(`[data-later=${name}]`); load().then((data) => fillLater(box, view(data)), () => {}); });
 
 /* Tin nổi bật và tin mới nhất */
 async function loadListings() {

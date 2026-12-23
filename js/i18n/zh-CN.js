@@ -477,6 +477,7 @@ export default {
   'rates.error.invalid': '只能输入数字、句点和逗号。',
   'rates.error.unclear': '金额不明确。分隔符后应为 3 位数字（千位）或 1–2 位数字（小数）。',
   'rates.error.tooLarge': '金额过大，最多 {max}。',
+  'comment.sentBefore': '您刚才发送的评论已发布。如需再发布新内容，请再点一次发送。',
   'comment.saved': '评论已发布',
   'post.changesSaved': '修改已保存',
   'post.saved': '动态已发布',

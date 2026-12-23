@@ -53,7 +53,9 @@ function lunarCard(day) {
     <span class="today-foot">${icon('calendar')}<span>${next ? (now ? next.name : `${untilText(next.day, day)}: ${next.name}`) : t('cal.title')}</span>${icon('chevron-right')}</span></a>`;
 }
 
-const warningBar = ({ data, old }) => (data?.warnings.length ? html`<a class="today-warn" href="#/thoi-tiet">${icon('alert')}<span><b>${t('weather.warning')}: ${data.warnings.map(warningName).join('; ')}</b>${old && html`<small>${t('weather.oldAt', { time: weatherTime(data.observedAt) })}</small>`}</span>${icon('chevron-right')}</a>` : '');
+const unreadWarning = (data) => data?.unread?.length > 0 && html`<p class="cal-note">${icon('info')}<span>${t('weather.unread', { list: data.unread.map((k) => t(`weather.warn.${k}`)).join(', ') })}</span></p>`;
+const warningBar = ({ data, old }) => html`${unreadWarning(data)}${warnings({ data, old })}`;
+const warnings = ({ data, old }) => (data?.warnings.length ? html`<a class="today-warn" href="#/thoi-tiet">${icon('alert')}<span><b>${t('weather.warning')}: ${data.warnings.map(warningName).join('; ')}</b>${old && html`<small>${t('weather.oldAt', { time: weatherTime(data.observedAt) })}</small>`}</span>${icon('chevron-right')}</a>` : '');
 
 export const todayCards = () => { const state = getWeather(); return html`<section class="today" data-today-cards aria-label="${t('today.label')}">
   <div class="today-card is-weather" data-state="${state.status}" data-old="${String(state.old)}"><div data-weather>${weatherBody(state)}</div><button class="today-refresh" data-weather-refresh aria-label="${t('weather.refresh')}">${icon('refresh-cw')}</button></div>

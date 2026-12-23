@@ -21,6 +21,7 @@ export function mountPhotos(form, initial, { max, maxSide, button, onAdd = () =>
   picker.addEventListener('change', async () => {
     const files = [...picker.files];
     picker.value = '';
+    if (button.disabled) return; // đang lưu
     button.disabled = true;
     for (const file of files) {
       if (media.length >= max) { toast(t('post.maxPhotos', { n: max }), 'error'); break; }

@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { shrinkImage } from '../ui/image.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
-import { getUser, renewRecoveryCode } from '../services/session.js';
+import { getUser, renewRecoveryCode, AuthRequiredError } from '../services/session.js';
 import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPosts, listMyReports } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { changePassword, isRecovering } from '../services/supabase.js';
@@ -16,7 +16,7 @@ import { listRequests } from '../services/admin.js';
 import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
 import { goBack } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
-import { newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
+import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
 import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
@@ -128,7 +128,7 @@ const mountForm = (save) => (root) => root.querySelector('form')?.addEventListen
   button.disabled = true;
   const box = e.target.querySelector('.error[role=alert]');
   box.textContent = '';
-  try { if (await save(Object.fromEntries(new FormData(e.target)), e.target) === false) button.disabled = false; } catch (error) { box.textContent = error.message; button.disabled = false; }
+  try { if (await save(Object.fromEntries(new FormData(e.target)), e.target) === false) button.disabled = false; } catch (error) { box.textContent = error.message; button.disabled = false; if (error instanceof AuthRequiredError && e.target.isConnected) openLogin(); }
 });
 export const editProfilePage = async () => ({
   ...await guarded(t('profile.edit'), t('account.guest'), async () => {
@@ -150,7 +150,7 @@ export const editProfilePage = async () => ({
       button.textContent = t(picked ? 'form.uploading' : 'form.saving');
       try { await updateMyProfile({ ...input, avatar: picked }); } finally { button.textContent = t('post.saveChanges'); }
       toast(t('post.changesSaved'));
-      goBack('#/tai-khoan');
+      if (form.isConnected) goBack('#/tai-khoan');
     })(root);
   },
 });
@@ -182,7 +182,7 @@ export const passwordPage = async () => ({
   ...await guarded(t('auth.changePassword'), t('account.guest'), async () => (getUser().hasPassword || isRecovering() ? html`<form class="form card" novalidate>
     <input autocomplete="username" value="${getUser().username ?? getUser().email}" hidden>${!isRecovering() && passwordInput('current', t('auth.currentPassword'), 'current-password')}${newPassword(t('auth.newPassword'))}<em class="error" role="alert"></em>
     <button class="btn btn-primary btn-block">${t('auth.savePassword')}</button></form>` : emptyState({ iconName: 'key-round', title: t('auth.noPassword'), text: t('auth.noPasswordText') })))(),
-  mount: mountForm(async (input, form) => { if (!showErrors(form, { ...(input.current === '' && { current: t('auth.error.passwordEmpty') }), ...passwordErrors({ ...input, username: getUser().username ?? '' }) })) return false; await changePassword(input); toast(t('auth.passwordSaved')); goBack('#/tai-khoan'); return true; }),
+  mount: mountForm(async (input, form) => { if (!showErrors(form, { ...(input.current === '' && { current: t('auth.error.passwordEmpty') }), ...passwordErrors({ ...input, username: getUser().username ?? '' }) })) return false; await changePassword(input); toast(t('auth.passwordSaved')); if (form.isConnected) goBack('#/tai-khoan'); return true; }),
 });
 export const recoveryPage = async () => ({
   ...await guarded(t('recovery.title'), t('account.guest'), async () => (getUser().username ? html`<form class="form card" novalidate>

@@ -183,9 +183,9 @@ export function skeleton(path = '') {
 export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
 /** Phần nội dung phụ tải sau khi trang đã hiện. */
 export const laterBox = (name) => html`<div data-later="${name}"></div>`;
-export function fillLater(root, name, content) {
-  const box = root.querySelector(`[data-later=${name}]`);
-  if (!box) return;
+/** box: ô lấy lúc trang vừa mở. Trang đã đổi thì ô không còn, dữ liệu về muộn không được vẽ vào trang mới. */
+export function fillLater(box, content) {
+  if (!box?.isConnected) return;
   const next = document.createElement('template');
   next.innerHTML = String(content || '');
   if (next.innerHTML !== box.innerHTML) box.replaceChildren(next.content);

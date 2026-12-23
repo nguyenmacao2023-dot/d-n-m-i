@@ -64,8 +64,8 @@
 .tags li { padding: 6px 12px; border-radius: 10px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 13px; }
 .facts { margin-top: 16px; }
 .facts > div, .hours dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-top: 1px solid var(--line); }
-.facts dt, .hours dt { color: var(--text-2); flex: none; }
-.facts dd, .hours dd { text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.facts dt, .hours dt { min-width: 27%; color: var(--text-2); }
+.facts dd, .hours dd { text-align: right; font-weight: 500; overflow-wrap: break-word; }
 .store-card { margin-top: 14px; padding: 14px; }
 .store-head { display: flex; align-items: center; gap: 12px; }
 .store-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -160,7 +160,18 @@
 .intro li .icon { width: 42px; height: 42px; padding: 10px; border-radius: 13px; background: var(--surface); color: var(--accent); }
 .intro > .btn { margin-top: auto; min-height: 54px; font-size: 16px; }
 
+/* Màn hình thấp: ảnh nền lùi xuống để chữ không nằm đè lên. */
+@media (max-height: 780px) { .intro { padding-top: 5dvh; } .intro ul { margin: 20px auto; gap: 10px; } .intro-skyline { height: 20%; } }
+@media (max-height: 600px) { .intro-skyline { display: none; } }
+
 /* Màn hình hẹp và rộng */
+@media (max-width: 359px) {
+  .feature-card { flex-basis: 172px; }
+  .contact-row:has(.icon-btn) { flex-wrap: wrap; }
+  .contact-row:has(.icon-btn) > div { flex-basis: calc(100% - 60px); }
+  .contact-row > div { overflow-wrap: break-word; }
+  .contact-row > div + .icon-btn { margin-left: auto; }
+}
 @media (max-width: 350px) {
   .row-card { grid-template-columns: 96px minmax(0, 1fr); }
 }

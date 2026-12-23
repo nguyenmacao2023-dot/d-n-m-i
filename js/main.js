@@ -12,7 +12,7 @@ import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
 import { getUser, loadProfile, onSessionChange } from './services/session.js';
 import { countUnread } from './services/marketplace.js';
-import { countMessages } from './services/chat.js';
+import { countMessages, onRead, resendAll } from './services/chat.js';
 import { initRealtime, onPing } from './services/realtime.js';
 import { initPush } from './services/push.js';
 import { openGate } from './ui/auth.js';
@@ -139,10 +139,27 @@ function reuse(next) {
   next.querySelectorAll('[data-later]:empty').forEach((box) => box.append(...main.querySelector(`[data-later=${box.dataset.later}]`)?.childNodes ?? []));
 }
 
+// Vẽ lại cùng một trang thì phần tử đang được chọn bằng bàn phím bị thay mới: tìm lại đúng nút đó, để người dùng bàn phím và trình đọc màn hình không bị đưa về đầu trang.
+const FOCUSABLE = 'a, button, input, select, textarea, summary';
+const sameAs = (el) => (x) => x.tagName === el.tagName && x.name === el.name && ['href', 'data-action', 'data-id', 'data-sort'].every((k) => x.getAttribute(k) === el.getAttribute(k)) && (x.hasAttribute('href') || x.hasAttribute('data-action') || Boolean(x.name) || x.textContent === el.textContent);
+function rememberFocus() {
+  const el = document.activeElement;
+  if (!main.contains(el) || el === main || !el.matches(FOCUSABLE)) return null;
+  const nth = [...main.querySelectorAll(FOCUSABLE)].filter(sameAs(el)).indexOf(el);
+  const { selectionStart: from, selectionEnd: to } = el.matches('textarea') ? el : {};
+  return () => {
+    if (main.contains(document.activeElement)) return; // trang đã tự chọn chỗ
+    const next = [...main.querySelectorAll(FOCUSABLE)].filter(sameAs(el))[nth];
+    (next ?? main).focus({ preventScroll: true });
+    if (next && from !== undefined) next.setSelectionRange(from, to);
+  };
+}
+
 function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 }) {
   const typing = samePage ? main.querySelector('.comment-bar textarea')?.value : ''; // đang gõ bình luận thì giữ chữ
   const next = document.createElement('template');
   next.innerHTML = content;
+  const refocus = samePage ? rememberFocus() : null;
   if (samePage && shown?.who === who()) reuse(next.content);
   main.replaceChildren(next.content);
   shownPath = path;
@@ -157,7 +174,7 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   shownNav = view.nav;
   if (!view.atEnd) window.scrollTo({ top: scrollTo, behavior: 'instant' }); // trang chat tự cuộn xuống tin mới nhất
   const auto = main.querySelector('[autofocus]');
-  if (auto && samePage) { auto.focus(); auto.setSelectionRange(auto.value.length, auto.value.length); } else if (!samePage) main.focus({ preventScroll: true });
+  if (auto && samePage) { auto.focus(); auto.setSelectionRange(auto.value.length, auto.value.length); } else if (!samePage) main.focus({ preventScroll: true }); else refocus?.();
 }
 
 function paintSkeleton(path) {
@@ -239,7 +256,7 @@ if (isDemo) {
   document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar"><span>${t('demo.bar')}</span><button class="text-btn" data-action="exit-demo">${t('demo.exit')}</button></aside>`));
 }
 // Phiên hết hạn hoặc đăng xuất ở tab khác: vẽ lại trang như khách. Đang viết dở thì để yên, bấm gửi sẽ được mời đăng nhập lại.
-onSessionChange((user, elsewhere) => { if ((!user || elsewhere) && shownPath) refresh(); });
+onSessionChange((user, elsewhere) => { if (!user || elsewhere) closeSheet(); if ((!user || elsewhere) && shownPath) refresh(); });
 initOverlay();
 initActions();
 initKeyboard();
@@ -262,7 +279,12 @@ startRouter(render); // khách vào thẳng trang chủ, không phải qua màn 
 initRealtime();
 initPush(navigate);
 if (!isDemo) import('./ui/call.js').then((m) => m.initCalls()).catch((error) => console.warn('Gọi thoại', error.message)); // tải sau để không làm chậm lúc mở ứng dụng
+onRead(countChats);
+// Tin nhắn còn kẹt vì mạng: gửi lại khi mở ứng dụng, khi có mạng lại, và khi kênh báo tức thì nối lại được.
+resendAll();
+window.addEventListener('online', resendAll);
 onPing(async ({ event, conversationId }) => {
+  if (event === 'sync') resendAll();
   const more = await countChats();
   if (event === 'message' && more && ![`#/tro-chuyen/${conversationId}`, '#/tai-khoan/tin-nhan'].includes(location.hash)) toast(t('chat.newMessage'));
 });

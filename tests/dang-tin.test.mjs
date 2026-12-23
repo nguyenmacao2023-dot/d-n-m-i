@@ -21,7 +21,8 @@ test('ô địa điểm: tên bất kỳ, tọa độ, liên kết đầy đủ 
   assert.deepEqual(splitPlace('Quán Lan https://maps.app.goo.gl/AbC123'), { name: 'Quán Lan', spot: { url: 'https://maps.app.goo.gl/AbC123' }, error: '' });
   assert.ok(splitPlace('https://www.google.com/maps/@10.77,106.7,15z').error, 'ngoài Macao');
   for (const bad of ['https://evil.example/maps', 'https://google.com.evil.example/maps/x', 'https://maps.app.goo.gl@evil.example/x']) assert.ok(splitPlace(bad).error, bad);
-  assert.equal(mapLink('javascript:alert(1)'), null);
+  for (const bad of ['javascript:alert(1)', 'https://google.zip/maps/x', 'https://www.google.com/mapsx', 'https://www.google.com/url?q=x']) assert.equal(mapLink(bad), null, bad);
+  for (const good of ['https://www.google.com.vn/maps/place/x', 'https://maps.google.com/?q=22.19,113.54', 'https://www.google.com/maps?q=a', 'https://goo.gl/maps/x']) assert.ok(mapLink(good), good);
   assert.ok(validateListing({ ...JOB, place: { name: 'https://evil.example' } }).place);
 });
 

@@ -182,7 +182,11 @@ export async function addComment({ postId, parentId = null, content, clientId = 
   try {
     return await api.insert('post_comments', { post_id: id, author_id: me.id, parent_id: parentId, content: text, client_id: clientId }, { returning: 'id' });
   } catch (error) {
-    if (error.code === '23505') return (await api.select('post_comments', [['select', 'id'], ['author_id', `eq.${me.id}`], ['client_id', `eq.${clientId}`]]))[0];
+    if (error.code === '23505') { // lần gửi trước đã tới nơi dù máy này báo lỗi
+      const [old] = await api.select('post_comments', [['select', 'id,content'], ['author_id', `eq.${me.id}`], ['client_id', `eq.${clientId}`]]);
+      if (old && old.content !== text) throw new api.ApiError(t('comment.sentBefore'), { code: 'sent-before' }); // người dùng đã sửa chữ sau đó
+      return old;
+    }
     if (error.code === '23514') throw new Error(t('error.commentGone'));
     if (error.code === '42501') throw new Error(t('error.postGone'));
     throw error;

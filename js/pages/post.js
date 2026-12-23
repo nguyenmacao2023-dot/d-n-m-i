@@ -45,6 +45,7 @@ function valuesOf(l, contacts) {
   return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
+const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
 async function listingForm({ title, user, listing = null, values: v, restored = false }) {
   const selected = getCategory(v.category);
   // Tin mới vẫn viết được khi chưa tải được danh sách cửa hàng. Sửa tin thì không, vì lưu lại sẽ làm tin rời cửa hàng.
@@ -76,7 +77,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const form = root.querySelector('[data-post]');
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
-      const draftId = crypto.randomUUID();
+      let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: lần gửi trước lỡ đã tới nơi thì gửi lại không sinh tin thứ hai
       const images = mountPhotos(form, listing?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button });
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
       const placeField = form.querySelector('[data-field=place]');
@@ -93,10 +94,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         placeError();
         paintSpot();
         const area = form.elements.area;
-        if (next?.lat !== undefined) {
-          if (!area.value || area.value === guessed) { guessed = areaAt(next); area.value = guessed; }
-          view?.spot(next, move);
-        }
+        if (next?.lat === undefined) { if (area.value === guessed) area.value = ''; guessed = ''; view?.unspot(); return; } // ghim cũ không còn đúng với liên kết mới
+        if (!area.value || area.value === guessed) { guessed = areaAt(next); area.value = guessed; }
+        view?.spot(next, move);
       };
       const setPin = (lat, lng, move) => {
         const at = { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) };
@@ -114,12 +114,14 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         b.setAttribute('aria-expanded', String(!box.hidden));
         if (box.hidden || view) { view?.resize(); return; }
         const canvas = box.querySelector('[data-map]');
+        b.disabled = true; // đóng lại trong lúc đang tải thì bản đồ không biết khung rộng bao nhiêu
         canvas.innerHTML = String(html`<p class="vm-wait" role="status">${t('state.loading')}</p>`);
         try {
           view = await createMap(canvas, { onPick() {}, onTiles() {}, onSpot: ({ lat, lng }) => setPin(lat, lng, false) });
           canvas.querySelector('.vm-wait')?.remove();
           if (spot?.lat !== undefined) view?.spot(spot, true);
         } catch (error) { console.error(error); box.hidden = true; b.setAttribute('aria-expanded', 'false'); placeError(t('form.placeMapBad')); }
+        b.disabled = false;
       }
       function locate(b) {
         const failed = () => { b.disabled = false; if (form.isConnected) placeError(t('form.placeHereBad')); };
@@ -142,7 +144,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const data = Object.fromEntries(new FormData(form));
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, data[f.key]]));
         const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
-        return { category, storeId, title: name, description, area, place: { name: place, ...spot }, phone, price, currency, attributes };
+        return { category, storeId, title: name, description, area, place: { name: place, ...spot }, draftId, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -184,6 +186,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         guessed = ''; spot = null; view?.unspot(); paintSpot(); placeError();
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();
+        draftId = crypto.randomUUID();
+        paintStore(); // ô số điện thoại có thể đang ẩn theo cửa hàng đã chọn trước đó
+        paintPrice();
         saved = false;
       });
       paintPrice();
@@ -197,6 +202,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         e.preventDefault();
         if (button.disabled) return;
         readPlaceText();
+        if (posted.has(draftId)) draftId = crypto.randomUUID(); // tin mang mã này vừa đăng xong từ lần gửi trước: đây là tin mới, không ghi đè tin đó
         const input = { ...read(), images: [...images], draftId };
         if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
         const errors = validateListing(input);
@@ -208,9 +214,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); goBack(`#/tin/${id}`); } else { clearDraft('listing'); toast(t('listing.published')); navigate(`#/tin/${id}`); }
+          if (listing) { toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); clearDraft('listing'); toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
-          if (error instanceof AuthRequiredError) { keepDraft(); openLogin(); } else toast(error.message, 'error');
+          if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(); } else toast(error.message, 'error');
           button.disabled = false;
           button.textContent = label;
         }

@@ -78,8 +78,9 @@ export async function listingPage({ id }) {
       </div>
     </article>`,
     mount(root) {
+      const moreBox = root.querySelector('[data-later=more]');
       // Tin khác của cửa hàng nằm dưới nên tải sau, trang không phải chờ.
-      if (s) searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }).then((more) => fillLater(root, 'more', more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.moreFromStore')}</h2><a href="#/cua-hang/${s.id}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
+      if (s) searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }).then((more) => fillLater(moreBox, more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.moreFromStore')}</h2><a href="#/cua-hang/${s.id}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
       const track = root.querySelector('.gallery-track');
       const count = root.querySelector('.gallery-count');
       if (!count) return;

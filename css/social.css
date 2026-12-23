@@ -22,7 +22,8 @@
 .composer-sell { flex: none; gap: 6px; padding: 0 14px; background: var(--gold); color: #3b2b00; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .composer-sell .icon { width: 18px; height: 18px; }
 
-.feed-tabs { position: sticky; top: 0; z-index: 9; display: flex; margin: 0 calc(-1 * var(--gutter)); padding: 0 calc(var(--gutter) - 8px); background: var(--bg); border-bottom: 1px solid var(--line); }
+.feed-tabs { position: sticky; top: 0; z-index: 9; display: flex; margin: 0 calc(-1 * var(--gutter)); padding: 0 calc(var(--gutter) - 8px); background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.feed-tabs::-webkit-scrollbar { display: none; }
 .topbar + .feed-tabs { top: 60px; margin-bottom: 12px; }
 .feed-tabs a { flex: 1 1 auto; display: grid; justify-items: center; padding: 0 5px; color: var(--text-2); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .feed-tabs a > span { display: grid; place-items: center; min-height: 48px; border-bottom: 3px solid transparent; }
@@ -80,6 +81,8 @@
 .post-head { display: flex; align-items: center; gap: 10px; margin-right: -12px; }
 .post-author { flex: 1; min-width: 0; }
 .post-author h2, .sale-seller h2 { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+/* Đệm trên dưới của liên kết trong dòng làm vùng chạm cao hơn mà không đẩy bố cục. */
+.post-author h2 a, .sale-seller h2 a, .comment-bubble b a, .store-head h1 a, .store-head h2 a, .store-head h3 a, .chat-req h3 a { padding-block: 10px; }
 .post-author p, .sale-seller p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; color: var(--text-2); font-size: 12.5px; }
 .post-author p .icon { width: 14px; height: 14px; vertical-align: -2px; }
 .post-kind { color: #1d5c92; }

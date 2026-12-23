@@ -3,6 +3,7 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { goBack, refresh, parseHash, replaceRoute } from '../core/router.js';
+import { visit } from '../core/fresh.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin, openGate } from '../ui/auth.js';
 import { getPost, listComments, addComment, createPost, updatePost } from '../services/social.js';
@@ -14,6 +15,7 @@ import { topBar, guestState, notFound, notice } from '../ui/components.js';
 import { postCard, commentThread } from '../ui/social.js';
 import { toast } from '../ui/overlay.js';
 
+let replying = null; // đang trả lời ai, giữ trong một lượt xem
 export async function postPageView({ id }) {
   const [post, comments] = await Promise.all([getPost(id), listComments(id)]);
   if (!post) return { title: t('post.title'), nav: 'explore', body: html`${topBar({ title: t('post.title'), back: '#/kham-pha' })}${notFound(t('post.unavailable'), t('post.unavailableText'))}` };
@@ -38,11 +40,12 @@ export async function postPageView({ id }) {
       const input = form.elements.content;
       const banner = form.querySelector('.replying');
       let parentId = null;
-      const setReply = (parent, name) => { parentId = parent; banner.hidden = !parent; banner.firstElementChild.textContent = parent ? t('comment.replyingTo', { name }) : ''; };
+      const setReply = (parent, name) => { parentId = parent; replying = parent && { post: id, visit: visit(), parent, name }; banner.hidden = !parent; banner.firstElementChild.textContent = parent ? t('comment.replyingTo', { name }) : ''; };
       const grow = () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 130)}px`; };
       input.addEventListener('input', grow);
       root.querySelectorAll('[data-reply]').forEach((b) => b.addEventListener('click', () => { setReply(b.dataset.reply, b.dataset.name); input.focus(); }));
       form.querySelector('[data-cancel-reply]').addEventListener('click', () => { setReply(null); input.focus(); });
+      if (replying?.post === id && replying.visit === visit()) setReply(replying.parent, replying.name); // trang tự vẽ lại giữa chừng thì vẫn là đang trả lời
       if (query.viet) input.focus({ preventScroll: true });
       let sending = false;
       let clientId = crypto.randomUUID();
@@ -53,12 +56,13 @@ export async function postPageView({ id }) {
         try {
           const c = await addComment({ postId: id, parentId, content: input.value, clientId });
           clientId = crypto.randomUUID();
+          setReply(null);
           input.value = '';
           input.blur();
           await refresh();
           document.querySelector(`[data-comment="${c.id}"]`)?.scrollIntoView({ block: 'center' });
           toast(t(isDemo ? 'comment.savedDemo' : 'comment.saved'));
-        } catch (error) { if (error instanceof AuthRequiredError) openGate(t('comment.login')); else toast(error.message, 'error'); } finally { sending = false; }
+        } catch (error) { if (error.code === 'sent-before') { clientId = crypto.randomUUID(); toast(error.message, 'error'); refresh(); } else if (error instanceof AuthRequiredError) openGate(t('comment.login')); else toast(error.message, 'error'); } finally { sending = false; }
       });
     },
   };
@@ -102,9 +106,9 @@ function composePage(post) {
         if (Object.keys(errors).length) { setError(Object.values(errors)[0]); input.focus(); return; }
         button.disabled = true;
         try {
-          if (post) { await updatePost(post.id, value); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); goBack(`#/bai/${post.id}`); }
-          else { const created = await createPost(value); saved = true; clearDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); replaceRoute(`#/bai/${created.id}`); refresh(); }
-        } catch (error) { if (error instanceof AuthRequiredError) openLogin(); else toast(error.message, 'error'); button.disabled = false; }
+          if (post) { await updatePost(post.id, value); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
+          else { const created = await createPost(value); saved = true; clearDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
+        } catch (error) { if (error instanceof AuthRequiredError && form.isConnected) openLogin(); else toast(error.message, 'error'); button.disabled = false; }
       });
       count();
     },

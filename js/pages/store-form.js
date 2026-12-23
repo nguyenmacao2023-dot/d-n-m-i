@@ -52,6 +52,7 @@ const hoursRow = (days, d) => html`<div class="hours-day"><label class="hours-on
 const EMPTY_WEEK = () => Array.from({ length: 7 }, () => []);
 const valuesOf = (s) => ({ name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
 
+const opened = new Set(); // mã những cửa hàng đã mở xong trong lần mở trang này
 function storeForm({ title, user, store = null, values: v, restored = false }) {
   // Loại do bản cũ hoặc API ghi mà không có trong danh sách thì vẫn giữ.
   const types = [...new Set([...STORE_TYPES, v.storeType].filter(Boolean))].map((x) => [x, term(x)]);
@@ -81,7 +82,7 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
       const form = root.querySelector('[data-store]');
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
-      const draftId = crypto.randomUUID();
+      let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã, để gửi lại sau khi tải lại trang không sinh cửa hàng thứ hai
       const days = structuredClone(v.days ?? EMPTY_WEEK());
       const [logo, cover] = [['logo', 640], ['cover', 1280]].map(([key, maxSide]) => mountPhotos(form.querySelector(`[data-field=${key}]`), store?.[key] ? [store[key]] : [], { max: 1, maxSide, button }));
       const box = form.querySelector('[data-hours]');
@@ -90,7 +91,7 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
         form.querySelector('[data-same]').hidden = !days.some((d) => d.length);
         if (focus) box.querySelector(focus)?.focus();
       };
-      const read = () => ({ ...Object.fromEntries([...new FormData(form)].filter(([, x]) => typeof x === 'string')), days });
+      const read = () => ({ ...Object.fromEntries([...new FormData(form)].filter(([, x]) => typeof x === 'string')), days, draftId });
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
         el.querySelector(`#err-${el.dataset.field}`).textContent = message;
@@ -136,6 +137,7 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
+        if (opened.has(draftId)) draftId = crypto.randomUUID(); // cửa hàng mang mã này vừa mở xong từ lần gửi trước: không ghi đè lên nó
         const data = { ...read(), logo: logo[0] ?? null, cover: cover[0] ?? null, draftId };
         const errors = validateStore(data);
         show(errors);
@@ -152,9 +154,9 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
           const id = await saveStore(data, store?.id);
           saved = true;
           clearTimeout(timer);
-          if (store) { toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); goBack(`#/cua-hang/${id}`); } else { clearDraft('store'); toast(t('store.opened')); navigate(`#/cua-hang/${id}`); }
+          if (store) { toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/cua-hang/${id}`); } else { opened.add(id); clearDraft('store'); toast(t('store.opened')); if (form.isConnected) navigate(`#/cua-hang/${id}`); }
         } catch (error) {
-          if (error instanceof AuthRequiredError) { keepDraft(); openLogin(); } else toast(error.message, 'error');
+          if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(); } else toast(error.message, 'error');
           button.disabled = false;
           button.textContent = label;
         }

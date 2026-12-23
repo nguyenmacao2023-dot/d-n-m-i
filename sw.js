@@ -2,7 +2,8 @@
 const home = self.registration.scope;
 // Safari thu hồi quyền nếu nhận mà không hiện, nên ở đó luôn hiện.
 const mustShow = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent);
-const pages = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+// Trang Quyền riêng tư chỉ có chữ, không nhận được lệnh mở và không hiện được cuộc gọi, nên không tính là ứng dụng.
+const pages = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((p) => !/quyen-rieng-tu(\.html)?$/.test(new URL(p.url).pathname));
 // Trình duyệt chỉ cho biết địa chỉ lúc trang được mở, không phải trang đang xem, nên phải hỏi. Trang không trả lời thì coi như không xem.
 const placeOf = (page) => new Promise((done) => {
   const { port1, port2 } = new MessageChannel();

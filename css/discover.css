@@ -325,7 +325,7 @@
 .gov-task dd :is(ul, ol), .gov-does { margin: 0; padding-left: 19px; list-style: disc; } .gov-task dd ol { list-style: decimal; } .gov-task li + li, .gov-does li + li { margin-top: 5px; }
 .gov-does { font-size: 14.5px; line-height: 1.55; } .gov-task dd small, .law-facts dd small { color: var(--text-2); font-size: 12.5px; }
 .gov-nophoto { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 13px; } .gov-tel { margin-right: 6px; } .gov-manual { margin-top: 16px; }
-@media (max-width: 339px) { .gov-need button { font-size: 11.5px; } }
+@media (max-width: 339px) { .gov-need > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gov-need button { font-size: 11.5px; } }
 @media (min-width: 700px) { .gov-need > div { grid-template-columns: repeat(8, minmax(0, 1fr)); } .gov-tasks { grid-template-columns: 1fr 1fr; align-items: start; } .gov-sos a { flex-basis: 0; } .gov-row label { flex: 0 0 240px; } }
 .evt-block .facts { margin-top: 0; }
 .evt-block.is-head { margin-top: 16px; padding: 0; border: 0; background: none; box-shadow: none; } .evt-block.is-head h3 { padding: 0 2px; }

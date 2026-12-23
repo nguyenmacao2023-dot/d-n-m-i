@@ -14,7 +14,7 @@ import { KINDS, kindIcon, showDemo, allPlaces, demoPlaces, fromStore, fromPlace,
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
-import { createMap } from '../ui/map-view.js';
+import { createMap, preloadMap } from '../ui/map-view.js';
 
 const PAGE = 12;
 let here = null; // vị trí người dùng vừa cho xem; chỉ giữ trong lúc mở ứng dụng, không lưu, không gửi đi đâu
@@ -40,6 +40,7 @@ const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
 const demoNote = () => showDemo && html`<p class="notice notice-warn vm-demo">${icon('alert')}<span><b>${t('vm.status.demo')}.</b> ${t('vm.demoNote')}</span></p>`;
 
 export async function mapPage() {
+  preloadMap();
   const state = () => { const { loai, q = '' } = parseHash().query; return { loai: KINDS.some(([id]) => id === loai) ? loai : '', q: q.slice(0, 60).trim() }; };
   const quiet = (error) => { console.error(error); return undefined; }; // một nguồn hỏng: vẫn có bản đồ và các nơi khác
   const [stores, community] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất

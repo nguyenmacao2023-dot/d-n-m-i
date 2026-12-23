@@ -58,6 +58,7 @@ function draw() {
     box.className = 'call';
     box.setAttribute('aria-labelledby', 'callName');
     box.addEventListener('cancel', (e) => { e.preventDefault(); if (now && now.phase !== 'incoming') shrink(); }); // phím Esc không được làm mất cuộc gọi
+    box.addEventListener('close', () => { if (now && !now.isSmall) draw(); }); // trình duyệt vẫn đóng khi bấm Esc nhiều lần: mở lại để còn nghe hoặc từ chối được
     box.addEventListener('click', onClick);
     mini = document.createElement('button');
     mini.type = 'button';
@@ -233,6 +234,7 @@ function watch(c) {
   tick();
   const waited = (since) => (Date.now() - since) / 1000;
   if (c.phase === 'ringing' && waited(c.ringAt) > RING) { finish(c, t('call.noAnswer')); endCall(c.id).catch(() => {}); return; }
+  if (c.phase === 'incoming' && !c.isBusy && waited(c.ringAt) > RING + 10) { const { name } = c; clear(c); toast(t('call.missedFrom', { name })); return; } // mất mạng nên không biết bên kia đã thôi gọi
   if (c.phase === 'connecting' && c.joinAt && waited(c.joinAt) > CONNECT) { fail(c); return; }
   if (c.lostAt && waited(c.lostAt) > RECONNECT) { finish(c, t('call.lost')); endCall(c.id).catch(() => {}); return; }
   if (c.beats % (c.phase === 'live' ? 20 : 3) === 0) check(c);
@@ -242,7 +244,7 @@ function fail(c) { finish(c, t('call.cannotConnect')); endCall(c.id).catch(() =>
 /* ---- Bắt đầu và dọn dẹp ---- */
 function begin(call) {
   if (now) clear(now);
-  now = { beats: 0, ...call };
+  now = { beats: 0, owner: getUser()?.id, ...call };
   const c = now;
   c.timer = setInterval(watch, 1000, c);
   draw();
@@ -274,25 +276,26 @@ function hangUp(c) {
 /** Màn hình tắt thì điện thoại có thể ngắt micro, nên giữ sáng trong lúc nói. */
 async function keepAwake() { const c = now; try { const lock = await navigator.wakeLock?.request('screen'); if (c === now && lock) c.awake = lock; else lock?.release(); } catch { /* máy không cho, hoặc đang tiết kiệm pin */ } }
 
-export async function initCalls() {
-  if (await callSetting() === null) { // chưa đăng nhập, hoặc database chưa có phần này: thử lại khi đăng nhập
-    onSessionChange((user) => { if (user && !started) callSetting().then((on) => { if (on !== null) listen(); }); });
-    return;
-  }
-  listen();
-}
 let started = false;
+export function initCalls() {
+  // Dọn dẹp phải luôn có, kể cả khi chưa hỏi được database: người dùng vẫn có thể gọi đi trước đó.
+  document.addEventListener('pointerdown', unlock, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && now?.phase === 'live') keepAwake(); });
+  window.addEventListener('pagehide', () => { const c = now; if (c && !['incoming', 'over'].includes(c.phase) && (!c.isOut || c.isSent)) hangUp(c); });
+  onSessionChange((user) => { if (now && now.owner !== user?.id) clear(now); if (user) start(); });
+  // null: chưa đăng nhập, mất mạng, hoặc database chưa có phần này. Mất mạng thì thử lại khi có tín hiệu.
+  const start = () => { if (!started) callSetting().then((on) => { if (on !== null) listen(); }); };
+  onPing(({ event, callId }) => {
+    if (event !== 'call' && event !== 'sync') return;
+    if (!started) { start(); return; }
+    if (now && now.phase !== 'over') { if (event === 'sync' || callId === now.id) check(now); } else lookForCall();
+  });
+  window.addEventListener('online', start);
+  start();
+}
 function listen() {
   if (started) return;
   started = true;
-  document.addEventListener('pointerdown', unlock, { passive: true });
-  onPing(({ event, callId }) => {
-    if (event !== 'call' && event !== 'sync') return;
-    if (now && now.phase !== 'over') { if (event === 'sync' || callId === now.id) check(now); } else lookForCall();
-  });
   setInterval(() => { if (!isLive() && document.visibilityState === 'visible') lookForCall(); }, 10000); // kênh báo tức thì không nối được thì tự hỏi
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && now?.phase === 'live') keepAwake(); });
-  window.addEventListener('pagehide', () => { const c = now; if (c && !['incoming', 'over'].includes(c.phase) && (!c.isOut || c.isSent)) hangUp(c); });
-  onSessionChange((user) => { if (!user && now) clear(now); });
   lookForCall();
 }

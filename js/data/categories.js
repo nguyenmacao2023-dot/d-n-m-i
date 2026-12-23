@@ -20,7 +20,7 @@ const DEFINITIONS = [
       { key: 'topic', label: 'Chủ đề', type: 'select', options: ['Tin cộng đồng', 'Lao động', 'Cư trú', 'Đời sống'], required: true, filter: true, chips: true },
       { key: 'source', label: 'Nguồn tin', type: 'text', required: true },
     ] },
-  { slug: 'am-thuc', name: 'Ẩm thực Việt', icon: '🍜', availability: ['Còn món', 'Hết món'], banner: 'assets/photos/banner-am-thuc.jpg',
+  { slug: 'am-thuc', name: 'Ẩm thực Việt', icon: '🍜', availability: ['Còn món', 'Hết món'], banner: 'assets/photos/banner-am-thuc.webp',
     fields: [
       { key: 'dishType', label: 'Loại món', type: 'select', options: ['Phở & Bún', 'Cơm & Xôi', 'Bánh mì & Cuốn', 'Chè & Đồ uống'], required: true, filter: true, chips: true },
       { key: 'tags', label: 'Đặc điểm món', type: 'text', placeholder: 'Ví dụ: Không cay, Ăn sáng', hint: 'Cách nhau bằng dấu phẩy', list: true },

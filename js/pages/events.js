@@ -181,7 +181,8 @@ export async function eventsPage() {
       root.querySelectorAll('[data-pick]').forEach((row) => row.addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) show({ [b.dataset.key]: b.dataset.value }); }));
       root.querySelectorAll('[data-select]').forEach((el) => el.addEventListener('change', () => show({ [el.dataset.select]: el.value })));
       root.querySelector('[data-evt-day]').addEventListener('change', (e) => show(e.target.value ? { khi: 'day', ngay: e.target.value } : { khi: '', ngay: '' }));
-      root.addEventListener('click', async (e) => {
+      // Nghe trên khung của trang này, không phải #main: #main còn mãi nên mỗi lần mở trang lại thêm một lần xử lý, bấm Lưu một lần thành lưu rồi bỏ lưu.
+      root.querySelector('.dp').addEventListener('click', async (e) => {
         if (e.target.closest('[data-evt-more]')) { const from = shown; shown += PAGE; paint(); box.querySelectorAll('.evt h2 a')[from]?.focus({ preventScroll: true }); return; }
         if (onSave(e)) { if (readState().khi === 'saved') paint(); return; }
         if (!e.target.closest('[data-evt-refresh]')) return;
@@ -269,7 +270,7 @@ export async function eventPage({ id }) {
       ${eventSources()}</div>`,
     mount(root) {
       const at = (i) => { const l = spots[i]; return { lat: l.lat, lng: l.lng, name: placeName(l), text: l.zh }; };
-      root.addEventListener('click', (ev) => {
+      root.querySelector('.dp').addEventListener('click', (ev) => {
         const m = ev.target.closest('[data-map]');
         const d = ev.target.closest('[data-directions]');
         if (m && root.contains(m) && m.dataset.map) openMap({ ...at(m.dataset.map), mode: 'transit' }); else if (d && root.contains(d) && d.dataset.directions) openDirections(at(d.dataset.directions)); else onSave(ev);

@@ -175,6 +175,7 @@ const handlers = {
   logout: async () => { await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
+    if (!l) { toast(t('fav.removed')); refresh(); return; } // tin vừa bán hoặc bị ẩn
     const label = t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title });
     document.querySelectorAll(`[data-action="favorite"][data-id="${CSS.escape(l.id)}"]`).forEach((b) => {
       b.setAttribute('aria-pressed', String(l.isFavorited));
@@ -186,11 +187,13 @@ const handlers = {
   },
   follow: async (el) => {
     const s = await toggleFollow(el.dataset.id, el.dataset.on);
+    if (!s) { toast(t('error.notFound'), 'error'); refresh(); return; }
     toast(s.isFollowed ? nowFollowing(s.name) : t('follow.unfollowed', { name: s.name }));
     afterFollow('follow', s.id, s.isFollowed);
   },
   'follow-user': async (el) => {
     const p = await toggleFollowUser(el.dataset.id, el.dataset.on);
+    if (!p) { toast(t('error.notFound'), 'error'); refresh(); return; }
     toast(p.isFollowed ? nowFollowing(p.displayName) : t('follow.unfollowed', { name: p.displayName }));
     afterFollow('follow-user', p.id, p.isFollowed);
   },

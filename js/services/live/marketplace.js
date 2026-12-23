@@ -37,8 +37,8 @@ export async function toggleLink(table, column, id, on, owner = 'user_id') {
   if (next === set.has(id)) return;
   if (next) await api.insert(table, { [owner]: me.id, [column]: id }, { ignoreDuplicates: true });
   else await api.remove(table, [[owner, `eq.${me.id}`], [column, `eq.${id}`]], column);
-  if (next) mine[table] = Promise.resolve(new Set([id, ...set]));
-  else set.delete(id);
+  // Sửa trên danh sách hiện tại, không phải bản đọc trước khi gửi: hai lần bấm sát nhau không được xóa kết quả của nhau.
+  if (getUser()?.id === me.id && mine[table]) mine[table] = mine[table].then((now) => { const rest = [...now].filter((x) => x !== id); return new Set(next ? [id, ...rest] : rest); });
 }
 
 /* Chuyển dòng trong bảng thành dạng giao diện dùng */
@@ -231,15 +231,20 @@ export async function listNotifications() {
     link: FIXED_LINKS[r.type] ?? (LISTING_NOTICES.includes(r.type) && r.post?.listing_id ? `#/tin/${r.post.listing_id}` : r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao') }));
 }
 let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điều hướng vẽ lại ở mọi trang
-onSessionChange(() => { unread = null; });
+let turn = 0; // số đếm bắt đầu trước lúc đánh dấu đã đọc thì đã cũ
+const forget = () => { unread = null; turn += 1; };
+onSessionChange(forget);
 /** Bỏ trống ids: đánh dấu tất cả, kể cả thông báo cũ không còn nằm trong danh sách đang hiện. */
 export async function markNotificationsRead(ids = null) {
   closePush(ids?.length === 1 ? `notif-${ids[0]}` : 'notif-');
   await api.update('notifications', [['id', ids && inList(ids)], ['recipient_id', `eq.${requireUser().id}`], ['read_at', 'is.null']], { read_at: new Date().toISOString() });
-  unread = null;
+  forget();
 }
 export async function countUnread() {
   if (!getUser()) return 0;
-  if (!(unread?.at > Date.now() - 30000)) unread = { at: Date.now(), n: await api.count('notifications', [['select', 'id'], ['read_at', 'is.null']]).catch(() => unread?.n ?? 0) };
-  return unread.n;
+  if (unread?.at > Date.now() - 30000) return unread.n;
+  const mineTurn = turn;
+  const n = await api.count('notifications', [['select', 'id'], ['read_at', 'is.null']]).catch(() => unread?.n ?? 0);
+  if (mineTurn === turn) unread = { at: Date.now(), n };
+  return n;
 }

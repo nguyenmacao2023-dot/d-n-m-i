@@ -4,7 +4,8 @@ import { html } from '../core/html.js';
 import { AREAS, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
-import { getUser } from '../services/session.js';
+import { getUser, AuthRequiredError } from '../services/session.js';
+import { openLogin } from '../ui/auth.js';
 import { inMacao } from '../services/bus.js';
 import { SUGGEST_KINDS, PLACE_LIMITS, myPlaces, suggestPlace, validatePlace } from '../services/places.js';
 import { createMap } from '../ui/map-view.js';
@@ -87,7 +88,7 @@ export async function suggestPlacePage() {
         form.remove(); // form còn trên trang thì trang không tự vẽ lại
         toast(t('sug.sent'));
         refresh();
-      } catch (err) { problem.textContent = err.message; button.disabled = false; }
+      } catch (err) { problem.textContent = err.message; button.disabled = false; if (err instanceof AuthRequiredError && form.isConnected) openLogin(); }
     });
   });
 }

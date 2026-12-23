@@ -90,16 +90,17 @@ export function mountSearch(root, path, render) {
   });
   const input = root.querySelector('[data-search] input');
   if (!input) return;
+  const box = root.querySelector('[data-results]'); // giữ đúng ô của trang này: root dùng chung cho mọi trang
   let timer;
   let run = 0;
   const update = async (asked = false) => {
+    if (!input.isConnected) return; // đã sang trang khác trong lúc chờ gõ xong
     const mine = ++run;
     if (asked || !parseHash().query.q) newVisit(); // chữ đầu tiên hoặc bấm Tìm; gõ tiếp thì dùng lại danh sách cửa hàng đang có
     const query = { ...parseHash().query, q: input.value.trim(), page: '' };
     replaceRoute(buildHash(path, query));
     const content = await render(parseHash().query).catch(() => errorState()); // không để kết quả của từ khóa cũ nằm dưới từ khóa mới
-    const box = root.querySelector('[data-results]');
-    if (mine === run && box) box.innerHTML = String(content);
+    if (mine === run && box?.isConnected) box.innerHTML = String(content);
   };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
   root.querySelector('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); update(true); input.blur(); });

@@ -57,7 +57,7 @@ function mountPlaces(root, places) {
     const p = places.find((x) => x.id === card.dataset.place);
     if (!b || b.disabled) return;
     if ('see' in b.dataset) openMap({ lat: p.lat, lng: p.lng, name: p.name });
-    else if (b.dataset.result) { b.disabled = true; try { await answer(p.id, b.dataset.result); } catch (error) { toast(error.message); b.disabled = false; } }
+    else if (b.dataset.result) { b.disabled = true; try { await answer(p.id, b.dataset.result); } catch (error) { toast(error.message, 'error'); b.disabled = false; } }
     else openSheet(t('sug.rejectOf', { name: p.name }), html`<form class="form" data-reject-place><label class="field"><span>${t('admin.reason')}</span><textarea name="reply" rows="3" maxlength="${PLACE_LIMITS.reply}"></textarea><small>${t('sug.reasonHint')}</small></label>
       <em class="error" role="alert"></em><button class="btn btn-danger btn-block">${t('admin.reject')}</button></form>`).querySelector('[data-reject-place]').addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -87,6 +87,9 @@ export async function adminPage(_, query) {
       : tab === 'dia-diem' ? (places.length ? html`<p class="notice">${t('sug.adminNote')}</p>${places.map(placeCard)}` : emptyState({ iconName: 'map-pin', title: t('sug.noneWaiting'), text: t('sug.noneWaitingText') }))
       : items.length ? items.map((r) => reportCard(r, tab === 'bao-cao')) : emptyState({ iconName: 'flag', title: t('admin.noReports'), text: t('admin.noReportsText') })}`,
   (root) => {
+    const tabs = root.querySelector('.feed-tabs');
+    const active = tabs.querySelector('[aria-current]');
+    if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2; // màn hình hẹp: tab đang mở có thể nằm ngoài mép
     if (tab === 'dia-diem') mountPlaces(root, places);
     root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); });
   });

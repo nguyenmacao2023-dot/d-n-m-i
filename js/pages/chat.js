@@ -13,7 +13,7 @@ import { shrinkImage } from '../ui/image.js';
 import { messageBody, mountVoice, emojiPanel, checkVideo, record, pickPlace, clock, VIDEO_MB, VIDEO_SECONDS, VOICE_SECONDS } from '../ui/chat-tools.js';
 import { fold } from '../core/format.js';
 import { refresh } from '../core/router.js';
-import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, addToOutbox, dropFromOutbox, discardMessage } from '../services/chat.js';
+import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, markConversationRead, addToOutbox, dropFromOutbox, discardMessage, dropFile, deliver, stopDelivery, onDelivery, isSending, pendingOf } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
 import { callSetting } from '../services/calls.js';
 
@@ -126,8 +126,9 @@ function mountThread(root, start, first) {
   let form = null;
   const menu = root.querySelector('[data-action=chat-menu]');
   let rows = first.items;
-  const failed = new Map(readOutbox(c.id).map((m) => [m.clientId, t('chat.notSent')])); // tin còn kẹt từ lần trước
-  let waiting = readOutbox(c.id);
+  let waiting = pendingOf(c.id);
+  const failed = new Map(waiting.filter((m) => !isSending(m.clientId)).map((m) => [m.clientId, m.refused ?? t('chat.notSent')])); // tin còn kẹt từ lần trước
+  let latest = new Set(first.items.map((m) => m.id)); // những tin có trong lần tải gần nhất từ máy chủ
   older.hidden = !first.hasMore;
 
   const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
@@ -160,8 +161,9 @@ function mountThread(root, start, first) {
     if (c.state !== 'open') sync();
     loading = listMessages(c.id).then(({ items, hasMore }) => {
       if (!list.isConnected) return;
-      const known = new Set(rows.map((m) => m.id));
-      if (hasMore && rows.length && !items.some((m) => known.has(m.id))) { rows = []; older.hidden = false; } // lỡ nhiều hơn một trang: bỏ phần cũ để không hụt đoạn giữa
+      // Lỡ nhiều hơn một trang: bỏ phần cũ để không hụt đoạn giữa. Tin vừa gửi từ máy này không tính là đã nối liền.
+      if (hasMore && rows.length && !items.some((m) => latest.has(m.id))) { rows = rows.filter((m) => m.createdAt >= items[0].createdAt); older.hidden = false; }
+      latest = new Set(items.map((m) => m.id));
       merge(items);
       paint();
       seen();
@@ -180,38 +182,30 @@ function mountThread(root, start, first) {
     }).catch(() => {});
   }
 
-  // Gửi lần lượt để giữ đúng thứ tự.
-  const uploads = new Map(); // tin đang gửi -> nút hủy
-  let line = Promise.resolve();
-  function deliver(m) {
-    failed.delete(m.clientId);
-    line = line.then(async () => {
-      if (!waiting.some((x) => x.clientId === m.clientId)) return;
-      try {
-        const stop = new AbortController();
-        uploads.set(m.clientId, stop);
-        const saved = await sendMessage(c.id, m, { signal: stop.signal, onProgress: (n) => { const el = list.querySelector(`[data-progress="${m.clientId}"]`); if (el) el.textContent = t('chat.uploading', { n: Math.round(n * 100) }); } });
-        merge([saved]);
-        if (c.left !== null) { c = { ...c, state: 'waiting', left: Math.max(0, c.left - 1) }; drawBar(); }
-      } catch (error) {
-        if (error.code === 'cancelled') { drop(m.clientId); toast(t('chat.cancelled')); } else failed.set(m.clientId, error.code === 'network' ? t('chat.notSent') : error.message);
-        if (['CB001', 'CB003', 'CB004'].includes(error.code)) sync();
-        if (error instanceof AuthRequiredError && list.isConnected) openGate(t('chat.gate'));
-      }
-      uploads.delete(m.clientId);
-      if (list.isConnected) paint();
-    });
-  }
+  // Việc gửi do services/chat.js làm; trang này chỉ hiện tiến độ và kết quả.
+  const offDelivery = onDelivery(({ id, clientId, progress, saved, error, isGone }) => {
+    if (id !== c.id || !list.isConnected) return;
+    if (progress !== undefined) { const el = list.querySelector(`[data-progress="${clientId}"]`); if (el) el.textContent = t('chat.uploading', { n: Math.round(progress * 100) }); return; }
+    failed.delete(clientId);
+    if (saved) {
+      merge([saved]);
+      waiting = waiting.filter((m) => m.clientId !== clientId);
+      if (c.left !== null) { c = { ...c, state: 'waiting', left: Math.max(0, c.left - 1) }; drawBar(); }
+    } else if (error?.code === 'cancelled') { waiting = waiting.filter((m) => m.clientId !== clientId); toast(t('chat.cancelled')); } else if (error) {
+      failed.set(clientId, error.code === 'network' ? t('chat.notSent') : error.message);
+      if (['CB001', 'CB003', 'CB004'].includes(error.code)) sync();
+      if (error instanceof AuthRequiredError) openGate(t('chat.gate'));
+    } else if (isGone) waiting = waiting.filter((m) => m.clientId !== clientId);
+    paint();
+  });
   function drop(id) { discardMessage(c.id, waiting.find((m) => m.clientId === id)); waiting = waiting.filter((m) => m.clientId !== id); }
-  const retryAll = () => { waiting.filter((m) => failed.has(m.clientId)).forEach(deliver); paint(); };
 
   list.addEventListener('click', (e) => {
     const again = e.target.closest('[data-retry]')?.dataset.retry;
     const forget = e.target.closest('[data-forget]')?.dataset.forget;
     const halt = e.target.closest('[data-stop]')?.dataset.stop;
-    // Đang tải tệp thì dừng tải rồi bỏ tin; chưa tới lượt thì bỏ luôn; đã tải xong và đang ghi vào máy chủ thì không hủy được nữa.
-    if (halt) { if (uploads.has(halt)) uploads.get(halt).abort(); else drop(halt); }
-    if (again) deliver(waiting.find((m) => m.clientId === again));
+    if (halt) stopDelivery(halt);
+    if (again) deliver(c.id, waiting.find((m) => m.clientId === again));
     if (forget) drop(forget);
     if (again || forget || halt) paint();
   });
@@ -234,7 +228,7 @@ function mountThread(root, start, first) {
   const queue = (items) => {
     waiting = [...waiting, ...items];
     items.forEach((m) => addToOutbox(c.id, m.media ? { ...m, media: { ...m.media, url: undefined } } : m));
-    items.forEach(deliver);
+    items.forEach((m) => deliver(c.id, m));
     paint(true);
   };
   function drawBar() {
@@ -266,7 +260,7 @@ function mountThread(root, start, first) {
       strip.innerHTML = String(html`${picked.map((p, i) => html`<div>${p.photo ? html`<img src="${p.photo}" alt="${t('post.photoN', { n: i + 1 })}">` : html`<video src="${p.media.url}#t=0.1" muted playsinline preload="metadata" aria-label="${t('chat.video')}"></video><span class="media-time">${clock(p.media.seconds)}</span>`}<button type="button" class="icon-btn" data-remove="${i}" aria-label="${t('post.removePhoto', { n: i + 1 })}">${icon('x')}</button></div>`)}`);
       if (stick) toEnd();
     };
-    strip.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) { picked.splice(Number(b.dataset.remove), 1); drawPicked(); } });
+    strip.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) { const [gone] = picked.splice(Number(b.dataset.remove), 1); if (gone?.media) dropFile(gone.clientId); drawPicked(); } });
     const add = async (files, read) => {
       send.disabled = true;
       for (const file of files) {
@@ -317,7 +311,7 @@ function mountThread(root, start, first) {
     });
     box.addEventListener('click', (e) => {
       if (e.target.closest('[data-rec-stop]')) recorder?.stop();
-      if (e.target.closest('[data-rec-cancel]')) { endRecording(); voice = null; showRec(null); }
+      if (e.target.closest('[data-rec-cancel]')) { endRecording(); if (voice) dropFile(voice.clientId); voice = null; showRec(null); }
       if (e.target.closest('[data-rec-send]') && voice) { const m = { ...voice, body: '' }; voice = null; showRec(null); queue([m]); }
     });
 
@@ -357,12 +351,12 @@ function mountThread(root, start, first) {
   let ticks = 0;
   const timer = setInterval(() => { if (!list.isConnected) { stop(); return; } ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 12 === 0)) pull(); else if (ticks % 2 === 0 && ['locked', 'closed'].includes(mode(c))) sync(); }, 5000); // bỏ chặn thì không có tín hiệu báo tới, nên phải hỏi lại
   const onResize = () => { if (list.isConnected && document.activeElement === form?.elements.body) toEnd(); };
-  window.addEventListener('online', retryAll);
   window.visualViewport?.addEventListener('resize', onResize);
-  function stop() { endRecording(); stopVoice(); stopPreview(); offPing(); clearInterval(timer); window.removeEventListener('online', retryAll); window.visualViewport?.removeEventListener('resize', onResize); }
+  function stop() { endRecording(); stopVoice(); stopPreview(); offPing(); offDelivery(); clearInterval(timer); window.visualViewport?.removeEventListener('resize', onResize); }
 
   // Rời trang thì dừng ghi âm và dừng phát ngay, không đợi nhịp kiểm tra sau.
   window.addEventListener('hashchange', () => setTimeout(() => { if (!list.isConnected) stop(); }, 1500), { once: true });
   paint(true);
   seen();
+  if (navigator.onLine) waiting.filter((m) => !m.refused).forEach((m) => deliver(c.id, m));
 }

@@ -28,7 +28,7 @@ export const PERIODS = {
 export const CHANGES = [
   { routes: ['60', '61'], from: '2026-12-12', until: null, source: 'https://www.gov.mo/zh-hant/news/1287918/', issued: '2026-12-09',
     text: ['Từ 12/12/2026 tuyến này kéo dài tới Khu A đô thị mới (trạm cuối 東城第三街) và đổi một số trạm. Danh sách trạm dưới đây có thể chưa kịp cập nhật, hãy xem thông báo gốc.', '自2026年12月12日起，本路线延伸至新城A区（总站：东城第三街），并调整部分站点。以下站点列表可能尚未更新，请以官方公告为准。', 'Since 12 December 2026 this route extends to New Urban Zone A (terminus 東城第三街) and some stops changed. The stop list below may not be up to date; see the official notice.'] },
-  { routes: ['3', '21A', '22', '23', '26A', '32', '33', 'MT4'], from: '2026-12-23', until: '2026-12-24', source: 'https://www.gov.mo/zh-hant/news/1291006/', issued: '2026-12-23',
+  { routes: ['3', '21A', '22', '23', '26A', '32', '33', 'MT4'], from: '2026-12-23', until: '2026-12-25', source: 'https://www.gov.mo/zh-hant/news/1291006/', issued: '2026-12-23',
     text: ['Đêm 24/12, chuyến cuối kéo dài tới 1 giờ sáng.', '12月24日尾班车延长至凌晨1时。', 'On 24 December the last bus is extended to 1 a.m.'] },
   { routes: ['101X'], from: '2026-12-23', until: '2026-12-27', source: 'https://www.gov.mo/zh-hant/news/1291006/', issued: '2026-12-23',
     text: ['Từ 25 đến 27/12 có thêm tuyến tăng cường 101XS, 9–20 giờ, 10–20 phút một chuyến.', '12月25日至27日增开101XS特别班次，9时至20时，每10至20分钟一班。', 'Extra 101XS buses run on 25–27 December, 9 a.m. to 8 p.m., every 10–20 minutes.'] },

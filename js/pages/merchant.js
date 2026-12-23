@@ -3,10 +3,10 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
-import { getUser, loadProfile, canOpenStore } from '../services/session.js';
+import { getUser, loadProfile, canOpenStore, AuthRequiredError } from '../services/session.js';
 import { getMyRequest, sendRequest } from '../services/merchant.js';
 import { validateMerchant, LIMITS } from '../services/rules.js';
-import { showErrors } from '../ui/auth.js';
+import { openLogin, showErrors } from '../ui/auth.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notice } from '../ui/components.js';
@@ -48,6 +48,6 @@ export async function merchantPage() {
       form.remove(); // form còn trên trang thì trang không tự vẽ lại
       toast(t(sent ? 'merchant.sent' : 'merchant.changed'));
       refresh();
-    } catch (error) { problem.textContent = error.message; button.disabled = false; }
+    } catch (error) { problem.textContent = error.message; button.disabled = false; if (error instanceof AuthRequiredError && form.isConnected) openLogin(); }
   }));
 }

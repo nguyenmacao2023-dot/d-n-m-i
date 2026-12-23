@@ -477,6 +477,7 @@ export default {
   'rates.error.invalid': 'Use only digits, dots and commas.',
   'rates.error.unclear': 'This amount is unclear. Put 3 digits after a separator for thousands, or 1–2 for decimals.',
   'rates.error.tooLarge': 'This amount is too large. The limit is {max}.',
+  'comment.sentBefore': 'Your earlier comment was already posted. Tap send again to post the new text as well.',
   'comment.saved': 'Comment posted',
   'post.changesSaved': 'Changes saved',
   'post.saved': 'Post published',
