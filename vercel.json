@@ -1,5 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/page.mjs": {
+      "includeFiles": "{index.html,assets/data/chia-se.json}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/page?kind=sitemap"
+    },
+    {
+      "source": "/:kind(tin|cua-hang|bai|dia-diem|co-quan|su-kien)/:id",
+      "destination": "/api/page?kind=:kind&id=:id"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

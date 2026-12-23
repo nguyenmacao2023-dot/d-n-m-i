@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://d-n-m-i-tau.vercel.app/sitemap.xml

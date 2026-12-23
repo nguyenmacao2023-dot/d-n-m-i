@@ -19,6 +19,12 @@ import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePubl
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
+/** Địa chỉ để gửi cho người khác. Trên Vercel, sáu loại trang có địa chỉ riêng kèm tên và ảnh (api/page.mjs); nơi khác, hoặc trang khác, dùng địa chỉ có dấu #. */
+export function shareUrl(hash, { origin, hostname, pathname } = location) {
+  const page = /\.vercel\.app$/.test(hostname) && /^#(\/(?:tin|cua-hang|bai|dia-diem|co-quan|su-kien)\/[a-z0-9-]+)(?:\?|$)/i.exec(hash);
+  return page ? origin + page[1] : `${origin}${pathname}${hash}`;
+}
+
 export const getArea = () => { const a = readStore('area', ''); return AREAS.some((x) => x.id === a) ? a : ''; };
 
 async function copy(text) {
@@ -67,7 +73,7 @@ async function openPostMenu({ id, mine, type, listing }) {
       ${row(html`data-action="ask-delete-post" data-id="${id}"`, 'trash-2', t('post.delete'))}`}
     ${mine === 'true' && type === 'listing' && html`${row(html`data-action="manage-listing" data-id="${listing}"`, 'settings', t('listing.manage'))}`}
     ${author?.canFollow && !author.isMe && row(html`data-action="${author.kind === 'store' ? 'follow' : 'follow-user'}" data-id="${author.id}"`, author.isFollowed ? 'check' : 'user-plus', t(author.isFollowed ? 'follow.unfollowName' : 'follow.followName', { name: author.name }))}
-    ${row(html`data-action="copy" data-text="${new URL(path, location.href).href}"`, 'copy', t('action.copyLink'))}
+    ${row(html`data-action="copy" data-text="${shareUrl(path)}"`, 'copy', t('action.copyLink'))}
     ${mine !== 'true' && row(html`data-action="report" data-type="${type === 'listing' ? 'listing' : 'post'}" data-id="${type === 'listing' ? listing : id}"`, 'flag', type === 'listing' ? t('report.listing') : t('report.post'))}</div>`);
 }
 
@@ -212,8 +218,12 @@ const handlers = {
   'push-test': async () => { const sent = await testPush(); toast(t(sent ? 'push.testSent' : 'push.failed'), sent ? 'ok' : 'error'); },
   location: async (el) => { const s = await getStore(el.dataset.id); if (s) openLocation(s); },
   share: async (el) => {
-    const url = el.dataset.path ? new URL(el.dataset.path, location.href).href : location.href;
-    if (navigator.share) { try { await navigator.share({ title: document.title, url }); } catch { /* người dùng đóng bảng chia sẻ */ } } else copy(url);
+    const url = shareUrl(el.dataset.path ?? location.hash);
+    if (navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (error) { if (error.name === 'AbortError') return; } } // người dùng đóng bảng chia sẻ; lỗi khác thì dùng hộp bên dưới
+    openSheet(t('action.share'), html`<p class="share-url">${url}</p><nav class="menu-list card" aria-label="${t('action.share')}">
+      <button data-action="copy" data-text="${url}">${icon('copy')}<span>${t('share.copy')}</span></button>
+      <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener noreferrer">${icon('facebook')}<span>${t('share.facebook')}</span>${icon('external-link')}</a></nav>
+      <p class="muted small">${t('share.zalo')}</p>`);
   },
   'manage-listing': (el) => openManage(el.dataset.id),
   renew: async (el) => { await renewListing(el.dataset.id); closeSheet(); toast(t('listing.renewed')); refresh(); },

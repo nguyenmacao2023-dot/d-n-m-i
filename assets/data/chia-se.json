@@ -1,0 +1,651 @@
+{
+ "dia-diem": {
+  "tan-tich-thanh-phaolo": [
+   "Di tích Thánh Phaolô",
+   "Mặt tiền còn lại của nhà thờ Mater Dei xây năm 1602–1640, cháy năm 1835. Biểu tượng của Macao, thuộc khu di sản thế giới.",
+   "assets/photos/macao/tan-tich-thanh-phaolo.webp"
+  ],
+  "quang-truong-senado": [
+   "Quảng trường Senado",
+   "Trung tâm phố cổ với nền đá lượn sóng kiểu Bồ Đào Nha, quanh là cửa hàng và nhà cổ. Từ đây đi bộ tới Di tích Thánh Phaolô.",
+   "assets/photos/macao/quang-truong-senado.webp"
+  ],
+  "nha-tho-thanh-daminh": [
+   "Nhà thờ Thánh Đa Minh",
+   "Nhà thờ màu vàng do các linh mục dòng Đa Minh lập năm 1587, nằm cạnh quảng trường Senado.",
+   "assets/photos/macao/nha-tho-thanh-daminh.webp"
+  ],
+  "phao-dai-lon": [
+   "Pháo đài Lớn (Monte)",
+   "Pháo đài xây năm 1617–1626, còn dãy súng thần công và tầm nhìn khắp phố cổ. Ngay cạnh Di tích Thánh Phaolô.",
+   "assets/photos/macao/phao-dai-lon.webp"
+  ],
+  "bao-tang-macao": [
+   "Bảo tàng Macao",
+   "Kể lịch sử và đời sống của người Hoa, người Bồ ở Macao, nằm trong Pháo đài Lớn.",
+   "assets/photos/macao/bao-tang-macao.webp"
+  ],
+  "phao-dai-guia": [
+   "Pháo đài và hải đăng Guia",
+   "Pháo đài trên đồi xây năm 1622–1638, có nhà nguyện với tranh tường và ngọn hải đăng trắng.",
+   "assets/photos/macao/phao-dai-guia.webp"
+  ],
+  "mieu-a-ma": [
+   "Miếu A-Ma",
+   "Miếu thờ bà Thiên Hậu có từ trước khi thành phố hình thành, gồm nhiều điện nhỏ trên sườn đồi.",
+   "assets/photos/macao/mieu-a-ma.webp"
+  ],
+  "bao-tang-hang-hai": [
+   "Bảo tàng Hàng hải",
+   "Thuyền, nghề cá và lịch sử đi biển của Macao, đối diện Miếu A-Ma.",
+   "assets/photos/macao/bao-tang-hang-hai.webp"
+  ],
+  "nha-trinh-gia": [
+   "Nhà cổ Trịnh Gia",
+   "Khu nhà cổ xây trước năm 1869, nơi ở của nhà tư tưởng Trịnh Quan Ứng, pha kiến trúc Trung Hoa và phương Tây.",
+   "assets/photos/macao/nha-trinh-gia.webp"
+  ],
+  "thap-macao": [
+   "Tháp Macao",
+   "Tháp cao 338 m, có tầng ngắm cảnh và nhà hàng xoay ở độ cao 223 m.",
+   "assets/photos/macao/thap-macao.webp"
+  ],
+  "quan-am-lien-hoa": [
+   "Tượng Quan Âm (NAPE)",
+   "Tượng đồng Quan Âm cao 20 m đứng trên đảo nhỏ nối bờ bằng con đường 60 m, dễ chụp ảnh lúc hoàng hôn.",
+   "assets/photos/macao/quan-am-lien-hoa.webp"
+  ],
+  "trung-tam-khoa-hoc": [
+   "Trung tâm Khoa học Macao",
+   "Khu trưng bày tương tác và nhà chiếu hình vũ trụ do kiến trúc sư I. M. Pei thiết kế, hợp với trẻ em.",
+   "assets/photos/macao/trung-tam-khoa-hoc.webp"
+  ],
+  "bao-tang-dua-xe": [
+   "Bảo tàng Grand Prix Macao",
+   "Bốn tầng về giải đua xe Macao, có xe đua thật và trò chơi lái mô phỏng.",
+   "assets/photos/macao/bao-tang-dua-xe.webp"
+  ],
+  "vuon-lou-lim-ieoc": [
+   "Vườn Lou Lim Ieoc",
+   "Khu vườn kiểu Tô Châu với hồ sen, cầu chín khúc và hòn non bộ.",
+   "assets/photos/macao/vuon-lou-lim-ieoc.webp"
+  ],
+  "vuon-camoes": [
+   "Vườn Camões",
+   "Công viên đồi nhiều cây lớn, người dân tập thể dục và chơi cờ mỗi sáng.",
+   "assets/photos/macao/vuon-camoes.webp"
+  ],
+  "chua-quan-am": [
+   "Chùa Quan Âm (Phổ Tế Thiền viện)",
+   "Một trong những ngôi chùa lớn nhất Macao, các tòa hiện nay có từ năm 1627.",
+   "assets/photos/macao/chua-quan-am.webp"
+  ],
+  "pho-cunha": [
+   "Phố ẩm thực Cunha",
+   "Phố đi bộ hẹp ở làng cổ Đãng Tử (Taipa), nhiều quán ăn, bánh hạnh nhân và quà mang về.",
+   "assets/photos/macao/pho-cunha.webp"
+  ],
+  "nha-taipa": [
+   "Dãy nhà Bồ Đào Nha ở Taipa",
+   "Năm ngôi nhà xanh kiểu Bồ Đào Nha xây năm 1921 bên hồ, nay là nơi trưng bày.",
+   "assets/photos/macao/nha-taipa.webp"
+  ],
+  "venetian": [
+   "The Venetian Macao",
+   "Khu nghỉ dưỡng mô phỏng thành Venice, có kênh nước và phố mua sắm trong nhà.",
+   "assets/photos/macao/venetian.webp"
+  ],
+  "thap-eiffel-macao": [
+   "Tháp Eiffel Macao",
+   "Bản thu nhỏ của tháp Eiffel trước khu The Parisian, lên đèn buổi tối.",
+   "assets/photos/macao/thap-eiffel-macao.webp"
+  ],
+  "nha-gau-truc": [
+   "Nhà gấu trúc lớn",
+   "Xem gấu trúc và động vật quý hiếm trong công viên Seac Pai Van.",
+   "assets/photos/macao/nha-gau-truc.webp"
+  ],
+  "lang-coloane": [
+   "Làng Coloane và nhà nguyện Thánh Phanxicô Xaviê",
+   "Làng chài yên tĩnh ven biển, có nhà nguyện màu vàng kem xây năm 1928 và nhiều quán ăn quanh quảng trường.",
+   "assets/photos/macao/lang-coloane.webp"
+  ],
+  "lang-van-hoa-a-ma": [
+   "Làng văn hóa A-Ma",
+   "Quần thể đền thờ trên đỉnh núi Coloane, gần tượng bà Thiên Hậu.",
+   "assets/photos/macao/lang-van-hoa-a-ma.webp"
+  ],
+  "bien-hac-sa": [
+   "Bãi biển Hac Sa",
+   "Bãi biển cát sẫm màu ở Coloane, có chỗ nướng và quán ăn gần bãi.",
+   "assets/photos/macao/bien-hac-sa.webp"
+  ],
+  "quang-truong-lilau": [
+   "Quảng trường Lilau",
+   "Quảng trường nhỏ có cây cổ thụ và vòi nước đá, nơi từng là nguồn nước suối chính của Macao.",
+   "assets/photos/macao/quang-truong-lilau.webp"
+  ],
+  "nha-tho-thanh-augustino": [
+   "Nhà thờ Thánh Augustinô",
+   "Nhà thờ màu kem lập năm 1591 trên quảng trường cùng tên, cạnh nhà hát Dom Pedro V.",
+   "assets/photos/macao/nha-tho-thanh-augustino.webp"
+  ],
+  "nha-hat-dom-pedro-v": [
+   "Nhà hát Dom Pedro V",
+   "Nhà hát màu xanh nhạt xây năm 1860, nhà hát kiểu phương Tây đầu tiên ở Trung Quốc.",
+   "assets/photos/macao/nha-hat-dom-pedro-v.webp"
+  ],
+  "nha-tho-thanh-lorenso": [
+   "Nhà thờ Thánh Lôrensô",
+   "Một trong ba nhà thờ cổ nhất Macao, có hai tháp và bậc thềm rộng giữa vườn cây.",
+   "assets/photos/macao/nha-tho-thanh-lorenso.webp"
+  ],
+  "nha-nguyen-penha": [
+   "Nhà nguyện trên đồi Penha",
+   "Nhà nguyện bằng đá trên đỉnh đồi Penha, sân trước nhìn ra Tháp Macao và biển.",
+   "assets/photos/macao/nha-nguyen-penha.webp"
+  ],
+  "toa-nha-leal-senado": [
+   "Tòa nhà Leal Senado",
+   "Tòa thị chính cũ xây năm 1784 đối diện quảng trường Senado, có vườn và thư viện cổ.",
+   "assets/photos/macao/toa-nha-leal-senado.webp"
+  ],
+  "mieu-na-tra": [
+   "Miếu Na Tra",
+   "Miếu nhỏ xây năm 1888 nằm sát di tích Thánh Phaolô và đoạn tường thành cũ.",
+   "assets/photos/macao/mieu-na-tra.webp"
+  ],
+  "nha-lou-kau": [
+   "Nhà cổ Lou Kau",
+   "Nhà gạch xám hai tầng năm 1889 của một thương gia, có giếng trời, cửa kính màu và gỗ chạm.",
+   "assets/photos/macao/nha-lou-kau.webp"
+  ],
+  "casa-garden": [
+   "Casa Garden (Quỹ Đông Phương)",
+   "Biệt thự hồng trắng xây năm 1770 có vườn và phòng triển lãm, cạnh vườn Camões.",
+   "assets/photos/macao/casa-garden.webp"
+  ],
+  "vuon-flora": [
+   "Vườn Flora và cáp treo Guia",
+   "Vườn kiểu Âu dưới chân đồi Guia, có vườn thú nhỏ và cáp treo lên hải đăng.",
+   "assets/photos/macao/vuon-flora.webp"
+  ],
+  "nha-tho-thanh-lazaro": [
+   "Nhà thờ Thánh Ladarô",
+   "Nhà thờ ở khu phố lát đá nhiều nhà cũ, dựng trên nền nhà nguyện cho người bệnh phong năm 1570.",
+   "assets/photos/macao/nha-tho-thanh-lazaro.webp"
+  ],
+  "ben-ngu-phu": [
+   "Bến Ngư Phủ",
+   "Khu dạo chơi, ăn uống ven biển với các dãy nhà kiểu châu Âu, gần bến phà Ngoại Cảng.",
+   "assets/photos/macao/ben-ngu-phu.webp"
+  ],
+  "cong-bien-gioi": [
+   "Cổng Biên Giới (Quan Áp)",
+   "Cổng kiểu châu Âu dựng năm 1870, đứng trước cửa khẩu sang Châu Hải.",
+   "assets/photos/macao/cong-bien-gioi.webp"
+  ],
+  "hem-tinh-yeu": [
+   "Hẻm Tình Yêu",
+   "Con hẻm lát đá với nhà sơn hồng và vàng, ngay dưới di tích Thánh Phaolô.",
+   "assets/photos/macao/hem-tinh-yeu.webp"
+  ],
+  "pho-phuc-long": [
+   "Phố Phúc Long",
+   "Phố cũ với cửa gỗ sơn đỏ và xanh, nhiều quán ăn và tiệm bánh.",
+   "assets/photos/macao/pho-phuc-long.webp"
+  ],
+  "vong-xoay-ba-ngon-den": [
+   "Vòng xoay Ba Ngọn Đèn",
+   "Quảng trường tròn giữa khu dân cư, xung quanh là hàng quán của người địa phương.",
+   "assets/photos/macao/vong-xoay-ba-ngon-den.webp"
+  ],
+  "ho-sai-van": [
+   "Hồ Sai Van",
+   "Hồ lớn ở phía nam bán đảo với đường dạo bộ, nhìn ra Tháp Macao.",
+   "assets/photos/macao/ho-sai-van.webp"
+  ],
+  "nha-tho-duc-me-carmel": [
+   "Nhà thờ Đức Mẹ Camêlô",
+   "Nhà thờ màu vàng xây năm 1885 trên đồi nhỏ, ở giữa làng Taipa và dãy nhà Bồ Đào Nha.",
+   "assets/photos/macao/nha-tho-duc-me-carmel.webp"
+  ],
+  "dai-ngam-taipa-grande": [
+   "Đài ngắm cảnh Taipa Grande",
+   "Đài ngắm trên sườn đồi có thang máy nghiêng, nhìn xuống làng Taipa và Cotai.",
+   "assets/photos/macao/dai-ngam-taipa-grande.webp"
+  ],
+  "doc-quartel": [
+   "Dốc Quartel (nhà sơn màu)",
+   "Con dốc có nhà sơn màu và tranh tường, quán cà phê nhỏ, ngay cạnh phố Cunha.",
+   "assets/photos/macao/doc-quartel.webp"
+  ],
+  "wynn-palace": [
+   "Hồ nhạc nước Wynn Palace",
+   "Hồ có nhạc nước và cáp treo chạy vòng quanh trước khu Wynn Palace.",
+   "assets/photos/macao/wynn-palace.webp"
+  ],
+  "xuong-dong-tau-lai-chi-vun": [
+   "Xưởng đóng tàu Lai Chi Vun",
+   "Các xưởng đóng tàu gỗ cũ ven sông, một phần đã sửa thành nơi trưng bày và chợ phiên.",
+   "assets/photos/macao/xuong-dong-tau-lai-chi-vun.webp"
+  ],
+  "mieu-tam-kong": [
+   "Miếu Đàm Công",
+   "Miếu thờ thần của người đi biển ở cuối làng Coloane, có thuyền rồng làm từ xương cá voi.",
+   "assets/photos/macao/mieu-tam-kong.webp"
+  ],
+  "doi-coloane": [
+   "Núi Coloane và tượng A-Ma",
+   "Đỉnh núi cao 170 m với tượng bà Thiên Hậu, vườn cây và đường mòn trong rừng.",
+   "assets/photos/macao/doi-coloane.webp"
+  ],
+  "bien-cheoc-van": [
+   "Bãi biển Cheoc Van",
+   "Bãi biển nhỏ và yên tĩnh ở phía nam Coloane, có hồ bơi và quán ăn cạnh bãi.",
+   "assets/photos/macao/bien-cheoc-van.webp"
+  ]
+ },
+ "co-quan": {
+  "cong-vu": [
+   "Cục Hành chính và Công vụ",
+   "Tiếp nhận hỏi đáp, khiếu nại và góp ý về dịch vụ của cơ quan nhà nước, chuyển tới cơ quan phụ trách. Quản lý chính phủ điện tử, trong đó có tài khoản Một cửa (一戶通). Rua do Campo, n.º 162, Edifício Administração Pública, r/c",
+   "assets/photos/macao/co-hanh-chinh-cong.webp"
+  ],
+  "dich-vu-tong-hop": [
+   "Trung tâm Dịch vụ tổng hợp Chính phủ",
+   "Phòng công chứng số 1: chứng thực bản sao (2857 4258). Gia hạn và lấy thẻ lao động nước ngoài, chỉ với người giúp việc nhà và lao động chuyên môn. Trung tâm dịch vụ khu Bắc của Cục Dân sự: hỏi đáp, góp ý về việc đô thị. Avenida de Venceslau de Morais, n.º 222, r/c",
+   "assets/photos/macao/co-dich-vu-tong-hop.webp"
+  ],
+  "dich-vu-cac-dao": [
+   "Trung tâm Dịch vụ tổng hợp Chính phủ khu Các đảo",
+   "Phòng công chứng Các đảo: chứng thực bản sao (2882 7504). Gia hạn và lấy thẻ lao động nước ngoài, chỉ với người giúp việc nhà và lao động chuyên môn. Trung tâm dịch vụ khu Các đảo của Cục Dân sự: hỏi đáp, góp ý. Rua de Coimbra, n.º 225, 3.º andar, Taipa",
+   "assets/photos/macao/co-dich-vu-dao.webp"
+  ],
+  "dan-su": [
+   "Cục Dân sự (trụ sở)",
+   "An toàn thực phẩm, vệ sinh môi trường, công viên cây xanh. Quản lý động vật và người bán hàng rong. Hoạt động văn hóa, giáo dục công dân. Avenida Almeida Ribeiro, n.º 163",
+   "assets/photos/macao/toa-nha-leal-senado.webp"
+  ],
+  "dan-su-trung-hoa": [
+   "Trung tâm Dịch vụ tổng hợp Cục Dân sự (China Plaza)",
+   "Tiếp nhận thắc mắc, khiếu nại và góp ý về việc đô thị. Avenida da Praia Grande, n.os 762-804, Edifício China Plaza, 2.º andar",
+   null
+  ],
+  "dan-su-tam-tran-dang": [
+   "Trung tâm Dịch vụ Cục Dân sự khu Trung tâm",
+   "Tiếp nhận thắc mắc, khiếu nại và góp ý về việc đô thị. Rotunda de Carlos da Maia, n.os 5 e 7, Complexo da Rotunda de Carlos da Maia, 3.º andar",
+   null
+  ],
+  "dan-su-thach-bai-loan": [
+   "Trạm dịch vụ Cục Dân sự Seac Pai Van",
+   "Tiếp nhận thắc mắc, khiếu nại và góp ý về việc đô thị. Avenida de Vale das Borboletas, Complexo Comunitário de Seac Pai Van, 6.º andar, Coloane",
+   null
+  ],
+  "tai-chinh": [
+   "Cục Tài chính (thuế)",
+   "Thực hiện chính sách tài chính công và thuế. Thu hồi các khoản nợ đối với Đặc khu. Avenida da Praia Grande, n.os 575, 579 e 585, Edifício “Finanças”",
+   "assets/photos/macao/co-tai-chinh.webp"
+  ],
+  "tu-phap": [
+   "Cục Pháp vụ",
+   "Chứng nhận Apostille cho giấy tờ công của Macao dùng ở nước ngoài. Điều phối đăng ký hộ tịch và công chứng; Phòng công chứng số 2 ở tầng 3 cùng tòa nhà (2855 4460). Phổ biến pháp luật. Rua do Campo, n.º 162, Edifício Administração Pública, 15.º-20.º andares",
+   "assets/photos/macao/co-hanh-chinh-cong.webp"
+  ],
+  "xuat-nhap-canh": [
+   "Tòa nhà Xuất nhập cảnh (Cảnh sát An ninh Công cộng)",
+   "Cấp, gia hạn, cấp lại thẻ lao động nước ngoài (thẻ xanh). Gia hạn phép ở lại. Phép lưu trú cho người nhà của lao động nước ngoài. Báo mất hộ chiếu, thẻ và cấp giấy chứng nhận rời Macao. Khai báo giấy tờ của con sinh tại Macao. Travessa Um do Cais de Pac On, Taipa",
+   null
+  ],
+  "can-cuoc": [
+   "Cục Nhận dạng",
+   "Phiếu lý lịch tư pháp do Macao cấp, kể cả cho lao động nước ngoài. Thẻ cư dân và hộ chiếu Đặc khu Macao cho cư dân. Avenida da Praia Grande, n.º 804, Edifício China Plaza, 1.º andar",
+   null
+  ],
+  "lao-dong": [
+   "Cục Lao động",
+   "Giải đáp về hợp đồng, lương, ngày nghỉ, chấm dứt việc làm. Nhận khiếu nại khi quyền lợi lao động bị xâm phạm, cho cả lao động nước ngoài. Chính sách việc làm, an toàn lao động, đào tạo nghề. Avenida do Dr. Francisco Vieira Machado, n.os 221-279, Edifício Advance Plaza",
+   "assets/photos/macao/co-lao-dong.webp"
+  ],
+  "an-sinh-xa-hoi": [
+   "Quỹ An sinh xã hội",
+   "Thực hiện chế độ bảo hiểm xã hội và quỹ tích lũy trung ương. Alameda Dr. Carlos d’Assumpção, n.os 249-263, Edifício China Civil Plaza, 18.º andar",
+   null
+  ],
+  "benh-vien-nhan-ba-tuoc": [
+   "Bệnh viện Conde S. Januário (bệnh viện công)",
+   "Cấp cứu, khám chuyên khoa, nằm viện, sinh con. Làm thẻ khám bệnh (thẻ vàng) miễn phí. Estrada Visconde de S. Januário",
+   "assets/photos/macao/bv-nhan-ba-tuoc.webp"
+  ],
+  "benh-vien-cac-dao": [
+   "Bệnh viện Các đảo (Hiệp Hòa Bắc Kinh – Macao)",
+   "Dịch vụ y tế và khám chuyên khoa. Đào tạo chuyên khoa và nghiên cứu y học. Avenida do Hospital do Cotai",
+   "assets/photos/macao/bv-ly-dao-b.webp"
+  ],
+  "benh-vien-kinh-ho": [
+   "Bệnh viện Kiang Wu (Kính Hồ)",
+   "",
+   "assets/photos/macao/bv-kinh-ho.webp"
+  ],
+  "benh-vien-khoa-dai": [
+   "Bệnh viện Đại học Khoa học Kỹ thuật Macao",
+   "",
+   null
+  ],
+  "y-te-hac-sa-hoan": [
+   "Trạm y tế Areia Preta (Hắc Sa Hoàn)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Rua Central da Areia Preta, n.º 653",
+   "assets/photos/macao/yt-hac-sa-wan.webp"
+  ],
+  "y-te-fai-chi-kei": [
+   "Trạm y tế Fai Chi Kei",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Avenida Marginal do Patane, n.º 929",
+   "assets/photos/macao/yt-fai-chi-kei.webp"
+  ],
+  "y-te-ilha-verde": [
+   "Trạm y tế Ilha Verde (Thanh Châu)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Avenida do Conselheiro Borja, n.º 378",
+   null
+  ],
+  "y-te-tap-seac": [
+   "Trạm y tế Tap Seac",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Avenida do Conselheiro Ferreira de Almeida",
+   "assets/photos/macao/yt-tap-seac.webp"
+  ],
+  "y-te-hai-bang": [
+   "Trạm y tế Porto Interior (Hải Bàng)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Rua de Constantino Brito, n.º 11",
+   null
+  ],
+  "y-te-ha-hoan": [
+   "Trạm y tế Praia do Manduco (Hạ Hoàn)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Rua dos Armazéns, n.º 25, Complexo Municipal de Serviços da Praia do Manduco",
+   "assets/photos/macao/yt-ha-hoan.webp"
+  ],
+  "y-te-hai-duong": [
+   "Trạm y tế Ocean Gardens (Taipa)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Avenida dos Jardins do Oceano, n.º 220, Taipa",
+   "assets/photos/macao/yt-hai-duong.webp"
+  ],
+  "y-te-ho-ban": [
+   "Trạm y tế Carmo – Lago (Taipa)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Rua de Zhanjiang, n.º 16, Edifício do Lago, 1.º andar, Taipa",
+   "assets/photos/macao/yt-ho-ban.webp"
+  ],
+  "y-te-thach-bai-loan": [
+   "Trạm y tế Seac Pai Van",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Avenida de Vale das Borboletas, Edifício de Serviços Sociais e de Saúde de Seac Pai Van",
+   "assets/photos/macao/yt-seac-pai-van.webp"
+  ],
+  "y-te-khu-a": [
+   "Trạm y tế Khu A (Tân Thành)",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Avenida do Mar de Espelho, Edifício Tung Chong, 1.º andar",
+   null
+  ],
+  "y-te-nguoi-cao-tuoi-taipa": [
+   "Trạm chăm sóc người cao tuổi Taipa",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Rua Regedor, 357M, Taipa",
+   null
+  ],
+  "y-te-lo-hoan": [
+   "Trạm y tế Coloane",
+   "Khám và chăm sóc sức khỏe ban đầu, cấp thuốc cơ bản. Giới thiệu lên bệnh viện khi cần khám chuyên khoa. Tiêm chủng và quản lý sổ tiêm chủng. Dịch vụ y học cổ truyền Trung Quốc. Largo do Presidente António Ramalho Eanes, Coloane",
+   null
+  ],
+  "phong-chong-lao": [
+   "Trung tâm Phòng chống lao",
+   "Chụp X-quang phổi, xét nghiệm và điều trị lao, nhận cả người không cư trú. Estrada da Vitória, n.º 40",
+   null
+  ],
+  "hien-mau": [
+   "Trung tâm Hiến máu",
+   "Nhận hiến máu. Người hiến: khỏe mạnh, 17–69 tuổi (lần đầu tối đa 65), nặng từ 45 kg, mang giấy tờ tùy thân gốc. Alameda Dr. Carlos d’Assumpção, n.os 335-341, Edifício Hotline, 2.º andar",
+   null
+  ],
+  "cv-nghe-thuat": [
+   "Công viên Nghệ thuật",
+   "Dải công viên dài dọc đại lộ Amizade, có đài phun nước và tượng.",
+   "assets/photos/macao/cv-nghe-thuat.webp"
+  ],
+  "cv-ha-hien": [
+   "Công viên Hà Hiền (Ho Yin)",
+   "Có đài phun nước, chỗ chơi cho trẻ em, chòi nghỉ và bàn cờ.",
+   "assets/photos/macao/cv-ha-hien.webp"
+  ],
+  "cv-tong-ngoc-sinh": [
+   "Công viên Tống Ngọc Sinh (Carlos d’Assumpção)",
+   "Nhiều cọ và cây bụi, có đài phun nước nhạc và hồ sen.",
+   "assets/photos/macao/cv-tong-ngoc-sinh.webp"
+  ],
+  "cv-ton-trung-son": [
+   "Công viên Tôn Trung Sơn",
+   "Công viên lớn gần Quan Áp: hồ, cầu uốn khúc, nhà kính, sân thể thao, chỗ chơi trẻ em.",
+   "assets/photos/macao/cv-ton-trung-son.webp"
+  ],
+  "cv-mong-ha": [
+   "Công viên đồi Mong Há (Vọng Hạ)",
+   "Đường dạo nhiều bóng cây quanh pháo đài cũ, có hồ và thác nước nhân tạo.",
+   "assets/photos/macao/cv-mong-ha.webp"
+  ],
+  "cv-doi-oc": [
+   "Công viên Montanha Russa (đồi Ốc)",
+   "Trên đồi, có núi đá hình xoắn ốc để leo ngắm cảnh, sân trượt và chỗ chơi trẻ em.",
+   "assets/photos/macao/cv-doi-oc.webp"
+  ],
+  "cv-s-francisco": [
+   "Vườn S. Francisco (Gia Tư Lan)",
+   "Vườn nhiều tầng giữa trung tâm, có ghế đá và thư viện bát giác.",
+   "assets/photos/macao/cv-s-francisco.webp"
+  ],
+  "cv-hoa-thanh": [
+   "Công viên Hoa Thành (Taipa)",
+   "Phong cách vườn Trung Hoa, có chòi, hồ sen, chỗ chơi trẻ em và sân trượt.",
+   "assets/photos/macao/cv-hoa-thanh.webp"
+  ],
+  "cv-taipa": [
+   "Vườn hoa Taipa",
+   "Bên nhà thờ Carmel, có thông, chòi đá và ghế nghỉ; đi bộ xuống được Nhà Taipa.",
+   null
+  ],
+  "cv-thach-bai-loan": [
+   "Công viên Seac Pai Van (Thạch Bài Loan)",
+   "Công viên ngoại ô ở Coloane, cùng khu với Nhà gấu trúc.",
+   "assets/photos/macao/cv-seac-pai-van.webp"
+  ],
+  "cv-vasco-da-gama": [
+   "Vườn Vasco da Gama",
+   "Vườn nhỏ có tượng nhà hàng hải Vasco da Gama và chỗ chơi trẻ em.",
+   null
+  ],
+  "cv-dac-thang": [
+   "Vườn Vitória (Đắc Thắng)",
+   "Vườn nhỏ dưới chân đồi Guia, có bia kỷ niệm trận năm 1622.",
+   null
+  ],
+  "giao-thong": [
+   "Cục Giao thông",
+   "Bằng lái Macao và giấy phép lái xe quốc tế cho người có bằng Macao (phải đặt lịch). Quản lý xe, đường và tín hiệu giao thông. Nhận góp ý, khiếu nại về giao thông. Estrada de D. Maria II, n.º 33, r/c",
+   "assets/photos/macao/co-giao-thong-b.webp"
+  ],
+  "cua-khau-quan-ap": [
+   "Cửa khẩu Quan Áp (Portas do Cerco)",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Praça das Portas do Cerco",
+   "assets/photos/macao/cong-bien-gioi.webp"
+  ],
+  "cua-khau-hzmb": [
+   "Cửa khẩu cầu Hồng Kông – Chu Hải – Macao",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Edifício do Posto Fronteiriço de Macau da Ponte Hong Kong-Zhuhai-Macau",
+   null
+  ],
+  "cua-khau-hoanh-cam": [
+   "Cửa khẩu Hoành Cầm",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Zona do Posto Fronteiriço da Parte de Macau do Posto Fronteiriço Hengqin",
+   null
+  ],
+  "cua-khau-thanh-mau": [
+   "Cửa khẩu Thanh Mậu",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Edifício do Posto Fronteiriço de Macau no Posto Fronteiriço Qingmao",
+   "assets/photos/macao/gt-thanh-mau.webp"
+  ],
+  "san-bay": [
+   "Sân bay Quốc tế Macao",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Avenida Wai Long, Taipa",
+   "assets/photos/macao/gt-san-bay.webp"
+  ],
+  "ben-pha-ngoai-cang": [
+   "Bến phà Ngoại Cảng",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Largo do Terminal Marítimo",
+   "assets/photos/macao/gt-ben-ngoai.webp"
+  ],
+  "ben-pha-noi-cang": [
+   "Bến phà Nội Cảng",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Rua das Lorchas",
+   null
+  ],
+  "ben-pha-taipa": [
+   "Bến phà Taipa",
+   "Nơi làm thủ tục ra vào Macao. Giờ ghi ở đây là giờ mở cửa khẩu, không phải giờ tàu xe.. Estrada de Pac On, Taipa",
+   "assets/photos/macao/gt-ben-taipa.webp"
+  ],
+  "cong-tac-xa-hoi": [
+   "Cục Công tác xã hội",
+   "Hỗ trợ khẩn cấp cho người hoặc gia đình gặp nạn: nơi tạm lánh, tư vấn tâm lý, nguồn trợ giúp. Thường do cảnh sát hoặc cơ quan khác chuyển tới. Estrada do Cemitério, n.º 6",
+   null
+  ],
+  "nha-o": [
+   "Cục Nhà ở",
+   "Nhà ở công cộng. Quản lý hoạt động môi giới bất động sản. Hỗ trợ quản lý phần chung của tòa nhà. Rua Norte do Patane, n.º 238",
+   "assets/photos/macao/co-nha-o.webp"
+  ],
+  "giao-duc": [
+   "Cục Giáo dục và Phát triển Thanh niên",
+   "Chính sách giáo dục và thanh niên. Avenida de D. João IV, n.os 7-9, 1.º andar",
+   "assets/photos/macao/co-giao-duc.webp"
+  ],
+  "van-hoa-the-thao": [
+   "Cục Văn hóa và Thể thao",
+   "Quản lý thư viện công cộng, di sản, cơ sở văn hóa và thể thao. Tổ chức các sự kiện văn hóa, nghệ thuật, thể thao lớn. Praça do Tap Siac, Edifício da Direcção dos Serviços de Cultura e Desporto",
+   "assets/photos/macao/co-van-hoa-the-thao.webp"
+  ],
+  "thu-vien-trung-tam": [
+   "Thư viện Trung tâm Macao",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. Conselheiro Ferreira de Almeida N.º 89 A-B",
+   null
+  ],
+  "thu-vien-ho-tung": [
+   "Thư viện Sir Robert Ho Tung",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Largo de Santo Agostinho N.º 3",
+   "assets/photos/macao/tv-ho-tung.webp"
+  ],
+  "thu-vien-ha-hoan": [
+   "Thư viện São Lourenço (chợ Hạ Hoàn)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Rua de João Lecaros, Mercado de S. Lourenço, 3º andar",
+   null
+  ],
+  "thu-vien-patane": [
+   "Thư viện Patane",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Rua da Ribeira do Patane N.os 69-81",
+   null
+  ],
+  "thu-vien-cho-do": [
+   "Thư viện Chợ Đỏ",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. Ouvidor Arriaga N.º 147, R/C",
+   null
+  ],
+  "thu-vien-camoes": [
+   "Thư viện Wong Ieng Kuan (vườn Camões)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Praça de Luís de Camões, Jardim Luís de Camões",
+   null
+  ],
+  "thu-vien-ho-yin": [
+   "Thư viện vườn Ho Yin",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Alameda Dr. Carlos d'Assumpção do Jardim do Comendador Ho Yin",
+   null
+  ],
+  "thu-vien-mong-ha": [
+   "Thư viện Mong Há",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. Venceslau de Morais N.os 178-182, Edf. de Mong Sin da Nova Habitação Social de Mong Há, 3º andar B3",
+   null
+  ],
+  "thu-vien-thanh-chau": [
+   "Thư viện Ilha Verde (Thanh Châu)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Rua de Lei Pou Ch´ôn N.º 122, Edf. do Bairro da Ilha Verde, Bloco II, 1º andar B",
+   null
+  ],
+  "thu-vien-ton-trung-son": [
+   "Thư viện Wong Ieng Kuan (công viên Tôn Trung Sơn)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. Comendador Ho Yin, Parque Municipal do Dr. Sun Yat Sen",
+   null
+  ],
+  "thu-vien-areia-preta": [
+   "Thư viện Wong Ieng Kuan (công viên Areia Preta)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. 1º de Maio, Parque Urbano da Areia Preta (Sul)",
+   null
+  ],
+  "thu-vien-thieu-nhi": [
+   "Thư viện thiếu nhi Wong Ieng Kuan (công viên Areia Preta)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. 1º de Maio, Parque Urbano da Areia Preta (Norte)",
+   null
+  ],
+  "thu-vien-tong-kai": [
+   "Thư viện Tong Kai (khu A)",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Avenida do Mar de Espelho, Edf. do Tong Kai A2",
+   null
+  ],
+  "thu-vien-taipa": [
+   "Thư viện Taipa",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Rua de Seng Tou, Parque Central da Taipa, 1ª Cave",
+   "assets/photos/macao/tv-taipa.webp"
+  ],
+  "thu-vien-thach-bai-loan": [
+   "Thư viện Seac Pai Van",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. Vale das Borboletas, Complexo Comunitário de Seac Pai Van, 6º andar",
+   null
+  ],
+  "thu-vien-coloane": [
+   "Thư viện Coloane",
+   "Đọc và mượn sách, tài liệu nghe nhìn. Lao động nước ngoài dùng thẻ xanh hoặc thẻ thư viện để mượn. Av. Cinco de Outubro",
+   "assets/photos/macao/tv-coloane.webp"
+  ],
+  "canh-sat-an-ninh": [
+   "Cảnh sát An ninh Công cộng (trụ sở)",
+   "Giữ trật tự công cộng, phòng chống tội phạm, giao thông. Quản lý xuất nhập cảnh (làm tại Tòa nhà Xuất nhập cảnh). Nhận báo mất, bị trộm giấy tờ tại các đồn cảnh sát khu vực. Avenida do Cais de Pac On, Edifício do Comando do CPSP, Taipa",
+   null
+  ],
+  "canh-sat-tu-phap": [
+   "Cảnh sát Tư pháp (trụ sở)",
+   "Điều tra tội phạm: lừa đảo, ma túy, tội phạm mạng, tội phạm liên quan sòng bạc và các tội nặng khác. Nhận tin báo trực tiếp và cấp giấy xác nhận ngay. Avenida da Amizade, n.º 823, Edifício da Polícia Judiciária",
+   "assets/photos/macao/co-tu-phap.webp"
+  ],
+  "cuu-hoa": [
+   "Cục Cứu hỏa",
+   "Chữa cháy, cứu hộ khi có cháy, ngập, sập đổ. Đưa người bị thương, người bệnh nặng tới phòng cấp cứu. Mở cửa khi có người mắc kẹt trong tình trạng nguy cấp. Avenida Doutor Stanley Ho",
+   null
+  ],
+  "hai-quan": [
+   "Hải quan Macao (trụ sở)",
+   "Quản lý và giám sát hải quan, kể cả việc mang tính cảnh sát. Travessa Três do Cais de Pac On, Edifício de Comando dos Serviços de Alfândega, Taipa",
+   null
+  ],
+  "kiem-sat": [
+   "Viện Kiểm sát",
+   "Avenida do Dr. Rodrigo Rodrigues, n.º 683, Edifício do Ministério Público",
+   "assets/photos/macao/co-cong-to.webp"
+  ],
+  "buu-dien": [
+   "Bưu điện Trung tâm (Cục Bưu điện và Viễn thông)",
+   "Dịch vụ bưu chính công cộng. Quản lý hoạt động viễn thông. Largo do Senado, Edifício Sede dos CTT",
+   "assets/photos/macao/co-buu-dien.webp"
+  ],
+  "du-lich": [
+   "Cục Du lịch",
+   "Thông tin cho khách du lịch, lịch sự kiện của Macao. Alameda Dr. Carlos d’Assumpção, n.os 335-341, Edifício Hotline, 12.º andar",
+   null
+  ],
+  "du-lieu-ca-nhan": [
+   "Cục Bảo vệ dữ liệu cá nhân",
+   "Avenida da Praia Grande, n.º 804, Edifício China Plaza, 17.º andar",
+   null
+  ]
+ }
+}

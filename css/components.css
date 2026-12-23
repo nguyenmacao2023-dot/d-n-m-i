@@ -287,3 +287,4 @@
 .push-invite > div { flex: 1; min-width: 0; }
 .push-invite p { margin: 3px 0 11px; color: var(--text-2); font-size: 14px; }
 .steps-list { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; list-style: decimal; }
+.share-url { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
