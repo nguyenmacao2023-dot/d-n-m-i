@@ -7,7 +7,7 @@ import { avatar } from './components.js';
 import { closeSheet, toast } from './overlay.js';
 import { clock } from './chat-tools.js';
 import { getUser, onSessionChange } from '../services/session.js';
-import { onPing } from '../services/realtime.js';
+import { onPing, isLive } from '../services/realtime.js';
 import { closePush } from '../services/push.js';
 import { callSetting, startCall, incomingCall, callState, answerCall, endCall, whoIs } from '../services/calls.js';
 
@@ -42,11 +42,11 @@ function beep(notes) {
 }
 function ring(incoming) {
   hush();
-  const once = () => { if (incoming) { beep([[660, 0, 0.22], [880, 0.24, 0.22], [660, 0.6, 0.22], [880, 0.84, 0.22]]); navigator.vibrate?.([350, 150, 350]); } else beep([[440, 0, 1]]); };
+  const once = () => { if (incoming) { beep([[660, 0, 0.22], [880, 0.24, 0.22], [660, 0.6, 0.22], [880, 0.84, 0.22]]); if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.([350, 150, 350]); } else beep([[440, 0, 1]]); };
   once();
   ringing = setInterval(once, incoming ? 2400 : 3600);
 }
-function hush() { clearInterval(ringing); ringing = 0; navigator.vibrate?.(0); }
+function hush() { clearInterval(ringing); ringing = 0; if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(0); }
 
 /* ---- Giao diện ---- */
 const LABEL = { asking: 'call.asking', ringing: 'call.ringing', incoming: 'call.incoming', connecting: 'call.connecting' };
@@ -160,7 +160,7 @@ export async function placeCall(conversationId) {
   } catch (error) {
     if (c !== now) return;
     finish(c, error.message);
-    if (c.isSent) endCall(c.id).catch(() => {}); // lệnh gọi có thể đã tới nơi dù máy này báo mất mạng
+    if (c.isSent && error.code === 'network') endCall(c.id).catch(() => {}); // lệnh gọi có thể đã tới nơi dù máy này báo mất mạng
     if (error.code === 'CB007') lookForCall(); // có thể người kia đang gọi mình
   }
 }
@@ -194,9 +194,12 @@ async function accept(c) {
 
 /* ---- Theo dõi ---- */
 let looking = false;
+let lookAgain = false; // có tín hiệu tới trong lúc đang hỏi: câu trả lời sắp về có thể đã cũ
 async function lookForCall() {
-  if (looking || (now && now.phase !== 'over') || !getUser()) return;
+  if (looking) { lookAgain = true; return; }
+  if ((now && now.phase !== 'over') || !getUser()) return;
   looking = true;
+  lookAgain = false;
   try {
     const found = await incomingCall();
     if (!found || (now && now.phase !== 'over')) return;
@@ -204,7 +207,7 @@ async function lookForCall() {
     if (now && now.phase !== 'over') return;
     begin({ ...found, ...who, isOut: false, phase: 'incoming', ringAt: Date.now() });
     ring(true);
-  } catch { /* mất mạng: lần nối lại sau sẽ hỏi lại */ } finally { looking = false; }
+  } catch { /* mất mạng: lần nối lại sau sẽ hỏi lại */ } finally { looking = false; if (lookAgain) lookForCall(); }
 }
 /** Hỏi database. Dùng khi có tín hiệu báo tới, và định kỳ để không phụ thuộc vào tín hiệu đó. */
 async function check(c) {
@@ -287,6 +290,7 @@ function listen() {
     if (event !== 'call' && event !== 'sync') return;
     if (now && now.phase !== 'over') { if (event === 'sync' || callId === now.id) check(now); } else lookForCall();
   });
+  setInterval(() => { if (!isLive() && document.visibilityState === 'visible') lookForCall(); }, 10000); // kênh báo tức thì không nối được thì tự hỏi
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && now?.phase === 'live') keepAwake(); });
   window.addEventListener('pagehide', () => { const c = now; if (c && !['incoming', 'over'].includes(c.phase) && (!c.isOut || c.isSent)) hangUp(c); });
   onSessionChange((user) => { if (!user && now) clear(now); });

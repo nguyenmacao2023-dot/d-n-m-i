@@ -68,12 +68,12 @@ begin
   perform private.ping(k.callee_id, 'message', k.conversation_id);
 end $$;
 
--- Máy tắt ngang thì không ai báo kết thúc: reo quá 50 giây, hoặc 90 giây không máy nào báo còn gọi, thì tự đóng.
+-- Máy tắt ngang thì không ai báo kết thúc: reo quá 50 giây, máy gọi im lặng 20 giây khi còn đang reo, hoặc cả hai máy im lặng 90 giây khi đang nói, thì tự đóng.
 create function private.sweep_calls() returns void
 language plpgsql security definer set search_path = '' as $$
 declare k record;
 begin
-  for k in select id, status, seen_at from private.calls where (status = 'ringing' and created_at < now() - interval '50 seconds') or (status = 'active' and seen_at < now() - interval '90 seconds') order by id for update skip locked loop
+  for k in select id, status, seen_at from private.calls where (status = 'ringing' and (created_at < now() - interval '50 seconds' or seen_at < now() - interval '20 seconds')) or (status = 'active' and seen_at < now() - interval '90 seconds') order by id for update skip locked loop
     perform private.close_call(k.id, k.status = 'active', case when k.status = 'active' then k.seen_at else clock_timestamp() end);
   end loop;
 end $$;
@@ -124,13 +124,13 @@ begin
   return query select k.id, k.conversation_id, k.offer from private.calls k where k.callee_id = auth.uid() and k.status = 'ringing' and not private.is_blocked(k.caller_id, k.callee_id) order by k.created_at desc limit 1;
 end $$;
 
--- Hỏi trạng thái, đồng thời báo máy này còn đang gọi. Lời đáp chỉ đưa cho người gọi.
+-- Hỏi trạng thái, đồng thời báo máy này còn đang gọi. Khi còn reo thì chỉ tính máy của người gọi. Lời đáp chỉ đưa cho người gọi.
 create function public.call_state(p_id uuid) returns table (status text, answer text)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 begin
   perform private.sweep_calls();
-  update private.calls k set seen_at = clock_timestamp() where k.id = p_id and k.status = 'active' and auth.uid() in (k.caller_id, k.callee_id);
+  update private.calls k set seen_at = clock_timestamp() where k.id = p_id and ((k.status = 'active' and k.callee_id = auth.uid()) or (k.status <> 'ended' and k.caller_id = auth.uid()));
   return query select k.status, case when k.caller_id = auth.uid() then k.answer end from private.calls k where k.id = p_id and auth.uid() in (k.caller_id, k.callee_id);
 end $$;
 

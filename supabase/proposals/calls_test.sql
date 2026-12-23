@@ -51,6 +51,10 @@ select t.login('kB'); select t.is('reo quá lâu thì tự thành gọi nhỡ', 
 select t.login('kA'); select t.goi('g7', 'kab'); select t.login('kB'); select public.answer_call(t.id('g7'), 'v=0 dap'); select t.lui('g7', 100);
 select t.is('hai máy cùng mất: tự đóng, không bận mãi', (select status from public.call_state(t.id('g7'))) = 'ended' and t.dong('g7') like '% đã đọc A');
 
+select t.login('kA'); select t.goi('g7b', 'kab'); select t.lui('g7b', 15); select public.call_state(t.id('g7b')); select t.lui('g7b', 10);
+select t.login('kB'); select t.is('máy gọi còn báo thì vẫn reo', exists (select 1 from public.incoming_call())); select public.call_state(t.id('g7b')); select t.lui('g7b', 12);
+select t.is('máy gọi tắt ngang thì thôi reo, người nhận hỏi không giữ được', not exists (select 1 from public.incoming_call()) and t.dong('g7b') = '0 chưa đọc A');
+reset role; delete from private.calls where id = t.id('g7b'); select t.login('kB');
 select public.set_accepts_calls(false); select t.is('B tắt nhận cuộc gọi', not public.accepts_calls());
 select t.login('kA'); select t.is('A không gọi được', t.goi('g8', 'kab') = 'CB006' and public.accepts_calls());
 select t.login('kB'); select public.set_accepts_calls(true);
