@@ -1,4 +1,4 @@
--- Hoàn tác calls.sql. XÓA lịch sử cuộc gọi, kể cả các dòng cuộc gọi trong khung chat. Tin nhắn khác giữ nguyên.
+-- Hoàn tác supabase/migrations/20261224040000_v17_calls.sql. XÓA lịch sử cuộc gọi, kể cả các dòng cuộc gọi trong khung chat. Tin nhắn khác giữ nguyên.
 begin;
 drop trigger block_ends_call on public.user_blocks;
 drop function private.block_ends_call(), public.start_call(uuid, uuid, text), public.incoming_call(), public.call_state(uuid), public.answer_call(uuid, text), public.end_call(uuid), public.accepts_calls(), public.set_accepts_calls(boolean),

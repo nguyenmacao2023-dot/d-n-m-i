@@ -1,7 +1,6 @@
--- ĐỀ XUẤT, mới áp dụng ở CHỢ MACAO STAGING. Không chạy trên CHỢ MACAO khi chưa được duyệt; xem docs/GOI-THOAI.md.
 -- Gọi thoại giữa hai người đã chấp nhận trò chuyện. Tiếng nói đi thẳng giữa hai máy (WebRTC, luôn mã hóa); database chỉ giữ trạng thái cuộc gọi và chuyển lời mời kết nối.
 -- Chạy SAU 20261224030000_v17_places.sql. Thêm hai bảng riêng tư, một cột; thay hàm push_job để báo cuộc gọi đến. Không sửa dữ liệu cũ.
--- Hoàn tác: calls_rollback.sql.
+-- Hoàn tác: supabase/rollback/20261224040000_v17_calls.sql. Xem docs/GOI-THOAI.md.
 begin;
 
 -- ---------------------------------------------------------------- 1. Bảng. Ở schema private: trình duyệt không đọc hay ghi thẳng được.

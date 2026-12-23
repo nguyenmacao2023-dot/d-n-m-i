@@ -1,4 +1,4 @@
-// Gọi thoại: các lệnh gửi tới database. Ai được gọi ai, giới hạn và việc đóng cuộc gọi bị bỏ dở đều do database quyết định (supabase/proposals/calls.sql).
+// Gọi thoại: các lệnh gửi tới database. Ai được gọi ai, giới hạn và việc đóng cuộc gọi bị bỏ dở đều do database quyết định (supabase/migrations/20261224040000_v17_calls.sql).
 import { t } from '../core/i18n.js';
 import { isDemo } from '../core/config.js';
 import { ApiError, rpc } from './supabase.js';

@@ -1,6 +1,6 @@
 # Gọi thoại
 
-Khung chat → nút điện thoại. Chỉ gọi được cho người đã chấp nhận trò chuyện. Mới có trên bản Preview; database CHỢ MACAO (Production) chưa có phần này, nên ở đó nút gọi và mục cài đặt tự ẩn.
+Khung chat → nút điện thoại. Chỉ gọi được cho người đã chấp nhận trò chuyện. Database chưa có phần này thì nút gọi và mục cài đặt tự ẩn.
 
 ## Cách hoạt động
 
@@ -25,13 +25,7 @@ Khung chat → nút điện thoại. Chỉ gọi được cho người đã ch�
 |---|---|
 | `js/ui/call.js`, `css/call.css` | Màn hình cuộc gọi, chuông, kết nối |
 | `js/services/calls.js` | Lệnh gửi tới database |
-| `supabase/proposals/calls.sql` | Bảng `private.calls`, `private.call_off`, cột `messages.call_id`, bảy hàm. Đã áp dụng ở CHỢ MACAO STAGING ngày 24/12/2026 |
-| `supabase/proposals/calls_rollback.sql` | Hoàn tác; xóa lịch sử cuộc gọi |
-| `supabase/proposals/run_local.sh` | Thử trên Postgres tạm: cài, hoàn tác, chạy mọi kiểm thử |
+| `supabase/migrations/20261224040000_v17_calls.sql` | Bảng `private.calls`, `private.call_off`, cột `messages.call_id`, bảy hàm. Đã áp dụng vào CHỢ MACAO và staging ngày 24/12/2026 |
+| `supabase/rollback/20261224040000_v17_calls.sql` | Hoàn tác; xóa lịch sử cuộc gọi |
+| `supabase/tests/99f_calls_test.sql` | Kiểm thử quyền, chạy bằng `bash supabase/tests/run_local.sh` |
 | `supabase/functions/push`, `sw.js` | Thông báo cuộc gọi đến và cuộc gọi nhỡ |
-
-## Trước khi lên Production
-
-1. Thử bằng hai điện thoại thật, một máy Wi-Fi và một máy 4G/5G; quyết định có cần TURN không.
-2. Thêm vào `quyen-rieng-tu.html` phần gọi thoại: micro, địa chỉ mạng, máy chủ STUN.
-3. Chủ dự án duyệt riêng: chạy `calls.sql` trên CHỢ MACAO, triển khai lại Edge Function `push`, rồi gộp nhánh. Theo đúng thứ tự này.
