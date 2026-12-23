@@ -110,6 +110,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   document.title = view.title === CONFIG.appName ? CONFIG.appName : `${view.title} | ${CONFIG.appName}`;
   document.body.classList.toggle('bare', Boolean(view.bare));
   document.body.classList.toggle('has-action-bar', Boolean(main.querySelector('.action-bar')));
+  document.body.classList.remove('has-picked');
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
   view.mount?.(main);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;

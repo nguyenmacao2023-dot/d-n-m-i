@@ -800,6 +800,14 @@ export default {
   'admin.dropAvatarQ': '移除此头像？',
   'admin.dropAvatarText': '{name} 的头像将变回姓名首字。您无法恢复该图片，但对方可以重新选择。',
   'admin.avatarDropped': '头像已移除',
+  'chat.photo': '图片',
+  'chat.addPhoto': '发送图片',
+  'chat.openPhoto': '查看图片',
+  'chat.maxPhotos': '每次最多发送 {n} 张图片',
+  'chat.photoQuota': '你发送的图片过多，请一小时后再试。',
+  'chat.photoFail': '图片暂时无法加载，请稍后再试。',
+  'admin.openMessage': '查看被举报的消息',
+  'admin.messageNote': '仅显示被举报的消息。本次查看已被记录。',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

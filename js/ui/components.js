@@ -134,6 +134,9 @@ export const notFound = (title = t('error.notFound'), text = t('error.notFoundTe
 export const firstListing = () => emptyState({ iconName: 'tag', title: t('home.first'), text: t('category.emptyText'),
   action: html`<div class="btn-row"><a class="btn btn-primary" href="#/dang-tin">${t('nav.post')}</a>${!isDemo && html`<button class="btn btn-quiet" data-action="enter-demo">${t('demo.enter')}</button>`}</div>` });
 
+/** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
+export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="open-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;
+
 export const skeleton = () => html`<div class="skeleton" aria-busy="true" aria-label="${t('state.loading')}">${[1, 2, 3, 4].map(() => html`<div></div>`)}</div>`;
 
 export const notice = (text) => html`<p class="notice">${icon('info')}<span>${text}</span></p>`;

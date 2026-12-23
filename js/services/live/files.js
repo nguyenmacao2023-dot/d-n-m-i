@@ -16,7 +16,7 @@ export function listingPhoto(path) {
 export const personPhoto = (path) => (path ? listingPhoto(path) : null);
 // Chat và trang quản trị chỉ trả về tên, nên hỏi thêm ảnh. Nhớ vài phút vì hộp thư tự tải lại liên tục.
 const faces = new Map();
-onSessionChange(() => faces.clear()); // ảnh của hồ sơ riêng tư chỉ dành cho người vừa rời máy
+onSessionChange(() => { faces.clear(); signed.clear(); }); // ảnh riêng tư chỉ dành cho người vừa rời máy
 export async function photosOfPeople(ids) {
   const missing = [...new Set(ids)].filter((id) => !(faces.get(id)?.until > Date.now()));
   if (missing.length) {
@@ -28,22 +28,35 @@ export async function photosOfPeople(ids) {
   return (id) => faces.get(id)?.url ?? null;
 }
 
-// Ảnh bài viết là riêng tư nên cần đường dẫn có hạn. Xin gộp một lần và dùng lại tới gần lúc hết hạn.
+// Ảnh bài viết và ảnh trong chat là riêng tư nên cần đường dẫn có hạn. Xin gộp một lần và dùng lại tới gần lúc hết hạn.
 const HOURS = 6;
 const signed = new Map();
-export async function signPostPhotos(paths) {
+export async function signPhotos(bucket, paths) {
   const missing = [...new Set(paths)].filter((p) => !(signed.get(p)?.until > Date.now()));
   if (missing.length) {
     try {
-      for (const [path, url] of await api.signFiles('post-images', missing, HOURS * 3600)) {
+      for (const [path, url] of await api.signFiles(bucket, missing, HOURS * 3600)) {
         signed.set(path, { url, until: Date.now() + (HOURS - 1) * 3600000 });
         pathOfUrl.set(url, path);
       }
-    } catch { /* bài vẫn đọc được khi không lấy được ảnh */ }
+    } catch { /* chữ vẫn đọc được khi không lấy được ảnh */ }
   }
   return (path) => signed.get(path)?.url ?? '';
 }
-export const forgetSigned = () => signed.clear();
+
+/** Ảnh trong chat. Tên tệp theo mã của tin, nên gửi lại sau khi mất mạng không tải lên lần nữa. */
+const CHAT = 'chat-images';
+export async function uploadChatPhoto(path, dataUrl) {
+  try { await api.uploadFile(CHAT, path, toBlob(dataUrl)); } catch (error) {
+    if (error.code === '403') throw new api.ApiError(t('chat.photoQuota'), error);
+    if (error.status !== 409 && !['409', 'Duplicate', 'KeyAlreadyExists'].includes(error.code)) throw error;
+  }
+}
+/** Người gửi xem ngay ảnh trên máy mình, không phải tải lại từ kho. */
+export const showChatPhoto = (path, dataUrl) => signed.set(path, { url: dataUrl, until: Infinity });
+export const signChatPhotos = (paths) => signPhotos(CHAT, paths);
+/** Bỏ ảnh của tin chưa gửi. Tin đã tới máy chủ rồi thì database không cho xóa. */
+export const dropChatPhoto = (path) => dropFiles(CHAT, [path]);
 
 function toBlob(dataUrl) {
   const [head, data] = dataUrl.split(',');

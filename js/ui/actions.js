@@ -2,6 +2,7 @@
 import { t, lang, LANGS, setLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
+import { chatPhoto } from './components.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { goBack, refresh, navigate } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
@@ -136,13 +137,18 @@ const handlers = {
   'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
     ${!d.empty && html`<button data-action="report" data-type="conversation" data-id="${d.id}">${icon('flag')}<span>${t('chat.report')}</span></button>`}
     ${d.blocked ? html`<button data-action="unblock" data-id="${d.other}">${icon('check')}<span>${t('chat.unblock')}</span></button>` : html`<button data-action="ask-block" data-id="${d.other}" data-name="${d.name}">${icon('lock')}<span>${t('chat.block')}</span></button>`}</div>`),
-  'message-menu': ({ dataset: d }) => openSheet(t('chat.message'), html`<div class="menu-list"><button data-action="copy" data-text="${d.text}">${icon('copy')}<span>${t('action.copy')}</span></button><button data-action="report" data-type="message" data-id="${d.id}">${icon('flag')}<span>${t('chat.reportMessage')}</span></button></div>`),
+  'message-menu': ({ dataset: d }) => openSheet(t('chat.message'), html`<div class="menu-list">${d.text && html`<button data-action="copy" data-text="${d.text}">${icon('copy')}<span>${t('action.copy')}</span></button>`}<button data-action="report" data-type="message" data-id="${d.id}">${icon('flag')}<span>${t('chat.reportMessage')}</span></button></div>`),
   'ask-block': ({ dataset: d }) => openSheet(t('chat.blockQ', { name: d.name }), html`<p class="sheet-text">${t('chat.blockText')}</p><div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="block" data-id="${d.id}">${t('chat.block')}</button></div>`),
   block: async (el) => { await blockUser(el.dataset.id); closeSheet(); toast(t('chat.blocked')); refresh(); },
   unblock: async (el) => { await unblockUser(el.dataset.id); closeSheet(); toast(t('chat.unblocked')); refresh(); },
   'admin-chat': async (el) => {
     const items = await readReportedChat(el.dataset.id);
-    openSheet(t('admin.chatTitle'), html`<p class="notice">${icon('info')}<span>${t('admin.chatNote')}</span></p><div class="admin-chat">${items.map((m) => html`<p><b>${m.name}</b> <small>${timeAgo(m.createdAt)}</small><br>${m.body}</p>`)}</div>`);
+    openSheet(t('admin.chatTitle'), html`<p class="notice">${icon('info')}<span>${t(el.dataset.type === 'message' ? 'admin.messageNote' : 'admin.chatNote')}</span></p><div class="admin-chat">${items.map((m) => html`<div><p><b>${m.name}</b> <small>${timeAgo(m.createdAt)}</small>${m.body && html`<br>${m.body}`}</p>${typeof m.photo === 'string' && chatPhoto(m.photo)}</div>`)}</div>`);
+  },
+  'open-photo': (el) => {
+    const img = el.querySelector('img');
+    if (!img) { toast(t('chat.photoFail'), 'error'); return; }
+    openSheet(t('chat.photo'), html`<img class="sheet-photo" src="${img.src}" alt="${t('chat.photo')}">`);
   },
   'login-demo': async () => { await signInDemo(); closeSheet(); toast(t('login.done')); refresh(); },
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },

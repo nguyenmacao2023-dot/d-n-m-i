@@ -5,9 +5,10 @@ import { readStore, writeStore } from '../core/storage.js';
 import * as api from './supabase.js';
 import { getUser, requireUser, onSessionChange } from './session.js';
 import { onPing } from './realtime.js';
-import { listingPhoto, photosOfPeople } from './live/files.js';
+import { listingPhoto, photosOfPeople, signChatPhotos, uploadChatPhoto, showChatPhoto, dropChatPhoto } from './live/files.js';
 
 export const MESSAGE_LIMIT = 2000;
+export const PHOTO_LIMIT = 5; // số ảnh mỗi lần gửi; mỗi ảnh là một tin
 const PAGE = 40;
 
 const toConversation = (r) => ({ id: r.id, listingId: r.listing_id, title: r.listing_title, image: r.listing_image ? listingPhoto(r.listing_image) : null, otherId: r.other_id, otherName: r.other_name, isSeller: r.is_seller,
@@ -32,14 +33,21 @@ export async function getConversation(id) {
 /** Từ cũ đến mới. before: thời điểm của tin cũ nhất đang có. */
 export async function listMessages(id, before = null) {
   const me = requireUser();
-  const rows = await api.select('messages', [['select', 'id,sender_id,body,read_at,created_at,client_id'], ['conversation_id', `eq.${id}`], ['created_at', before && `lt.${before}`], ['order', 'created_at.desc,id.desc'], ['limit', PAGE]]);
-  return { items: rows.reverse().map((r) => ({ id: r.id, clientId: r.client_id, body: r.body, isMine: r.sender_id === me.id, isRead: Boolean(r.read_at), createdAt: r.created_at })), hasMore: rows.length === PAGE };
+  const rows = await api.select('messages', [['select', 'id,sender_id,body,image_path,read_at,created_at,client_id'], ['conversation_id', `eq.${id}`], ['created_at', before && `lt.${before}`], ['order', 'created_at.desc,id.desc'], ['limit', PAGE]]);
+  const photoOf = await signChatPhotos(rows.map((r) => r.image_path).filter(Boolean));
+  return { items: rows.reverse().map((r) => ({ id: r.id, clientId: r.client_id, body: r.body, photo: r.image_path && photoOf(r.image_path), isMine: r.sender_id === me.id, isRead: Boolean(r.read_at), createdAt: r.created_at })), hasMore: rows.length === PAGE };
 }
-export async function sendMessage(id, { clientId, body }) {
+const photoPath = (clientId) => `${requireUser().id}/${clientId}.jpg`;
+export async function sendMessage(id, { clientId, body, photo = null }) {
   requireUser();
-  const [row] = await api.rpc('send_message', { p_conversation: id, p_body: body, p_client_id: clientId });
-  return { id: row.id, clientId, body, isMine: true, isRead: false, createdAt: row.created_at };
+  const path = photo && photoPath(clientId);
+  if (path) await uploadChatPhoto(path, photo);
+  const [row] = await api.rpc('send_message', { p_conversation: id, p_body: body, p_client_id: clientId, ...(path && { p_image: path }) });
+  if (path) showChatPhoto(path, photo);
+  return { id: row.id, clientId, body, photo, isMine: true, isRead: false, createdAt: row.created_at };
 }
+/** Bỏ một tin chưa gửi được, kèm ảnh đã lỡ tải lên. */
+export function discardMessage(id, { clientId, photo }) { dropFromOutbox(id, [clientId]); if (photo && getUser()) dropChatPhoto(photoPath(clientId)); }
 export async function markConversationRead(id) { await api.rpc('mark_conversation_read', { p_conversation: id }); unread = null; }
 
 export async function blockUser(id) { await api.insert('user_blocks', { blocker_id: requireUser().id, blocked_id: id }, { ignoreDuplicates: true }); }
@@ -54,7 +62,8 @@ function changeOutbox(id, change) {
   const items = { ...(box?.userId === me.id ? box.items : {}) };
   items[id] = change(items[id] ?? []);
   if (!items[id].length) delete items[id];
-  writeStore('outbox', { userId: me.id, items });
+  // Ảnh có thể làm đầy bộ nhớ trình duyệt: khi đó chỉ giữ lại tin chữ, ảnh vẫn gửi được nếu chưa rời trang.
+  if (!writeStore('outbox', { userId: me.id, items })) writeStore('outbox', { userId: me.id, items: Object.fromEntries(Object.entries(items).map(([k, list]) => [k, list.filter((m) => !m.photo)])) });
 }
 export const addToOutbox = (id, message) => changeOutbox(id, (list) => [...list, message]);
 export const dropFromOutbox = (id, clientIds) => changeOutbox(id, (list) => list.filter((m) => !clientIds.includes(m.clientId)));
@@ -69,5 +78,9 @@ export async function countMessages() {
   return unread?.n ?? 0;
 }
 
-/** Quản trị viên: đoạn chat đi kèm một báo cáo đang mở. Mỗi lần mở đều được ghi nhật ký. */
-export const readReportedChat = async (report) => (await api.rpc('admin_report_chat', { p_report: report })).map((m) => ({ name: m.sender_name ?? t('member'), body: m.body, createdAt: m.created_at }));
+/** Quản trị viên: đoạn chat hoặc tin nhắn đi kèm một báo cáo đang mở. Mỗi lần mở đều được ghi nhật ký; ghi rồi kho mới cho xem ảnh. */
+export async function readReportedChat(report) {
+  const rows = await api.rpc('admin_report_chat', { p_report: report });
+  const photoOf = await signChatPhotos(rows.map((m) => m.image_path).filter(Boolean));
+  return rows.map((m) => ({ name: m.sender_name ?? t('member'), body: m.body, photo: m.image_path && photoOf(m.image_path), createdAt: m.created_at }));
+}

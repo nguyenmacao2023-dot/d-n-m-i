@@ -800,6 +800,14 @@ export default {
   'admin.dropAvatarQ': 'Gỡ ảnh đại diện này?',
   'admin.dropAvatarText': '{name} sẽ trở về chữ cái đầu tên. Bạn không lấy lại ảnh được, nhưng họ có thể chọn ảnh khác.',
   'admin.avatarDropped': 'Đã gỡ ảnh đại diện',
+  'chat.photo': 'Ảnh',
+  'chat.addPhoto': 'Gửi ảnh',
+  'chat.openPhoto': 'Xem ảnh',
+  'chat.maxPhotos': 'Mỗi lần gửi tối đa {n} ảnh',
+  'chat.photoQuota': 'Bạn đã gửi quá nhiều ảnh. Hãy đợi một giờ rồi thử lại.',
+  'chat.photoFail': 'Chưa tải được ảnh này. Hãy thử lại sau.',
+  'admin.openMessage': 'Xem tin bị báo cáo',
+  'admin.messageNote': 'Chỉ có tin bị báo cáo. Lần xem này đã được ghi nhật ký.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

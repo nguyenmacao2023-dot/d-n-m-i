@@ -6,7 +6,7 @@ import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix } from '../ranking.js';
-import { personPhoto, signPostPhotos, storeWithPhotos, dropFiles } from './files.js';
+import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
 import { searchListings, getListing, mySet, toggleLink, isId, wordsOf } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -59,7 +59,7 @@ export async function updateMyProfile({ displayName, bio, avatar }) {
 /* Bài viết */
 async function toPosts(rows) {
   const paths = rows.flatMap((r) => r.post_media.map((m) => m.storage_path));
-  const [likes, follows, url] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPostPhotos(paths)]);
+  const [likes, follows, url] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths)]);
   return rows.map((r) => ({ id: r.id, type: 'community', photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, content: r.content, visibility: r.visibility, status: r.status,
     media: r.post_media.sort((a, b) => a.sort_order - b.sort_order).map((m) => url(m.storage_path)).filter(Boolean), createdAt: r.created_at, editedAt: r.edited_at,
     isMine: r.author_id === getUser()?.id, isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));

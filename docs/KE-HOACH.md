@@ -132,8 +132,20 @@ File `supabase/migrations/20261223000000_v17_avatars.sql`, đã áp dụng vào 
 - Quản trị viên mở hồ sơ của người khác, bấm **Gỡ ảnh đại diện**. Ảnh không còn hiện trong ứng dụng, nhưng tệp vẫn nằm trong kho tới khi người đó xóa tài khoản.
 - Ảnh từ Google/Facebook không tự lấy về.
 
+## Ảnh trong chat (23/12/2026)
+
+File `supabase/migrations/20261223010000_v17_chat_images.sql`, đã áp dụng vào CHỢ MACAO, không xóa dữ liệu. Edge Function `account` đã cập nhật để dọn cả ảnh chat.
+
+- Nút ảnh cạnh ô nhập tin, tối đa 5 ảnh mỗi lần. Mỗi ảnh là một tin, chữ đi cùng ảnh cuối. Ảnh thu còn 1280 px và mất thông tin vị trí.
+- Mất mạng thì ảnh chưa gửi được giữ lại trên máy (nếu bộ nhớ trình duyệt còn chỗ), gửi lại không bị lặp. Bấm **Bỏ** thì tệp đã lỡ tải lên cũng được dọn.
+- Kho `chat-images` là riêng tư. Chỉ hai người trong cuộc trò chuyện mở được ảnh. Đường dẫn ảnh có hạn 6 giờ.
+- Ảnh đã gửi thì người gửi không xóa hay tráo được, để còn làm bằng chứng.
+- Quản trị viên chỉ thấy ảnh khi có báo cáo đang mở và đã bấm xem (có ghi nhật ký): báo cáo một tin thì thấy đúng tin đó, báo cáo cuộc trò chuyện thì thấy tối đa 20 tin trước lúc báo cáo.
+- Giới hạn 60 ảnh mỗi giờ, 1000 ảnh mỗi người.
+- Xóa tài khoản thì ảnh của cả hai phía trong các cuộc trò chuyện của người đó bị xóa. Ai đang giữ đường dẫn cũ còn mở được thêm khoảng một phút, do bộ nhớ đệm của Supabase.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
-2. Gửi ảnh trong chat, thông báo đẩy
+2. Thông báo đẩy
 3. Kiểm thử trên điện thoại thật và bàn giao

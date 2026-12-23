@@ -800,6 +800,14 @@ export default {
   'admin.dropAvatarQ': 'Remove this profile picture?',
   'admin.dropAvatarText': '{name} will go back to a letter. You cannot restore the photo, but they can choose another one.',
   'admin.avatarDropped': 'Profile picture removed',
+  'chat.photo': 'Photo',
+  'chat.addPhoto': 'Send photos',
+  'chat.openPhoto': 'View photo',
+  'chat.maxPhotos': 'Up to {n} photos at a time',
+  'chat.photoQuota': 'You have sent too many photos. Wait an hour, then try again.',
+  'chat.photoFail': 'This photo could not be loaded. Try again later.',
+  'admin.openMessage': 'View reported message',
+  'admin.messageNote': 'Only the reported message. This view has been logged.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
