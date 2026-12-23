@@ -157,7 +157,7 @@ export function firstListing(category = null) {
     <ol class="first-steps">${[1, 2, 3].map((n) => html`<li>${t(`empty.step${n}`)}</li>`)}</ol>
     ${related && html`<a class="first-related" href="${related[0]}">${icon(related[1])}<span><small>${t('empty.related')}</small>${t(related[2])}</span>${icon('chevron-right')}</a>`}
     <p class="first-more">${t(category ? 'empty.others' : 'empty.start')}</p>
-    <nav class="chips chips-wrap" aria-label="${t('category.label')}">${SUGGEST.filter((slug) => slug !== category?.slug).map((slug) => html`<a class="chip" href="${category ? `#/danh-muc/${slug}` : `#/dang-tin?category=${slug}`}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</nav>
+    <div class="chips chips-wrap">${SUGGEST.filter((slug) => slug !== category?.slug).map((slug) => html`<a class="chip" href="${category ? `#/danh-muc/${slug}` : `#/dang-tin?category=${slug}`}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</div>
     ${canTryDemo && html`<button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button>`}</div>`;
 }
 
