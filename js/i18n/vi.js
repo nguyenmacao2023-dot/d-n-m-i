@@ -583,6 +583,7 @@ export default {
   'auth.oauth.off': 'Đăng nhập bằng {name} chưa hoạt động. Hãy dùng tên đăng nhập và mật khẩu.',
   'auth.oauth.cancelled': 'Bạn đã hủy đăng nhập',
   'auth.oauth.noEmail': 'Không lấy được email từ tài khoản này nên chưa đăng nhập được. Hãy dùng tên đăng nhập và mật khẩu.',
+  'auth.oauth.inApp': 'Google và Facebook có thể không đăng nhập được khi mở trang trong WeChat, Zalo hoặc ứng dụng khác. Hãy bấm dấu ⋯ ở góc trên rồi chọn mở bằng Chrome hoặc Safari, hoặc dùng tên đăng nhập và mật khẩu.',
   'auth.oauth.failed': 'Chưa đăng nhập được. Hãy thử lại.',
   'recovery.title': 'Mã khôi phục',
   'recovery.save': 'Nếu quên mật khẩu, bạn chỉ lấy lại được tài khoản bằng mã này. Hãy chụp màn hình hoặc chép lại ngay.',

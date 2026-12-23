@@ -583,6 +583,7 @@ export default {
   'auth.oauth.off': '{name} 登录尚未开通，请使用用户名和密码。',
   'auth.oauth.cancelled': '您已取消登录',
   'auth.oauth.noEmail': '无法从该账号获取邮箱，因此未能登录。请使用用户名和密码。',
+  'auth.oauth.inApp': '在微信、Zalo 等应用内打开时，可能无法使用 Google 或 Facebook 登录。请点右上角 ⋯，选择用 Chrome 或 Safari 打开，或使用用户名和密码登录。',
   'auth.oauth.failed': '登录未成功，请重试。',
   'recovery.title': '恢复码',
   'recovery.save': '忘记密码时，只能用此恢复码找回账号。请立即截图或抄写保存。',

@@ -583,6 +583,7 @@ export default {
   'auth.oauth.off': 'Sign-in with {name} is not available yet. Please use a username and password.',
   'auth.oauth.cancelled': 'Sign-in was cancelled',
   'auth.oauth.noEmail': 'That account did not share an email, so you could not be signed in. Please use a username and password.',
+  'auth.oauth.inApp': 'Google and Facebook sign-in may not work inside WeChat, Zalo or other apps. Tap ⋯ at the top and open this page in Chrome or Safari, or use a username and password.',
   'auth.oauth.failed': 'Sign-in did not work. Please try again.',
   'recovery.title': 'Recovery code',
   'recovery.save': 'If you forget your password, this code is the only way back into your account. Take a screenshot or write it down now.',

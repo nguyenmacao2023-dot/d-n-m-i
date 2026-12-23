@@ -67,6 +67,8 @@ export function openGate(message, after = null, back = undefined) {
 
 const FIELD_OF = { username_taken: 'username', username_invalid: 'username', password_short: 'password', password_long: 'password', password_weak: 'password', recovery_wrong: 'code' };
 const SOCIAL = { google: 'Google', facebook: 'Facebook' };
+// Trình duyệt nằm trong ứng dụng khác (WeChat, Zalo, Facebook...). Google không cho đăng nhập ở đây, nên nhắc mở bằng trình duyệt thật.
+const inAppBrowser = /MicroMessenger|Zalo|FBAN|FBAV|Instagram|\bLine\//i.test(navigator.userAgent);
 
 /** after: việc người dùng đang làm dở trước khi bị mời đăng nhập, chạy tiếp sau khi vào được. */
 export function openLogin(message = t('login.default'), after = null, { mode: firstMode = 'in', back } = {}) {
@@ -97,6 +99,7 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
       <form class="form" data-auth="${mode}" novalidate>${m.body({ username: typed })}<em class="error" role="alert"></em>
         <button class="btn btn-primary btn-block">${m.submit}</button></form>
       ${social && html`<p class="auth-or"><span>${t('auth.or')}</span></p>
+        ${inAppBrowser && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('auth.oauth.inApp')}</span></p>`}
         ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${t('auth.continueWith', { name })}</span><small hidden>${t('auth.oauth.soon')}</small></button>`)}`}
       <div class="auth-links">${m.links.map(([to, label]) => html`<button class="text-btn" data-mode="${to}">${label}</button>`)}</div>
       ${social && html`<p class="muted small auth-demo">${t('privacy.atSignUp')} <a class="text-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${t('privacy.title')}</a></p>`}

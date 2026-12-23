@@ -29,7 +29,7 @@ Cả hai đã bật trên CHỢ MACAO và đã có người đăng nhập thật
 |---|---|
 | Google | **Đã đăng nhập thật**: chuyển đi, quay về, mở phiên, đăng xuất. Nếu ứng dụng Google còn ở chế độ Testing thì chỉ người trong Test users vào được |
 | Facebook | **Đã đăng nhập thật**: chuyển đi, quay về, mở phiên. Ứng dụng Meta còn "Chưa đăng" nên chỉ người có vai trò trong ứng dụng vào được |
-| Site URL | Đã đặt là địa chỉ Preview. Khi lên Production phải đổi sang địa chỉ Production |
+| Site URL | **Còn là địa chỉ Preview, chưa cho phép địa chỉ chính thức.** Đăng nhập từ web chính thức sẽ bị đưa về Preview (đang khóa). Phải đổi như mục dưới |
 
 Chưa thấy bằng chứng thử thật: đổi tên rồi đăng nhập lại, bấm Hủy, điện thoại. Các việc này mới thử với nhà cung cấp giả hoặc chưa thử.
 
@@ -42,8 +42,8 @@ Chưa thấy bằng chứng thử thật: đổi tên rồi đăng nhập lại,
 
 **Chung (làm trước).** Supabase → CHỢ MACAO → Authentication → URL Configuration:
 
-- Site URL: `https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app`
-- Redirect URLs: thêm `https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app/**`
+- Site URL: `https://d-n-m-i-tau.vercel.app`
+- Redirect URLs: thêm `https://d-n-m-i-tau.vercel.app/**` và `https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app/**`
 
 **Google**
 
