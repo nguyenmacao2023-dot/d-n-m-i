@@ -1,4 +1,4 @@
-// Trang chủ: đầu trang, tìm kiếm, banner, tỷ giá, bốn danh mục chính, lối vào mọi chức năng, rồi tới nội dung.
+// Trang chủ: đầu trang, tìm kiếm, thời tiết và lịch, banner, tỷ giá, bốn danh mục chính, lối vào mọi chức năng, rồi tới nội dung.
 // Hai lượt gọi đầu đủ để vẽ phần trên; cộng đồng, cửa hàng và tin tức tải sau khi trang đã hiện.
 import { t, lang, LANGS } from '../core/i18n.js';
 import { html } from '../core/html.js';
@@ -11,6 +11,7 @@ import { listFeed } from '../services/social.js';
 import { TOPICS } from '../services/rules.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
+import { todayCards, mountToday } from '../ui/today.js';
 import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, categoryIcon, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
 import { shopCard } from './functions.js';
 
@@ -96,6 +97,7 @@ export async function homePage() {
         <p class="slogan">${t('home.slogan')}</p></header>
       <h1 class="sr-only">Chợ Tốt Macao</h1>
       ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
+      ${todayCards()}
       ${banners()}
       ${ratesCard()}
       <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b><small>${t(`main.${key}Text`)}</small></a>`)}</nav>
@@ -111,6 +113,7 @@ export async function homePage() {
       ${sampleNotice()}
       <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Tốt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
     mount(root) {
+      mountToday(root);
       mountRates(root);
       mountBanners(root);
       mountLater(root);

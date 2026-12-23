@@ -38,6 +38,8 @@ export async function functionsPage() {
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings'))])}
       ${group(t('all.tools'), [
     tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
+    tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
+    tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
     tile({ href: '#/kham-pha?tab=mua-ban&map=1' }, badge('map-pin', 'red'), t('filter.map')),
     tile({ action: 'area' }, badge('navigation', 'blue'), t('field.area'), area ? areaName(area) : t('area.all')),
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}
