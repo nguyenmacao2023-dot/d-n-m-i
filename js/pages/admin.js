@@ -1,17 +1,20 @@
 // Trang quản trị (#/quan-tri): báo cáo, đơn xin làm thương gia và thành viên.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isDemo } from '../core/config.js';
+import { isDemo, areaName } from '../core/config.js';
 import { timeAgo, formatDate } from '../core/format.js';
-import { parseHash, buildHash, navigate } from '../core/router.js';
+import { parseHash, buildHash, navigate, refresh } from '../core/router.js';
 import { icon } from '../ui/icons.js';
 import { getUser, loadProfile } from '../services/session.js';
 import { REPORT_REASONS } from '../services/rules.js';
 import { listReports, listMembers, listRequests } from '../services/admin.js';
+import { listSuggestions, reviewPlace, PLACE_LIMITS } from '../services/places.js';
+import { openSheet, closeSheet, toast } from '../ui/overlay.js';
+import { openMap } from '../ui/directions.js';
 import { topBar, guestState, emptyState, avatar, roleBadge } from '../ui/components.js';
 
 const PATH = '/quan-tri';
-const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), store: t('store.label'), conversation: t('chat.conversation'), message: t('chat.message') };
+const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), store: t('store.label'), conversation: t('chat.conversation'), message: t('chat.message'), place: t('sug.place') };
 
 const reportCard = (r, open) => html`<article class="card admin-card">
   <p class="muted small">${kinds[r.targetType] ?? r.targetType} · ${timeAgo(r.createdAt)}</p>
@@ -37,19 +40,54 @@ const requestCard = (r) => html`<article class="card admin-card">
     <button class="btn btn-small btn-quiet" data-action="request-reject" data-id="${r.id}" data-name="${r.displayName}">${t('admin.reject')}</button>
     <a class="btn btn-small btn-quiet" href="#/nguoi-dung/${r.userId}">${t('admin.viewProfile')}</a></div></article>`;
 
+const placeCard = (p) => html`<article class="card admin-card" data-place="${p.id}">
+  <p class="muted small">${t(`vm.kind.${p.kind}`)} · ${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
+  <blockquote>${p.address}${p.about && html`<br>${p.about}`}<footer>${p.displayName}</footer></blockquote>
+  <div class="btn-row"><button class="btn btn-small btn-quiet" data-see>${t('map.view')}</button><button class="btn btn-small btn-primary" data-result="checked">${t('sug.checkedYes')}</button>
+    <button class="btn btn-small btn-quiet" data-result="approved">${t('sug.showOnly')}</button><button class="btn btn-small btn-quiet" data-no>${t('admin.reject')}</button></div></article>`;
+function mountPlaces(root, places) {
+  const answer = async (id, result, reply) => {
+    const done = await reviewPlace(id, result, reply);
+    closeSheet();
+    toast(t(!done ? 'sug.gone' : result === 'rejected' ? 'sug.rejected' : 'sug.shown'));
+    refresh();
+  };
+  root.querySelectorAll('[data-place]').forEach((card) => card.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    const p = places.find((x) => x.id === card.dataset.place);
+    if (!b || b.disabled) return;
+    if ('see' in b.dataset) openMap({ lat: p.lat, lng: p.lng, name: p.name });
+    else if (b.dataset.result) { b.disabled = true; try { await answer(p.id, b.dataset.result); } catch (error) { toast(error.message); b.disabled = false; } }
+    else openSheet(t('sug.rejectOf', { name: p.name }), html`<form class="form" data-reject-place><label class="field"><span>${t('admin.reason')}</span><textarea name="reply" rows="3" maxlength="${PLACE_LIMITS.reply}"></textarea><small>${t('sug.reasonHint')}</small></label>
+      <em class="error" role="alert"></em><button class="btn btn-danger btn-block">${t('admin.reject')}</button></form>`).querySelector('[data-reject-place]').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const send = ev.target.querySelector('.btn');
+      if (send.disabled) return;
+      send.disabled = true;
+      try { await answer(p.id, 'rejected', new FormData(ev.target).get('reply').trim()); } catch (error) { ev.target.querySelector('.error').textContent = error.message; send.disabled = false; }
+    });
+  }));
+}
+
 export async function adminPage(_, query) {
   const title = t('admin.title');
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (!getUser()) return page(guestState(t('admin.only')));
   if (getUser().role !== 'admin' && !isDemo) await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
-  const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
+  const [requests, places] = await Promise.all([listRequests(), listSuggestions()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
+  const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
   const [tab, heading] = TABS.find(([id]) => id === query.tab) ?? TABS[0];
-  const [requests, items] = await Promise.all([listRequests(), tab === 'thanh-vien' ? listMembers(query.q ?? '') : tab === 'don-xin' ? [] : listReports(tab === 'bao-cao')]);
-  return page(html`<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${id === 'don-xin' && requests.length > 0 && ` (${requests.length})`}</span></a>`)}</nav>
+  const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
+  const waiting = { 'don-xin': requests.length, 'dia-diem': places?.length };
+  return page(html`<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
       : tab === 'don-xin' ? (requests.length ? requests.map(requestCard) : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))
+      : tab === 'dia-diem' ? (places.length ? html`<p class="notice">${t('sug.adminNote')}</p>${places.map(placeCard)}` : emptyState({ iconName: 'map-pin', title: t('sug.noneWaiting'), text: t('sug.noneWaitingText') }))
       : items.length ? items.map((r) => reportCard(r, tab === 'bao-cao')) : emptyState({ iconName: 'flag', title: t('admin.noReports'), text: t('admin.noReportsText') })}`,
-  (root) => root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); }));
+  (root) => {
+    if (tab === 'dia-diem') mountPlaces(root, places);
+    root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); });
+  });
 }

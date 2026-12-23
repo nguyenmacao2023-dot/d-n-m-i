@@ -1,4 +1,4 @@
--- ĐỀ XUẤT, CHƯA ÁP DỤNG Ở ĐÂU. Không chạy trên CHỢ MACAO khi chưa được duyệt; xem docs/BAN-DO.md.
+-- ĐỀ XUẤT, mới áp dụng ở CHỢ MACAO STAGING. Không chạy trên CHỢ MACAO khi chưa được duyệt; xem docs/BAN-DO.md.
 -- Bản đồ người Việt: thành viên đề xuất địa điểm, quản trị viên duyệt.
 -- Chạy SAU 20261224020000_v17_message_requests.sql. Thêm một bảng và bốn hàm, thay ba hàm báo cáo có sẵn để nhận thêm loại 'place'. Không sửa dữ liệu cũ.
 -- Hoàn tác: places_rollback.sql.
@@ -49,7 +49,7 @@ begin
   if v_me is null then raise exception 'Cần đăng nhập' using errcode = '42501'; end if;
   perform pg_advisory_xact_lock(hashtext('place:' || v_me::text)); -- hai yêu cầu cùng lúc không vượt được mức
   if exists (select 1 from public.places where id = p_id and submitted_by = v_me) then return; end if; -- gửi lại sau khi mất mạng
-  if (select count(*) from public.places where submitted_by = v_me and status = 'pending') >= 5 then raise exception 'Còn nhiều đề xuất đang chờ' using errcode = 'CB003'; end if;
+  if (select count(*) from public.places where submitted_by = v_me and status = 'pending') >= 5 then raise exception 'Còn nhiều đề xuất đang chờ' using errcode = 'CB005'; end if;
   perform private.count_action('place', 5, 86400);
   insert into public.places (id, submitted_by, name, kind, about, area, address, latitude, longitude)
     values (p_id, v_me, btrim(v.name), v.kind, btrim(coalesce(v.about, '')), v.area, btrim(v.address), v.latitude, v.longitude);

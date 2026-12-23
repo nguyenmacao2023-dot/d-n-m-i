@@ -50,7 +50,7 @@ select t.login('pl-DX2'); select t.is('người gửi đọc được lý do', (
 do $$ begin for i in 3..6 loop perform public.suggest_place(t.id('n' || i), t.noi()); end loop; end $$;
 select t.is('quá 5 lần một ngày thì chặn', t.gui('n7') = 'PT429');
 reset role; delete from private.throttle; select t.login('pl-DX2');
-select t.is('đề xuất thứ 5 đang chờ', t.gui('n7') = 'ok'); select t.is('quá 5 đề xuất đang chờ thì chặn', t.gui('n8') = 'CB003');
+select t.is('đề xuất thứ 5 đang chờ', t.gui('n7') = 'ok'); select t.is('quá 5 đề xuất đang chờ thì chặn', t.gui('n8') = 'CB005');
 
 reset role; select set_config('request.jwt.claim.sub', '', false); delete from auth.users where id in (t.id('pl-DX'), t.id('pl-DX2'));
 select t.is('xóa tài khoản: nơi đã duyệt ở lại không tên, đề xuất khác đi theo', (select count(*) = 1 and bool_and(submitted_by is null and id = t.id('n1')) from public.places));

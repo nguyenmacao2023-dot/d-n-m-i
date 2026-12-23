@@ -25,10 +25,10 @@
 .vm-tools button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 13px; background: var(--surface); box-shadow: 0 2px 8px rgb(16 51 74 / .25); font-size: 13px; font-weight: 600; }
 .vm-tools .icon { width: 17px; height: 17px; color: var(--accent); }
 .vm-tools button:disabled { opacity: .6; }
-.vm .leaflet-control-zoom { margin: 10px; border: 0; border-radius: 13px; overflow: hidden; box-shadow: 0 2px 8px rgb(16 51 74 / .25); }
-.vm .leaflet-control-zoom a { width: 44px; height: 44px; color: var(--accent); font: 700 22px/44px 'Be Vietnam Pro', system-ui, sans-serif; }
-.vm .leaflet-control-attribution { padding: 2px 7px; border-radius: 8px 0 0; color: var(--text-soft); font-size: 11px; }
-.vm .leaflet-control-attribution a { color: var(--accent); }
+.vm-mapbox .leaflet-control-zoom { margin: 10px; border: 0; border-radius: 13px; overflow: hidden; box-shadow: 0 2px 8px rgb(16 51 74 / .25); }
+.vm-mapbox .leaflet-control-zoom a { width: 44px; height: 44px; color: var(--accent); font: 700 22px/44px 'Be Vietnam Pro', system-ui, sans-serif; }
+.vm-mapbox .leaflet-control-attribution { padding: 2px 7px; border-radius: 8px 0 0; color: var(--text-soft); font-size: 11px; }
+.vm-mapbox .leaflet-control-attribution a { color: var(--accent); }
 
 /* Ghim: vùng chạm 44px, hình giọt nước 32px bên trong */
 .vm-pin { display: grid; place-items: center; color: #fff; --pin: #08764d; }
@@ -69,6 +69,12 @@
 .vm-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; background: #e9eff3; color: #33445b; font-size: 11.5px; font-weight: 600; line-height: 1.6; }
 .vm-status .icon { flex: none; width: 13px; height: 13px; }
 .vm-status.is-owner { background: #d5f1e2; color: #07593a; } .vm-status.is-checked { background: #dfeeff; color: #174d8c; } .vm-status.is-demo { background: #fdebc8; color: #6e4300; }
+.vm-status.is-community { background: #efe8fb; color: #51328a; } .vm-status.is-sug-pending { background: #fdebc8; color: #6e4300; } .vm-status.is-sug-approved { background: #d5f1e2; color: #07593a; }
+.vm-pinbox, .vm-pinbox.is-big { position: relative; top: auto; height: 300px; min-height: 0; margin-top: 6px; }
+.vm-pinbox .vm-map { cursor: crosshair; }
+.vm-pin.is-on:not([data-pin]) { --pin: #b3261e; }
+.sug-mine { margin-bottom: 14px; padding: 0 14px; } .sug-mine summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600; cursor: pointer; list-style: none; } .sug-mine summary::-webkit-details-marker { display: none; }
+.sug-mine li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .sug-mine li > small, .sug-mine li > p { width: 100%; color: var(--text-2); font-size: 13px; }
 .vm-actions { display: flex; gap: 8px; padding: 8px 12px 11px; }
 .vm-actions > * { flex: 1; gap: 6px; }
 .vm-actions .icon { width: 16px; height: 16px; }

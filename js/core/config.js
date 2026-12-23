@@ -9,9 +9,15 @@ export const CONFIG = {
   pageSize: 6,
 };
 
-// Dự án Supabase CHỢ MACAO. Khóa publishable được phép công khai: mọi quyền do RLS trong database quyết định.
-export const SUPABASE_URL = 'https://oblkqkabncxrkmldsckv.supabase.co';
-export const SUPABASE_KEY = 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq';
+// Khóa publishable được phép công khai: mọi quyền do RLS trong database quyết định.
+// Máy lập trình và bản Preview theo nhánh dùng dự án thử nghiệm CHỢ MACAO STAGING. Mọi địa chỉ khác, kể cả tên miền thêm sau này, dùng dự án thật CHỢ MACAO.
+export const isStagingHost = (host = '') => /^(localhost|127\.0\.0\.1|\[::1\])$|-git-(?!main-)[a-z0-9-]+\.vercel\.app$/.test(host);
+export const isStaging = isStagingHost(globalThis.location?.hostname);
+export const PROJECTS = {
+  live: ['https://oblkqkabncxrkmldsckv.supabase.co', 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq'],
+  staging: ['https://orxwmpcytgmdqzpwbwqy.supabase.co', 'sb_publishable_edrxlf1Qpw42mrqNYZbtPQ_NrhvZzsp'],
+};
+export const [SUPABASE_URL, SUPABASE_KEY] = isStaging ? PROJECTS.staging : PROJECTS.live;
 
 // Trang tĩnh, đọc được cả khi không chạy JavaScript. Mỗi ngôn ngữ một mục trong trang.
 export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;

@@ -5,8 +5,10 @@
 // Chỉ đọc dữ liệu công khai bằng khóa publishable (quyền của khách, theo RLS). Không dùng khóa bí mật, không nhận dữ liệu người dùng.
 import { readFile } from 'node:fs/promises';
 
-const SUPABASE_URL = 'https://oblkqkabncxrkmldsckv.supabase.co'; // trùng js/core/config.js, tests/chia-se.test.mjs đối chiếu
-const SUPABASE_KEY = 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq';
+// Trùng PROJECTS trong js/core/config.js, tests/chia-se.test.mjs đối chiếu. Chỉ bản Preview của Vercel dùng dự án thử nghiệm.
+const [SUPABASE_URL, SUPABASE_KEY] = process.env.VERCEL_ENV === 'preview'
+  ? ['https://orxwmpcytgmdqzpwbwqy.supabase.co', 'sb_publishable_edrxlf1Qpw42mrqNYZbtPQ_NrhvZzsp']
+  : ['https://oblkqkabncxrkmldsckv.supabase.co', 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq'];
 const NAME = 'Chợ Tốt Macao';
 const COVER = 'assets/brand/chia-se.jpg';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

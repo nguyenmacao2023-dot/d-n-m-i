@@ -1,4 +1,4 @@
-// Bản đồ người Việt (#/ban-do, #/ban-do/:id): bản đồ ở trên, danh sách ở dưới. Chỉ đọc dữ liệu, xem docs/BAN-DO.md.
+// Bản đồ người Việt (#/ban-do, #/ban-do/:id): bản đồ ở trên, danh sách ở dưới. Xem docs/BAN-DO.md.
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
@@ -8,8 +8,9 @@ import { topBar, photo, notFound, notice, emptyState } from '../ui/components.js
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
 import { listStores, getStore } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
+import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
-import { KINDS, kindIcon, showDemo, allPlaces, demoPlaces, fromStore, findOnMap } from '../services/vn-map.js';
+import { KINDS, kindIcon, showDemo, allPlaces, demoPlaces, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -40,8 +41,10 @@ const demoNote = () => showDemo && html`<p class="notice notice-warn vm-demo">${
 
 export async function mapPage() {
   const state = () => { const { loai, q = '' } = parseHash().query; return { loai: KINDS.some(([id]) => id === loai) ? loai : '', q: q.slice(0, 60).trim() }; };
-  const stores = await listStores().catch((error) => { console.error(error); return null; }); // cửa hàng hỏng: vẫn có bản đồ và các nơi khác
-  const places = allPlaces(stores ?? []);
+  const quiet = (error) => { console.error(error); return undefined; }; // một nguồn hỏng: vẫn có bản đồ và các nơi khác
+  const [stores, community] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
+  const failed = !stores || community === undefined;
+  const places = allPlaces(stores ?? [], community ?? []);
   const chip = (id, name, label) => html`<button class="chip" data-kind="${id}" ${id === state().loai ? raw('aria-current="true"') : ''}>${icon(name)}${label}</button>`;
   const empty = ({ loai, q }) => (q ? emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.noMatchText'), action: html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>` })
     : loai === 'nha-tro' ? emptyState({ iconName: 'house', title: t('vm.none'), text: t('vm.noRooms'), action: html`<a class="btn btn-primary" href="#/danh-muc/tim-tro">${t('vm.roomsGo')}</a>` })
@@ -58,9 +61,10 @@ export async function mapPage() {
         <div class="vm-bad" data-bad role="status" hidden></div>
         <div class="vm-pick" data-chosen aria-live="polite" hidden></div></section>
       <section class="vm-side"><p class="notice notice-warn" data-note role="status" hidden></p>
-        ${stores === null && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
+        ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div data-list></div></section></div>
-      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'listed'].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}</ul></details>
+      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'listed', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}</ul></details>
+      ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
       <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div>`,
     mount(root) {
       const $ = (s) => root.querySelector(s);
@@ -170,8 +174,8 @@ export async function mapPage() {
 /** Trang chi tiết. Cơ quan đã có trang riêng (#/co-quan/:id) nên không đi qua đây. */
 export async function mapPlacePage({ id }) {
   const demo = demoPlaces().find((p) => p.id === id);
-  const store = demo ? null : await getStore(id);
-  const p = demo ?? (store && fromStore(store));
+  const [store, place] = demo ? [] : await Promise.all([getStore(id), getPlace(id)]);
+  const p = demo ?? (store ? fromStore(store) : place && fromPlace(place));
   if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar({ title: t('vm.title'), back: '#/ban-do' })}${notFound(t('place.none'), t('vm.goneText'))}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {
@@ -179,12 +183,14 @@ export async function mapPlacePage({ id }) {
     body: html`${topBar({ title: t('vm.title'), back: '#/ban-do', actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp">
       ${p.photo ? html`<figure class="place-hero">${photo(p.photo, p.name, { eager: true })}</figure>` : html`<div class="vm-hero">${picture(p)}</div>`}
       <h2 class="law-title">${p.name}</h2><p class="muted">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</p>
-      <p class="vm-state">${statusTag(p)}<span>${t(`vm.about.${p.status}`)}</span></p>
+      <p class="vm-state">${statusTag(p)}<span>${t(place && p.status === 'checked' ? 'vm.about.placeChecked' : `vm.about.${p.status}`)}</span></p>
       ${p.about && html`<p class="place-about">${p.about}</p>`}
       <div class="btn-row">${p.lat !== null && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}</div>
       <dl class="facts card law-facts">${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('place.address'), p.address)}${fact(t('hours.today'), p.openingHours && todayHours(p.openingHours))}${fact(t('vm.rent'), p.rent)}${fact(t('vm.deposit'), p.deposit)}</dl>
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
+      ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
+        ${getUser()?.role === 'admin' && html`<button data-action="admin-hide" data-type="place" data-id="${p.id}" data-to="1">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${demo && notice(t('vm.demoDetail'))}
       <section data-stops></section></div>`,
     mount(root) {

@@ -1,4 +1,4 @@
--- Hoàn tác places.sql. CHƯA ÁP DỤNG Ở ĐÂU. Xóa bảng places cùng mọi đề xuất trong đó và các báo cáo về địa điểm; phần khác trở lại đúng như trước.
+-- Hoàn tác places.sql. Chưa chạy ở đâu. Xóa bảng places cùng mọi đề xuất trong đó và các báo cáo về địa điểm; phần khác trở lại đúng như trước.
 begin;
 create or replace function private.check_report() returns trigger
 language plpgsql security definer set search_path = '' as $$

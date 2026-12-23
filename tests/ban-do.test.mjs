@@ -81,3 +81,19 @@ test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và t�
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
   assert.match(read('js/pages/home.js'), /\$\{banners\(\)\}\s*\$\{mapPromo\(\)\}\s*\$\{ratesCard\(\)\}/);
 });
+
+test('nơi cộng đồng đề xuất: nhãn riêng, không bao giờ thành "Chủ đã xác minh"', () => {
+  const row = { id: '1', name: 'Quán A', kind: 'quan-an', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.15, longitude: 113.55, checked_at: null, is_verified: true, status: 'owner' };
+  assert.equal(M.fromPlace(row).status, 'community');
+  assert.equal(M.fromPlace({ ...row, checked_at: '2026-12-24T00:00:00Z' }).status, 'checked');
+  assert.ok(M.allPlaces([], [row]).some((p) => p.id === '1'));
+});
+test('đề xuất: kiểm tra từng ô, không nhận nhà trọ hay nơi ngoài Macao', async () => {
+  globalThis.window ??= { addEventListener() {} };
+  const { validatePlace, SUGGEST_KINDS } = await import('../js/services/places.js');
+  const good = { name: 'Quán A', kind: 'quan-an', area: 'taipa', address: 'Rua do Cunha 1', at: { lat: 22.15, lng: 113.55 } };
+  assert.deepEqual(validatePlace(good), {});
+  assert.deepEqual(Object.keys(validatePlace({})), ['name', 'kind', 'area', 'address', 'pin']);
+  assert.ok(validatePlace({ ...good, kind: 'nha-tro' }).kind && !SUGGEST_KINDS.includes('nha-tro'));
+  assert.ok(validatePlace({ ...good, at: { lat: 21.03, lng: 105.85 } }).pin);
+});

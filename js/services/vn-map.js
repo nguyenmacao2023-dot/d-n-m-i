@@ -1,4 +1,4 @@
-// Dữ liệu của Bản đồ người Việt. CHỈ ĐỌC: cửa hàng lấy qua listStores có sẵn, cơ quan lấy từ js/data/gov-places.js. Không ghi gì vào database.
+// Dữ liệu của Bản đồ người Việt. CHỈ ĐỌC: cửa hàng qua listStores có sẵn, nơi cộng đồng đề xuất qua places.js, cơ quan từ js/data/gov-places.js.
 import { fold } from '../core/format.js';
 import { t, term } from '../core/i18n.js';
 import { areaName, isDemo, canTryDemo } from '../core/config.js';
@@ -16,7 +16,7 @@ const STORE_KIND = { 'Nhà hàng Việt Nam': 'quan-an', 'Quán ăn': 'quan-an',
 const point = (lat, lng) => { const p = { lat: Number(lat), lng: Number(lng) }; return lat != null && lng != null && inMacao(p) ? p : { lat: null, lng: null }; };
 
 /* Trạng thái không bao giờ gộp chung: 'owner' chủ đã được quản trị viên xác minh, 'checked' ban biên tập đã đối chiếu nguồn chính thức,
-   'listed' chủ tự khai và chưa ai kiểm tra, 'demo' địa điểm mẫu. 'community' dành cho nơi cộng đồng đề xuất, chưa có dữ liệu. */
+   'listed' chủ tự khai và chưa ai kiểm tra, 'community' thành viên đề xuất và quản trị viên cho hiện nhưng chưa kiểm tra, 'demo' địa điểm mẫu. */
 export const fromStore = (s) => ({ id: s.id, source: 'store', kind: STORE_KIND[s.storeType] ?? 'cua-hang', name: s.name, type: term(s.storeType), about: s.description, area: s.area, address: s.address, ...point(s.latitude, s.longitude),
   photo: s.cover || s.logo, openingHours: s.openingHours, isOpen: s.isOpen, status: isDemo ? 'demo' : s.isVerified ? 'owner' : 'listed', href: `#/ban-do/${s.id}`, ownerId: s.ownerId });
 export const fromOffice = (p) => ({ id: p.id, source: 'office', kind: 'cong-dong', name: p.name, type: t(`gov.type.${p.types[0]}`), about: '', area: p.area, address: p.addr?.[0] ?? '', zh: p.zh, ...point(p.lat, p.lng), photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: 'checked', href: p.href });
@@ -26,7 +26,9 @@ const fromDemo = (p) => ({ source: 'demo', type: '', photo: null, openingHours: 
 const USEFUL = ['papers', 'work', 'hospital'];
 export const usefulOffices = () => OFFICES.filter((p) => !p.reused && p.lat && p.types.some((x) => USEFUL.includes(x))).map(fromOffice);
 export const demoPlaces = () => (showDemo ? DEMO_PLACES.map(fromDemo) : []);
-export const allPlaces = (stores) => [...stores.filter((s) => !s.isHidden).map(fromStore), ...demoPlaces(), ...usefulOffices()];
+/* Nơi thành viên đề xuất và quản trị viên đã duyệt. checked_at: quản trị viên đã kiểm tra thông tin. */
+export const fromPlace = (p) => ({ id: p.id, source: 'place', kind: p.kind, name: p.name, type: '', about: p.about, area: p.area, address: p.address, ...point(p.latitude, p.longitude), photo: null, openingHours: null, isOpen: null, status: p.checked_at ? 'checked' : 'community', href: `#/ban-do/${p.id}` });
+export const allPlaces = (stores, places = []) => [...stores.filter((s) => !s.isHidden).map(fromStore), ...places.map(fromPlace), ...demoPlaces(), ...usefulOffices()];
 
 /** Lọc theo loại và từ khóa (tên, loại, địa chỉ, khu vực; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
 export function findOnMap(places, { q = '', loai = '' } = {}, from = null) {

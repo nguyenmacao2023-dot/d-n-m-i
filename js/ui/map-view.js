@@ -24,8 +24,8 @@ function loadLeaflet() {
 }
 
 let live = null; // mỗi lúc chỉ có một bản đồ
-/** onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): ảnh nền tải được hay không. */
-export async function createMap(box, { onPick, onTiles }) {
+/** onSpot({lat,lng}): chế độ đặt ghim, dùng khi đề xuất địa điểm. onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): ảnh nền tải được hay không. */
+export async function createMap(box, { onPick, onTiles, onSpot }) {
   const L = await loadLeaflet();
   live?.remove();
   live = null;
@@ -46,6 +46,7 @@ export async function createMap(box, { onPick, onTiles }) {
   let places = [];
   let chosen = null;
   let me = null;
+  let put = null;
   const pin = (p) => {
     const on = p.id === chosen;
     const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `vm-pin is-${p.kind} ${on ? 'is-on' : ''}`, html: String(icon(kindIcon(p.kind))), iconSize: [44, 44], iconAnchor: [22, 40] }) });
@@ -68,7 +69,7 @@ export async function createMap(box, { onPick, onTiles }) {
     if (now) pin(now);
   };
   map.on('zoomend', draw);
-  map.on('click', () => onPick(null));
+  map.on('click', ({ latlng }) => (onSpot ? onSpot({ lat: latlng.lat, lng: latlng.lng }) : onPick(null)));
 
   return {
     /** Đổi bộ lọc mà mọi kết quả đều nằm ngoài khung đang xem thì lùi về toàn Macao. */
@@ -92,6 +93,11 @@ export async function createMap(box, { onPick, onTiles }) {
       me?.remove();
       me = at && L.marker([at.lat, at.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'vm-me', iconSize: [20, 20] }) }).addTo(map);
       if (at) map.setView([at.lat, at.lng], 15, { animate: !calm });
+    },
+    spot(at, move) {
+      put?.remove();
+      put = L.marker([at.lat, at.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'vm-pin is-on', html: String(icon('map-pin')), iconSize: [44, 44], iconAnchor: [22, 40] }) }).addTo(map);
+      if (move) map.setView([at.lat, at.lng], 17, { animate: !calm });
     },
     home() { map.fitBounds(MACAO, FIT); },
     resize() { map.invalidateSize({ animate: false }); },
