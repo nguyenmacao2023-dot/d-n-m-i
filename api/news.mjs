@@ -1,6 +1,9 @@
 // Hàm nhỏ chạy trên Vercel: đọc danh sách tin của Cổng thông tin Chính phủ Macao (https://www.gov.mo/) theo từng cơ quan,
 // giữ lại tin liên quan rồi trả JSON gọn. Chỉ lấy tiêu đề, ngày, cơ quan và liên kết; nội dung đọc ở trang gốc.
 // Không dùng khóa, không đụng tới Supabase, không nhận dữ liệu người dùng. Không đọc được thì báo lỗi, không tự điền.
+// topic: law, bus (gov.mo) hoặc vn (cơ quan Việt Nam, xem _vn.mjs).
+import { readVietnam } from './_vn.mjs';
+
 const TIMEOUT = 9000;
 const DAYS = 120;
 const MAX = 40;
@@ -51,11 +54,13 @@ export async function readNews(topic, now = Date.now()) {
 export default async function handler(request, response) {
   if (request.method !== 'GET' && request.method !== 'HEAD') { response.statusCode = 405; response.setHeader('Allow', 'GET'); response.end(); return; }
   const topic = new URL(request.url, 'http://x').searchParams.get('topic');
-  const known = Object.hasOwn(TOPICS, topic ?? ''); // chỉ hai chủ đề có sẵn, không chuyển địa chỉ do người gọi đưa vào
-  const data = known ? await readNews(topic).catch(() => null) : null;
+  const vn = topic === 'vn';
+  const known = vn || Object.hasOwn(TOPICS, topic ?? ''); // chỉ ba chủ đề có sẵn, không chuyển địa chỉ do người gọi đưa vào
+  const data = known ? await (vn ? readVietnam() : readNews(topic)).catch(() => null) : null;
   response.statusCode = data ? 200 : known ? 502 : 400;
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
-  // Vercel giữ bản trả lời 15 phút cho mọi người dùng (thiếu cơ quan nào thì 2 phút), nên gov.mo không bị hỏi dồn.
-  response.setHeader('Cache-Control', data ? `public, max-age=0, s-maxage=${data.unread.length ? 120 : 900}, stale-while-revalidate=1800` : 'no-store');
+  // Vercel giữ bản trả lời cho mọi người dùng: gov.mo 15 phút, Việt Nam 20 phút (thiếu nguồn nào thì 2 và 5 phút), nên các trang nguồn không bị hỏi dồn.
+  const keep = vn ? [300, 1200] : [120, 900];
+  response.setHeader('Cache-Control', data ? `public, max-age=0, s-maxage=${keep[data.unread.length ? 0 : 1]}, stale-while-revalidate=1800` : 'no-store');
   response.end(JSON.stringify(data ?? { error: known ? 'source_unavailable' : 'unknown_topic' }));
 }

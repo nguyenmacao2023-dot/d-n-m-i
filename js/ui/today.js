@@ -4,11 +4,11 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 import { weatherArt, moonArt } from './weather-art.js';
-import { clockIn, formatDateTime } from '../core/format.js';
+import { clockIn, formatDate, formatDateTime } from '../core/format.js';
 import { toLunar, todayInMacao, isoOf } from '../core/lunar.js';
 import { eventsOn, eventsFrom } from '../data/holidays.js';
 import { solarText, lunarText, yearName, untilText } from './lunar-text.js';
-import { getWeather, checkWeather, refreshWeather, retryWeather, onWeather, skyOf } from '../services/weather.js';
+import { getWeather, checkWeather, refreshWeather, retryWeather, onWeather, skyOf, getForecast, codeOf } from '../services/weather.js';
 
 const MACAO_TZ = 'Asia/Macau';
 /** Giờ của số đo: cùng ngày thì chỉ ghi giờ. */
@@ -57,7 +57,16 @@ const warningBar = ({ data, old }) => (data?.warnings.length ? html`<a class="to
 
 export const todayCards = () => { const state = getWeather(); return html`<section class="today" data-today-cards aria-label="${t('today.label')}">
   <div class="today-card is-weather" data-state="${state.status}" data-old="${String(state.old)}"><div data-weather>${weatherBody(state)}</div><button class="today-refresh" data-weather-refresh aria-label="${t('weather.refresh')}">${icon('refresh-cw')}</button></div>
-  ${lunarCard(todayInMacao())}<div class="today-alert" data-warnings role="status">${warningBar(state)}</div></section>`; };
+  ${lunarCard(todayInMacao())}<div class="today-ahead" data-ahead>${nextBar()}</div><div class="today-alert" data-warnings role="status">${warningBar(state)}</div></section>`; };
+
+/** Một dòng cho ngày mai và lối vào dự báo 7 ngày. */
+export const span = ({ low: min, high: max }) => `${Math.round(min)}–${Math.round(max)}°C`;
+function nextBar() {
+  const { tomorrow, loading, old, issuedAt } = getForecast();
+  const key = tomorrow && codeOf(tomorrow).key;
+  const line = tomorrow ? html`<b>${t('forecast.tomorrow')}:</b> ${span(tomorrow.temp)}${key && `, ${low(t(`weather.sky.${key}`))}`}${old && html` <small>(${t('forecast.oldShort', { date: formatDate(issuedAt) })})</small>`}` : loading ? t('forecast.loading') : t('forecast.noTomorrow');
+  return html`<a class="today-next" href="#/thoi-tiet?xem=7-ngay"><span>${line}</span><span class="today-more">${t('forecast.open')}${icon('chevron-right')}</span></a>`;
+}
 
 let box = null;
 const set = (el, content) => { const next = String(content); if (el.dataset.html !== next) { el.innerHTML = next; el.dataset.html = next; } };
@@ -70,6 +79,7 @@ function paint() {
   box.querySelector('[data-weather-refresh]').disabled = state.status === 'loading' || state.status === 'updating';
   set(box.querySelector('[data-weather]'), weatherBody(state));
   set(box.querySelector('[data-warnings]'), warningBar(state));
+  set(box.querySelector('[data-ahead]'), nextBar());
   const day = todayInMacao(); // sang ngày mới theo giờ Macao thì đổi thẻ lịch
   const lunar = box.querySelector('[data-lunar]');
   if (lunar.dataset.lunar !== isoOf(day)) lunar.outerHTML = String(lunarCard(day));

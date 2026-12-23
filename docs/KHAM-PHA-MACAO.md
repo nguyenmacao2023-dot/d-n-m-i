@@ -33,7 +33,22 @@ Liên kết chỉ đường của Google Maps **phải có cả điểm đi và 
 
 Bài Macao ở `js/data/law.js`, bài Việt Nam ở `js/data/law-vn.js`; mỗi bài có `country` và giao diện luôn ghi nhãn nước. Mỗi bài phải có nguồn chính thức, ngày hiệu lực và ngày kiểm tra (`checked`). Đọc lại nguồn rồi mới đổi `checked`. Trạng thái "sắp áp dụng", "đang áp dụng" tự tính từ ngày. Nhãn "Mới" chỉ hiện khi ngày đăng hoặc ngày hiệu lực nằm trong 30 ngày qua. Đây là bản tóm tắt, không phải bản dịch chính thức.
 
-Phần Việt Nam **chưa có tin tự cập nhật**: `api/news` chỉ đọc gov.mo. Muốn có thì phải mở rộng API này. Người biên tập đọc chinhphu.vn, bocongan.gov.vn rồi sửa tệp.
+## Tin Việt Nam (`api/news?topic=vn`, `api/_vn.mjs`)
+
+| Nguồn | Đọc gì | Điều khoản cuối trang (24/12/2026) |
+|---|---|---|
+| vanban.chinhphu.vn | Danh sách luật, nghị định, thông tư (50 dòng mỗi loại); mở trang từng văn bản để lấy ngày hiệu lực | Dùng lại phải ghi rõ nguồn |
+| xaydungchinhsach.chinhphu.vn | 3 kênh RSS | Ghi rõ nguồn Báo Điện tử Chính phủ |
+| baochinhphu.vn | 3 kênh RSS | Như trên |
+| bocongan.gov.vn | 3 trang; dữ liệu bài có sẵn trong trang. RSS của Bộ chỉ có mục đối ngoại và chỉ đạo nên không dùng | Ghi rõ nguồn Cổng Thông tin điện tử Bộ Công an |
+
+- Đọc khi có người mở trang; Vercel giữ bản trả lời 20 phút (thiếu nguồn thì 5 phút). Trang đang mở tự hỏi lại sau 15 phút. Không có tác vụ chạy ngầm.
+- Chỉ lấy tiêu đề, đoạn dẫn tối đa 220 ký tự, ngày, liên kết. Không chép toàn văn, không lấy ảnh, bỏ mục hỏi đáp có tên người dân.
+- Lọc theo từ trong tiêu đề (`TAGS`, `SKIP`, `ABROAD`), nên có thể sót hoặc lọt tin. `near` là tin nói thẳng tới người ở nước ngoài, xuất nhập cảnh, lãnh sự hoặc cảnh báo lừa đảo; các tin khác tối đa 12 mục và xếp sau.
+- Nhãn "Đã/Sắp có hiệu lực" chỉ khi trang văn bản ghi ngày hiệu lực. Tin có chữ đề xuất, dự thảo, nghiên cứu được ghi "chưa phải quy định".
+- Nguồn hỏng: giữ tin đã có của nguồn đó và ghi tên nguồn. Nguồn đọc được mà bài đã gỡ thì bài biến mất.
+- Tiêu đề giữ tiếng Việt ở bản tiếng Trung và tiếng Anh, kèm liên kết dịch máy.
+- Không đọc được khi khảo sát: xuatnhapcanh.gov.vn (trả về trang trống), lanhsuvietnam.gov.vn (lỗi chứng chỉ bảo mật). Không tìm cách vượt qua.
 
 ## Địa điểm và ảnh
 

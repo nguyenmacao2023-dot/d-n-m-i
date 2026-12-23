@@ -128,4 +128,6 @@ export const listArticles = (today, { country = '', newest = false } = {}) => EV
   .sort((a, b) => (!newest && ['soon', 'partly'].includes(b.status) - ['soon', 'partly'].includes(a.status)) || (b.issued ?? b.updated ?? '').localeCompare(a.issued ?? a.updated ?? ''));
 export const getArticle = (id, today) => listArticles(today).find((a) => a.id === id) ?? null;
 export const articleOfNews = (newsId, today) => listArticles(today).find((a) => a.news.includes(newsId)) ?? null;
+/** Bài tóm tắt của một văn bản Việt Nam theo số hiệu, ví dụ "451/2026/NĐ-CP". */
+export const articleOfCode = (code, today) => listArticles(today).find((a) => a.country === 'vn' && a.law?.split(', ').includes(code)) ?? null;
 export const ALL = EVERY;

@@ -8,8 +8,17 @@
 - Chu kỳ: trạm đo ghi khoảng 5 phút một lần và lên mạng chậm vài phút; Vercel giữ bản trả lời 3 phút; ứng dụng hỏi lại sau mỗi 10 phút khi đang mở.
 - Số đo cũ hơn 45 phút được ghi "Số cũ, đo lúc…"; cũ hơn một ngày thì không hiện.
 - Cảnh báo: bão, mưa lớn, gió mùa mạnh, dông, nước dâng do bão, sóng thần. Không đọc được thì báo "chưa đọc được", không báo "không có".
-- **Trước khi phát hành chính thức:** chưa tìm thấy điều khoản sử dụng riêng cho dữ liệu XML này. Nên gửi email hỏi meteo@smg.gov.mo để được phép dùng trong ứng dụng.
+- **Bắt buộc trước khi phát hành chính thức:** điều khoản của DSMG (<https://www.dsmg.gov.mo/zh-hant/declaration>, đọc ngày 24/12/2026) cấm chép, phân phối, đưa cho công chúng hoặc dùng thương mại nếu chưa có **đồng ý bằng văn bản**. Trang chỉ dẫn XML thì mời tải về để xử lý, nhưng không nói thay cho điều khoản trên. Phải gửi email xin phép tới meteo@smg.gov.mo và có trả lời rồi mới đưa số đo và dự báo lên Production.
 - Chạy trên máy: máy chủ tĩnh không có `api/weather`, thẻ sẽ hiện "Chưa có dữ liệu thời tiết". Dùng `vercel dev` để có đủ.
+
+### Dự báo 7 ngày
+
+- Nguồn: `e_7daysforecast.xml` (số và câu tiếng Anh) và `c_7daysforecast.xml` (câu tiếng Trung), đọc trong cùng hàm `api/weather.mjs`. Hàm giữ bản dự báo 15 phút. Dự báo hỏng thì số đo vẫn hiện, và ngược lại.
+- Lấy đúng số của nguồn: nhiệt độ và độ ẩm (cao nhất, thấp nhất), mã hình, câu mô tả, gió, giờ phát. Nguồn **không có xác suất mưa** nên ứng dụng không hiện.
+- Tên bầu trời theo mã hình: chỉ ghi mã đã thấy đi cùng chữ mô tả trong dữ liệu của Cục (`CODES` trong `js/services/weather.js`). Mã 02 và 10 suy từ câu mô tả của chính các ngày mang mã đó. Mã lạ không được gọi tên.
+- `js/data/forecast-words.js` dịch theo bảng từ chính thức của Cục. Câu không khớp hoàn toàn thì hiện nguyên văn.
+- Ngày mai và thứ tính theo giờ Macao. Bản phát quá 24 giờ có nhãn bản cũ; ngày đã qua tự bỏ; lần tải lỗi không xóa bản tốt.
+- Đối chiếu ngày 24/12/2026: cả 7 ngày trùng với trang <https://www.dsmg.gov.mo/zh-hans/weather-forecast> (bản phát 00:02).
 
 ## Lịch âm
 

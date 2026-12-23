@@ -10,6 +10,7 @@ const L = await import('../js/core/lunar.js');
 const H = await import('../js/data/holidays.js');
 const W = await import('../js/services/weather.js');
 const api = await import('../api/weather.mjs');
+const { isoOf, todayInMacao } = L;
 const D = (iso) => L.dayOf(iso);
 const lunar = (iso, kind) => { const { day, month, year, isLeap } = L.toLunar(D(iso), kind); return `${day}/${month}${isLeap ? 'n' : ''}/${year}`; };
 
@@ -78,6 +79,7 @@ test('mỗi sự kiện có đủ tên bốn thứ chữ và thuộc ít nhất 
   for (const e of H.eventsOf(2027)) { assert.ok(Object.values(e.names).every((n) => n?.trim()), e.id); assert.ok(e.kinds.length && e.kinds.every((k) => H.KINDS.includes(k)), e.id); }
 });
 
+const F = await import('../js/data/forecast-words.js');
 /* Thời tiết: mẫu rút gọn theo đúng cấu trúc của xml.dsmg.gov.mo */
 const station = (code, at, temp, extra = '') => `<WeatherReport><station code="${code}"><stationname>Trạm ${code}</stationname><RecordTime>${at}</RecordTime><Temperature_daily_max><Value>23</Value><dValue>23.2</dValue></Temperature_daily_max><Temperature><MeasureUnit>°C</MeasureUnit><Value>19</Value><dValue>${temp}</dValue></Temperature><Humidity><Value>78</Value><dValue>78</dValue></Humidity><WindGust><dValue>6.1</dValue></WindGust><WindSpeed><dValue>4.7</dValue></WindSpeed><WindDirection><Value>NW</Value></WindDirection><FeelsLike><FeelsLikeLevel>5</FeelsLikeLevel></FeelsLike>${extra}</station></WeatherReport>`;
 const alert = (status, code, text) => `<Warning><Custom><X><Warncode>${code}</Warncode><IssuedAt>2026-09-03 23:00</IssuedAt><Inforce>${status === '0' ? 0 : code}</Inforce><Status>${status}</Status><Description>${text}</Description></X></Custom></Warning>`;
@@ -108,8 +110,9 @@ test('mô tả bầu trời: từ quen thì dịch, từ lạ thì giữ nguyên
   assert.deepEqual(W.skyOf({ zh: '沙塵', en: 'Dust' }), { key: null, art: 'cloudy', words: { zh: '沙塵', en: 'Dust' } });
   assert.equal(W.skyOf(null), null);
 });
+const ahead = (now = Date.now(), first = 0) => ({ issuedAt: new Date(now - 3600000).toISOString(), days: Array.from({ length: 7 }, (_, i) => ({ date: isoOf(todayInMacao(now) + i + first), temp: { low: 10 + i, high: 15 + i }, humidity: { low: 40, high: 80 }, code: '03', en: 'Cloudy.', zh: '' })) });
 test('tải, lưu, báo số cũ, giữ số cũ khi lỗi và bỏ số quá một ngày', async () => {
-  let calls = 0; let answer = () => ({ ok: true, json: async () => ({ ...good, observedAt: new Date(Date.now() - 5 * 60000).toISOString() }) });
+  let calls = 0; let answer = () => ({ ok: true, json: async () => ({ ...good, forecast: ahead(), observedAt: new Date(Date.now() - 5 * 60000).toISOString() }) });
   globalThis.fetch = async () => { calls++; return answer(); };
   console.warn = () => {};
   assert.equal(W.getWeather().status, 'loading');
@@ -127,7 +130,67 @@ test('tải, lưu, báo số cũ, giữ số cũ khi lỗi và bỏ số quá m�
 });
 
 test('ba ngôn ngữ có cùng bộ khóa', async () => {
-  const keys = await Promise.all(['vi', 'zh-CN', 'en'].map(async (l) => [...readFileSync(new URL(`../js/i18n/${l}.js`, import.meta.url), 'utf8').matchAll(/^ {2}'((?:weather|cal|lunar|today)\.[\w.]+)':/gm)].map((m) => m[1]).sort()));
+  const keys = await Promise.all(['vi', 'zh-CN', 'en'].map(async (l) => [...readFileSync(new URL(`../js/i18n/${l}.js`, import.meta.url), 'utf8').matchAll(/^ {2}'((?:weather|cal|lunar|today|forecast)\.[\w.]+)':/gm)].map((m) => m[1]).sort()));
   assert.ok(keys[0].length > 90);
   assert.deepEqual(keys[0], keys[1]); assert.deepEqual(keys[0], keys[2]);
+});
+
+/* Dự báo 7 ngày: tests/mau là hai tệp thật của xml.dsmg.gov.mo, phát lúc 00:02 ngày 24/12/2026. */
+const sample = (f) => readFileSync(new URL(`./mau/${f}_7daysforecast.xml`, import.meta.url), 'utf8');
+test('dự báo phía máy chủ: đủ 7 ngày, đúng cao nhất và thấp nhất, đúng giờ phát, tệp hỏng thì báo lỗi', () => {
+  const f = api.readForecast(sample('e'), sample('c'));
+  assert.equal(f.issuedAt, '2026-12-24T00:02:00+08:00');
+  assert.deepEqual(f.days.map((d) => [d.date.slice(5), d.temp.low, d.temp.high, d.humidity.low, d.humidity.high, d.code]), [['12-24', 15, 23, 60, 90, '02'], ['12-25', 13, 19, 55, 95, '10'], ['12-26', 10, 16, 35, 65, '02'], ['12-27', 8, 14, 30, 55, '01'], ['12-28', 10, 17, 45, 70, '02'], ['12-29', 14, 19, 60, 95, '10'], ['12-30', 15, 20, 65, 95, '10']]);
+  assert.match(f.days[1].zh, /^氣溫下降/);
+  assert.equal(api.readForecast(sample('e'), '<html>lỗi</html>').days.length, 7, 'thiếu bản tiếng Trung vẫn dùng được');
+  for (const bad of ['', '<html>404</html>', sample('e').replace(/<ValidFor>.*?<\/ValidFor>/g, ''), sample('e').replace(/<IssuedTime>.*?<\/IssuedTime>|<SysPubdate>.*?<\/SysPubdate>/g, '')]) assert.throws(() => api.readForecast(bad));
+  assert.equal(api.readForecast(sample('e').replace('<Value>23</Value>', '<Value></Value>')).days.length, 6, 'ngày thiếu số thì bỏ, không điền');
+});
+test('dự báo hỏng không kéo theo số đo hiện tại, và ngược lại', async () => {
+  const real = globalThis.fetch; const now = station('TG', '2026-12-23 21:25', 19.1);
+  const serve = (table) => { globalThis.fetch = async (url) => { const name = /\/(\w+)\.xml/.exec(url)[1]; return table[name] ? { ok: true, text: async () => table[name] } : { ok: false, status: 503 }; }; };
+  try {
+    serve({ e_actualweather: now });
+    const only = await api.readWeather(); assert.deepEqual([only.temp, only.forecast], [19.1, null]);
+    serve({ e_7daysforecast: sample('e') });
+    const next = await api.readWeather(); assert.deepEqual([next.temp, next.forecast.days.length], [undefined, 7]);
+    serve({ e_actualweather: now }); // nguồn dự báo hỏng lại: vẫn còn bản vừa đọc, kèm giờ phát thật
+    assert.equal((await api.readWeather()).forecast.issuedAt, '2026-12-24T00:02:00+08:00');
+  } finally { globalThis.fetch = real; }
+});
+test('dự báo phía trình duyệt: từ chối số sai, bỏ ngày trùng, xếp đúng thứ tự', () => {
+  const f = api.readForecast(sample('e'), sample('c')); const at = Date.parse('2026-12-24T01:00:00+08:00');
+  assert.equal(W.parseForecast(f, at).days.length, 7);
+  for (const bad of [null, {}, { ...f, issuedAt: 'x' }, { ...f, issuedAt: '2026-12-26T00:00:00+08:00' }, { ...f, days: [] }, { ...f, days: [{ date: '2026-02-31', temp: { low: 1, high: 2 } }] }, { ...f, days: [{ date: '2026-12-24', temp: { low: 20, high: 10 } }] }, { ...f, days: [{ date: '2026-12-24', temp: { low: '1', high: '2' } }] }]) assert.equal(W.parseForecast(bad, at), null);
+  assert.deepEqual(W.parseForecast({ ...f, days: [f.days[1], f.days[0], f.days[1]] }, at).days.map((d) => d.date), ['2026-12-24', '2026-12-25']);
+  assert.deepEqual([W.codeOf({ code: '01', en: '' }).key, W.codeOf({ code: '77', en: 'Thunderstorms.' })], ['clear', { key: null, art: 'storm' }]);
+});
+test('dự báo: hôm nay và ngày mai theo ngày Macao, bản cũ có nhãn, lỗi thì giữ bản tốt, ngày đã qua thì bỏ', async () => {
+  const midnight = Date.parse(`${isoOf(todayInMacao() + 1)}T00:00:00+08:00`); // nửa đêm Macao sắp tới, lúc Việt Nam mới 23 giờ
+  let answer = { ...good, observedAt: new Date(Date.now() - 60000).toISOString(), forecast: ahead() };
+  globalThis.fetch = async () => ({ ok: true, json: async () => answer });
+  const later = Date.now() + 10 * 60000;
+  assert.ok(['weather.refreshed', 'weather.noNewer'].includes((await W.refreshWeather(later)).key));
+  assert.equal(W.getForecast(midnight - 1000).tomorrow.date, isoOf(todayInMacao() + 1));
+  assert.equal(W.getForecast(midnight).tomorrow.date, isoOf(todayInMacao() + 2));
+  assert.equal(W.getForecast(midnight).days.length, 6);
+  assert.deepEqual([W.getForecast().old, W.getForecast(Date.now() + 24 * 3600000).old], [false, true]);
+  const issued = W.getForecast().issuedAt;
+  answer = { ...answer, forecast: null };
+  assert.deepEqual(await W.refreshWeather(later), { error: true, key: 'forecast.failed' });
+  assert.deepEqual([W.getForecast().failed, W.getForecast().issuedAt, W.getForecast().days.length], [true, issued, 7]);
+  answer = { ...answer, forecast: { ...ahead(Date.now() - 86400000), issuedAt: new Date(Date.now() - 86400000).toISOString() } };
+  await W.refreshWeather(later); assert.equal(W.getForecast().issuedAt, issued, 'bộ đệm trả bản cũ hơn thì không lùi');
+  assert.equal(W.getForecast(Date.now() + 8 * 86400000).days.length, 0, 'hết ngày thì trống, không lấy số cũ thay');
+  assert.ok(saved.get('ctm17:forecast'));
+});
+test('dịch câu dự báo: đúng số và hướng gió, câu lạ giữ nguyên văn', () => {
+  const vi = (en, zh) => F.forecastText({ en, zh }, 'vi'); const say = (en) => { const r = vi(en); return [...r.lines.map((l) => (l.lang ? `[${l.lang}] ${l.text}` : l.text)), r.wind].filter(Boolean).join(' '); };
+  assert.equal(say('Force 4 north to northeasterly winds, becoming force 5 to 6 with gusts.'), 'Gió bắc đến đông bắc cấp 4, sau chuyển cấp 5–6, có gió giật');
+  assert.equal(say('Slight flooding will occur in Inner Harbour area from 7 ~ 11 pm due to astronomical tide.'), 'Khu Cảng Trong (Inner Harbour) sẽ ngập nhẹ từ 19 giờ đến 23 giờ do triều cường.');
+  assert.equal(say('Slight flooding will occur in Inner Harbour area from 11 ~ 2 am due to astronomical tide.').slice(0, 4), '[en]', 'không rõ buổi thì không đoán');
+  assert.equal(say('Very hot. A few showers and thunderstorms in the afternoon.'), 'Trời rất nóng. Vào buổi chiều vài đợt mưa rào và dông sét.');
+  assert.equal(say('A tropical cyclone may approach.'), '[en] A tropical cyclone may approach.');
+  assert.deepEqual(F.forecastText({ en: 'A tropical cyclone may approach. Fine.', zh: '熱帶氣旋可能靠近。天晴。' }, 'zh-CN').lines, [{ text: '熱帶氣旋可能靠近。天晴。', lang: 'zh-Hant' }]);
+  for (const d of api.readForecast(sample('e')).days) for (const lang of ['vi', 'zh-CN']) { const r = F.forecastText(d, lang); assert.ok(r.wind && r.lines.length && r.lines.every((l) => !l.lang), `${d.date} ${lang}`); }
 });

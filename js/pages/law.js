@@ -1,19 +1,20 @@
 // Pháp luật & chính sách (#/phap-luat, #/phap-luat/:id), tách riêng Macao và Việt Nam.
-// Macao: tin mới đọc từ gov.mo và bài tóm tắt. Việt Nam: chỉ có bài tóm tắt viết từ trang chính thức, chưa có nguồn đọc tự động.
-import { t } from '../core/i18n.js';
+// Mỗi nơi có hai phần: tin tự đọc (Macao: gov.mo; Việt Nam: cổng Chính phủ, Bộ Công an) và bài tóm tắt viết tay từ trang chính thức.
+import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { formatDate } from '../core/format.js';
 import { topBar, notFound } from '../ui/components.js';
 import { buildHash, parseHash } from '../core/router.js';
 import { todayInMacao, isoOf } from '../core/lunar.js';
-import { listArticles, getArticle, articleOfNews } from '../data/law.js';
-import { agencyName, newsBox, mountNews, sources } from '../ui/discover.js';
+import { listArticles, getArticle, articleOfNews, articleOfCode } from '../data/law.js';
+import { agencyName, newsBox, mountNews, sources, translated } from '../ui/discover.js';
 
 const PATH = '/phap-luat';
 const COUNTRIES = { mo: '', vn: 'vn', all: 'tat-ca' }; // giá trị trên đường dẫn; Macao là mặc định
-const TOPICS = { mo: ['work', 'entry', 'papers', 'tax', 'traffic', 'scam'], vn: ['papers', 'entry', 'work', 'tax', 'scam'] };
-TOPICS.all = TOPICS.mo;
+const TOPICS = { mo: ['work', 'entry', 'papers', 'tax', 'traffic', 'scam'], vn: ['papers', 'entry', 'work', 'policy', 'tax', 'scam'] };
+TOPICS.all = ['work', 'entry', 'papers', 'policy', 'tax', 'traffic', 'scam'];
+const NEW_DAYS = 7;
 const FEED = ['work', 'entry', 'papers', 'scam']; // chủ đề mà /api/news?topic=law có gắn nhãn
 const VN_SITES = [['policy', 'https://xaydungchinhsach.chinhphu.vn/'], ['text', 'https://vanban.chinhphu.vn/'], ['bca', 'https://bocongan.gov.vn/'], ['dvc', 'https://dichvucong.gov.vn/']];
 const today = () => isoOf(todayInMacao());
@@ -29,8 +30,23 @@ const lawSources = (country) => sources([
   ...(country === 'mo' ? [] : [['chinhphu.vn', 'https://xaydungchinhsach.chinhphu.vn/', t('law.src.vn')], ['bocongan.gov.vn', 'https://bocongan.gov.vn/', t('law.src.vn')]]),
 ]);
 const disclaimer = () => html`<p class="notice">${icon('info')}<span>${t('law.disclaimer')}</span></p>`;
-/** Nói thẳng là phần Việt Nam không tự cập nhật, kèm trang gốc để người đọc tự xem tin sau ngày kiểm tra. */
-const vnFeed = (list) => list.length > 0 && html`<section class="card law-feed"><p>${place('vn')} ${t('law.vnFeed', { date: formatDate(list.map((a) => a.checked).sort()[0]) })}</p><p class="law-sites">${VN_SITES.map(([k, url]) => html`<a href="${url}" target="_blank" rel="noopener">${t(`law.site.${k}`)}${icon('external-link')}</a>`)}</p></section>`;
+/* ---- Tin Việt Nam tự đọc ---- */
+const isNew = (n) => Date.now() - Date.parse(n.at) <= NEW_DAYS * 86400000;
+/** Trạng thái của văn bản chỉ dựa vào ngày hiệu lực ghi trên trang văn bản; tin và đề xuất được gọi đúng tên, không gọi là quy định. */
+const kindOf = (n) => (n.kind === 'draft' ? ['notice', t('law.kind.draft')] : n.kind === 'news' ? ['notice', t('law.kind.news')] : !n.from ? ['notice', t('law.kind.noDate')] : n.from > today() ? ['soon', t('law.status.soon')] : ['active', t('law.kind.active')]);
+const docType = { 'NĐ-CP': 'decree', 'QĐ-TTg': 'decision' };
+const docName = (code) => { const tail = code.split('/')[2] ?? ''; const type = docType[tail] ?? (tail.startsWith('TT-') ? 'circular' : tail.startsWith('QH') ? 'act' : ''); return type ? t(`law.doc.${type}`, { code }) : code; };
+function vnItem(n) {
+  const [tone, label] = kindOf(n);
+  const article = n.code && articleOfCode(n.code, today());
+  const facts = [agencyName(n.agency), t(n.kind === 'law' ? 'law.madeOn' : 'law.issuedShort', { date: formatDate(n.at) }), n.from && t('law.fromShort', { date: formatDate(n.from) })].filter(Boolean).join(' · ');
+  return html`<article class="nw nw-vn" data-id="${n.id}"><p class="nw-top">${place('vn')}<span class="nw-tag is-${n.tag}">${t(`news.tag.${n.tag}`)}</span><span class="law-status is-${tone}">${label}</span>${isNew(n) && html`<span class="nw-tag law-new">${t('law.new')}</span>`}</p>
+    <h3 lang="vi">${n.kind === 'law' ? html`<b>${docName(n.code)}.</b> ` : ''}${n.title}</h3><p class="nw-facts">${facts}</p>${n.note && html`<p class="nw-note" lang="vi">${t('law.quote')} ${n.note}</p>`}
+    <p class="nw-links">${article && html`<a href="#${PATH}/${article.id}">${icon('file-text')}${t('law.readSummary')}</a>`}<a href="${n.url}" target="_blank" rel="noopener">${t('law.openOfficial')}${icon('external-link')}</a>${lang !== 'vi' && html`<a href="${translated(n.url, 'vi')}" target="_blank" rel="noopener noreferrer">${t('news.translate')}${icon('languages')}</a>`}</p></article>`;
+}
+/** Không có tin nào trong 7 ngày thì nói rõ, kèm ngày của tin gần nhất. */
+const vnLead = (list) => { const n = list.filter(isNew).length; return n ? t('law.vnNew', { n, days: NEW_DAYS }) : t('law.vnNoNew', { days: NEW_DAYS, date: formatDate(list.map((x) => x.at).sort((a, b) => Date.parse(b) - Date.parse(a))[0]) }); };
+const vnFeed = (topic) => topic !== 'traffic' && html`${newsBox('vn', { limit: 4, title: t('law.vnNews'), none: t('law.noNews') })}<section class="card law-feed"><p>${t('law.vnSites')}</p><p class="law-sites">${VN_SITES.map(([k, url]) => html`<a href="${url}" target="_blank" rel="noopener">${t(`law.site.${k}`)}${icon('external-link')}</a>`)}</p></section>`;
 const feed = (topic) => (topic === 'traffic' ? newsBox('bus', { limit: 4, title: t('law.trafficNews'), none: t('law.noNews') })
   : topic && !FEED.includes(topic) ? html`<p class="bus-hint">${t('law.noFeedTopic')}</p>`
   : newsBox('law', { limit: 4, title: t('law.news'), none: t('law.noNews') }));
@@ -51,12 +67,15 @@ export async function lawPage() {
       <nav class="law-tabs" aria-label="${t('law.tabs')}">${['mo', 'vn', 'all'].map(tab)}</nav>
       ${disclaimer()}
       <nav class="chips" aria-label="${t('law.topics')}">${['', ...TOPICS[country]].map((k) => html`<a class="chip" data-replace href="${link({ loai: k })}" ${on(k === topic)}>${k ? t(`news.tag.${k}`) : t('filter.all')}</a>`)}</nav>
-      ${country !== 'vn' && feed(topic)}${country !== 'mo' && vnFeed(mine.filter((a) => a.country === 'vn'))}
+      ${country !== 'vn' && feed(topic)}${country !== 'mo' && vnFeed(topic)}
       <section class="law-list"><div class="block-head"><h2>${t('law.guides')}</h2></div><p class="bus-hint">${t('law.guidesHint')}</p>
         <nav class="chips chips-fit" aria-label="${t('law.order')}"><a class="chip" data-replace href="${link({ xep: '' })}" ${on(!newest)}>${t('law.orderKey')}</a><a class="chip" data-replace href="${link({ xep: 'moi' })}" ${on(newest)}>${t('law.orderNew')}</a></nav>
         ${list.length ? list.map(card) : html`<p class="muted nw-none">${t('law.noArticle')}</p>`}</section>
       ${lawSources(country)}</div>`,
-    mount(root) { mountNews(root, { place: place('mo'), pick: (n) => !topic || topic === 'traffic' || n.tag === topic, extra: (n) => { const a = articleOfNews(n.id, today()); return a && html`<a class="nw-sum" href="#${PATH}/${a.id}">${icon('file-text')}${t('law.readSummary')}</a>`; } }); },
+    mount(root) {
+      mountNews(root, { topic: 'vn', item: vnItem, lead: vnLead, split: true, pick: (n) => !topic || n.tag === topic });
+      ['law', 'bus'].forEach((name) => mountNews(root, { topic: name, place: place('mo'), pick: (n) => !topic || topic === 'traffic' || n.tag === topic, extra: (n) => { const a = articleOfNews(n.id, today()); return a && html`<a class="nw-sum" href="#${PATH}/${a.id}">${icon('file-text')}${t('law.readSummary')}</a>`; } }));
+    },
   };
 }
 

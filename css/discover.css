@@ -58,9 +58,14 @@
 .nw-links a, .nw-sum { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-size: 13px; font-weight: 600; }
 .nw-links .icon, .nw-sum .icon { width: 15px; height: 15px; }
 .nw-sum { min-height: 36px; }
+.nw-lead { margin: 0 0 9px; font-size: 13.5px; }
+.nw-far { margin: 16px 0 8px; color: var(--text-2); font-size: 13.5px; }
+.nw-vn h3 b { font-weight: 700; }
+.nw-facts, .nw-note { color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+.nw-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 4px; }
 .nw-tag, .law-status { padding: 1px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 600; line-height: 1.6; }
 .nw-tag { background: #dfeeff; color: #174d8c; }
-.nw-tag.is-entry { background: #d5f1e2; color: #07593a; } .nw-tag.is-papers { background: #eae0fb; color: #532a99; } .nw-tag.is-scam { background: #fdebc8; color: #6e4300; } .nw-tag.is-tax { background: #e2edc9; color: #3b4d0b; } .nw-tag.is-traffic { background: #d9e6ee; color: #1e4257; } .nw-tag.is-route { background: #d5f1e2; color: #07593a; } .nw-tag.is-road { background: #e6ecf1; color: #33445b; }
+.nw-tag.is-entry { background: #d5f1e2; color: #07593a; } .nw-tag.is-papers { background: #eae0fb; color: #532a99; } .nw-tag.is-scam { background: #fdebc8; color: #6e4300; } .nw-tag.is-policy { background: #fbe0ea; color: #7d1f45; } .nw-tag.is-tax { background: #e2edc9; color: #3b4d0b; } .nw-tag.is-traffic { background: #d9e6ee; color: #1e4257; } .nw-tag.is-route { background: #d5f1e2; color: #07593a; } .nw-tag.is-road { background: #e6ecf1; color: #33445b; }
 
 /* Xe buýt */
 .bus-h { margin: 18px 2px 8px; font-size: 15px !important; }
@@ -147,7 +152,7 @@
 .law-in.is-mo { background: #0b4d36; color: #fff; } .law-in.is-vn { background: #a11d1d; color: #fff; }
 .law-new { background: #ffe08a; color: #4d3200; }
 .law-list > .chips { margin-bottom: 10px; }
-.law-feed { display: grid; gap: 8px; padding: 13px 14px; font-size: 13.5px; line-height: 1.55; }
+.law-feed { display: grid; gap: 8px; margin-top: 12px; padding: 13px 14px; font-size: 13.5px; line-height: 1.55; }
 .law-sites { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .law-sites a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .law-sites .icon { width: 14px; height: 14px; }

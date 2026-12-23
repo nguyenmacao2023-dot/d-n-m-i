@@ -1,6 +1,7 @@
 // Thời tiết Macao, số đo của Cục Khí tượng và Địa vật lý Macao (DSMG) đọc qua api/weather.mjs. Trạm đo cập nhật khoảng 5 phút một lần.
 // Hỏng thì chỉ hai thẻ thời tiết báo lỗi; phần còn lại của trang không phụ thuộc vào đây.
 import { readStore, writeStore } from '../core/storage.js';
+import { todayInMacao, isoOf } from '../core/lunar.js';
 
 const ENDPOINT = 'api/weather';
 export const SOURCE = { name: 'DSMG Macao', url: { vi: 'https://www.dsmg.gov.mo/en', 'zh-CN': 'https://www.dsmg.gov.mo/zh-hans', en: 'https://www.dsmg.gov.mo/en' } };
@@ -34,6 +35,28 @@ export function parseWeather(body, now = Date.now()) {
     station: String(body.station ?? ''), sky: body.sky && typeof body.sky === 'object' ? body.sky : null, warnings: list(body.warnings).filter((w) => w?.kind), unread: list(body.unread), observedAt, checkedAt: now };
 }
 
+/* Mã hình của dự báo → [khóa dịch, hình]. Chỉ ghi mã đã thấy đi cùng chữ mô tả trong dữ liệu của Cục (đọc ngày 24/12/2026); mã lạ thì không gọi tên, để câu mô tả nói. */
+const CODES = { '01': ['clear', 'clear'], '02': ['partly', 'partly'], '03': ['cloudy', 'cloudy'], '04': ['overcast', 'overcast'], 10: ['lightRain', 'rain'], 12: ['rain', 'rain'], 14: ['snow', 'snow'], 16: ['showers', 'rain'], 18: ['thunderRain', 'storm'], 25: ['storm', 'storm'], 29: ['showers', 'rain'] };
+/** Hình của mã lạ lấy theo từ có trong câu mô tả tiếng Anh, key = null. */
+export function codeOf({ code, en }) {
+  if (code && Object.hasOwn(CODES, code)) return { key: CODES[code][0], art: CODES[code][1] };
+  return { key: null, art: /thunder/i.test(en) ? 'storm' : /rain|shower|drizzle/i.test(en) ? 'rain' : /fog|mist|haze/i.test(en) ? 'fog' : 'cloudy' };
+}
+export const OLD_FORECAST = 24 * 60 * MINUTE; // Cục ra bản mới mỗi ngày; bản phát quá một ngày thì ghi rõ là bản cũ
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+const range = (r, min, max) => (between(r?.low, min, max) && between(r.high, min, max) && r.low <= r.high ? { low: r.low, high: r.high } : null);
+/** Dự báo đã kiểm tra, hoặc null. Ngày thiếu nhiệt độ thì bỏ, không điền. */
+export function parseForecast(body, now = Date.now()) {
+  const issuedAt = typeof body?.issuedAt === 'number' ? body.issuedAt : Date.parse(body?.issuedAt);
+  if (!between(issuedAt, 1, now + 15 * MINUTE) || !Array.isArray(body.days)) return null;
+  const days = body.days.map((d) => ({ date: String(d?.date), temp: range(d?.temp, -10, 50), humidity: range(d?.humidity, 0, 100), code: /^\d{2}$/.test(d?.code) ? d.code : null, en: typeof d?.en === 'string' ? d.en : '', zh: typeof d?.zh === 'string' ? d.zh : '' }))
+    .filter((d, i, all) => d.temp && isDate(d.date) && all.findIndex((x) => x.date === d.date) === i).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
+  return days.length ? { issuedAt, days } : null;
+}
+let forecast = readStore('forecast', null);
+forecast = forecast && parseForecast(forecast) && forecast.checkedAt > 0 ? { ...parseForecast(forecast), checkedAt: forecast.checkedAt } : null;
+let forecastFailed = false;
+
 let data = readStore('weather', null);
 if (!data || !parseWeather({ ...data, observedAt: new Date(data.observedAt || 0).toISOString() }) || !(data.checkedAt > 0) || !Array.isArray(data.warnings)) data = null; // bản lưu trên máy bị hỏng
 let loading = null;
@@ -51,11 +74,31 @@ export function getWeather(now = Date.now()) {
   return { data: shown, status, old };
 }
 
+/** Dự báo từ hôm nay trở đi theo ngày Macao. old: bản phát đã quá một ngày. failed: lần tải gần nhất không lấy được bản dự báo. */
+export function getForecast(now = Date.now()) {
+  const today = isoOf(todayInMacao(now));
+  const days = forecast?.days.filter((d) => d.date >= today) ?? [];
+  const tomorrow = isoOf(todayInMacao(now) + 1);
+  return { days, today, tomorrow: days.find((d) => d.date === tomorrow) ?? null, issuedAt: forecast?.issuedAt ?? null, checkedAt: forecast?.checkedAt ?? null, old: Boolean(days.length) && now - forecast.issuedAt > OLD_FORECAST,
+    failed: forecastFailed || !navigator.onLine, loading: Boolean(loading) || (!forecast && !forecastFailed && navigator.onLine) };
+}
+function keepForecast(body) {
+  const next = parseForecast(body);
+  forecastFailed = !next;
+  if (!next) return; // giữ bản tốt đã có
+  forecast = { ...(forecast && next.issuedAt < forecast.issuedAt ? forecast : next), checkedAt: Date.now() };
+  writeStore('forecast', forecast);
+}
+
 async function load() {
+  let got = false;
   try {
     const response = await fetch(ENDPOINT, { signal: AbortSignal.timeout(TIMEOUT), cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const next = parseWeather(await response.json());
+    const body = await response.json();
+    keepForecast(body?.forecast);
+    got = true;
+    const next = parseWeather(body);
     if (!next) throw new Error('Phản hồi thời tiết không hợp lệ');
     // Bộ đệm trung gian có thể trả bản cũ hơn: giữ số đo mới nhất đã có.
     data = data && next.observedAt < data.observedAt ? { ...data, checkedAt: next.checkedAt } : next;
@@ -64,6 +107,7 @@ async function load() {
   } catch (error) {
     console.warn('Không tải được thời tiết:', error.message);
     failed = true;
+    if (!got) forecastFailed = true;
     blockedUntil = Date.now() + RETRY;
   } finally {
     loading = null;
@@ -74,13 +118,16 @@ function start() { loading ??= load(); notify(); return loading; }
 
 /** Gọi thường xuyên cũng được: chỉ dùng mạng khi đã qua 10 phút, hoặc 5 phút sau một lần lỗi. */
 export function checkWeather(now = Date.now()) {
-  if (!loading && navigator.onLine && now >= blockedUntil && (failed || !data || now - data.checkedAt >= EVERY || now < data.checkedAt)) start();
+  if (!loading && navigator.onLine && now >= blockedUntil && (failed || !data || (!forecast && !forecastFailed) || now - data.checkedAt >= EVERY || now < data.checkedAt)) start();
 }
 export function retryWeather() { if (failed) blockedUntil = 0; checkWeather(); }
 /** Người dùng bấm làm mới. Trả về khóa thông báo đúng với những gì đã xảy ra. */
 export async function refreshWeather(now = Date.now()) {
-  if (!loading && !failed && data && now >= data.checkedAt && now - data.checkedAt < MANUAL_GAP) return { key: 'weather.justChecked' };
+  if (!loading && !failed && !forecastFailed && data && now >= data.checkedAt && now - data.checkedAt < MANUAL_GAP) return { key: 'weather.justChecked' };
   const before = data?.observedAt;
+  const issued = forecast?.issuedAt;
   await (loading ?? start());
-  return failed ? { error: true, key: 'weather.failed' } : { key: data.observedAt === before ? 'weather.noNewer' : 'weather.refreshed' };
+  if (failed) return { error: true, key: 'weather.failed' };
+  if (forecastFailed) return { error: true, key: 'forecast.failed' };
+  return { key: data.observedAt === before && forecast.issuedAt === issued ? 'weather.noNewer' : 'weather.refreshed' };
 }
