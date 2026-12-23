@@ -2,6 +2,7 @@
 import { t } from '../core/i18n.js';
 import { isDemo } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
+import { closePush } from './push.js';
 import * as api from './supabase.js';
 import { getUser, requireUser, onSessionChange } from './session.js';
 import { onPing } from './realtime.js';
@@ -48,7 +49,7 @@ export async function sendMessage(id, { clientId, body, photo = null }) {
 }
 /** Bỏ một tin chưa gửi được, kèm ảnh đã lỡ tải lên. */
 export function discardMessage(id, { clientId, photo }) { dropFromOutbox(id, [clientId]); if (photo && getUser()) dropChatPhoto(photoPath(clientId)); }
-export async function markConversationRead(id) { await api.rpc('mark_conversation_read', { p_conversation: id }); unread = null; }
+export async function markConversationRead(id) { closePush(`chat-${id}`); await api.rpc('mark_conversation_read', { p_conversation: id }); unread = null; }
 
 export async function blockUser(id) { await api.insert('user_blocks', { blocker_id: requireUser().id, blocked_id: id }, { ignoreDuplicates: true }); }
 export async function unblockUser(id) { await api.remove('user_blocks', [['blocker_id', `eq.${requireUser().id}`], ['blocked_id', `eq.${id}`]], 'blocked_id'); }

@@ -144,8 +144,22 @@ File `supabase/migrations/20261223010000_v17_chat_images.sql`, đã áp dụng v
 - Giới hạn 60 ảnh mỗi giờ, 1000 ảnh mỗi người.
 - Xóa tài khoản thì ảnh của cả hai phía trong các cuộc trò chuyện của người đó bị xóa. Ai đang giữ đường dẫn cũ còn mở được thêm khoảng một phút, do bộ nhớ đệm của Supabase.
 
+## Thông báo đẩy (23/12/2026)
+
+File `supabase/migrations/20261223020000_v17_push.sql` và Edge Function `push`, đã đưa lên CHỢ MACAO, không xóa dữ liệu. Có bật thêm phần mở rộng `pg_net` có sẵn của Supabase. Không dùng dịch vụ trả phí.
+
+- Bật ở **Cài đặt → Thông báo trên máy này**, hoặc thẻ mời ở mục Thông báo và Tin nhắn. Bật riêng từng máy, tối đa 10 máy mỗi người. Bật rồi thì có nút **Gửi thử một thông báo**.
+- Có đẩy: tin nhắn, bình luận, trả lời, theo dõi, đơn xin làm thương gia và kết quả. Lượt thích chỉ hiện trong ứng dụng.
+- Đường đi: database báo cho hàm `push` (chỉ gửi mã, không gửi nội dung) → hàm đọc nội dung, mã hóa riêng cho từng máy → dịch vụ của trình duyệt → `sw.js` hiện thông báo.
+- Đang mở đúng cuộc trò chuyện thì không hiện thêm. Đọc rồi thì thông báo tự đóng. Tin liền nhau trong một phút chỉ rung một lần.
+- Đăng xuất, đổi người, xóa dữ liệu trên máy hoặc xóa tài khoản thì máy đó ngừng nhận, kể cả khi mất mạng.
+- Khóa ký do hàm `push` tự tạo ở lần chạy đầu và lưu trong `private.app_secret` (`push_vapid`). Đừng xóa dòng đó, vì mọi người sẽ phải bật lại thông báo.
+- iPhone, iPad: phải thêm ứng dụng vào Màn hình chính bằng Safari rồi mới bật được. Vì vậy có thêm `manifest.webmanifest` và các biểu tượng PNG; Android cũng cài được như ứng dụng.
+- Thêm loại thông báo mới thì thêm chữ vào `WORDS` trong hàm `push`, nếu không loại đó sẽ không được đẩy.
+- Khi lên Production: đổi `CONTACT` trong `supabase/functions/push/index.ts`. Người dùng phải bật lại ở địa chỉ mới, vì trình duyệt cấp quyền theo từng địa chỉ.
+- Chưa kiểm chứng: thông báo hiện trên điện thoại thật. Trên dự án thật mới xác nhận tới máy chủ của Google; Apple, Mozilla và Microsoft chưa thử.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
-2. Thông báo đẩy
-3. Kiểm thử trên điện thoại thật và bàn giao
+2. Kiểm thử trên điện thoại thật và bàn giao

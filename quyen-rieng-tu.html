@@ -30,6 +30,7 @@
       <li><b>Số điện thoại và liên kết liên hệ:</b> chỉ khi bạn tự nhập vào tin hoặc cửa hàng.</li>
       <li><b>Vị trí:</b> chỉ khi bạn bấm “Tôi đang ở cửa hàng, lấy vị trí này” hoặc tự nhập vị trí lúc tạo cửa hàng. Vị trí đó trở thành địa chỉ công khai của cửa hàng.</li>
       <li><b>Địa chỉ mạng:</b> được băm rồi dùng để chặn việc thử mật khẩu hoặc đăng ký hàng loạt. Nhà cung cấp máy chủ cũng giữ nhật ký kỹ thuật theo chính sách của họ.</li>
+      <li><b>Thông báo trên máy:</b> chỉ khi bạn bật. Ứng dụng lưu địa chỉ nhận thông báo của trình duyệt và ngôn ngữ trên máy đó. Tắt, đăng xuất hoặc xóa tài khoản thì ngừng nhận.</li>
       <li><b>Trên máy của bạn:</b> phiên đăng nhập, bản nháp, tin nhắn chưa gửi, ngôn ngữ và khu vực.</li>
     </ul>
     <h2>Ai xem được</h2>
@@ -43,6 +44,7 @@
     <h2>Dịch vụ bên ngoài</h2>
     <ul>
       <li><b>Supabase</b> lưu dữ liệu, ảnh và xử lý đăng nhập. <b>Vercel</b> phục vụ trang web.</li>
+      <li><b>Google, Apple, Mozilla hoặc Microsoft:</b> khi bạn bật thông báo, dịch vụ của trình duyệt chuyển thông báo tới máy. Nội dung được mã hóa nên họ không đọc được, nhưng tên người gửi và đoạn đầu tin nhắn có thể hiện trên màn hình khóa của bạn.</li>
       <li><b>Google, Facebook:</b> chỉ khi bạn chọn đăng nhập bằng họ.</li>
       <li><b>OpenStreetMap</b> vẽ bản đồ cửa hàng và <b>ExchangeRate-API</b> cung cấp tỷ giá. Hai dịch vụ này thấy địa chỉ mạng của bạn như mọi trang web bạn mở.</li>
       <li>Bấm vào liên kết Google Maps, Zalo, WhatsApp, Messenger, TikTok hoặc website thì áp dụng chính sách của họ.</li>
@@ -77,6 +79,7 @@
       <li><b>电话号码和联系链接：</b>仅在您自行填写到信息或店铺时保存。</li>
       <li><b>位置：</b>仅在您创建店铺时点击“我正在店铺，使用当前位置”或自行填写位置时保存，并会成为店铺的公开地址。</li>
       <li><b>网络地址：</b>经哈希处理后用于阻止批量猜测密码或批量注册。服务器供应商也会按其政策保留技术日志。</li>
+      <li><b>设备通知：</b>仅在您开启后。应用会保存浏览器的通知接收地址和该设备的语言。关闭通知、退出登录或删除账号后即停止接收。</li>
       <li><b>您的设备上：</b>登录状态、草稿、未发送的消息、语言和区域设置。</li>
     </ul>
     <h2>谁可以看到</h2>
@@ -90,6 +93,7 @@
     <h2>外部服务</h2>
     <ul>
       <li><b>Supabase</b> 负责保存数据和图片并处理登录。<b>Vercel</b> 负责提供网页。</li>
+      <li><b>Google、Apple、Mozilla 或 Microsoft：</b>开启通知后，由浏览器的服务将通知转发到您的设备。内容已加密，他们无法读取，但发送者名称和消息开头可能会显示在您的锁屏上。</li>
       <li><b>Google、Facebook：</b>仅在您选择使用其登录时。</li>
       <li><b>OpenStreetMap</b> 显示店铺地图，<b>ExchangeRate-API</b> 提供汇率。与您打开的任何网站一样，它们能看到您的网络地址。</li>
       <li>点击 Google 地图、Zalo、WhatsApp、Messenger、TikTok 或网站链接后，适用对方的政策。</li>
@@ -124,6 +128,7 @@
       <li><b>Phone numbers and contact links:</b> only if you enter them in a listing or shop.</li>
       <li><b>Location:</b> only if you tap “I am at the shop, use this location” or enter a location while creating a shop. It becomes the shop’s public address.</li>
       <li><b>Network address:</b> hashed, then used to stop bulk password guessing and sign-ups. The hosting providers also keep technical logs under their own policies.</li>
+      <li><b>Device notifications:</b> only if you turn them on. The app stores your browser's notification address and the language on that device. Turning them off, logging out or deleting your account stops them.</li>
       <li><b>On your device:</b> your login, drafts, unsent messages, language and area.</li>
     </ul>
     <h2>Who can see it</h2>
@@ -137,6 +142,7 @@
     <h2>Outside services</h2>
     <ul>
       <li><b>Supabase</b> stores data and photos and handles login. <b>Vercel</b> serves the website.</li>
+      <li><b>Google, Apple, Mozilla or Microsoft:</b> if you turn on notifications, your browser's service passes them to your device. The content is encrypted so they cannot read it, but the sender's name and the start of the message may show on your lock screen.</li>
       <li><b>Google and Facebook:</b> only if you choose to log in with them.</li>
       <li><b>OpenStreetMap</b> draws shop maps and <b>ExchangeRate-API</b> provides rates. Like any website you open, they can see your network address.</li>
       <li>Links to Google Maps, Zalo, WhatsApp, Messenger, TikTok or a website follow those services’ own policies.</li>

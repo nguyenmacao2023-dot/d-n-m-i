@@ -137,6 +137,9 @@ export const firstListing = () => emptyState({ iconName: 'tag', title: t('home.f
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
 export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="open-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;
 
+/** Mời bật thông báo đẩy. show: kết quả của canInvite(). */
+export const pushInvite = (show) => show && html`<aside class="push-invite card">${icon('bell')}<div><b>${t('push.inviteTitle')}</b><p>${t('push.inviteText')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="push-later">${t('gate.later')}</button><button class="btn btn-small btn-primary" data-action="push">${t('push.enable')}</button></div></div></aside>`;
+
 export const skeleton = () => html`<div class="skeleton" aria-busy="true" aria-label="${t('state.loading')}">${[1, 2, 3, 4].map(() => html`<div></div>`)}</div>`;
 
 export const notice = (text) => html`<p class="notice">${icon('info')}<span>${text}</span></p>`;

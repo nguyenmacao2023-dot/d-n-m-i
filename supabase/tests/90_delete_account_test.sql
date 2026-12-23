@@ -21,6 +21,7 @@ select t.login('XOA');
 insert into public.post_comments (post_id, author_id, content) values (t.id('pb'), t.id('XOA'), 'XOA bình luận bài bạn');
 insert into public.post_likes (post_id, user_id) values (t.id('pb'), t.id('XOA')); insert into public.user_follows (follower_id, following_id) values (t.id('XOA'), t.id('BAN')); insert into public.favorites (user_id, listing_id) values (t.id('XOA'), t.id('lb'));
 insert into public.reports (reporter_id, target_type, target_id, reason) values (t.id('XOA'), 'listing', t.id('lb'), 'spam'); insert into public.user_blocks (blocked_id) values (t.id('ADM'));
+select public.save_push_device('https://fcm.googleapis.com/xoa', repeat('B', 87), repeat('a', 22), 'vi');
 create temp table hoi as select public.start_conversation(t.id('lb')) as id; grant select on hoi to authenticated;
 select public.send_message((select id from hoi), 'chào bạn', t.id('m1'));
 select t.login('BAN'); select public.send_message((select id from hoi), 'chào lại', t.id('m2'));

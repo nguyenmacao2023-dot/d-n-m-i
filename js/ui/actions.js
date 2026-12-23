@@ -10,6 +10,7 @@ import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
 import { startConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
+import { pushState, neverAsked, enablePush, disablePush, testPush, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { getCategory } from '../data/categories.js';
@@ -153,7 +154,7 @@ const handlers = {
   'login-demo': async () => { await signInDemo(); closeSheet(); toast(t('login.done')); refresh(); },
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
-  logout: async () => { await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     const label = t(l.isFavorited ? 'fav.remove' : 'fav.add', { name: l.title });
@@ -190,6 +191,16 @@ const handlers = {
   report: (el) => openReport(el.dataset),
   privacy: async () => { const me = requireUser(); const p = await getPerson(me.id); await setProfilePublic(!p.isPublic); toast(p.isPublic ? t('profile.madePrivate') : t('profile.madePublic')); refresh(); },
   copy: (el) => copy(el.dataset.text),
+  push: async () => {
+    const state = neverAsked() ? 'off' : await pushState();
+    if (state === 'on') { await disablePush(); toast(t('push.disabled')); } else if (state === 'off') { await enablePush(); toast(t('push.enabled')); } else {
+      openSheet(t('push.title'), html`<p class="sheet-text">${t({ install: 'push.install', blocked: 'push.blockedHelp' }[state] ?? 'push.none')}</p>${state === 'install' && html`<ol class="steps-list"><li>${t('push.install1')}</li><li>${t('push.install2')}</li><li>${t('push.install3')}</li></ol>`}`);
+      return;
+    }
+    refresh();
+  },
+  'push-later': (el) => { inviteLater(); el.closest('.push-invite').remove(); },
+  'push-test': async () => { const sent = await testPush(); toast(t(sent ? 'push.testSent' : 'push.failed'), sent ? 'ok' : 'error'); },
   location: async (el) => { const s = await getStore(el.dataset.id); if (s) openLocation(s); },
   share: async (el) => {
     const url = el.dataset.path ? new URL(el.dataset.path, location.href).href : location.href;
@@ -230,7 +241,7 @@ const handlers = {
   withdraw: async () => { const done = await withdrawRequest(); closeSheet(); toast(t(done ? 'merchant.withdrawn' : 'merchant.changed')); refresh(); },
   'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
-  reset: () => { clearStore(); location.hash = '#/'; location.reload(); },
+  reset: async () => { await Promise.all([disablePush(), closePush()]); clearStore(); location.hash = '#/'; location.reload(); },
 };
 
 export function initActions() {

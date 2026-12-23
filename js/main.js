@@ -13,6 +13,7 @@ import { getUser, loadProfile, onSessionChange } from './services/session.js';
 import { countUnread } from './services/marketplace.js';
 import { countMessages } from './services/chat.js';
 import { initRealtime, onPing } from './services/realtime.js';
+import { initPush } from './services/push.js';
 import { openGate } from './ui/auth.js';
 import { homePage } from './pages/home.js';
 import { categoryPage } from './pages/browse.js';
@@ -175,6 +176,7 @@ if (link) {
 }
 startRouter(render); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
 initRealtime();
+initPush(navigate);
 onPing(async ({ event, conversationId }) => {
   const more = await countChats();
   if (event === 'message' && more && ![`#/tro-chuyen/${conversationId}`, '#/tai-khoan/tin-nhan'].includes(location.hash)) toast(t('chat.newMessage'));

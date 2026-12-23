@@ -215,6 +215,9 @@ export const update = async (table, params, change, key = 'id') => (await authed
 export const remove = async (table, params, key = 'id') => (await authed(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } })).data.length;
 export const rpc = async (name, args) => (await authed(`/rest/v1/rpc/${name}`, { method: 'POST', body: args })).data;
 
+/** Khóa công khai để trình duyệt đăng ký nhận thông báo đẩy. */
+export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;
+
 /* Tệp ảnh */
 export const publicUrl = (bucket, path) => `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 export const uploadFile = (bucket, path, blob) => authed(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: blob, timeout: 60000, headers: { 'Cache-Control': 'max-age=31536000' } });

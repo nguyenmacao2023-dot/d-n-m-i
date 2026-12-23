@@ -7,7 +7,8 @@ import { icon } from '../ui/icons.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate } from '../ui/auth.js';
 import { toast } from '../ui/overlay.js';
-import { topBar, guestState, emptyState, notFound, photo, avatar, chatPhoto } from '../ui/components.js';
+import { topBar, guestState, emptyState, notFound, photo, avatar, chatPhoto, pushInvite } from '../ui/components.js';
+import { canInvite } from '../services/push.js';
 import { shrinkImage } from '../ui/image.js';
 import { MESSAGE_LIMIT, PHOTO_LIMIT, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, addToOutbox, dropFromOutbox, discardMessage } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
@@ -19,7 +20,8 @@ export async function inboxPage() {
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (isDemo) return page(noDemo());
   if (!getUser()) return page(guestState(t('messages.guest')));
-  return page(html`<h2 class="sr-only">${t('chat.conversation')}</h2><div data-inbox>${inboxList(await listConversations())}</div>`, (root) => {
+  const [items, invite] = await Promise.all([listConversations(), canInvite()]);
+  return page(html`<h2 class="sr-only">${t('chat.conversation')}</h2>${pushInvite(invite)}<div data-inbox>${inboxList(items)}</div>`, (root) => {
     const el = root.querySelector('[data-inbox]');
     let ticks = 0;
     const stop = () => { offPing(); clearInterval(timer); };

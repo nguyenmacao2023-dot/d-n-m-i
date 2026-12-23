@@ -9,6 +9,7 @@ import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { changePassword, isRecovering } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';
 import { countMessages } from '../services/chat.js';
+import { pushState, canInvite } from '../services/push.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { isDemo, PRIVACY_URL } from '../core/config.js';
@@ -17,7 +18,7 @@ import { toast } from '../ui/overlay.js';
 import { newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
-import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge } from '../ui/components.js';
+import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite } from '../ui/components.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
@@ -85,12 +86,12 @@ export const reportsPage = guarded(t('report.sent'), t('report.guest'), async ()
 
 export const notificationsPage = async () => {
   const user = getUser();
-  const items = user ? await listNotifications() : [];
+  const [items, invite] = await Promise.all([user ? listNotifications() : [], canInvite()]);
   const unread = items.some((n) => !n.isRead);
   return {
     title: t('nav.notifications'), nav: 'notifications',
     body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.notifications')}</h1><div class="topbar-actions">${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}</div></header>
-      ${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle', merchant_request: 'store', merchant_approved: 'store' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
+      ${pushInvite(invite)}${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle', merchant_request: 'store', merchant_approved: 'store' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
         : guestState(t('notif.guest'))}`,
     mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]).catch(() => {}))),
   };
@@ -98,13 +99,15 @@ export const notificationsPage = async () => {
 
 export async function settingsPage() {
   const user = getUser();
-  const me = user && await getPerson(user.id);
+  const [me, push] = await Promise.all([user && getPerson(user.id), pushState()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>
       ${user.hasPassword && html`<a href="#/mat-khau-moi">${icon('lock')}<span>${t('auth.changePassword')}</span>${icon('chevron-right')}</a>`}
       ${user.username && html`<a href="#/ma-khoi-phuc">${icon('key-round')}<span>${t('recovery.title')}</span>${icon('chevron-right')}</a>`}`}
+      ${push && html`<button data-action="push" role="switch" aria-checked="${String(push === 'on')}">${icon('bell')}<span>${t('push.title')}</span><b class="switch-state">${t(push === 'on' ? 'settings.on' : push === 'blocked' ? 'push.blocked' : 'settings.off')}</b>${icon('chevron-right')}</button>
+      ${push === 'on' && html`<button data-action="push-test">${icon('send')}<span>${t('push.test')}</span>${icon('chevron-right')}</button>`}`}
       ${me && html`<button data-action="privacy" role="switch" aria-checked="${String(me.isPublic)}">${icon(me.isPublic ? 'globe' : 'lock')}<span>${t('settings.publicProfile')}</span><b class="switch-state">${me.isPublic ? t('settings.on') : t('settings.off')}</b>${icon('chevron-right')}</button>
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}
       <a href="#/gioi-thieu">${icon('info')}<span>${t('settings.intro')}</span>${icon('chevron-right')}</a>

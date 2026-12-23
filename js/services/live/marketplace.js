@@ -6,6 +6,7 @@ import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { pageNumber } from '../../core/router.js';
+import { closePush } from '../push.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
 import { validateListing, listingFields, validateStore, storeFields, cleanAttributes, assertValid } from '../rules.js';
@@ -221,6 +222,7 @@ let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điề
 onSessionChange(() => { unread = null; });
 /** Bỏ trống ids: đánh dấu tất cả, kể cả thông báo cũ không còn nằm trong danh sách đang hiện. */
 export async function markNotificationsRead(ids = null) {
+  closePush(ids?.length === 1 ? `notif-${ids[0]}` : 'notif-');
   await api.update('notifications', [['id', ids && inList(ids)], ['recipient_id', `eq.${requireUser().id}`], ['read_at', 'is.null']], { read_at: new Date().toISOString() });
   unread = null;
 }

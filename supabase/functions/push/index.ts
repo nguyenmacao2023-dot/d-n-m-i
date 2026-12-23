@@ -1,0 +1,114 @@
+// Edge Function "push": nhận tín hiệu từ database, đọc nội dung, mã hóa và gửi tới máy đã bật thông báo.
+// Nội dung được mã hóa riêng cho từng máy (RFC 8291), nên Google, Apple, Mozilla chỉ chuyển tiếp chứ không đọc được.
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const SECRET: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const CONTACT = "https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app"; // dịch vụ đẩy đòi một địa chỉ của ứng dụng; đổi khi lên Production
+const DAY = 86400;
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+async function rpc(name: string, args: unknown) {
+  const headers: Record<string, string> = { apikey: SECRET, "Content-Type": "application/json" };
+  if (!SECRET.startsWith("sb_")) headers.Authorization = `Bearer ${SECRET}`; // khóa kiểu cũ là JWT
+  const r = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers, body: JSON.stringify(args) });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${name} ${r.status}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const utf8 = (text: string) => new TextEncoder().encode(text);
+const to64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const from64 = (text: string) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+const join = (...parts: Uint8Array[]) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
+
+/* Khóa ký của ứng dụng (VAPID). Tạo một lần ở lần chạy đầu rồi lưu trong database, không ai phải chép tay. */
+const EC = { name: "ECDSA", namedCurve: "P-256" };
+let vapid: Promise<{ publicKey: string; key: CryptoKey }> | null = null;
+async function loadVapid() {
+  let saved = await rpc("push_vapid", {});
+  if (!saved) {
+    const pair = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]) as CryptoKeyPair;
+    saved = await rpc("push_vapid", { p_new: JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey)) });
+  }
+  const { kty, crv, x, y, d } = JSON.parse(saved);
+  return { publicKey: to64(join(new Uint8Array([4]), from64(x), from64(y))), key: await crypto.subtle.importKey("jwk", { kty, crv, x, y, d }, EC, false, ["sign"]) };
+}
+const getVapid = () => (vapid ??= loadVapid().catch((error) => { vapid = null; throw error; }));
+async function signature(endpoint: string) {
+  const { publicKey, key } = await getVapid();
+  const claims = { aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + DAY / 2, sub: CONTACT };
+  const head = `${to64(utf8('{"typ":"JWT","alg":"ES256"}'))}.${to64(utf8(JSON.stringify(claims)))}`;
+  return `vapid t=${head}.${to64(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, utf8(head))))}, k=${publicKey}`;
+}
+
+/* Mã hóa cho một máy: RFC 8291, kiểu aes128gcm. */
+async function hkdf(salt: Uint8Array, secret: Uint8Array, info: Uint8Array, bytes: number) {
+  const key = await crypto.subtle.importKey("raw", secret as BufferSource, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: salt as BufferSource, info: info as BufferSource }, key, bytes * 8));
+}
+async function encrypt(text: string, p256dh: string, auth: string) {
+  const theirs = from64(p256dh);
+  const theirKey = await crypto.subtle.importKey("raw", theirs, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const ours = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: theirKey }, pair.privateKey, 256));
+  const secret = await hkdf(from64(auth), shared, join(utf8("WebPush: info\0"), theirs, ours), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", await hkdf(salt, secret, utf8("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["encrypt"]);
+  const iv = await hkdf(salt, secret, utf8("Content-Encoding: nonce\0"), 12);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, join(utf8(text), new Uint8Array([2])))); // 2: đoạn cuối cùng
+  return join(salt, new Uint8Array([0, 0, 16, 0, ours.length]), ours, sealed); // 0 0 16 0 = 4096, độ dài mỗi đoạn
+}
+
+/* Chữ trên thông báo, theo ngôn ngữ đã chọn trên từng máy. Trùng với các mục notif.* trong js/i18n. */
+type Job = { type: string; name?: string; text?: string; ref?: string; quiet?: boolean; actor?: string; post?: string; listing?: string; devices: Device[] };
+type Device = { endpoint: string; p256dh: string; auth: string; lang: string };
+const WORDS: Record<string, Record<string, string>> = {
+  vi: { member: "Thành viên", photo: "Đã gửi một ảnh", comment: "{name} bình luận bài viết của bạn", reply: "{name} trả lời bình luận của bạn", follow: "{name} đã theo dõi bạn", followBody: "Bấm để xem hồ sơ.", merchant_request: "{name} xin làm thương gia", merchant_requestBody: "Bấm để đọc và duyệt đơn.", merchant_approved: "Bạn đã là thương gia", merchant_approvedBody: "Bấm để mở cửa hàng của bạn.", merchant_rejected: "Đơn xin làm thương gia chưa được duyệt", merchant_rejectedBody: "Bấm để xem lý do và gửi lại.", test: "Chợ Tốt Macao", testBody: "Thông báo trên máy này đã hoạt động." },
+  "zh-CN": { member: "会员", photo: "发送了一张图片", comment: "{name} 评论了你的帖子", reply: "{name} 回复了您的评论", follow: "{name} 关注了你", followBody: "点击查看资料。", merchant_request: "{name} 申请成为商家", merchant_requestBody: "点击查看并审核。", merchant_approved: "你已成为商家", merchant_approvedBody: "点击开设你的店铺。", merchant_rejected: "商家申请未通过", merchant_rejectedBody: "点击查看原因并重新提交。", test: "Chợ Tốt Macao", testBody: "此设备已能收到通知。" },
+  en: { member: "Member", photo: "Sent a photo", comment: "{name} commented on your post", reply: "{name} replied to your comment", follow: "{name} followed you", followBody: "Tap to see their profile.", merchant_request: "{name} applied to become a merchant", merchant_requestBody: "Tap to read and review.", merchant_approved: "You are now a merchant", merchant_approvedBody: "Tap to open your shop.", merchant_rejected: "Your merchant application was not approved", merchant_rejectedBody: "Tap to see why and apply again.", test: "Chợ Tốt Macao", testBody: "Notifications work on this device." },
+};
+const LINKS: Record<string, (j: Job) => string> = {
+  message: (j) => `#/tro-chuyen/${j.ref}`, follow: (j) => `#/nguoi-dung/${j.actor}`, merchant_request: () => "#/quan-tri?tab=don-xin", merchant_approved: () => "#/tai-khoan/cua-hang", merchant_rejected: () => "#/xin-lam-thuong-gia",
+};
+function compose(job: Job, lang: string) {
+  const words = WORDS[lang] ?? WORDS.vi;
+  const name = job.name || words.member;
+  const url = LINKS[job.type]?.(job) ?? (job.post ? `#/bai/${job.listing ? `tin-${job.listing}` : job.post}` : "#/thong-bao");
+  if (job.type === "message") return { title: name, body: job.text || words.photo, url, tag: `chat-${job.ref}`, quiet: job.quiet, lang };
+  return { title: words[job.type].replace("{name}", () => name), body: job.text || words[`${job.type}Body`] || "", url, tag: job.type === "test" ? "test" : `notif-${job.ref}`, lang };
+}
+
+/** Trả về true nếu máy này không còn nhận được nữa và cần gỡ. */
+async function deliver(job: Job, device: Device) {
+  try {
+    const text = JSON.stringify(compose(job, device.lang));
+    let body;
+    try { body = await encrypt(text, device.p256dh, device.auth); } catch { return true; } // khóa không phải của một máy thật
+    const headers: Record<string, string> = { Authorization: await signature(device.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(job.type === "test" ? 300 : DAY), Urgency: job.type === "message" || job.type === "test" ? "high" : "normal" };
+    if (job.type === "message") headers.Topic = job.ref!.replaceAll("-", ""); // máy đang tắt chỉ nhận tin mới nhất của mỗi cuộc trò chuyện
+    const r = await fetch(device.endpoint, { method: "POST", headers, body, redirect: "error", signal: AbortSignal.timeout(8000) });
+    await r.body?.cancel();
+    if (!r.ok) console.warn("push", new URL(device.endpoint).host, r.status); // không ghi địa chỉ máy hay nội dung
+    return r.status === 404 || r.status === 410;
+  } catch (error) { console.error("push", new URL(device.endpoint).host, (error as Error).name); return false; }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  try {
+    const body = req.method === "POST" && Number(req.headers.get("content-length") ?? 0) <= 1024 ? await req.json().catch(() => null) : null;
+    if (body?.kind === "key") return json(200, { key: (await getVapid()).publicKey }); // phần công khai, trình duyệt cần để đăng ký
+    if (typeof body?.kind !== "string" || !/^[0-9a-f-]{36}$/.test(body.id)) return json(400, { error_code: "bad_request" });
+    const job: Job | null = await rpc("push_job", { p_key: req.headers.get("x-push-key"), p_kind: body.kind, p_id: body.id });
+    if (!job) return json(403, { error_code: "denied" });
+    const dead = await Promise.all(job.devices.map((d) => deliver(job, d)));
+    const gone = job.devices.filter((_, i) => dead[i]).map((d) => d.endpoint);
+    if (gone.length) await rpc("push_drop", { p_endpoints: gone });
+    return json(200, { devices: job.devices.length, gone: gone.length });
+  } catch (error) {
+    console.error("push", (error as Error).message);
+    return json(500, { error_code: "server" });
+  }
+});

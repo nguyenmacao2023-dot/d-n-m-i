@@ -249,3 +249,10 @@
 .bullets li + li { margin-top: 5px; }
 .consent { display: flex; align-items: center; gap: 11px; min-height: 48px; cursor: pointer; font-weight: 500; }
 .consent input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+
+/* Mời bật thông báo đẩy */
+.push-invite { display: flex; gap: 12px; margin-bottom: 14px; padding: 14px; }
+.push-invite > .icon { flex: none; color: var(--accent); }
+.push-invite > div { flex: 1; min-width: 0; }
+.push-invite p { margin: 3px 0 11px; color: var(--text-2); font-size: 14px; }
+.steps-list { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; list-style: decimal; }

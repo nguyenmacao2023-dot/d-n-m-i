@@ -20,3 +20,8 @@ create function realtime.send(payload jsonb, event text, topic text, private boo
   insert into realtime.messages (payload, event, topic, private, extension) values ($1, $2, $3, $4, 'broadcast') $$;
 alter table realtime.messages enable row level security;
 grant usage on schema realtime to anon, authenticated; grant select, insert on realtime.messages to anon, authenticated;
+-- pg_net, giả lập: chỉ ghi lại yêu cầu, không gửi đi đâu.
+create schema net;
+create table net.sent (id bigint generated always as identity, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000) returns bigint language sql as $$
+  insert into net.sent (url, body, headers) values ($1, $2, $4) returning id $$;
