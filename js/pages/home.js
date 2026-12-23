@@ -24,7 +24,7 @@ export const MAIN = [['viec-lam', 'jobs'], ['tim-tro', 'rooms'], ['am-thuc', 'fo
 const BANNERS = [
   { key: 'welcome', href: '#/kham-pha', src: 'assets/brand/banner-welcome.svg' },
   { key: 'food', href: '#/danh-muc/am-thuc', src: 'assets/photos/banner-am-thuc.webp' },
-  { key: 'shop', href: '#/xin-lam-thuong-gia', src: 'assets/photos/quan-an.jpg' },
+  { key: 'shop', href: '#/xin-lam-thuong-gia', src: 'assets/photos/banner-quan-an.webp' },
 ];
 const banners = () => html`<section class="banners" aria-label="${t('home.banners')}">
   <div class="banner-track" tabindex="0" role="group" aria-label="${t('home.banners')}">${BANNERS.map(({ key, href, src }, i) => html`<a class="banner is-${key}" href="${href}">

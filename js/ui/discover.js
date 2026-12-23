@@ -22,7 +22,7 @@ const BIG = [
   { id: 'offices', href: '#/co-quan', icon: 'landmark', photo: 'assets/photos/macao/bv-nhan-ba-tuoc.webp' },
   { id: 'events', href: '#/su-kien', icon: 'calendar', photo: 'assets/photos/macao/dd-trung-tam-van-hoa.webp' },
 ];
-export const bigCards = () => html`<div class="dc-top">${BIG.map((s) => html`<a class="dc-big is-${s.id}" href="${s.href}"><span class="dc-photo">${icon(s.icon)}<img src="${s.photo}" alt="" loading="lazy" decoding="async"></span><span class="dc-text"><b>${t(`dc.${s.id}.title`)}</b><small>${t(`dc.${s.id}.text`)}</small></span><span class="dc-go" aria-hidden="true">${icon('arrow-right')}</span></a>`)}</div>`;
+export const bigCards = () => html`<div class="dc-top">${BIG.map((s) => html`<a class="dc-big is-${s.id}" href="${s.href}"><span class="dc-photo">${icon(s.icon)}<img src="${s.photo}" srcset="${s.photo.replace('.webp', '-nho.webp')} 360w, ${s.photo} 880w" sizes="(min-width: 700px) 320px, 130px" alt="" loading="lazy" decoding="async"></span><span class="dc-text"><b>${t(`dc.${s.id}.title`)}</b><small>${t(`dc.${s.id}.text`)}</small></span><span class="dc-go" aria-hidden="true">${icon('arrow-right')}</span></a>`)}</div>`;
 export const sectionCards = () => html`<div class="dc-grid">${SECTIONS.map(card)}</div>`;
 
 /** Khu trên trang chủ. Chỉ là phần tóm tắt; nội dung từng mục tải khi mở mục đó. */

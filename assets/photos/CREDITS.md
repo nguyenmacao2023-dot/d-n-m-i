@@ -17,6 +17,7 @@ Tất cả từ Unsplash (giấy phép Unsplash, dùng miễn phí). Thay bằng
 - `dien-thoai.jpg`: https://images.unsplash.com/photo-1592750475338-74b7b21085ab
 - `bun-bo.jpg`: https://images.unsplash.com/photo-1597345637412-9fd611e758f3
 - `gui-do.jpg`: https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55
+- `banner-quan-an.webp`: thu nhỏ từ `quan-an.jpg`
 - `banner-am-thuc.jpg`: https://images.unsplash.com/photo-1631709497146-a239ef373cf1
 
 ## Ảnh Macao thật (`macao/`)
