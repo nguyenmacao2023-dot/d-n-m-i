@@ -246,3 +246,86 @@
   .place-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
   .place-near { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Hai mục lớn đầu trang tổng hợp */
+.dc-top { display: grid; gap: 10px; margin-top: 10px; }
+.dc-big { position: relative; isolation: isolate; display: flex; min-height: 124px; border: 1px solid #2c8f68; border-radius: 20px; background: #08372a; color: #fff; overflow: hidden; box-shadow: var(--shadow); --text-2: #c2dacf; --accent: #6fe0ac; }
+.dc-big:active { border-color: var(--accent); }
+.dc-big .dc-photo { flex: 0 0 38%; height: auto; }
+.dc-big .dc-photo::after { inset: 0 0 0 50%; background: linear-gradient(90deg, transparent, #08372a); }
+.dc-big .dc-text { justify-content: center; padding: 12px 42px 12px 10px; }
+.dc-big .dc-text b { font-size: 17px; }
+.dc-big .dc-text small { padding: 0; font-size: 13px; line-height: 1.45; }
+.dc-big .dc-go { width: 28px; height: 28px; }
+.dc-more { margin: 18px 2px 8px; font-size: 15px !important; }
+
+/* Sự kiện */
+.evt-filter { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.evt-filter summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; list-style: none; cursor: pointer; }
+.evt-filter summary::-webkit-details-marker { display: none; }
+.evt-filter summary .icon { flex: none; width: 17px; height: 17px; color: var(--accent); }
+.evt-filter summary .icon:last-child { margin-left: auto; }
+.evt-filter[open] summary .icon:last-child { transform: rotate(180deg); }
+.evt-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 12px 13px; }
+.evt-selects label { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--text-2); font-size: 12.5px; }
+.evt-selects :is(select, input) { width: 100%; min-width: 0; height: 46px; padding: 0 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); color: var(--text); font-size: 16px; text-overflow: ellipsis; }
+.evt-day { grid-column: 1 / -1; }
+.evt-read { display: flex; align-items: center; gap: 6px; }
+.evt-read .nw-status { flex: 1; min-width: 0; margin: 0; }
+.evt-read .icon-btn { flex: none; color: var(--accent); }
+.evt-read .icon-btn:disabled { opacity: .5; }
+.evt-group { grid-column: 1 / -1; margin: 12px 2px 0; font-size: 14.5px !important; }
+.evt-group:first-child { margin-top: 2px; }
+.evt-wait { display: grid; gap: 10px; } .evt-wait .sk { height: 128px; border-radius: 17px; }
+.evt-more { margin-top: 12px; }
+.evt .place-main { padding-right: 44px; }
+.evt h2 { overflow-wrap: anywhere; }
+.evt-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+.evt-status { padding: 1px 8px; border-radius: 8px; background: #e6ecf5; color: #2b4060; font-size: 11.5px; font-weight: 700; line-height: 1.65; }
+.evt-status.is-now { background: #0a6b45; color: #fff; } .evt-status.is-today, .evt-status.is-tomorrow { background: #fdebc8; color: #6e4300; } .evt-status.is-past { background: #e4e6e5; color: #4a5550; } .evt-status.is-unsure { background: #eae0fb; color: #532a99; } .evt-status.is-cancelled, .evt-status.is-postponed { background: #fbdedd; color: #8d1d18; } .evt-status.is-always { background: #d5f1e2; color: #07593a; }
+.place-main .evt-line { display: flex; align-items: flex-start; gap: 5px; -webkit-line-clamp: none; overflow: visible; margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.4; }
+.evt-line .icon { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--accent); }
+.evt-line span { min-width: 0; overflow-wrap: anywhere; }
+.evt-line.is-changed { color: #8a4b00; font-weight: 600; }
+.evt-tags { display: block; margin: 0; }
+.evt .evt-save { position: absolute; z-index: 2; top: 2px; right: 2px; }
+.evt-save .icon { color: var(--text-2); }
+.evt-save[aria-pressed=true] .icon { color: var(--accent); fill: currentColor; }
+.evt-kind { display: inline-flex; align-items: center; min-height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--accent); font-size: 12.5px; }
+.evt-intro { margin: 10px 0 12px; font-size: 14.5px; line-height: 1.6; }
+.evt-dates { display: grid; gap: 3px; }
+.evt-block { margin-top: 9px; padding: 10px 0 4px; } .evt-block h3 { padding: 0 15px 4px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; } .evt-block .facts dd { overflow-wrap: anywhere; }
+.evt-link { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-right: 8px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.evt-link .icon { width: 13px; height: 13px; }
+.evt-venue { margin-top: 8px; padding: 11px 14px 13px; font-size: 14px; } .evt-venue small { display: block; color: var(--text-2); } .evt-venue .btn-row { margin-top: 9px; }
+.evt-end { margin-top: 20px; }
+@media (min-width: 700px) { .dc-top { grid-template-columns: 1fr 1fr; gap: 14px; } .dc-big { min-height: 150px; } .evt-selects { grid-template-columns: repeat(5, 1fr); } .evt-day { grid-column: auto; } }
+
+/* Cơ quan & Dịch vụ công */
+.gov-need > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.gov-need button { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 88px; padding: 9px 3px 7px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; }
+.gov-need button span:last-child { overflow-wrap: anywhere; text-wrap: balance; }
+.gov-need button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.gov-need .round { width: 36px; height: 36px; } .gov-need .round .icon { width: 19px; height: 19px; }
+.gov-sos { margin: 14px 0 8px; padding: 10px 12px; border: 1px solid #e3a9a5; border-radius: 16px; background: #fdf0ef; color: #6f1713; }
+.gov-sos h2 { display: flex; align-items: center; gap: 6px; font-size: 14px; } .gov-sos h2 .icon { width: 16px; height: 16px; }
+.gov-sos div { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
+.gov-sos a { flex: 1 1 28%; display: flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 4px 8px; border: 1px solid #e3a9a5; border-radius: 11px; background: #fff; color: #8d1d18; text-align: center; }
+.gov-sos b { font-size: 16px; line-height: 1.2; } .gov-sos small { font-size: 11.5px; line-height: 1.25; } .gov-sos p { font-size: 12.5px; line-height: 1.4; }
+.gov-row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; } .gov-row label { flex: 1; min-width: 0; } .gov-row .chip { flex: none; }
+.gov-row .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: #fff; } .gov-row .chip:disabled { opacity: .55; }
+.gov-row select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 16px; }
+[data-list] { scroll-margin-top: 64px; }
+.gov .photo-empty { align-content: center; } .gov .gov-kind { display: block; color: var(--text-2); font-size: 12px; } .gov .gov-addr { -webkit-line-clamp: 2; color: var(--text-2); font-size: 12.5px; }
+.gov-tasks { display: grid; gap: 9px; }
+.gov-task summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; font-size: 14.5px; line-height: 1.4; list-style: none; cursor: pointer; } .gov-task summary::-webkit-details-marker { display: none; }
+.gov-task summary .icon { flex: none; width: 18px; height: 18px; margin-left: auto; color: var(--accent); } .gov-task[open] summary .icon { transform: rotate(180deg); }
+.gov-task .facts { padding-bottom: 8px; } .gov-stack > div { display: block; } .gov-stack dd { margin-top: 3px; text-align: left; }
+.gov-task dd :is(ul, ol), .gov-does { margin: 0; padding-left: 19px; list-style: disc; } .gov-task dd ol { list-style: decimal; } .gov-task li + li, .gov-does li + li { margin-top: 5px; }
+.gov-does { font-size: 14.5px; line-height: 1.55; } .gov-task dd small, .law-facts dd small { color: var(--text-2); font-size: 12.5px; }
+.gov-nophoto { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 13px; } .gov-tel { margin-right: 6px; } .gov-manual { margin-top: 16px; }
+@media (max-width: 339px) { .gov-need button { font-size: 11.5px; } }
+@media (min-width: 700px) { .gov-need > div { grid-template-columns: repeat(8, minmax(0, 1fr)); } .gov-tasks { grid-template-columns: 1fr 1fr; align-items: start; } .gov-sos a { flex-basis: 0; } .gov-row label { flex: 0 0 240px; } }
+.evt-block .facts { margin-top: 0; }
+.evt-block.is-head { margin-top: 16px; padding: 0; border: 0; background: none; box-shadow: none; } .evt-block.is-head h3 { padding: 0 2px; }
+.place-hero + .evt-top { margin-top: 10px; }

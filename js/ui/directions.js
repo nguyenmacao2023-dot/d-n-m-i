@@ -29,6 +29,7 @@ export function openDirections(to, { mode = 'transit' } = {}) {
   if (!inMacao(to)) { openSheet(t('contact.directions'), html`<p class="notice notice-warn">${icon('alert')}<span>${t('dir.noPoint')}</span></p>`); return; }
   const state = { mode, note: '', busy: false };
   let bus = null;
+  let offices = null; // cơ quan, bệnh viện, công viên: chỉ tải khi mở hộp này
   const sheet = openSheet(t('dir.title', { name: to.name }), html`<div class="dir" data-dir>
     <p class="dir-h" id="dir-from">${t('dir.from')}</p>
     <div class="chips dir-starts"><button class="chip is-near" data-dir-here>${icon('locate-fixed')}${t('dir.here')}</button><span data-dir-quick></span></div>
@@ -63,9 +64,9 @@ export function openDirections(to, { mode = 'transit' } = {}) {
   const suggest = () => {
     const q = input.value.trim();
     if (!q) { found.innerHTML = ''; return; }
-    const places = findPlaces(q).slice(0, 3);
+    const places = [...new Map([...findPlaces(q).slice(0, 3), ...(offices?.(q) ?? []).filter((p) => p.lat).slice(0, 3)].map((p) => [p.id, p])).values()];
     const stops = bus ? findBus(bus, q).stops.slice(0, 5) : [];
-    found.innerHTML = String(html`<div class="dir-list">${places.map((p) => html`<button data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}">${icon('landmark')}<span><b>${p.name}</b> <small lang="zh-Hant">${p.names.zh}</small></span></button>`)}${stops.map((s) => html`<button data-lat="${s.lat}" data-lng="${s.lng}" data-name="${s.name || s.zh}">${icon('bus')}<span>${two(s)}</span></button>`)}<button data-text="${q}">${icon('search')}<span>${t('dir.useText', { q })}</span></button></div>`);
+    found.innerHTML = String(html`<div class="dir-list">${places.map((p) => html`<button data-lat="${p.lat}" data-lng="${p.lng}" data-name="${p.name}">${icon('landmark')}<span><b>${p.name}</b> <small lang="zh-Hant">${p.names?.zh ?? p.zh}</small></span></button>`)}${stops.map((s) => html`<button data-lat="${s.lat}" data-lng="${s.lng}" data-name="${s.name || s.zh}">${icon('bus')}<span>${two(s)}</span></button>`)}<button data-text="${q}">${icon('search')}<span>${t('dir.useText', { q })}</span></button></div>`);
   };
 
   let timer;
@@ -87,9 +88,10 @@ export function openDirections(to, { mode = 'transit' } = {}) {
       if (!inMacao(here)) { if (start?.name === here.name) start = null; fail('dir.outside'); return; }
       b.disabled = false;
       choose({ ...here, lat: Number(here.lat.toFixed(5)), lng: Number(here.lng.toFixed(5)) });
-    }, (error) => fail(error.code === 1 ? 'dir.denied' : 'dir.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    }, (error) => fail(error.code === 1 ? 'dir.denied' : 'dir.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
   });
   paint();
+  import('../data/gov-places.js').then((m) => { offices = m.officesNamed; if (alive() && input.value) suggest(); }, () => {});
   loadBus().then((data) => {
     bus = data;
     if (!alive()) return;

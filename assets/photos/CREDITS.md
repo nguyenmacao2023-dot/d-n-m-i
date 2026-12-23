@@ -173,3 +173,62 @@ Từ Wikimedia Commons, tải 23/12/2026, chỉ cắt cỡ và nén lại. Ảnh
 - `goc-anh.webp`: Jimmy Yao (Flickr), CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Venetian_Macau.jpg
 - `phap-luat.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Border_Gate_30-01-2023(4).jpg
 - `xe-buyt.webp`: Kamfutiam Georgez, CC0, https://commons.wikimedia.org/wiki/File:MC_Macau_Peninsula_1327pm_old_zone_%E8%AD%B0%E4%BA%8B%E5%89%8D%E5%9C%B0_Largo_do_Senado_November_2023_R12S_05.jpg
+
+## Khám phá: cơ quan, bệnh viện, công viên, nơi tổ chức sự kiện (assets/photos/macao, đã cắt cỡ, đổi sang WebP)
+
+Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
+
+- `co-hanh-chinh-cong.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Administra%C3%A7%C3%A3o_P%C3%BAblica_13-02-2023.jpg
+- `co-buu-dien.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Edificio_Sede_dos_CTT_28-09-2023.jpg
+- `co-van-hoa-the-thao.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Cultural_Affairs_Bureau_18-06-2023.jpg
+- `co-lao-dong.webp`: Whhalbert, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:DSALMacau.JPG
+- `co-giao-thong-b.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Direc%C3%A7%C3%A3o_dos_Servi%C3%A7os_para_os_Assuntos_de_Tr%C3%A1fego_18-09-2023.jpg
+- `co-tai-chinh.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:DSF_Building.jpg
+- `co-nha-o.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Edifica%C3%A7%C3%A3o_da_Instituto_de_Habita%C3%A7%C3%A3o.jpg
+- `co-giao-duc.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Headquarter_of_DSEJ.jpg
+- `co-cong-to.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Minist%C3%A9rio_P%C3%BAblico_12-09-2023.jpg
+- `co-dich-vu-tong-hop.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_de_Servi%C3%A7os_da_RAEM_03-09-2025(1).jpg
+- `co-dich-vu-dao.webp`: Jacklamf1d14, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_de_Servi%C3%A7os_da_RAEM_das_Ilhas.jpg
+- `co-tu-phap.webp`: Doraemon.tvb, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Pol%C3%ADcia_Judici%C3%A1ria_Building.jpg
+- `bv-nhan-ba-tuoc.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:CHCSJ.jpg
+- `bv-kinh-ho.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Kiang_Wu_Hospital_09-02-2023.jpg
+- `bv-ly-dao-b.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260426_Complexo_de_Cuidados_de_Sa%C3%BAde_das_Ilhas_%E2%80%93_Centro_M%C3%A9dico_de_Macau_do_Peking_Union_Medical_College_Hospital.jpg
+- `yt-tap-seac.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Tap_Seac_Health_Center_18-06-2023.jpg
+- `yt-fai-chi-kei.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_de_Sa%C3%BAde_do_Fai_Chi_Kei_23-02-2025.jpg
+- `yt-hai-duong.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_De_Sa%C3%BAde_Dos_Jardins_Do_Oceano_18-02-2023.jpg
+- `yt-hac-sa-wan.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Health_Centre_in_Areia_Preta.jpg
+- `yt-ha-hoan.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Praia_do_Manduco_Health_Centre_04-08-2023.jpg
+- `yt-ho-ban.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_De_Sa%C3%BAde_De_Nossa_Senhora_Do_Carmo_-_Lago_10-05-2023(1).jpg
+- `yt-seac-pai-van.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_de_Servi%C3%A7os_Sociais_e_de_Sa%C3%BAde_de_Seac_Pai_Van_06-09-2023.jpg
+- `tv-taipa.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Taipa_Library_30-11-2025(1).jpg
+- `tv-ho-tung.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250806_Biblioteca_Sir_Robert_Ho_Tung.jpg
+- `tv-coloane.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260722_Biblioteca_de_Coloane.jpg
+- `gt-ben-ngoai.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Outer_Harbour_Ferry_Terminal_23-05-2019.jpg
+- `gt-ben-taipa.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Taipa_Ferry_Terminal.jpg
+- `gt-san-bay.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_International_Airport_02-09-2024.jpg
+- `gt-thanh-mau.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Posto_Fronteiri%C3%A7o_de_Macau_do_Posto_Fronteiri%C3%A7o_Qingmao_30-10-2024.jpg
+- `gt-barra.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Barra_Public_Transport_Interchange_09-06-2026.jpg
+- `cv-ton-trung-son.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250816_Parque_Municipal_Dr._Sun_Yat_Sen.jpg
+- `cv-seac-pai-van.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Seac_Pai_Van_Park_18-02-2024(1).jpg
+- `cv-doi-oc.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Montanha_Russa_Park_18-09-2023(1).jpg
+- `cv-tong-ngoc-sinh.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Dr._Carlos_d'Assump%C3%A7%C3%A3o_Park_29-12-2023(1).jpg
+- `cv-mong-ha.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mong_H%C3%A1_Hill_Municipal_Park_22-03-2023(1).jpg
+- `cv-s-francisco.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:S._Francisco_Garden_16-09-2023(1).jpg
+- `cv-hoa-thanh.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_da_Cidade_das_Flores_03-03-2024(1).jpg
+- `cv-ho-hac-sa.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_S%C3%A1_Reservoir_23-02-2023(1).jpg
+- `cv-ha-hien.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Jardim_Comendador_Ho_Yin_1.jpg
+- `cv-nghe-thuat.webp`: Whhalbert, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Arts_Garden,_Macao.jpg
+- `dd-broadway.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Broadway_Macau_Hotel_18-03-2023.jpg
+- `dd-galaxy.webp`: Brenden Brain, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Galaxy_Macau_Front_Entrance.jpg
+- `dd-studio-city.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Studio_City_15-10-2024(1).jpg
+- `dd-city-of-dreams.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:City_of_Dreams_Macau_22-04-2025.jpg
+- `dd-mgm.webp`: WiNG, CC BY 3.0, https://commons.wikimedia.org/wiki/File:MGM_Grand_Macau.jpg
+- `dd-grand-lisboa-palace.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260806_Pal%C3%A1cio_Grande_Lisboa.jpg
+- `dd-lisboeta.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lisboeta_Macau_13-09-2023(1).jpg
+- `dd-wynn.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251231_Wynn_Macau.jpg
+- `dd-um.webp`: Expatinmac, CC0, https://commons.wikimedia.org/wiki/File:University_of_Macau.jpg
+- `dd-hop-sai-van.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Sai_Van_Lake_Square.jpg
+- `dd-trung-tam-van-hoa.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macao_Cultural_Centre_29-09-2023(1).jpg
+- `dd-tap-seac.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_do_Tap_Seac_18-06-2023(1).jpg
+- `dd-chuong-bo.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Former_Municipal_Cattle_Stable_26-08-2023(1).jpg
+- `dd-londoner.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250811_O_Londrino_Macau.jpg

@@ -8,8 +8,9 @@ import { topBar, photo, notFound } from '../ui/components.js';
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
 import { PLACES, getPlace, findPlaces } from '../data/places.js';
 import { TYPES } from '../data/place-more.js';
-import { loadBus, nearest, metres } from '../services/bus.js';
+import { metres } from '../services/bus.js';
 import { sources } from '../ui/discover.js';
+import { mountStops } from '../ui/near-stops.js';
 import { openMap, openDirections } from '../ui/directions.js';
 
 const stay = ([a, b]) => (a % 60 || b % 60 ? t('place.minutes', { a, b }) : t('place.hoursLong', { a: a / 60, b: b / 60 }));
@@ -77,11 +78,7 @@ export async function placePage({ id }) {
     mount(root) {
       root.querySelector('[data-map]').addEventListener('click', () => openMap({ ...p, text: p.names.zh, mode: 'transit' }));
       root.querySelector('[data-directions]').addEventListener('click', () => openDirections(p));
-      const box = root.querySelector('[data-stops]');
-      loadBus().then((bus) => {
-        if (!box.isConnected) return;
-        box.innerHTML = String(html`<h2 class="bus-h">${t('place.stops')}</h2><p class="bus-hint">${t('bus.straight')}</p>${nearest(bus, p, 3).map(({ stop, far }) => html`<a class="bus-row" href="#/xe-buyt/tram/${encodeURIComponent(stop.id)}"><span class="bus-pin">${icon('bus')}</span><span class="bus-main">${stop.name ? html`<b>${stop.name}</b><small lang="zh-Hant">${stop.zh}</small>` : html`<b lang="zh-Hant">${stop.zh}</b>`}<span class="bus-chips">${[...new Set(stop.routes.map((r) => r.route.id))].slice(0, 9).map((n) => html`<i>${n}</i>`)}</span></span><span class="bus-far">${Math.round(far / 10) * 10} m</span>${icon('chevron-right')}</a>`)}`);
-      }, () => {}); // không tải được thì trang địa điểm vẫn đầy đủ
+      mountStops(root.querySelector('[data-stops]'), p);
     },
   };
 }

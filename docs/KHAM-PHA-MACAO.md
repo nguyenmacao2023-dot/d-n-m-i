@@ -1,10 +1,12 @@
 # Khám phá Macao
 
-Khu bốn thẻ trên trang chủ, giữa banner cộng đồng và banner Đăng tin miễn phí. Không đổi database, không khóa API, không dịch vụ trả phí.
+Trang tổng hợp có hai mục lớn ở đầu và bốn mục nhỏ; trang chủ giữ bốn thẻ, giữa banner cộng đồng và banner Đăng tin miễn phí. Không đổi database, không khóa API, không dịch vụ trả phí.
 
 | Mục | Đường dẫn | Mã | Dữ liệu |
 |---|---|---|---|
 | Trang tổng hợp | `#/kham-pha-macao` | `js/pages/discover.js`, `js/ui/discover.js` | |
+| Cơ quan & Dịch vụ công | `#/co-quan`, `/:id`; `?can= &loai= &khu= &gan=1 &viec= &q=` | `js/pages/agencies.js` | `js/data/gov-places.js` (nơi), `js/data/gov-tasks.js` (việc), `js/data/civic-photos.js` |
+| Giải trí & Sự kiện | `#/su-kien`, `/:key`; `?khi= &loai= &khu= &gia= &tt= &xep= &ngay= &q=` | `js/pages/events.js`, `js/services/events.js`, `js/core/event-time.js`, `api/events.mjs` | Đọc tự động; `js/data/event-names.js`, `event-words.js`, `venues.js` |
 | Xe buýt | `#/xe-buyt`, `/tuyen/:id`, `/tram/:id` | `js/pages/bus.js`, `js/services/bus.js` | `assets/data/bus.json`, `js/data/bus-names.js`, `js/data/bus-text.js` |
 | Địa điểm | `#/dia-diem`, `/:id` | `js/pages/places.js` | `js/data/places.js`, `place-more.js`, `place-photos.js`, `assets/photos/macao` |
 | Góc ảnh | `#/goc-anh`, `?muc=cong-dong` | `js/pages/snaps.js` | Địa điểm gợi ý; bài cộng đồng có ảnh |
@@ -12,6 +14,32 @@ Khu bốn thẻ trên trang chủ, giữa banner cộng đồng và banner Đăn
 | Pháp luật | `#/phap-luat`, `?nuoc=vn`, `?nuoc=tat-ca`, `/:id` | `js/pages/law.js` | `js/data/law.js` (Macao), `js/data/law-vn.js` (Việt Nam), tin gov.mo |
 
 Mã và dữ liệu từng mục chỉ tải khi mở mục đó. Trang chủ chỉ hỏi `api/news` khi khu này sắp vào màn hình.
+
+## Cơ quan & Dịch vụ công
+
+- **Nhập tay, không tự cập nhật.** Mỗi nơi ghi `urls` (trang nguồn) và ngày đối chiếu `CHECKED`. Quá 90 ngày thì trang tự ghi "Cần xác minh".
+- Mỗi ý phải có trong trang nguồn. Không có nguồn thì để trống hoặc ghi `note`; không suy việc giải quyết từ tên cơ quan. Tên tiếng Anh tự dịch thì đặt `ownEn: true`.
+- Tọa độ từ OpenStreetMap (`at: [lat, lng, mã]`), cửa khẩu từ Cục Du lịch. Chưa có tọa độ chắc chắn thì `at: null`: trang bỏ nút bản đồ và chỉ đường.
+- `er: true` chỉ dành cho bệnh viện có nguồn ghi rõ cấp cứu 24 giờ. Số khẩn cấp ở `SOS_LINES`, tách khỏi số hỏi đáp.
+- Việc cần làm ở `gov-tasks.js`: tóm tắt trang thủ tục, `need` là nhu cầu, `at` là nơi làm. Phải đủ ba ngôn ngữ, số dòng bằng nhau.
+- Công viên đã có trong Địa điểm du lịch thì thêm mã vào `OLD_PARKS`, không chép thành bản thứ hai. Nơi ngừng hoạt động: bỏ mục khỏi `DATA`, liên kết cũ hiện "Không tìm thấy nơi này".
+- Đối chiếu lại: mở từng `urls`, sửa dữ liệu, đổi `CHECKED`, chạy `node --test tests/co-quan-su-kien.test.mjs`.
+
+## Giải trí & Sự kiện (`api/events.mjs`)
+
+| Nguồn | Đọc gì |
+|---|---|
+| macaotourism.gov.mo, `api/enf/whatson` | Danh sách tháng này và tháng sau, ba ngôn ngữ; chi tiết từng sự kiện khi mở |
+| macaotourism.gov.mo, `api/enf/calendar` | Sự kiện lớn, kể cả sự kiện chưa chốt ngày |
+| www.gov.mo/en/event-list | Hoạt động do cơ quan nhà nước đăng, bỏ mục trùng |
+
+- Đây là API mà chính trang của Cục Du lịch dùng, không phải API công bố cho bên ngoài; có thể đổi mà không báo trước. Không có tác vụ chạy ngầm: đọc khi có người mở trang, Vercel giữ bản trả lời 30 phút (thiếu nguồn thì 3 phút). Trang đang mở tự hỏi lại sau 30 phút.
+- Cục Du lịch chỉ đăng danh sách tháng sau khi gần đầu tháng. Trang nói rõ điều đó, không đoán.
+- Chỉ lấy dữ kiện (tên, ngày, giờ, nơi, giá, đơn vị, liên kết). Không chép đoạn giới thiệu, không lấy ảnh. Tên và lời giới thiệu tiếng Việt do ứng dụng viết ở `event-names.js`; chưa có thì hiện tên tiếng Anh của nguồn.
+- Trạng thái tính theo giờ Macao, kể cả sự kiện qua nửa đêm. Không rõ giờ thì chỉ nói "Hôm nay".
+- Ảnh là ảnh nơi tổ chức (`venues.js`), chú thích nói rõ không phải ảnh sự kiện. Không khớp nơi thì không có ảnh.
+- Nguồn hỏng: giữ bản tốt gần nhất, nêu nguồn không đọc được; bản cũ quá 24 giờ ghi "Cần xác minh".
+- Lưu sự kiện: chỉ trên máy đang dùng (`events-saved`), báo khi ngày hoặc nơi đổi. Chưa có nhắc lịch.
 
 ## Chỉ đường
 
@@ -63,4 +91,4 @@ Bài Macao ở `js/data/law.js`, bài Việt Nam ở `js/data/law-vn.js`; mỗi 
 
 ## Trước khi phát hành thương mại
 
-Điều khoản của gov.mo và MGTO chỉ cho dùng lại nội dung khi phi thương mại. Nếu ứng dụng có thu tiền, cần xin phép bằng văn bản (gov.mo: Cục Hành chính và Công vụ SAFP).
+Điều khoản của gov.mo và MGTO chỉ cho dùng lại nội dung khi phi thương mại, có ghi nguồn. Điều này áp dụng cho cả Cơ quan & Dịch vụ công và Giải trí & Sự kiện (MGTO: mgto@macaotourism.gov.mo). Nếu ứng dụng có thu tiền, cần xin phép bằng văn bản (gov.mo: Cục Hành chính và Công vụ SAFP).

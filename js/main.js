@@ -47,7 +47,7 @@ route('/danh-muc/:slug', categoryPage);
 route('/ty-gia', ratesPage);
 route('/lich', calendarPage);
 route('/thoi-tiet', weatherPage);
-// Khám phá Macao: mã và dữ liệu của bốn mục chỉ tải khi mở, trang chủ không phải chờ.
+// Khám phá Macao: mã và dữ liệu của từng mục chỉ tải khi mở, trang chủ không phải chờ.
 const later = (file, name) => async (...args) => (await import(file))[name](...args);
 route('/kham-pha-macao', later('./pages/discover.js', 'discoverPage'));
 route('/xe-buyt', later('./pages/bus.js', 'busPage'));
@@ -56,6 +56,10 @@ route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
 route('/goc-anh', later('./pages/snaps.js', 'snapsPage'));
+route('/su-kien', later('./pages/events.js', 'eventsPage'));
+route('/su-kien/:id', later('./pages/events.js', 'eventPage'));
+route('/co-quan', later('./pages/agencies.js', 'agenciesPage'));
+route('/co-quan/:id', later('./pages/agencies.js', 'agencyPage'));
 route('/phap-luat', later('./pages/law.js', 'lawPage'));
 route('/phap-luat/:id', later('./pages/law.js', 'lawArticlePage'));
 route('/tin/:id', listingPage);
