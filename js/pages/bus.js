@@ -8,9 +8,11 @@ import { topBar, notFound } from '../ui/components.js';
 import { toast } from '../ui/overlay.js';
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
 import { todayInMacao, isoOf } from '../core/lunar.js';
-import { loadBus, findBus, nearest, routesAt, timetable, changesFor, mentions, readable, OFFICIAL, DATASET } from '../services/bus.js';
+import { loadBus, findBus, nearest, routesAt, timetable, changesFor, mentions, readable, OFFICIAL, DATASET, signName } from '../services/bus.js';
 import { PLACES } from '../data/bus-text.js';
-import { newsBox, mountNews, openMap, directionsTo, sources } from '../ui/discover.js';
+import { newsBox, mountNews, sources } from '../ui/discover.js';
+import { openMap, openDirections } from '../ui/directions.js';
+import { findPlaces } from '../data/places.js';
 
 const LIST = 12;
 const OLD_DAYS = 60;
@@ -21,7 +23,11 @@ const stopHref = (id) => `#/xe-buyt/tram/${encodeURIComponent(id)}`;
 
 /** Tên trạm: chữ đọc được đứng trước nếu có, chữ trên biển trạm luôn hiện. */
 const names = (zh, name = readable(zh)) => (name ? html`<b>${name}</b><small lang="zh-Hant">${zh}</small>` : html`<b lang="zh-Hant">${zh}</b>`);
-const ends = (dir, loop) => html`<span class="bus-ends"><span>${names(dir.from)}</span>${icon(loop ? 'refresh-cw' : 'arrow-right')}<span>${loop ? html`<b>${t('bus.loopShort')}</b>` : names(dir.to)}</span></span>`;
+/** Tuyến vòng có trạm đầu trùng trạm cuối: nói tới trạm giữa đường để biết xe đi về đâu. */
+const stopFar = (d) => d.stops[Math.floor(d.stops.length / 2)].zh;
+const ends = (dir, loop) => html`<span class="bus-ends"><span>${names(dir.from)}</span>${icon(loop ? 'refresh-cw' : 'arrow-right')}<span>${loop ? html`<b>${t('bus.loopShort')}</b><small>${t('bus.via', { name: readable(stopFar(dir)) || stopFar(dir) })}</small>` : names(dir.to)}</span></span>`;
+/** Mã trạm và khu vực: phân biệt các trạm trùng tên. Chữ đầu của mã là khu vực. */
+const where = (id) => `${id} · ${t({ M: 'area.peninsula.short', T: 'bus.areaTaipa', C: 'area.coloane' }[id[0]] ?? 'area.all')}`;
 const plate = (id) => html`<span class="bus-no">${id}</span>`;
 const isNight = (id) => /^N\d/.test(id);
 
@@ -29,7 +35,7 @@ const dataNote = (date) => { const old = Date.parse(today()) - Date.parse(date) 
 const liveLink = () => html`<a class="btn btn-outline btn-block" href="${OFFICIAL}" target="_blank" rel="noopener">${icon('bus')}${t('bus.live')}${icon('external-link')}</a><p class="bus-hint">${t('bus.liveHint')}</p>`;
 const busSources = (date) => sources([[t('bus.src.data'), DATASET, t('bus.src.dataNote', { date: formatDate(date) })], [t('bus.src.dsat'), OFFICIAL, t('bus.src.dsatNote')], [t('bus.src.news'), 'https://www.gov.mo/zh-hant/news-search/?category_id=&entity_id=991', t('bus.src.newsNote')]]);
 
-const stopRow = (s, more = '') => html`<a class="bus-row" href="${stopHref(s.id)}"><span class="bus-pin">${icon('map-pin')}</span><span class="bus-main">${names(s.zh, s.name)}<span class="bus-chips">${[...new Set(s.routes.map((r) => r.route.id))].slice(0, 9).map((id) => html`<i>${id}</i>`)}${new Set(s.routes.map((r) => r.route.id)).size > 9 && html`<i>…</i>`}</span></span>${more}${icon('chevron-right')}</a>`;
+const stopRow = (s, more = '') => html`<a class="bus-row" href="${stopHref(s.id)}"><span class="bus-pin">${icon('map-pin')}</span><span class="bus-main">${names(s.zh, s.name)}<small>${where(s.id)}</small><span class="bus-chips">${[...new Set(s.routes.map((r) => r.route.id))].slice(0, 9).map((id) => html`<i>${id}</i>`)}${new Set(s.routes.map((r) => r.route.id)).size > 9 && html`<i>…</i>`}</span></span>${more}${icon('chevron-right')}</a>`;
 const routeRow = (r) => html`<a class="bus-row" href="${routeHref(r.id)}">${plate(r.id)}<span class="bus-main">${ends(r.dirs[0], r.loop)}</span>${icon('chevron-right')}</a>`;
 
 /* Vị trí chỉ giữ trong bộ nhớ của trang đang mở: không lưu, không gửi đi. */
@@ -44,8 +50,10 @@ function results(bus, { q, gan }) {
   }
   if (q) {
     const found = findBus(bus, q);
-    if (!found.routes.length && !found.stops.length) return html`<p class="muted bus-none">${t('bus.noMatch', { q })}</p>`;
-    return html`${found.routes.length > 0 && html`<h2 class="bus-h">${t('bus.routes', { n: found.routes.length })}</h2>${found.routes.map(routeRow)}`}
+    const sights = findPlaces(q).slice(0, 3);
+    if (!found.routes.length && !found.stops.length && !sights.length) return html`<p class="muted bus-none">${t('bus.noMatch', { q })}</p>`;
+    return html`${sights.length > 0 && html`<h2 class="bus-h">${t('bus.sights')}</h2>${sights.map((p) => html`<a class="bus-row" href="#/dia-diem/${p.id}"><span class="bus-pin">${icon('landmark')}</span><span class="bus-main"><b>${p.name}</b><small lang="zh-Hant">${p.names.zh}</small></span>${icon('chevron-right')}</a>`)}`}
+      ${found.routes.length > 0 && html`<h2 class="bus-h">${t('bus.routes', { n: found.routes.length })}</h2>${found.routes.map(routeRow)}`}
       ${found.stops.length > 0 && html`<h2 class="bus-h">${t('bus.stops', { n: found.stops.length })}</h2>${found.stops.slice(0, LIST).map((s) => stopRow(s))}${found.stops.length > LIST && html`<p class="bus-hint">${t('bus.moreStops', { n: LIST })}</p>`}`}`;
   }
   const group = (title, list) => html`<h2 class="bus-h">${title}</h2><div class="bus-plates">${list.map((r) => html`<a href="${routeHref(r.id)}" aria-label="${t('bus.route', { id: r.id })}">${r.id}</a>`)}</div>`;
@@ -135,20 +143,19 @@ export async function busStopPage({ id }) {
   return {
     title: stop.name || stop.zh, nav: 'home',
     body: html`${topBar({ title: t('bus.stop'), back: '#/xe-buyt', actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp">
-      <section class="card bus-stop"><h2>${names(stop.zh, stop.name)}</h2><p class="bus-hint">${t('bus.stopId', { id: stop.id })}</p>
-        <div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><a class="btn btn-primary" href="${directionsTo(stop)}" target="_blank" rel="noopener noreferrer">${icon('footprints')}${t('bus.walk')}</a></div></section>
+      <section class="card bus-stop"><h2>${names(stop.zh, stop.name)}</h2>${signName(stop.zh) && signName(stop.zh) !== stop.name && html`<p class="bus-hint">${t('bus.sign')} <span lang="pt">${signName(stop.zh)}</span></p>`}<p class="bus-hint">${t('bus.stopId', { id: where(stop.id) })}</p>
+        <div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><button class="btn btn-primary" data-directions>${icon('navigation')}${t('bus.walk')}</button></div></section>
       ${dataNote(bus.date)}
       <section><h2 class="bus-h">${t('bus.routesHere')}</h2>
         <label class="bus-to">${icon('navigation')}<input type="search" data-to placeholder="${t('bus.whereTo')}" aria-label="${t('bus.whereTo')}" autocomplete="off" maxlength="60"></label>
         <div data-to-list aria-live="polite">${list()}</div></section>
       ${liveLink()}${busSources(bus.date)}</div>`,
     mount(root) {
-      root.querySelector('[data-map]').addEventListener('click', () => openMap({ ...stop, name: stop.name || stop.zh, text: stop.name ? stop.zh : '' }));
+      root.querySelector('[data-map]').addEventListener('click', () => openMap({ ...stop, name: stop.name || stop.zh, text: stop.name ? stop.zh : '', mode: 'walking' }));
+      root.querySelector('[data-directions]').addEventListener('click', () => openDirections({ ...stop, name: stop.name || stop.zh }, { mode: 'walking' }));
       const box = root.querySelector('[data-to-list]');
       let timer;
       root.querySelector('[data-to]').addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => { box.innerHTML = String(html`${list(e.target.value.trim())}`); }, 200); });
     },
   };
 }
-/** Tuyến vòng có trạm đầu trùng trạm cuối: nói tới trạm giữa đường để biết xe đi về đâu. */
-const stopFar = (d) => d.stops[Math.floor(d.stops.length / 2)].zh;

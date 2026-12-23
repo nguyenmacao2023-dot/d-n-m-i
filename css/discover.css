@@ -60,7 +60,7 @@
 .nw-sum { min-height: 36px; }
 .nw-tag, .law-status { padding: 1px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 600; line-height: 1.6; }
 .nw-tag { background: #dfeeff; color: #174d8c; }
-.nw-tag.is-entry { background: #d5f1e2; color: #07593a; } .nw-tag.is-papers { background: #eae0fb; color: #532a99; } .nw-tag.is-scam { background: #fdebc8; color: #6e4300; } .nw-tag.is-route { background: #d5f1e2; color: #07593a; } .nw-tag.is-road { background: #e6ecf1; color: #33445b; }
+.nw-tag.is-entry { background: #d5f1e2; color: #07593a; } .nw-tag.is-papers { background: #eae0fb; color: #532a99; } .nw-tag.is-scam { background: #fdebc8; color: #6e4300; } .nw-tag.is-tax { background: #e2edc9; color: #3b4d0b; } .nw-tag.is-traffic { background: #d9e6ee; color: #1e4257; } .nw-tag.is-route { background: #d5f1e2; color: #07593a; } .nw-tag.is-road { background: #e6ecf1; color: #33445b; }
 
 /* Xe buýt */
 .bus-h { margin: 18px 2px 8px; font-size: 15px !important; }
@@ -110,6 +110,24 @@
 .bus-times td:last-child { text-align: right; color: var(--text-soft); }
 .bus-stop { padding: 14px; }
 .bus-stop h2 { display: grid; } .bus-stop h2 b { font-size: 19px; } .bus-stop h2 small { color: var(--text-2); font-size: 14px; font-weight: 500; }
+.dir { display: grid; gap: 10px; }
+.dir .bus-to { margin: 0; }
+.dir-h { margin: 0; font-size: 14.5px; font-weight: 700; }
+.dir [data-dir-out] { display: grid; gap: 10px; }
+.dir [data-dir-out] > *, .dir .bus-hint { margin: 0; }
+.dir .chips { margin: 0; padding-inline: 0; }
+.dir .chip[aria-current] .icon { color: inherit; }
+.dir-start { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.dir-start .icon { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.dir-list { display: grid; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; }
+.dir-list button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 13px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 14.5px; text-align: left; }
+.dir-list button:last-child { border-bottom: 0; color: var(--accent); }
+.dir-list .icon { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.dir-list b, .dir-trips b { font-weight: 600; }
+.dir-list small, .dir-trips small { color: var(--text-2); font-size: 12px; }
+.dir-trips { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dir-trips li { display: flex; align-items: flex-start; gap: 11px; padding: 10px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.dir-trips li > span { display: grid; gap: 3px; min-width: 0; font-size: 14px; line-height: 1.45; }
 .bus-to { display: flex; align-items: center; gap: 9px; height: 50px; margin-bottom: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
 .bus-to:focus-within { border-color: var(--accent); }
 .bus-to .icon { flex: none; color: var(--accent); }
@@ -122,6 +140,19 @@
 
 /* Pháp luật */
 .law-list { margin-top: 22px; }
+.law-tabs { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 12px; }
+.law-tab { display: grid; place-items: center; min-height: 56px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; }
+.law-tab[aria-current] { border-color: #0b4d36; background: #0b4d36; color: #fff; }
+.law-tab.is-vn[aria-current] { border-color: #a11d1d; background: #a11d1d; }
+.law-in.is-mo { background: #0b4d36; color: #fff; } .law-in.is-vn { background: #a11d1d; color: #fff; }
+.law-new { background: #ffe08a; color: #4d3200; }
+.law-list > .chips { margin-bottom: 10px; }
+.law-feed { display: grid; gap: 8px; padding: 13px 14px; font-size: 13.5px; line-height: 1.55; }
+.law-sites { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.law-sites a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.law-sites .icon { width: 14px; height: 14px; }
+.law-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+.law-line em { color: var(--accent); font-style: normal; font-weight: 700; }
 .law-card { display: grid; gap: 6px; margin-bottom: 9px; padding: 12px 14px; }
 .law-card b { font-size: 15px; line-height: 1.4; }
 .law-card small { color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
@@ -147,7 +178,7 @@
 .snap-filter .chips { padding-block: 0 10px; }
 .snap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .snap { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); overflow: hidden; }
-.snap .photo { aspect-ratio: 1; }
+.snap .photo { flex: none; height: auto; aspect-ratio: 1; }
 .snap > div { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 9px 11px 10px; }
 .snap p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .snap small { color: var(--text-2); font-size: 12px; }
@@ -171,10 +202,30 @@
 .photo.is-none small { color: var(--text-2); font-size: 11.5px; }
 .place-closed { align-self: flex-start; }
 .place-hero { margin: 0; }
-.place-hero .photo { aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; }
+.place-hero .photo { height: auto; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; }
 .place-hero figcaption { margin-top: 5px; color: var(--text-2); font-size: 12px; }
 .place-hero figcaption a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .place-about { margin-top: 10px; font-size: 15px; line-height: 1.6; }
+.place-types { padding-top: 0; }
+.place-shots { display: flex; gap: 10px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter); scrollbar-width: none; }
+.place-shots::-webkit-scrollbar { display: none; }
+.place-shots .place-hero { flex: 0 0 90%; min-width: 0; scroll-snap-align: start; }
+.place-shots .place-hero:only-child { flex-basis: 100%; }
+.place-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+.place-tags .place-area { margin: 0 4px 0 0; }
+.place-tags a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 11px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.place-story p { font-size: 15px; line-height: 1.6; }
+.place-story p.bus-hint { margin-top: 8px; font-size: 12.5px; line-height: 1.45; }
+.place-near { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.place-near .card { display: flex; flex-direction: column; gap: 2px; padding-bottom: 9px; overflow: hidden; color: var(--text); }
+.place-near .photo { height: auto; aspect-ratio: 16 / 10; margin-bottom: 5px; }
+.place-near b, .place-near .card > small { padding-inline: 10px; font-size: 13.5px; line-height: 1.35; }
+.place-near .card > small { margin-top: auto; color: var(--text-2); font-size: 12.5px; }
+.snap-tabs { grid-template-columns: 1fr 1fr; }
+.snap.is-pick .photo { aspect-ratio: 6 / 5; }
+.snap.is-pick b { font-size: 14px; line-height: 1.3; }
+.snap.is-pick p { -webkit-line-clamp: 3; color: var(--text-soft); font-size: 12.5px; }
+.snap.is-pick .snap-by:first-of-type { margin-top: auto; color: var(--accent); font-weight: 600; }
 
 @media (max-width: 339px) { .dc-text b { font-size: 13.5px; } .dc-text { padding-inline: 9px; } .place-photo { flex-basis: 32%; } }
 @media (min-width: 700px) {
@@ -187,4 +238,6 @@
   .dc-text b { font-size: 18px; } .dc-text small { padding: 0; font-size: 14px; }
   .snap-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .place-list { grid-template-columns: 1fr 1fr; }
+  .place-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .place-near { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

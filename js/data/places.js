@@ -1,51 +1,27 @@
 // Địa điểm du lịch. Tọa độ và tên lấy từ OpenStreetMap (ODbL), mã đối tượng ghi ở `osm`, đã đối chiếu với tọa độ trên trang Cục Du lịch Macao (MGTO); `osm` là null thì tọa độ lấy từ trang MGTO.
 // Giờ mở cửa, giá vé, thời gian tham quan (`stay`, phút) và ngày `asOf` lấy từ trang MGTO ghi ở `official`. Nơi không có trang chính thức thì để trống, giao diện nói rõ là chưa có.
-// Mô tả (`about`) do ứng dụng viết ngắn. Cách cập nhật: docs/KHAM-PHA-MACAO.md.
+// Mô tả (`about`) do ứng dụng viết ngắn; bài giới thiệu dài, loại nơi và mẹo ở place-more.js, ảnh ở place-photos.js. Cách cập nhật: docs/KHAM-PHA-MACAO.md.
 import { lang } from '../core/i18n.js';
+import { fold } from '../core/format.js';
+import { PHOTOS } from './place-photos.js';
+import { MORE } from './place-more.js';
 
 const MGTO = 'https://www.macaotourism.gov.mo/zh-hant/sightseeing/';
 const CHECKED = '2026-12-23';
-// Ảnh thật từ Wikimedia Commons: [tác giả, giấy phép, trang của ảnh]. Tệp ở assets/photos/macao/<id>.webp và <id>-nho.webp (ảnh nhỏ cho danh sách).
-const PHOTOS = {
-  'bao-tang-dua-xe': ["LN9267", 'CC BY-SA 4.0', "File:Macao_Grand_Prix_Museum_20-07-2023.jpg"],
-  'bao-tang-hang-hai': ["Fanghong", 'CC BY-SA 3.0', "File:MuseuMaritimoMacau.jpg"],
-  'bao-tang-macao': ["Paolobon140", 'CC BY-SA 4.0', "File:Veduta_del_Museo_di_Macao,_Macao_(Museu_de_Macau).jpg"],
-  'bien-hac-sa': ["LN9267", 'CC BY-SA 4.0', "File:Hac_Sa_Beach_10-02-2023(2).jpg"],
-  'chua-quan-am': ["LN9267", 'CC BY-SA 4.0', "File:Templo_de_Kun_Iam_Tong_05-03-2025(5).jpg"],
-  'lang-coloane': ["Tombus20032000", 'CC BY-SA 4.0', "File:Largo_Eduardo_Marques_2026.jpg"],
-  'lang-van-hoa-a-ma': ["LN9267", 'CC BY-SA 4.0', "File:A-Ma_Cultural_Village_31-10-2023(7).jpg"],
-  'mieu-a-ma': ["Cheong Hei Chon Francisco", 'Public domain', "File:Templo_de_A-M%C3%A1.JPG"],
-  'nha-gau-truc': ["LN9267", 'CC BY-SA 4.0', "File:Macao_Giant_Panda_Pavilion_18-02-2024(26).jpg"],
-  'nha-taipa': ["Yumeto", 'CC BY-SA 4.0', "File:20260809_Casas%E2%80%93Museu_da_Taipa.jpg"],
-  'nha-tho-thanh-daminh': ["Whhalbert", 'CC BY-SA 4.0', "File:StDominicsMacau.JPG"],
-  'nha-trinh-gia': ["Bahnfrend", 'CC BY-SA 4.0', "File:Mandarin's_House,_2023_(06).jpg"],
-  'phao-dai-guia': ["J. Patrick Fischer", 'CC BY-SA 3.0', "File:Macau_-_Fortaleza_de_Guia.JPG"],
-  'phao-dai-lon': ["Whisper of the heart", 'CC BY-SA 4.0', "File:%E4%BB%8E%E5%A4%A7%E7%82%AE%E5%8F%B0%E8%BF%9C%E7%9C%BA%E6%96%B0%E8%91%A1%E4%BA%AC.jpg"],
-  'pho-cunha': ["Iidxplus", 'CC BY-SA 3.0', "File:Rua_do_Cunha.jpg"],
-  'quan-am-lien-hoa': ["Diego Delso", 'CC BY-SA 3.0', "File:Estatua_de_Guan_Yin,_Macao,_2013-08-08,_DD_01.jpg"],
-  'quang-truong-senado': ["LN9267", 'CC BY-SA 4.0', "File:Largo_do_Senado_04-07-2024(1).jpg"],
-  'tan-tich-thanh-phaolo': ["Bahnfrend", 'CC BY-SA 4.0', "File:Cathedral_of_Saint_Paul_in_Macau,_2023_(04).jpg"],
-  'thap-eiffel-macao': ["Doraemon.tvb", 'CC BY-SA 3.0', "File:The_Parisian_2016.jpg"],
-  'thap-macao': ["LN9267", 'CC BY-SA 4.0', "File:Macau_Tower_and_Ponte_de_Sai_Van_04-03-2023.jpg"],
-  'trung-tam-khoa-hoc': ["Diego Delso", 'CC BY-SA 3.0', "File:Centro_de_Ciencia,_Macao,_2013-08-08,_DD_11.jpg"],
-  'venetian': ["LN9267", 'CC BY-SA 4.0', "File:The_Venetian_Macao_09-03-2024.jpg"],
-  'vuon-camoes': ["Doraemon.tvb", 'CC BY-SA 3.0', "File:Entrance_of_Camoes_Garden.jpg"],
-  'vuon-lou-lim-ieoc': ["lienyuan lee", 'CC BY 3.0', "File:Lou_Lim_Leoc_Garden_%E7%9B%A7%E5%BB%89%E8%8B%A5%E5%85%AC%E5%9C%92_-_panoramio.jpg"],
-};
-const photoOf = (id) => PHOTOS[id] && { src: `assets/photos/macao/${id}.webp`, small: `assets/photos/macao/${id}-nho.webp`, by: PHOTOS[id][0], license: PHOTOS[id][1], page: `https://commons.wikimedia.org/wiki/${PHOTOS[id][2]}` };
+const photosOf = (id) => (PHOTOS[id] ?? []).map(([by, license, page], i) => ({ src: `assets/photos/macao/${id}${i ? `-${i + 1}` : ''}.webp`, small: i ? null : `assets/photos/macao/${id}-nho.webp`, by, license, page: `https://commons.wikimedia.org/wiki/${page}` }));
 const FREE = ['Miễn phí', '免费', 'Free'];
 
-// id, khu, vĩ độ, kinh độ, OSM, tên [vi, en, 繁體, 简体], mô tả [vi, zh, en], địa chỉ [chữ Hán, chữ Bồ/Anh], còn lại
-const row = (id, area, lat, lng, osm, [vi, en, zh, cn], about, address, more = {}) => ({ id, area, lat, lng, osm, names: { vi, en, zh, cn }, about, address, checked: CHECKED, photo: photoOf(id) ?? null, ...more, official: more.official ? MGTO + more.official : null });
+// id, khu, vĩ độ, kinh độ, OSM, tên [vi, en, 繁體, 简体], mô tả [vi, zh, en], địa chỉ [chữ Hán, chữ Bồ/Anh hoặc null], còn lại
+const row = (id, area, lat, lng, osm, [vi, en, zh, cn], about, address, more = {}) => ({ id, area, lat, lng, osm, names: { vi, en, zh, cn }, about, address, checked: CHECKED, photos: photosOf(id), ...more, official: more.official ? MGTO + more.official : null });
 
 const DATA = [
-  row('tan-tich-thanh-phaolo', 'peninsula', 22.197457, 113.54086, 'way/192183185', ['Tàn tích Thánh Phaolô', 'Ruins of St. Paul’s', '大三巴牌坊', '大三巴牌坊'],
+  row('tan-tich-thanh-phaolo', 'peninsula', 22.197457, 113.54086, 'way/192183185', ['Di tích Thánh Phaolô', 'Ruins of St. Paul’s', '大三巴牌坊', '大三巴牌坊'],
     ['Mặt tiền còn lại của nhà thờ Mater Dei xây năm 1602–1640, cháy năm 1835. Biểu tượng của Macao, thuộc khu di sản thế giới.', '天主之母教堂（1602–1640 年建）1835 年火灾后留下的前壁，澳门的标志，属世界遗产。', 'The façade left from the Church of Mater Dei (built 1602–1640) after the 1835 fire. Macao’s best-known landmark and part of the World Heritage site.'],
     ['耶穌會紀念廣場', 'Company of Jesus Square'],
     { official: 'macao-world-heritage/ruins-of-st-pauls', asOf: '2026-07-08', stay: [60, 180],
       hours: ['9:00–18:00, vào cửa trước 17:30. Bảo tàng Thánh tích và hầm mộ: như trên, riêng thứ Ba chỉ mở đến 14:00.', '9:00–18:00，17:30 停止入场。天主教艺术博物馆与墓室：时间相同，星期二只开放至 14:00。', '9:00–18:00, last entry 17:30. Museum of Sacred Art and Crypt: same hours, but Tuesday only until 14:00.'] }),
   row('quang-truong-senado', 'peninsula', 22.193837, 113.539997, 'way/192573684', ['Quảng trường Senado', 'Senado Square', '議事亭前地', '议事亭前地'],
-    ['Trung tâm phố cổ với nền đá lượn sóng kiểu Bồ Đào Nha, quanh là cửa hàng và nhà cổ. Từ đây đi bộ tới Tàn tích Thánh Phaolô.', '旧城中心，葡式波浪纹石地，四周是老建筑和商店，可步行到大三巴。', 'The heart of the old town, with wave-patterned Portuguese paving and historic buildings. The Ruins of St. Paul’s are a walk away.'],
+    ['Trung tâm phố cổ với nền đá lượn sóng kiểu Bồ Đào Nha, quanh là cửa hàng và nhà cổ. Từ đây đi bộ tới Di tích Thánh Phaolô.', '旧城中心，葡式波浪纹石地，四周是老建筑和商店，可步行到大三巴。', 'The heart of the old town, with wave-patterned Portuguese paving and historic buildings. The Ruins of St. Paul’s are a walk away.'],
     ['議事亭前地', 'Largo do Senado'], { official: 'macao-world-heritage/senado-square', asOf: '2024-09-12', stay: [30, 60], open: true }),
   row('nha-tho-thanh-daminh', 'peninsula', 22.194836, 113.540377, 'way/192573688', ['Nhà thờ Thánh Đa Minh', 'St. Dominic’s Church', '玫瑰聖母堂', '玫瑰圣母堂'],
     ['Nhà thờ màu vàng do các linh mục dòng Đa Minh lập năm 1587, nằm cạnh quảng trường Senado.', '1587 年由道明会神父创建的黄色教堂，邻近议事亭前地。', 'A yellow church founded by Dominican priests in 1587, close to Senado Square.'],
@@ -54,7 +30,7 @@ const DATA = [
       hours: ['Ngày thường 10:00–18:00', '平时 10:00–18:00', 'Normally 10:00–18:00'],
       note: ['Trang của Cục Du lịch đang ghi tạm đóng cửa để sửa từ 8/6/2026, dự kiến xong trong tháng 10 nhưng chưa có thông báo mở lại. Gọi (853) 2836 6320 trước khi đi.', '旅游局网页仍显示因维修自 2026 年 6 月 8 日起暂停开放，原定 10 月完工，但尚未见重开公告。前往前请致电 (853) 2836 6320。', 'The tourism office still lists it as closed for repairs from 8 June 2026. Work was due to finish in October, but no reopening notice has appeared. Call (853) 2836 6320 before you go.'] }),
   row('phao-dai-lon', 'peninsula', 22.19703, 113.542371, 'way/46510080', ['Pháo đài Lớn (Monte)', 'Mount Fortress', '大炮台', '大炮台'],
-    ['Pháo đài xây năm 1617–1626, còn dãy súng thần công và tầm nhìn khắp phố cổ. Ngay cạnh Tàn tích Thánh Phaolô.', '1617–1626 年建成的炮台，仍有一排古炮，可俯瞰旧城，就在大三巴旁。', 'A fortress built in 1617–1626 with old cannons and views over the old town, right beside the Ruins of St. Paul’s.'],
+    ['Pháo đài xây năm 1617–1626, còn dãy súng thần công và tầm nhìn khắp phố cổ. Ngay cạnh Di tích Thánh Phaolô.', '1617–1626 年建成的炮台，仍有一排古炮，可俯瞰旧城，就在大三巴旁。', 'A fortress built in 1617–1626 with old cannons and views over the old town, right beside the Ruins of St. Paul’s.'],
     null, { official: 'fortresses/mount-fortress', asOf: '2025-05-27', stay: [60, 180], hours: ['Pháo đài và vườn: 7:00–19:00', '炮台及花园：7:00–19:00', 'Fortress and garden: 7:00–19:00'] }),
   row('bao-tang-macao', 'peninsula', 22.197153, 113.542154, 'node/1449239316', ['Bảo tàng Macao', 'Macao Museum', '澳門博物館', '澳门博物馆'],
     ['Kể lịch sử và đời sống của người Hoa, người Bồ ở Macao, nằm trong Pháo đài Lớn.', '位于大炮台内，介绍澳门历史以及华人、葡人的生活。', 'The story of Macao and its Chinese and Portuguese communities, inside Mount Fortress.'],
@@ -122,8 +98,97 @@ const DATA = [
   row('bien-hac-sa', 'coloane', 22.121313, 113.572677, 'way/229205167', ['Bãi biển Hac Sa', 'Hac Sa Beach', '黑沙海灘', '黑沙海滩'],
     ['Bãi biển cát sẫm màu ở Coloane, có chỗ nướng và quán ăn gần bãi.', '路环的深色沙滩，附近有烧烤场和餐厅。', 'A dark-sand beach in Coloane with barbecue spots and restaurants nearby.'],
     ['路環黑沙', 'Hac Sa, Coloane'], { open: true }),
+  row('quang-truong-lilau', 'peninsula', 22.188453, 113.534978, null, ['Quảng trường Lilau', 'Lilau Square', '亞婆井前地', '亚婆井前地'],
+    ['Quảng trường nhỏ có cây cổ thụ và vòi nước đá, nơi từng là nguồn nước suối chính của Macao.', '有古树和石砌水池的小广场，曾是澳门主要的天然水源。', 'A small square with old trees and a stone fountain, once Macao’s main spring.'],
+    ['亞婆井前地', 'Largo do Lilau'], { official: 'macao-world-heritage/lilau-square', asOf: '2024-09-12', stay: [15, 30], open: true }),
+  row('nha-tho-thanh-augustino', 'peninsula', 22.192333, 113.538388, 'way/389129453', ['Nhà thờ Thánh Augustinô', 'St. Augustine’s Church', '聖奧斯定教堂', '圣奥斯定教堂'],
+    ['Nhà thờ màu kem lập năm 1591 trên quảng trường cùng tên, cạnh nhà hát Dom Pedro V.', '创建于1591年的米黄色教堂，位于岗顶前地，与岗顶剧院相邻。', 'A cream-coloured church founded in 1591, next to Dom Pedro V Theatre.'],
+    ['崗頂前地2號', 'Largo de Santo Agostinho, 2'], { official: 'macao-world-heritage/st-augustines-church', asOf: '2022-08-04', stay: [30, 60], hours: ['10:00–18:00', '10:00–18:00', '10:00–18:00'] }),
+  row('nha-hat-dom-pedro-v', 'peninsula', 22.19193, 113.538244, 'way/389129455', ['Nhà hát Dom Pedro V', 'Dom Pedro V Theatre', '崗頂劇院', '岗顶剧院'],
+    ['Nhà hát màu xanh nhạt xây năm 1860, nhà hát kiểu phương Tây đầu tiên ở Trung Quốc.', '建于1860年的浅绿色剧院，中国第一座西式剧院。', 'A pale green theatre of 1860, the first Western-style theatre in China.'],
+    ['崗頂前地', 'Largo de Santo Agostinho'], { official: 'macao-world-heritage/dom-pedro-v-theatre', asOf: '2026-08-12', stay: [15, 30], closed: true,
+      hours: ['Ngày thường 10:00–18:00, nghỉ thứ Ba, ngày lễ vẫn mở.', '平时 10:00–18:00，星期二休息，公众假期照常开放。', 'Normally 10:00–18:00, closed Tuesday, open on public holidays.'],
+      note: ['Trang của Cục Du lịch đang ghi tạm đóng bên trong để sửa. Việc sửa dự kiến xong đầu tháng 10/2026 nhưng chưa thấy thông báo mở lại, hãy hỏi trước khi đi.', '旅游局网页仍显示因内部维修暂停开放，原定2026年10月初完工，但尚未见重开公告，前往前请先查询。', 'The tourism office still lists the interior as closed for repairs. Work was due to finish in early October 2026, but no reopening notice has appeared, so check before you go.'] }),
+  row('nha-tho-thanh-lorenso', 'peninsula', 22.190741, 113.536798, 'way/279952093', ['Nhà thờ Thánh Lôrensô', 'St. Lawrence’s Church', '聖老楞佐堂（風順堂）', '圣老楞佐堂（风顺堂）'],
+    ['Một trong ba nhà thờ cổ nhất Macao, có hai tháp và bậc thềm rộng giữa vườn cây.', '澳门三大古教堂之一，双塔、宽阔石阶，掩映于绿树之中。', 'One of Macao’s three oldest churches, with twin towers and broad steps in a garden.'],
+    ['風順堂街（由官印局街進入）', 'Rua de São Lourenço'], { official: 'macao-world-heritage/st-lawrences-church', asOf: '2025-07-29', stay: [30, 60], hours: ['Thứ Hai–Sáu 7:00–18:00, thứ Bảy và Chủ nhật 7:00–21:00', '星期一至五 7:00–18:00，星期六、日 7:00–21:00', 'Mon–Fri 7:00–18:00, Sat and Sun 7:00–21:00'] }),
+  row('nha-nguyen-penha', 'peninsula', 22.186813, 113.535283, 'node/6056561148', ['Nhà nguyện trên đồi Penha', 'Chapel of Our Lady of Penha', '主教山小堂', '主教山小堂'],
+    ['Nhà nguyện bằng đá trên đỉnh đồi Penha, sân trước nhìn ra Tháp Macao và biển.', '西望洋山顶的石砌小堂，前庭可望旅游塔和海面。', 'A stone chapel on Penha Hill whose forecourt looks out to Macau Tower and the sea.'],
+    ['西望洋山頂', 'Colina da Penha'], { official: 'churches/chapel-of-our-lady-of-penha', asOf: '2024-12-26', stay: [60, 90], hours: ['10:00–17:00', '10:00–17:00', '10:00–17:00'] }),
+  row('toa-nha-leal-senado', 'peninsula', 22.1933, 113.539557, 'way/192573674', ['Tòa nhà Leal Senado', '“Leal Senado” Building', '市政署大樓', '市政署大楼'],
+    ['Tòa thị chính cũ xây năm 1784 đối diện quảng trường Senado, có vườn và thư viện cổ.', '建于1784年的旧市政厅，正对议事亭前地，内有花园和古老图书馆。', 'The old city hall of 1784 facing Senado Square, with a garden and a historic library.'],
+    ['新馬路163號', 'Avenida de Almeida Ribeiro, 163'], { official: 'macao-world-heritage/leal-senado-building', asOf: '2025-07-29', stay: [30, 60], hours: ['9:00–21:00. Phòng triển lãm chỉ mở khi có triển lãm.', '9:00–21:00。展览厅只在展览期间开放。', '9:00–21:00. The gallery opens only during exhibitions.'] }),
+  row('mieu-na-tra', 'peninsula', 22.19774, 113.540678, 'way/655138584', ['Miếu Na Tra', 'Na Tcha Temple', '哪吒廟', '哪吒庙'],
+    ['Miếu nhỏ xây năm 1888 nằm sát di tích Thánh Phaolô và đoạn tường thành cũ.', '建于1888年的小庙，紧邻大三巴牌坊和旧城墙遗址。', 'A tiny temple of 1888 beside the Ruins of St. Paul’s and a stretch of the old city wall.'],
+    ['大三巴斜巷6號', 'Calçada de São Paulo, 6'], { official: 'macao-world-heritage/na-tcha-temple', asOf: '2025-07-29', stay: [30, 60], hours: ['Miếu 8:00–17:00. Phòng trưng bày 10:00–18:00, vào cửa trước 17:30, nghỉ thứ Tư.', '庙宇 8:00–17:00。展馆 10:00–18:00，17:30 停止入场，星期三休馆。', 'Temple 8:00–17:00. Exhibition room 10:00–18:00, last entry 17:30, closed Wednesday.'] }),
+  row('nha-lou-kau', 'peninsula', 22.194298, 113.541239, 'way/192573681', ['Nhà cổ Lou Kau', 'Lou Kau Mansion', '盧家大屋', '卢家大屋'],
+    ['Nhà gạch xám hai tầng năm 1889 của một thương gia, có giếng trời, cửa kính màu và gỗ chạm.', '1889年富商宅第，两层青砖大屋，有天井、彩色玻璃和木雕。', 'A merchant’s two-storey grey-brick house of 1889 with light wells, stained glass and carved wood.'],
+    ['大堂巷7號', 'Travessa da Sé, 7'], { official: 'macao-world-heritage/lou-kau-mansion', asOf: '2024-02-28', stay: [60, 120], hours: ['10:00–18:00, vào cửa trước 17:30. Nghỉ thứ Hai, ngày lễ vẫn mở.', '10:00–18:00，17:30 停止入场。星期一休息，公众假期照常开放。', '10:00–18:00, last entry 17:30. Closed Monday, open on public holidays.'] }),
+  row('casa-garden', 'peninsula', 22.200261, 113.539832, 'way/1082024656', ['Casa Garden (Quỹ Đông Phương)', 'Casa Garden', '東方基金會會址', '东方基金会会址'],
+    ['Biệt thự hồng trắng xây năm 1770 có vườn và phòng triển lãm, cạnh vườn Camões.', '建于1770年的粉白色别墅，有花园和展厅，邻近白鸽巢公园。', 'A pink-and-white villa of 1770 with a garden and gallery, beside Camões Park.'],
+    ['白鴿巢公園側', 'Praça de Luís de Camões, 13'], { official: 'macao-world-heritage/casa-garden', asOf: '2025-07-29', stay: [30, 60], hours: ['10:00–19:00. Nghỉ thứ Hai.', '10:00–19:00。星期一休息。', '10:00–19:00. Closed Monday.'] }),
+  row('vuon-flora', 'peninsula', 22.200101, 113.551386, 'way/405237257', ['Vườn Flora và cáp treo Guia', 'Flora Park', '二龍喉公園', '二龙喉公园'],
+    ['Vườn kiểu Âu dưới chân đồi Guia, có vườn thú nhỏ và cáp treo lên hải đăng.', '东望洋山脚的欧式花园，有小型动物园和上山缆车。', 'A European-style garden at the foot of Guia Hill with a small zoo and a cable car up.'],
+    ['士多鳥拜斯大馬路', 'Avenida de Sidónio Pais'], { official: 'gardens/flora-park', asOf: '2024-02-05', stay: [60, 180],
+      hours: ['Vườn mở cả ngày. Cáp treo 8:00–18:00, nghỉ thứ Hai.', '公园全日开放。缆车 8:00–18:00，星期一休息。', 'Park open all day. Cable car 8:00–18:00, closed Monday.'], price: ['Vườn miễn phí. Cáp treo 2 MOP một lượt, 3 MOP khứ hồi.', '公园免费。缆车单程 2 澳门元，来回 3 澳门元。', 'Park free. Cable car MOP 2 one way, MOP 3 return.'] }),
+  row('nha-tho-thanh-lazaro', 'peninsula', 22.197344, 113.545364, null, ['Nhà thờ Thánh Ladarô', 'St. Lazarus’ Church', '望德聖母堂', '望德圣母堂'],
+    ['Nhà thờ ở khu phố lát đá nhiều nhà cũ, dựng trên nền nhà nguyện cho người bệnh phong năm 1570.', '位于石板老街区的教堂，前身是1570年为麻风病人而设的小堂。', 'A church among cobbled streets, on the site of a 1570 chapel for lepers.'],
+    ['聖母堂前地11號', null], { official: 'churches/st-lazarus-church', asOf: '2023-02-21', stay: [30, 60], hours: ['8:30–12:00 và 15:00–18:00', '8:30–12:00、15:00–18:00', '8:30–12:00 and 15:00–18:00'] }),
+  row('ben-ngu-phu', 'peninsula', 22.192998, 113.555975, 'relation/4257072', ['Bến Ngư Phủ', 'Macau Fisherman’s Wharf', '澳門漁人碼頭', '澳门渔人码头'],
+    ['Khu dạo chơi, ăn uống ven biển với các dãy nhà kiểu châu Âu, gần bến phà Ngoại Cảng.', '海边休闲餐饮区，有欧陆风格建筑，邻近外港客运码头。', 'A waterfront strip of European-style buildings, shops and restaurants near the Outer Harbour ferry.'],
+    ['新口岸友誼大馬路及孫逸仙大馬路', 'Avenida da Amizade / Avenida Dr. Sun Yat-Sen'], { official: 'other-attractions/macau-fishermans-wharf', asOf: '2023-02-22', stay: [60, 120], price: FREE, open: true }),
+  row('cong-bien-gioi', 'peninsula', 22.215943, 113.549195, null, ['Cổng Biên Giới (Quan Áp)', 'Border Gate (Portas do Cerco)', '關閘', '关闸'],
+    ['Cổng kiểu châu Âu dựng năm 1870, đứng trước cửa khẩu sang Châu Hải.', '1870年建的欧式门楼，立于通往珠海的口岸前。', 'A European-style gate of 1870 in front of the crossing to Zhuhai.'],
+    ['關閘廣場', 'Praça das Portas do Cerco'], { official: 'other-attractions/border-gate-portas-do-cerco', asOf: '2021-10-21', stay: [15, 30], hours: ['Cửa khẩu: 6:00–1:00 sáng hôm sau', '口岸：6:00–次日 1:00', 'Checkpoint: 6:00–1:00 the next day'] }),
+  row('hem-tinh-yeu', 'peninsula', 22.197223, 113.540496, 'way/306982652', ['Hẻm Tình Yêu', 'Travessa da Paixão', '戀愛巷', '恋爱巷'],
+    ['Con hẻm lát đá với nhà sơn hồng và vàng, ngay dưới di tích Thánh Phaolô.', '大三巴脚下的石板小巷，两旁是粉色和黄色房屋。', 'A cobbled lane of pink and yellow houses just below the Ruins of St. Paul’s.'],
+    ['戀愛巷', 'Travessa da Paixão'], { open: true }),
+  row('pho-phuc-long', 'peninsula', 22.194254, 113.537637, 'way/306854022', ['Phố Phúc Long', 'Rua da Felicidade', '福隆新街', '福隆新街'],
+    ['Phố cũ với cửa gỗ sơn đỏ và xanh, nhiều quán ăn và tiệm bánh.', '红绿木门窗的老街，有许多餐馆和饼店。', 'An old street of red and green shutters with restaurants and biscuit shops.'],
+    ['福隆新街', 'Rua da Felicidade'], { open: true }),
+  row('vong-xoay-ba-ngon-den', 'peninsula', 22.202874, 113.545933, 'way/402304874', ['Vòng xoay Ba Ngọn Đèn', 'Rotunda de Carlos da Maia', '三盞燈（嘉路米耶圓形地）', '三盏灯（嘉路米耶圆形地）'],
+    ['Quảng trường tròn giữa khu dân cư, xung quanh là hàng quán của người địa phương.', '居民区中的圆形广场，四周是街坊店铺和食肆。', 'A round square in a residential area, ringed by neighbourhood shops and eateries.'],
+    ['嘉路米耶圓形地', 'Rotunda de Carlos da Maia'], { open: true }),
+  row('ho-sai-van', 'peninsula', 22.181028, 113.536736, 'way/243636989', ['Hồ Sai Van', 'Sai Van Lake', '西灣湖', '西湾湖'],
+    ['Hồ lớn ở phía nam bán đảo với đường dạo bộ, nhìn ra Tháp Macao.', '半岛南端的大湖，有湖畔步道，可望旅游塔。', 'A large lake at the south of the peninsula with a waterside path and a view of Macau Tower.'],
+    ['西灣湖廣場', 'Praça do Lago Sai Van'], { open: true }),
+  row('nha-tho-duc-me-carmel', 'taipa', 22.15355, 113.558823, 'way/331666100', ['Nhà thờ Đức Mẹ Camêlô', 'Our Lady of Carmel Church', '嘉模聖母堂', '嘉模圣母堂'],
+    ['Nhà thờ màu vàng xây năm 1885 trên đồi nhỏ, ở giữa làng Taipa và dãy nhà Bồ Đào Nha.', '建于1885年的黄色教堂，位于氹仔旧城与龙环葡韵之间的小丘上。', 'A yellow church of 1885 on a small hill between Taipa village and the Taipa Houses.'],
+    ['氹仔嘉路士米耶馬路／嘉模前地', 'Avenida de Carlos da Maia / Largo do Carmo, Taipa'], { official: 'churches/our-lady-of-carmel-church', asOf: '2023-02-21', stay: [30, 60], hours: ['10:00–12:30 và 14:00–18:00', '10:00–12:30、14:00–18:00', '10:00–12:30 and 14:00–18:00'] }),
+  row('dai-ngam-taipa-grande', 'taipa', 22.155455, 113.561409, 'node/1753872995', ['Đài ngắm cảnh Taipa Grande', 'Taipa Grande Viewing Platform', '大潭山眺望台', '大潭山眺望台'],
+    ['Đài ngắm trên sườn đồi có thang máy nghiêng, nhìn xuống làng Taipa và Cotai.', '半山眺望台，有斜行电梯，可俯瞰氹仔旧城和路氹。', 'A hillside platform with an inclined lift, looking over Taipa village and Cotai.'],
+    ['氹仔嘉樂庇總督馬路', 'Estrada Governador Nobre de Carvalho, Taipa'], { official: 'other-attractions/taipa-grande-viewing-platform', asOf: '2023-03-07', stay: [15, 30] }),
+  row('doc-quartel', 'taipa', 22.15311, 113.557694, null, ['Dốc Quartel (nhà sơn màu)', 'Calçada do Quartel', '兵房斜巷', '兵房斜巷'],
+    ['Con dốc có nhà sơn màu và tranh tường, quán cà phê nhỏ, ngay cạnh phố Cunha.', '彩色房屋和涂鸦墙的斜巷，有小咖啡店，邻近官也街。', 'A lane of painted houses and murals with small cafés, right by Rua do Cunha.'],
+    ['氹仔兵房斜巷', 'Calçada do Quartel, Taipa'], { official: 'other-attractions/calcada-do-quartel', asOf: '2021-11-24', open: true }),
+  row('wynn-palace', 'cotai', 22.147784, 113.569798, 'way/441917246', ['Hồ nhạc nước Wynn Palace', 'Wynn Palace Performance Lake', '永利皇宮表演湖', '永利皇宫表演湖'],
+    ['Hồ có nhạc nước và cáp treo chạy vòng quanh trước khu Wynn Palace.', '永利皇宫前的音乐喷泉湖，有环湖观光缆车。', 'The fountain lake in front of Wynn Palace, circled by a cable car.'],
+    null, { open: true }),
+  row('xuong-dong-tau-lai-chi-vun', 'coloane', 22.120689, 113.550618, 'way/478108324', ['Xưởng đóng tàu Lai Chi Vun', 'Lai Chi Vun Shipyards', '荔枝碗船廠片區', '荔枝碗船厂片区'],
+    ['Các xưởng đóng tàu gỗ cũ ven sông, một phần đã sửa thành nơi trưng bày và chợ phiên.', '临水的旧造船厂，部分已活化为展览和市集空间。', 'Old wooden-boat yards by the water, partly restored as an exhibition and market space.'],
+    ['路環荔枝碗馬路', 'Estrada de Lai Chi Vun, Coloane'], { official: 'other-attractions/lai-chi-vun-shipyards', asOf: '2026-07-03', stay: [30, 60], price: FREE, hours: ['Thứ Hai–Sáu 10:00–18:00; thứ Bảy, Chủ nhật và ngày lễ 10:00–19:30', '星期一至五 10:00–18:00；星期六、日及公众假期 10:00–19:30', 'Mon–Fri 10:00–18:00; weekends and public holidays 10:00–19:30'] }),
+  row('mieu-tam-kong', 'coloane', 22.114373, 113.550172, 'way/680830775', ['Miếu Đàm Công', 'Tam Kong Temple', '譚公廟', '谭公庙'],
+    ['Miếu thờ thần của người đi biển ở cuối làng Coloane, có thuyền rồng làm từ xương cá voi.', '路环市区尽头供奉海神的庙宇，藏有鲸骨龙舟。', 'A seafarers’ temple at the end of Coloane village with a dragon boat made of whalebone.'],
+    ['路環十月初五馬路／譚公廟前地', 'Avenida de Cinco de Outubro, Coloane'], { official: 'temples/tam-kong-temple', asOf: '2026-03-25', stay: [15, 30], hours: ['8:30–17:30', '8:30–17:30', '8:30–17:30'] }),
+  row('doi-coloane', 'coloane', 22.122469, 113.564038, null, ['Núi Coloane và tượng A-Ma', 'Coloane Height Park and Statue of A-Ma', '路環山頂公園和媽祖像', '路环山顶公园和妈祖像'],
+    ['Đỉnh núi cao 170 m với tượng bà Thiên Hậu, vườn cây và đường mòn trong rừng.', '170米高的山顶，有妈祖像、树木园和林中步行径。', 'A 170 m hilltop with the statue of A-Ma, an arboretum and forest trails.'],
+    ['路環高頂馬路上方', 'Estrada do Alto de Coloane'], { official: 'gardens/coloane-height-park-and-statue-of-a-ma', asOf: '2023-02-21', stay: [60, 120], hours: ['Mở cả ngày', '全日开放', 'Open all day'] }),
+  row('bien-cheoc-van', 'coloane', 22.111859, 113.559738, 'way/931896645', ['Bãi biển Cheoc Van', 'Cheoc Van Beach', '竹灣海灘', '竹湾海滩'],
+    ['Bãi biển nhỏ và yên tĩnh ở phía nam Coloane, có hồ bơi và quán ăn cạnh bãi.', '路环南部小而宁静的海滩，旁边有泳池和餐厅。', 'A small, quiet beach in the south of Coloane with a pool and restaurants beside it.'],
+    ['路環竹灣', 'Cheoc Van, Coloane'], { open: true }),
 ];
 
 const pick = (list) => list?.[{ vi: 0, 'zh-CN': 1, en: 2 }[lang] ?? 0] ?? null;
-export const PLACES = DATA.map((p) => ({ ...p, name: lang === 'zh-CN' ? p.names.cn : p.names[lang] ?? p.names.vi, about: pick(p.about), hours: pick(p.hours), price: pick(p.price), note: pick(p.note) }));
+const story = ([types, text, why, tips] = [[]]) => ({ types, story: pick(text), why: pick(why), tips: pick(tips) });
+export const PLACES = DATA.map((p) => ({ ...p, ...story(MORE[p.id]), photo: p.photos[0] ?? null, name: lang === 'zh-CN' ? p.names.cn : p.names[lang] ?? p.names.vi, about: pick(p.about), hours: pick(p.hours), price: pick(p.price), note: pick(p.note) }));
+/** Tìm địa điểm bằng tên ở bất kỳ ngôn ngữ nào. Chữ Latinh phải khớp từ đầu một từ ("ap" không ra "NAPE"); chữ Hán khớp ở đâu cũng được. Khớp trong tên lên trước khớp trong mô tả. */
+const plain = (text) => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+const KEYS = PLACES.map((p) => ({ p, name: plain([p.name, ...Object.values(p.names)].join(' ')), all: plain([p.name, ...Object.values(p.names), p.about].join(' ')) }));
+export function findPlaces(q, { inText = false } = {}) {
+  const words = plain(q).split(' ').filter(Boolean).map((w) => (/^[a-z0-9]/.test(w) ? ` ${w}` : w));
+  if (!words.length) return q.trim() ? [] : PLACES;
+  const hit = (key) => words.every((w) => key.includes(w));
+  const named = KEYS.filter((k) => hit(k.name));
+  return [...named, ...(inText ? KEYS.filter((k) => hit(k.all) && !named.includes(k)) : [])].map((k) => k.p);
+}
 export const getPlace = (id) => PLACES.find((p) => p.id === id) ?? null;

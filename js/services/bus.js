@@ -2,19 +2,26 @@
 // Đây là giờ THEO LỊCH. Không có vị trí xe hay phút chờ thật, nên không hàm nào ở đây được tính "còn mấy phút".
 import { lang } from '../core/i18n.js';
 import { fold } from '../core/format.js';
-import { NAMES, PERIODS, CHANGES, toTraditional } from '../data/bus-text.js';
+import { NAMES } from '../data/bus-names.js';
+import { PERIODS, CHANGES, toTraditional } from '../data/bus-text.js';
 
 const FILE = 'assets/data/bus.json';
 export const OFFICIAL = 'https://www.dsat.gov.mo/bus/site/busstopwaiting.aspx?lang=tc';
 export const DATASET = 'https://github.com/OneDirect-Macau/Macau-Public-Transport-Data';
 const NAME = lang === 'en' ? 1 : 0;
+const TERMINUS = { vi: ' (bến cuối)', en: ' (terminus)' }[lang] ?? '';
 const pick3 = (list) => list[{ vi: 0, 'zh-CN': 1, en: 2 }[lang] ?? 0];
 
 /** Từng phần của tên trạm, bỏ chữ "總站" và phần trong ngoặc để tra bảng tên. */
 const partsOf = (zh) => zh.replace(/（.*?）/g, '').split('／').map((p) => p.replace(/總站$|\s*[-－]\s*\d+$/, '').trim());
 const namesOf = (zh) => partsOf(zh).map((p) => NAMES[p]).filter(Boolean);
+/** Số bến ("-1", "-2") và bến cuối ghi trên biển: giữ lại để phân biệt các trạm cùng tên. */
+const suffix = (zh) => { const bare = zh.replace(/（.*?）/g, '').trim(); return /總站$/.test(bare) ? TERMINUS : bare.match(/[-－]\s*(\d+)$/)?.[1].replace(/^/, ' – ') ?? ''; };
+const nameIn = (zh, col) => { const list = [...new Set(namesOf(zh).map((n) => n[col]))]; return list.length ? list.join(' · ') + suffix(zh) : ''; };
 /** Tên đọc được bằng chữ Latinh, rỗng nếu chưa có trong bảng. Bản tiếng Trung chỉ cần chữ trên biển trạm. */
-export const readable = (zh) => (lang === 'zh-CN' ? '' : [...new Set(namesOf(zh).map((n) => n[NAME]))].join(' · '));
+export const readable = (zh) => (lang === 'zh-CN' ? '' : nameIn(zh, NAME));
+/** Tên Bồ hoặc Anh, để đối chiếu với biển trạm. */
+export const signName = (zh) => namesOf(zh).map((n) => n[1]).join(' / ');
 
 let ready = null;
 export function parseBus(raw) {
@@ -41,7 +48,7 @@ export function loadBus() {
 }
 
 /* Chữ Latinh phải khớp từ đầu một từ ("hac" không tìm ra "khách"); chữ Hán khớp ở đâu cũng được. */
-const wordsOf = (q) => fold(toTraditional(q)).split(/[\s,]+/).filter(Boolean).map((w) => (/^[a-z0-9]/.test(w) ? ` ${w}` : w));
+const wordsOf = (q) => fold(toTraditional(q)).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => (/^[a-z0-9]/.test(w) ? ` ${w}` : w));
 const hasAll = (stop, words) => words.every((w) => stop.key.includes(w));
 
 /** Tìm tuyến theo số, tìm trạm và điểm đến theo chữ Hán, giản thể, chữ Latinh hoặc mã trạm. */
@@ -92,3 +99,23 @@ export function timetable(route) {
 export const changesFor = (id, today) => CHANGES.filter((c) => c.routes.includes(id) && (!c.until || today <= c.until)).map((c) => ({ ...c, text: pick3(c.text) }));
 /** Tiêu đề thông báo có nhắc đúng số tuyến này không; bỏ qua số chỉ ngày, giờ, số lượng. */
 export const mentions = (title, id) => new RegExp(`(^|[^0-9A-Za-z])${id}(?![0-9A-Za-z]|\\s*(月|日|時|年|條|至|分|個|處|名|萬|期))`).test(title);
+
+const WALK = 550; // đi bộ tối đa tới trạm, mét đường chim bay
+const NEAR = 12;
+/** Tuyến đi thẳng, không chuyển xe: từ các trạm quanh điểm đi tới các trạm quanh điểm đến, đúng chiều. Chỉ dựa vào thứ tự trạm, không tính giờ. */
+export function directRoutes(bus, from, to, count = 5) {
+  const around = (p) => nearest(bus, p, NEAR).filter((x) => x.far <= WALK);
+  const goals = new Map(around(to).map((x) => [x.stop, x.far]));
+  const best = new Map();
+  around(from).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => {
+    route.dirs[dir].stops.forEach((s, i) => {
+      if (i <= seq || !goals.has(s)) return;
+      const trip = { route, dir, bay, on: stop, off: s, walkOn: far, walkOff: goals.get(s), stops: i - seq };
+      trip.cost = trip.walkOn + trip.walkOff + trip.stops * 90; // đi bộ là phần mệt nhất; mỗi trạm ngồi xe tính như 90 m đi bộ
+      if (!(best.get(route.id)?.cost <= trip.cost)) best.set(route.id, trip);
+    });
+  }));
+  return [...best.values()].sort((a, b) => a.cost - b.cost).slice(0, count);
+}
+/** Cách Macao quá xa thì không coi là đang ở Macao. */
+export const inMacao = ({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng) && lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605;

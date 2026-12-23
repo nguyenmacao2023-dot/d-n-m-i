@@ -24,29 +24,152 @@ Tất cả từ Unsplash (giấy phép Unsplash, dùng miễn phí). Thay bằng
 Từ Wikimedia Commons, tải 23/12/2026, chỉ cắt cỡ và nén lại. Ảnh dùng giấy phép CC BY, CC BY-SA phải ghi tên tác giả: ứng dụng ghi ở trang từng địa điểm và cuối trang Khám phá Macao. Tệp có đuôi `-nho` là bản nhỏ của cùng ảnh; `dia-diem.webp` cắt từ ảnh của `tan-tich-thanh-phaolo`.
 
 - `bao-tang-dua-xe.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macao_Grand_Prix_Museum_20-07-2023.jpg
+- `bao-tang-dua-xe-2.webp`: KAMSAND23, CC BY-SA 2.5, https://commons.wikimedia.org/wiki/File:Grand_Prix_Museum_50815_16.jpg
+- `bao-tang-dua-xe-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Grand_Prix_Museum_Grandstand_Cafe_01-10-2025(2).jpg
 - `bao-tang-hang-hai.webp`: Fanghong, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:MuseuMaritimoMacau.jpg
+- `bao-tang-hang-hai-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Maritime_Museum_inside_17-09-2023(136).jpg
+- `bao-tang-hang-hai-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Maritime_Museum_inside_17-09-2023(2).jpg
 - `bao-tang-macao.webp`: Paolobon140, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Veduta_del_Museo_di_Macao,_Macao_(Museu_de_Macau).jpg
+- `bao-tang-macao-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Museum_exhibition_16-08-2023(52).jpg
+- `bao-tang-macao-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Museum_exhibition_16-08-2023(38).jpg
+- `ben-ngu-phu.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Fisherman's_Wharf_05-07-2023(5).jpg
+- `ben-ngu-phu-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Fisherman's_Wharf_23-02-2024(21).jpg
+- `ben-ngu-phu-3.webp`: luchangjiang~鲁昌江, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_-_panoramio_(10).jpg
+- `bien-cheoc-van.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cheoc_Van_Beach_12-03-2024(12).jpg
+- `bien-cheoc-van-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cheoc_Van_Beach_12-03-2024(2).jpg
+- `bien-cheoc-van-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cheoc_Van_Beach_12-03-2024(10).jpg
 - `bien-hac-sa.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_Sa_Beach_10-02-2023(2).jpg
+- `bien-hac-sa-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_Sa_Beach_shops_29-09-2024(2).jpg
+- `bien-hac-sa-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_Sa_Beach_03-11-2024(2).jpg
+- `casa-garden.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Casa_Garden_28-10-2023(10).jpg
+- `casa-garden-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Casa_Garden_28-10-2023(2).jpg
+- `casa-garden-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Casa_Garden_28-10-2023(16).jpg
 - `chua-quan-am.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Templo_de_Kun_Iam_Tong_05-03-2025(5).jpg
-- `goc-anh.webp`: Jimmy Yao (Flickr), CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Venetian_Macau.jpg
+- `chua-quan-am-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Templo_de_Kun_Iam_Tong_05-03-2025(21).jpg
+- `chua-quan-am-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Templo_de_Kun_Iam_Tong_05-03-2025(10).jpg
+- `cong-bien-gioi.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Border_Gate_30-01-2023(4).jpg
+- `cong-bien-gioi-2.webp`: 9old9, Public domain, https://commons.wikimedia.org/wiki/File:Portas_do_Cerco.JPG
+- `cong-bien-gioi-3.webp`: luchangjiang~鲁昌江, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:%E6%BE%B3%E9%97%A8%E8%A1%97%E9%81%93%E6%99%AF%E8%89%B2_-_panoramio_(144).jpg
+- `dai-ngam-taipa-grande.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Views_from_Taipa_Grande_Viewing_Platform_20-11-2023(3).jpg
+- `dai-ngam-taipa-grande-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Taipa_Grande_Viewing_Platform_20-11-2023.jpg
+- `dai-ngam-taipa-grande-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Views_from_Taipa_Grande_Viewing_Platform_28-01-2023(5).jpg
+- `doc-quartel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cal%C3%A7ada_do_Quartel_22-08-2023(2).jpg
+- `doc-quartel-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cal%C3%A7ada_do_Quartel_22-08-2023(1).jpg
+- `doc-quartel-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cal%C3%A7ada_do_Quartel_19-03-2024.jpg
+- `doi-coloane.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Coloane_Trail_31-10-2023(6).jpg
+- `doi-coloane-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:To_Alto_de_Coloane_highest_point_31-10-2023(2).jpg
+- `doi-coloane-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Coloane_Trail_31-10-2023(4).jpg
+- `hem-tinh-yeu.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260711_Travessa_da_Paix%C3%A3o.jpg
+- `hem-tinh-yeu-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Travessa_da_Paix%C3%A3o_19-02-2023(1).jpg
+- `hem-tinh-yeu-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Travessa_da_Paix%C3%A3o_15-02-2025.jpg
+- `ho-sai-van.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lago_Sai_Van_09-06-2026(3).jpg
+- `ho-sai-van-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Sai_Van_Lake_29-11-2023(1).jpg
+- `ho-sai-van-3.webp`: Melvin Loi, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:S%C3%A3o_Louren%C3%A7o_(Macau),_Macau_-_%E6%BE%B3%E9%96%80_(50163094326).jpg
 - `lang-coloane.webp`: Tombus20032000, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_Eduardo_Marques_2026.jpg
+- `lang-coloane-2.webp`: Slleong (Wikivoyage), Public domain, https://commons.wikimedia.org/wiki/File:Macau_coloane_village_1.jpg
+- `lang-coloane-3.webp`: kewl, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Macau_-_Chapel_of_Saint_Francis_Xavier.jpg
 - `lang-van-hoa-a-ma.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A-Ma_Cultural_Village_31-10-2023(7).jpg
+- `lang-van-hoa-a-ma-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A-Ma_Cultural_Village_31-10-2023(10).jpg
+- `lang-van-hoa-a-ma-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A-Ma_Cultural_Village_31-10-2023(29).jpg
 - `mieu-a-ma.webp`: Cheong Hei Chon Francisco, Public domain, https://commons.wikimedia.org/wiki/File:Templo_de_A-M%C3%A1.JPG
+- `mieu-a-ma-2.webp`: Николай Максимович, CC BY 3.0, https://commons.wikimedia.org/wiki/File:A-Ma_Temple,_Macau_-_panoramio_(1).jpg
+- `mieu-a-ma-3.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:A-Ma_Temple_(Macau)_01.JPG
+- `mieu-na-tra.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Na_Tcha_Temple_01.JPG
+- `mieu-na-tra-2.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Old_City_Walls_of_Macau_%E6%BE%B3%E9%96%80%E8%88%8A%E5%9F%8E%E7%89%86_-_panoramio.jpg
+- `mieu-na-tra-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Na_Tcha_Temple_28-09-2023(1).jpg
+- `mieu-tam-kong.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Tam_Kung_Miu_(Macau)_01.JPG
+- `mieu-tam-kong-2.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260524_Templo_de_Tam_Kong_de_Coloane.jpg
+- `mieu-tam-kong-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Tam_Kung_Temple,_Macau_17-10-2023.jpg
 - `nha-gau-truc.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macao_Giant_Panda_Pavilion_18-02-2024(26).jpg
+- `nha-gau-truc-2.webp`: Tksteven, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Macao_Giant_Panda_Pavilion_2011.JPG
+- `nha-gau-truc-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macao_Giant_Panda_Pavilion_18-02-2024(22).jpg
+- `nha-hat-dom-pedro-v.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Dom_Pedro_V_Theatre_20-10-2023(1).jpg
+- `nha-hat-dom-pedro-v-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Dom_Pedro_V_Theatre_20-10-2023(39).jpg
+- `nha-hat-dom-pedro-v-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Teatro_Dom_Pedro_V_11-07-2023(2).jpg
+- `nha-lou-kau.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lou_Kau_Mansion_08-07-2023(3).jpg
+- `nha-lou-kau-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lou_Kau_Mansion_08-07-2023(13).jpg
+- `nha-lou-kau-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lou_Kau_Mansion_08-07-2023(22).jpg
+- `nha-nguyen-penha.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Capela_de_Nossa_Senhora_da_Penha_04-03-2023(1).jpg
+- `nha-nguyen-penha-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Capela_de_Nossa_Senhora_da_Penha_04-03-2023(21).jpg
+- `nha-nguyen-penha-3.webp`: calvinstkm, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:%E8%A5%BF%E6%9C%9B%E6%B4%8B%E5%B1%B1%E4%B9%8BTaipa_full_view_-_panoramio.jpg
 - `nha-taipa.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260809_Casas%E2%80%93Museu_da_Taipa.jpg
+- `nha-taipa-2.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Taipa_Houses_Museum_%E5%87%BC%E4%BB%94%E4%BD%8F%E5%AE%85%E5%BC%8F%E5%8D%9A%E7%89%A9%E9%A4%A8_-_panoramio.jpg
+- `nha-taipa-3.webp`: TEMFR~commonswiki, CC BY-SA 2.5, https://commons.wikimedia.org/wiki/File:Taipa_Houses.jpg
+- `nha-tho-duc-me-carmel.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250805_Igreja_de_Nossa_Senhora_do_Carmo.jpg
+- `nha-tho-duc-me-carmel-2.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Our_Lady_of_Carmel_Church_%E5%98%89%E6%A8%A1%E8%81%96%E6%AF%8D%E5%A0%82_-_panoramio_(1).jpg
+- `nha-tho-duc-me-carmel-3.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Marriage_Registry_%E5%A9%9A%E5%A7%BB%E8%A8%BB%E5%86%8A%E8%99%95_-_panoramio.jpg
+- `nha-tho-thanh-augustino.webp`: Bahnfrend, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Exterior_of_Igreja_de_Santo_Agostinho_(Macau),_2023_(02).jpg
+- `nha-tho-thanh-augustino-2.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Iglesia_de_San_Agust%C3%ADn,_Macao,_2013-08-08,_DD_01.jpg
+- `nha-tho-thanh-augustino-3.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260722_Largo_de_Santo_Agostinho.jpg
 - `nha-tho-thanh-daminh.webp`: Whhalbert, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:StDominicsMacau.JPG
+- `nha-tho-thanh-daminh-2.webp`: WiNG, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Igreja_de_Sao_Domingos_Interior.jpg
+- `nha-tho-thanh-daminh-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Domingos_18-11-2023.jpg
+- `nha-tho-thanh-lazaro.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251025_Igreja_de_S%C3%A3o_L%C3%A1zaro.jpg
+- `nha-tho-thanh-lazaro-2.webp`: Chu benedict at Chinese Wikipedia, Public domain, https://commons.wikimedia.org/wiki/File:%E6%9C%9B%E5%BE%B7%E8%81%96%E6%AF%8D%E5%A0%8214.JPG
+- `nha-tho-thanh-lazaro-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Igreja_de_Sao_Lazaro_21-09-2023(1).jpg
+- `nha-tho-thanh-lorenso.webp`: Bahnfrend, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Exterior_of_Igreja_de_S%C3%A3o_Louren%C3%A7o_(Macau),_2023_(03).jpg
+- `nha-tho-thanh-lorenso-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Louren%C3%A7o_(Macau)_20-10-2023(20).jpg
+- `nha-tho-thanh-lorenso-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Louren%C3%A7o_(Macau)_20-10-2023(18).jpg
 - `nha-trinh-gia.webp`: Bahnfrend, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mandarin's_House,_2023_(06).jpg
+- `nha-trinh-gia-2.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:%E9%84%AD%E5%AE%B6%E5%A4%A7%E5%B1%8B_Mandarin's_House_-_panoramio.jpg
+- `nha-trinh-gia-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mandarin's_House_24-02-2023(45).jpg
 - `phao-dai-guia.webp`: J. Patrick Fischer, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_-_Fortaleza_de_Guia.JPG
+- `phao-dai-guia-2.webp`: Scott Edmunds, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Guia_Hill_Municipal_Park_(53960542041).jpg
+- `phao-dai-guia-3.webp`: rheins, CC BY 3.0, https://commons.wikimedia.org/wiki/File:%E4%B8%9C%E6%9C%9B%E6%B4%8B%E7%82%AE%E5%8F%B0_-_Guia_Fortress_-_2016.06_-_panoramio.jpg
 - `phao-dai-lon.webp`: Whisper of the heart, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E4%BB%8E%E5%A4%A7%E7%82%AE%E5%8F%B0%E8%BF%9C%E7%9C%BA%E6%96%B0%E8%91%A1%E4%BA%AC.jpg
-- `phap-luat.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Border_Gate_30-01-2023(4).jpg
+- `phao-dai-lon-2.webp`: Dinkun Chen, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Fortaleza_do_Monte,_Macau_(6).jpg
+- `phao-dai-lon-3.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E7%A0%B2%E5%8F%B0%E5%85%A5%E5%8F%A3_Entrance_of_Mount_Fortress_-_panoramio.jpg
 - `pho-cunha.webp`: Iidxplus, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Rua_do_Cunha.jpg
+- `pho-cunha-2.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Rua_do_Cunha_(Macau)_01.JPG
+- `pho-cunha-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_do_Cunha_30-10-2023(2).jpg
+- `pho-phuc-long.webp`: Kamfutiam Georgez, CC0, https://commons.wikimedia.org/wiki/File:MC_Macau_Peninsula_1347pm_old_zone_%E7%A6%8F%E9%9A%86%E6%96%B0%E8%A1%97_Rua_da_Felicidade_November_2023_R12S_14.jpg
+- `pho-phuc-long-2.webp`: Edwin Leong, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:P1010343_(6641425521).jpg
+- `pho-phuc-long-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_da_Felicidade_12-10-2023(12).jpg
 - `quan-am-lien-hoa.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Estatua_de_Guan_Yin,_Macao,_2013-08-08,_DD_01.jpg
+- `quan-am-lien-hoa-2.webp`: Chaowo idwioau, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:MC_%E6%BE%B3%E9%96%80_Macau_%E8%A7%80%E9%9F%B3%E8%93%AE%E8%8A%B1%E8%8B%91_Centro_de_Ecum%C3%A9nico_Kun_Iam_%E8%A7%80%E9%9F%B3%E5%83%8F_Kun_Iam_Ecumenical_Centre_seaview_March_2019_IX2_07.jpg
+- `quan-am-lien-hoa-3.webp`: Chaowo idwioau, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:MC_%E6%BE%B3%E9%96%80_Macau_%E8%A7%80%E9%9F%B3%E8%93%AE%E8%8A%B1%E8%8B%91_Centro_de_Ecum%C3%A9nico_Kun_Iam_%E8%A7%80%E9%9F%B3%E5%83%8F_Kun_Iam_Ecumenical_Centre_March_2019_IX2_03.jpg
+- `quang-truong-lilau.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Lilau_25-10-2024(2).jpg
+- `quang-truong-lilau-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Lilau_25-10-2024(4).jpg
+- `quang-truong-lilau-3.webp`: Bahnfrend, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Lilau,_2023_(02).jpg
 - `quang-truong-senado.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Senado_04-07-2024(1).jpg
+- `quang-truong-senado-2.webp`: Hiroki Ogawa, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Leal_Senado_Macau_-_panoramio.jpg
+- `quang-truong-senado-3.webp`: The Red Hat of Pat Ferrick at English Wikipedia, Public domain, https://commons.wikimedia.org/wiki/File:Macau_Senate_Square_at_Night.jpg
 - `tan-tich-thanh-phaolo.webp`: Bahnfrend, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cathedral_of_Saint_Paul_in_Macau,_2023_(04).jpg
+- `tan-tich-thanh-phaolo-2.webp`: JaydenChao, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Ruins_of_St._Pauls_oblique_view.jpg
+- `tan-tich-thanh-phaolo-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Ru%C3%ADnas_de_S%C3%A3o_Paulo_28-09-2023(2).jpg
 - `thap-eiffel-macao.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:The_Parisian_2016.jpg
+- `thap-eiffel-macao-2.webp`: Shantham11, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:The_Parisian_Macao_at_night.jpg
+- `thap-eiffel-macao-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Eiffel_Tower_at_The_Parisian_Macao_14-05-2019(3).jpg
 - `thap-macao.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Tower_and_Ponte_de_Sai_Van_04-03-2023.jpg
+- `thap-macao-2.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250816_Torre_de_Macau.jpg
+- `thap-macao-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Views_from_Miradouro_de_Nossa_Senhora_Da_Penha_04-03-2023(1).jpg
+- `toa-nha-leal-senado.webp`: K.Y.K.Z.K., CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_do_Antigo_Leal_Senado.jpg
+- `toa-nha-leal-senado-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_do_Instituto_para_os_Assuntos_Municipais_04-02-2023(6).jpg
+- `toa-nha-leal-senado-3.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251119_Instituto_para_os_Assuntos_Municipais_(173215).jpg
 - `trung-tam-khoa-hoc.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Centro_de_Ciencia,_Macao,_2013-08-08,_DD_11.jpg
+- `trung-tam-khoa-hoc-2.webp`: hotmahtg, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_Science_Center_-_panoramio.jpg
+- `trung-tam-khoa-hoc-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macao_Science_Center_inside_05-09-2023(19).jpg
 - `venetian.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:The_Venetian_Macao_09-03-2024.jpg
+- `venetian-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:The_Venetian_Macao_26-06-2024.jpg
+- `venetian-3.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:The_Venetian_Macao_Resort_Hotel_%E6%BE%B3%E9%96%80%E5%A8%81%E5%B0%BC%E6%96%AF%E4%BA%BA%E6%B8%A1%E5%81%87%E9%85%92%E5%BA%97_-_panoramio.jpg
+- `vong-xoay-ba-ngon-den.webp`: Dinkun Chen, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rotunda_de_Carlos_da_Maia,_Macau_(2).jpg
+- `vong-xoay-ba-ngon-den-2.webp`: Sakaori, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Rotunda_de_Carlos_da_Maia._Aug._2015.JPG
+- `vong-xoay-ba-ngon-den-3.webp`: Mo707, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_Rotunda_de_Carlos_da_Maia_square_1.JPG
 - `vuon-camoes.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Entrance_of_Camoes_Garden.jpg
+- `vuon-camoes-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Camoes_Garden_Waterfall_09-02-2023(1).jpg
+- `vuon-camoes-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Camoes_Garden_28-10-2023(14).jpg
+- `vuon-flora.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Flora_Garden_03.jpg
+- `vuon-flora-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Flora_Garden_13-09-2023(5).jpg
+- `vuon-flora-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Flora_Garden_13-09-2023(3).jpg
 - `vuon-lou-lim-ieoc.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Lou_Lim_Leoc_Garden_%E7%9B%A7%E5%BB%89%E8%8B%A5%E5%85%AC%E5%9C%92_-_panoramio.jpg
+- `vuon-lou-lim-ieoc-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_de_Lou_Lim_Ioc_08-06-2023(28).jpg
+- `vuon-lou-lim-ieoc-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_de_Lou_Lim_Ioc_22-09-2023(2).jpg
+- `wynn-palace.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Wynn_Palace_26-06-2024.jpg
+- `wynn-palace-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Wynn_Palace_Cable_Car_No_18_21-05-2019.jpg
+- `wynn-palace-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Wynn_Palace_Cable_Car_view_21-05-2019(2).jpg
+- `xuong-dong-tau-lai-chi-vun.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lai_Chi_Vun_Shipyards_03-07-2023(4).jpg
+- `xuong-dong-tau-lai-chi-vun-2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lai_Chi_Vun_Shipyards_ferry_03-07-2023(2).jpg
+- `xuong-dong-tau-lai-chi-vun-3.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Lai_Chi_Vun_Shipyards_03-07-2023(16).jpg
+- `goc-anh.webp`: Jimmy Yao (Flickr), CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Venetian_Macau.jpg
+- `phap-luat.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Border_Gate_30-01-2023(4).jpg
 - `xe-buyt.webp`: Kamfutiam Georgez, CC0, https://commons.wikimedia.org/wiki/File:MC_Macau_Peninsula_1327pm_old_zone_%E8%AD%B0%E4%BA%8B%E5%89%8D%E5%9C%B0_Largo_do_Senado_November_2023_R12S_05.jpg

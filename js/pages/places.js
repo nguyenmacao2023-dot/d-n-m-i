@@ -3,41 +3,56 @@ import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
-import { fold, formatDate } from '../core/format.js';
+import { formatDate } from '../core/format.js';
 import { topBar, photo, notFound } from '../ui/components.js';
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
-import { PLACES, getPlace } from '../data/places.js';
-import { loadBus, nearest } from '../services/bus.js';
-import { openMap, directionsTo, sources } from '../ui/discover.js';
+import { PLACES, getPlace, findPlaces } from '../data/places.js';
+import { TYPES } from '../data/place-more.js';
+import { loadBus, nearest, metres } from '../services/bus.js';
+import { sources } from '../ui/discover.js';
+import { openMap, openDirections } from '../ui/directions.js';
 
 const stay = ([a, b]) => (a % 60 || b % 60 ? t('place.minutes', { a, b }) : t('place.hoursLong', { a: a / 60, b: b / 60 }));
 const other = (p) => [p.names.zh, lang === 'en' ? p.names.vi : p.names.en].filter((n) => n && n !== p.name).join(' · ');
-const picture = (p, eager = false) => (p.photo ? photo(eager ? p.photo.src : p.photo.small, p.name, { eager }) : html`<span class="photo is-none"><span class="photo-empty">${icon('landmark')}<small>${t('place.noPhoto')}</small></span></span>`);
+const picture = (p) => (p.photo ? photo(p.photo.small, p.name) : html`<span class="photo is-none"><span class="photo-empty">${icon('landmark')}<small>${t('place.noPhoto')}</small></span></span>`);
 const card = (p) => html`<article class="card place"><div class="place-photo">${picture(p)}</div><div class="place-main"><h2><a class="stretched" href="#/dia-diem/${p.id}">${p.name}</a></h2><small lang="zh-Hant">${p.names.zh}</small><p>${p.about}</p><span class="place-area">${icon('map-pin')}${areaName(p.area)}</span>${p.closed && html`<span class="nw-tag is-scam place-closed">${t('place.closed')}</span>`}</div></article>`;
 
 export async function placesPage() {
-  const state = () => { const { khu, q = '' } = parseHash().query; return { khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim() }; };
-  const list = () => { const { khu, q } = state(); const words = fold(q).split(/\s+/).filter(Boolean); const found = PLACES.filter((p) => (!khu || p.area === khu) && words.every((w) => fold([p.name, ...Object.values(p.names), p.about].join(' ')).includes(w))); return found.length ? html`<div class="place-list">${found.map(card)}</div>` : html`<p class="muted bus-none">${t('place.noMatch')}</p>`; };
-  const chips = () => { const { khu, q } = state(); return ['', ...AREAS.map((a) => a.id)].map((id) => html`<button class="chip" data-area="${id}" ${id === khu ? raw('aria-current="true"') : ''}>${id ? AREAS.find((a) => a.id === id).short ?? areaName(id) : t('filter.all')}</button>`); };
+  const state = () => { const { khu, loai, q = '' } = parseHash().query; return { khu: AREAS.some((a) => a.id === khu) ? khu : '', loai: TYPES.includes(loai) ? loai : '', q: q.slice(0, 60).trim() }; };
+  const list = () => {
+    const { khu, loai, q } = state();
+    const found = findPlaces(q, { inText: true }).filter((p) => (!khu || p.area === khu) && (!loai || p.types.includes(loai)));
+    return found.length ? html`<p class="bus-hint">${t('place.count', { n: found.length })}</p><div class="place-list">${found.map(card)}</div>` : html`<p class="muted bus-none">${t('place.noMatch')}</p>`;
+  };
+  const chip = (key, id, label) => html`<button class="chip" data-key="${key}" data-value="${id}" ${id === state()[key] ? raw('aria-current="true"') : ''}>${label}</button>`;
   return {
     title: t('dc.places.title'), nav: 'home',
     body: html`${topBar({ title: t('dc.places.title'), back: '#/kham-pha-macao' })}<div class="dp is-wide">
       <form class="searchbar" role="search" data-place-search>${icon('search')}<input type="search" name="q" value="${state().q}" placeholder="${t('place.placeholder')}" aria-label="${t('place.placeholder')}" autocomplete="off" maxlength="60"><button type="submit" aria-label="${t('search.label')}">${icon('search')}</button></form>
-      <div class="chips" role="group" aria-label="${t('field.area')}" data-areas>${chips()}</div>
+      <div class="chips" role="group" aria-label="${t('field.area')}" data-pick>${chip('khu', '', t('area.all'))}${AREAS.map((a) => chip('khu', a.id, a.short ?? areaName(a.id)))}</div>
+      <div class="chips place-types" role="group" aria-label="${t('place.type')}" data-pick>${chip('loai', '', t('place.anyType'))}${TYPES.map((k) => chip('loai', k, t(`place.type.${k}`)))}</div>
       <div data-places aria-live="polite">${list()}</div>
       ${placeSources()}</div>`,
     mount(root) {
       const input = root.querySelector('[data-place-search] input');
-      const areas = root.querySelector('[data-areas]');
       const show = (next) => { replaceRoute(buildHash('/dia-diem', { ...state(), ...next })); root.querySelector('[data-places]').innerHTML = String(list()); };
       let timer;
       input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => show({ q: input.value.trim() }), 200); });
       root.querySelector('[data-place-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); show({ q: input.value.trim() }); input.blur(); });
-      areas.addEventListener('click', (e) => { const b = e.target.closest('[data-area]'); if (!b) return; show({ khu: b.dataset.area }); areas.querySelectorAll('button').forEach((x) => (x === b ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))); });
+      root.querySelectorAll('[data-pick]').forEach((row) => row.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-key]');
+        if (!b) return;
+        show({ [b.dataset.key]: b.dataset.value });
+        row.querySelectorAll('button').forEach((x) => (x === b ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')));
+      }));
     },
   };
 }
 
+const credit = (x) => html`${t('place.photoBy', { by: x.by })} · <a href="${x.page}" target="_blank" rel="noopener">${x.license}</a>`;
+/* Bộ ảnh: vuốt ngang trên điện thoại, xếp hàng trên máy tính. Mỗi ảnh có tác giả và giấy phép ngay dưới. */
+const shots = (p) => (p.photos.length ? html`<div class="place-shots" ${p.photos.length > 1 ? raw('tabindex="0" role="group"') : ''} aria-label="${t('place.photosOf', { name: p.name })}">${p.photos.map((x, i) => html`<figure class="place-hero">${photo(x.src, `${p.name} – ${t('place.photoNo', { i: i + 1, n: p.photos.length })}`, { eager: !i })}<figcaption>${p.photos.length > 1 && html`<b>${i + 1}/${p.photos.length}</b> `}${credit(x)}</figcaption></figure>`)}</div>` : html`<figure class="place-hero">${picture(p)}</figure>`);
+const nearPlaces = (p) => PLACES.filter((x) => x.id !== p.id).map((x) => ({ x, far: metres(p, x) })).sort((a, b) => a.far - b.far).slice(0, 4);
 const placeSources = () => sources([['OpenStreetMap', 'https://www.openstreetmap.org/copyright', t('place.src.osm')], [t('place.src.mgto'), 'https://www.macaotourism.gov.mo/', t('place.src.mgtoNote')], [t('place.src.photos'), '', t('place.src.photosNote')]]);
 
 export async function placePage({ id }) {
@@ -47,17 +62,21 @@ export async function placePage({ id }) {
   return {
     title: p.name, nav: 'home',
     body: html`${topBar({ title: t('dc.places.title'), back: '#/dia-diem', actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp">
-      <figure class="place-hero">${picture(p, true)}${p.photo && html`<figcaption>${t('place.photoBy', { by: p.photo.by })} · <a href="${p.photo.page}" target="_blank" rel="noopener">${p.photo.license}</a></figcaption>`}</figure>
+      ${shots(p)}
       <h2 class="law-title">${p.name}</h2><p class="muted" lang="zh-Hant">${other(p)}</p>
+      <p class="place-tags"><span class="place-area">${icon('map-pin')}${areaName(p.area)}</span>${p.types.map((k) => html`<a href="${buildHash('/dia-diem', { loai: k })}">${t(`place.type.${k}`)}</a>`)}</p>
       <p class="place-about">${p.about}</p>
-      <div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><a class="btn btn-primary" href="${directionsTo(p, 'transit')}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></div>
+      <div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><button class="btn btn-primary" data-directions>${icon('navigation')}${t('contact.directions')}</button></div>
       ${p.note && html`<p class="notice notice-warn">${icon('alert')}<span>${p.note}</span></p>`}
       <dl class="facts card law-facts">${fact(t('field.area'), areaName(p.area))}${fact(t('place.address'), p.address && html`<span lang="zh-Hant">${p.address[0]}</span><br><span lang="pt">${p.address[1]}</span>`)}${fact(t('place.hours'), p.hours ?? t(p.open ? 'place.openAir' : 'place.noHours'))}${fact(t('place.price'), p.price)}${fact(t('place.spend'), p.stay && stay(p.stay))}${fact(t('place.asOf'), p.asOf && formatDate(p.asOf))}${fact(t('law.checked'), formatDate(p.checked))}</dl>
+      <section class="place-story"><h2 class="bus-h">${t('place.story')}</h2><p>${p.story}</p><h2 class="bus-h">${t('place.why')}</h2><p>${p.why}</p><h2 class="bus-h">${t('place.tips')}</h2><p>${p.tips}</p><p class="bus-hint">${t(p.official ? 'place.storyFrom' : 'place.storyOwn')}</p></section>
       ${p.official ? html`<a class="ev-source" href="${p.official}" target="_blank" rel="noopener">${t('place.official')}${icon('external-link')}</a>` : ''}
       <section data-stops></section>
+      <h2 class="bus-h">${t('place.near')}</h2><p class="bus-hint">${t('bus.straight')}</p><div class="place-near">${nearPlaces(p).map(({ x, far }) => html`<a class="card" href="#/dia-diem/${x.id}">${picture(x)}<b>${x.name}</b><small>${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`}</small></a>`)}</div>
       ${placeSources()}</div>`,
     mount(root) {
       root.querySelector('[data-map]').addEventListener('click', () => openMap({ ...p, text: p.names.zh, mode: 'transit' }));
+      root.querySelector('[data-directions]').addEventListener('click', () => openDirections(p));
       const box = root.querySelector('[data-stops]');
       loadBus().then((bus) => {
         if (!box.isConnected) return;

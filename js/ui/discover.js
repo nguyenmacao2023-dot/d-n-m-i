@@ -1,9 +1,9 @@
-// Khu "Khám phá Macao": bốn thẻ dùng chung cho trang chủ và trang tổng hợp, khung tin gov.mo và bản đồ một điểm.
+// Khu "Khám phá Macao": bốn thẻ dùng chung cho trang chủ và trang tổng hợp và khung tin gov.mo.
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatDateTime } from '../core/format.js';
-import { openSheet, toast } from './overlay.js';
+import { toast } from './overlay.js';
 import { getNews, checkNews, refreshNews, freshest } from '../services/news.js';
 
 /* Nguồn ảnh: assets/photos/CREDITS.md và cuối trang tổng hợp. Ảnh hỏng thì thẻ vẫn còn biểu tượng. news: [chủ đề, số ngày được coi là mới]. */
@@ -38,11 +38,11 @@ export function mountDiscover(root) {
 }
 
 /* ---- Tin gov.mo ---- */
-const AGENCIES = ['CPSP', 'DSAL', 'DSI', 'PJ', 'DSAT', 'FSS'];
+const AGENCIES = ['CPSP', 'DSAL', 'DSI', 'PJ', 'DSAT', 'FSS', 'DSF', 'VN-CP', 'VN-BCA', 'VN-BNV', 'VN-BTC', 'VN-BHXH'];
 export const agencyName = (id) => (AGENCIES.includes(id) ? t(`agency.${id}`) : id);
 const translated = (url) => `https://translate.google.com/translate?sl=zh-TW&tl=${lang === 'en' ? 'en' : 'vi'}&u=${encodeURIComponent(url)}`;
-/** Tiêu đề giữ nguyên tiếng Trung của nguồn. extra(n): phần thêm, ví dụ liên kết tới bài tóm tắt. */
-export const newsItem = (n, extra = null) => html`<article class="nw"><p class="nw-top"><span class="nw-tag is-${n.tag}">${t(`news.tag.${n.tag}`)}</span><span>${agencyName(n.agency)} · <time datetime="${n.at}">${formatDate(n.at)}</time></span></p>
+/** Tiêu đề giữ nguyên tiếng Trung của nguồn. extra(n): phần thêm, ví dụ liên kết tới bài tóm tắt. place: nhãn nơi áp dụng. */
+export const newsItem = (n, extra = null, place = '') => html`<article class="nw"><p class="nw-top">${place}<span class="nw-tag is-${n.tag}">${t(`news.tag.${n.tag}`)}</span><span>${agencyName(n.agency)} · <time datetime="${n.at}">${formatDate(n.at)}</time></span></p>
   <h3 lang="zh-Hant">${n.title}</h3>${extra?.(n)}
   <p class="nw-links"><a href="${n.url}" target="_blank" rel="noopener">${t('news.original')}${icon('external-link')}</a>${lang !== 'zh-CN' && html`<a href="${translated(n.url)}" target="_blank" rel="noopener noreferrer">${t('news.translate')}${icon('languages')}</a>`}</p></article>`;
 
@@ -50,7 +50,7 @@ export const newsItem = (n, extra = null) => html`<article class="nw"><p class="
 export function newsBox(topic, { limit = 5, title, none }) {
   return html`<section class="nw-box" data-news="${topic}" data-limit="${limit}" data-none="${none}"><div class="block-head"><h2>${title}</h2><button class="icon-btn" data-news-refresh aria-label="${t('news.refresh')}">${icon('refresh-cw')}</button></div><p class="nw-status" role="status" data-news-status></p><div data-news-list></div></section>`;
 }
-export function mountNews(root, { pick = () => true, extra = null } = {}) {
+export function mountNews(root, { pick = () => true, extra = null, place = '' } = {}) {
   root.querySelectorAll('[data-news]').forEach((box) => {
     const { news: topic, limit, none } = box.dataset;
     let all = false;
@@ -64,7 +64,7 @@ export function mountNews(root, { pick = () => true, extra = null } = {}) {
       box.querySelector('[data-news-status]').classList.toggle('is-bad', status === 'failed' || status === 'offline' || old);
       box.querySelector('[data-news-status]').textContent = [status === 'loading' ? t('news.loading') : !items ? t(status === 'offline' ? 'news.offlineNone' : 'news.failedNone') : status === 'ok' ? t(old ? 'news.oldAt' : 'news.readAt', { time }) : t(status === 'offline' ? 'news.offline' : 'news.failed', { time }), missing].filter(Boolean).join(' ');
       const shown = all ? list : list.slice(0, Number(limit));
-      box.querySelector('[data-news-list]').innerHTML = String(html`${items && !list.length ? html`<p class="muted nw-none">${none}</p>` : ''}${shown.map((n) => newsItem(n, extra))}${list.length > shown.length && html`<button class="btn btn-quiet btn-block" data-news-all>${t('news.all', { n: list.length })}</button>`}`);
+      box.querySelector('[data-news-list]').innerHTML = String(html`${items && !list.length ? html`<p class="muted nw-none">${none}</p>` : ''}${shown.map((n) => newsItem(n, extra, place))}${list.length > shown.length && html`<button class="btn btn-quiet btn-block" data-news-all>${t('news.all', { n: list.length })}</button>`}`);
     };
     box.addEventListener('click', async (e) => {
       if (e.target.closest('[data-news-all]')) { all = true; paint(); return; }
@@ -81,15 +81,6 @@ export function mountNews(root, { pick = () => true, extra = null } = {}) {
     paint();
     wait.then(paint);
   });
-}
-
-/* ---- Bản đồ và chỉ đường. Vị trí người dùng không gửi đi đâu: Google Maps tự hỏi quyền riêng của nó. ---- */
-export const directionsTo = ({ lat, lng }, mode = 'walking') => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${mode}`;
-export function openMap({ lat, lng, name, text = '', mode }) {
-  const d = 0.0035;
-  openSheet(name, html`<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${lng - d},${lat - d},${lng + d},${lat + d}&layer=mapnik&marker=${lat},${lng}" title="${t('store.mapOf', { name })}" loading="lazy" referrerpolicy="no-referrer"></iframe>
-    <p class="sheet-text">${text && html`${text}<br>`}<small>${t('map.osm')}</small></p>
-    <div class="btn-row"><a class="btn btn-quiet" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}" target="_blank" rel="noopener noreferrer">${icon('map-pin')}${t('map.big')}</a><a class="btn btn-primary" href="${directionsTo({ lat, lng }, mode)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></div>`);
 }
 
 /* Nguồn dữ liệu ở cuối mỗi trang. */

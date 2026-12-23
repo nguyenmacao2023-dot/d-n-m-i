@@ -31,8 +31,9 @@ async function copy(text) {
   }
 }
 
+// Chưa ghim tọa độ thì tìm theo địa chỉ; thêm "Macau" để Google không tìm nhầm sang nước khác.
 export function directionsUrl(store) {
-  const query = store.hasMap ? `${store.latitude},${store.longitude}` : store.address;
+  const query = store.hasMap ? `${store.latitude},${store.longitude}` : /maca[uo]|澳[門门]/i.test(store.address) ? store.address : `${store.address}, Macau`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 

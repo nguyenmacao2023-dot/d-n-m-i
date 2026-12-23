@@ -1,13 +1,14 @@
 // Bài tóm tắt pháp luật và thủ tục, viết lại từ trang chính thức của cơ quan Macao. Đây KHÔNG phải nguyên văn và không phải tư vấn pháp lý.
 // Quy tắc: mỗi ý phải có trong trang nguồn đã đọc; `checked` là ngày đọc nguồn; đổi luật thì sửa bài cũ, không viết bài thứ hai trái nhau. Xem docs/KHAM-PHA-MACAO.md.
 import { lang } from '../core/i18n.js';
+import { ARTICLES_VN } from './law-vn.js';
 
 const GOV = 'https://www.gov.mo';
 const pick = (o) => o[lang] ?? o.vi;
 
-/* topic: work | entry | papers | scam
+/* country: 'mo' (mặc định) hoặc 'vn' (js/data/law-vn.js). topic: work | entry | papers | tax | traffic | scam
    kind: 'rule' (quy định, có ngày hiệu lực trong `from`), 'guide' (thủ tục đang áp dụng), 'notice' (thông báo).
-   from: các mốc hiệu lực [ngày, lời giải thích]. issued: ngày cơ quan đăng trang nguồn; null nếu trang nguồn không ghi.
+   from: các mốc hiệu lực [ngày, lời giải thích]. issued: ngày cơ quan đăng trang nguồn; null nếu trang nguồn không ghi. updated: ngày trang nguồn sửa lần cuối, nếu có ghi.
    news: số tin trên gov.mo mà bài này đã tóm tắt, để nối tin trong danh sách với bài. */
 const ARTICLES = [
   { id: 'phep-nam-thai-san', topic: 'work', kind: 'rule', agency: 'DSAL', issued: '2026-11-29', checked: '2026-12-23', law: '9/2026',
@@ -90,6 +91,24 @@ const ARTICLES = [
       'zh-CN': { title: '在澳门工作满7年可以取得居民身份证吗？', change: '不可以。持“外地雇员身份认别证”者属于“逗留”而非“居留”，因此即使工作满7年，也不会获发澳门居民身份证。', who: '外地雇员身份认别证持有人。', todo: ['警惕声称“满7年可代办居民身份证”而收费的人。'] },
       en: { title: 'Do seven years of work lead to a resident ID card?', change: 'No. Holders of a Non-resident Worker’s Card are “staying” in Macao, not “residing”. Even after seven years of work, no Macao Resident Identity Card is issued.', who: 'Non-resident Worker’s Card holders.', todo: ['Be wary of anyone charging money for a “resident card after seven years”.'] },
     } },
+  { id: 'thue-luong-2026', topic: 'tax', kind: 'rule', agency: 'DSF', issued: null, checked: '2026-12-23', law: '13/2025', from: [['2026-01-01', { vi: 'Mức giảm trừ của năm 2026', 'zh-CN': '2026年度扣减额', en: 'Allowances for 2026' }]], news: [], sources: ['https://www.dsf.gov.mo/en/tax/tax_benefit', 'https://www.dsf.gov.mo/en/tax/tax_introduction/salaries_tax'],
+    text: {
+      vi: { title: 'Thuế lương năm 2026: trừ 30%, miễn 144.000 MOP một năm', change: 'Người làm việc ở Macao phải tính thuế lương, không phân biệt loại thẻ. Năm 2026, thu nhập được trừ 30%, sau đó miễn thuế đến 144.000 MOP một năm (198.000 MOP với người trên 65 tuổi hoặc khuyết tật từ 60%). Chủ khấu trừ phần thuế phải nộp và nộp cho Cục Tài chính vào tháng 1, 4, 7, 10. Khoản hoàn thuế 60% chỉ dành cho người có thẻ cư dân Macao.', who: 'Mọi người đi làm ở Macao, gồm cả người giữ thẻ xanh.', todo: ['Tính thử bằng công cụ mô phỏng trên trang Cục Tài chính (DSF).', 'Nếu bị trừ lương với lý do “thuế”, hỏi chủ cách tính và giữ phiếu lương.', 'Cần hỏi thêm: gọi DSF 2833 6366.'] },
+      'zh-CN': { title: '2026年度职业税：扣减30%，年免税额144,000澳门元', change: '在澳门工作所得均须计算职业税，不论持何种证件。2026年度收益先扣减30%，免税额为全年144,000澳门元（65岁以上或伤残率达60%者为198,000澳门元）。雇主负责预扣税款，并于每年1月、4月、7月、10月交付财政局。60%的退税只适用于澳门居民身份证持有人。', who: '所有在澳门工作的人，包括外地雇员。', todo: ['使用财政局网页的职业税模拟计算器试算。', '如雇主以“税款”为由扣薪，请询问计算方法并保留粮单。', '查询：财政局 2833 6366。'] },
+      en: { title: 'Salaries tax 2026: 30% deduction and MOP 144,000 a year tax-free', change: 'Income from work in Macao is subject to salaries tax whatever card you hold. For 2026, 30% of income is deducted and MOP 144,000 a year is exempt (MOP 198,000 for people over 65 or with a disability of 60% or more). The employer withholds the tax and pays it to the Financial Services Bureau in January, April, July and October. The 60% refund is only for holders of a Macao resident identity card.', who: 'Everyone working in Macao, including non-resident workers.', todo: ['Try the simulation calculator on the Financial Services Bureau (DSF) website.', 'If money is taken from your pay as “tax”, ask how it was worked out and keep your payslips.', 'Questions: call DSF on 2833 6366.'] },
+    } },
+  { id: 'phi-tuyen-dung-chu-tra', topic: 'tax', kind: 'guide', agency: 'FSS', issued: null, checked: '2026-12-23', from: [], news: [], sources: ['https://www.fss.gov.mo/en/sites/outax'],
+    text: {
+      vi: { title: 'Phí tuyển lao động nước ngoài 200 MOP mỗi tháng do chủ trả', change: 'Chủ phải nộp cho Quỹ An sinh Xã hội 200 MOP mỗi tháng cho mỗi người lao động nước ngoài. Một số ngành chế biến, sản xuất chỉ nộp 100 MOP; thuê người giúp việc nhà thì được miễn. Khoản này do chủ trả toàn bộ.', who: 'Người giữ thẻ xanh và chủ thuê.', todo: ['Xem phiếu lương; nếu khoản này bị trừ vào lương của bạn, hãy hỏi lại chủ.', 'Không giải quyết được thì liên hệ Cục Lao động (DSAL) 2871 7810.'] },
+      'zh-CN': { title: '外地雇员聘用费每月200澳门元，由雇主承担', change: '雇主须为每名外地雇员每月向社会保障基金缴纳200澳门元聘用费。部分加工制造业减半为100澳门元；聘用家务工作者获豁免。该费用全部由雇主支付。', who: '外地雇员及其雇主。', todo: ['查看粮单；如该费用从您的薪金中扣除，请向雇主查询。', '未能解决可联系劳工局 2871 7810。'] },
+      en: { title: 'The MOP 200 monthly fee for hiring non-resident workers is paid by the employer', change: 'Employers pay the Social Security Fund MOP 200 a month for each non-resident worker. Some processing and manufacturing industries pay MOP 100, and employers of domestic workers are exempt. The fee is paid in full by the employer.', who: 'Non-resident workers and their employers.', todo: ['Check your payslip. If this fee is taken from your wages, ask your employer about it.', 'If that does not help, contact the Labour Affairs Bureau (DSAL) on 2871 7810.'] },
+    } },
+  { id: 'lai-xe-bang-nuoc-ngoai', topic: 'traffic', kind: 'guide', agency: 'DSAT', issued: null, updated: '2026-11-25', checked: '2026-12-23', from: [], news: [], sources: [`${GOV}/en/services/ps-1914/ps-1914k/`],
+    text: {
+      vi: { title: 'Có bằng lái Việt Nam, muốn lái xe ở Macao: thi giấy phép lái xe đặc biệt', change: 'Người có bằng lái nước ngoài còn hạn có thể đăng ký thi giấy phép lái xe đặc biệt tại Cục Giao thông (DSAT). Người không có thẻ cư dân Macao chỉ đăng ký được ô tô hạng nhẹ, mô tô hạng nặng và hạng nhẹ, và phải cùng loại với bằng đang có.', who: 'Người Việt đang ở Macao hợp pháp và có bằng lái Việt Nam.', todo: ['Chuẩn bị đơn mẫu số 1, giấy khám sức khỏe lái xe, bản sao giấy tờ lưu trú hợp pháp, 4 ảnh 1,5 inch nền trắng, bản sao và bản chính bằng lái.', 'Bằng không bằng tiếng Trung, Bồ, Anh hoặc Pháp thì kèm bản dịch sang tiếng Trung hoặc Bồ.', 'Nộp tại DSAT, Estrada de D. Maria II số 33, thứ Hai đến thứ Sáu 9:00–18:00. Chưa có giấy phép thì không lái xe.'] },
+      'zh-CN': { title: '持越南驾照想在澳门开车：报考特别驾驶许可', change: '持有效外地驾照者可向交通事务局（DSAT）报考特别驾驶许可。没有澳门居民身份证者只能报考轻型汽车、重型摩托车和轻型摩托车，且须与原驾照类别相同或相近。', who: '在澳门合法逗留并持有越南驾照的人。', todo: ['准备第1号表格、驾驶员健康检查证明、合法逗留证件副本、4张1.5英寸白底照片，以及驾照正副本。', '驾照不是中、葡、英或法文者，须附澳门正式语文译本。', '到交通事务局办理：马交石炮台马路33号，周一至周五9:00–18:00。未获许可前不要驾驶。'] },
+      en: { title: 'Driving in Macao with a Vietnamese licence: the special driving permit exam', change: 'Holders of a valid foreign licence can apply to the Transport Bureau (DSAT) to take the exam for a special driving permit. Without a Macao resident identity card you can apply only for light motor vehicle, heavy motorcycle and light motorcycle, and it must match the category you already hold.', who: 'Vietnamese staying legally in Macao who hold a Vietnamese licence.', todo: ['Prepare form No. 1, a driver’s medical certificate, a copy of your legal stay document, four 1.5-inch photos on white, and your licence with a copy.', 'A licence not in Chinese, Portuguese, English or French needs a translation into an official language of Macao.', 'Apply at DSAT, Estrada de D. Maria II No. 33, Monday to Friday 9:00–18:00. Do not drive until you have the permit.'] },
+    } },
 ];
 
 /** Trạng thái tính theo ngày hôm nay ở Macao (YYYY-MM-DD). */
@@ -99,10 +118,14 @@ export function statusOf(a, today) {
   const on = a.from.filter(([day]) => day <= today).length;
   return on === 0 ? 'soon' : on < a.from.length ? 'partly' : 'active';
 }
+const EVERY = [...ARTICLES.map((a) => ({ country: 'mo', ...a })), ...ARTICLES_VN];
+/** Nhãn "Mới" chỉ dựa vào ngày đăng hoặc ngày hiệu lực có thật, trong 30 ngày gần đây. */
+const NEW_DAYS = 30;
+const isNew = (a, today) => [a.issued, ...a.from.map(([day]) => day)].some((day) => { const ago = (Date.parse(today) - Date.parse(day)) / 86400000; return ago >= 0 && ago <= NEW_DAYS; });
 const view = (a) => ({ ...a, ...pick(a.text), from: a.from.map(([day, note]) => [day, pick(note)]) });
-/** Sắp có hiệu lực lên trước, rồi theo ngày đăng; thủ tục không ghi ngày xếp sau. */
-export const listArticles = (today) => ARTICLES.map(view).map((a) => ({ ...a, status: statusOf(a, today) }))
-  .sort((a, b) => (['soon', 'partly'].includes(b.status) - ['soon', 'partly'].includes(a.status)) || (b.issued ?? '').localeCompare(a.issued ?? ''));
+/** Sắp có hiệu lực lên trước, rồi theo ngày đăng; thủ tục không ghi ngày xếp sau. newest: chỉ theo ngày đăng. */
+export const listArticles = (today, { country = '', newest = false } = {}) => EVERY.filter((a) => !country || a.country === country).map((a) => ({ ...view(a), status: statusOf(a, today), fresh: isNew(a, today) }))
+  .sort((a, b) => (!newest && ['soon', 'partly'].includes(b.status) - ['soon', 'partly'].includes(a.status)) || (b.issued ?? b.updated ?? '').localeCompare(a.issued ?? a.updated ?? ''));
 export const getArticle = (id, today) => listArticles(today).find((a) => a.id === id) ?? null;
 export const articleOfNews = (newsId, today) => listArticles(today).find((a) => a.news.includes(newsId)) ?? null;
-export const ALL = ARTICLES;
+export const ALL = EVERY;

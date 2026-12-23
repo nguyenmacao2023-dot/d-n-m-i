@@ -8,6 +8,8 @@ globalThis.localStorage = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 const B = await import('../js/services/bus.js');
 const T = await import('../js/data/bus-text.js');
+const { NAMES } = await import('../js/data/bus-names.js');
+const D = await import('../js/ui/directions.js');
 const N = await import('../js/services/news.js');
 const L = await import('../js/data/law.js');
 const P = await import('../js/data/places.js');
@@ -50,7 +52,7 @@ test('xe buýt: tuyến đi thẳng tới nơi cần đến và trạm gần nh�
 test('xe buýt: mọi kỳ chạy và tên trong bảng dịch đều dùng được, không hàm nào tính phút chờ', () => {
   const periods = new Set(bus.routes.flatMap((r) => r.times.map((t) => t[0])));
   for (const p of periods) assert.ok(T.PERIODS[p]?.length === 3, p);
-  for (const [zh, names] of Object.entries(T.NAMES)) assert.ok(names.length >= 2 && names.every(Boolean), zh);
+  for (const [zh, names] of Object.entries(NAMES)) assert.ok(names.length >= 2 && names.every(Boolean), zh);
   const code = ['js/services/bus.js', 'js/pages/bus.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('');
   assert.doesNotMatch(code, /setInterval|Math\.random/);
 });
@@ -61,6 +63,50 @@ test('xe buýt: thông báo tạm tự hết hạn, số tuyến không nhầm v
   assert.equal(B.mentions('60及61路線巴士12日起延伸', '61'), true);
   assert.equal(B.mentions('60及61路線巴士12日起延伸', '12'), false);
   assert.equal(B.mentions('8條日間巴士路線', '8'), false);
+});
+
+test('xe buýt: mọi trạm có tên Việt và tên trên biển, không hai trạm nào trùng cả tên lẫn chữ Hán', () => {
+  const seen = new Map();
+  for (const s of bus.stops) {
+    assert.ok(s.name && !/undefined|null/.test(s.name), `${s.id} ${s.zh}`);
+    assert.match(s.zh, /[\u4e00-\u9fff]/, s.id);
+    assert.ok(B.signName(s.zh), `${s.id} ${s.zh} thiếu tên Bồ hoặc Anh`);
+    const same = seen.get(s.name) ?? [];
+    for (const o of same) assert.notEqual(o.zh, s.zh, `${s.id} và ${o.id} cùng tên ${s.name}`);
+    seen.set(s.name, [...same, s]);
+  }
+});
+/* 40 cách gọi, bốn kiểu: chữ Hán, tiếng Anh hoặc Bồ, tiếng Việt, tiếng Việt không dấu. Mỗi cách phải ra đúng trạm có chữ Hán đó. */
+const LOOKUP = [['san ma lo', '新馬路'], ['新馬路', '新馬路'], ['Tháp Macao', '旅遊塔'], ['macau tower', '旅遊塔'], ['旅遊塔', '旅遊塔'], ['cua khau quan ap', '關閘'], ['border gate', '關閘'], ['关闸', '關閘'], ['sân bay', '機場'], ['airport', '機場'], ['機場', '機場'], ['Venetian', '威尼斯人'], ['威尼斯人', '威尼斯人'], ['Parisian', '巴黎人'], ['pho cunha', '官也街'], ['官也街', '官也街'], ['Coloane', '路環'], ['路环', '路環'], ['hac sa', '黑沙'], ['黑沙', '黑沙'], ['Cheoc Van', '竹灣'], ['竹灣', '竹灣'], ['a-ma', '媽閣'], ['媽閣', '媽閣'], ['Camões', '白鴿巢'], ['白鴿巢', '白鴿巢'], ['Seac Pai Van', '石排灣'], ['石排灣', '石排灣'], ['gau truc', '石排灣郊野公園'], ['Sai Van', '西灣湖'], ['西灣湖', '西灣湖'], ['Fai Chi Kei', '筷子基'], ['筷子基', '筷子基'], ['cho do', '紅街市'], ['red market', '紅街市'], ['紅街市', '紅街市'], ['ben pha', '碼頭'], ['ferry', '碼頭'], ['Wynn Palace', '永利皇宮'], ['Nobre de Carvalho', '嘉樂庇']];
+test('xe buýt: tìm trạm bằng chữ Hán, tiếng Anh, tiếng Việt đều ra đúng nơi', () => {
+  const ids = new Set();
+  for (const [q, zh] of LOOKUP) {
+    const hit = B.findBus(bus, q).stops.filter((s) => s.zh.includes(zh));
+    assert.ok(hit.length, `“${q}” phải ra trạm ${zh}`);
+    hit.forEach((s) => ids.add(s.id));
+  }
+  assert.ok(ids.size >= 30, `mới thử ${ids.size} trạm`);
+});
+test('chỉ đường: luôn có điểm đi và điểm đến trong Macao, thiếu thì không tạo liên kết', () => {
+  const from = { lat: 22.2152, lng: 113.549 };
+  for (const p of P.PLACES) {
+    for (const mode of ['transit', 'walking', 'driving']) {
+      const q = new URL(D.routeUrl(from, p, mode)).searchParams;
+      assert.deepEqual([q.get('api'), q.get('origin'), q.get('destination'), q.get('travelmode')], ['1', '22.2152,113.549', `${p.lat},${p.lng}`, mode], p.id);
+    }
+    assert.equal(new URL(D.spotUrl(p)).searchParams.get('query'), `${p.lat},${p.lng}`);
+  }
+  const ruins = P.getPlace('tan-tich-thanh-phaolo');
+  assert.equal(new URL(D.routeUrl({ text: '關閘 & Quan Áp' }, ruins, 'transit')).searchParams.get('origin'), '關閘 & Quan Áp, Macau');
+  assert.equal(D.routeUrl(null, ruins, 'transit'), null, 'không có điểm đi');
+  assert.equal(D.routeUrl({ lat: 21.03, lng: 105.85 }, ruins, 'transit'), null, 'điểm đi ngoài Macao');
+  for (const bad of [{}, { lat: null, lng: null }, { lat: NaN, lng: 113.5 }, { lat: 0, lng: 0 }, { lat: 113.54, lng: 22.19 }]) assert.equal(D.routeUrl(from, bad, 'transit'), null);
+});
+test('chỉ đường: tuyến đi thẳng lên trước xuống sau, trạm gần hai đầu', () => {
+  const gate = { lat: 22.2152, lng: 113.549 };
+  let some = 0;
+  for (const p of P.PLACES) for (const r of B.directRoutes(bus, gate, p)) { some++; assert.ok(r.stops > 0 && r.walkOn < 800 && r.walkOff < 800, `${p.id} ${r.route.id}`); }
+  assert.ok(some > 40);
 });
 
 const PAGE = `<ul class="filter-results list"><li><a href="https://www.gov.mo/zh-hant/news/1/">外地僱員 &amp; <b>逗留</b></a><time datetime="2026-12-20 09:30:00"></time></li><li><a href="https://www.gov.mo/zh-hant/news/2/">訪澳代表團</a><time datetime="2026-12-19 09:30:00"></time></li></ul>`;
@@ -100,25 +146,59 @@ test('pháp luật: trạng thái theo ngày Macao, sắp có hiệu lực xếp
   assert.ok(['soon', 'partly'].includes(L.listArticles('2026-12-23')[0].status));
   assert.equal(L.getArticle('khong-co', '2026-12-23'), null);
 });
-test('pháp luật: mỗi bài đủ ba thứ tiếng, có cơ quan, ngày kiểm tra và chỉ dẫn nguồn chính phủ Macao', () => {
+test('pháp luật: mỗi bài đủ ba thứ tiếng, có nước áp dụng, ngày kiểm tra và nguồn chính phủ đúng nước đó', () => {
+  const SITES = { mo: /^https:\/\/([a-z]+\.)*gov\.mo\//, vn: /^https:\/\/([a-z]+\.)*(chinhphu|baochinhphu|bocongan\.gov)\.vn\// };
   assert.equal(new Set(L.ALL.map((a) => a.id)).size, L.ALL.length);
   for (const a of L.ALL) {
-    assert.ok(a.sources.length && a.sources.every((u) => /^https:\/\/www\.(gov|dsal\.gov)\.mo\//.test(u)), a.id);
+    assert.ok(SITES[a.country], `${a.id} thiếu nước áp dụng`);
+    assert.ok(a.sources.length && a.sources.every((u) => SITES[a.country].test(u)), a.id);
     assert.match(a.checked, /^\d{4}-\d{2}-\d{2}$/);
     for (const l of ['vi', 'zh-CN', 'en']) { const x = a.text[l]; assert.ok(x.title && x.change && x.who && x.todo.length, `${a.id} ${l}`); assert.equal(x.todo.length, a.text.vi.todo.length, `${a.id} ${l}`); }
   }
 });
+test('pháp luật: lọc theo nước không lẫn, xếp mới nhất đúng thứ tự, "Mới" chỉ khi có ngày trong 30 ngày', () => {
+  const day = '2026-12-23';
+  const [mo, vn, all] = ['mo', 'vn', ''].map((country) => L.listArticles(day, { country }));
+  assert.ok(mo.length >= 10 && vn.length >= 10);
+  assert.ok(mo.every((a) => a.country === 'mo') && vn.every((a) => a.country === 'vn'));
+  assert.equal(all.length, mo.length + vn.length);
+  const dates = L.listArticles(day, { newest: true }).map((a) => a.issued ?? a.updated ?? '');
+  const known = dates.filter(Boolean);
+  assert.deepEqual(dates, [...dates].sort().reverse(), 'mới nhất lên trước');
+  assert.equal(new Set(all.map((a) => a.id)).size, all.length);
+  assert.ok(known.length > 5);
+  for (const a of all.filter((x) => x.fresh)) { const near = [a.issued, ...a.from.map(([d]) => d)].filter(Boolean).some((d) => Math.abs(Date.parse(day) - Date.parse(d)) <= 31 * 86400000); assert.ok(near, a.id); }
+});
 
 test('địa điểm: tọa độ trong Macao, đủ tên và mô tả, giờ mở cửa luôn kèm trang chính thức và ngày của trang', () => {
-  assert.ok(P.PLACES.length >= 20);
+  assert.ok(P.PLACES.length >= 30);
+  assert.ok(P.PLACES.reduce((n, p) => n + p.photos.length, 0) >= 100, 'bộ ảnh');
+  for (const area of ['peninsula', 'taipa', 'cotai', 'coloane']) assert.ok(P.PLACES.some((p) => p.area === area), area);
   assert.equal(new Set(P.PLACES.map((p) => p.id)).size, P.PLACES.length);
   for (const p of P.PLACES) {
     assert.ok(inMacao(p), p.id);
     assert.ok(['vi', 'en', 'zh', 'cn'].every((k) => p.names[k]) && p.about, p.id);
     assert.ok(p.osm || p.official, `${p.id} phải có nguồn tọa độ`);
     if (p.hours || p.price || p.stay || p.note) assert.ok(p.official?.startsWith('https://www.macaotourism.gov.mo/') && p.asOf, p.id);
-    if (p.photo) { assert.ok(p.photo.by && p.photo.license && p.photo.page.startsWith('https://commons.wikimedia.org/wiki/File:'), p.id); const file = new URL(`../${p.photo.src}`, import.meta.url); assert.ok(existsSync(file) && statSync(file).size < 130000, p.id); }
+    assert.ok(p.photos.length >= 2 && p.types.length, p.id);
+    for (const x of p.photos) { assert.ok(x.by && x.license && x.page.startsWith('https://commons.wikimedia.org/wiki/File:'), x.src); const file = new URL(`../${x.src}`, import.meta.url); assert.ok(existsSync(file) && statSync(file).size < 130000, x.src); }
+    assert.ok(existsSync(new URL(`../${p.photo.small}`, import.meta.url)), p.id);
   }
+});
+test('địa điểm: bài giới thiệu, lý do và mẹo đủ ba thứ tiếng, loại nơi hợp lệ', async () => {
+  const { MORE, TYPES } = await import('../js/data/place-more.js');
+  assert.deepEqual(Object.keys(MORE).sort(), P.PLACES.map((p) => p.id).sort());
+  for (const [id, [types, ...texts]] of Object.entries(MORE)) {
+    assert.ok(types.length && types.every((x) => TYPES.includes(x)), id);
+    assert.equal(texts.length, 3, id);
+    for (const [vi, zh, en] of texts) { assert.match(vi, /[à-ỹđ]/i, id); assert.match(zh, /[\u4e00-\u9fff]/, id); assert.ok(en && !/[\u4e00-\u9fff]/.test(en), id); }
+  }
+});
+test('địa điểm: tìm theo tên ba thứ tiếng, không khớp giữa chừng một từ', () => {
+  const first = (q) => P.findPlaces(q)[0]?.id;
+  for (const [q, id] of [['quan ap', 'cong-bien-gioi'], ['關閘', 'cong-bien-gioi'], ['关闸', 'cong-bien-gioi'], ['大三巴', 'tan-tich-thanh-phaolo'], ['di tich thanh phaolo', 'tan-tich-thanh-phaolo'], ['ruins', 'tan-tich-thanh-phaolo'], ['thap macao', 'thap-macao'], ['a-ma', 'mieu-a-ma'], ['Lou Kau', 'nha-lou-kau'], ['đàm công', 'mieu-tam-kong']]) assert.equal(first(q), id, q);
+  assert.equal(P.findPlaces('').length, P.PLACES.length);
+  assert.equal(P.findPlaces('!!!').length, 0);
 });
 test('góc ảnh: điểm quan tâm chỉ từ lượt thích và bình luận; đủ 5 bài mới gọi là đang thịnh hành', () => {
   const now = Date.parse('2026-12-23T00:00:00Z');
