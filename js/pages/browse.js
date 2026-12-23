@@ -6,6 +6,7 @@ import { icon } from '../ui/icons.js';
 import { CURRENCIES, areaName } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
+import { newVisit } from '../core/fresh.js';
 import { getCategory } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
@@ -93,8 +94,9 @@ export function mountSearch(root, path, render) {
   if (!input) return;
   let timer;
   let run = 0;
-  const update = async () => {
+  const update = async (asked = false) => {
     const mine = ++run;
+    if (asked || !parseHash().query.q) newVisit(); // chữ đầu tiên hoặc bấm Tìm; gõ tiếp thì dùng lại danh sách cửa hàng đang có
     const query = { ...parseHash().query, q: input.value.trim(), page: '' };
     replaceRoute(buildHash(path, query));
     const content = await render(parseHash().query).catch(() => errorState()); // không để kết quả của từ khóa cũ nằm dưới từ khóa mới
@@ -102,7 +104,7 @@ export function mountSearch(root, path, render) {
     if (mine === run && box) box.innerHTML = String(content);
   };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
-  root.querySelector('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); update(); input.blur(); });
+  root.querySelector('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); update(true); input.blur(); });
 }
 
 function mountBrowse(root, category, path) {

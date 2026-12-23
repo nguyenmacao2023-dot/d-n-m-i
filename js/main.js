@@ -1,7 +1,7 @@
 import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
-import { version, keepShot, recallShot } from './core/fresh.js';
+import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
 import { CONFIG, isDemo } from './core/config.js';
 import { writeStore } from './core/storage.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
@@ -105,6 +105,7 @@ function loadAhead(hash) {
   const { path, query } = parseHash(hash);
   const found = match(path);
   if (!found || ahead?.hash === hash) return;
+  if (path !== shownPath) newVisit();
   ahead = { hash, stamp: stamp(), at: Date.now(), view: found.page(found.params, query) };
   ahead.view.catch(() => {}); // lỗi sẽ được xử lý khi trang thật sự mở
 }
@@ -168,6 +169,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   clearTimeout(aheadTimer);
   const early = !isRefresh && ahead?.hash === hash && ahead.stamp === stamp() && Date.now() - ahead.at < 5000 ? ahead.view : null;
   ahead = null;
+  if (!samePage && !early) newVisit(); // tải trước thì lượt xem đã bắt đầu từ lúc chạm
   if (!samePage) closeSheet();
   if (shown && shown.hash !== hash && KEEP.test(shown.hash)) keepShot(shown.hash, { ...shown, content: main.innerHTML });
   const shot = isRefresh || samePage ? null : recallShot(hash, who());

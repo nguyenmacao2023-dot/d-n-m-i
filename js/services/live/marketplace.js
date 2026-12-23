@@ -6,6 +6,7 @@ import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { pageNumber } from '../../core/router.js';
+import { visit } from '../../core/fresh.js';
 import { closePush } from '../push.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
@@ -64,14 +65,22 @@ async function toListings(rows) {
 }
 
 export async function listCategories() { return CATEGORIES.filter((c) => c.isActive); }
-// Danh sách cửa hàng ít đổi mà tìm kiếm nào cũng cần, nên giữ một phút.
+// Tìm kiếm cần danh sách cửa hàng ở mỗi lần gõ, nên giữ lại trong một lượt xem, tối đa một phút.
+// Không giữ qua trang khác: cửa hàng mở, sửa hay bị ẩn ở máy khác thì ở đây không có tín hiệu nào báo.
 let storeRows = null;
+onSessionChange(() => { storeRows = null; }); // chủ và quản trị viên thấy cả cửa hàng đang ẩn
 function loadStores() {
-  if (storeRows?.until > Date.now()) return storeRows.rows;
-  const rows = api.select('stores', [['select', STORE], ['order', 'follower_count.desc'], ['limit', ALL]]);
-  storeRows = { rows, until: Date.now() + 60000 };
-  rows.catch(() => { storeRows = null; });
-  return rows;
+  const old = storeRows?.until > Date.now() ? storeRows : null;
+  if (old?.visit === visit()) return old.rows;
+  const entry = { visit: visit(), until: Date.now() + 60000 };
+  entry.rows = api.select('stores', [['select', STORE], ['order', 'follower_count.desc'], ['limit', ALL]]).catch((error) => {
+    if (storeRows !== entry) throw error;
+    storeRows = old;
+    if (old?.until > Date.now()) return old.rows; // mất mạng: dùng tạm bản chưa quá một phút, lượt xem sau tải lại
+    throw error;
+  });
+  storeRows = entry;
+  return entry.rows;
 }
 export async function listStores() {
   const [rows, followed] = await Promise.all([loadStores(), mySet('store_follows', 'store_id')]);

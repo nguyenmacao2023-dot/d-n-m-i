@@ -6,6 +6,11 @@ const shots = new Map();
 let writes = 0;
 export const touch = () => { writes += 1; };
 export const version = () => writes;
+// Một lượt xem: từ lúc mở một trang, hoặc bắt đầu tìm, tới lúc sang trang khác.
+// Danh sách mà người khác có thể đổi bất cứ lúc nào (cửa hàng) chỉ được dùng lại trong cùng một lượt.
+let visits = 0;
+export const newVisit = () => { visits += 1; };
+export const visit = () => visits;
 export function keepShot(hash, shot) {
   shots.delete(hash);
   shots.set(hash, { ...shot, writes, at: Date.now() });
