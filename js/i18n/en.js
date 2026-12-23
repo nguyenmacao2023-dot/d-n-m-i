@@ -476,7 +476,7 @@ export default {
   'listing.deleteText': '“{title}” and its photos will be deleted and cannot be restored.',
   'settings.resetText': 'You will be signed out, and drafts, language and area settings on this device will be cleared. Your published listings and posts stay.',
   'faq.q5': 'Who can see my listing?',
-  'faq.a5': 'Everyone can see it, but your phone number is shown only to signed-in people. You can hide it, mark it sold or delete it at any time.',
+  'faq.a5': 'Everyone can see it, but your phone number is shown only to signed-in people. You can hide it, mark it sold or delete it at any time. Personal listings are hidden after 60 days; you can renew or publish them again.',
   'demo.bar': 'Trial mode: everything here is sample data',
   'demo.enter': 'Try with sample data',
   'demo.exit': 'Exit trial',
@@ -536,7 +536,7 @@ export default {
   'listing.state.sold': 'Sold or done. Only you can see this listing.',
   'listing.state.paused': 'Hidden for now. Only you can see this listing.',
   'listing.state.draft': 'Draft. Only you can see this listing.',
-  'listing.state.archived': 'Archived. Only you can see this listing.',
+  'listing.state.archived': 'This listing has expired, so only you can see it. Publish it again to show it for another 60 days.',
   'listing.state.hidden': 'An administrator has hidden this listing. Other people cannot see it.',
   'contact.guest': 'Sign in to see the poster\'s phone number.',
   'contact.none': 'No contact details',
@@ -826,6 +826,14 @@ export default {
   'push.install3': 'Open the app from the Home Screen, log in, then turn notifications on here.',
   'push.test': 'Send a test notification',
   'push.testSent': 'Sent. The notification should appear in a few seconds.',
+  'listing.until': 'Shown until {date}.',
+  'listing.renewHint': 'If it is still available, renew it so it is not hidden.',
+  'listing.renew': 'Renew',
+  'listing.renewLong': 'Renew for 60 days',
+  'listing.renewed': 'Your listing will show for 60 days from today',
+  'form.expiry': 'Personal listings show for 60 days, and we remind you before they expire. Shop listings and news do not expire.',
+  'notif.listing_expiring': 'Your listing is about to expire',
+  'notif.listing_expired': 'Your listing has expired',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

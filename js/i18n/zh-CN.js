@@ -476,7 +476,7 @@ export default {
   'listing.deleteText': '“{title}”及其照片将被删除，无法恢复。',
   'settings.resetText': '您将退出登录，本机上的草稿、语言和区域设置会被清除。已发布的信息和动态仍会保留。',
   'faq.q5': '谁能看到我发布的信息？',
-  'faq.a5': '所有人都能看到信息，电话号码仅对已登录用户显示。您可以随时隐藏、标记已售或删除。',
+  'faq.a5': '所有人都能看到信息，电话号码仅对已登录用户显示。您可以随时隐藏、标记已售或删除。个人信息 60 天后自动隐藏，可续期或重新发布。',
   'demo.bar': '试用中：全部为示例数据',
   'demo.enter': '用示例数据试用',
   'demo.exit': '退出试用',
@@ -536,7 +536,7 @@ export default {
   'listing.state.sold': '此信息已售或已完成，仅您可见。',
   'listing.state.paused': '此信息已暂时隐藏，仅您可见。',
   'listing.state.draft': '草稿，仅您可见。',
-  'listing.state.archived': '已存档，仅您可见。',
+  'listing.state.archived': '信息已到期，仅您可见。重新发布后将再显示 60 天。',
   'listing.state.hidden': '管理员已隐藏此信息，其他人看不到。',
   'contact.guest': '登录后可查看发布者电话。',
   'contact.none': '暂无联系方式',
@@ -826,6 +826,14 @@ export default {
   'push.install3': '从主屏幕打开应用并登录，然后回到这里开启通知。',
   'push.test': '发送测试通知',
   'push.testSent': '已发送，几秒后会显示通知。',
+  'listing.until': '显示至 {date}。',
+  'listing.renewHint': '如仍有效，请续期以免被隐藏。',
+  'listing.renew': '续期',
+  'listing.renewLong': '续期 60 天',
+  'listing.renewed': '信息将从今天起再显示 60 天',
+  'form.expiry': '个人信息显示 60 天，到期前会提醒您续期。店铺信息和新闻不会到期。',
+  'notif.listing_expiring': '你的信息即将到期',
+  'notif.listing_expired': '你的信息已到期',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

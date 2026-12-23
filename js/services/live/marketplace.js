@@ -42,7 +42,7 @@ export async function toggleLink(table, column, id, on, owner = 'user_id') {
 
 /* Chuyển dòng trong bảng thành dạng giao diện dùng */
 const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url,is_hidden';
-const LISTING = `id,owner_id,store_id,category_id,title,description,price,currency,price_unit,area,is_available,is_featured,is_hidden,favorite_count,status,published_at,created_at,category_data,`
+const LISTING = `id,owner_id,store_id,category_id,title,description,price,currency,price_unit,area,is_available,is_featured,is_hidden,favorite_count,status,published_at,expires_at,created_at,category_data,`
   + `listing_images(storage_path,sort_order),owner:public_authors!listings_owner_profile_fkey(id,display_name,avatar_url,is_public),stores(${STORE}),post:posts(comment_count)`;
 const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 
@@ -58,7 +58,7 @@ async function toListings(rows) {
     const store = r.stores ? toStore(r.stores, followed) : null;
     return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
       area: r.area ?? store?.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
-      publishedAt: r.published_at ?? r.created_at, attributes: cleanAttributes(r.category_id, r.category_data), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
+      publishedAt: r.published_at ?? r.created_at, expiresAt: r.expires_at, attributes: cleanAttributes(r.category_id, r.category_data), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
       store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), sellerAvatar: store ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
 }
@@ -199,6 +199,8 @@ export async function saveListing(input, id = null) {
 }
 async function change(id, values) { requireUser(); if (!await api.update('listings', [['id', `eq.${id}`]], values)) throw new Error(t('error.ownListingOnly')); }
 export const setListingStatus = (id, status) => change(id, { status });
+/** Hiện thêm 60 ngày kể từ hôm nay. Tin đã hết hạn thì hiện trở lại. */
+export async function renewListing(id) { requireUser(); await api.rpc('renew_listing', { p_id: id }); }
 export const setListingAvailable = (id, available) => change(id, { is_available: available });
 export async function deleteListing(id) {
   requireUser();
@@ -208,6 +210,7 @@ export async function deleteListing(id) {
 }
 
 /* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */
+const LISTING_NOTICES = ['listing_expiring', 'listing_expired']; // về tin của chính mình
 const MERCHANT_LINKS = { merchant_request: '#/quan-tri?tab=don-xin', merchant_approved: '#/tai-khoan/cua-hang', merchant_rejected: '#/xin-lam-thuong-gia' };
 const shorten = (text) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
 export async function listNotifications() {
@@ -216,7 +219,7 @@ export async function listNotifications() {
     ['select', 'id,type,read_at,created_at,actor_id,actor:public_authors!notifications_actor_id_fkey(display_name),post:posts(id,content,listing_id,listings(title)),comment:post_comments(content)']]);
   return rows.map((r) => ({ id: r.id, type: r.type === 'reply' ? 'comment' : r.type, title: t(`notif.${r.type}`, { name: r.actor?.display_name ?? t('member') }), createdAt: r.created_at, isRead: Boolean(r.read_at),
     body: MERCHANT_LINKS[r.type] ? t(`notif.${r.type}Body`) : r.type === 'follow' ? t('notif.followPerson') : r.comment?.content ? `“${shorten(r.comment.content)}”` : shorten(r.post?.listings?.title ?? r.post?.content ?? ''),
-    link: MERCHANT_LINKS[r.type] ?? (r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao') }));
+    link: MERCHANT_LINKS[r.type] ?? (LISTING_NOTICES.includes(r.type) && r.post?.listing_id ? `#/tin/${r.post.listing_id}` : r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao') }));
 }
 let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điều hướng vẽ lại ở mọi trang
 onSessionChange(() => { unread = null; });

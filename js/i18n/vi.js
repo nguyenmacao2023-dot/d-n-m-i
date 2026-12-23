@@ -476,7 +476,7 @@ export default {
   'listing.deleteText': '“{title}” và ảnh của tin sẽ bị xóa, không khôi phục được.',
   'settings.resetText': 'Bạn sẽ đăng xuất. Bản nháp, ngôn ngữ và khu vực đã chọn trên máy này sẽ bị xóa. Tin và bài đã đăng vẫn còn.',
   'faq.q5': 'Ai xem được tin tôi đăng?',
-  'faq.a5': 'Mọi người đều xem được tin. Số điện thoại chỉ hiện với người đã đăng nhập. Bạn có thể ẩn, báo đã bán hoặc xóa tin bất cứ lúc nào.',
+  'faq.a5': 'Mọi người đều xem được tin. Số điện thoại chỉ hiện với người đã đăng nhập. Bạn có thể ẩn, báo đã bán hoặc xóa tin bất cứ lúc nào. Tin cá nhân tự ẩn sau 60 ngày, bạn gia hạn hoặc đăng lại được.',
   'demo.bar': 'Đang xem thử: tất cả là dữ liệu mẫu',
   'demo.enter': 'Xem thử bằng dữ liệu mẫu',
   'demo.exit': 'Thoát xem thử',
@@ -536,7 +536,7 @@ export default {
   'listing.state.sold': 'Tin đã bán hoặc đã xong, chỉ bạn thấy.',
   'listing.state.paused': 'Tin đang tạm ẩn, chỉ bạn thấy.',
   'listing.state.draft': 'Tin nháp, chỉ bạn thấy.',
-  'listing.state.archived': 'Tin đã lưu trữ, chỉ bạn thấy.',
+  'listing.state.archived': 'Tin đã hết hạn nên chỉ bạn thấy. Đăng lại thì tin hiện thêm 60 ngày.',
   'listing.state.hidden': 'Quản trị viên đã ẩn tin này. Người khác không thấy.',
   'contact.guest': 'Đăng nhập để xem số điện thoại người đăng.',
   'contact.none': 'Chưa có số liên hệ',
@@ -826,6 +826,14 @@ export default {
   'push.install3': 'Mở ứng dụng từ Màn hình chính, đăng nhập, rồi vào đây bật thông báo.',
   'push.test': 'Gửi thử một thông báo',
   'push.testSent': 'Đã gửi. Thông báo sẽ hiện sau vài giây.',
+  'listing.until': 'Tin hiện tới {date}.',
+  'listing.renewHint': 'Vẫn còn thì gia hạn để tin không bị ẩn.',
+  'listing.renew': 'Gia hạn',
+  'listing.renewLong': 'Gia hạn thêm 60 ngày',
+  'listing.renewed': 'Tin sẽ hiện thêm 60 ngày kể từ hôm nay',
+  'form.expiry': 'Tin cá nhân hiện 60 ngày. Gần hết hạn, ứng dụng sẽ nhắc bạn gia hạn. Tin của cửa hàng và tin tức không hết hạn.',
+  'notif.listing_expiring': 'Tin của bạn sắp hết hạn',
+  'notif.listing_expired': 'Tin của bạn đã hết hạn',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

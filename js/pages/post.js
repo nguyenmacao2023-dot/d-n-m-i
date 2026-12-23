@@ -63,6 +63,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
       <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${isDemo && notice(t('form.preview'))}
+      ${!listing && html`<p class="muted small">${t('form.expiry')}</p>`}
       <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
     mount(root) {
       const form = root.querySelector('[data-post]');

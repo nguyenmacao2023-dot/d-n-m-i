@@ -12,7 +12,8 @@ import { validateListing, listingFields, validateStore, storeFields, assertValid
 
 const favorites = () => own('favorites', []);
 const follows = () => own('follows', []);
-const myListings = () => own('listings', []);
+const LISTING_DAYS = 60 * 864e5; // giống database: tin cá nhân hiện 60 ngày
+const myListings = () => own('listings', []).map((l) => (l.status === 'published' && l.expiresAt && Date.parse(l.expiresAt) <= Date.now() ? { ...l, status: 'archived' } : l));
 const myStores = () => own('stores', []);
 const allStores = () => [...myStores(), ...STORES];
 
@@ -143,11 +144,17 @@ export async function saveListing(input, id = null) {
     id: `local-${crypto.randomUUID()}`, storeId: null, ownerId: user.id, sellerName: user.displayName, priceUnit: '', available: true, featured: false,
     publishedAt: new Date().toISOString(), favoriteCount: 0, status: 'published', ...old, ...fields, storeId: input.storeId || null, images: input.images ?? [], contacts: { phone },
   };
+  listing.expiresAt = listing.storeId || listing.category === 'tin-tuc-luat' ? null : old?.expiresAt ?? new Date(Date.now() + LISTING_DAYS).toISOString();
   save('listings', old ? myListings().map((l) => (l.id === id ? listing : l)) : [listing, ...myListings()]);
   return listing.id;
 }
 const patch = (id, change) => save('listings', myListings().map((l) => (l.id === id ? { ...l, ...change } : l)));
 export async function setListingStatus(id, status) { requireUser(); patch(id, { status }); }
+export async function renewListing(id) {
+  requireUser();
+  const l = myListings().find((x) => x.id === id);
+  patch(id, { status: 'published', expiresAt: new Date(Date.now() + LISTING_DAYS).toISOString(), ...(l?.status === 'archived' && { publishedAt: new Date().toISOString() }) });
+}
 export async function setListingAvailable(id, available) { requireUser(); patch(id, { available }); }
 export const getListingContacts = async (id) => (await getListing(id))?.contacts ?? {};
 

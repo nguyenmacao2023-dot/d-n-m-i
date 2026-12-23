@@ -18,7 +18,7 @@ import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
-import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
+import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
 export const getArea = () => { const a = readStore('area', ''); return AREAS.some((x) => x.id === a) ? a : ''; };
 
@@ -79,7 +79,8 @@ async function openManage(id) {
   openSheet(t('listing.manage'), html`<p class="sheet-text"><b>${l.title}</b></p><div class="menu-list">
     <a href="#/tin/${id}/sua">${icon('pencil')}<span>${t('listing.edit')}</span></a>
     ${l.status === 'published' && labels && html`<button data-action="set-available" data-id="${id}" data-to="${l.available ? '' : '1'}">${icon('tag')}<span>${t('listing.markAs', { status: labels[l.available ? 1 : 0] })}</span></button>`}
-    ${l.status === 'published' ? html`${status('sold', 'check', t('listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : status('published', 'refresh-cw', t('listing.republish'))}
+    ${l.status === 'published' ? html`${status('sold', 'check', t('listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && status('published', 'refresh-cw', t('listing.republish'))}
+    ${(l.status === 'archived' || (l.status === 'published' && l.expiresAt)) && html`<button data-action="renew" data-id="${id}">${icon('refresh-cw')}<span>${t(l.status === 'archived' ? 'listing.republish' : 'listing.renewLong')}</span></button>`}
     <button data-action="ask-delete" data-id="${id}" data-title="${l.title}">${icon('trash-2')}<span>${t('listing.deleteYes')}</span></button></div>`);
 }
 
@@ -207,6 +208,7 @@ const handlers = {
     if (navigator.share) { try { await navigator.share({ title: document.title, url }); } catch { /* người dùng đóng bảng chia sẻ */ } } else copy(url);
   },
   'manage-listing': (el) => openManage(el.dataset.id),
+  renew: async (el) => { await renewListing(el.dataset.id); closeSheet(); toast(t('listing.renewed')); refresh(); },
   'set-status': async (el) => { await setListingStatus(el.dataset.id, el.dataset.to); closeSheet(); toast(t(`listing.now.${el.dataset.to}`)); refresh(); },
   'set-available': async (el) => { await setListingAvailable(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t('listing.nowSaved')); refresh(); },
   'ask-delete': (el) => openSheet(t('listing.deleteQ'), html`<p class="sheet-text">${t(isDemo ? 'listing.deleteTextDemo' : 'listing.deleteText', { title: el.dataset.title })}</p>

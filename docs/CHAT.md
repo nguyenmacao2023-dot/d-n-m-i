@@ -6,10 +6,10 @@ Trang tin đăng → **Chat với người bán**. Hộp thư: Tài khoản → 
 
 - Mỗi người mua có đúng một cuộc trò chuyện với người bán cho mỗi tin. Bấm lại thì mở cuộc cũ.
 - Người bán chỉ thấy cuộc trò chuyện sau khi có tin nhắn đầu tiên.
-- Tin nhắn: chữ, tối đa 2.000 ký tự. Chưa có gửi ảnh.
+- Tin nhắn: chữ, tối đa 2.000 ký tự, và ảnh (xem mục Ảnh trong chat ở [KE-HOACH.md](KE-HOACH.md)).
 - Mỗi tin có một mã do máy người gửi tạo. Mất mạng rồi gửi lại dùng đúng mã đó nên không bị lặp. Tin chưa gửi được giữ trên máy, tải lại trang vẫn còn, và tự gửi lại khi có mạng.
 - Báo tức thì qua Supabase Realtime. Khi không nối được, cuộc trò chuyện đang mở tự hỏi lại mỗi 5 giây, hộp thư mỗi 10 giây. Bật lại màn hình thì kiểm tra kết nối ngay, chết thì nối lại.
-- Chỉ báo khi trang đang mở. Chưa có thông báo đẩy ra màn hình khóa.
+- Có thông báo đẩy ra màn hình khóa cho máy đã bật (xem mục Thông báo đẩy ở [KE-HOACH.md](KE-HOACH.md)).
 
 ## Quyền
 

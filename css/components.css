@@ -98,6 +98,8 @@
 .state > .btn, .state > .btn-row { margin-top: 10px; }
 .notice { display: flex; gap: 9px; margin: 12px 0; padding: 11px 13px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
 .notice .icon { width: 18px; height: 18px; margin-top: 1px; color: var(--accent); }
+.renew { display: grid; gap: 8px; justify-items: end; margin: 12px 0; }
+.renew .notice { width: 100%; margin: 0; }
 .notice-warn .icon { color: var(--bad); }
 .skeleton { display: grid; gap: 12px; padding-top: 72px; }
 .skeleton div { height: 130px; border-radius: var(--radius); background: var(--surface); animation: pulse 1.2s ease-in-out infinite alternate; }

@@ -132,6 +132,8 @@
 .managed { display: grid; gap: 6px; justify-items: end; }
 .managed .row-card, .managed .store-row, .managed .notice { width: 100%; }
 .managed .notice { margin: 0; }
+.managed .renew { width: 100%; margin: 0; }
+.managed .renew-date { margin: 0; justify-self: start; }
 .managed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .managed .btn .icon { width: 15px; }
 .notif-list { overflow: hidden; }

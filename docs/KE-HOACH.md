@@ -159,6 +159,17 @@ File `supabase/migrations/20261223020000_v17_push.sql` và Edge Function `push`,
 - Khi lên Production: đổi `CONTACT` trong `supabase/functions/push/index.ts`. Người dùng phải bật lại ở địa chỉ mới, vì trình duyệt cấp quyền theo từng địa chỉ.
 - Chưa kiểm chứng: thông báo hiện trên điện thoại thật. Trên dự án thật mới xác nhận tới máy chủ của Google; Apple, Mozilla và Microsoft chưa thử.
 
+## Tin đăng tự hết hạn (23/12/2026)
+
+File `supabase/migrations/20261223030000_v17_expiry.sql`, đã đưa lên CHỢ MACAO, không xóa dữ liệu. Có bật thêm phần mở rộng `pg_cron` có sẵn của Supabase, không mất phí.
+
+- Tin cá nhân hiện 60 ngày. Tin của cửa hàng và mục Tin tức & Luật không hết hạn.
+- Mỗi ngày lúc 10:07 giờ Macao, database chuyển tin quá hạn sang trạng thái `archived` và báo cho chủ tin; tin còn 5 ngày thì nhắc trước một lần. Cả hai có đẩy ra điện thoại nếu đã bật.
+- Tin hết hạn không bị xóa: chỉ chủ tin thấy, bấm **Đăng lại** là hiện thêm 60 ngày và tính như tin mới. **Gia hạn** khi còn hạn thì không làm tin nhảy lên đầu.
+- Tin tạm ẩn hoặc đã bán không bị nhắc. Xóa cửa hàng thì tin chuyển về cá nhân và có hạn 60 ngày từ lúc đó.
+- Đổi số ngày: sửa `60 days` trong `private.stamp_listing` và `public.renew_listing`, rồi sửa chữ "60" trong `js/i18n` và `LISTING_DAYS` ở bản xem thử.
+- Xem lịch chạy: Supabase → Integrations → Cron → `v17-expire-listings`.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người

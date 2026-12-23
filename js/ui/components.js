@@ -1,7 +1,7 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { formatNumber, timeAgo } from '../core/format.js';
+import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { areaName, isDemo } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
@@ -144,7 +144,16 @@ export const skeleton = () => html`<div class="skeleton" aria-busy="true" aria-l
 
 export const notice = (text) => html`<p class="notice">${icon('info')}<span>${text}</span></p>`;
 export const sampleNotice = () => isDemo && notice(t('home.sample'));
-// Chỉ chủ tin thấy: tin đang không hiện với người khác và vì sao.
-export const ownerStatus = (l) => (l.isHidden ? notice(t('listing.state.hidden')) : l.status !== 'published' && notice(t(`listing.state.${l.status}`)));
+// Chỉ chủ tin thấy: tin đang không hiện với người khác và vì sao, hoặc còn hiện tới ngày nào.
+const EXPIRING = 5 * 864e5; // cùng mốc với lời nhắc trong database
+const renewButton = (l, label) => html`<button class="btn btn-small btn-primary" data-action="renew" data-id="${l.id}">${icon('refresh-cw')}${label}</button>`;
+export function ownerStatus(l) {
+  if (l.isHidden) return notice(t('listing.state.hidden'));
+  if (l.status === 'archived') return html`<div class="renew">${notice(t('listing.state.archived'))}${renewButton(l, t('listing.republish'))}</div>`;
+  if (l.status !== 'published') return notice(t(`listing.state.${l.status}`));
+  if (!l.expiresAt) return false;
+  const until = t('listing.until', { date: formatDate(l.expiresAt) });
+  return Date.parse(l.expiresAt) - Date.now() > EXPIRING ? html`<p class="muted small renew-date">${until}</p>` : html`<div class="renew">${notice(`${until} ${t('listing.renewHint')}`)}${renewButton(l, t('listing.renew'))}</div>`;
+}
 
 export const chipLink = (label, active, path, query) => html`<a class="chip" href="${buildHash(path, query)}" data-replace ${active ? html`aria-current="true"` : ''}>${label}</a>`;
