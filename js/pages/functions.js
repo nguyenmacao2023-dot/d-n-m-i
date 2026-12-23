@@ -36,6 +36,11 @@ export async function functionsPage() {
     tile({ href: '#/viet-bai' }, badge('pencil', 'blue'), t('post.write')),
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings'))])}
+      ${group(t('home.explore'), [
+    tile({ href: '#/xe-buyt' }, badge('bus', 'green'), t('dc.bus.title')),
+    tile({ href: '#/dia-diem' }, badge('landmark', 'orange'), t('dc.places.title')),
+    tile({ href: '#/goc-anh' }, badge('camera', 'pink'), t('snap.short')),
+    tile({ href: '#/phap-luat' }, badge('scale', 'blue'), t('law.short'))])}
       ${group(t('all.tools'), [
     tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
     tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),

@@ -1,0 +1,190 @@
+/* Khám phá Macao: khu bốn thẻ trên trang chủ và các trang xe buýt, địa điểm, góc ảnh, pháp luật */
+.dc { margin-top: 22px; padding: 13px 12px 14px; border: 1px solid #0d5f42; border-radius: 22px; background: linear-gradient(150deg, #0b4d36, #062c20); color: #fff; --text-2: #c2dacf; --accent: #6fe0ac; box-shadow: var(--shadow); }
+.dc.is-page { margin-top: 8px; }
+.dc-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 10px; margin-bottom: 10px; }
+.dc-head h2 { font-size: 17px; line-height: 1.3; }
+.dc-head p { grid-column: 1 / -1; margin-top: 2px; color: var(--text-2); font-size: 12.5px; }
+.dc-head > a { display: inline-flex; align-items: center; min-height: 40px; color: var(--accent); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dc-head > a .icon { width: 17px; }
+.dc-pin { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #0d6446; color: #ffd772; }
+.dc-pin .icon { width: 20px; height: 20px; }
+.dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.dc-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; border: 1px solid #2c8f68; border-radius: 17px; background: #08372a; overflow: hidden; }
+.dc-card:active { border-color: var(--accent); }
+.dc-photo { position: relative; display: grid; place-items: center; height: 84px; background: linear-gradient(135deg, #127a55, #0a4a36); color: #bdf3da; }
+.dc-photo .icon { width: 34px; height: 34px; }
+.dc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dc-photo::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, #08372a); }
+.dc-text { display: flex; flex: 1; flex-direction: column; gap: 3px; padding: 5px 11px 12px; }
+.dc-text b { font-size: 14.5px; line-height: 1.3; text-wrap: balance; }
+.dc-text small { padding-right: 26px; color: var(--text-2); font-size: 12px; line-height: 1.4; }
+.dc-go { position: absolute; right: 9px; bottom: 10px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #0d6446; color: #fff; }
+.dc-go .icon { width: 15px; height: 15px; }
+.dc-new { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 9px; background: #cf2b37; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
+.dc-new[hidden] { display: none; }
+
+/* Trang con */
+.dp { max-width: 640px; margin: 0 auto; }
+.dp.is-wide { max-width: none; }
+.dp h2 { font-size: 17px; line-height: 1.35; }
+.dp .searchbar { margin-top: 10px; }
+.dc-lead { color: var(--text-2); font-size: 13.5px; text-align: center; }
+.notice-warn { background: #fff6e5; border-color: #f0d9a8; color: #6b4200; }
+.notice-warn .icon { color: #a35200; }
+.dp .notice b { color: var(--text); }
+.src { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+.src h2 { font-size: 14px; color: var(--text); }
+.src li { padding: 5px 0; }
+.src li :is(a, b) { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-right: 6px; color: var(--accent); font-weight: 600; }
+.src li b { color: var(--text); }
+.src li a { text-decoration: underline; text-underline-offset: 3px; }
+.photo-by { margin-top: 10px; color: var(--text-2); font-size: 12px; line-height: 1.7; }
+.photo-by a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.src .icon { width: 13px; height: 13px; }
+
+/* Tin gov.mo */
+.nw-box { margin-top: 20px; }
+.nw-box .icon-btn { flex: none; color: var(--accent); }
+.nw-box .icon-btn:disabled { opacity: .5; }
+.nw-status { margin: 2px 0 8px; color: var(--text-2); font-size: 12.5px; }
+.nw-status.is-bad { color: #8a4b00; font-weight: 600; }
+.nw-none { padding: 6px 0 10px; font-size: 13.5px; }
+.nw { padding: 11px 13px 4px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.nw + .nw { margin-top: 8px; }
+.nw + .btn { margin-top: 10px; }
+.nw-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 12px; }
+.nw h3 { margin: 6px 0 2px; font-size: 14.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.nw-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.nw-links a, .nw-sum { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-size: 13px; font-weight: 600; }
+.nw-links .icon, .nw-sum .icon { width: 15px; height: 15px; }
+.nw-sum { min-height: 36px; }
+.nw-tag, .law-status { padding: 1px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 600; line-height: 1.6; }
+.nw-tag { background: #dfeeff; color: #174d8c; }
+.nw-tag.is-entry { background: #d5f1e2; color: #07593a; } .nw-tag.is-papers { background: #eae0fb; color: #532a99; } .nw-tag.is-scam { background: #fdebc8; color: #6e4300; } .nw-tag.is-route { background: #d5f1e2; color: #07593a; } .nw-tag.is-road { background: #e6ecf1; color: #33445b; }
+
+/* Xe buýt */
+.bus-h { margin: 18px 2px 8px; font-size: 15px !important; }
+.bus-hint { margin: 4px 2px 8px; color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+.bus-none { padding: 18px 4px; }
+.chip.is-near { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.bus-plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; }
+.bus-plates a, .bus-no { display: grid; place-items: center; min-height: 44px; border-radius: 12px; background: #0b4d36; color: #fff; font-size: 15px; font-weight: 700; }
+.bus-no { flex: none; min-width: 54px; padding: 0 7px; font-size: 16px; }
+.bus-row { display: flex; align-items: center; gap: 11px; min-height: 60px; margin-bottom: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.bus-row:active { background: #f0f8f5; }
+.bus-row > .icon { flex: none; width: 18px; color: var(--text-2); }
+.bus-pin { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.bus-pin .icon { width: 20px; height: 20px; }
+.bus-main { flex: 1; min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.bus-main b { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.bus-main small { color: var(--text-2); font-size: 12px; }
+.bus-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bus-chips i { padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-soft); font-size: 11.5px; font-style: normal; font-weight: 600; }
+.bus-far { flex: none; color: var(--accent); font-size: 13px; font-weight: 700; }
+.bus-ends { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 1px 7px; align-items: baseline; }
+.bus-ends > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; min-width: 0; }
+.bus-ends > span:first-child { grid-column: 1 / -1; }
+.bus-ends .icon { align-self: center; }
+.bus-ends .icon { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.bus-ends b { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.bus-ends small { color: var(--text-2); font-size: 12px; }
+.bus-card { display: flex; align-items: center; gap: 12px; padding: 13px; }
+.bus-card .bus-no { min-height: 52px; min-width: 62px; font-size: 20px; }
+.bus-card > div { min-width: 0; }
+.bus-line, .bus-times { margin-top: 12px; padding: 13px 14px; }
+.bus-line ol { margin-top: 6px; }
+.bus-line li { position: relative; padding-left: 24px; }
+.bus-line li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 3px; background: #9ed3ba; }
+.bus-line li:first-child::before { top: 50%; } .bus-line li:last-child::before { bottom: 50%; }
+.bus-line li::after { content: ''; position: absolute; left: 1px; top: calc(50% - 6.5px); width: 13px; height: 13px; border: 3px solid var(--accent); border-radius: 50%; background: #fff; }
+.bus-line li a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.bus-line li:last-child a { border: 0; }
+.bus-line li span { display: grid; min-width: 0; }
+.bus-line li b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.bus-line li :is(small, i) { color: var(--text-2); font-size: 12px; font-style: normal; }
+.bus-times h3 { margin-top: 12px; font-size: 14px; }
+.bus-first { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 3px 0 5px; color: var(--text-2); font-size: 13px; }
+.bus-first b { color: var(--accent); font-size: 15px; font-variant-numeric: tabular-nums; }
+.bus-times table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bus-times td { padding: 6px 0; border-top: 1px solid var(--line); }
+.bus-times td:last-child { text-align: right; color: var(--text-soft); }
+.bus-stop { padding: 14px; }
+.bus-stop h2 { display: grid; } .bus-stop h2 b { font-size: 19px; } .bus-stop h2 small { color: var(--text-2); font-size: 14px; font-weight: 500; }
+.bus-to { display: flex; align-items: center; gap: 9px; height: 50px; margin-bottom: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.bus-to:focus-within { border-color: var(--accent); }
+.bus-to .icon { flex: none; color: var(--accent); }
+.bus-to input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font-size: 16px; }
+.bus-change a, .bus-times a { color: var(--accent); }
+.bus-change a { display: inline-flex; align-items: center; gap: 4px; text-decoration: underline; text-underline-offset: 3px; }
+.bus-change a .icon { width: 13px; height: 13px; color: inherit; }
+.bus-stop + .notice { margin-top: 12px; }
+[data-bus-results] + .btn { margin-top: 18px; }
+
+/* Pháp luật */
+.law-list { margin-top: 22px; }
+.law-card { display: grid; gap: 6px; margin-bottom: 9px; padding: 12px 14px; }
+.law-card b { font-size: 15px; line-height: 1.4; }
+.law-card small { color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
+.law-top { display: flex; flex-wrap: wrap; gap: 6px; }
+.law-status { border: 1px solid var(--line); background: var(--surface-2); color: var(--text-soft); }
+.law-status.is-soon, .law-status.is-partly { border-color: #ecd08d; background: #fff6e0; color: #6e4300; }
+.law-status.is-active { border-color: var(--accent-line); background: var(--accent-soft); color: #07593a; }
+.law-title { margin: 8px 0 12px; font-size: 21px !important; text-wrap: balance; }
+.law-body { display: grid; gap: 14px; padding: 15px; font-size: 14.5px; line-height: 1.6; }
+.law-body h3 { margin-bottom: 3px; color: var(--accent); font-size: 14px; }
+.law-body ul { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }
+.law-facts { padding: 4px 15px; font-size: 13.5px; }
+.law-facts > div:first-child { border-top: 0; }
+.law-src { margin: 16px 0; }
+.law-src h3 { font-size: 14px; }
+.law-src a { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.law-src .icon { flex: none; width: 14px; height: 14px; }
+
+/* Góc ảnh */
+.snap-filter { margin-bottom: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.snap-filter summary { display: flex; align-items: center; gap: 8px; min-height: 48px; color: var(--accent); font-size: 13.5px; font-weight: 600; cursor: pointer; list-style: none; }
+.snap-filter summary::-webkit-details-marker { display: none; }
+.snap-filter .chips { padding-block: 0 10px; }
+.snap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.snap { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); overflow: hidden; }
+.snap .photo { aspect-ratio: 1; }
+.snap > div { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 9px 11px 10px; }
+.snap p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.snap small { color: var(--text-2); font-size: 12px; }
+.snap-foot { display: flex; gap: 14px; margin-top: auto; color: var(--text-2); font-size: 12.5px; }
+.snap-foot span, .snap-count { display: inline-flex; align-items: center; gap: 4px; }
+.snap-foot .icon, .snap-count .icon { width: 15px; height: 15px; }
+.snap-count { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 9px; background: var(--glass); color: #fff; font-size: 12px; font-weight: 600; }
+
+/* Địa điểm */
+.place-list { display: grid; gap: 12px; }
+.place { position: relative; display: flex; overflow: hidden; }
+.place-photo { position: relative; flex: 0 0 37%; min-height: 128px; }
+.place-photo .photo { position: absolute; inset: 0; }
+.place-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 11px 13px; }
+.place-main h2 { font-size: 15.5px; }
+.place-main > small { color: var(--text-2); font-size: 12.5px; }
+.place-main p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-soft); font-size: 13px; line-height: 1.45; }
+.place-area { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.place-area .icon { width: 15px; height: 15px; }
+.photo.is-none .photo-empty { display: grid; gap: 4px; justify-items: center; color: var(--accent); }
+.photo.is-none small { color: var(--text-2); font-size: 11.5px; }
+.place-closed { align-self: flex-start; }
+.place-hero { margin: 0; }
+.place-hero .photo { aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; }
+.place-hero figcaption { margin-top: 5px; color: var(--text-2); font-size: 12px; }
+.place-hero figcaption a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.place-about { margin-top: 10px; font-size: 15px; line-height: 1.6; }
+
+@media (max-width: 339px) { .dc-text b { font-size: 13.5px; } .dc-text { padding-inline: 9px; } .place-photo { flex-basis: 32%; } }
+@media (min-width: 700px) {
+  .dc { padding: 18px 20px 20px; }
+  .dc-grid { gap: 14px; }
+  .dc-card { flex-direction: row; min-height: 132px; }
+  .dc-photo { flex: 0 0 42%; height: auto; }
+  .dc-photo::after { inset: 0 0 0 55%; background: linear-gradient(90deg, transparent, #08372a); }
+  .dc-text { justify-content: center; padding: 14px 40px 14px 12px; }
+  .dc-text b { font-size: 18px; } .dc-text small { padding: 0; font-size: 14px; }
+  .snap-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .place-list { grid-template-columns: 1fr 1fr; }
+}

@@ -13,6 +13,7 @@ import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { todayCards, mountToday } from '../ui/today.js';
 import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, categoryIcon, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
+import { discoverBlock, mountDiscover } from '../ui/discover.js';
 import { shopCard } from './functions.js';
 
 const LATEST = 5;
@@ -40,10 +41,6 @@ const head = (name, title, href, tone = '') => html`<div class="block-head"><h2>
 
 const talkCard = (p) => html`<a class="talk" href="#/bai/${p.id}"><span class="talk-head">${avatar(p.author.name, '', p.author.avatar)}<span><b>${p.author.name}</b><small>${TOPICS[p.topic]} · ${timeAgo(p.createdAt)}</small></span></span>
   <span class="talk-text">${p.content}</span><span class="talk-foot"><span>${icon('heart')}${p.likeCount}</span><span>${icon('message-circle')}${p.commentCount}</span></span></a>`;
-
-const EXPLORE = [['cho-viet', 'gao'], ['am-thuc', 'quan-an', '#/kham-pha?tab=mua-ban&open=1', 'filter.open'], ['ve-may-bay', 'may-bay'], ['lam-dep', 'nail']];
-const explore = () => html`<section class="block">${head('map-pin', t('home.explore'), '#/danh-muc', 'is-red')}
-  <div class="explore-grid">${EXPLORE.map(([slug, img, href, label]) => html`<a href="${href ?? `#/danh-muc/${slug}`}">${photo(`assets/photos/nho-${img}.webp`, '')}<b>${label ? t(label) : getCategory(slug).name}</b></a>`)}</div></section>`;
 
 const otherCategories = () => html`<nav class="cat-strip" aria-label="${t('category.label')}">${CATEGORIES.filter((c) => c.isActive && !MAIN.some(([slug]) => slug === c.slug)).map((c) => html`<a href="#/danh-muc/${c.slug}">${categoryBadge(c.slug)}<b>${c.name}</b></a>`)}</nav>`;
 
@@ -108,7 +105,7 @@ export async function homePage() {
       ${promo('community', '#/kham-pha?tab=cong-dong')}
       ${laterBox('shops')}
       ${laterBox('news')}
-      ${explore()}
+      ${discoverBlock()}
       ${promo('post', '#/dang-tin')}
       ${sampleNotice()}
       <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Tốt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
@@ -117,6 +114,7 @@ export async function homePage() {
       mountRates(root);
       mountBanners(root);
       mountLater(root);
+      mountDiscover(root);
       if (listings) return;
       const box = root.querySelector('[data-listings]');
       const fill = (content) => { if (box.isConnected) box.innerHTML = String(content); };

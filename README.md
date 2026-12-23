@@ -29,7 +29,8 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `js/services/supabase.js`, `session.js` | Nơi duy nhất gọi mạng tới Supabase, và phiên đăng nhập |
 | `js/services/rules.js` | Quy tắc kiểm tra tin, bài và các giới hạn, dùng chung cho cả hai chế độ |
 | `js/ui`, `js/pages` | Thành phần dùng chung và từng màn hình |
-| `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `home` (trang chủ, Tất cả chức năng, thanh dưới), `fonts` |
+| `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `home` (trang chủ, Tất cả chức năng, thanh dưới), `discover` (Khám phá Macao), `fonts` |
+| `api`, `tools`, `assets/data` | Hàm đọc thời tiết và tin gov.mo, công cụ tạo dữ liệu xe buýt. Xem [docs/KHAM-PHA-MACAO.md](docs/KHAM-PHA-MACAO.md), [docs/LICH-THOI-TIET.md](docs/LICH-THOI-TIET.md) |
 | `supabase/schema.sql` | Schema gốc của phần chợ |
 | `supabase/migrations` | Phần cộng đồng và tin đăng, chạy sau `schema.sql`. Đã áp dụng vào dự án CHỢ MACAO, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
 | `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |

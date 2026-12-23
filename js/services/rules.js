@@ -154,3 +154,9 @@ export function validateMerchant({ shopName, about }) {
   if ((about?.trim() ?? '').length < 10) errors.about = t('merchant.error.about');
   return errors;
 }
+
+/* Góc ảnh đẹp & trải nghiệm */
+/** Điểm quan tâm: mỗi lượt thích 1, mỗi bình luận 2. Quy tắc này được ghi ngay trên trang. */
+export const interest = (p) => p.likeCount + 2 * p.commentCount;
+/** Đủ dữ liệu mới gọi là "Đang thịnh hành": ít nhất 5 bài trong 7 ngày qua, mỗi bài từ 5 điểm. */
+export const isTrending = (posts, now = Date.now()) => posts.filter((p) => now - Date.parse(p.createdAt) <= 7 * 86400000 && interest(p) >= 5).length >= 5;

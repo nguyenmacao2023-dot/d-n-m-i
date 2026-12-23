@@ -13,7 +13,7 @@ import { photo, avatar, priceText, statusLine, availabilityTag, favoriteButton }
 const LONG_TEXT = 260;
 const SHORT_TEXT = 110;
 
-const authorName = (a) => html`${a.name}${a.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}<span class="sr-only">${t('store.verifiedShort')}</span></span>`}`;
+export const authorName = (a) => html`${a.name}${a.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}<span class="sr-only">${t('store.verifiedShort')}</span></span>`}`;
 export const authorLink = (a) => (a.href ? html`<a href="${a.href}">${authorName(a)}</a>` : authorName(a));
 
 export const followAuthor = (a) => a.canFollow && !a.isMe && html`
