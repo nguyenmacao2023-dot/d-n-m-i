@@ -149,7 +149,7 @@ File `supabase/migrations/20261223010000_v17_chat_images.sql`, đã áp dụng v
 File `supabase/migrations/20261223020000_v17_push.sql` và Edge Function `push`, đã đưa lên CHỢ MACAO, không xóa dữ liệu. Có bật thêm phần mở rộng `pg_net` có sẵn của Supabase. Không dùng dịch vụ trả phí.
 
 - Bật ở **Cài đặt → Thông báo trên máy này**, hoặc thẻ mời ở mục Thông báo và Tin nhắn. Bật riêng từng máy, tối đa 10 máy mỗi người. Bật rồi thì có nút **Gửi thử một thông báo**.
-- Có đẩy: tin nhắn, bình luận, trả lời, theo dõi, đơn xin làm thương gia và kết quả. Lượt thích chỉ hiện trong ứng dụng.
+- Có đẩy: tin nhắn, bình luận, trả lời, theo dõi, tin mới của nơi đang theo dõi, đơn xin làm thương gia và kết quả, tin sắp hết hạn, cửa hàng được xác minh. Lượt thích chỉ hiện trong ứng dụng.
 - Đường đi: database báo cho hàm `push` (chỉ gửi mã, không gửi nội dung) → hàm đọc nội dung, mã hóa riêng cho từng máy → dịch vụ của trình duyệt → `sw.js` hiện thông báo.
 - Đang mở đúng cuộc trò chuyện thì không hiện thêm. Đọc rồi thì thông báo tự đóng. Tin liền nhau trong một phút chỉ rung một lần.
 - Đăng xuất, đổi người, xóa dữ liệu trên máy hoặc xóa tài khoản thì máy đó ngừng nhận, kể cả khi mất mạng.
@@ -169,6 +169,16 @@ File `supabase/migrations/20261223030000_v17_expiry.sql`, đã đưa lên CHỢ 
 - Tin tạm ẩn hoặc đã bán không bị nhắc. Xóa cửa hàng thì tin chuyển về cá nhân và có hạn 60 ngày từ lúc đó.
 - Đổi số ngày: sửa `60 days` trong `private.stamp_listing` và `public.renew_listing`, rồi sửa chữ "60" trong `js/i18n` và `LISTING_DAYS` ở bản xem thử.
 - Xem lịch chạy: Supabase → Integrations → Cron → `v17-expire-listings`.
+
+## Báo tin mới cho người theo dõi, huy hiệu xác minh (23/12/2026)
+
+File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lên CHỢ MACAO, chỉ thêm, không xóa dữ liệu. Hàm `push` có thêm chữ cho hai loại thông báo mới.
+
+- Tin của cửa hàng báo cho người theo dõi cửa hàng; tin cá nhân báo cho người theo dõi người đó. Bấm vào là mở đúng tin.
+- Chỉ báo khi tin lên chợ lần đầu. Sửa, gia hạn, đăng lại không báo thêm.
+- Đăng nhiều tin trong một ngày: người chưa đọc chỉ có một lời báo, chuyển sang tin mới nhất, điện thoại không reo thêm.
+- Tin bị ẩn, đã bán hoặc hết hạn thì lời báo tự gỡ. Đã chặn nhau thì không báo.
+- Quản trị viên mở trang cửa hàng, bấm **Cấp huy hiệu xác minh** sau khi tự kiểm tra chủ, số điện thoại, địa chỉ; gỡ ở cùng chỗ. Quyền được kiểm tra ở máy chủ, chủ cửa hàng không tự cấp được. Đổi tên cửa hàng thì huy hiệu tự mất.
 
 ## Việc tiếp theo
 

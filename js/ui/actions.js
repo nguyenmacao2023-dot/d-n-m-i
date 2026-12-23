@@ -11,7 +11,7 @@ import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
 import { startConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, closePush, inviteLater } from '../services/push.js';
-import { reviewReport, hideContent, setRole, reviewRequest } from '../services/admin.js';
+import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { getCategory } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
@@ -83,6 +83,9 @@ async function openManage(id) {
     ${(l.status === 'archived' || (l.status === 'published' && l.expiresAt)) && html`<button data-action="renew" data-id="${id}">${icon('refresh-cw')}<span>${t(l.status === 'archived' ? 'listing.republish' : 'listing.renewLong')}</span></button>`}
     <button data-action="ask-delete" data-id="${id}" data-title="${l.title}">${icon('trash-2')}<span>${t('listing.deleteYes')}</span></button></div>`);
 }
+
+// Bản xem thử không gửi thông báo, nên không hứa.
+const nowFollowing = (name) => `${t('follow.nowFollowing', { name })}${isDemo ? '' : `. ${t('follow.willNotify')}`}`;
 
 function openReport({ type, id }) {
   requireUser();
@@ -169,12 +172,12 @@ const handlers = {
   },
   follow: async (el) => {
     const s = await toggleFollow(el.dataset.id, el.dataset.on);
-    toast(s.isFollowed ? t('follow.nowFollowing', { name: s.name }) : t('follow.unfollowed', { name: s.name }));
+    toast(s.isFollowed ? nowFollowing(s.name) : t('follow.unfollowed', { name: s.name }));
     afterFollow('follow', s.id, s.isFollowed);
   },
   'follow-user': async (el) => {
     const p = await toggleFollowUser(el.dataset.id, el.dataset.on);
-    toast(p.isFollowed ? t('follow.nowFollowing', { name: p.displayName }) : t('follow.unfollowed', { name: p.displayName }));
+    toast(p.isFollowed ? nowFollowing(p.displayName) : t('follow.unfollowed', { name: p.displayName }));
     afterFollow('follow-user', p.id, p.isFollowed);
   },
   like: async (el) => {
@@ -217,6 +220,9 @@ const handlers = {
   'read-all': async () => { await markNotificationsRead(); refresh(); },
   'admin-review': async (el) => { await reviewReport(el.dataset.id, el.dataset.to); toast(t('admin.saved')); refresh(); },
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
+  'ask-verify': (el) => openSheet(t(el.dataset.to ? 'admin.verifyQ' : 'admin.unverifyQ'), html`<p class="sheet-text">${t(el.dataset.to ? 'admin.verifyText' : 'admin.unverifyText', { name: el.dataset.name })}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t(el.dataset.to ? 'gate.later' : 'action.keep')}</button><button class="btn ${el.dataset.to ? 'btn-primary' : 'btn-danger'}" data-action="verify" data-id="${el.dataset.id}" data-to="${el.dataset.to}">${t(el.dataset.to ? 'admin.verify' : 'admin.unverify')}</button></div>`),
+  verify: async (el) => { await setStoreVerified(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowVerified' : 'admin.nowUnverified')); refresh(); },
   'ask-drop-avatar': (el) => openSheet(t('admin.dropAvatarQ'), html`<p class="sheet-text">${t('admin.dropAvatarText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="drop-avatar" data-id="${el.dataset.id}">${t('avatar.clear')}</button></div>`),
   'drop-avatar': async (el) => { await hideContent('avatar', el.dataset.id, true); closeSheet(); toast(t('admin.avatarDropped')); refresh(); },

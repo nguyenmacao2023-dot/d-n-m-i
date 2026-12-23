@@ -834,6 +834,18 @@ export default {
   'form.expiry': '个人信息显示 60 天，到期前会提醒您续期。店铺信息和新闻不会到期。',
   'notif.listing_expiring': '你的信息即将到期',
   'notif.listing_expired': '你的信息已到期',
+  'notif.listing_new': '{name} 发布了新信息',
+  'notif.store_verified': '你的店铺已通过认证',
+  'notif.store_verifiedBody': '认证标志已显示在店铺名称旁。',
+  'follow.willNotify': '有新信息时会通知您。',
+  'admin.verify': '授予认证标志',
+  'admin.unverify': '移除认证标志',
+  'admin.verifyQ': '授予认证标志？',
+  'admin.verifyText': '买家会信任此标志。请仅在您亲自核实“{name}”的店主身份、电话和地址后授予。',
+  'admin.unverifyQ': '移除认证标志？',
+  'admin.unverifyText': '“{name}”将不再显示认证标志。您以后可以重新授予。',
+  'admin.nowVerified': '已授予认证标志',
+  'admin.nowUnverified': '已移除认证标志',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

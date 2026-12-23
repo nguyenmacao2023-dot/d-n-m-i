@@ -834,6 +834,18 @@ export default {
   'form.expiry': 'Personal listings show for 60 days, and we remind you before they expire. Shop listings and news do not expire.',
   'notif.listing_expiring': 'Your listing is about to expire',
   'notif.listing_expired': 'Your listing has expired',
+  'notif.listing_new': '{name} posted a new listing',
+  'notif.store_verified': 'Your shop is now verified',
+  'notif.store_verifiedBody': 'The badge now appears next to your shop\'s name.',
+  'follow.willNotify': 'You will be told about new listings.',
+  'admin.verify': 'Give verified badge',
+  'admin.unverify': 'Remove verified badge',
+  'admin.verifyQ': 'Give the verified badge?',
+  'admin.verifyText': 'Buyers will trust this badge. Give it to “{name}” only after checking the owner, phone number and address yourself.',
+  'admin.unverifyQ': 'Remove the verified badge?',
+  'admin.unverifyText': '“{name}” will no longer show as verified. You can give the badge back later.',
+  'admin.nowVerified': 'Verified badge given',
+  'admin.nowUnverified': 'Verified badge removed',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

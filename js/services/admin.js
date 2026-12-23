@@ -7,6 +7,7 @@ export const listReports = async (open) => (await api.rpc('admin_reports', { p_o
   content: r.content, isHidden: r.is_hidden, link: r.owner_id === null ? null : r.listing_id ? `#/tin/${r.listing_id}` : r.post_id ? `#/bai/${r.post_id}` : r.target_type === 'profile' ? `#/nguoi-dung/${r.target_id}` : r.target_type === 'store' ? `#/cua-hang/${r.target_id}` : null }));
 export const reviewReport = (id, status) => api.rpc('review_report', { p_report: id, p_status: status });
 export const hideContent = (type, id, hidden) => api.rpc('moderate_content', { p_type: type, p_id: id, p_hidden: hidden });
+export const setStoreVerified = (id, verified) => api.rpc('set_store_verified', { p_store: id, p_verified: verified });
 export async function listMembers(query) {
   const rows = await api.rpc('admin_members', { p_query: query });
   const photoOf = await photosOfPeople(rows.map((m) => m.id));

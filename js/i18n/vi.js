@@ -834,6 +834,18 @@ export default {
   'form.expiry': 'Tin cá nhân hiện 60 ngày. Gần hết hạn, ứng dụng sẽ nhắc bạn gia hạn. Tin của cửa hàng và tin tức không hết hạn.',
   'notif.listing_expiring': 'Tin của bạn sắp hết hạn',
   'notif.listing_expired': 'Tin của bạn đã hết hạn',
+  'notif.listing_new': '{name} vừa đăng tin mới',
+  'notif.store_verified': 'Cửa hàng của bạn đã được xác minh',
+  'notif.store_verifiedBody': 'Huy hiệu đã hiện cạnh tên cửa hàng.',
+  'follow.willNotify': 'Có tin mới, bạn sẽ được báo.',
+  'admin.verify': 'Cấp huy hiệu xác minh',
+  'admin.unverify': 'Gỡ huy hiệu xác minh',
+  'admin.verifyQ': 'Cấp huy hiệu xác minh?',
+  'admin.verifyText': 'Người mua sẽ tin huy hiệu này. Chỉ cấp cho “{name}” khi bạn đã tự kiểm tra: đúng chủ, gọi được số điện thoại và địa chỉ có thật.',
+  'admin.unverifyQ': 'Gỡ huy hiệu xác minh?',
+  'admin.unverifyText': '“{name}” sẽ không còn dấu đã xác minh. Bạn cấp lại được sau.',
+  'admin.nowVerified': 'Đã cấp huy hiệu xác minh',
+  'admin.nowUnverified': 'Đã gỡ huy hiệu xác minh',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
