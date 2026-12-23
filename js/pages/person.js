@@ -9,10 +9,13 @@ import { topBar, notFound, emptyState, avatar, roleBadge } from '../ui/component
 import { postCard, followAuthor } from '../ui/social.js';
 
 export async function personPage({ id }) {
+  // Gọi cùng lúc; hồ sơ không có hoặc đang ẩn thì bỏ phần bài viết.
+  const feed = listFeed({ tab: 'latest', authorId: id, pageSize: Infinity });
+  feed.catch(() => {});
   const p = await getPerson(id);
   if (!p) return { title: t('profile.title'), nav: 'explore', body: html`${topBar({ title: t('profile.title'), back: '#/kham-pha' })}${notFound(t('person.notFound'), t('person.notFoundText'))}` };
   const hidden = !p.isPublic && !p.isMe;
-  const { items } = hidden ? { items: [] } : await listFeed({ tab: 'latest', authorId: id, pageSize: Infinity });
+  const { items } = hidden ? { items: [] } : await feed;
   return {
     title: p.displayName, nav: 'explore',
     body: html`${topBar({ title: t('profile.title'), back: '#/kham-pha', actions: !p.isMe && html`<button class="icon-btn" data-action="report" data-type="profile" data-id="${id}" aria-label="${t('report.profile')}">${icon('flag')}</button>` })}

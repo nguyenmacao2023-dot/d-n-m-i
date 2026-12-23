@@ -18,7 +18,7 @@ import { toast } from '../ui/overlay.js';
 import { newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
-import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite } from '../ui/components.js';
+import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
@@ -28,7 +28,7 @@ const menu = (unread, items = MENU, chats = 0) => html`<nav class="menu-list car
 
 export async function profilePage() {
   const user = getUser();
-  const bar = html`<header class="topbar"><h1 class="topbar-title start">${t('nav.account')}</h1><div class="topbar-actions"><a class="icon-btn" href="#/tai-khoan/cai-dat" aria-label="${t('settings.title')}">${icon('settings')}</a></div></header>`;
+  const bar = html`<header class="topbar"><h1 class="topbar-title start">${t('nav.account')}</h1><div class="topbar-actions">${bellButton()}<a class="icon-btn" href="#/tai-khoan/cai-dat" aria-label="${t('settings.title')}">${icon('settings')}</a></div></header>`;
   if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, MENU.slice(4))}` };
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
     // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
@@ -89,8 +89,8 @@ export const notificationsPage = async () => {
   const [items, invite] = await Promise.all([user ? listNotifications() : [], canInvite()]);
   const unread = items.some((n) => !n.isRead);
   return {
-    title: t('nav.notifications'), nav: 'notifications',
-    body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.notifications')}</h1><div class="topbar-actions">${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}</div></header>
+    title: t('nav.notifications'), nav: null,
+    body: html`${topBar({ title: t('nav.notifications'), actions: html`${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}` })}
       ${pushInvite(invite)}${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle', merchant_request: 'store', merchant_approved: 'store', listing_expiring: 'clock', listing_expired: 'clock', listing_new: 'tag', store_verified: 'badge-check' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
         : guestState(t('notif.guest'))}`,
     mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]).catch(() => {}))),

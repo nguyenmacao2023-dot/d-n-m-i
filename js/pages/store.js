@@ -11,11 +11,13 @@ import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyStat
 import { storeCard } from './listing.js';
 
 export async function storePage({ id }, query) {
+  const page = pageNumber(query.page);
+  const listings = searchListings({ storeId: id, page });
+  listings.catch(() => {});
   const s = await getStore(id);
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
   const mine = s.ownerId === getUser()?.id;
-  const page = pageNumber(query.page);
-  const { items, total, hasMore } = await searchListings({ storeId: s.id, page });
+  const { items, total, hasMore } = await listings;
   return {
     title: s.name, nav: null,
     body: html`${topBar({ title: s.name, actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}

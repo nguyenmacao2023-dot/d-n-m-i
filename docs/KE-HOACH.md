@@ -63,7 +63,7 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 ## Đa ngôn ngữ và tỷ giá (nhánh `preview-ui`)
 
 - Ba ngôn ngữ vi, zh-CN, en. Bộ chọn ở đầu trang chủ, Menu, Cài đặt và màn hình giới thiệu. Đổi ngôn ngữ thì tải lại trang để không còn sót chữ cũ.
-- Thẻ tỷ giá MOP, HKD, CNY, USD ↔ VND trên trang chủ, máy quy đổi hai chiều, giờ cập nhật của nguồn, nút làm mới.
+- Thẻ tỷ giá MOP, HKD, CNY, USD → VND trên trang chủ, ô quy đổi một chiều sang VND, giờ cập nhật của nguồn, nút làm mới.
 - Nguồn: ExchangeRate-API, điểm truy cập mở, không cần khóa. Nguồn cập nhật **mỗi ngày một lần**, nên không làm mới mỗi 60 giây và không ghi LIVE. Cứ 60 giây ứng dụng tự xem đã tới giờ cập nhật chưa, chỉ gọi mạng khi tới giờ.
 - Đã gọi API thật ngày 22/12/2026: có đủ 5 loại tiền; bản dữ liệu 08:02 giờ Macao, 1 MOP = 3,231.66 VND. So với một nguồn độc lập cùng ngày lệch 0,15–0,24%.
 - Gói miễn phí không cam kết duy trì lâu dài. Muốn cập nhật nhanh hơn thì cần gói trả phí có khóa, gọi qua serverless function với biến môi trường.
@@ -184,3 +184,19 @@ File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lê
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
 2. Kiểm thử trên điện thoại thật và bàn giao
+
+## Giao diện sáng theo hình mẫu
+
+- Nền sáng, xanh lá và trắng. Mọi màu là biến ở đầu `css/base.css`; phần trang chủ nằm trong `css/home.css`.
+- Trang chủ: đầu trang, tìm kiếm, banner, tỷ giá, bốn danh mục chính, **Tất cả chức năng**, 12 danh mục còn lại, tin nổi bật, tin mới nhất, cộng đồng, cửa hàng, tin tức, khám phá, mời đăng tin. Khu vực không có dữ liệu thật thì không hiện.
+- Thêm ba địa chỉ: `#/danh-muc` (tất cả chức năng), `#/cua-hang` (danh sách cửa hàng), `#/ty-gia`. Các địa chỉ cũ giữ nguyên.
+- Thanh dưới: Trang chủ, Khám phá, Đăng tin, Tin nhắn, Cá nhân. Thông báo mở bằng nút chuông ở Trang chủ, Khám phá và Cá nhân.
+- Tỷ giá chỉ đổi từ MOP, HKD, CNY, USD sang VND. Nguồn, công thức, bộ nhớ đệm và cảnh báo trong `js/services/rates.js` không đổi.
+- Banner là nội dung cố định trong `js/pages/home.js` (`BANNERS`). Muốn đổi mà không sửa mã thì cần một bảng quản lý banner, hiện chưa có.
+- Hình Macao là tranh vẽ dạng SVG trong `assets/brand`, không phải ảnh chụp.
+
+### Mở trang nhanh hơn
+
+- `js/core/fresh.js` giữ tối đa 20 trang vừa xem trong bộ nhớ. Quay lại thì hiện ngay rồi tải bản mới. Có thao tác ghi, đổi tài khoản, đổi khu vực hoặc quá 10 phút thì bỏ.
+- Chạm vào liên kết là bắt đầu tải (`loadAhead` trong `js/main.js`), không đợi nhấc tay.
+- Trang chi tiết tin tải "tin khác của cửa hàng" sau; hồ sơ và cửa hàng gọi hai lượt cùng lúc thay vì lần lượt.

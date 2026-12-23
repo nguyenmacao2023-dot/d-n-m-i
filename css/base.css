@@ -1,26 +1,34 @@
 :root {
-  color-scheme: dark;
-  --bg: #0b1424;
-  --surface: #172438;
-  --surface-2: #101c2d;
-  --line: #26374f;
-  --accent: #25d9b2;
-  --on-accent: #04261f;
-  --text: #f4f7fb;
-  --text-2: #aab7c8;
-  --price: #ffd34d;
-  --ok: #3ddc84;
-  --bad: #ff6b6b;
-  --bad-fill: #c93440;
+  color-scheme: light;
+  --bg: #eff6f8;
+  --surface: #fff;
+  --surface-2: #f4f8fa;
+  --line: #d8e4e9;
+  --accent: #08764d;
+  --on-accent: #fff;
+  --accent-soft: #e0f4ea; /* nền nhạt sau biểu tượng, tin nhắn của mình, thẻ gợi ý */
+  --accent-line: #b3dcc8;
+  --text: #13233a;
+  --text-2: #4f6078;
+  --text-soft: #33445b; /* đoạn văn dài */
+  --price: #c81e2b;
+  --gold: #ffc93c; /* chỉ dùng trên nền tối hoặc làm nền */
+  --gold-soft: #fff1cc;
+  --on-gold: #5c4300;
+  --ok: #08763f;
+  --bad: #c5222e;
+  --bad-fill: #cf2b37;
+  --glass: rgb(11 28 40 / .68); /* nút nằm trên ảnh, luôn đi với chữ trắng */
+  --shadow: 0 1px 2px rgb(16 51 74 / .05), 0 4px 14px rgb(16 51 74 / .06);
   --radius: 16px;
   --gutter: 14px;
-  --nav-h: 62px;
+  --nav-h: 64px;
   --keyboard: 0px; /* js/ui/keyboard.js cập nhật khi bàn phím mở */
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding: 76px 0 calc(var(--nav-h) + var(--safe-b) + 36px); background: var(--bg); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 'Be Vietnam Pro', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif; overflow-x: hidden; }
+body { overflow-x: clip; margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 'Be Vietnam Pro', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif; overflow-x: hidden; }
 h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2, h3 { line-height: 1.3; font-weight: 700; text-wrap: balance; }

@@ -17,7 +17,7 @@ const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noD
 
 export async function inboxPage() {
   const title = t('account.messages');
-  const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
+  const page = (content, mount) => ({ title, nav: 'messages', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (isDemo) return page(noDemo());
   if (!getUser()) return page(guestState(t('messages.guest')));
   const [items, invite] = await Promise.all([listConversations(), canInvite()]);
@@ -55,7 +55,7 @@ function bubbles(rows, waiting) {
 }
 
 export async function threadPage({ id }) {
-  const page = (title, content, mount, extra = '') => ({ title, nav: 'profile', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
+  const page = (title, content, mount, extra = '') => ({ title, nav: 'messages', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
   if (isDemo) return page(t('account.messages'), noDemo());
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
   const [c, first] = await Promise.all([getConversation(id), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);

@@ -8,7 +8,7 @@ import { getCategory } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
-import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound, ownerStatus } from '../ui/components.js';
+import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
 
 function gallery(l, icon_) {
   const n = l.images.length;
@@ -45,7 +45,7 @@ export async function listingPage({ id }) {
   const category = getCategory(l.category);
   const s = l.store;
   const mine = l.ownerId === getUser()?.id;
-  const [{ commentCount }, more] = await Promise.all([l.commentCount === undefined ? getPost(`tin-${l.id}`) : l, s ? searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }) : { items: [], total: 0 }]);
+  const { commentCount } = l.commentCount === undefined ? await getPost(`tin-${l.id}`) : l;
   const person = l.sellerIsPublic || mine;
   const tags = category.fields.filter((f) => f.list).flatMap((f) => l.attributes[f.key] ?? []);
   return {
@@ -63,7 +63,7 @@ export async function listingPage({ id }) {
         ${facts(l, category)}
         ${category.notice && notice(category.notice)}
         ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
-        ${more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.moreFromStore')}</h2><a href="#/cua-hang/${s.id}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`}
+        ${s && laterBox('more')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">
           <a href="#/bai/tin-${l.id}?viet=1">${icon('message-circle')}<span>${commentCount ? t('listing.viewComments', { n: commentCount }) : t('listing.ask')}</span>${icon('chevron-right')}</a>
           ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
@@ -76,6 +76,8 @@ export async function listingPage({ id }) {
       </div>
     </article>`,
     mount(root) {
+      // Tin khác của cửa hàng nằm dưới nên tải sau, trang không phải chờ.
+      if (s) searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }).then((more) => fillLater(root, 'more', more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.moreFromStore')}</h2><a href="#/cua-hang/${s.id}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
       const track = root.querySelector('.gallery-track');
       const count = root.querySelector('.gallery-count');
       if (!count) return;

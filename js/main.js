@@ -1,11 +1,12 @@
 import { t } from './core/i18n.js';
 import { html } from './core/html.js';
-import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh } from './core/router.js';
+import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
+import { version, keepShot, recallShot } from './core/fresh.js';
 import { CONFIG, isDemo } from './core/config.js';
 import { writeStore } from './core/storage.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, closeSheet, toast } from './ui/overlay.js';
-import { initActions } from './ui/actions.js';
+import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
@@ -16,6 +17,7 @@ import { initRealtime, onPing } from './services/realtime.js';
 import { initPush } from './services/push.js';
 import { openGate } from './ui/auth.js';
 import { homePage } from './pages/home.js';
+import { functionsPage, storesPage, ratesPage } from './pages/functions.js';
 import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
 import { postPageView, writePage, editPage } from './pages/post-view.js';
@@ -38,10 +40,13 @@ route('/viet-bai', writePage);
 route('/bai/:id', postPageView);
 route('/bai/:id/sua', editPage);
 route('/nguoi-dung/:id', personPage);
+route('/danh-muc', functionsPage);
 route('/danh-muc/:slug', categoryPage);
+route('/ty-gia', ratesPage);
 route('/tin/:id', listingPage);
 route('/tin/:id/lien-he', listingContactPage);
 route('/tin/:id/sua', editListingPage);
+route('/cua-hang', storesPage);
 route('/cua-hang/:id', storePage);
 route('/cua-hang/:id/lien-he', storeContactPage);
 route('/cua-hang/:id/sua', editStorePage);
@@ -69,45 +74,70 @@ document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
-const NAV = [['home', '#/', 'house', t('nav.home')], ['explore', '#/kham-pha', 'compass', t('nav.explore')], ['post', '#/dang-tin', 'plus', t('nav.post')], ['notifications', '#/thong-bao', 'bell', t('nav.notifications')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
+const NAV = [['home', '#/', 'house', t('nav.home')], ['explore', '#/kham-pha', 'compass', t('nav.explore')], ['post', '#/dang-tin', 'plus', t('nav.post')], ['messages', '#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
 
 let unread = 0;
 let chats = 0;
+const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(active) {
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${(key === 'notifications' ? unread : key === 'profile' ? chats : 0) > 0 && html`<i class="dot"></i>`}</span>${label}</a>`)}`);
+  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}`);
+  paintBells();
 }
+// Số thông báo chưa đọc trên các nút chuông của trang đang mở.
+const paintBells = () => main.querySelectorAll('[data-unread]').forEach((el) => {
+  el.hidden = !unread;
+  el.textContent = short(unread);
+});
 
 let shownNav = null;
 const countChats = async () => { const before = chats; const n = await countMessages(); if (n !== chats) { chats = n; paintNav(shownNav); } return n > before; };
 
+/* Mở trang nhanh: bắt đầu tải ngay khi ngón tay chạm vào liên kết, và hiện lại bản vừa xem trong lúc tải bản mới. */
+const hashNow = () => location.hash || '#/';
+const who = () => `${getUser()?.id ?? ''}|${getArea()}`;
+// Chỉ các trang đọc. Trang có form, trang bài viết (ô bình luận) và cuộc trò chuyện luôn tải mới.
+const KEEP = /^#\/(kham-pha|thong-bao|danh-muc|danh-muc\/[^/?]+|cua-hang|cua-hang\/[^/?]+|tin\/[^/?]+|nguoi-dung\/[^/?]+|ty-gia|tai-khoan|tai-khoan\/(bai-dang|da-luu|theo-doi|tin-nhan))?(\?(?!.*\b(q|searching)=).*)?$/;
+const AHEAD = /^#\/(kham-pha|danh-muc|danh-muc\/[^/?]+|cua-hang|cua-hang\/[^/?]+|tin\/[^/?]+|bai\/[^/?]+|nguoi-dung\/[^/?]+|tai-khoan)?(\?.*)?$/;
+let ahead = null;
+let aheadTimer;
+const stamp = () => `${version()}|${who()}`;
+function loadAhead(hash) {
+  const { path, query } = parseHash(hash);
+  const found = match(path);
+  if (!found || ahead?.hash === hash) return;
+  ahead = { hash, stamp: stamp(), at: Date.now(), view: found.page(found.params, query) };
+  ahead.view.catch(() => {}); // lỗi sẽ được xử lý khi trang thật sự mở
+}
+document.addEventListener('pointerdown', (e) => {
+  const hash = e.button === 0 && e.target.closest?.('a[href^="#/"]')?.getAttribute('href');
+  clearTimeout(aheadTimer);
+  // Chạm bằng ngón tay có thể là bắt đầu cuộn: đợi một chút mới tải.
+  if (hash && hash !== hashNow() && AHEAD.test(hash)) aheadTimer = setTimeout(loadAhead, e.pointerType === 'mouse' ? 0 : 50, hash);
+});
+['pointercancel', 'scroll'].forEach((name) => document.addEventListener(name, () => clearTimeout(aheadTimer), { passive: true, capture: true }));
+
 let run = 0;
 let shownPath = null;
-async function render({ path, query, scrollTo, isRefresh = false }) {
-  // Kết quả về muộn không được vẽ đè lên form người dùng đang viết.
-  const samePage = path === shownPath;
-  if (isRefresh && samePage && main.querySelector('form.form, form.compose')) return;
-  const mine = ++run;
-  if (!samePage) closeSheet();
-  const slow = setTimeout(() => { if (mine === run && !samePage) main.innerHTML = String(skeleton()); }, 150);
-  let view;
-  const wasIn = Boolean(getUser());
-  try {
-    const found = match(path);
-    // Phiên bị máy chủ hủy giữa lúc đang tải trang (ví dụ vừa đổi mật khẩu trên máy khác): tải lại một lần như khách.
-    const build = () => found.page(found.params, query);
-    view = found ? await build().catch((error) => { if (wasIn && !getUser()) return null; throw error; }) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
-    if (mine !== run) return;
-    if (found && wasIn && !getUser() && !/<form class="(form|compose)/.test(view?.body ?? '')) view = await build(); // form đang mở thì để yên, bấm gửi sẽ được mời đăng nhập lại
-  } catch (error) {
-    console.error(error);
-    view = { title: t('page.error'), nav: null, body: errorState() };
-  } finally {
-    clearTimeout(slow);
-  }
-  if (mine !== run) return; // người dùng đã chuyển sang trang khác
-  shownPath = path;
+let shown = null; // trang đang hiện: { hash, who, view, body }
+
+// Vẽ lại cùng một trang: dùng lại ảnh đã tải và các phần tải sau, để không nháy và không nhảy chiều cao.
+function reuse(next) {
+  const images = new Map([...main.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth).map((img) => [img.outerHTML, img]));
+  next.querySelectorAll('img').forEach((img) => {
+    const old = images.get(img.outerHTML);
+    if (old) { images.delete(img.outerHTML); img.replaceWith(old); }
+  });
+  next.querySelectorAll('[data-later]:empty').forEach((box) => box.append(...main.querySelector(`[data-later=${box.dataset.later}]`)?.childNodes ?? []));
+}
+
+function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 }) {
   const typing = samePage ? main.querySelector('.comment-bar textarea')?.value : ''; // đang gõ bình luận thì giữ chữ
-  main.innerHTML = String(view.body);
+  const next = document.createElement('template');
+  next.innerHTML = content;
+  if (samePage && shown?.who === who()) reuse(next.content);
+  main.replaceChildren(next.content);
+  shownPath = path;
+  shown = { hash, who: who(), view, body };
   document.title = view.title === CONFIG.appName ? CONFIG.appName : `${view.title} | ${CONFIG.appName}`;
   document.body.classList.toggle('bare', Boolean(view.bare));
   document.body.classList.toggle('has-action-bar', Boolean(main.querySelector('.action-bar')));
@@ -115,14 +145,59 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
   view.mount?.(main);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
-  // Đếm thông báo cần gọi mạng: vẽ mục đang mở ngay, chấm báo cập nhật sau, không bắt trang phải chờ.
   paintNav(view.nav);
   shownNav = view.nav;
-  countUnread().then((n) => { unread = n; if (mine === run) paintNav(view.nav); }).catch(() => {});
-  countChats();
-  if (!view.atEnd) window.scrollTo({ top: scrollTo ?? 0, behavior: 'instant' }); // trang chat tự cuộn xuống tin mới nhất
+  if (!view.atEnd) window.scrollTo({ top: scrollTo, behavior: 'instant' }); // trang chat tự cuộn xuống tin mới nhất
   const auto = main.querySelector('[autofocus]');
   if (auto && samePage) { auto.focus(); auto.setSelectionRange(auto.value.length, auto.value.length); } else if (!samePage) main.focus({ preventScroll: true });
+}
+
+function paintSkeleton(path) {
+  shown = null;
+  main.innerHTML = String(skeleton(path));
+  document.body.classList.remove('bare', 'has-action-bar', 'has-picked', 'has-comment-bar');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+async function render({ path, query, scrollTo, isRefresh = false }) {
+  // Kết quả về muộn không được vẽ đè lên form người dùng đang viết.
+  let samePage = path === shownPath;
+  if (isRefresh && samePage && main.querySelector('form.form, form.compose')) return;
+  const mine = ++run;
+  const hash = hashNow();
+  clearTimeout(aheadTimer);
+  const early = !isRefresh && ahead?.hash === hash && ahead.stamp === stamp() && Date.now() - ahead.at < 5000 ? ahead.view : null;
+  ahead = null;
+  if (!samePage) closeSheet();
+  if (shown && shown.hash !== hash && KEEP.test(shown.hash)) keepShot(shown.hash, { ...shown, content: main.innerHTML });
+  const shot = isRefresh || samePage ? null : recallShot(hash, who());
+  if (shot) { paint(shot.view, shot.body, { hash, path, content: shot.content, samePage: false, scrollTo }); samePage = true; }
+  else if (!samePage) { const tab = NAV.find((x) => x[1] === `#${path}`); if (tab) paintNav(tab[0]); }
+  const slow = setTimeout(() => { if (mine === run && !samePage) paintSkeleton(path); }, 90);
+  let view;
+  const wasIn = Boolean(getUser());
+  try {
+    const found = match(path);
+    // Phiên bị máy chủ hủy giữa lúc đang tải trang (ví dụ vừa đổi mật khẩu trên máy khác): tải lại một lần như khách.
+    const build = () => found.page(found.params, query);
+    view = found ? await (early?.catch(build) ?? build()).catch((error) => { if (wasIn && !getUser()) return null; throw error; }) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
+    if (mine !== run) return;
+    if (found && wasIn && !getUser() && !/<form class="(form|compose)/.test(view?.body ?? '')) view = await build(); // form đang mở thì để yên, bấm gửi sẽ được mời đăng nhập lại
+  } catch (error) {
+    console.error(error);
+    if (shot && mine === run) { clearTimeout(slow); toast(t('error.loadText'), 'error'); return; } // còn bản vừa xem thì giữ lại và nói rõ là chưa tải được bản mới
+    view = { title: t('page.error'), nav: null, body: errorState() };
+  } finally {
+    clearTimeout(slow);
+  }
+  if (mine !== run) return; // người dùng đã chuyển sang trang khác
+  const body = String(view.body);
+  // Bản giữ lại vẫn đúng, hoặc người dùng đã bắt đầu gõ vào đó: để yên.
+  const settled = shot && (body === shot.body || (main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')));
+  if (!settled) paint(view, body, { hash, path, samePage, scrollTo: shot ? window.scrollY : scrollTo ?? 0 });
+  // Đếm thông báo cần gọi mạng: vẽ mục đang mở ngay, số chưa đọc cập nhật sau, không bắt trang phải chờ.
+  countUnread().then((n) => { unread = n; if (mine === run) paintBells(); }).catch(() => {});
+  countChats();
 }
 
 // Ảnh hỏng: gỡ ảnh để lộ placeholder phía sau. Sự kiện error không nổi bọt nên nghe ở pha capture.

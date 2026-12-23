@@ -122,7 +122,7 @@ const handlers = {
   retry: () => refresh(),
   'close-sheet': closeSheet,
   menu: () => openSheet(t('menu.title'), html`<nav class="menu-list">${[
-    ['#/kham-pha?tab=mua-ban', 'tag', t('menu.allListings')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/theo-doi', 'store', t('menu.followedStores')],
+    ['#/danh-muc', 'layout-grid', t('all.title')], ['#/kham-pha?tab=mua-ban', 'tag', t('menu.allListings')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/theo-doi', 'store', t('menu.followedStores')],
     ['#/tai-khoan/cai-dat', 'settings', t('settings.title')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')], ['#/gioi-thieu', 'info', t('menu.about')],
   ].map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${icon('chevron-right')}</a>`)}<button data-action="area">${icon('map-pin')}<span>${t('field.area')}</span><b class="switch-state">${getArea() ? areaName(getArea()) : t('area.all')}</b>${icon('chevron-right')}</button>
     <button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button></nav>`),

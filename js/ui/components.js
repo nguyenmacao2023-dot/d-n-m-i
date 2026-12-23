@@ -17,9 +17,23 @@ export function photo(src, alt, { emoji = '', eager = false } = {}) {
 export const logo = () => html`<svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
   <path class="logo-handle" d="M16 18v-4a8 8 0 0 1 16 0v4"/>
   <path class="logo-bag" d="M9.5 16h29l2.3 22.2A4.3 4.3 0 0 1 36.5 43h-25a4.3 4.3 0 0 1-4.3-4.8z"/>
-  <path class="logo-star" d="m24 21.5 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z"/></svg>`;
+  <path class="logo-face" d="M12 20h24l1.6 17.5a2.5 2.5 0 0 1-2.5 2.7H12.9a2.5 2.5 0 0 1-2.5-2.7z"/>
+  <path class="logo-petal" d="M24 22c-4 4.5-4 10 0 14.5 4-4.5 4-10 0-14.500z"/>
+  <path class="logo-petal is-mid" d="M17 25.500c-1.5 5.5.8 9.5 6 11.5-.2-5.5-2-9.5-6-11.500zM31 25.500c1.5 5.5-.8 9.5-6 11.5.2-5.5 2-9.5 6-11.500z"/>
+  <path class="logo-petal is-low" d="M12.2 30.500c.8 4.5 4.5 7 9.8 6.8-2-4-5.3-6.5-9.8-6.800zM35.8 30.500c-.8 4.5-4.5 7-9.8 6.8 2-4 5.3-6.5 9.8-6.800z"/></svg>`;
 
 export const wordmark = () => html`Chợ Tốt <em>Macao</em>`;
+
+// Biểu tượng nét và màu của từng danh mục; ảnh thay thế trong thẻ tin vẫn dùng hình ở data/categories.js.
+const LOOK = {
+  'viec-lam': ['briefcase-business', 'blue'], 'tim-tro': ['house', 'green'], 'am-thuc': ['utensils', 'orange'], 'thanh-ly': ['recycle', 'purple'],
+  'cho-viet': ['shopping-bag', 'red'], 'tin-tuc-luat': ['scale', 'blue'], 'sua-chuyen-nha': ['truck', 'orange'], 'gui-do': ['package', 'gold'],
+  've-may-bay': ['plane', 'blue'], 'lam-dep': ['sparkles', 'pink'], 'cong-nghe': ['laptop', 'slate'], 'thuoc-my-pham': ['pill', 'green'],
+  'gui-tien': ['banknote', 'green'], 'rao-vat': ['megaphone', 'red'], 'suc-khoe': ['heart-pulse', 'pink'], 'giay-to-dich-vu': ['file-text', 'purple'],
+};
+export const badge = (name, tone) => html`<span class="round tone-c-${tone}">${icon(name)}</span>`;
+export const categoryIcon = (slug) => LOOK[slug]?.[0] ?? 'tag';
+export const categoryBadge = (slug) => badge(categoryIcon(slug), LOOK[slug]?.[1] ?? 'slate');
 
 export function topBar({ title, back = '#/', actions = '', closeIcon = false }) {
   return html`<header class="topbar">
@@ -30,11 +44,12 @@ export function topBar({ title, back = '#/', actions = '', closeIcon = false }) 
 }
 export const menuButton = () => html`<button class="icon-btn" data-action="menu" aria-label="${t('menu.open')}">${icon('menu')}</button>`;
 
-export const searchBar = ({ value = '', placeholder = t('search.placeholder'), autofocus = false } = {}) => html`
-  <form class="searchbar" role="search" data-search>
+export const searchBar = ({ value = '', placeholder = t('search.placeholder'), autofocus = false, area = null } = {}) => html`
+  <form class="searchbar ${area ? 'is-home' : ''}" role="search" data-search>
     ${icon('search')}
     <input type="search" name="q" value="${value}" placeholder="${placeholder}" aria-label="${t('search.label')}" autocomplete="off" maxlength="80" ${autofocus ? 'autofocus' : ''}>
-    <button type="submit" aria-label="${t('search.label')}">${icon('search')}</button>
+    ${area && html`<button type="button" class="search-area ${area.id ? 'is-active' : ''}" data-action="area" aria-label="${area.label}">${icon('map-pin')}</button>`}
+    <button type="submit" ${area ? '' : html`aria-label="${t('search.label')}"`}>${area ? t('search.go') : icon('search')}</button>
   </form>`;
 
 export function priceText(l) {
@@ -96,6 +111,7 @@ export function featuredCard(l) {
     <div class="feature-body">
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
       <p>${c.name}</p>
+      ${priceText(l)}
       ${statusLine(l)}
       <div class="feature-foot"><span>${icon('clock')}${timeAgo(l.publishedAt)}</span>${favoriteButton(l, { count: true })}</div>
     </div>
@@ -140,7 +156,25 @@ export const chatPhoto = (src) => html`<button type="button" class="bubble-photo
 /** Mời bật thông báo đẩy. show: kết quả của canInvite(). */
 export const pushInvite = (show) => show && html`<aside class="push-invite card">${icon('bell')}<div><b>${t('push.inviteTitle')}</b><p>${t('push.inviteText')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="push-later">${t('gate.later')}</button><button class="btn btn-small btn-primary" data-action="push">${t('push.enable')}</button></div></div></aside>`;
 
-export const skeleton = () => html`<div class="skeleton" aria-busy="true" aria-label="${t('state.loading')}">${[1, 2, 3, 4].map(() => html`<div></div>`)}</div>`;
+// Khung chờ có dáng của trang sắp mở, kèm nút quay lại dùng được ngay.
+export function skeleton(path = '') {
+  const kind = path.startsWith('/tin/') ? 'detail' : /^\/(nguoi-dung|cua-hang)\/|^\/tai-khoan$/.test(path) ? 'profile' : path.startsWith('/bai/') ? 'post' : path === '/kham-pha' ? 'feed' : 'list';
+  const isTab = ['/', '/kham-pha', '/tai-khoan'].includes(path);
+  return html`<div class="skeleton is-${kind}" role="status" aria-busy="true" aria-label="${t('state.loading')}">
+    ${!isTab && html`<div class="sk-bar"><button class="icon-btn" data-action="back" aria-label="${t('action.back')}">${icon('chevron-left')}</button></div>`}${[1, 2, 3, 4].map(() => html`<div class="sk"></div>`)}</div>`;
+}
+
+/** Nút chuông; số chưa đọc do main.js điền. */
+export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
+/** Phần nội dung phụ tải sau khi trang đã hiện. */
+export const laterBox = (name) => html`<div data-later="${name}"></div>`;
+export function fillLater(root, name, content) {
+  const box = root.querySelector(`[data-later=${name}]`);
+  if (!box) return;
+  const next = document.createElement('template');
+  next.innerHTML = String(content || '');
+  if (next.innerHTML !== box.innerHTML) box.replaceChildren(next.content);
+}
 
 export const notice = (text) => html`<p class="notice">${icon('info')}<span>${text}</span></p>`;
 export const sampleNotice = () => isDemo && notice(t('home.sample'));

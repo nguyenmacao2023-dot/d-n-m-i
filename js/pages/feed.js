@@ -11,7 +11,7 @@ import { listCategories, listStores, searchListings } from '../services/marketpl
 import { listFeed, questionToAnswer } from '../services/social.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
-import { logo, menuButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
+import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
 import { toSearch, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
 
@@ -97,7 +97,7 @@ export async function feedPage(_, query) {
     body: html`
       <div class="explore-top"><header class="topbar">${logo()}
         <div class="explore-title"><h1>${t('nav.explore')}</h1><p data-clocks>${clocks()}</p></div>
-        <div class="topbar-actions"><button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}</div></header>
+        <div class="topbar-actions"><button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'search')}</button>${bellButton()}${menuButton()}</div></header>
         ${searching ? searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true }) : composer(getUser())}</div>
       <nav class="feed-tabs" aria-label="${t('feed.kinds')}">${TABS.map(([s, , label]) => html`<a data-replace href="${buildHash(PATH, { tab: s, q: query.q, searching: query.searching })}" ${s === slug ? html`aria-current="true"` : ''}><span>${label}</span></a>`)}</nav>
       ${isDemo ? html`<p class="demo-line">${t('feed.demo')}</p>` : html`<div class="feed-gap"></div>`}

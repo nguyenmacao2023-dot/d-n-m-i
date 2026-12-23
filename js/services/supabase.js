@@ -3,6 +3,7 @@
 import { t } from '../core/i18n.js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
+import { touch } from '../core/fresh.js';
 import { MIN_PASSWORD } from './rules.js';
 
 export class ApiError extends Error {
@@ -200,6 +201,9 @@ export async function readEmailLink(hash) {
 
 /* Bảng dữ liệu (PostgREST). params: mảng [tên, giá trị] để một cột có thể lọc nhiều lần. */
 const queryOf = (params) => params.filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+// Lượt ghi nào cũng làm các trang đang giữ lại hết giá trị (core/fresh.js). Các lệnh chỉ đọc thì không.
+const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|admin_\w+)$/;
+const write = (path, options) => authed(path, options).finally(() => { if (!READS.test(path)) touch(); });
 export async function select(table, params) { return (await authed(`/rest/v1/${table}?${queryOf(params)}`)).data; }
 export async function selectCounted(table, params) {
   const { data, response } = await authed(`/rest/v1/${table}?${queryOf(params)}`, { headers: { Prefer: 'count=exact' } });
@@ -208,20 +212,20 @@ export async function selectCounted(table, params) {
 export const count = async (table, params) => (await selectCounted(table, [...params, ['limit', 1]])).total;
 export async function insert(table, row, { ignoreDuplicates = false, returning = '' } = {}) {
   const Prefer = `${ignoreDuplicates ? 'resolution=ignore-duplicates,' : ''}return=${returning ? 'representation' : 'minimal'}`;
-  return (await authed(`/rest/v1/${table}${returning ? `?select=${returning}` : ''}`, { method: 'POST', body: row, headers: { Prefer } })).data?.[0];
+  return (await write(`/rest/v1/${table}${returning ? `?select=${returning}` : ''}`, { method: 'POST', body: row, headers: { Prefer } })).data?.[0];
 }
 // Khi RLS chặn, sửa và xóa không báo lỗi mà chỉ đổi 0 dòng. Hai hàm này trả về số dòng thực sự đã đổi.
-export const update = async (table, params, change, key = 'id') => (await authed(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'PATCH', body: change, headers: { Prefer: 'return=representation' } })).data.length;
-export const remove = async (table, params, key = 'id') => (await authed(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } })).data.length;
-export const rpc = async (name, args) => (await authed(`/rest/v1/rpc/${name}`, { method: 'POST', body: args })).data;
+export const update = async (table, params, change, key = 'id') => (await write(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'PATCH', body: change, headers: { Prefer: 'return=representation' } })).data.length;
+export const remove = async (table, params, key = 'id') => (await write(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } })).data.length;
+export const rpc = async (name, args) => (await write(`/rest/v1/rpc/${name}`, { method: 'POST', body: args })).data;
 
 /** Khóa công khai để trình duyệt đăng ký nhận thông báo đẩy. */
 export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;
 
 /* Tệp ảnh */
 export const publicUrl = (bucket, path) => `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
-export const uploadFile = (bucket, path, blob) => authed(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: blob, timeout: 60000, headers: { 'Cache-Control': 'max-age=31536000' } });
-export const removeFiles = (bucket, paths) => authed(`/storage/v1/object/${bucket}`, { method: 'DELETE', body: { prefixes: paths } });
+export const uploadFile = (bucket, path, blob) => write(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: blob, timeout: 60000, headers: { 'Cache-Control': 'max-age=31536000' } });
+export const removeFiles = (bucket, paths) => write(`/storage/v1/object/${bucket}`, { method: 'DELETE', body: { prefixes: paths } });
 export async function signFiles(bucket, paths, seconds) {
   const { data } = await authed(`/storage/v1/object/sign/${bucket}`, { method: 'POST', body: { paths, expiresIn: seconds } });
   return new Map(data.filter((f) => f.signedURL).map((f) => [f.path, `${SUPABASE_URL}/storage/v1${f.signedURL}`]));
