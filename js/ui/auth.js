@@ -67,6 +67,8 @@ export function openGate(message, after = null, back = undefined) {
 
 const FIELD_OF = { username_taken: 'username', username_invalid: 'username', password_short: 'password', password_long: 'password', password_weak: 'password', recovery_wrong: 'code' };
 const SOCIAL = { google: 'Google', facebook: 'Facebook' };
+// Facebook ra mắt cùng app Chợ Tốt Macao: trên web, người dùng phải gõ lại mật khẩu Facebook vì trang web không tự mở được app Facebook. Mở lại thì xóa khỏi đây.
+const WITH_APP = new Set(['facebook']);
 // Trình duyệt nằm trong ứng dụng khác (WeChat, Zalo, Facebook...). Google không cho đăng nhập ở đây, nên nhắc mở bằng trình duyệt thật.
 const inAppBrowser = /MicroMessenger|Zalo|FBAN|FBAV|Instagram|\bLine\//i.test(navigator.userAgent);
 
@@ -96,11 +98,11 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
     const m = MODES[mode];
     const social = mode === 'in' || mode === 'up';
     const el = openSheet(m.title, html`${mode === 'in' && html`<p class="sheet-text">${message}</p>`}
+      ${social && html`${inAppBrowser && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('auth.oauth.inApp')}</span></p>`}
+        ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${WITH_APP.has(id) ? name : t('auth.continueWith', { name })}</span>${WITH_APP.has(id) ? html`<small>${t('auth.oauth.withApp')}</small>` : html`<small data-off hidden>${t('auth.oauth.soon')}</small>`}</button>`)}
+        <p class="auth-or"><span>${t('auth.or')}</span></p>`}
       <form class="form" data-auth="${mode}" novalidate>${m.body({ username: typed })}<em class="error" role="alert"></em>
         <button class="btn btn-primary btn-block">${m.submit}</button></form>
-      ${social && html`<p class="auth-or"><span>${t('auth.or')}</span></p>
-        ${inAppBrowser && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('auth.oauth.inApp')}</span></p>`}
-        ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${t('auth.continueWith', { name })}</span><small hidden>${t('auth.oauth.soon')}</small></button>`)}`}
       <div class="auth-links">${m.links.map(([to, label]) => html`<button class="text-btn" data-mode="${to}">${label}</button>`)}</div>
       ${social && html`<p class="muted small auth-demo">${t('privacy.atSignUp')} <a class="text-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${t('privacy.title')}</a></p>`}
       ${social && canTryDemo && html`<p class="muted small auth-demo">${t('demo.invite')} <button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button></p>`}`);
@@ -108,9 +110,10 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
     el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { typed = form.elements.username?.value.trim() ?? typed; show(b.dataset.mode); }));
     // Nút của nhà cung cấp chưa bật thật vẫn hiện, nhưng ghi rõ là chưa dùng được.
     const buttons = el.querySelectorAll('[data-oauth]');
-    if (social) oauthProviders().then((on) => buttons.forEach((b) => { b.querySelector('small').hidden = on[b.dataset.oauth]; })).catch(() => {});
+    if (social) oauthProviders().then((on) => el.querySelectorAll('[data-off]').forEach((x) => { x.hidden = on[x.closest('button').dataset.oauth]; })).catch(() => {});
     buttons.forEach((b) => b.addEventListener('click', async () => {
       const name = SOCIAL[b.dataset.oauth];
+      if (WITH_APP.has(b.dataset.oauth)) { toast(t('auth.oauth.withAppText', { name })); return; }
       try { if ((await oauthProviders())[b.dataset.oauth]) await startOAuth(b.dataset.oauth, back); else toast(t('auth.oauth.off', { name }), 'error'); } catch (error) { toast(error.message, 'error'); }
     }));
     form.addEventListener('submit', async (e) => {
