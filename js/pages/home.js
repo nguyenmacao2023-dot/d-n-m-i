@@ -36,6 +36,9 @@ function mountBanners(root) {
   track.addEventListener('scroll', () => { count.textContent = `${Math.round(track.scrollLeft / track.clientWidth) + 1}/${BANNERS.length}`; }, { passive: true });
 }
 
+/* Lối vào Bản đồ người Việt. Chỉ là một liên kết có ảnh nhẹ; bản đồ thật tải khi mở #/ban-do. */
+const mapPromo = () => html`<a class="map-promo" href="#/ban-do"><img src="assets/brand/banner-map.svg" alt="" decoding="async"><span class="map-promo-pin">${icon('map-pin')}</span><span class="map-promo-text"><b>${t('vm.title')}</b><span>${t('vm.promo.text')}</span><i>${t('vm.promo.go')}${icon('arrow-right')}</i></span></a>`;
+
 const promo = (key, href) => html`<a class="promo is-${key}" href="${href}"><img src="assets/brand/banner-${key}.svg" alt="" loading="lazy" decoding="async"><span class="banner-text"><b>${t(`promo.${key}.title`)}</b><span>${t(`promo.${key}.text`)}</span><i>${t(`promo.${key}.go`)}${icon('arrow-right')}</i></span></a>`;
 
 const head = (name, title, href, tone = '') => html`<div class="block-head"><h2><span class="head-icon ${tone}">${icon(name)}</span>${title}</h2>${href && html`<a href="${href}">${t('list.viewAll')}${icon('chevron-right')}</a>`}</div>`;
@@ -100,6 +103,7 @@ export async function homePage() {
       ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
       ${todayCards()}
       ${banners()}
+      ${mapPromo()}
       ${ratesCard()}
       <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b></a>`)}</nav>
       <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>

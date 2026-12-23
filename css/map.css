@@ -1,0 +1,92 @@
+/* Bản đồ người Việt: banner trang chủ và trang #/ban-do */
+.map-promo { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; min-height: 104px; margin-top: 12px; padding: 12px 14px; border: 1px solid #2c8f68; border-radius: 20px; background: #07382a; color: #fff; overflow: hidden; box-shadow: var(--shadow); }
+.map-promo:active { border-color: #6fe0ac; }
+.map-promo > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+.map-promo-pin { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; background: #0d6446; color: #ffd772; }
+.map-promo-pin .icon { width: 28px; height: 28px; }
+.map-promo-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: calc(100% - 62px - 96px); }
+.map-promo b { font-size: 18px; line-height: 1.25; }
+.map-promo-text > span { color: #d5ebe0; font-size: 13px; line-height: 1.4; }
+.map-promo i { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 6px 13px; border-radius: 17px; background: var(--gold); color: #3b2b00; font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; }
+.map-promo i .icon { width: 15px; height: 15px; }
+
+.vm-search { margin-top: 4px; }
+.vm-search input::-webkit-search-cancel-button { display: none; }
+.searchbar .vm-x { width: 44px; background: none; color: var(--text-2); }
+.vm-x[hidden] { display: none; }
+.vm-kinds { padding-block: 10px; }
+.vm-kinds [aria-current] .icon { display: block; color: inherit; }
+.vm-demo { margin: 0 0 10px; }
+.vm-mapbox { position: relative; isolation: isolate; height: clamp(260px, 42vh, 380px); border: 1px solid var(--line); border-radius: 18px; background: #dfeae6; overflow: hidden; scroll-margin: 70px; }
+.vm-mapbox.is-big { height: calc(100vh - 60px - var(--nav-h) - var(--safe-b) - 40px); height: calc(100dvh - 60px - var(--nav-h) - var(--safe-b) - 40px); min-height: 320px; }
+.vm-map { position: absolute; inset: 0; z-index: 0; font: inherit; background: #dfeae6; }
+.vm-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); }
+.vm-tools { position: absolute; z-index: 1; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 76px); }
+.vm-tools button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 13px; background: var(--surface); box-shadow: 0 2px 8px rgb(16 51 74 / .25); font-size: 13px; font-weight: 600; }
+.vm-tools .icon { width: 17px; height: 17px; color: var(--accent); }
+.vm-tools button:disabled { opacity: .6; }
+.vm .leaflet-control-zoom { margin: 10px; border: 0; border-radius: 13px; overflow: hidden; box-shadow: 0 2px 8px rgb(16 51 74 / .25); }
+.vm .leaflet-control-zoom a { width: 44px; height: 44px; color: var(--accent); font: 700 22px/44px 'Be Vietnam Pro', system-ui, sans-serif; }
+.vm .leaflet-control-attribution { padding: 2px 7px; border-radius: 8px 0 0; color: var(--text-soft); font-size: 11px; }
+.vm .leaflet-control-attribution a { color: var(--accent); }
+
+/* Ghim: vùng chạm 44px, hình giọt nước 32px bên trong */
+.vm-pin { display: grid; place-items: center; color: #fff; --pin: #08764d; }
+.vm-pin::before { content: ''; position: absolute; z-index: -1; left: 6px; top: 3px; width: 32px; height: 32px; border: 2px solid #fff; border-radius: 50% 50% 50% 4px; background: var(--pin); box-shadow: 0 2px 6px rgb(0 0 0 / .35); transform: rotate(-45deg); }
+.vm-pin .icon { width: 17px; height: 17px; margin-top: -6px; }
+.vm-pin.is-on::before { left: 1px; top: -7px; width: 42px; height: 42px; border-color: var(--gold); border-width: 3px; }
+.vm-pin.is-on .icon { width: 21px; height: 21px; margin-top: -16px; }
+.is-quan-an { --pin: #b84600; } .is-cho-viet { --pin: #bd2f2a; } .is-cua-hang { --pin: #6a35b8; } .is-nha-tro { --pin: #08764d; } .is-dich-vu { --pin: #3a4d66; } .is-cong-dong { --pin: #1b5fb0; }
+.vm-many { display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: #063f2b; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+.vm-me { border: 3px solid #fff; border-radius: 50%; background: #1f74dd; box-shadow: 0 0 0 5px rgb(31 116 221 / .25), 0 1px 5px rgb(0 0 0 / .4); }
+
+.vm-pick, .vm-bad { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 26px; padding: 11px 12px; border-radius: 15px; background: var(--surface); box-shadow: 0 4px 18px rgb(16 51 74 / .3); }
+.vm-pick[hidden], .vm-bad[hidden], [data-note][hidden] { display: none; }
+.vm-pick .vm-x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-2); }
+.vm-pick .vm-text { padding-right: 34px; }
+.vm-pick .vm-actions { padding: 9px 0 0; }
+.vm-bad { display: flex; align-items: center; gap: 9px; bottom: auto; top: 64px; font-size: 13px; }
+.vm-bad span { flex: 1; }
+.vm-bad > .icon { flex: none; color: var(--bad); }
+
+.vm-side { margin-top: 10px; }
+.vm-list { display: grid; gap: 10px; }
+.vm-card { overflow: hidden; }
+.vm-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.vm-main { display: flex; width: 100%; text-align: left; }
+.vm-main .vm-text { flex: 1; padding: 10px 12px 4px; }
+.vm-photo { position: relative; flex: 0 0 92px; min-height: 92px; }
+.vm-photo > * { position: absolute; inset: 0; }
+.vm-nophoto { display: grid; place-items: center; background: color-mix(in srgb, var(--pin) 13%, #fff); color: var(--pin); }
+.vm-nophoto .icon { width: 32px; height: 32px; }
+.vm-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.vm-text small { color: var(--text-2); font-size: 12px; }
+.vm-name { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.vm-kind { color: var(--text-2); font-size: 12.5px; }
+.vm-kind .is-open, .vm .is-open { color: var(--ok); } .vm-kind .is-closed { color: var(--bad); }
+.vm-where { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.vm-where .icon { flex: none; width: 15px; height: 15px; }
+.vm-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; background: #e9eff3; color: #33445b; font-size: 11.5px; font-weight: 600; line-height: 1.6; }
+.vm-status .icon { flex: none; width: 13px; height: 13px; }
+.vm-status.is-owner { background: #d5f1e2; color: #07593a; } .vm-status.is-checked { background: #dfeeff; color: #174d8c; } .vm-status.is-demo { background: #fdebc8; color: #6e4300; }
+.vm-actions { display: flex; gap: 8px; padding: 8px 12px 11px; }
+.vm-actions > * { flex: 1; gap: 6px; }
+.vm-actions .icon { width: 16px; height: 16px; }
+.vm-legend { margin-top: 18px; padding: 0 14px; }
+.vm-legend summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600; cursor: pointer; list-style: none; }
+.vm-legend summary::-webkit-details-marker { display: none; }
+.vm-legend .icon { width: 18px; } .vm-legend li { padding: 8px 0; color: var(--text-2); font-size: 13px; }
+.vm-legend li > span:last-child { display: block; margin-top: 3px; }
+.vm-hero { position: relative; height: 150px; border-radius: 18px; overflow: hidden; }
+.vm-hero > * { position: absolute; inset: 0; } .vm-hero .icon { width: 52px; height: 52px; }
+.vm-state { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 8px; color: var(--text-2); font-size: 13px; }
+
+@media (max-width: 379px) { .map-promo-pin { display: none; } .map-promo-text { max-width: calc(100% - 98px); } }
+@media (max-width: 359px) { .vm-tools button { padding: 0 10px; } }
+@media (min-width: 700px) { .map-promo > img { left: auto; width: auto; mask-image: linear-gradient(90deg, transparent, #000 45%); } .map-promo-text { max-width: 60%; } .map-promo { min-height: 128px; padding: 18px 26px; gap: 20px; } .map-promo-pin { width: 68px; height: 68px; } .map-promo-pin .icon { width: 38px; height: 38px; } .map-promo b { font-size: 24px; } .map-promo-text > span { font-size: 15px; } }
+@media (min-width: 860px) {
+  .vm-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .vm-mapbox, .vm-mapbox.is-big { position: sticky; top: 70px; height: calc(100vh - 70px - var(--nav-h) - 40px); min-height: 360px; }
+  .vm-tools [data-big] { display: none; }
+  .vm-side { margin-top: 0; }
+}

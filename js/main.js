@@ -41,6 +41,8 @@ route('/xe-buyt/tuyen/:id', later('./pages/bus.js', 'busRoutePage'));
 route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
+route('/ban-do', later('./pages/vn-map.js', 'mapPage'));
+route('/ban-do/:id', later('./pages/vn-map.js', 'mapPlacePage'));
 route('/goc-anh', later('./pages/snaps.js', 'snapsPage'));
 route('/su-kien', later('./pages/events.js', 'eventsPage'));
 route('/su-kien/:id', later('./pages/events.js', 'eventPage'));
