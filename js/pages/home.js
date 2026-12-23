@@ -100,7 +100,7 @@ export async function homePage() {
       ${todayCards()}
       ${banners()}
       ${ratesCard()}
-      <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b><small>${t(`main.${key}Text`)}</small></a>`)}</nav>
+      <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b></a>`)}</nav>
       <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>
       ${otherCategories()}
       <div data-listings>${listings ?? waiting()}</div>
