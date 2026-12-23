@@ -10,6 +10,7 @@ import { searchListings, listStores } from '../services/marketplace.js';
 import { listFeed } from '../services/social.js';
 import { TOPICS } from '../services/rules.js';
 import { getArea } from '../ui/actions.js';
+import { readStore, writeStore } from '../core/storage.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { todayCards, mountToday } from '../ui/today.js';
 import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, categoryIcon, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
@@ -60,6 +61,7 @@ async function loadListings() {
   const taken = new Set(featured.items.map((l) => l.id));
   const fresh = recent.items.filter((l) => !taken.has(l.id));
   const latest = (fresh.length ? fresh : recent.items).slice(0, LATEST);
+  if (!area) writeStore('quiet', recent.total <= LATEST);
   return html`
     ${(isDemo || featured.items.length > 0) && html`<section class="block">${head('star', t('home.featured'), '#/kham-pha?tab=mua-ban&sort=yeu_thich', 'is-gold')}
       ${featured.items.length ? html`<div class="feature-strip">${featured.items.map(featuredCard)}</div>` : html`<p class="muted">${t('home.noFeatured', { area: areaName(area) })}</p>`}</section>`}
@@ -84,6 +86,8 @@ export async function homePage() {
   pending.catch(() => {}); // lỗi được xử lý ở mount hoặc ở dòng dưới
   const listings = opened ? await pending : null;
   const now = LANGS.find((l) => l.id === lang);
+  // Chợ còn ít tin thì đưa Khám phá Macao lên trên. Nhớ theo lần xem trước để trang không xô lệch khi tin tải xong.
+  const quiet = readStore('quiet', true);
   return {
     title: CONFIG.appName, nav: 'home',
     body: html`
@@ -100,13 +104,13 @@ export async function homePage() {
       <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b></a>`)}</nav>
       <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>
       ${otherCategories()}
+      ${quiet && discoverBlock()}
       <div data-listings>${listings ?? waiting()}</div>
       ${laterBox('talks')}
       ${promo('community', '#/kham-pha?tab=cong-dong')}
       ${laterBox('shops')}
       ${laterBox('news')}
-      ${discoverBlock()}
-      ${promo('post', '#/dang-tin')}
+      ${!quiet && html`${discoverBlock()}${promo('post', '#/dang-tin')}`}
       ${sampleNotice()}
       <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Tốt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
     mount(root) {

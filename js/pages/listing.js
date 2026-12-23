@@ -8,7 +8,7 @@ import { getCategory } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
-import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, notice, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
+import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
 
 function gallery(l, icon_) {
   const n = l.images.length;
@@ -61,7 +61,7 @@ export async function listingPage({ id }) {
         <p class="detail-desc">${l.description}</p>
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${facts(l, category)}
-        ${category.notice && notice(category.notice)}
+        ${categoryNotes(category)}
         ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
         ${s && laterBox('more')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">

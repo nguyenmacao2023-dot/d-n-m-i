@@ -98,6 +98,19 @@
 .state h2 { font-size: 18px; }
 .state p { color: var(--text-2); max-width: 36ch; }
 .state > .btn, .state > .btn-row { margin-top: 10px; }
+.state > .btn-row { flex-wrap: wrap; justify-content: center; }
+.state > .btn-row > .btn { flex: 1 1 auto; white-space: nowrap; }
+.first-listing { padding: 26px 8px 18px; }
+.first-listing > .btn { width: min(100%, 320px); }
+.first-steps { display: grid; gap: 7px; width: min(100%, 340px); margin: 10px 0 4px; padding: 0; counter-reset: s; list-style: none; text-align: left; }
+.first-steps li { position: relative; padding-left: 34px; min-height: 25px; color: var(--text-soft); counter-increment: s; }
+.first-steps li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; line-height: 24px; text-align: center; }
+.first-related { display: flex; align-items: center; gap: 11px; width: min(100%, 340px); min-height: 56px; margin-top: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; font-weight: 600; }
+.first-related > span { flex: 1; }
+.first-related small { display: block; color: var(--text-2); font-weight: 400; }
+.first-related .icon { flex: none; color: var(--accent); }
+.first-listing .first-more { margin-top: 10px; }
+.chips-wrap { flex-wrap: wrap; justify-content: center; margin: 0; padding: 4px 0; }
 .notice { display: flex; gap: 9px; margin: 12px 0; padding: 11px 13px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
 .notice .icon { width: 18px; height: 18px; margin-top: 1px; color: var(--accent); }
 .renew { display: grid; gap: 8px; justify-items: end; margin: 12px 0; }

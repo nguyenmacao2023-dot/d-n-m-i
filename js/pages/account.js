@@ -12,7 +12,7 @@ import { countMessages } from '../services/chat.js';
 import { pushState, canInvite } from '../services/push.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
-import { isDemo, PRIVACY_URL } from '../core/config.js';
+import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
 import { goBack } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
@@ -112,7 +112,7 @@ export async function settingsPage() {
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}
       <a href="#/gioi-thieu">${icon('info')}<span>${t('settings.intro')}</span>${icon('chevron-right')}</a>
       <a href="${PRIVACY_URL}">${icon('shield-check')}<span>${t('privacy.title')}</span>${icon('chevron-right')}</a>
-      <button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>
+      ${(isDemo || canTryDemo) && html`<button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>`}
       <button data-action="ask-reset">${icon('trash-2')}<span>${t('settings.reset')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/xoa-tai-khoan">${icon('user-x')}<span>${t('delete.title')}</span>${icon('chevron-right')}</a>`}</div>
     ${isDemo && html`<p class="muted small">${t('settings.later')}</p>`}` };

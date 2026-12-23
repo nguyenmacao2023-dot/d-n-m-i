@@ -11,7 +11,7 @@ import { getCategory } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
-import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, notice, photo } from '../ui/components.js';
+import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, photo } from '../ui/components.js';
 
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching'];
@@ -27,10 +27,8 @@ async function results(category, path, query) {
   const area = getArea();
   if (!total) {
     const filtered = Object.keys(query).some((k) => !['page', 'category', 'searching', 'sort'].includes(k));
-    return emptyState(filtered || area
-      ? { title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
-          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>` }
-      : { title: t('category.empty'), text: t('category.emptyText'), action: html`<a class="btn btn-primary" href="#/dang-tin?category=${category?.slug ?? ''}">${t('nav.post')}</a>` });
+    return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
+          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>` });
   }
   return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
     <div class="row-list">${items.map(listingRow)}</div>
@@ -135,7 +133,7 @@ export async function categoryPage({ slug }, query) {
       ${topBar({ title: category.name, actions: html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.inCategory')}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}` })}
       ${searching ? searchBar({ value: query.q, placeholder: t('search.in', { name: category.name }), autofocus: true })
         : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
-      ${category.notice && notice(category.notice)}
+      ${categoryNotes(category)}
       ${chips && html`<nav class="chips chips-scroll" aria-label="${t('filter.byType')}">
         ${[chipLink(t('filter.all'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}

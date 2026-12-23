@@ -1,6 +1,6 @@
 // Bảng đăng nhập, đăng ký và quên mật khẩu. Gọi openLogin() từ bất kỳ đâu.
 import { t } from '../core/i18n.js';
-import { isDemo, PRIVACY_URL } from '../core/config.js';
+import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
 import { html } from '../core/html.js';
 import { refresh } from '../core/router.js';
 import { icon, googleIcon } from './icons.js';
@@ -100,7 +100,7 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
         ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${t('auth.continueWith', { name })}</span><small hidden>${t('auth.oauth.soon')}</small></button>`)}`}
       <div class="auth-links">${m.links.map(([to, label]) => html`<button class="text-btn" data-mode="${to}">${label}</button>`)}</div>
       ${social && html`<p class="muted small auth-demo">${t('privacy.atSignUp')} <a class="text-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${t('privacy.title')}</a></p>`}
-      ${social && html`<p class="muted small auth-demo">${t('demo.invite')} <button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button></p>`}`);
+      ${social && canTryDemo && html`<p class="muted small auth-demo">${t('demo.invite')} <button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button></p>`}`);
     const form = el.querySelector('form');
     el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { typed = form.elements.username?.value.trim() ?? typed; show(b.dataset.mode); }));
     // Nút của nhà cung cấp chưa bật thật vẫn hiện, nhưng ghi rõ là chưa dùng được.

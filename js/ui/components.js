@@ -2,7 +2,7 @@ import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
-import { areaName, isDemo } from '../core/config.js';
+import { areaName, canTryDemo, isDemo } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
@@ -147,8 +147,23 @@ export const notFound = (title = t('error.notFound'), text = t('error.notFoundTe
   emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a>` });
 
 // Chợ chưa có tin nào: mời đăng tin đầu tiên, hoặc xem thử giao diện bằng dữ liệu mẫu.
-export const firstListing = () => emptyState({ iconName: 'tag', title: t('home.first'), text: t('category.emptyText'),
-  action: html`<div class="btn-row"><a class="btn btn-primary" href="#/dang-tin">${t('nav.post')}</a>${!isDemo && html`<button class="btn btn-quiet" data-action="enter-demo">${t('demo.enter')}</button>`}</div>` });
+/** Chợ hoặc danh mục chưa có tin: mời đăng, chỉ cách đăng, gợi ý nơi khác. Không bịa số lượng hay tin mẫu. */
+const RELATED = { 'viec-lam': ['#/co-quan', 'landmark', 'empty.agencies'], 'giay-to-dich-vu': ['#/co-quan', 'landmark', 'empty.agencies'], 'suc-khoe': ['#/co-quan', 'landmark', 'empty.agencies'], 'tin-tuc-luat': ['#/phap-luat', 'scale', 'empty.law'] };
+const SUGGEST = ['viec-lam', 'tim-tro', 'am-thuc', 'thanh-ly'];
+export function firstListing(category = null) {
+  const related = RELATED[category?.slug];
+  return html`<div class="state first-listing">${icon(category ? categoryIcon(category.slug) : 'tag')}<h2>${category ? t('empty.category', { name: category.name }) : t('home.first')}</h2><p>${t('empty.text')}</p>
+    <a class="btn btn-primary" href="#/dang-tin${category ? `?category=${category.slug}` : ''}">${icon('plus')}${t('empty.post')}</a>
+    <ol class="first-steps">${[1, 2, 3].map((n) => html`<li>${t(`empty.step${n}`)}</li>`)}</ol>
+    ${related && html`<a class="first-related" href="${related[0]}">${icon(related[1])}<span><small>${t('empty.related')}</small>${t(related[2])}</span>${icon('chevron-right')}</a>`}
+    <p class="first-more">${t(category ? 'empty.others' : 'empty.start')}</p>
+    <nav class="chips chips-wrap" aria-label="${t('category.label')}">${SUGGEST.filter((slug) => slug !== category?.slug).map((slug) => html`<a class="chip" href="${category ? `#/danh-muc/${slug}` : `#/dang-tin?category=${slug}`}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</nav>
+    ${canTryDemo && html`<button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button>`}</div>`;
+}
+
+/** Lưu ý của danh mục. Danh mục dễ bị lợi dụng có thêm cách tự bảo vệ và báo cáo. */
+const CAUTION = ['gui-tien', 'thuoc-my-pham'];
+export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<p class="notice notice-warn">${icon('alert')}<span>${t(`caution.${category.slug}`)}</span></p>`}`;
 
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
 export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="open-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;

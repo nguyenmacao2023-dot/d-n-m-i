@@ -14,7 +14,7 @@ import { validateListing, LIMITS } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
-import { topBar, guestState, notice, notFound } from '../ui/components.js';
+import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
 const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && html` <i aria-hidden="true">*</i>`}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const options = (list, value) => list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`);
@@ -30,7 +30,7 @@ function control(f, value = '') {
 
 function categoryFields(c, v = {}) {
   if (!c) return '';
-  return html`${c.notice && notice(c.notice)}
+  return html`${categoryNotes(c)}${['gui-tien', 'thuoc-my-pham'].includes(c.slug) && notice(t(`post.rule.${c.slug}`))}
     ${c.hasPrice && html`<div class="field-row">${field('price', c.priceLabel, html`<input name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="40" value="${v.price ?? ''}" aria-describedby="err-price price-read">`)}
       ${field('currency', t('field.currency'), html`<select name="currency">${options(CURRENCIES.map((x) => [x, x]), v.currency)}</select>`)}
       <small id="price-read" role="status">${t('form.priceHint')}\n${t('rates.hint')}</small></div>`}

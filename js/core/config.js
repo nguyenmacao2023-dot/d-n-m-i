@@ -18,6 +18,8 @@ export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang
 
 // Chế độ xem thử: toàn bộ là dữ liệu mẫu, chỉ lưu trên máy, không bao giờ trộn với dữ liệu thật.
 export const isDemo = readStore('demo', false) === true;
+// Nút vào xem thử chỉ có ở máy lập trình và bản Preview; người dùng thật không bị dẫn vào chợ mẫu.
+export const canTryDemo = !isDemo && /^(localhost|127\.|\[::1\])|-git-.*\.vercel\.app$/.test(globalThis.location?.hostname ?? '');
 
 export const CURRENCIES = ['MOP', 'VND', 'HKD', 'CNY', 'USD'];
 
