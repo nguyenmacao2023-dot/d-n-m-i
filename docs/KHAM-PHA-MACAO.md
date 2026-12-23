@@ -1,6 +1,6 @@
 # Khám phá Macao
 
-Trang tổng hợp có hai mục lớn ở đầu và bốn mục nhỏ; trang chủ giữ bốn thẻ, giữa banner cộng đồng và banner Đăng tin miễn phí. Không đổi database, không khóa API, không dịch vụ trả phí.
+Trang chủ và trang tổng hợp đều có hai thẻ lớn (Cơ quan, Sự kiện) rồi bốn thẻ nhỏ. Trên trang chủ, khu này nằm giữa banner cộng đồng và banner Đăng tin miễn phí. Không đổi database, không khóa API, không dịch vụ trả phí.
 
 | Mục | Đường dẫn | Mã | Dữ liệu |
 |---|---|---|---|

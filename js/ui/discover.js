@@ -1,4 +1,4 @@
-// Khu "Khám phá Macao": bốn thẻ dùng chung cho trang chủ và trang tổng hợp và khung tin gov.mo.
+// Khu "Khám phá Macao": hai thẻ lớn và bốn thẻ nhỏ dùng chung cho trang chủ và trang tổng hợp, và khung tin gov.mo.
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
@@ -17,11 +17,17 @@ export const SECTIONS = [
 const card = (s) => html`<a class="dc-card is-${s.id}" href="${s.href}"><span class="dc-photo">${icon(s.icon)}${s.photo && html`<img src="${s.photo}" alt="" loading="lazy" decoding="async">`}</span>
   <span class="dc-text"><b>${t(`dc.${s.id}.title`)}</b><small>${t(`dc.${s.id}.text`)}</small></span>
   ${s.news && html`<i class="dc-new" data-new="${s.id}" hidden>${t('dc.new')}</i>`}<span class="dc-go" aria-hidden="true">${icon('arrow-right')}</span></a>`;
+/* Hai thẻ lớn. Ảnh: Bệnh viện Conde S. Januário và Trung tâm Văn hóa Macao; ghi thẳng đường dẫn để trang chủ không phải tải danh mục ảnh. */
+const BIG = [
+  { id: 'offices', href: '#/co-quan', icon: 'landmark', photo: 'assets/photos/macao/bv-nhan-ba-tuoc.webp' },
+  { id: 'events', href: '#/su-kien', icon: 'calendar', photo: 'assets/photos/macao/dd-trung-tam-van-hoa.webp' },
+];
+export const bigCards = () => html`<div class="dc-top">${BIG.map((s) => html`<a class="dc-big is-${s.id}" href="${s.href}"><span class="dc-photo">${icon(s.icon)}<img src="${s.photo}" alt="" loading="lazy" decoding="async"></span><span class="dc-text"><b>${t(`dc.${s.id}.title`)}</b><small>${t(`dc.${s.id}.text`)}</small></span><span class="dc-go" aria-hidden="true">${icon('arrow-right')}</span></a>`)}</div>`;
 export const sectionCards = () => html`<div class="dc-grid">${SECTIONS.map(card)}</div>`;
 
 /** Khu trên trang chủ. Chỉ là phần tóm tắt; nội dung từng mục tải khi mở mục đó. */
 export const discoverBlock = () => html`<section class="dc" data-discover aria-labelledby="dc-title"><div class="dc-head"><span class="dc-pin">${icon('map-pin')}</span><h2 id="dc-title">${t('home.explore')}</h2>
-  <a href="#/kham-pha-macao" aria-label="${t('list.viewAll')}: ${t('home.explore')}">${t('list.viewAll')}${icon('chevron-right')}</a><p>${t('dc.intro')}</p></div>${sectionCards()}</section>`;
+  <a href="#/kham-pha-macao" aria-label="${t('list.viewAll')}: ${t('home.explore')}">${t('list.viewAll')}${icon('chevron-right')}</a><p>${t('dc.intro')}</p></div>${bigCards()}${sectionCards()}</section>`;
 
 /** Nhãn "Tin mới" chỉ hiện khi gov.mo thật sự vừa đăng tin liên quan. Chỉ hỏi khi khu này sắp vào màn hình. */
 export function mountDiscover(root) {
