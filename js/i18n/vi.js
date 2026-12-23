@@ -1553,7 +1553,6 @@ export default {
   'gov.tel.border': 'Cửa khẩu',
   'gov.tel.family': 'Dịch vụ gia đình',
   'gov.tel.aid': 'Trợ giúp xã hội',
-  'gov.tel.library': 'Thư viện công cộng',
   'gov.tel.sos': 'Khẩn cấp',
   'gov.tel.crime': 'Đường dây báo tội phạm',
   'gov.tel.customs': 'Đường dây khẩn của hải quan',

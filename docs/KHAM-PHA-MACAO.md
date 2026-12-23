@@ -19,7 +19,8 @@ Mã và dữ liệu từng mục chỉ tải khi mở mục đó. Trang chủ ch
 
 - **Nhập tay, không tự cập nhật.** Mỗi nơi ghi `urls` (trang nguồn) và ngày đối chiếu `CHECKED`. Quá 90 ngày thì trang tự ghi "Cần xác minh".
 - Mỗi ý phải có trong trang nguồn. Không có nguồn thì để trống hoặc ghi `note`; không suy việc giải quyết từ tên cơ quan. Tên tiếng Anh tự dịch thì đặt `ownEn: true`.
-- Tọa độ từ OpenStreetMap (`at: [lat, lng, mã]`), cửa khẩu từ Cục Du lịch. Chưa có tọa độ chắc chắn thì `at: null`: trang bỏ nút bản đồ và chỉ đường.
+- Tọa độ từ OpenStreetMap (`at: [lat, lng, mã]`), cửa khẩu từ Cục Du lịch. Nếu tọa độ lệch với địa chỉ chính thức thì lấy theo tòa nhà ghi trong địa chỉ. Chưa có tọa độ chắc chắn thì `at: null`: trang bỏ nút bản đồ và chỉ đường.
+- Thư viện: địa chỉ, giờ, số máy theo bảng giờ mở cửa của library.gov.mo.
 - `er: true` chỉ dành cho bệnh viện có nguồn ghi rõ cấp cứu 24 giờ. Số khẩn cấp ở `SOS_LINES`, tách khỏi số hỏi đáp.
 - Việc cần làm ở `gov-tasks.js`: tóm tắt trang thủ tục, `need` là nhu cầu, `at` là nơi làm. Phải đủ ba ngôn ngữ, số dòng bằng nhau.
 - Công viên đã có trong Địa điểm du lịch thì thêm mã vào `OLD_PARKS`, không chép thành bản thứ hai. Nơi ngừng hoạt động: bỏ mục khỏi `DATA`, liên kết cũ hiện "Không tìm thấy nơi này".

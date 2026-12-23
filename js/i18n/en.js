@@ -1553,7 +1553,6 @@ export default {
   'gov.tel.border': 'Checkpoint',
   'gov.tel.family': 'Family services',
   'gov.tel.aid': 'Social aid',
-  'gov.tel.library': 'Public libraries',
   'gov.tel.sos': 'Emergency',
   'gov.tel.crime': 'Crime hotline',
   'gov.tel.customs': 'Customs urgent line',

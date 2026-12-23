@@ -1553,7 +1553,6 @@ export default {
   'gov.tel.border': '口岸',
   'gov.tel.family': '家庭服务',
   'gov.tel.aid': '社会互助',
-  'gov.tel.library': '公共图书馆',
   'gov.tel.sos': '紧急',
   'gov.tel.crime': '举报热线',
   'gov.tel.customs': '海关紧急热线',
