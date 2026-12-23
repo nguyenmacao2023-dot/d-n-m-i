@@ -1,4 +1,4 @@
-// Địa điểm do cộng đồng đề xuất. Database quyết định ai gửi, ai duyệt, ai xem (supabase/proposals/places.sql).
+// Địa điểm do cộng đồng đề xuất. Database quyết định ai gửi, ai duyệt, ai xem (supabase/migrations/20261224030000_v17_places.sql).
 // Máy chủ chưa có bảng places thì các hàm đọc trả về null và ứng dụng tự ẩn chức năng này.
 import { t } from '../core/i18n.js';
 import { isDemo } from '../core/config.js';

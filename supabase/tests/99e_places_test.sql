@@ -1,4 +1,4 @@
--- Kiểm thử quyền của places.sql. DX, DX2: thành viên; TG: thương gia; QL: quản trị viên.
+-- Kiểm thử quyền của phần đề xuất địa điểm. DX, DX2: thành viên; TG: thương gia; QL: quản trị viên.
 reset role; select set_config('request.jwt.claim.sub', '', false); truncate t.log; delete from private.throttle;
 insert into auth.users (id) select t.id(k) from unnest(array['pl-DX','pl-DX2','pl-TG','pl-QL']) k;
 insert into public.user_roles values (t.id('pl-TG'), 'merchant'), (t.id('pl-QL'), 'admin');

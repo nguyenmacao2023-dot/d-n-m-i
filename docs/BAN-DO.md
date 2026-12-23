@@ -1,6 +1,6 @@
 # Bản đồ người Việt
 
-Trang `#/ban-do`, chi tiết `#/ban-do/:id`, lối vào là banner trên trang chủ (`mapPromo` trong `js/pages/home.js`). Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`, như Production hiện nay.
+Trang `#/ban-do`, chi tiết `#/ban-do/:id`, lối vào là banner trên trang chủ (`mapPromo` trong `js/pages/home.js`). Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`.
 
 | Tệp | Việc |
 |---|---|
@@ -31,13 +31,13 @@ Nhãn không gộp chung: `owner` (cột `is_verified`, quản trị viên đã 
 
 Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác, không cần khóa. Khi đông người dùng, nên chuyển ảnh nền sang nhà cung cấp có cam kết dịch vụ: đổi `TILES` và `img-src` trong `index.html`.
 
-## Phần backend, mới áp dụng ở STAGING, CHƯA áp dụng ở Production
+## Phần backend, đã áp dụng vào CHỢ MACAO và staging ngày 24/12/2026
 
 ### Đợt 1: cộng đồng đề xuất địa điểm
 
-`supabase/proposals/places.sql`, hoàn tác bằng `places_rollback.sql`, thử bằng `bash supabase/proposals/run_local.sh`. Thư mục này tách khỏi `migrations` để không bị chạy nhầm.
+`supabase/migrations/20261224030000_v17_places.sql`, hoàn tác bằng tệp cùng tên trong `supabase/rollback`, thử bằng `bash supabase/tests/run_local.sh`.
 
-- Thêm bảng `places` và bốn hàm. Thay ba hàm báo cáo đang chạy (`check_report`, `moderate_content`, `admin_reports`), mỗi hàm thêm một dòng. Nếu ba hàm này được sửa sau ngày 24/12/2026 thì phải cập nhật lại đề xuất trước khi chạy.
+- Thêm bảng `places` và bốn hàm. Thay ba hàm báo cáo đang chạy (`check_report`, `moderate_content`, `admin_reports`), mỗi hàm thêm một dòng. Nếu ba hàm này được sửa sau ngày 24/12/2026 thì phải cập nhật bản hoàn tác trước khi chạy.
 - Thành viên đăng nhập mới gửi được, tối đa 5 lần một ngày và 5 đề xuất đang chờ. Không ai ghi thẳng vào bảng.
 - Chỉ quản trị viên duyệt, với hai mức: "Cộng đồng đề xuất, chưa xác minh" và "Đã kiểm tra thông tin". "Chủ đã xác minh" vẫn chỉ có ở cửa hàng.
 - API công khai không trả về người đề xuất và lý do từ chối.
@@ -59,8 +59,8 @@ Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác,
 - Edge Function `account` ở staging chạy mã trong repo, ghim theo commit 3128ca0. Sửa hàm này thì phải triển khai lại.
 - Để có staging, dự án "nguyenmacao2023-dot's Project" đã được tạm dừng; mở lại trong Supabase Dashboard trong vòng 1 năm. Gói Free chỉ chạy được hai dự án cùng lúc.
 
-### Trước khi lên Production
+### Lần thay đổi database sau
 
-1. Chủ dự án duyệt riêng việc chạy `places.sql` trên CHỢ MACAO.
-2. Chuyển tệp sang `supabase/migrations`, sửa dòng "CHƯA ÁP DỤNG".
-3. Chạy SQL trước, rồi mới gộp nhánh.
+1. Chạy trên staging và thử trên bản Preview.
+2. Chủ dự án duyệt riêng việc chạy trên CHỢ MACAO.
+3. Chạy SQL trước, rồi mới gộp nhánh vào `main`.

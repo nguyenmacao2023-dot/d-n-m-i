@@ -1,7 +1,6 @@
--- ĐỀ XUẤT, mới áp dụng ở CHỢ MACAO STAGING. Không chạy trên CHỢ MACAO khi chưa được duyệt; xem docs/BAN-DO.md.
 -- Bản đồ người Việt: thành viên đề xuất địa điểm, quản trị viên duyệt.
 -- Chạy SAU 20261224020000_v17_message_requests.sql. Thêm một bảng và bốn hàm, thay ba hàm báo cáo có sẵn để nhận thêm loại 'place'. Không sửa dữ liệu cũ.
--- Hoàn tác: places_rollback.sql.
+-- Hoàn tác: supabase/rollback/20261224030000_v17_places.sql. Xem docs/BAN-DO.md.
 begin;
 
 -- ---------------------------------------------------------------- 1. Bảng
