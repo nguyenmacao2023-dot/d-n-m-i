@@ -70,6 +70,12 @@ function body(state) {
 }
 
 let box = null;
+let aim = false; // mở bằng nút "Xem dự báo 7 ngày": đưa tới phần dự báo khi đã có dữ liệu, trừ khi người dùng tự cuộn trước
+function reach() {
+  if (!aim || !box?.isConnected) return;
+  if (getForecast().days.length || !getForecast().loading) aim = false;
+  box.querySelector('[data-forecast]')?.scrollIntoView({ block: 'start' });
+}
 let last = '';
 function paint() {
   if (!box?.isConnected) return;
@@ -78,6 +84,7 @@ function paint() {
   const buttons = () => [...box.querySelectorAll('[data-weather-refresh]')];
   const focused = buttons().indexOf(document.activeElement); // có hai nút làm mới: trả con trỏ về đúng nút
   box.innerHTML = last = next;
+  reach();
   if (focused >= 0) buttons()[Math.min(focused, buttons().length - 1)]?.focus({ preventScroll: true });
 }
 watchWeather(() => box?.isConnected, paint);
@@ -93,7 +100,9 @@ export async function weatherPage(params, { xem } = {}) {
       checkWeather();
       paint();
       // Trang luôn được cuộn về đầu sau khi vẽ, nên đợi khung hình kế tiếp; quay lại hoặc đang cuộn dở thì để yên.
-      if (xem === '7-ngay') requestAnimationFrame(() => { if (window.scrollY < 1) box.querySelector('[data-forecast]')?.scrollIntoView({ block: 'start' }); });
+      aim = false;
+      if (xem === '7-ngay') requestAnimationFrame(() => { aim = window.scrollY < 1; reach(); });
+      ['wheel', 'touchmove', 'keydown'].forEach((name) => box.addEventListener(name, () => { aim = false; }, { passive: true }));
     },
   };
 }
