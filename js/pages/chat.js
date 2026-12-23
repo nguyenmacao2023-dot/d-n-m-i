@@ -15,6 +15,7 @@ import { fold } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, addToOutbox, dropFromOutbox, discardMessage } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
+import { callSetting } from '../services/calls.js';
 
 const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noDemo'), text: t('chat.noDemoText'), action: html`<button class="btn btn-primary" data-action="exit-demo">${t('demo.exit')}</button>` });
 
@@ -48,7 +49,7 @@ export async function inboxPage(params, query = {}) {
     const timer = setInterval(() => { ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 6 === 0)) pull(); }, 10000);
   });
 }
-const lastText = (c) => c.lastBody || t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace' }[c.lastKind] ?? 'chat.photo');
+const lastText = (c) => c.lastBody || t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace', call: 'call.voice' }[c.lastKind] ?? 'chat.photo');
 const inboxList = (items) => html`${items.length ? html`<div class="row-list">${items.map((c) => html`<article class="store-row chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName, '', c.otherAvatar)}
       <div class="store-row-body"><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
         ${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${lastText(c)}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p>${c.state === 'waiting' && html`<p class="chat-wait">${icon('clock')}${t('chat.waiting')}</p>`}</div></article>`)}</div>`
@@ -107,9 +108,9 @@ export async function threadPage({ id }) {
   const page = (title, content, mount, extra = '') => ({ title, nav: 'messages', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
   if (isDemo) return page(t('account.messages'), noDemo());
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
-  const [c, first] = await Promise.all([getConversation(id), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);
+  const [c, setting, first] = await Promise.all([getConversation(id), callSetting(), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);
   if (!c) return page(t('account.messages'), notFound(t('chat.notFound'), t('chat.notFoundText')));
-  const menu = html`<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
+  const menu = html`${setting !== null && html`<button class="icon-btn call-btn" data-action="call" data-id="${c.id}" aria-label="${t('call.start', { name: c.otherName })}" title="${t('call.title')}" ${mode(c) !== 'open' && raw('hidden')}>${icon('phone')}</button>`}<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
   return page(c.otherName, html`${c.title && productCard(c)}
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
     <div role="log" aria-label="${t('account.messages')}"><ul class="chat-list" data-chat></ul></div>
@@ -243,6 +244,8 @@ function mountThread(root, start, first) {
     const typing = form && document.activeElement === form.elements.body;
     endRecording();
     barBox.innerHTML = String(bar(c));
+    const phone = root.querySelector('[data-action=call]');
+    if (phone) phone.hidden = mode(c) !== 'open';
     mountForm();
     if (form && text) { form.elements.body.value = text; form.elements.body.dispatchEvent(new Event('input')); }
     if (form && typing) form.elements.body.focus();

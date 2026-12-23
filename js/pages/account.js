@@ -10,6 +10,7 @@ import { changePassword, isRecovering } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';
 import { countMessages } from '../services/chat.js';
 import { pushState, canInvite } from '../services/push.js';
+import { callSetting } from '../services/calls.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
@@ -99,7 +100,7 @@ export const notificationsPage = async () => {
 
 export async function settingsPage() {
   const user = getUser();
-  const [me, push] = await Promise.all([user && getPerson(user.id), pushState()]);
+  const [me, push, calls] = await Promise.all([user && getPerson(user.id), pushState(), callSetting()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
@@ -108,6 +109,7 @@ export async function settingsPage() {
       ${user.username && html`<a href="#/ma-khoi-phuc">${icon('key-round')}<span>${t('recovery.title')}</span>${icon('chevron-right')}</a>`}`}
       ${push && html`<button data-action="push" role="switch" aria-checked="${String(push === 'on')}">${icon('bell')}<span>${t('push.title')}</span><b class="switch-state">${t(push === 'on' ? 'settings.on' : push === 'blocked' ? 'push.blocked' : 'settings.off')}</b>${icon('chevron-right')}</button>
       ${push === 'on' && html`<button data-action="push-test">${icon('send')}<span>${t('push.test')}</span>${icon('chevron-right')}</button>`}`}
+      ${calls !== null && html`<button data-action="calls" role="switch" aria-checked="${String(calls)}">${icon('phone')}<span>${t('call.setting')}</span><b class="switch-state">${t(calls ? 'settings.on' : 'settings.off')}</b>${icon('chevron-right')}</button>`}
       ${me && html`<button data-action="privacy" role="switch" aria-checked="${String(me.isPublic)}">${icon(me.isPublic ? 'globe' : 'lock')}<span>${t('settings.publicProfile')}</span><b class="switch-state">${me.isPublic ? t('settings.on') : t('settings.off')}</b>${icon('chevron-right')}</button>
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}
       <a href="#/gioi-thieu">${icon('info')}<span>${t('settings.intro')}</span>${icon('chevron-right')}</a>

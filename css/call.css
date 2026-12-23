@@ -1,0 +1,35 @@
+/* Gọi thoại: màn hình cuộc gọi, thanh thu nhỏ, dòng cuộc gọi trong khung chat. */
+.call { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: linear-gradient(#0b3a2b, #06231c); color: #fff; }
+.call::backdrop { background: rgb(3 8 16 / .72); }
+.call-inner { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 100%; padding: max(12vh, 32px) 20px calc(36px + var(--safe-b)); text-align: center; }
+.call-who { display: grid; justify-items: center; gap: 10px; }
+.call-who .person-avatar { width: 112px; height: 112px; font-size: 42px; }
+.call-who h2 { max-width: 100%; font-size: 24px; overflow-wrap: anywhere; }
+.call-who [data-status] { max-width: 34ch; font-size: 16px; font-variant-numeric: tabular-nums; }
+.call-tip { color: #b9d6ca; font-size: 13px; }
+.call-keys { display: flex; justify-content: center; gap: clamp(20px, 9vw, 48px); }
+.call-key { display: grid; justify-items: center; gap: 8px; width: 80px; font-size: 13px; }
+.call-key button { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: rgb(255 255 255 / .16); }
+.call-key button .icon, .call-key button svg { width: 28px; height: 28px; }
+.call-key button:disabled { opacity: .55; }
+.call-key button:focus-visible { outline-color: #fff; }
+.call-key .is-on { background: #fff; color: #0b3a2b; }
+.call-key .is-end { background: var(--bad-fill); }
+.call-key .is-end svg { transform: rotate(135deg); }
+.call-key .is-accept { background: #0a8f5c; }
+.call[data-phase=incoming] .call-who .person-avatar { animation: call-ring 1.6s ease-out infinite; }
+@keyframes call-ring { from { box-shadow: 0 0 0 0 rgb(255 255 255 / .4); } to { box-shadow: 0 0 0 28px rgb(255 255 255 / 0); } }
+@media (min-width: 700px) { .call { width: 400px; height: 600px; margin: auto; border-radius: 26px; } .call-inner { padding-top: 64px; } }
+@media (max-height: 480px) { .call-inner { padding-top: 16px; padding-bottom: 16px; } .call-who .person-avatar { width: 64px; height: 64px; font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .call[data-phase=incoming] .call-who .person-avatar { animation: none; } }
+
+.call-mini { position: fixed; z-index: 40; top: 8px; left: 50%; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 28px); min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--accent); color: #fff; box-shadow: 0 4px 16px rgb(3 40 28 / .35); font-weight: 600; transform: translateX(-50%); }
+.call-mini[hidden], .call-btn[hidden] { display: none; }
+.call-mini svg { width: 18px; height: 18px; flex: none; }
+.call-mini span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-mini b { flex: none; font-variant-numeric: tabular-nums; }
+
+.bubble-call { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; }
+.bubble-call svg { width: 20px; height: 20px; flex: none; color: var(--accent); }
+.bubble-call b { font-weight: 600; font-size: 14.5px; }
+.bubble-call.is-missed b, .bubble-call.is-missed svg { color: var(--bad); }

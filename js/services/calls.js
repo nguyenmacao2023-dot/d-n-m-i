@@ -1,0 +1,33 @@
+// Gọi thoại: các lệnh gửi tới database. Ai được gọi ai, giới hạn và việc đóng cuộc gọi bị bỏ dở đều do database quyết định (supabase/proposals/calls.sql).
+import { t } from '../core/i18n.js';
+import { isDemo } from '../core/config.js';
+import { ApiError, rpc } from './supabase.js';
+import { getUser, onSessionChange, requireUser } from './session.js';
+import { getConversation } from './chat.js';
+import { photosOfPeople } from './live/files.js';
+
+const ERRORS = { CB001: 'call.error.blocked', CB006: 'call.error.off', CB007: 'call.error.already', PT429: 'call.error.many' };
+const ask = (name, args = {}, options) => rpc(name, args, options).catch((error) => { throw ERRORS[error.code] ? new ApiError(t(ERRORS[error.code]), error) : error; });
+
+let setting = null;
+onSessionChange(() => { setting = null; });
+/** true, false: người này có nhận cuộc gọi không. null: khách, đang xem thử, máy không gọi được, hoặc database chưa có phần gọi thoại. */
+export function callSetting() {
+  if (isDemo || !getUser() || !window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) return Promise.resolve(null);
+  return setting ??= rpc('accepts_calls', {}).catch((error) => { if (error.code !== 'PGRST202') setting = null; return null; }); // mất mạng thì lần sau hỏi lại
+}
+export async function setCallSetting(on) { requireUser(); await ask('set_accepts_calls', { p_on: on }); setting = null; }
+
+/** Trả về 'ringing' hoặc 'busy'. */
+export const startCall = (id, conversationId, offer) => ask('start_call', { p_id: id, p_conversation: conversationId, p_offer: offer });
+export async function incomingCall() { const [row] = await ask('incoming_call'); return row ? { id: row.id, conversationId: row.conversation_id, offer: row.offer } : null; }
+/** Đồng thời báo cho database biết máy này còn đang gọi. */
+export async function callState(id) { const [row] = await ask('call_state', { p_id: id }); return row ?? { status: 'ended', answer: null }; }
+export const answerCall = (id, answer) => ask('answer_call', { p_id: id, p_answer: answer });
+/** keepalive: lệnh vẫn đi tiếp khi trang đang đóng. */
+export const endCall = (id) => ask('end_call', { p_id: id }, { keepalive: true });
+
+export async function whoIs(conversationId) {
+  const c = await getConversation(conversationId);
+  return { name: c?.otherName ?? t('member'), photo: c ? (await photosOfPeople([c.otherId]).catch(() => () => null))(c.otherId) : null };
+}

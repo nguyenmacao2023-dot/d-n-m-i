@@ -19,7 +19,8 @@ export const mapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${
 const routeTo = (p) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(point(p))}`;
 const place = (p) => html`<div class="bubble-place"><span class="place-pin">${icon('map-pin')}</span><span><b>${p.name}</b><small>${p.address || (Number.isFinite(p.lat) && `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`)}</small></span>
   <span class="place-go"><a href="${mapUrl(p)}" target="_blank" rel="noopener noreferrer">${icon('map-pin')}${t('chat.openMap')}</a><a href="${routeTo(p)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></span></div>`;
-export const messageBody = (m) => html`${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.media && (m.media.kind === 'video' ? video(m.media) : voice(m.media))}${m.place && place(m.place)}${m.body && html`<p>${m.body}</p>`}`;
+const call = (m) => html`<div class="bubble-call ${!m.call.seconds && !m.isMine ? 'is-missed' : ''}">${icon('phone')}<span><b>${t(m.call.seconds ? 'call.voice' : m.isMine ? 'call.sentNoAnswer' : 'call.missed')}</b>${m.call.seconds > 0 && html`<small>${clock(m.call.seconds)}</small>`}</span></div>`;
+export const messageBody = (m) => html`${m.call && call(m)}${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.media && (m.media.kind === 'video' ? video(m.media) : voice(m.media))}${m.place && place(m.place)}${m.body && html`<p>${m.body}</p>`}`;
 
 /** Nghe tin thoại trong một vùng. Mỗi lúc chỉ phát một tin. Trả về hàm dừng. */
 export function mountVoice(root) {

@@ -261,6 +261,7 @@ if (link) {
 startRouter(render); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
 initRealtime();
 initPush(navigate);
+if (!isDemo) import('./ui/call.js').then((m) => m.initCalls()).catch((error) => console.warn('Gọi thoại', error.message)); // tải sau để không làm chậm lúc mở ứng dụng
 onPing(async ({ event, conversationId }) => {
   const more = await countChats();
   if (event === 'message' && more && ![`#/tro-chuyen/${conversationId}`, '#/tai-khoan/tin-nhan'].includes(location.hash)) toast(t('chat.newMessage'));

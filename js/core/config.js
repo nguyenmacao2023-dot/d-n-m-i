@@ -19,6 +19,9 @@ export const PROJECTS = {
 };
 export const [SUPABASE_URL, SUPABASE_KEY] = isStaging ? PROJECTS.staging : PROJECTS.live;
 
+// Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Một số mạng còn cần máy chủ trung chuyển (TURN), hiện chưa có; xem docs/GOI-THOAI.md.
+export const ICE_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+
 // Trang tĩnh, đọc được cả khi không chạy JavaScript. Mỗi ngôn ngữ một mục trong trang.
 export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;
 

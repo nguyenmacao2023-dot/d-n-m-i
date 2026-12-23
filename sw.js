@@ -15,10 +15,12 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (e) => e.waitUntil((async () => {
-  const { title = 'Chợ Tốt Macao', body = '', url = '#/', tag = 'ctm', quiet = false, lang = 'vi' } = e.data?.json() ?? {};
+  const { title = 'Chợ Tốt Macao', body = '', url = '#/', tag = 'ctm', quiet = false, isCall = false, lang = 'vi' } = e.data?.json() ?? {};
   // Đang mở đúng cuộc trò chuyện đó thì tin đã hiện trên màn hình.
   if (!mustShow && (await Promise.all((await pages()).filter((p) => p.visibilityState === 'visible').map(placeOf))).includes(url)) return;
-  await self.registration.showNotification(title, { body, tag, lang, renotify: !quiet, icon: new URL('assets/brand/icon-192.png', home).href, badge: new URL('assets/brand/badge-96.png', home).href, data: { url } });
+  // Có người gọi: trang nào đang mở trên màn hình cũng tự hiện cuộc gọi rồi.
+  if (isCall && !mustShow && (await pages()).some((p) => p.visibilityState === 'visible')) return;
+  await self.registration.showNotification(title, { body, tag, lang, renotify: !quiet, ...(isCall && { requireInteraction: true, vibrate: [400, 200, 400, 200, 400] }), icon: new URL('assets/brand/icon-192.png', home).href, badge: new URL('assets/brand/badge-96.png', home).href, data: { url } });
 })()));
 
 self.addEventListener('notificationclick', (e) => {

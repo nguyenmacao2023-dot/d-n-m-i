@@ -29,12 +29,12 @@ window.addEventListener('storage', (e) => {
   if (before !== auth?.user.id) listeners.forEach((fn) => fn(auth, true));
 });
 
-async function send(path, { method = 'GET', body, headers = {}, token, timeout = 20000 } = {}) {
+async function send(path, { method = 'GET', body, headers = {}, token, timeout = 20000, keepalive = false } = {}) {
   const isFile = body instanceof Blob;
   let response;
   try {
     response = await fetch(SUPABASE_URL + path, {
-      method, signal: AbortSignal.timeout(timeout), body: isFile || body === undefined ? body : JSON.stringify(body),
+      method, keepalive, signal: AbortSignal.timeout(timeout), body: isFile || body === undefined ? body : JSON.stringify(body),
       headers: { apikey: SUPABASE_KEY, ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': isFile ? body.type : 'application/json' }), ...headers },
     });
   } catch { throw new ApiError(t('error.network'), { code: 'network' }); }
@@ -202,7 +202,7 @@ export async function readEmailLink(hash) {
 /* Bảng dữ liệu (PostgREST). params: mảng [tên, giá trị] để một cột có thể lọc nhiều lần. */
 const queryOf = (params) => params.filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
 // Lượt ghi nào cũng làm các trang đang giữ lại hết giá trị (core/fresh.js). Các lệnh chỉ đọc thì không.
-const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|admin_\w+)$/;
+const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|accepts_calls|incoming_call|call_state|admin_\w+)$/;
 const write = (path, options) => authed(path, options).finally(() => { if (!READS.test(path)) touch(); });
 export async function select(table, params) { return (await authed(`/rest/v1/${table}?${queryOf(params)}`)).data; }
 export async function selectCounted(table, params) {
@@ -217,7 +217,7 @@ export async function insert(table, row, { ignoreDuplicates = false, returning =
 // Khi RLS chặn, sửa và xóa không báo lỗi mà chỉ đổi 0 dòng. Hai hàm này trả về số dòng thực sự đã đổi.
 export const update = async (table, params, change, key = 'id') => (await write(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'PATCH', body: change, headers: { Prefer: 'return=representation' } })).data.length;
 export const remove = async (table, params, key = 'id') => (await write(`/rest/v1/${table}?${queryOf([...params, ['select', key]])}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } })).data.length;
-export const rpc = async (name, args) => (await write(`/rest/v1/rpc/${name}`, { method: 'POST', body: args })).data;
+export const rpc = async (name, args, options) => (await write(`/rest/v1/rpc/${name}`, { ...options, method: 'POST', body: args })).data;
 
 /** Khóa công khai để trình duyệt đăng ký nhận thông báo đẩy. */
 export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;

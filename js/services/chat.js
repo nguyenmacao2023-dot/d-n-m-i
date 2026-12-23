@@ -47,7 +47,7 @@ export async function listMessages(id, before = null) {
   const me = requireUser();
   const rows = await readMessages(id, before, `${COLUMNS},media_path,media_kind,media_seconds,place`).catch((error) => { if (error.code !== '42703') throw error; return readMessages(id, before, COLUMNS); });
   const [photoOf, mediaOf] = await Promise.all([signChatPhotos(rows.map((r) => r.image_path).filter(Boolean)), signChatMedia(rows.map((r) => r.media_path).filter(Boolean))]);
-  return { items: rows.reverse().map((r) => ({ id: r.id, clientId: r.client_id, body: r.body, photo: r.image_path && photoOf(r.image_path), media: r.media_path ? { kind: r.media_kind, seconds: r.media_seconds, url: mediaOf(r.media_path) } : null, place: r.place ?? null,
+  return { items: rows.reverse().map((r) => ({ id: r.id, clientId: r.client_id, body: r.body, photo: r.image_path && photoOf(r.image_path), media: r.media_path ? { kind: r.media_kind, seconds: r.media_seconds, url: mediaOf(r.media_path) } : null, place: r.place ?? null, call: r.media_kind === 'call' ? { seconds: r.media_seconds } : null,
     isMine: r.sender_id === me.id, isRead: Boolean(r.read_at), createdAt: r.created_at })), hasMore: rows.length === PAGE };
 }
 /** Trả lời yêu cầu trò chuyện. Chỉ người nhận gọi được; database kiểm tra. */
@@ -118,5 +118,5 @@ export async function countMessages() {
 export async function readReportedChat(report) {
   const rows = await api.rpc('admin_report_chat', { p_report: report });
   const [photoOf, mediaOf] = await Promise.all([signChatPhotos(rows.map((m) => m.image_path).filter(Boolean)), signChatMedia(rows.map((m) => m.media_path).filter(Boolean))]);
-  return rows.map((m) => ({ name: m.sender_name ?? t('member'), body: m.body, photo: m.image_path && photoOf(m.image_path), media: m.media_path ? { kind: m.media_kind, seconds: m.media_seconds, url: mediaOf(m.media_path) } : null, place: m.place ?? null, createdAt: m.created_at }));
+  return rows.map((m) => ({ name: m.sender_name ?? t('member'), body: m.body, photo: m.image_path && photoOf(m.image_path), media: m.media_path ? { kind: m.media_kind, seconds: m.media_seconds, url: mediaOf(m.media_path) } : null, place: m.place ?? null, call: m.media_kind === 'call' ? { seconds: m.media_seconds } : null, createdAt: m.created_at }));
 }

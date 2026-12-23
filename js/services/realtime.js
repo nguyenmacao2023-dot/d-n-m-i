@@ -12,7 +12,7 @@ let probe = null; // thử xem kết nối đang có còn sống không
 let tries = 0;
 let retry;
 
-/** fn({ event: 'message' | 'read' | 'sync', conversationId }). sync: vừa nối lại, có thể đã lỡ tin. Trả về hàm hủy. */
+/** fn({ event: 'message' | 'read' | 'call' | 'sync', conversationId, callId }). sync: vừa nối lại, có thể đã lỡ tin. Trả về hàm hủy. */
 export function onPing(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 export const isLive = () => live;
 const emit = (ping) => [...listeners].forEach((fn) => fn(ping));
@@ -57,7 +57,7 @@ async function connect() {
       live = true;
       tries = 0;
       emit({ event: 'sync' });
-    } else if (m.event === 'broadcast') emit({ event: m.payload.event, conversationId: m.payload.payload?.conversation_id });
+    } else if (m.event === 'broadcast') emit({ event: m.payload.event, conversationId: m.payload.payload?.conversation_id, callId: m.payload.payload?.call_id });
     else if (m.event === 'phx_close' || m.event === 'phx_error') ws.close();
   };
   ws.onclose = drop;

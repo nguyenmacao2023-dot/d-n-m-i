@@ -9,6 +9,7 @@ import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
+import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
@@ -145,6 +146,8 @@ const handlers = {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
     navigate(`#/tro-chuyen/${await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing))}`);
   },
+  call: async (el) => { const { placeCall } = await import('./call.js'); placeCall(el.dataset.id); },
+  calls: async (el) => { const on = el.getAttribute('aria-checked') !== 'true'; await setCallSetting(on); toast(t(on ? 'call.turnedOn' : 'call.turnedOff')); refresh(); },
   'chat-accept': async (el) => { await respondRequest(el.dataset.id, true); toast(t('chat.accepted')); if (location.hash.startsWith('#/tro-chuyen/')) refresh(); else navigate(`#/tro-chuyen/${el.dataset.id}`); },
   'chat-decline': async (el) => { await respondRequest(el.dataset.id, false); toast(t('chat.declined')); refresh(); },
   'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
