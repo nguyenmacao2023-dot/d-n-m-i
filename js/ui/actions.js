@@ -9,7 +9,7 @@ import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
-import { startConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
+import { startConversation, startDirectConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
@@ -138,7 +138,7 @@ const handlers = {
   gate: (el) => openGate(el.dataset.text),
   chat: async (el) => {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
-    navigate(`#/tro-chuyen/${await startConversation(el.dataset.listing)}`);
+    navigate(`#/tro-chuyen/${await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing))}`);
   },
   'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
     ${!d.empty && html`<button data-action="report" data-type="conversation" data-id="${d.id}">${icon('flag')}<span>${t('chat.report')}</span></button>`}
@@ -263,7 +263,7 @@ export function initActions() {
       await handlers[el.dataset.action](el);
     } catch (error) {
       // Đăng nhập xong thì làm tiếp đúng việc vừa bấm. on: đặt hẳn "đã thích / đã theo dõi" thay vì đảo trạng thái.
-      if (error instanceof AuthRequiredError) openGate(t(el.dataset.action === 'chat' ? 'chat.gate' : 'login.social'), async () => {
+      if (error instanceof AuthRequiredError) openGate(t(el.dataset.action !== 'chat' ? 'login.social' : el.dataset.user ? 'chat.gatePerson' : 'chat.gate'), async () => {
         try { await handlers[el.dataset.action]({ dataset: { ...el.dataset, on: true } }); } catch (again) { toast(again.message, 'error'); }
       });
       else toast(error.message || t('error.generic'), 'error');

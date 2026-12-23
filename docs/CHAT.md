@@ -11,6 +11,15 @@ Trang tin đăng → **Chat với người bán**. Hộp thư: Tài khoản → 
 - Báo tức thì qua Supabase Realtime. Khi không nối được, cuộc trò chuyện đang mở tự hỏi lại mỗi 5 giây, hộp thư mỗi 10 giây. Bật lại màn hình thì kiểm tra kết nối ngay, chết thì nối lại.
 - Có thông báo đẩy ra màn hình khóa cho máy đã bật (xem mục Thông báo đẩy ở [KE-HOACH.md](KE-HOACH.md)).
 
+## Nhắn thẳng từ trang cá nhân
+
+Trang cá nhân của người khác → **Nhắn tin**. Không cần tin đăng.
+
+- Hai người chỉ có một cuộc nhắn thẳng, ai bấm trước cũng vậy. Cuộc này không có `listing_id` và `listing_title` để trống.
+- Hồ sơ đang ẩn thì không có nút và database cũng từ chối. Đã nhắn với nhau từ trước thì vẫn mở lại được.
+- Chặn, báo cáo, giới hạn và quyền đọc giống hệt chat theo tin.
+- File: `supabase/migrations/20261224010000_v17_direct_chat.sql`. Chỉ thêm một chỉ mục và hàm `start_direct_conversation`. **Chưa áp dụng vào CHỢ MACAO**; phải áp dụng trước khi đưa giao diện này lên web.
+
 ## Quyền
 
 File: `supabase/migrations/20261222210000_v17_chat.sql`. Đã áp dụng vào CHỢ MACAO ngày 22/12/2026. Dùng lại bảng `conversations` và `messages` có sẵn; thêm `user_blocks` và `private.chat_access_log`.

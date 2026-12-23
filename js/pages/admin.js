@@ -17,7 +17,7 @@ const reportCard = (r, open) => html`<article class="card admin-card">
   <p class="muted small">${kinds[r.targetType] ?? r.targetType} · ${timeAgo(r.createdAt)}</p>
   <h3>${REPORT_REASONS[r.reason] ?? r.reason}</h3>
   ${r.details && html`<p>${r.details}</p>`}
-  <blockquote>${r.content === null ? t('admin.gone') : html`${r.content || t('admin.photoOnly')}<footer>${r.ownerName}${r.isHidden && html` · <b>${t('admin.hidden')}</b>`}</footer>`}</blockquote>
+  <blockquote>${r.content === null ? t('admin.gone') : html`${r.content || t(r.targetType === 'conversation' ? 'chat.conversation' : 'admin.photoOnly')}<footer>${r.ownerName}${r.isHidden && html` · <b>${t('admin.hidden')}</b>`}</footer>`}</blockquote>
   <p class="muted small">${t('admin.reportedBy', { name: r.reporterName })}</p>
   <div class="btn-row">
     ${open && ['conversation', 'message'].includes(r.targetType) && r.content !== null && html`<button class="btn btn-small btn-quiet" data-action="admin-chat" data-type="${r.targetType}" data-id="${r.id}">${t(r.targetType === 'message' ? 'admin.openMessage' : 'admin.chat')}</button>`}

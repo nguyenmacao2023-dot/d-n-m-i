@@ -32,7 +32,7 @@ export async function inboxPage() {
 }
 const inboxList = (items) => html`${items.length ? html`<div class="row-list">${items.map((c) => html`<article class="store-row chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName, '', c.otherAvatar)}
       <div class="store-row-body"><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
-        <p class="chat-about">${c.title}</p><p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${c.lastBody || t('chat.photo')}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p></div></article>`)}</div>`
+        ${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${c.lastBody || t('chat.photo')}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p></div></article>`)}</div>`
     : emptyState({ iconName: 'message-circle', title: t('chat.none'), text: t('chat.noneText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` })}`;
 
 const dayOf = (iso) => formatDate(iso);
@@ -61,7 +61,7 @@ export async function threadPage({ id }) {
   const [c, first] = await Promise.all([getConversation(id), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);
   if (!c) return page(t('account.messages'), notFound(t('chat.notFound'), t('chat.notFoundText')));
   const menu = html`<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
-  return page(c.otherName, html`${productCard(c)}
+  return page(c.otherName, html`${c.title && productCard(c)}
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
     <div role="log" aria-label="${t('account.messages')}"><ul class="chat-list" data-chat></ul></div>
     <div class="comment-bar">${c.isBlocked ? html`<div class="chat-blocked"><span>${t('chat.youBlocked', { name: c.otherName })}</span><button class="btn btn-small btn-quiet" data-action="unblock" data-id="${c.otherId}">${t('chat.unblock')}</button></div>`
@@ -84,7 +84,7 @@ function mountThread(root, c, first) {
   let shown = '';
   function paint(stick = nearEnd()) {
     menu.dataset.empty = rows.some((m) => !m.isMine) ? '' : '1'; // có tin của người kia rồi mới báo cáo được
-    const next = String(rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : html`<li class="chat-hint">${t('chat.hello')}<br><small>${t('chat.safety')}</small></li>`);
+    const next = String(rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : html`<li class="chat-hint">${t(c.title ? 'chat.hello' : 'chat.helloPerson')}<br><small>${t('chat.safety')}</small></li>`);
     if (next !== shown) { shown = next; list.innerHTML = next; } // giữ nguyên chữ đang bôi đen khi không có gì mới
     if (stick) toEnd();
   }

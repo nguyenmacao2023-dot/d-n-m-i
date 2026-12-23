@@ -1,4 +1,4 @@
-// Chat giữa người mua và người bán. Người gửi, quyền và giới hạn đều do database quyết định; ở đây không truyền mã người gửi.
+// Chat giữa người mua và người bán, và nhắn thẳng từ trang cá nhân. Người gửi, quyền và giới hạn đều do database quyết định; ở đây không truyền mã người gửi.
 import { t } from '../core/i18n.js';
 import { isDemo } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
@@ -19,6 +19,11 @@ const toConversation = (r) => ({ id: r.id, listingId: r.listing_id, title: r.lis
 export async function startConversation(listingId) {
   requireUser();
   try { return await api.rpc('start_conversation', { p_listing: listingId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.own')) : error; } // khách đăng nhập xong mới biết là tin của mình
+}
+/** Nhắn thẳng cho một người, không qua tin đăng. Hai người luôn dùng chung một cuộc. */
+export async function startDirectConversation(userId) {
+  requireUser();
+  try { return await api.rpc('start_direct_conversation', { p_user: userId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.self')) : error; } // khách đăng nhập xong mới biết là mình
 }
 export async function listConversations() {
   requireUser();
