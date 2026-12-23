@@ -1,58 +1,107 @@
 // Hộp thư (#/tai-khoan/tin-nhan) và một cuộc trò chuyện (#/tro-chuyen/:id).
 import { t } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, raw } from '../core/html.js';
 import { isDemo } from '../core/config.js';
 import { clockIn, formatDate, timeAgo } from '../core/format.js';
 import { icon } from '../ui/icons.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate } from '../ui/auth.js';
 import { toast } from '../ui/overlay.js';
-import { topBar, guestState, emptyState, notFound, photo, avatar, chatPhoto, pushInvite } from '../ui/components.js';
+import { topBar, guestState, emptyState, notFound, photo, avatar, pushInvite } from '../ui/components.js';
 import { canInvite } from '../services/push.js';
 import { shrinkImage } from '../ui/image.js';
-import { MESSAGE_LIMIT, PHOTO_LIMIT, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, addToOutbox, dropFromOutbox, discardMessage } from '../services/chat.js';
+import { messageBody, mountVoice, emojiPanel, checkVideo, record, pickPlace, clock, VIDEO_MB, VIDEO_SECONDS, VOICE_SECONDS } from '../ui/chat-tools.js';
+import { fold } from '../core/format.js';
+import { refresh } from '../core/router.js';
+import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, sendMessage, markConversationRead, readOutbox, addToOutbox, dropFromOutbox, discardMessage } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
 
 const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noDemo'), text: t('chat.noDemoText'), action: html`<button class="btn btn-primary" data-action="exit-demo">${t('demo.exit')}</button>` });
 
-export async function inboxPage() {
+/* Hai ngăn: trò chuyện, và yêu cầu của người chưa được chấp nhận (?muc=yeu-cau). */
+export async function inboxPage(params, query = {}) {
   const title = t('account.messages');
   const page = (content, mount) => ({ title, nav: 'messages', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (isDemo) return page(noDemo());
   if (!getUser()) return page(guestState(t('messages.guest')));
-  const [items, invite] = await Promise.all([listConversations(), canInvite()]);
-  return page(html`<h2 class="sr-only">${t('chat.conversation')}</h2>${pushInvite(invite)}<div data-inbox>${inboxList(items)}</div>`, (root) => {
+  const showRequests = query.muc === 'yeu-cau';
+  let [items, invite] = await Promise.all([listConversations(), canInvite()]);
+  const view = (q = '') => {
+    const asks = items.filter((c) => c.state === 'request');
+    const talks = items.filter((c) => c.state !== 'request');
+    const words = fold(q.trim());
+    const shown = words ? talks.filter((c) => fold(`${c.otherName} ${c.title} ${c.lastBody}`).includes(words)) : talks;
+    return { tabs: html`<a href="#/tai-khoan/tin-nhan" data-replace ${!showRequests && raw('aria-current="page"')}><span>${t('account.messages')}</span></a><a href="#/tai-khoan/tin-nhan?muc=yeu-cau" data-replace ${showRequests && raw('aria-current="page"')}><span>${t('chat.requests')}${asks.length > 0 && html`<b class="badge" aria-label="${t('chat.requestsN', { n: asks.length })}">${asks.length}</b>`}</span></a>`,
+      list: showRequests ? requestList(asks) : words && !shown.length ? html`<p class="muted chat-none">${t('chat.noMatch', { q: q.trim() })}</p>` : inboxList(shown), canSearch: !showRequests && talks.length > 3 };
+  };
+  const first = view();
+  return page(html`<h2 class="sr-only">${t('chat.conversation')}</h2><nav class="feed-tabs two inbox-tabs" aria-label="${title}" data-tabs>${first.tabs}</nav>${pushInvite(invite)}
+    ${first.canSearch && html`<label class="bus-to inbox-find">${icon('search')}<input type="search" data-find placeholder="${t('chat.find')}" aria-label="${t('chat.find')}" autocomplete="off"></label>`}<div data-inbox>${first.list}</div>`, (root) => {
     const el = root.querySelector('[data-inbox]');
+    const find = root.querySelector('[data-find]');
     let ticks = 0;
+    const paint = () => { const v = view(find?.value); root.querySelector('[data-tabs]').innerHTML = String(v.tabs); el.innerHTML = String(v.list); };
+    find?.addEventListener('input', paint);
     const stop = () => { offPing(); clearInterval(timer); };
-    const pull = () => { if (!el.isConnected) { stop(); return; } listConversations().then((items) => { el.innerHTML = String(inboxList(items)); }).catch(() => {}); }; // mất mạng thì giữ danh sách đang có
+    const pull = () => { if (!el.isConnected) { stop(); return; } listConversations().then((next) => { if (!el.isConnected) return; items = next; paint(); }).catch(() => {}); }; // mất mạng thì giữ danh sách đang có
     const offPing = onPing(pull);
     const timer = setInterval(() => { ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 6 === 0)) pull(); }, 10000);
   });
 }
+const lastText = (c) => c.lastBody || t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace' }[c.lastKind] ?? 'chat.photo');
 const inboxList = (items) => html`${items.length ? html`<div class="row-list">${items.map((c) => html`<article class="store-row chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName, '', c.otherAvatar)}
       <div class="store-row-body"><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
-        ${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${c.lastBody || t('chat.photo')}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p></div></article>`)}</div>`
+        ${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${lastText(c)}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p>${c.state === 'waiting' && html`<p class="chat-wait">${icon('clock')}${t('chat.waiting')}</p>`}</div></article>`)}</div>`
     : emptyState({ iconName: 'message-circle', title: t('chat.none'), text: t('chat.noneText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` })}`;
+const answerButtons = (c) => html`<button class="btn btn-small btn-primary" data-action="chat-accept" data-id="${c.id}">${t('chat.accept')}</button><button class="btn btn-small btn-quiet" data-action="chat-decline" data-id="${c.id}">${t('chat.decline')}</button><button class="btn btn-small btn-quiet is-danger" data-action="ask-block" data-id="${c.otherId}" data-name="${c.otherName}">${t('chat.blockShort')}</button>`;
+const requestList = (items) => (items.length ? html`<p class="muted small chat-req-note">${t('chat.requestsNote')}</p><div class="row-list">${items.map((c) => html`<article class="store-row chat-row chat-req">${avatar(c.otherName, '', c.otherAvatar)}
+      <div class="store-row-body"><h3><a href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-ask">${lastText(c)}</p>
+        <div class="btn-row">${answerButtons(c)}</div></div></article>`)}</div>` : emptyState({ iconName: 'message-circle', title: t('chat.noRequests'), text: t('chat.noRequestsText') }));
 
 const dayOf = (iso) => formatDate(iso);
 const productCard = (c) => {
   const inside = html`${photo(c.image, '')}<span><b>${c.title}</b><small>${t(c.listingId ? 'chat.viewListing' : 'chat.listingGone')}</small></span>`;
   return c.listingId ? html`<a class="chat-product" href="#/tin/${c.listingId}">${inside}${icon('chevron-right')}</a>` : html`<div class="chat-product">${inside}</div>`;
 };
-const content = (m) => html`${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.body && html`<p>${m.body}</p>`}`;
+/** Mỗi dòng là [khóa, html]; khóa để giữ nguyên phần tử cũ khi có tin mới, video và tin thoại đang phát không bị ngắt. */
 function bubbles(rows, waiting) {
   let day = '';
   const lastMine = rows.filter((m) => m.isMine).pop();
-  return html`${rows.map((m) => {
-    const isNewDay = dayOf(m.createdAt) !== day;
-    day = dayOf(m.createdAt);
-    return html`${isNewDay && html`<li class="chat-day">${day}</li>`}<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${content(m)}
+  const lines = [];
+  for (const m of rows) {
+    if (dayOf(m.createdAt) !== day) { day = dayOf(m.createdAt); lines.push([`day-${day}`, html`<li class="chat-day">${day}</li>`]); }
+    lines.push([m.id, html`<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${messageBody(m)}
       <small>${clockIn('Asia/Macau', new Date(m.createdAt))}${m === lastMine && !waiting.length && ` · ${t(m.isRead ? 'chat.seen' : 'chat.sent')}`}</small>
-      ${!m.isMine && html`<button class="bubble-more" data-action="message-menu" data-id="${m.id}" data-text="${m.body}" aria-label="${t('chat.messageMenu')}">${icon('ellipsis')}</button>`}</li>`;
-  })}${waiting.map((m) => html`<li class="bubble is-mine is-waiting ${m.error ? 'is-failed' : ''}">${content(m)}
-      ${m.error ? html`<small role="alert">${icon('circle-alert')}${m.error}</small><span class="bubble-fix"><button class="text-btn" data-retry="${m.clientId}">${t('chat.retry')}</button><button class="text-btn" data-forget="${m.clientId}">${t('chat.discard')}</button></span>` : html`<small>${t('chat.sending')}</small>`}</li>`)}`;
+      ${!m.isMine && html`<button class="bubble-more" data-action="message-menu" data-id="${m.id}" data-text="${m.body}" aria-label="${t('chat.messageMenu')}">${icon('ellipsis')}</button>`}</li>`]);
+  }
+  for (const m of waiting) {
+    lines.push([m.clientId, html`<li class="bubble is-mine is-waiting ${m.error ? 'is-failed' : ''}">${messageBody(m)}
+      ${m.error ? html`<small role="alert">${icon('circle-alert')}${m.error}</small><span class="bubble-fix"><button class="text-btn" data-retry="${m.clientId}">${t('chat.retry')}</button><button class="text-btn" data-forget="${m.clientId}">${t('chat.discard')}</button></span>`
+        : html`<small><span data-progress="${m.clientId}">${t('chat.sending')}</span></small>${(m.photo || m.media) && html`<span class="bubble-fix"><button class="text-btn" data-stop="${m.clientId}">${t('chat.stop')}</button></span>`}`}</li>`]);
+  }
+  return lines;
 }
+
+/* Phần dưới khung chat đổi theo trạng thái giữa hai người. */
+const mode = (c) => (c.isBlocked ? 'blocked' : ['request', 'declined', 'closed'].includes(c.state) ? c.state : c.left === 0 ? 'locked' : c.state === 'open' ? 'open' : 'first');
+const firstNote = (c) => (c.left === FIRST_LIMIT ? t('chat.firstNote', { n: FIRST_LIMIT }) : t('chat.firstLeft', { n: FIRST_LIMIT - c.left, max: FIRST_LIMIT }));
+const tool = (name, label, attrs = '') => html`<button type="button" class="chat-tool" ${raw(attrs)} aria-label="${label}" title="${label}">${icon(name)}</button>`;
+const fileTool = (name, label, attrs) => html`<label class="chat-tool" title="${label}">${icon(name)}<input type="file" ${raw(attrs)} aria-label="${label}"></label>`;
+const composer = (c) => html`<form data-chat-form>
+  ${mode(c) === 'first' && html`<p class="chat-first" data-first role="status">${firstNote(c)}</p>`}
+  <div class="chat-picked" data-picked></div><div class="chat-rec" data-rec hidden></div>
+  <div data-write><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div>
+  <div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}
+    ${mode(c) === 'open' && html`${fileTool('image-plus', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
+    ${c.isFull && html`${fileTool('video', t('chat.addVideo', { mb: VIDEO_MB, s: VIDEO_SECONDS }), `data-video accept="${VIDEO_TYPES.join()}"`)}${tool('mic', t('chat.addVoice'), 'data-mic')}${tool('map-pin', t('chat.sendPlace'), 'data-pick-place')}`}`}</div>
+  <div class="emoji-panel" data-emoji-panel hidden></div></form>`;
+const bar = (c) => ({
+  blocked: () => html`<div class="chat-blocked"><span>${t('chat.youBlocked', { name: c.otherName })}</span><button class="btn btn-small btn-quiet" data-action="unblock" data-id="${c.otherId}">${t('chat.unblock')}</button></div>`,
+  request: () => html`<div class="chat-answer"><p>${t('chat.requestAsk', { name: c.otherName })}</p><div class="btn-row">${answerButtons(c)}</div><button class="text-btn" data-action="report" data-type="conversation" data-id="${c.id}">${icon('flag')}${t('chat.report')}</button></div>`,
+  declined: () => html`<div class="chat-blocked"><span>${t('chat.youDeclined', { name: c.otherName })}</span><button class="btn btn-small btn-primary" data-action="chat-accept" data-id="${c.id}">${t('chat.accept')}</button></div>`,
+  closed: () => html`<p class="chat-shut" role="status">${t('chat.error.blocked')}</p>`,
+  locked: () => html`<p class="chat-shut" role="status">${icon('clock')}<span>${t('chat.firstDone', { n: FIRST_LIMIT, name: c.otherName })}</span></p>`,
+}[mode(c)]?.() ?? composer(c));
 
 export async function threadPage({ id }) {
   const page = (title, content, mount, extra = '') => ({ title, nav: 'messages', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
@@ -64,15 +113,16 @@ export async function threadPage({ id }) {
   return page(c.otherName, html`${c.title && productCard(c)}
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
     <div role="log" aria-label="${t('account.messages')}"><ul class="chat-list" data-chat></ul></div>
-    <div class="comment-bar">${c.isBlocked ? html`<div class="chat-blocked"><span>${t('chat.youBlocked', { name: c.otherName })}</span><button class="btn btn-small btn-quiet" data-action="unblock" data-id="${c.otherId}">${t('chat.unblock')}</button></div>`
-      : html`<form data-chat-form><div class="chat-picked" data-picked></div><div><label class="pick chat-pick">${icon('image-plus')}<input type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="${t('chat.addPhoto')}"></label><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div></form>`}</div>`,
+    <div class="comment-bar" data-bar>${bar(c)}</div>`,
   (root) => mountThread(root, c, first), menu);
 }
 
-function mountThread(root, c, first) {
+function mountThread(root, start, first) {
+  let c = start;
   const list = root.querySelector('[data-chat]');
   const older = root.querySelector('[data-older]');
-  const form = root.querySelector('[data-chat-form]');
+  const barBox = root.querySelector('[data-bar]');
+  let form = null;
   const menu = root.querySelector('[data-action=chat-menu]');
   let rows = first.items;
   const failed = new Map(readOutbox(c.id).map((m) => [m.clientId, t('chat.notSent')])); // tin còn kẹt từ lần trước
@@ -81,11 +131,16 @@ function mountThread(root, c, first) {
 
   const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
   const nearEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
-  let shown = '';
+  let drawn = new Map(); // khóa -> { code, el }
   function paint(stick = nearEnd()) {
     menu.dataset.empty = rows.some((m) => !m.isMine) ? '' : '1'; // có tin của người kia rồi mới báo cáo được
-    const next = String(rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : html`<li class="chat-hint">${t(c.title ? 'chat.hello' : 'chat.helloPerson')}<br><small>${t('chat.safety')}</small></li>`);
-    if (next !== shown) { shown = next; list.innerHTML = next; } // giữ nguyên chữ đang bôi đen khi không có gì mới
+    const lines = rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : [['hint', html`<li class="chat-hint">${t(c.title ? 'chat.hello' : 'chat.helloPerson')}<br><small>${t('chat.safety')}</small></li>`]];
+    // Chỉ thay những dòng đã đổi: giữ chữ đang bôi đen, video và tin thoại đang phát.
+    const next = lines.map(([key, line]) => { const code = String(line); const old = drawn.get(key); if (old?.code === code) return [key, old]; const box = document.createElement('template'); box.innerHTML = code; return [key, { code, el: box.content.firstElementChild }]; });
+    drawn = new Map(next);
+    let at = list.firstElementChild;
+    for (const [, { el }] of next) { if (el === at) at = at.nextElementSibling; else list.insertBefore(el, at); }
+    while (at) { const gone = at; at = at.nextElementSibling; gone.remove(); }
     if (stick) toEnd();
   }
   function merge(items) {
@@ -94,13 +149,14 @@ function mountThread(root, c, first) {
     const arrived = new Set(items.filter((m) => m.isMine).map((m) => m.clientId)); // máy chủ đã có dù lần gửi trước báo lỗi
     if (waiting.some((m) => arrived.has(m.clientId))) { waiting = waiting.filter((m) => !arrived.has(m.clientId)); dropFromOutbox(c.id, [...arrived]); }
   }
-  const seen = () => { if (document.visibilityState === 'visible' && rows.some((m) => !m.isMine && !m.isRead)) { rows = rows.map((m) => (m.isMine ? m : { ...m, isRead: true })); markConversationRead(c.id).catch(() => {}); } };
+  const seen = () => { if (document.visibilityState === 'visible' && !['request', 'declined'].includes(c.state) && rows.some((m) => !m.isMine && !m.isRead)) { rows = rows.map((m) => (m.isMine ? m : { ...m, isRead: true })); markConversationRead(c.id).catch(() => {}); } };
 
   // Tải lại phần mới nhất. Gọi dồn dập thì gộp thành một lần chạy tiếp theo.
   let loading = null;
   let queued = false;
   function pull() {
     if (loading) { queued = true; return; }
+    if (c.state !== 'open') sync();
     loading = listMessages(c.id).then(({ items, hasMore }) => {
       if (!list.isConnected) return;
       const known = new Set(rows.map((m) => m.id));
@@ -111,30 +167,52 @@ function mountThread(root, c, first) {
     }).catch(() => {}).finally(() => { loading = null; if (queued) { queued = false; pull(); } });
   }
 
+  /** Hỏi lại trạng thái giữa hai người: đã được chấp nhận, hoặc không gửi được nữa. */
+  function sync() {
+    getConversation(c.id).then((next) => {
+      if (!list.isConnected) return;
+      if (!next) { refresh(); return; } // người kia đã xóa tài khoản
+      const before = c;
+      c = next;
+      if (mode(before) !== mode(c) || before.left !== c.left) drawBar();
+      if (before.state !== c.state) seen();
+    }).catch(() => {});
+  }
+
   // Gửi lần lượt để giữ đúng thứ tự.
+  const uploads = new Map(); // tin đang gửi -> nút hủy
   let line = Promise.resolve();
   function deliver(m) {
     failed.delete(m.clientId);
     line = line.then(async () => {
       if (!waiting.some((x) => x.clientId === m.clientId)) return;
       try {
-        const saved = await sendMessage(c.id, m);
+        const stop = new AbortController();
+        uploads.set(m.clientId, stop);
+        const saved = await sendMessage(c.id, m, { signal: stop.signal, onProgress: (n) => { const el = list.querySelector(`[data-progress="${m.clientId}"]`); if (el) el.textContent = t('chat.uploading', { n: Math.round(n * 100) }); } });
         merge([saved]);
+        if (c.left !== null) { c = { ...c, state: 'waiting', left: Math.max(0, c.left - 1) }; drawBar(); }
       } catch (error) {
-        failed.set(m.clientId, error.code === 'network' ? t('chat.notSent') : error.message);
+        if (error.code === 'cancelled') { drop(m.clientId); toast(t('chat.cancelled')); } else failed.set(m.clientId, error.code === 'network' ? t('chat.notSent') : error.message);
+        if (['CB001', 'CB003', 'CB004'].includes(error.code)) sync();
         if (error instanceof AuthRequiredError && list.isConnected) openGate(t('chat.gate'));
       }
+      uploads.delete(m.clientId);
       if (list.isConnected) paint();
     });
   }
+  function drop(id) { discardMessage(c.id, waiting.find((m) => m.clientId === id)); waiting = waiting.filter((m) => m.clientId !== id); }
   const retryAll = () => { waiting.filter((m) => failed.has(m.clientId)).forEach(deliver); paint(); };
 
   list.addEventListener('click', (e) => {
     const again = e.target.closest('[data-retry]')?.dataset.retry;
     const forget = e.target.closest('[data-forget]')?.dataset.forget;
+    const halt = e.target.closest('[data-stop]')?.dataset.stop;
+    // Đang tải tệp thì dừng tải rồi bỏ tin; chưa tới lượt thì bỏ luôn; đã tải xong và đang ghi vào máy chủ thì không hủy được nữa.
+    if (halt) { if (uploads.has(halt)) uploads.get(halt).abort(); else drop(halt); }
     if (again) deliver(waiting.find((m) => m.clientId === again));
-    if (forget) { discardMessage(c.id, waiting.find((m) => m.clientId === forget)); waiting = waiting.filter((m) => m.clientId !== forget); }
-    if (again || forget) paint();
+    if (forget) drop(forget);
+    if (again || forget || halt) paint();
   });
   older.addEventListener('click', async () => {
     older.disabled = true;
@@ -149,34 +227,99 @@ function mountThread(root, c, first) {
     older.disabled = false;
   });
 
-  if (form) {
+  /* Ô nhập và các công cụ. Vẽ lại khi trạng thái đổi; đang gõ dở thì giữ chữ và tiêu điểm. */
+  let recorder = null;
+  const endRecording = () => { recorder?.cancel(); recorder = null; };
+  const queue = (items) => {
+    waiting = [...waiting, ...items];
+    items.forEach((m) => addToOutbox(c.id, m.media ? { ...m, media: { ...m.media, url: undefined } } : m));
+    items.forEach(deliver);
+    paint(true);
+  };
+  function drawBar() {
+    const note = barBox.querySelector('[data-first]');
+    if (mode(c) === 'first' && note) { note.textContent = firstNote(c); return; }
+    const text = form?.elements.body.value ?? '';
+    const typing = form && document.activeElement === form.elements.body;
+    endRecording();
+    barBox.innerHTML = String(bar(c));
+    mountForm();
+    if (form && text) { form.elements.body.value = text; form.elements.body.dispatchEvent(new Event('input')); }
+    if (form && typing) form.elements.body.focus();
+  }
+  function mountForm() {
+    form = barBox.querySelector('[data-chat-form]');
+    if (!form) return;
+    const el = (name) => form.querySelector(`[data-${name}]`);
     const input = form.elements.body;
     const grow = () => { const stick = nearEnd(); input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 130)}px`; if (stick) toEnd(); };
     input.addEventListener('input', grow);
-    input.addEventListener('focus', () => setTimeout(() => { if (list.isConnected) toEnd(); }, 300)); // chờ bàn phím mở xong
+    input.addEventListener('focus', () => { showEmoji(false); setTimeout(() => { if (list.isConnected) toEnd(); }, 300); }); // chờ bàn phím mở xong
     const send = form.querySelector('.send');
-    const strip = form.querySelector('[data-picked]');
-    const picker = form.querySelector('.pick input');
-    let picked = [];
+    const strip = el('picked');
+    let picked = []; // { photo } hoặc { clientId, media }
     const drawPicked = () => {
       const stick = nearEnd();
-      strip.innerHTML = String(html`${picked.map((src, i) => html`<div><img src="${src}" alt="${t('post.photoN', { n: i + 1 })}"><button type="button" class="icon-btn" data-remove="${i}" aria-label="${t('post.removePhoto', { n: i + 1 })}">${icon('x')}</button></div>`)}`);
-      document.body.classList.toggle('has-picked', picked.length > 0);
+      strip.innerHTML = String(html`${picked.map((p, i) => html`<div>${p.photo ? html`<img src="${p.photo}" alt="${t('post.photoN', { n: i + 1 })}">` : html`<video src="${p.media.url}#t=0.1" muted playsinline preload="metadata" aria-label="${t('chat.video')}"></video><span class="media-time">${clock(p.media.seconds)}</span>`}<button type="button" class="icon-btn" data-remove="${i}" aria-label="${t('post.removePhoto', { n: i + 1 })}">${icon('x')}</button></div>`)}`);
       if (stick) toEnd();
     };
-    drawPicked();
     strip.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) { picked.splice(Number(b.dataset.remove), 1); drawPicked(); } });
-    picker.addEventListener('change', async () => {
-      const files = [...picker.files];
-      picker.value = '';
+    const add = async (files, read) => {
       send.disabled = true;
       for (const file of files) {
         if (picked.length >= PHOTO_LIMIT) { toast(t('chat.maxPhotos', { n: PHOTO_LIMIT }), 'error'); break; }
-        try { picked.push(await shrinkImage(file, 1280)); } catch (error) { toast(`${file.name}: ${error.message}`, 'error'); }
+        try { picked.push(await read(file)); } catch (error) { toast(`${file.name}: ${error.message}`, 'error'); }
       }
       send.disabled = false;
       drawPicked();
+    };
+    const holdMedia = (kind, blob, seconds) => { const clientId = crypto.randomUUID(); return { clientId, media: { kind, seconds, type: blob.type, url: holdFile(clientId, blob) } }; };
+    form.querySelectorAll('[data-photos]').forEach((x) => x.addEventListener('change', () => { const files = [...x.files]; x.value = ''; add(files, async (file) => ({ photo: await shrinkImage(file, 1280) })); }));
+    el('video')?.addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; add(files, async (file) => holdMedia('video', file, await checkVideo(file))); });
+
+    /* Emoji */
+    const panel = el('emoji-panel');
+    const showEmoji = (on) => { if (panel.hidden === !on) return; if (on && !panel.firstChild) panel.innerHTML = String(emojiPanel()); panel.hidden = !on; el('emoji-toggle').setAttribute('aria-expanded', String(on)); };
+    el('emoji-toggle').addEventListener('click', () => { const on = panel.hidden; if (on) input.blur(); showEmoji(on); });
+    panel.addEventListener('click', (e) => {
+      const emoji = e.target.closest('[data-emoji]')?.dataset.emoji;
+      if (!emoji || input.value.length + emoji.length > MESSAGE_LIMIT) return;
+      input.setRangeText(emoji, input.selectionStart, input.selectionEnd, 'end');
+      grow();
     });
+
+    /* Tin thoại: bấm micro để ghi, dừng để nghe lại rồi mới gửi, hủy thì không giữ lại gì. */
+    const box = el('rec');
+    const showRec = (content) => { box.hidden = !content; el('write').hidden = Boolean(content); el('tools').hidden = Boolean(content); box.innerHTML = content ? String(content) : ''; };
+    let voice = null;
+    el('mic')?.addEventListener('click', async (e) => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      showEmoji(false);
+      try {
+        const next = await record({
+          onTick: (s) => { const time = box.querySelector('time'); if (time) time.textContent = clock(s); },
+          onDone: ({ blob, seconds }) => {
+            recorder = null;
+            if (!list.isConnected) return;
+            if (!blob.size) { showRec(null); toast(t('chat.micFailed'), 'error'); return; }
+            voice = holdMedia('voice', blob, seconds);
+            showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button>${messageBody({ media: voice.media })}<button type="button" class="send" data-rec-send aria-label="${t('comment.send')}">${icon('send')}</button>`);
+          },
+        });
+        if (!list.isConnected || !form.isConnected) { next.cancel(); return; } // đã rời trang trong lúc hỏi quyền
+        recorder = next;
+        showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button><span class="rec-live"><i></i><span role="status">${t('chat.recording')}</span><time>0:00</time><small>/ ${clock(VOICE_SECONDS)}</small></span><button type="button" class="send is-stop" data-rec-stop aria-label="${t('chat.recStop')}">${icon('square')}</button>`);
+      } catch (error) { toast(error.message, 'error'); } finally { button.disabled = false; }
+    });
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('[data-rec-stop]')) recorder?.stop();
+      if (e.target.closest('[data-rec-cancel]')) { endRecording(); voice = null; showRec(null); }
+      if (e.target.closest('[data-rec-send]') && voice) { const m = { ...voice, body: '' }; voice = null; showRec(null); queue([m]); }
+    });
+
+    el('pick-place')?.addEventListener('click', () => { showEmoji(false); pickPlace((place) => queue([{ clientId: crypto.randomUUID(), body: '', place }])); });
+
     send.addEventListener('pointerdown', (e) => e.preventDefault()); // giữ bàn phím mở sau khi gửi
     // Máy tính: Enter để gửi. Đang gõ dấu tiếng Việt hoặc pinyin thì Enter chỉ chốt chữ.
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
@@ -184,28 +327,39 @@ function mountThread(root, c, first) {
       e.preventDefault();
       const body = input.value.trim();
       if (send.disabled || (!body && !picked.length)) return;
-      // Mỗi ảnh là một tin; chữ đi cùng ảnh cuối để hộp thư hiện đúng chữ đó.
-      const items = picked.length ? picked.map((photo, i) => ({ clientId: crypto.randomUUID(), body: i === picked.length - 1 ? body : '', photo })) : [{ clientId: crypto.randomUUID(), body }];
-      waiting = [...waiting, ...items];
-      items.forEach((m) => addToOutbox(c.id, m));
+      if (c.left !== null && waiting.length >= c.left) { toast(t('chat.error.wait'), 'error'); return; } // tin trước còn đang gửi, không xếp quá số tin mở đầu
+      // Mỗi ảnh hoặc video là một tin; chữ đi cùng tệp cuối để hộp thư hiện đúng chữ đó.
+      const items = picked.length ? picked.map((p, i) => ({ clientId: crypto.randomUUID(), ...p, body: i === picked.length - 1 ? body : '' })) : [{ clientId: crypto.randomUUID(), body }];
       input.value = '';
       picked = [];
       drawPicked();
+      showEmoji(false);
       grow();
-      items.forEach(deliver);
-      paint(true);
+      queue(items);
     });
   }
+  // Chừa chỗ cho phần dưới, cao thấp tùy lúc. Rời trang thì phần tử mất, chiều cao về 0 và biến được gỡ.
+  new ResizeObserver(([entry], self) => {
+    if (!barBox.isConnected) { self.disconnect(); document.body.style.removeProperty('--bar'); return; }
+    const stick = nearEnd();
+    document.body.style.setProperty('--bar', `${Math.round(entry.borderBoxSize[0].blockSize)}px`);
+    if (stick) toEnd();
+  }).observe(barBox, { box: 'border-box' });
+  const stopVoice = mountVoice(root.querySelector('[data-chat]').parentElement);
+  const stopPreview = mountVoice(barBox);
+  mountForm();
 
   const offPing = onPing(({ event, conversationId }) => { if (!list.isConnected) { stop(); return; } if (event === 'sync' || conversationId === c.id) pull(); });
   // Dự phòng khi kênh tức thì không nối được: tự hỏi lại mỗi 5 giây; đã nối thì chỉ kiểm lại mỗi phút.
   let ticks = 0;
-  const timer = setInterval(() => { if (!list.isConnected) { stop(); return; } ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 12 === 0)) pull(); }, 5000);
+  const timer = setInterval(() => { if (!list.isConnected) { stop(); return; } ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 12 === 0)) pull(); else if (ticks % 2 === 0 && ['locked', 'closed'].includes(mode(c))) sync(); }, 5000); // bỏ chặn thì không có tín hiệu báo tới, nên phải hỏi lại
   const onResize = () => { if (list.isConnected && document.activeElement === form?.elements.body) toEnd(); };
   window.addEventListener('online', retryAll);
   window.visualViewport?.addEventListener('resize', onResize);
-  function stop() { offPing(); clearInterval(timer); window.removeEventListener('online', retryAll); window.visualViewport?.removeEventListener('resize', onResize); }
+  function stop() { endRecording(); stopVoice(); stopPreview(); offPing(); clearInterval(timer); window.removeEventListener('online', retryAll); window.visualViewport?.removeEventListener('resize', onResize); }
 
+  // Rời trang thì dừng ghi âm và dừng phát ngay, không đợi nhịp kiểm tra sau.
+  window.addEventListener('hashchange', () => setTimeout(() => { if (!list.isConnected) stop(); }, 1500), { once: true });
   paint(true);
   seen();
 }

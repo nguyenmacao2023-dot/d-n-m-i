@@ -53,7 +53,7 @@ const MESSAGES = {
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
   username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit', sign_in_again: 'delete.again', last_admin: 'delete.lastAdmin',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
-  CB001: 'chat.error.blocked', CB002: 'store.limit', PT429: 'chat.error.fast', P0002: 'error.notFound',
+  CB001: 'chat.error.blocked', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', PT429: 'chat.error.fast', P0002: 'error.notFound',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
 };
 const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'), { n: MIN_PASSWORD });
@@ -225,6 +225,31 @@ export const pushKey = async () => (await send('/functions/v1/push', { method: '
 /* Tệp ảnh */
 export const publicUrl = (bucket, path) => `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 export const uploadFile = (bucket, path, blob) => write(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: blob, timeout: 60000, headers: { 'Cache-Control': 'max-age=31536000' } });
+/** Tải tệp lớn lên, có báo phần trăm và hủy giữa chừng được (fetch chưa làm được việc này). */
+export async function uploadWithProgress(bucket, path, blob, { onProgress, signal } = {}) {
+  const used = await token();
+  if (!used) throw new AuthRequiredError(t('error.auth'));
+  await new Promise((done, fail) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`);
+    Object.entries({ apikey: SUPABASE_KEY, Authorization: `Bearer ${used}`, 'Content-Type': blob.type, 'Cache-Control': 'max-age=31536000' }).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.timeout = 180000;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    const lost = () => fail(new ApiError(t('error.network'), { code: 'network' }));
+    xhr.onerror = lost;
+    xhr.ontimeout = lost;
+    xhr.onabort = () => fail(new ApiError(t('chat.cancelled'), { code: 'cancelled' }));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) { done(); return; }
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* trang lỗi, không phải JSON */ }
+      const code = String(data?.statusCode ?? data?.code ?? xhr.status);
+      fail(new ApiError(messageFor(xhr.status, code), { status: xhr.status, code: data?.code === 'KeyAlreadyExists' ? '409' : code }));
+    };
+    signal?.addEventListener('abort', () => xhr.abort());
+    xhr.send(blob);
+  });
+}
 export const removeFiles = (bucket, paths) => write(`/storage/v1/object/${bucket}`, { method: 'DELETE', body: { prefixes: paths } });
 export async function signFiles(bucket, paths, seconds) {
   const { data } = await authed(`/storage/v1/object/sign/${bucket}`, { method: 'POST', body: { paths, expiresIn: seconds } });

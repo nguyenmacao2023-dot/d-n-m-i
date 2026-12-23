@@ -2,14 +2,13 @@
 import { t, lang, LANGS, setLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { chatPhoto } from './components.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { goBack, refresh, navigate } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
-import { startConversation, startDirectConversation, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
+import { startConversation, startDirectConversation, respondRequest, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
@@ -140,6 +139,8 @@ const handlers = {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
     navigate(`#/tro-chuyen/${await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing))}`);
   },
+  'chat-accept': async (el) => { await respondRequest(el.dataset.id, true); toast(t('chat.accepted')); if (location.hash.startsWith('#/tro-chuyen/')) refresh(); else navigate(`#/tro-chuyen/${el.dataset.id}`); },
+  'chat-decline': async (el) => { await respondRequest(el.dataset.id, false); toast(t('chat.declined')); refresh(); },
   'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
     ${!d.empty && html`<button data-action="report" data-type="conversation" data-id="${d.id}">${icon('flag')}<span>${t('chat.report')}</span></button>`}
     ${d.blocked ? html`<button data-action="unblock" data-id="${d.other}">${icon('check')}<span>${t('chat.unblock')}</span></button>` : html`<button data-action="ask-block" data-id="${d.other}" data-name="${d.name}">${icon('lock')}<span>${t('chat.block')}</span></button>`}</div>`),
@@ -148,8 +149,11 @@ const handlers = {
   block: async (el) => { await blockUser(el.dataset.id); closeSheet(); toast(t('chat.blocked')); refresh(); },
   unblock: async (el) => { await unblockUser(el.dataset.id); closeSheet(); toast(t('chat.unblocked')); refresh(); },
   'admin-chat': async (el) => {
-    const items = await readReportedChat(el.dataset.id);
-    openSheet(t('admin.chatTitle'), html`<p class="notice">${icon('info')}<span>${t(el.dataset.type === 'message' ? 'admin.messageNote' : 'admin.chatNote')}</span></p><div class="admin-chat">${items.map((m) => html`<div><p><b>${m.name}</b> <small>${timeAgo(m.createdAt)}</small>${m.body && html`<br>${m.body}`}</p>${typeof m.photo === 'string' && chatPhoto(m.photo)}</div>`)}</div>`);
+    const [items, { messageBody, mountVoice }] = await Promise.all([readReportedChat(el.dataset.id), import('./chat-tools.js')]);
+    items.forEach((m) => { m.extra = messageBody({ ...m, body: '' }); });
+    const sheet = openSheet(t('admin.chatTitle'), html`<p class="notice">${icon('info')}<span>${t(el.dataset.type === 'message' ? 'admin.messageNote' : 'admin.chatNote')}</span></p><div class="admin-chat">${items.map((m) => html`<div><p><b>${m.name}</b> <small>${timeAgo(m.createdAt)}</small>${m.body && html`<br>${m.body}`}</p>${m.extra}</div>`)}</div>`);
+    const stopVoice = mountVoice(sheet.querySelector('.admin-chat'));
+    sheet.addEventListener('close', stopVoice, { once: true });
   },
   'open-photo': (el) => {
     const img = el.querySelector('img');

@@ -9,6 +9,7 @@ grant execute on function t.tep(text, text), t.tai(text), t.thay(text), t.gui(te
 
 select t.login('BAN2'); select public.save_listing(t.id('hang'), t.data('5'), '{}');
 select t.login('MUA'); create temp table cuoc as select public.start_conversation(t.id('hang')) as id; grant select on cuoc to anon, authenticated;
+reset role; insert into private.chat_pairs (low, high, requester_id, status) values (least(t.id('MUA'), t.id('BAN2')), greatest(t.id('MUA'), t.id('BAN2')), t.id('MUA'), 'accepted'); select t.login('MUA'); -- hai bên đã chấp nhận nhau (99d thử phần yêu cầu)
 select t.is('tải lên thư mục của mình', t.tai(t.tep('MUA', 'a1')) = 'ok');
 select t.is('không tải lên thư mục người khác', t.tai(t.tep('BAN2', 'x')) = '42501');
 select t.is('chưa có trong kho thì không gửi được', t.gui('', 'k0', t.tep('MUA', 'khong-co')) = '22023');

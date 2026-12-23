@@ -161,7 +161,6 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   document.title = view.title === CONFIG.appName ? CONFIG.appName : `${view.title} | ${CONFIG.appName}`;
   document.body.classList.toggle('bare', Boolean(view.bare));
   document.body.classList.toggle('has-action-bar', Boolean(main.querySelector('.action-bar')));
-  document.body.classList.remove('has-picked');
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
   view.mount?.(main);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
@@ -175,7 +174,7 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
 function paintSkeleton(path) {
   shown = null;
   main.innerHTML = String(skeleton(path));
-  document.body.classList.remove('bare', 'has-action-bar', 'has-picked', 'has-comment-bar');
+  document.body.classList.remove('bare', 'has-action-bar', 'has-comment-bar');
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 

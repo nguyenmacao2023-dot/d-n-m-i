@@ -46,12 +46,19 @@ export async function signPhotos(bucket, paths) {
 
 /** Ảnh trong chat. Tên tệp theo mã của tin, nên gửi lại sau khi mất mạng không tải lên lần nữa. */
 const CHAT = 'chat-images';
-export async function uploadChatPhoto(path, dataUrl) {
-  try { await api.uploadFile(CHAT, path, toBlob(dataUrl)); } catch (error) {
-    if (error.code === '403') throw new api.ApiError(t('chat.photoQuota'), error);
+/** Tệp đã có trong kho từ lần gửi trước thì coi như xong. */
+async function putChatFile(bucket, path, blob, options) {
+  try { await api.uploadWithProgress(bucket, path, blob, options); } catch (error) {
+    if (error.code === '403') throw new api.ApiError(t(bucket === CHAT ? 'chat.photoQuota' : 'chat.mediaQuota'), error);
     if (error.status !== 409 && !['409', 'Duplicate', 'KeyAlreadyExists'].includes(error.code)) throw error;
   }
 }
+export const uploadChatPhoto = (path, dataUrl, options) => putChatFile(CHAT, path, toBlob(dataUrl), options);
+/** Video và tin thoại trong chat. */
+const MEDIA = 'chat-media';
+export const uploadChatMedia = (path, blob, options) => putChatFile(MEDIA, path, blob, options);
+export const signChatMedia = (paths) => signPhotos(MEDIA, paths);
+export const dropChatMedia = (path) => dropFiles(MEDIA, [path]);
 /** Người gửi xem ngay ảnh trên máy mình, không phải tải lại từ kho. */
 export const showChatPhoto = (path, dataUrl) => signed.set(path, { url: dataUrl, until: Infinity });
 export const signChatPhotos = (paths) => signPhotos(CHAT, paths);

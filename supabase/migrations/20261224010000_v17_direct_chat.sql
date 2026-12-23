@@ -1,12 +1,15 @@
 -- Chợ Tốt Macao V17: nhắn tin thẳng từ trang cá nhân, không cần tin đăng.
 -- Chạy SAU 20261223040000_v17_follow_notices.sql. Chỉ THÊM một chỉ mục và một hàm; không đổi bảng, cột, RLS hay hàm cũ, không động đến dữ liệu.
--- Hoàn tác: drop function public.start_direct_conversation(uuid); drop index public.conversations_one_direct;
+-- Hoàn tác: drop function public.start_direct_conversation(uuid); drop index public.conversations_one_direct; alter table public.conversations drop column seller_opened;
 begin;
 
 -- Cuộc nhắn thẳng = không có tin đăng và không có tên tin. Cuộc trò chuyện về một tin đã xóa vẫn giữ tên tin nên không bị lẫn.
 -- Hai người chỉ có một cuộc nhắn thẳng, ai bấm trước cũng vậy.
 create unique index conversations_one_direct on public.conversations (least(buyer_id, seller_id), greatest(buyer_id, seller_id))
   where listing_id is null and listing_title = '';
+
+-- Người ở vai "seller" cũng đã tự mở khung chat, nên được thấy và được gửi trước dù chưa có tin nào.
+alter table public.conversations add column seller_opened boolean not null default false;
 
 create function public.start_direct_conversation(p_user uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -21,8 +24,7 @@ begin
   if not private.is_public_profile(p_user) then raise exception 'Không tìm thấy người này' using errcode = 'P0002'; end if;
   if private.is_blocked(v_me, p_user) then raise exception 'Không nhắn được cho người này' using errcode = 'CB001'; end if;
   if v_id is not null then
-    -- Người kia từng mở nhưng chưa gửi gì: chuyển vai cho người đang mở, vì chỉ người mở mới được gửi tin đầu tiên.
-    update public.conversations set buyer_id = v_me, seller_id = p_user where id = v_id and last_message_at is null;
+    update public.conversations set seller_opened = true where id = v_id; -- người kia từng mở nhưng chưa gửi gì
     return v_id;
   end if;
   if (select count(*) from public.conversations where buyer_id = v_me and created_at > now() - interval '1 day') >= 30 then
@@ -32,7 +34,7 @@ begin
   if v_id is null then -- hai người bấm cùng lúc
     select id into v_id from public.conversations
       where listing_id is null and listing_title = '' and least(buyer_id, seller_id) = least(v_me, p_user) and greatest(buyer_id, seller_id) = greatest(v_me, p_user);
-    update public.conversations set buyer_id = v_me, seller_id = p_user where id = v_id and last_message_at is null;
+    update public.conversations set seller_opened = true where id = v_id and seller_id = v_me;
   end if;
   return v_id;
 end $$;

@@ -41,8 +41,10 @@ select t.login('Y');
 select t.is('hộp thư người bán', (select other_id = t.id('X') and unread = 1 and is_seller and not last_mine and last_body = 'Còn hàng không ạ?' and listing_id = t.id('tin-y') and listing_title = 'Máy ảnh' from public.my_conversations()));
 select t.is('đếm chưa đọc', public.unread_messages() = 1);
 select public.mark_conversation_read(t.v('xy'));
-select t.is('đánh dấu đã đọc', public.unread_messages() = 0);
+select t.is('xem yêu cầu chưa chấp nhận thì chưa tính là đã đọc', public.unread_messages() = 1);
 select t.is('người bán trả lời', t.code($$select public.send_message(t.v('xy'), 'Còn bạn', t.id('c1'))$$) = 'ok');
+select public.mark_conversation_read(t.v('xy'));
+select t.is('trả lời là chấp nhận, đánh dấu đã đọc', public.unread_messages() = 0);
 insert into t.v select 'tin-cua-y', id from public.messages where sender_id = t.id('Y');
 select t.is('tự báo cáo tin của mình', t.code($$insert into public.reports (reporter_id, target_type, target_id, reason) values (t.id('Y'), 'message', t.v('tin-cua-y'), 'spam')$$) = '23514');
 

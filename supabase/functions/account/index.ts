@@ -129,7 +129,7 @@ async function renewCode(req: Request, body: Record<string, unknown>) {
 
 // Ảnh nằm ngoài database nên không tự mất theo tài khoản.
 async function removeFiles(user: string) {
-  for (const bucket of ["listing-images", "post-images", "chat-images"]) {
+  for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) {
     for (let round = 0; ; round++) {
       const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${user}/`, limit: 500, offset: 0 });
       if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
@@ -139,13 +139,14 @@ async function removeFiles(user: string) {
     }
   }
 }
-// Cuộc trò chuyện mất ở cả hai phía, nên ảnh người kia gửi trong đó cũng không còn ai xem được nữa.
-async function chatPhotosOfOthers(user: string) {
+// Cuộc trò chuyện mất ở cả hai phía, nên ảnh, video, tin thoại người kia gửi trong đó cũng không còn ai xem được nữa.
+const CHAT_FILES = [["chat-images", "image_path"], ["chat-media", "media_path"]];
+async function chatFilesOfOthers(user: string, column: string) {
   const paths: string[] = [];
   for (;;) {
-    const found = await call(`/rest/v1/messages?select=image_path,conversations!inner(id)&image_path=not.is.null&sender_id=neq.${user}&conversations.or=(buyer_id.eq.${user},seller_id.eq.${user})&order=id&limit=500&offset=${paths.length}`, undefined, { method: "GET" });
-    if (!found.ok) throw new Error(`chat photos ${found.status}`);
-    paths.push(...found.data.map((m: { image_path: string }) => m.image_path));
+    const found = await call(`/rest/v1/messages?select=${column},conversations!inner(id)&${column}=not.is.null&sender_id=neq.${user}&conversations.or=(buyer_id.eq.${user},seller_id.eq.${user})&order=id&limit=500&offset=${paths.length}`, undefined, { method: "GET" });
+    if (!found.ok) throw new Error(`chat files ${found.status}`);
+    paths.push(...found.data.map((m: Record<string, string>) => m[column]));
     if (found.data.length < 500) return paths;
   }
 }
@@ -162,13 +163,13 @@ async function removeAccount(req: Request, body: Record<string, unknown>) {
   const admins = await call("/rest/v1/user_roles?role=eq.admin&select=user_id", undefined, { method: "GET" });
   if (!admins.ok) throw new Error(`admins ${admins.status}`);
   if (admins.data.length === 1 && admins.data[0].user_id === me.id) throw new Refuse(409, "last_admin"); // không để ứng dụng mất người quản trị
-  const others = await chatPhotosOfOthers(me.id);
+  const others = await Promise.all(CHAT_FILES.map(([bucket, column]) => chatFilesOfOthers(me.id, column).then((paths) => ({ bucket, paths }))));
   await removeFiles(me.id); // làm trước: hỏng giữa chừng thì tài khoản còn đó để thử lại, không để ảnh mồ côi
   const gone = await call(`/auth/v1/admin/users/${me.id}`, undefined, { method: "DELETE" });
   if (!gone.ok && gone.status !== 404) throw new Error(`delete ${gone.status}`);
   try {
     await removeFiles(me.id); // ảnh vừa tải lên từ máy khác trong lúc đang xóa
-    for (let i = 0; i < others.length; i += 500) await call("/storage/v1/object/chat-images", { prefixes: others.slice(i, i + 500) }, { method: "DELETE" });
+    for (const { bucket, paths } of others) for (let i = 0; i < paths.length; i += 500) await call(`/storage/v1/object/${bucket}`, { prefixes: paths.slice(i, i + 500) }, { method: "DELETE" });
   } catch (error) { console.error("account", (error as Error).message); }
   return json(200, { deleted: true });
 }

@@ -18,7 +18,29 @@ Trang cá nhân của người khác → **Nhắn tin**. Không cần tin đăng
 - Hai người chỉ có một cuộc nhắn thẳng, ai bấm trước cũng vậy. Cuộc này không có `listing_id` và `listing_title` để trống.
 - Hồ sơ đang ẩn thì không có nút và database cũng từ chối. Đã nhắn với nhau từ trước thì vẫn mở lại được.
 - Chặn, báo cáo, giới hạn và quyền đọc giống hệt chat theo tin.
-- File: `supabase/migrations/20261224010000_v17_direct_chat.sql`. Chỉ thêm một chỉ mục và hàm `start_direct_conversation`. **Chưa áp dụng vào CHỢ MACAO**; phải áp dụng trước khi đưa giao diện này lên web.
+- File: `supabase/migrations/20261224010000_v17_direct_chat.sql`. Thêm một chỉ mục, cột `conversations.seller_opened` và hàm `start_direct_conversation`. **Chưa áp dụng vào CHỢ MACAO**; phải áp dụng trước khi đưa giao diện này lên web.
+
+## Yêu cầu trò chuyện
+
+Lần đầu nhắn cho một người, dù từ trang cá nhân hay từ tin đăng, là một yêu cầu. Trạng thái tính theo từng cặp người, không theo từng cuộc, nên mở cuộc khác với cùng người không có thêm lượt.
+
+- Trước khi được chấp nhận: tối đa **2 tin, chỉ gồm chữ**. Giới hạn nằm trong hàm `send_message` của database (mã `CB003`, `CB004`), giao diện chỉ hiển thị lại.
+- Người nhận thấy ở Tin nhắn → **Yêu cầu đang chờ**: Chấp nhận, Từ chối, Chặn, Báo cáo. Xem yêu cầu chưa tính là "đã xem".
+- Người nhận trả lời thẳng (hoặc hai người nhắn cho nhau gần như cùng lúc) cũng là chấp nhận.
+- Từ chối hoặc chặn: người gửi chỉ thấy "Hiện không nhắn tin được cho người này", không biết vì sao. Đã từ chối vẫn chấp nhận lại được.
+- Thông báo đẩy của yêu cầu mới không hiện nội dung tin.
+- Cuộc trò chuyện đã có tin từ trước được coi là đã chấp nhận.
+
+| Loại | Giới hạn | Ghi chú |
+|---|---|---|
+| Ảnh | 5 mỗi lần gửi | Thu nhỏ trên máy, xóa vị trí ẩn trong ảnh |
+| Video | 20 MB, 60 giây; MP4, MOV, WebM | Không tự tải, không tự phát |
+| Tin thoại | 2 phút | Tắt màn hình hoặc rời trang thì dừng ghi |
+| Vị trí | | Vị trí hiện tại, địa điểm có sẵn hoặc gõ tay; luôn phải xác nhận. Chưa có ghim trên bản đồ |
+
+Video và tin thoại nằm ở kho riêng tư `chat-media`: 30 tệp mỗi giờ, 200 MB mỗi người. Tệp đang chờ gửi chỉ giữ trong bộ nhớ, đóng ứng dụng thì mất; chữ, ảnh và vị trí thì còn.
+
+File: `supabase/migrations/20261224020000_v17_message_requests.sql` (cách hoàn tác ghi ở đầu file). Kèm theo phải cập nhật hai Edge Function `account` và `push`. **Chưa áp dụng vào CHỢ MACAO**; phải áp dụng sau `20261224010000`. Database chưa có phần này thì chat theo tin vẫn chạy như cũ, chưa có nút video, micro, vị trí.
 
 ## Quyền
 
