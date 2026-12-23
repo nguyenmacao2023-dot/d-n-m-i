@@ -50,12 +50,12 @@ function postText(p, full) {
 }
 
 const answerPreview = (p) => (p.answer
-  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
+  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
   : html`<a class="answer is-empty" href="#/bai/${p.id}?viet=1">${t('question.none')}${icon('chevron-right')}</a>`);
 
 function communityPost(p, { full, showFollow }) {
   return html`<article class="post is-${formatOf(p)}" data-post="${p.id}" data-type="community">
-    <header class="post-head">${avatar(p.author.name)}
+    <header class="post-head">${avatar(p.author.name, '', p.author.avatar)}
       <div class="post-author"><h2>${authorLink(p.author)}</h2>
         <p><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time><span class="post-kind">${TOPICS[p.topic]}</span>${p.editedAt && html`<span>${t('post.edited')}</span>`}
           ${p.visibility !== 'public' && html`<span title="${VISIBILITY[p.visibility]}">${icon(p.visibility === 'private' ? 'lock' : 'users')}<span class="sr-only">${VISIBILITY[p.visibility]}</span></span>`}</p></div>
@@ -77,7 +77,7 @@ function listingPost(p, { full }) {
       <span class="sale-photo ${l.images.length ? '' : 'no-photo'}">${listingPhoto(l)}</span>
       <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${statusLine(l)}</span></a>
     ${full && html`<p class="post-text">${p.content}</p>`}
-    <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '')}
+    <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '', p.author.avatar)}
       <div><h2>${authorLink(p.author)}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
     ${actions(p)}
   </article>`;
@@ -114,7 +114,7 @@ export function feedList(items) {
   })}</div>`;
 }
 
-const commentBody = (c, parentId) => html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name)}
+const commentBody = (c, parentId) => html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name, '', c.author.avatar)}
   <div><div class="comment-bubble"><b>${authorLink(c.author)}</b><p>${c.content}</p></div>
     <p class="comment-meta"><time>${timeAgo(c.createdAt)}</time>
       <button data-reply="${parentId}" data-name="${c.author.name}">${t('comment.reply')}</button>

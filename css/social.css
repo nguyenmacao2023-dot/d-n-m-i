@@ -66,7 +66,7 @@
 .is-off .photo img { filter: grayscale(1) brightness(.6); }
 
 /* Người */
-.person-avatar { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #234a63; color: #d5ecff; font-weight: 700; font-size: 17px; }
+.person-avatar { position: relative; overflow: hidden; width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #234a63; color: #d5ecff; font-weight: 700; font-size: 17px; }
 .tone-0 { background: #1d5a70; color: #c5efff; } .tone-1 { background: #7a3f33; color: #ffd9cd; } .tone-2 { background: #5a4a86; color: #e2d8ff; }
 .tone-3 { background: #2c6146; color: #c9f5da; } .tone-4 { background: #7b5a1c; color: #ffe9b8; } .tone-5 { background: #7a3558; color: #ffd3e6; }
 .person-avatar.is-store { border-radius: 13px; background: #0f4a45; color: var(--accent); }

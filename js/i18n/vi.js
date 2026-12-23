@@ -791,6 +791,15 @@ export default {
   'delete.gone': 'Phiên đăng nhập không còn hiệu lực. Nếu bạn vừa bấm xóa thì tài khoản đã được xóa.',
   'delete.again': 'Hãy đăng nhập lại để xác nhận đây là tài khoản của bạn, rồi bấm xóa lần nữa.',
   'delete.lastAdmin': 'Bạn là quản trị viên duy nhất. Hãy cấp quyền quản trị cho người khác trước.',
+  'avatar.label': 'Ảnh đại diện',
+  'avatar.edit': 'Sửa hồ sơ và ảnh đại diện',
+  'avatar.change': 'Đổi ảnh',
+  'avatar.clear': 'Gỡ ảnh',
+  'avatar.hint': 'Ảnh được cắt vuông ở giữa. Nếu hồ sơ riêng tư, người khác không thấy ảnh.',
+  'admin.dropAvatar': 'Gỡ ảnh đại diện',
+  'admin.dropAvatarQ': 'Gỡ ảnh đại diện này?',
+  'admin.dropAvatarText': '{name} sẽ trở về chữ cái đầu tên. Bạn không lấy lại ảnh được, nhưng họ có thể chọn ảnh khác.',
+  'admin.avatarDropped': 'Đã gỡ ảnh đại diện',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

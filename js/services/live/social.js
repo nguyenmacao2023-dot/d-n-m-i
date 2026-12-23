@@ -6,24 +6,24 @@ import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix } from '../ranking.js';
-import { signPostPhotos, storeWithPhotos, dropFiles } from './files.js';
+import { personPhoto, signPostPhotos, storeWithPhotos, dropFiles } from './files.js';
 import { searchListings, getListing, mySet, toggleLink, isId, wordsOf } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
-const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,is_public),post_media(storage_path,sort_order)';
-const COMMENT = 'id,post_id,parent_id,author_id,content,status,created_at,author:public_authors!post_comments_author_id_fkey(id,display_name,is_public)';
+const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,avatar_url,is_public),post_media(storage_path,sort_order)';
+const COMMENT = 'id,post_id,parent_id,author_id,content,status,created_at,author:public_authors!post_comments_author_id_fkey(id,display_name,avatar_url,is_public)';
 const followSet = () => mySet('user_follows', 'following_id', 'follower_id');
 
 /* Người dùng */
-const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_name ?? t('member'), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
+const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_name ?? t('member'), avatar: personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
 
 export async function getPerson(id) {
   if (!isId(id)) return null;
   const isMe = getUser()?.id === id;
-  const [[p], [name], follows] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,bio,is_public,follower_count,following_count,created_at']]),
+  const [[p], [name], follows] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,avatar_url,bio,is_public,follower_count,following_count,created_at']]),
     api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
   const isFollowed = follows.has(id);
-  if (p) return { id, displayName: p.display_name, role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count };
+  if (p) return { id, displayName: p.display_name, avatar: personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count };
   return name ? { id, displayName: name.display_name, role: name.role, isPublic: false, isMe, isFollowed } : null;
 }
 export async function toggleFollowUser(id, on) {
@@ -36,17 +36,24 @@ export async function listFollowedPeople() {
   requireUser();
   const ids = [...await followSet()].slice(0, 200);
   if (!ids.length) return [];
-  return (await api.select('public_authors', [['id', `in.(${ids.join(',')})`], ['select', 'id,display_name,role']])).map((p) => ({ id: p.id, displayName: p.display_name, role: p.role }));
+  return (await api.select('public_authors', [['id', `in.(${ids.join(',')})`], ['select', 'id,display_name,avatar_url,role']])).map((p) => ({ id: p.id, displayName: p.display_name, avatar: personPhoto(p.avatar_url), role: p.role }));
 }
-export async function getMyProfile() { const p = await getPerson(requireUser().id); return { displayName: p.displayName, bio: p.bio, isPublic: p.isPublic }; }
+export async function getMyProfile() { const p = await getPerson(requireUser().id); return { displayName: p.displayName, avatar: p.avatar, bio: p.bio, isPublic: p.isPublic }; }
 const changeProfile = (values) => api.update('profiles', [['id', `eq.${requireUser().id}`]], values);
 export const setProfilePublic = (isPublic) => changeProfile({ is_public: Boolean(isPublic) });
-export async function updateMyProfile({ displayName, bio }) {
+/** avatar: ảnh mới (data URL), null để gỡ, bỏ trống để giữ nguyên. */
+export async function updateMyProfile({ displayName, bio, avatar }) {
   const name = displayName.trim();
   if (!name || name.length > LIMITS.name) throw new Error(t('error.name', { n: LIMITS.name }));
   if (bio.trim().length > LIMITS.bio) throw new Error(t('error.maxChars', { n: LIMITS.bio }));
-  await changeProfile({ display_name: name, bio: bio.trim() || null });
-  rememberProfile(requireUser().id, { displayName: name });
+  const { id } = requireUser();
+  const values = { display_name: name, bio: bio.trim() || null };
+  if (avatar === undefined) { await changeProfile(values); rememberProfile(id, { displayName: name }); return; }
+  const [before] = await api.select('profiles', [['id', `eq.${id}`], ['select', 'avatar_url']]);
+  let now = null;
+  await storeWithPhotos('listing-images', avatar ? [avatar] : [], async ([path = null]) => { await changeProfile({ ...values, avatar_url: path }); now = path; });
+  rememberProfile(id, { displayName: name, avatar: personPhoto(now) });
+  if (before?.avatar_url !== now) await dropFiles('listing-images', [before?.avatar_url]);
 }
 
 /* Bài viết */
@@ -60,8 +67,8 @@ async function toPosts(rows) {
 async function listingPosts(items) {
   const follows = await followSet();
   return items.map((l) => ({ id: LISTING_PREFIX + l.id, type: 'listing', listing: l, createdAt: l.publishedAt, visibility: 'public', status: 'published', content: l.description, media: [],
-    author: l.store ? { kind: 'store', id: l.store.id, name: l.store.name, isVerified: l.store.isVerified, href: `#/cua-hang/${l.store.id}`, isFollowed: l.store.isFollowed, canFollow: true, isMe: false }
-      : personAuthor(l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows),
+    author: l.store ? { kind: 'store', id: l.store.id, name: l.store.name, avatar: l.store.logo, isVerified: l.store.isVerified, href: `#/cua-hang/${l.store.id}`, isFollowed: l.store.isFollowed, canFollow: true, isMe: false }
+      : { ...personAuthor(l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows), avatar: l.sellerAvatar },
     isMine: l.ownerId === getUser()?.id, isLiked: l.isFavorited, likeCount: l.favoriteCount, commentCount: l.commentCount }));
 }
 export async function getPost(id) {

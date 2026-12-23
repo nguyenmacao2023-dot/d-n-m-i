@@ -26,7 +26,7 @@ const reportCard = (r, open) => html`<article class="card admin-card">
     ${open ? html`<button class="btn btn-small btn-primary" data-action="admin-review" data-id="${r.id}" data-to="resolved">${t('admin.resolve')}</button><button class="btn btn-small btn-quiet" data-action="admin-review" data-id="${r.id}" data-to="dismissed">${t('admin.dismiss')}</button>`
       : html`<button class="btn btn-small btn-quiet" data-action="admin-review" data-id="${r.id}" data-to="open">${t('admin.reopen')}</button>`}</div></article>`;
 
-const memberRow = (m) => html`<article class="store-row">${avatar(m.displayName)}<div class="store-row-body"><h3><a class="stretched" href="#/nguoi-dung/${m.id}">${m.displayName}</a></h3>
+const memberRow = (m) => html`<article class="store-row">${avatar(m.displayName, '', m.avatar)}<div class="store-row-body"><h3><a class="stretched" href="#/nguoi-dung/${m.id}">${m.displayName}</a></h3>
   <p>${m.username ? `@${m.username}` : t('admin.noUsername')}</p>${roleBadge(m.role)}</div>
   ${m.id !== getUser().id && html`<button class="btn btn-small btn-quiet" data-action="admin-role" data-id="${m.id}" data-role="${m.role}" data-name="${m.displayName}">${t('admin.changeRole')}</button>`}</article>`;
 

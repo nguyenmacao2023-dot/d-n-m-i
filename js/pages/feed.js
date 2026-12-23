@@ -55,7 +55,7 @@ async function results(query) {
 }
 
 const composer = (user) => html`<section class="composer" aria-label="${t('feed.compose')}">
-  <a class="composer-open" href="#/viet-bai">${user ? avatar(user.displayName) : html`<span class="person-avatar">${icon('user')}</span>`}<span>${t('feed.composePrompt')}</span></a>
+  <a class="composer-open" href="#/viet-bai">${user ? avatar(user.displayName, '', user.avatar) : html`<span class="person-avatar">${icon('user')}</span>`}<span>${t('feed.composePrompt')}</span></a>
   <a class="composer-sell" href="#/dang-tin">${icon('tag')}${t('feed.sell')}</a></section>`;
 
 const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b><span>${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b></span>`;

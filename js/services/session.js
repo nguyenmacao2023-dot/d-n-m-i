@@ -20,13 +20,13 @@ function setUser(next) { user = next; listeners.forEach((fn) => fn(user)); }
 export async function loadProfile() {
   if (!user || isDemo) return;
   const { id } = user;
-  const [[row], [account]] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,created_at']]), api.rpc('my_account', {})]);
+  const [[row], [account]] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,avatar_url,created_at']]), api.rpc('my_account', {})]);
   if (!row) { await api.signOut(); listeners.forEach((fn) => fn(user, true)); return; } // tài khoản đã bị xóa ở máy khác: vẽ lại trang như khách
-  rememberProfile(id, { displayName: row.display_name, createdAt: row.created_at, role: account?.role ?? 'user', hasRecovery: Boolean(account?.has_recovery) });
+  rememberProfile(id, { displayName: row.display_name, avatar: row.avatar_url && api.publicUrl('listing-images', row.avatar_url), createdAt: row.created_at, role: account?.role ?? 'user', hasRecovery: Boolean(account?.has_recovery) });
 }
 export function rememberProfile(id, change) {
   if (user?.id !== id) return;
-  const profile = { displayName: user.displayName, createdAt: user.createdAt, role: user.role, hasRecovery: user.hasRecovery, ...change }; // vai trò ở đây chỉ để vẽ giao diện, database luôn tự kiểm tra lại
+  const profile = { displayName: user.displayName, avatar: user.avatar, createdAt: user.createdAt, role: user.role, hasRecovery: user.hasRecovery, ...change }; // vai trò ở đây chỉ để vẽ giao diện, database luôn tự kiểm tra lại
   writeStore(`profile:${id}`, profile);
   user = { ...user, ...profile };
 }

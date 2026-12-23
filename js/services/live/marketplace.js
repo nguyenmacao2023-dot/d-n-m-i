@@ -9,7 +9,7 @@ import { pageNumber } from '../../core/router.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
 import { validateListing, listingFields, validateStore, storeFields, cleanAttributes, assertValid } from '../rules.js';
-import { listingPhoto, storeWithPhotos, dropFiles } from './files.js';
+import { listingPhoto, storeWithPhotos, dropFiles, personPhoto } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
 export const isId = (id) => /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i.test(id ?? '');
@@ -42,7 +42,7 @@ export async function toggleLink(table, column, id, on, owner = 'user_id') {
 /* Chuyển dòng trong bảng thành dạng giao diện dùng */
 const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url,is_hidden';
 const LISTING = `id,owner_id,store_id,category_id,title,description,price,currency,price_unit,area,is_available,is_featured,is_hidden,favorite_count,status,published_at,created_at,category_data,`
-  + `listing_images(storage_path,sort_order),owner:public_authors!listings_owner_profile_fkey(id,display_name,is_public),stores(${STORE}),post:posts(comment_count)`;
+  + `listing_images(storage_path,sort_order),owner:public_authors!listings_owner_profile_fkey(id,display_name,avatar_url,is_public),stores(${STORE}),post:posts(comment_count)`;
 const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 
 function toStore(r, followed) {
@@ -58,7 +58,7 @@ async function toListings(rows) {
     return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
       area: r.area ?? store?.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
       publishedAt: r.published_at ?? r.created_at, attributes: cleanAttributes(r.category_id, r.category_data), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
-      store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
+      store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), sellerAvatar: store ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
 }
 

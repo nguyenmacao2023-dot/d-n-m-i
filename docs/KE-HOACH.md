@@ -121,8 +121,19 @@ Không đổi cấu trúc database. Edge Function `account` có thêm thao tác 
 - `quyen-rieng-tu.html` là trang tĩnh ba ngôn ngữ, đọc được khi không có JavaScript. Đổi cách dùng dữ liệu trong ứng dụng thì phải sửa trang này theo.
 - `supabase/tests/90_delete_account_test.sql` tự dò mọi bảng, kể cả bảng thêm sau này, xem còn dấu vết của người đã xóa không.
 
+## Ảnh đại diện (23/12/2026)
+
+File `supabase/migrations/20261223000000_v17_avatars.sql`, đã áp dụng vào CHỢ MACAO, không xóa dữ liệu.
+
+- **Tài khoản → bấm vào ảnh** (hoặc Cài đặt tài khoản → Sửa hồ sơ) để chọn, đổi, gỡ. Ảnh cắt vuông ở giữa, thu còn 320 px, xóa thông tin vị trí.
+- Hiện cạnh bài viết, bình luận, tin đăng, hộp thư, danh sách theo dõi, hồ sơ. Chưa có ảnh hoặc ảnh hỏng thì hiện chữ cái đầu tên.
+- Hồ sơ riêng tư: người khác không thấy ảnh. Database quyết định việc này trong `public_authors`.
+- Ảnh nằm trong bucket `listing-images`, thư mục của từng người, nên xóa tài khoản là mất ảnh. Database không nhận đường dẫn ngoài thư mục đó.
+- Quản trị viên mở hồ sơ của người khác, bấm **Gỡ ảnh đại diện**. Ảnh không còn hiện trong ứng dụng, nhưng tệp vẫn nằm trong kho tới khi người đó xóa tài khoản.
+- Ảnh từ Google/Facebook không tự lấy về.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
-2. Ảnh đại diện, gửi ảnh trong chat, thông báo đẩy
+2. Gửi ảnh trong chat, thông báo đẩy
 3. Kiểm thử trên điện thoại thật và bàn giao

@@ -5,7 +5,7 @@ import { readStore, writeStore } from '../core/storage.js';
 import * as api from './supabase.js';
 import { getUser, requireUser, onSessionChange } from './session.js';
 import { onPing } from './realtime.js';
-import { listingPhoto } from './live/files.js';
+import { listingPhoto, photosOfPeople } from './live/files.js';
 
 export const MESSAGE_LIMIT = 2000;
 const PAGE = 40;
@@ -18,7 +18,12 @@ export async function startConversation(listingId) {
   requireUser();
   try { return await api.rpc('start_conversation', { p_listing: listingId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.own')) : error; } // khách đăng nhập xong mới biết là tin của mình
 }
-export async function listConversations() { requireUser(); return (await api.rpc('my_conversations', {})).map(toConversation); }
+export async function listConversations() {
+  requireUser();
+  const items = (await api.rpc('my_conversations', {})).map(toConversation);
+  const photoOf = await photosOfPeople(items.map((c) => c.otherId));
+  return items.map((c) => ({ ...c, otherAvatar: photoOf(c.otherId) }));
+}
 export async function getConversation(id) {
   requireUser();
   const [row] = /^[\da-f-]{36}$/i.test(id) ? await api.rpc('my_conversations', { p_id: id }) : [];

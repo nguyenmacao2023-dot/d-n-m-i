@@ -80,7 +80,7 @@ export async function listingContactPage({ id }) {
   return {
     title: t('contact.poster'), nav: null,
     body: html`${topBar({ title: t('contact.title'), back: `#/tin/${l.id}`, closeIcon: true })}
-      <section class="card contact-hero"><span class="store-avatar">${icon('user')}</span><div><h2>${l.sellerName}</h2><p>${l.title}</p></div></section>
+      <section class="card contact-hero"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div><h2>${l.sellerName}</h2><p>${l.title}</p></div></section>
       ${guest ? guestState(t('contact.guest')) : Object.keys(contacts).length ? html`<ul class="contact-list">${channelRows(contacts)}</ul>` : limit ? emptyState({ iconName: 'clock', title: t('contact.limit'), text: limit }) : emptyState({ iconName: 'phone', title: t('contact.none'), text: t('contact.noneText') })}
       ${notice(t('contact.safety'))}`,
   };

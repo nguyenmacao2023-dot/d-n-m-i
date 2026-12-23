@@ -791,6 +791,15 @@ export default {
   'delete.gone': '登录已失效。如果您刚刚点击了删除，账号已被删除。',
   'delete.again': '请重新登录以确认这是您的账号，然后再次点击删除。',
   'delete.lastAdmin': '您是唯一的管理员，请先将管理权限授予他人。',
+  'avatar.label': '头像',
+  'avatar.edit': '编辑资料和头像',
+  'avatar.change': '更换图片',
+  'avatar.clear': '移除图片',
+  'avatar.hint': '图片会从中间裁成正方形。主页不公开时，他人看不到头像。',
+  'admin.dropAvatar': '移除头像',
+  'admin.dropAvatarQ': '移除此头像？',
+  'admin.dropAvatarText': '{name} 的头像将变回姓名首字。您无法恢复该图片，但对方可以重新选择。',
+  'admin.avatarDropped': '头像已移除',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

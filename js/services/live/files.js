@@ -1,7 +1,7 @@
 // Ảnh của người dùng: tải lên khi lưu, dọn khi bỏ. Ảnh mới là data URL, ảnh đã có là đường dẫn đang hiển thị.
 import { t } from '../../core/i18n.js';
 import * as api from '../supabase.js';
-import { requireUser } from '../session.js';
+import { requireUser, onSessionChange } from '../session.js';
 
 const pathOfUrl = new Map(); // đường dẫn đang hiển thị -> vị trí trong kho ảnh
 const uploaded = new Map();  // ảnh đã tải lên nhưng chưa lưu xong, để lần thử lại không tải lần nữa
@@ -10,6 +10,22 @@ export function listingPhoto(path) {
   const url = api.publicUrl('listing-images', path);
   pathOfUrl.set(url, path);
   return url;
+}
+
+/** Ảnh đại diện nằm chung kho với ảnh tin đăng. */
+export const personPhoto = (path) => (path ? listingPhoto(path) : null);
+// Chat và trang quản trị chỉ trả về tên, nên hỏi thêm ảnh. Nhớ vài phút vì hộp thư tự tải lại liên tục.
+const faces = new Map();
+onSessionChange(() => faces.clear()); // ảnh của hồ sơ riêng tư chỉ dành cho người vừa rời máy
+export async function photosOfPeople(ids) {
+  const missing = [...new Set(ids)].filter((id) => !(faces.get(id)?.until > Date.now()));
+  if (missing.length) {
+    try {
+      const rows = await api.select('public_authors', [['select', 'id,avatar_url'], ['id', `in.(${missing.join(',')})`]]);
+      for (const id of missing) faces.set(id, { url: personPhoto(rows.find((r) => r.id === id)?.avatar_url), until: Date.now() + 300000 });
+    } catch { /* thiếu ảnh thì hiện chữ cái đầu */ }
+  }
+  return (id) => faces.get(id)?.url ?? null;
 }
 
 // Ảnh bài viết là riêng tư nên cần đường dẫn có hạn. Xin gộp một lần và dùng lại tới gần lúc hết hạn.

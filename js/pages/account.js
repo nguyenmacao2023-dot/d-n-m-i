@@ -1,6 +1,7 @@
 import { t, lang, LANGS } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
+import { shrinkImage } from '../ui/image.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { getUser, renewRecoveryCode } from '../services/session.js';
 import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPosts, listMyReports } from '../services/social.js';
@@ -16,7 +17,7 @@ import { toast } from '../ui/overlay.js';
 import { newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
-import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, photo, avatar, initialOf, ownerStatus, roleBadge } from '../ui/components.js';
+import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge } from '../ui/components.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
@@ -35,7 +36,7 @@ export async function profilePage() {
   return {
     title: t('nav.account'), nav: 'profile',
     body: html`${bar}
-      <section class="profile-head"><span class="avatar">${user.avatar ? photo(user.avatar, '') : html`<span aria-hidden="true">${initialOf(user.displayName)}</span>`}</span>
+      <section class="profile-head">${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
         <div><h2>${user.displayName}</h2>${roleBadge(me?.role ?? 'user')}${user.username && html`<p>${icon('user')}${t('account.username', { name: user.username })}</p>`}${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}</div></section>
       <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
@@ -70,7 +71,7 @@ export const favoritesPage = guarded(t('account.favorites'), t('account.favorite
 
 export const followingPage = guarded(t('follow.following'), t('account.followingGuest'), async () => {
   const [stores, people] = await Promise.all([listFollowedStores(), listFollowedPeople()]);
-  return stores.length || people.length ? html`<div class="row-list">${people.map((p) => html`<article class="store-row">${avatar(p.displayName)}<div class="store-row-body"><h3><a class="stretched" href="#/nguoi-dung/${p.id}">${p.displayName}</a></h3><p>${t(`role.${p.role ?? 'user'}`)}</p></div>${followAuthor({ kind: 'user', id: p.id, isFollowed: true, canFollow: true })}</article>`)}${stores.map(storeRow)}</div>`
+  return stores.length || people.length ? html`<div class="row-list">${people.map((p) => html`<article class="store-row">${avatar(p.displayName, '', p.avatar)}<div class="store-row-body"><h3><a class="stretched" href="#/nguoi-dung/${p.id}">${p.displayName}</a></h3><p>${t(`role.${p.role ?? 'user'}`)}</p></div>${followAuthor({ kind: 'user', id: p.id, isFollowed: true, canFollow: true })}</article>`)}${stores.map(storeRow)}</div>`
     : emptyState({ iconName: 'store', title: t('account.noFollowing'), text: t('account.noFollowingText'), action: html`<a class="btn btn-primary" href="#/kham-pha">${t('account.openExplore')}</a>` });
 });
 
@@ -127,12 +128,51 @@ const mountForm = (save) => (root) => root.querySelector('form')?.addEventListen
 export const editProfilePage = async () => ({
   ...await guarded(t('profile.edit'), t('account.guest'), async () => {
     const me = await getMyProfile();
-    return html`<form class="form card"><label class="field"><span>${t('auth.name')}</span><input name="displayName" maxlength="${LIMITS.name}" autocomplete="name" value="${me.displayName}"><small>${t('auth.nameHint')}</small></label>
+    return html`<form class="form card"><div class="avatar-field" role="group" aria-label="${t('avatar.label')}"><span class="avatar" aria-hidden="true" data-face>${face(me.displayName, me.avatar)}</span>
+        <div><div class="btn-row"><label class="btn btn-small btn-quiet pick">${icon('image-plus')}<span data-pick>${t(me.avatar ? 'avatar.change' : 'store.pickPhoto')}</span><input type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <button type="button" class="btn btn-small btn-quiet" data-clear ${me.avatar ? '' : html`hidden`}>${t('avatar.clear')}</button></div><small>${t('avatar.hint')}</small></div></div>
+      <label class="field"><span>${t('auth.name')}</span><input name="displayName" maxlength="${LIMITS.name}" autocomplete="name" value="${me.displayName}"><small>${t('auth.nameHint')}</small></label>
       <label class="field"><span>${t('profile.bio')}</span><textarea name="bio" rows="4" maxlength="${LIMITS.bio}">${me.bio}</textarea></label><em class="error" role="alert"></em>
       <button class="btn btn-primary btn-block">${t('post.saveChanges')}</button></form>`;
   })(),
-  mount: mountForm(async (input) => { await updateMyProfile(input); toast(t('post.changesSaved')); goBack('#/tai-khoan'); }),
+  mount(root) {
+    const form = root.querySelector('form');
+    if (!form) return;
+    const avatarNow = mountAvatar(form);
+    const button = form.querySelector('.btn-primary');
+    mountForm(async (input) => {
+      const picked = avatarNow();
+      button.textContent = t(picked ? 'form.uploading' : 'form.saving');
+      try { await updateMyProfile({ ...input, avatar: picked }); } finally { button.textContent = t('post.saveChanges'); }
+      toast(t('post.changesSaved'));
+      goBack('#/tai-khoan');
+    })(root);
+  },
 });
+// Trả về hàm đọc lựa chọn hiện tại: ảnh mới, null khi gỡ, undefined khi không đổi.
+function mountAvatar(form) {
+  const shown = form.querySelector('[data-face]');
+  const clear = form.querySelector('[data-clear]');
+  const picker = form.querySelector('.pick input');
+  const save = form.querySelector('.btn-primary');
+  let picked;
+  const set = (src) => {
+    picked = src;
+    shown.innerHTML = String(face(form.elements.displayName.value.trim() || getUser()?.displayName || '?', src));
+    clear.hidden = !src;
+    form.querySelector('[data-pick]').textContent = t(src ? 'avatar.change' : 'store.pickPhoto');
+  };
+  clear.addEventListener('click', () => { set(null); picker.focus(); });
+  picker.addEventListener('change', async () => {
+    const [file] = picker.files;
+    picker.value = '';
+    if (!file) return;
+    save.disabled = true;
+    try { set(await shrinkImage(file, 320, { square: true })); } catch (error) { toast(error.message, 'error'); }
+    save.disabled = false;
+  });
+  return () => picked;
+}
 export const passwordPage = async () => ({
   ...await guarded(t('auth.changePassword'), t('account.guest'), async () => (getUser().hasPassword || isRecovering() ? html`<form class="form card" novalidate>
     <input autocomplete="username" value="${getUser().username ?? getUser().email}" hidden>${!isRecovering() && passwordInput('current', t('auth.currentPassword'), 'current-password')}${newPassword(t('auth.newPassword'))}<em class="error" role="alert"></em>

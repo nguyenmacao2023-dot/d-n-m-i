@@ -93,7 +93,10 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   try {
     const found = match(path);
     // Phiên bị máy chủ hủy giữa lúc đang tải trang (ví dụ vừa đổi mật khẩu trên máy khác): tải lại một lần như khách.
-    view = found ? await found.page(found.params, query).catch((error) => { if (wasIn && !getUser()) return found.page(found.params, query); throw error; }) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
+    const build = () => found.page(found.params, query);
+    view = found ? await build().catch((error) => { if (wasIn && !getUser()) return null; throw error; }) : { title: t('page.notFound'), nav: null, body: html`${topBar({ title: t('page.notFound') })}${notFound(t('page.notFoundTitle'), t('page.linkChanged'))}` };
+    if (mine !== run) return;
+    if (found && wasIn && !getUser() && !/<form class="(form|compose)/.test(view?.body ?? '')) view = await build(); // form đang mở thì để yên, bấm gửi sẽ được mời đăng nhập lại
   } catch (error) {
     console.error(error);
     view = { title: t('page.error'), nav: null, body: errorState() };

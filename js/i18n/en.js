@@ -791,6 +791,15 @@ export default {
   'delete.gone': 'You are no longer logged in. If you just tapped delete, the account has been deleted.',
   'delete.again': 'Log in again to confirm this is your account, then tap delete once more.',
   'delete.lastAdmin': 'You are the only administrator. Make someone else an administrator first.',
+  'avatar.label': 'Profile picture',
+  'avatar.edit': 'Edit profile and picture',
+  'avatar.change': 'Change photo',
+  'avatar.clear': 'Remove photo',
+  'avatar.hint': 'The photo is cropped to a centred square. If your profile is private, others cannot see it.',
+  'admin.dropAvatar': 'Remove profile picture',
+  'admin.dropAvatarQ': 'Remove this profile picture?',
+  'admin.dropAvatarText': '{name} will go back to a letter. You cannot restore the photo, but they can choose another one.',
+  'admin.avatarDropped': 'Profile picture removed',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

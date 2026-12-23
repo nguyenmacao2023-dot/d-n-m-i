@@ -198,6 +198,9 @@ const handlers = {
   'read-all': async () => { await markNotificationsRead(); refresh(); },
   'admin-review': async (el) => { await reviewReport(el.dataset.id, el.dataset.to); toast(t('admin.saved')); refresh(); },
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
+  'ask-drop-avatar': (el) => openSheet(t('admin.dropAvatarQ'), html`<p class="sheet-text">${t('admin.dropAvatarText', { name: el.dataset.name })}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="drop-avatar" data-id="${el.dataset.id}">${t('avatar.clear')}</button></div>`),
+  'drop-avatar': async (el) => { await hideContent('avatar', el.dataset.id, true); closeSheet(); toast(t('admin.avatarDropped')); refresh(); },
   'ask-delete-store': (el) => openSheet(t('store.deleteQ'), html`<p class="sheet-text">${t('store.deleteText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-store" data-id="${el.dataset.id}">${t('store.delete')}</button></div>`),
   'delete-store': async (el) => { await deleteStore(el.dataset.id); closeSheet(); toast(t('store.deleted')); navigate('#/tai-khoan/cua-hang'); },

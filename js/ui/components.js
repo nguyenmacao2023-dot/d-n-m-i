@@ -116,7 +116,9 @@ export const initialOf = (name) => name.trim().split(/\s+/).at(-1).slice(0, 1).t
 const hueOf = (name) => [...name].reduce((n, ch) => n + ch.codePointAt(0), 0) % 6;
 // Vai trò lấy từ database. Đây không phải dấu xác minh, nên không dùng biểu tượng khiên hay dấu tích cho thành viên.
 export const roleBadge = (role) => html`<span class="member-badge role-${role}">${icon({ merchant: 'store', admin: 'shield-check' }[role] ?? 'user')}${t(`role.${role}`)}</span>`;
-export const avatar = (name, cls = '') => html`<span class="person-avatar tone-${hueOf(name)} ${cls}" aria-hidden="true">${cls.includes('is-store') ? name.slice(0, 1) : initialOf(name)}</span>`;
+// Ảnh nằm đè lên chữ cái đầu; ảnh hỏng bị gỡ khỏi trang (main.js) thì chữ hiện lại.
+export const face = (name, src) => html`${initialOf(name)}${src && html`<img src="${src}" alt="" loading="lazy" decoding="async">`}`;
+export const avatar = (name, cls = '', src = null) => html`<span class="person-avatar tone-${hueOf(name)} ${cls}" aria-hidden="true">${cls.includes('is-store') ? html`${name.slice(0, 1)}${src && html`<img src="${src}" alt="" loading="lazy" decoding="async">`}` : face(name, src)}</span>`;
 
 export function emptyState({ iconName = 'package-search', title, text, action = '' }) {
   return html`<div class="state">${icon(iconName)}<h2>${title}</h2><p>${text}</p>${action}</div>`;

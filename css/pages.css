@@ -111,7 +111,12 @@
 
 /* E. Hồ sơ */
 .profile-head { display: flex; align-items: center; gap: 16px; padding: 8px 0 16px; }
-.avatar { width: 84px; height: 84px; flex: none; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #0f4a45; border: 3px solid var(--accent); color: var(--accent); font-size: 34px; font-weight: 700; }
+.avatar { position: relative; width: 84px; height: 84px; flex: none; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #0f4a45; border: 3px solid var(--accent); color: var(--accent); font-size: 34px; font-weight: 700; }
+.avatar img, .person-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar-field { display: flex; align-items: center; gap: 16px; }
+.avatar-field > div { min-width: 0; }
+.avatar-field small { display: block; margin-top: 8px; color: var(--text-2); font-size: 12.5px; }
+.avatar-field .btn-row { flex-wrap: wrap; justify-content: flex-start; }
 .profile-head > div { min-width: 0; overflow-wrap: anywhere; }
 .profile-head h2 { font-size: 21px; }
 .profile-head p { margin-top: 6px; color: var(--text-2); font-size: 13px; }
