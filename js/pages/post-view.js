@@ -11,22 +11,25 @@ import { validatePost, TOPICS, VISIBILITY, LIMITS } from '../services/rules.js';
 import { isDemo } from '../core/config.js';
 import { readDraft, writeDraft, clearDraft } from '../core/draft.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
-import { topBar, guestState, notFound, notice } from '../ui/components.js';
+import { topBar, guestState, notFound, notice, emptyState } from '../ui/components.js';
 import { postCard, commentThread } from '../ui/social.js';
 import { toast } from '../ui/overlay.js';
 
+// Khách mở liên kết của bài giới hạn người xem: mời đăng nhập. Câu chữ giống nhau cho bài bị xóa và bài bị giới hạn, để không lộ bài có tồn tại hay không.
+const guestGone = () => emptyState({ iconName: 'lock', title: t('post.unavailable'), text: t('post.guestUnavailable'), action: html`<div class="btn-row"><button class="btn btn-primary" data-action="login">${t('login.title')}</button><a class="btn btn-quiet" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a></div>` });
 let replying = null; // đang trả lời ai, giữ trong một lượt xem
 export async function postPageView({ id }) {
-  const [post, comments] = await Promise.all([getPost(id), listComments(id)]);
-  if (!post) return { title: t('post.title'), nav: 'explore', body: html`${topBar({ title: t('post.title'), back: '#/kham-pha' })}${notFound(t('post.unavailable'), t('post.unavailableText'))}` };
+  const [post, comments] = await Promise.all([getPost(id), listComments(id).catch((error) => { console.warn(error); return null; })]); // bình luận hỏng thì vẫn đọc được bài
+  if (!post) return { title: t('post.title'), nav: 'explore', body: html`${topBar({ title: t('post.title'), back: '#/kham-pha' })}${getUser() ? notFound(t('post.unavailable'), t('post.unavailableText')) : guestGone()}` };
+  const shown = comments?.reduce((n, c) => n + (c.status === 'published') + c.replies.length, 0) ?? post.commentCount; // đếm đúng số câu đọc được: ẩn một câu gốc thì các câu trả lời của nó cũng không hiện
   const asking = post.topic === 'question';
   const noun = asking ? t('comment.answers') : t('comment.comments');
   return {
     title: t('post.by', { name: post.author.name }), nav: 'explore',
     body: html`${topBar({ title: t('post.title'), back: '#/kham-pha' })}
       <div class="post-page">${postCard(post, { full: true })}
-        <section aria-label="${t('comment.comments')}"><h2 class="comments-title">${noun} (${post.commentCount})</h2>
-          ${comments.length ? html`<ul class="comments">${comments.map(commentThread)}</ul>` : html`<p class="muted">${asking ? t('question.none') : t('comment.none')}</p>`}</section></div>
+        <section aria-label="${t('comment.comments')}"><h2 class="comments-title">${noun} (${shown})</h2>
+          ${!comments ? html`<p class="muted" role="alert">${t('comment.failed')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></p>` : comments.length ? html`<ul class="comments">${comments.map(commentThread)}</ul>` : html`<p class="muted">${asking ? t('question.none') : t('comment.none')}</p>`}</section></div>
       <div class="comment-bar">${getUser() ? html`<form data-comment-form>
           <p class="replying" hidden><span></span><button type="button" class="post-more" data-cancel-reply aria-label="${t('comment.cancelReply')}">${icon('x')}</button></p>
           <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="${asking ? t('comment.writeAnswer') : t('comment.writePlaceholder')}" aria-label="${t('comment.write')}"></textarea>
@@ -120,6 +123,7 @@ export async function writePage() {
   return composePage(null);
 }
 export async function editPage({ id }) {
+  if (!getUser()) return { title: t('post.edit'), nav: 'explore', body: html`${topBar({ title: t('post.edit'), back: '#/kham-pha' })}${guestState(t('post.guestEdit'))}` };
   const post = await getPost(id);
   if (!post?.isMine || post.type !== 'community') return { title: t('post.edit'), nav: 'explore', body: html`${topBar({ title: t('post.edit'), back: '#/kham-pha' })}${notFound(t('post.cannotEdit'), t('post.cannotEditText'))}` };
   if (post.photosMissing) throw new Error(t('error.network')); // chưa tải được ảnh cũ thì không mở form, để lưu lại không làm mất ảnh

@@ -3,7 +3,7 @@ import { t, lang, LANGS, setLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
-import { buildHash, goBack, refresh, navigate } from '../core/router.js';
+import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
@@ -86,19 +86,19 @@ async function openManage(id) {
   openSheet(t('listing.manage'), html`<p class="sheet-text"><b>${l.title}</b></p><div class="menu-list">
     <a href="#/tin/${id}/sua">${icon('pencil')}<span>${t('listing.edit')}</span></a>
     ${l.status === 'published' && labels && html`<button data-action="set-available" data-id="${id}" data-to="${l.available ? '' : '1'}">${icon('tag')}<span>${t('listing.markAs', { status: labels[l.available ? 1 : 0] })}</span></button>`}
-    ${l.status === 'published' ? html`${status('sold', 'check', t(isFree(l) ? 'free.markGiven' : 'listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && status('published', 'refresh-cw', t('listing.republish'))}
-    ${(l.status === 'archived' || (l.status === 'published' && l.expiresAt)) && html`<button data-action="renew" data-id="${id}">${icon('refresh-cw')}<span>${t(l.status === 'archived' ? 'listing.republish' : 'listing.renewLong')}</span></button>`}
+    ${l.status === 'published' ? html`${status('sold', 'check', t(isFree(l) ? 'free.markGiven' : 'listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && !l.isHidden && status('published', 'refresh-cw', t('listing.republish'))}
+    ${!l.isHidden && (l.status === 'archived' || (l.status === 'published' && l.expiresAt)) && html`<button data-action="renew" data-id="${id}">${icon('refresh-cw')}<span>${t(l.status === 'archived' ? 'listing.republish' : 'listing.renewLong')}</span></button>`}
     <button data-action="ask-delete" data-id="${id}" data-title="${l.title}">${icon('trash-2')}<span>${t('listing.deleteYes')}</span></button></div>`);
 }
 
 // Bản xem thử không gửi thông báo, nên không hứa.
 const nowFollowing = (name) => `${t('follow.nowFollowing', { name })}${isDemo ? '' : `. ${t('follow.willNotify')}`}`;
 
-function openReport({ type, id }) {
+function openReport({ type, id }, typed = {}) {
   requireUser();
   const el = openSheet(t('report.title'), html`<form class="form"><fieldset class="radios"><legend>${t('report.question')}</legend>
-      ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required><span>${label}</span></label>`)}</fieldset>
-    <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}"></textarea><em class="error"></em></label>
+      ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required ${k === typed.reason ? 'checked' : ''}><span>${label}</span></label>`)}</fieldset>
+    <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}">${typed.details}</textarea><em class="error"></em></label>
     <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : type === 'conversation' ? 'chat.reportNote' : type === 'message' ? 'chat.reportMessageNote' : 'report.note')}</span></p>
     <button class="btn btn-primary btn-block">${t(isDemo ? 'report.save' : 'report.send')}</button></form>`);
   el.querySelector('form').addEventListener('submit', async (e) => {
@@ -111,7 +111,12 @@ function openReport({ type, id }) {
       await reportContent({ targetType: type, targetId: id, reason, details });
       closeSheet();
       toast(t(isDemo ? 'report.savedDemo' : 'report.saved'));
-    } catch (error) { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
+    } catch (error) {
+      // Phiên hết hạn giữa chừng thì bảng này đã bị đóng: mời đăng nhập, xong mở lại đúng báo cáo đang viết.
+      if (error instanceof AuthRequiredError) openGate(t('login.social'), () => openReport({ type, id }, { reason, details }));
+      else if (!e.target.isConnected) toast(error.message, 'error');
+      else { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
+    }
   });
 }
 
@@ -139,7 +144,13 @@ const handlers = {
     <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === lang)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === lang && icon('check')}</button>`)}</div>
     <p class="muted small">${t('lang.note')}</p>`),
   'set-lang': (el) => { setLang(el.dataset.id); closeSheet(); },
-  'set-area': (el) => { writeStore('area', el.dataset.id); closeSheet(); refresh(); },
+  'set-area': (el) => {
+    writeStore('area', el.dataset.id);
+    closeSheet();
+    const { path, query } = parseHash();
+    if (query.khu && /^\/(kham-pha$|danh-muc\/)/.test(path)) replaceRoute(buildHash(path, { ...query, khu: '', page: '' })); // mở từ bản đồ: khu vực trên địa chỉ thắng khu vực vừa chọn
+    refresh();
+  },
   login: (el) => openLogin(undefined, null, { mode: el.dataset.start }),
   gate: (el) => openGate(el.dataset.text),
   chat: async (el) => {
@@ -211,7 +222,9 @@ const handlers = {
   'ask-delete-post': (el) => openSheet(t('post.deleteQ'), html`<p class="sheet-text">${t('post.deleteText')}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-post" data-id="${el.dataset.id}">${t('post.deleteYes')}</button></div>`),
   'delete-post': async (el) => { await deletePost(el.dataset.id); closeSheet(); toast(t('post.deleted')); if (location.hash.startsWith('#/bai/')) goBack('#/kham-pha'); else refresh(); },
-  'delete-comment': async (el) => { await deleteComment(el.dataset.id); toast(t('comment.deleted')); refresh(); },
+  'ask-delete-comment': (el) => openSheet(t('comment.deleteQ'), html`<p class="sheet-text">${t('comment.deleteText')}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="delete-comment" data-id="${el.dataset.id}">${t('comment.deleteYes')}</button></div>`),
+  'delete-comment': async (el) => { await deleteComment(el.dataset.id); closeSheet(); toast(t('comment.deleted')); refresh(); },
   report: (el) => openReport(el.dataset),
   privacy: async () => { const me = requireUser(); const p = await getPerson(me.id); await setProfilePublic(!p.isPublic); toast(p.isPublic ? t('profile.madePrivate') : t('profile.madePublic')); refresh(); },
   copy: (el) => copy(el.dataset.text),
@@ -244,7 +257,9 @@ const handlers = {
   'delete-listing': async (el) => { await deleteListing(el.dataset.id); closeSheet(); toast(t('listing.deleted')); if (location.hash.startsWith('#/tin/')) goBack('#/tai-khoan/bai-dang'); else refresh(); },
   'read-all': async () => { await markNotificationsRead(); refresh(); },
   'admin-review': async (el) => { await reviewReport(el.dataset.id, el.dataset.to); toast(t('admin.saved')); refresh(); },
-  'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
+  'ask-hide-place': (el) => openSheet(t('sug.hideQ'), html`<p class="sheet-text">${t('sug.hideText', { name: el.dataset.name })}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-hide" data-type="place" data-id="${el.dataset.id}" data-to="1">${t('sug.hide')}</button></div>`),
+  'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
   'ask-verify': (el) => openSheet(t(el.dataset.to ? 'admin.verifyQ' : 'admin.unverifyQ'), html`<p class="sheet-text">${t(el.dataset.to ? 'admin.verifyText' : 'admin.unverifyText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t(el.dataset.to ? 'gate.later' : 'action.keep')}</button><button class="btn ${el.dataset.to ? 'btn-primary' : 'btn-danger'}" data-action="verify" data-id="${el.dataset.id}" data-to="${el.dataset.to}">${t(el.dataset.to ? 'admin.verify' : 'admin.unverify')}</button></div>`),
   verify: async (el) => { await setStoreVerified(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowVerified' : 'admin.nowUnverified')); refresh(); },
@@ -277,12 +292,15 @@ const handlers = {
   reset: async () => { await Promise.all([disablePush(), closePush()]); clearStore(); location.hash = '#/'; location.reload(); },
 };
 
+// Nút đang gửi. Không dùng disabled: trình duyệt bỏ tiêu điểm khỏi nút bị tắt, người dùng bàn phím phải đi lại từ đầu trang.
+const busy = new WeakSet();
 export function initActions() {
   document.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-action]');
-    if (!el || el.disabled || !handlers[el.dataset.action]) return;
+    if (!el || el.disabled || busy.has(el) || !handlers[el.dataset.action]) return;
     e.preventDefault();
-    el.disabled = true; // chặn bấm hai lần khi đang gửi
+    busy.add(el); // chặn bấm hai lần khi đang gửi
+    el.setAttribute('aria-busy', 'true');
     try {
       await handlers[el.dataset.action](el);
     } catch (error) {
@@ -292,7 +310,8 @@ export function initActions() {
       });
       else toast(error.message || t('error.generic'), 'error');
     } finally {
-      el.disabled = false;
+      busy.delete(el);
+      el.removeAttribute('aria-busy');
     }
   });
 }

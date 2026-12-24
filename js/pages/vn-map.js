@@ -331,7 +331,7 @@ export async function mapPlacePage({ id }) {
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
-        ${getUser()?.role === 'admin' && html`<button data-action="admin-hide" data-type="place" data-id="${p.id}" data-to="1">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
+        ${getUser()?.role === 'admin' && html`<button data-action="ask-hide-place" data-id="${p.id}" data-name="${p.name}">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${demo && notice(t('vm.demoDetail'))}
       <section data-stops></section></div>`,
     mount(root) {

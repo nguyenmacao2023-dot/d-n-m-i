@@ -13,7 +13,7 @@ import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
-import { toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
+import { toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote } from './browse.js';
 
 const PATH = '/kham-pha';
 const TABS = [['danh-cho-ban', 'for-you', t('feed.forYou')], ['moi-nhat', 'latest', t('feed.latest')], ['cong-dong', 'community', t('feed.community')], ['mua-ban', 'market', t('feed.market')]];
@@ -25,7 +25,7 @@ const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KE
 function emptyFeed(tab, query, category) {
   if (query.q) return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
   if (tab === 'market' && !activeFilters(category, query, true) && !getArea()) return firstListing(category);
-  if (tab === 'market') return emptyState({ title: t('filter.noMatch'), text: t('filter.tryOther'), action: html`<a class="btn btn-primary" data-replace href="#/kham-pha?tab=mua-ban">${t('filter.clear')}</a>` });
+  if (tab === 'market') return emptyState({ title: t('filter.noMatch'), text: t('filter.tryOther'), action: clearOrMove((activeFilters(category, query, true) || category || query.khu) && '#/kham-pha?tab=mua-ban', query.khu || getArea()) });
   return emptyState({ iconName: 'message-circle', title: t('feed.empty'), text: t('feed.emptyText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
 }
 
@@ -40,7 +40,7 @@ async function results(query) {
   return html`${chips}${(query.q || market) && html`<p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>`}
     ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(items)}
     ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.more')}</a>`
-      : html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
+      : cappedNote({ items, total, hasMore }) || html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
 }
 
 const composer = (user) => html`<section class="composer" aria-label="${t('feed.compose')}">
@@ -80,7 +80,7 @@ export async function feedPage(_, query) {
   const market = tab === 'market';
   const category = market ? getCategory(query.category) : null;
   const searching = query.searching || query.q;
-  const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail(), results(query)]);
+  const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query)]);
   return {
     title: t('nav.explore'), nav: 'explore',
     body: html`

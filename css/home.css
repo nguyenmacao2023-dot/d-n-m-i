@@ -26,6 +26,8 @@
 .banners { position: relative; margin-top: 12px; }
 .banner-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 20px; }
 .banner-track::-webkit-scrollbar { display: none; }
+.banners .gallery-nav { display: none; } /* chạm thì vuốt; dùng chuột mới cần nút */
+@media (hover: hover) and (pointer: fine) { .banners .gallery-nav { display: grid; } }
 .banner, .promo { position: relative; isolation: isolate; display: flex; align-items: center; border-radius: 20px; overflow: hidden; }
 .banner { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; height: clamp(124px, 34vw, 210px); background: #241868; color: #fff; }
 .banner img, .promo img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }

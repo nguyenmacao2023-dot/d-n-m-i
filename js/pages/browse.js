@@ -48,6 +48,11 @@ export function filterChips(category, path, query, { market = true, cls = '' } =
     ${on.length > 1 && html`<a class="text-btn" data-replace href="${without(on.flatMap(([, keys]) => keys))}">${t('filter.clear')}</a>`}</div>`;
 }
 
+/** Không có tin phù hợp: bỏ bộ lọc nếu đang lọc, đổi khu vực nếu đang xem một khu. */
+export const clearOrMove = (clear, area) => html`<div class="btn-row">${clear && html`<a class="btn btn-primary" data-replace href="${clear}">${t('filter.clear')}</a>`}${area && html`<button class="btn ${clear ? 'btn-quiet' : 'btn-primary'}" data-action="area">${t('area.change')}</button>`}</div>`;
+/** Mỗi danh sách tải tối đa 500 tin. Còn nữa thì nói thật, không ghi là đã xem hết. */
+export const cappedNote = ({ items, total, hasMore }) => !hasMore && total > items.length && html`<p class="feed-end">${t('list.capped', { n: items.length })}</p>`;
+
 async function results(category, path, query) {
   const chips = filterChips(category, path, query);
   return html`${chips}${await listing(category, path, query)}`;
@@ -58,11 +63,11 @@ async function listing(category, path, query) {
   const filtered = Object.keys(query).some((k) => query[k] && !['page', 'category', 'searching', 'sort'].includes(k));
   if (!total) {
     return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
-          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>` });
+          action: clearOrMove(filtered && buildHash(path), area) });
   }
   return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
     <div class="row-list">${items.map((l) => listingRow(l))}</div>
-    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}`;
+    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}${cappedNote({ items, total, hasMore })}`;
 }
 
 export function filterSheet(category, path, query) {
@@ -129,15 +134,18 @@ export function mountSearch(root, path, render) {
     if (asked || !parseHash().query.q) newVisit(); // chữ đầu tiên hoặc bấm Tìm; gõ tiếp thì dùng lại danh sách cửa hàng đang có
     const query = { ...parseHash().query, q: input.value.trim(), page: '' };
     replaceRoute(buildHash(path, query));
-    const content = await render(parseHash().query).catch(() => errorState()); // không để kết quả của từ khóa cũ nằm dưới từ khóa mới
-    if (mine !== run || !box?.isConnected) return;
-    box.innerHTML = String(content);
     // Tab và danh mục ở trên không vẽ lại khi gõ: đưa từ khóa mới vào liên kết của chúng.
     root.querySelectorAll('a[data-replace]').forEach((a) => {
       if (box.contains(a)) return;
       const [to, params] = a.getAttribute('href').split('?');
       a.setAttribute('href', buildHash(to.slice(1), { ...Object.fromEntries(new URLSearchParams(params)), q: query.q, searching: 1 }));
     });
+    const slow = setTimeout(() => { if (mine === run) box.setAttribute('aria-busy', 'true'); }, 150);
+    const content = await render(parseHash().query).catch((error) => errorState(error)); // không để kết quả của từ khóa cũ nằm dưới từ khóa mới
+    clearTimeout(slow);
+    if (mine !== run || !box?.isConnected) return;
+    box.removeAttribute('aria-busy');
+    box.innerHTML = String(content);
   };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
   root.querySelector('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); update(true); input.blur(); });

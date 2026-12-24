@@ -16,7 +16,7 @@ export async function personPage({ id }, query = {}) {
   const pageOf = (tab) => (query.tab === tab ? pageNumber(query.page) : 1);
   // Gọi cùng lúc; hồ sơ không có hoặc đang ẩn thì bỏ các phần này.
   const parts = Promise.all([searchListings({ ownerId: id, page: pageOf('tin'), pageSize: 12 }), listFeed({ tab: 'community', authorId: id, page: pageOf('bai'), pageSize: 10 }),
-    listStores().then((all) => all.filter((s) => s.ownerId === id && !s.isHidden), (error) => { console.error(error); return []; })]);
+    listStores({ ownerId: id }).then((all) => all.filter((s) => !s.isHidden), (error) => { console.error(error); return []; })]);
   parts.catch(() => {});
   const p = await getPerson(id);
   if (!p) return { title: t('profile.title'), nav: 'explore', body: html`${topBar({ title: t('profile.title'), back: '#/kham-pha' })}${notFound(t('person.notFound'), t('person.notFoundText'))}` };

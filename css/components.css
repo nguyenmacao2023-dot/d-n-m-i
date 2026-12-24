@@ -17,7 +17,9 @@
 .btn-danger { background: var(--bad-fill); color: #fff; }
 .btn-small { min-height: 42px; padding: 5px 13px; font-size: 13px; border-radius: 11px; white-space: nowrap; }
 .btn-block { width: 100%; margin-top: 16px; }
-.btn:disabled { opacity: .6; cursor: progress; }
+.btn:disabled, .btn[aria-busy=true] { opacity: .6; cursor: progress; }
+[data-results] { transition: opacity .15s; }
+[data-results][aria-busy=true], #main[aria-busy=true] [data-results] { opacity: .5; }
 .btn-row { display: flex; gap: 10px; margin-top: 16px; }
 .btn-row > * { flex: 1; }
 

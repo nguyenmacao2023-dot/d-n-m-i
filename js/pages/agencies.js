@@ -125,7 +125,7 @@ export async function agenciesPage() {
         }, (error) => fail(error.code === 1 ? 'gov.denied' : 'gov.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
       };
       let timer;
-      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => show({ q: input.value.trim() }), 200); });
+      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { if (input.isConnected) show({ q: input.value.trim() }); }, 200); }); // đã sang trang khác thì thôi, không ghi đè địa chỉ của trang đó
       root.querySelector('[data-gov-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); show({ q: input.value.trim() }); input.blur(); });
       root.querySelector('.gov-need').addEventListener('click', (e) => {
         const id = e.target.closest('[data-need]')?.dataset.need;

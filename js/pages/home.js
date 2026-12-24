@@ -29,11 +29,16 @@ const BANNERS = [
 const banners = () => html`<section class="banners" aria-label="${t('home.banners')}">
   <div class="banner-track" tabindex="0" role="group" aria-label="${t('home.banners')}">${BANNERS.map(({ key, href, src }, i) => html`<a class="banner is-${key}" href="${href}">
     <img src="${src}" alt="" loading="${i ? 'lazy' : 'eager'}" decoding="async"><span class="banner-text"><small>${t(`banner.${key}.top`)}</small><b>${t(`banner.${key}.title`)}</b><span>${t(`banner.${key}.text`)}</span><i>${t(`banner.${key}.go`)}${icon('arrow-right')}</i></span></a>`)}</div>
+  <button class="icon-btn gallery-nav prev" data-step="-1" aria-label="${t('banner.prev')}">${icon('chevron-left')}</button><button class="icon-btn gallery-nav next" data-step="1" aria-label="${t('banner.next')}">${icon('chevron-right')}</button>
   <span class="banner-count" aria-hidden="true">1/${BANNERS.length}</span></section>`;
 function mountBanners(root) {
   const track = root.querySelector('.banner-track');
   const count = root.querySelector('.banner-count');
-  track.addEventListener('scroll', () => { count.textContent = `${Math.round(track.scrollLeft / track.clientWidth) + 1}/${BANNERS.length}`; }, { passive: true });
+  const index = () => Math.round(track.scrollLeft / track.clientWidth);
+  const number = () => { count.textContent = `${index() + 1}/${BANNERS.length}`; };
+  number();
+  track.addEventListener('scroll', number, { passive: true });
+  root.querySelectorAll('.banners [data-step]').forEach((b) => b.addEventListener('click', () => track.scrollTo({ left: ((index() + Number(b.dataset.step) + BANNERS.length) % BANNERS.length) * track.clientWidth, behavior: 'smooth' })));
 }
 
 /* Lối vào Bản đồ Macao. Chỉ là một liên kết có ảnh nhẹ; bản đồ thật tải khi mở #/ban-do. */
@@ -51,7 +56,7 @@ const otherCategories = () => html`<nav class="cat-strip" aria-label="${t('categ
 /* Phần tải sau: hỏng thì để nguyên như đang có, không có dữ liệu thì không hiện gì. */
 const LATER = {
   talks: [() => listFeed({ tab: 'community', pageSize: 5 }), ({ items }) => items.length > 0 && html`<section class="block">${head('messages-square', t('home.community'), '#/kham-pha?tab=cong-dong', 'is-green')}<div class="talk-strip">${items.map(talkCard)}</div></section>`],
-  shops: [listStores, (stores) => stores.length > 0 && html`<section class="block">${head('store', t('home.shops'), '#/cua-hang', 'is-red')}<div class="shop-strip">${stores.slice(0, 8).map(shopCard)}</div></section>`],
+  shops: [() => listStores({ limit: 8 }), (stores) => stores.length > 0 && html`<section class="block">${head('store', t('home.shops'), '#/cua-hang', 'is-red')}<div class="shop-strip">${stores.map(shopCard)}</div></section>`],
   news: [() => searchListings({ category: 'tin-tuc-luat', pageSize: 3 }), ({ items }) => items.length > 0 && html`<section class="block">${head('newspaper', getCategory('tin-tuc-luat').name, '#/danh-muc/tin-tuc-luat', 'is-blue')}<div class="row-list">${items.map(listingRow)}</div></section>`],
 };
 const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]) => { const box = root.querySelector(`[data-later=${name}]`); load().then((data) => fillLater(box, view(data)), () => {}); });

@@ -43,10 +43,12 @@ export async function inboxPage(params, query = {}) {
     const el = root.querySelector('[data-inbox]');
     const find = root.querySelector('[data-find]');
     let ticks = 0;
+    let asked = 0; // câu trả lời cũ về muộn không được đè lên câu mới
     const paint = () => { const v = view(find?.value); root.querySelector('[data-tabs]').innerHTML = String(v.tabs); el.innerHTML = String(v.list); };
     find?.addEventListener('input', paint);
+    if (find) paint(); // quay lại hộp thư: ô tìm đã trống thì danh sách cũng phải đủ
     const stop = () => { offPing(); clearInterval(timer); };
-    const pull = () => { if (!el.isConnected) { stop(); return; } listConversations().then((next) => { if (!el.isConnected) return; items = next; paint(); }).catch(() => {}); }; // mất mạng thì giữ danh sách đang có
+    const pull = () => { if (!el.isConnected) { stop(); return; } asked += 1; const mine = asked; listConversations().then((next) => { if (!el.isConnected || mine !== asked) return; items = next; paint(); }).catch(() => {}); }; // mất mạng thì giữ danh sách đang có
     const offPing = onPing(pull);
     const timer = setInterval(() => { ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 6 === 0)) pull(); }, 10000);
   });
@@ -352,7 +354,7 @@ function mountThread(root, start, first, draft) {
   const offPing = onPing(({ event, conversationId }) => { if (!list.isConnected) { stop(); return; } if (event === 'sync' || conversationId === c.id) pull(); });
   // Dự phòng khi kênh tức thì không nối được: tự hỏi lại mỗi 5 giây; đã nối thì chỉ kiểm lại mỗi phút.
   let ticks = 0;
-  const timer = setInterval(() => { if (!list.isConnected) { stop(); return; } ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 12 === 0)) pull(); else if (ticks % 2 === 0 && ['locked', 'closed'].includes(mode(c))) sync(); }, 5000); // bỏ chặn thì không có tín hiệu báo tới, nên phải hỏi lại
+  const timer = setInterval(() => { if (!list.isConnected) { stop(); return; } ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 12 === 0)) pull(); else if (document.visibilityState === 'visible' && ticks % 2 === 0 && ['locked', 'closed'].includes(mode(c))) sync(); }, 5000); // bỏ chặn thì không có tín hiệu báo tới, nên phải hỏi lại
   const onResize = () => { if (list.isConnected && document.activeElement === form?.elements.body) toEnd(); };
   window.visualViewport?.addEventListener('resize', onResize);
   function stop() { translate.stop(); endRecording(); stopVoice(); stopPreview(); offPing(); offDelivery(); clearInterval(timer); window.visualViewport?.removeEventListener('resize', onResize); }

@@ -86,7 +86,7 @@ export async function searchListings(o = {}) {
 
 // Chủ tin vẫn mở được tin đã ẩn hoặc đã bán của mình.
 export const getListing = async (id) => { const l = [...myListings(), ...LISTINGS.filter((x) => x.status === 'published')].find((x) => x.id === id); return l && (l.status === 'published' || l.ownerId === getUser()?.id) ? decorate(l) : null; };
-export const listStores = async () => allStores().map(decorateStore);
+export const listStores = async ({ limit = 0, ownerId = '' } = {}) => allStores().filter((s) => !ownerId || s.ownerId === ownerId).slice(0, limit || undefined).map(decorateStore);
 export const getStore = async (id) => decorateStore(allStores().find((s) => s.id === id));
 
 export async function listMyStores() { requireUser(); return myStores().map(decorateStore); }

@@ -88,7 +88,9 @@ export async function listingPage({ id }) {
       const n = l.images.length;
       const index = () => Math.round(track.scrollLeft / track.clientWidth);
       const step = (by) => track.scrollTo({ left: ((index() + by + n) % n) * track.clientWidth, behavior: 'smooth' });
-      track.addEventListener('scroll', () => { count.textContent = `${index() + 1}/${n}`; }, { passive: true });
+      const number = () => { count.textContent = `${index() + 1}/${n}`; };
+      number(); // quay lại trang này thì ảnh về đầu, số cũng phải về đầu
+      track.addEventListener('scroll', number, { passive: true });
       track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } });
       root.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
     },

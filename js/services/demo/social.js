@@ -190,7 +190,7 @@ export async function deleteComment(id) {
 /* Báo cáo */
 export async function reportContent({ targetType, targetId, reason, details = '' }) {
   requireUser();
-  if (!['post', 'comment', 'profile', 'listing'].includes(targetType)) throw new Error(t('error.cannotReport'));
+  if (!['post', 'comment', 'profile', 'listing', 'store'].includes(targetType)) throw new Error(t('error.cannotReport'));
   if (!REPORT_REASONS[reason]) throw new Error(t('error.chooseReason'));
   if (reason === 'other' && !details.trim()) throw new Error(t('error.reasonDetails'));
   const reports = own('reports', []);

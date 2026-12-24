@@ -159,7 +159,7 @@ export function emptyState({ iconName = 'package-search', title, text, action = 
 export const guestState = (text) => emptyState({ iconName: 'log-in', title: t('login.needed'), text,
   action: html`<div class="btn-row"><button class="btn btn-primary" data-action="login">${t('login.title')}</button>${!isDemo && html`<button class="btn btn-quiet" data-action="login" data-start="up">${t('gate.signUp')}</button>`}</div>` });
 /** Địa chỉ này không được nối vào dữ liệu nào thì thử lại cũng vô ích, nên nói đúng lý do. */
-export const errorState = (error) => (error?.code === 'blocked' ? emptyState({ iconName: 'circle-alert', title: t('error.load'), text: t('error.noDatabase') }) : emptyState({ iconName: 'wifi-off', title: t('error.load'), text: t('error.loadText'),
+export const errorState = (error) => (error?.code === 'blocked' ? emptyState({ iconName: 'circle-alert', title: t('error.load'), text: t('error.noDatabase') }) : emptyState({ iconName: 'wifi-off', title: t('error.load'), text: t(error?.status >= 500 ? 'error.server' : 'error.loadText'),
   action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` }));
 export const notFound = (title = t('error.notFound'), text = t('error.notFoundText')) =>
   emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a>` });

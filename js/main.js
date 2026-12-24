@@ -22,7 +22,21 @@ import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
 
 // Mã của trang nào chỉ tải khi mở trang đó. Trang chủ, danh mục và cộng đồng luôn có sẵn; các trang hay mở tiếp theo được tải lúc máy rảnh (warm, cuối tệp).
-const later = (file, name) => async (...args) => (await import(file))[name](...args);
+// Tab mở từ trước lần cập nhật website: tệp trang mới đòi một tên mà mã lõi cũ chưa có (SyntaxError), bấm Thử lại mãi cũng vậy. Tải lại cả ứng dụng, đúng một lần.
+const RELOADED = 'ctm17:tai-lai';
+const flag = (on) => { try { if (on === undefined) return Boolean(sessionStorage.getItem(RELOADED)); if (on) sessionStorage.setItem(RELOADED, '1'); else sessionStorage.removeItem(RELOADED); return true; } catch { return false; } };
+async function load(file) {
+  try {
+    const page = await import(file);
+    if (flag()) flag(false);
+    return page;
+  } catch (error) {
+    if (!(error instanceof SyntaxError) || flag() || !flag(true)) throw error; // không ghi được dấu thì thôi, kẻo tải lại mãi
+    location.reload();
+    return new Promise(() => {});
+  }
+}
+const later = (file, name) => async (...args) => (await load(file))[name](...args);
 route('/', homePage);
 route('/gioi-thieu', later('./pages/onboarding.js', 'onboardingPage'));
 route('/kham-pha', feedPage);
@@ -79,7 +93,8 @@ route('/ma-khoi-phuc', later('./pages/account.js', 'recoveryPage'));
 route('/xoa-tai-khoan', later('./pages/delete-account.js', 'deleteAccountPage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
-document.querySelector('meta[name=description]').content = t('app.description');
+// Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
+if (!document.documentElement.dataset.shared) document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
@@ -140,6 +155,13 @@ function reuse(next) {
   next.querySelectorAll('[data-later]:empty').forEach((box) => box.append(...main.querySelector(`[data-later=${box.dataset.later}]`)?.childNodes ?? []));
 }
 
+/** Các dải vuốt ngang (cửa hàng, banner, ảnh của tin…) đang ở đâu thì vẽ lại vẫn ở đó. */
+function rememberStrips() {
+  const same = (el) => [...main.getElementsByClassName(el.className)];
+  const at = [...main.querySelectorAll('[class]')].filter((el) => el.scrollLeft > 0 && typeof el.className === 'string').map((el) => [el, same(el).indexOf(el), el.scrollLeft]);
+  return () => at.forEach(([el, nth, left]) => { const next = same(el)[nth]; if (next) next.scrollLeft = left; });
+}
+
 // Vẽ lại cùng một trang thì phần tử đang được chọn bằng bàn phím bị thay mới: tìm lại đúng nút đó, để người dùng bàn phím và trình đọc màn hình không bị đưa về đầu trang.
 const FOCUSABLE = 'a, button, input, select, textarea, summary';
 const sameAs = (el) => (x) => x.tagName === el.tagName && x.name === el.name && ['href', 'data-action', 'data-id', 'data-sort'].every((k) => x.getAttribute(k) === el.getAttribute(k)) && (x.hasAttribute('href') || x.hasAttribute('data-action') || Boolean(x.name) || x.textContent === el.textContent);
@@ -147,7 +169,7 @@ function rememberFocus() {
   const el = document.activeElement;
   if (!main.contains(el) || el === main || !el.matches(FOCUSABLE)) return null;
   const nth = [...main.querySelectorAll(FOCUSABLE)].filter(sameAs(el)).indexOf(el);
-  const { selectionStart: from, selectionEnd: to } = el.matches('textarea') ? el : {};
+  const { selectionStart: from, selectionEnd: to } = el.matches('textarea, [type=search], [type=text]') ? el : {};
   return () => {
     if (main.contains(document.activeElement)) return; // trang đã tự chọn chỗ
     const next = [...main.querySelectorAll(FOCUSABLE)].filter(sameAs(el))[nth];
@@ -158,11 +180,14 @@ function rememberFocus() {
 
 function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 }) {
   const typing = samePage ? main.querySelector('.comment-bar textarea')?.value : ''; // đang gõ bình luận thì giữ chữ
+  const finding = samePage && document.activeElement?.matches('#main [data-search] input') ? document.activeElement.value : null; // đang gõ tìm cũng vậy
   const next = document.createElement('template');
   next.innerHTML = content;
   const refocus = samePage ? rememberFocus() : null;
+  const strips = samePage ? rememberStrips() : null;
   if (samePage && shown?.who === who()) reuse(next.content);
   main.replaceChildren(next.content);
+  strips?.();
   shownPath = path;
   shown = { hash, who: who(), view, body };
   document.title = view.title === CONFIG.appName ? CONFIG.appName : `${view.title} | ${CONFIG.appName}`;
@@ -171,6 +196,8 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
   view.mount?.(main);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
+  const search = finding === null ? null : main.querySelector('[data-search] input');
+  if (search && search.value !== finding) { search.value = finding; search.dispatchEvent(new Event('input', { bubbles: true })); } // kết quả vừa vẽ là của chữ cũ: tìm lại
   paintNav(view.nav);
   shownNav = view.nav;
   if (!view.atEnd) window.scrollTo({ top: scrollTo, behavior: 'instant' }); // trang chat tự cuộn xuống tin mới nhất
@@ -180,6 +207,7 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
 
 function paintSkeleton(path) {
   shown = null;
+  shownPath = null; // trang cũ không còn trên màn hình: bấm Quay lại phải vẽ lại từ bản giữ sẵn
   main.innerHTML = String(skeleton(path));
   document.body.classList.remove('bare', 'has-action-bar', 'has-comment-bar');
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -192,15 +220,16 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   const mine = ++run;
   const hash = hashNow();
   clearTimeout(aheadTimer);
-  const early = !isRefresh && ahead?.hash === hash && ahead.stamp === stamp() && Date.now() - ahead.at < 5000 ? ahead.view : null;
+  const early = ahead?.hash === hash && ahead.stamp === stamp() && Date.now() - ahead.at < 5000 ? ahead.view : null;
   ahead = null;
   if (!samePage && !early) newVisit(); // tải trước thì lượt xem đã bắt đầu từ lúc chạm
-  if (!samePage) closeSheet();
-  if (shown && shown.hash !== hash && KEEP.test(shown.hash)) keepShot(shown.hash, { ...shown, content: main.innerHTML });
+  if (!isRefresh) closeSheet(); // kể cả khi chỉ đổi phần sau dấu hỏi, ví dụ Menu sang tab Mua bán
+  if (shown && !shown.view.failed && shown.hash !== hash && KEEP.test(shown.hash)) keepShot(shown.hash, { ...shown, content: main.innerHTML });
   const shot = isRefresh || samePage ? null : recallShot(hash, who());
+  const again = samePage;
   if (shot) { paint(shot.view, shot.body, { hash, path, content: shot.content, samePage: false, scrollTo }); samePage = true; }
   else if (!samePage) { const tab = NAV.find((x) => x[1] === `#${path}`); if (tab) paintNav(tab[0]); }
-  const slow = setTimeout(() => { if (mine === run && !samePage) paintSkeleton(path); }, 90);
+  const slow = setTimeout(() => { if (mine !== run) return; if (!samePage) paintSkeleton(path); else if (again) main.setAttribute('aria-busy', 'true'); }, samePage ? 150 : 90); // trang đang xem thì chỉ làm mờ danh sách
   let view;
   const wasIn = Boolean(getUser());
   try {
@@ -212,10 +241,21 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
     if (found && wasIn && !getUser() && !/<form class="(form|compose)/.test(view?.body ?? '')) view = await build(); // form đang mở thì để yên, bấm gửi sẽ được mời đăng nhập lại
   } catch (error) {
     console.error(error);
-    if (shot && mine === run) { clearTimeout(slow); toast(t('error.loadText'), 'error'); return; } // còn bản vừa xem thì giữ lại và nói rõ là chưa tải được bản mới
-    view = { title: t('page.error'), nav: null, body: errorState(error) };
+    if (mine !== run) return;
+    // Còn bản vừa xem, hoặc chỉ vẽ lại trang đang mở (Tải thêm, đổi tab, vừa theo dõi xong): giữ lại và nói rõ là chưa tải được bản mới.
+    // Phải đúng người và khu vực: đăng xuất lúc mất mạng không được để lại nội dung riêng tư.
+    const keep = shot || (isRefresh && samePage && shown && !shown.view.failed && shown.who === who());
+    if (keep) {
+      if (!shot && shown.hash !== hash) replaceRoute(shown.hash);
+      if (!shot) main.querySelectorAll('select[data-sort]').forEach((s) => { s.selectedIndex = Math.max(0, [...s.options].findIndex((o) => o.defaultSelected)); });
+      const done = document.querySelector('#toast.show[data-kind=ok]')?.textContent.trim(); // việc vừa bấm đã xong thì đừng để lời báo lỗi che mất
+      toast([done, t('error.stale')].filter(Boolean).join('. '), 'error');
+      return;
+    }
+    view = { title: t('page.error'), nav: NAV.find((x) => x[1] === `#${path}`)?.[0] ?? null, body: html`${topBar({ title: t('page.error') })}${errorState(error)}`, failed: true };
   } finally {
     clearTimeout(slow);
+    if (mine === run) main.removeAttribute('aria-busy');
   }
   if (mine !== run) return; // người dùng đã chuyển sang trang khác
   const body = String(view.body);
@@ -258,7 +298,7 @@ if (isDemo) {
   document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar"><span>${t('demo.bar')}</span><button class="text-btn" data-action="exit-demo">${t('demo.exit')}</button></aside>`));
 }
 // Phiên hết hạn hoặc đăng xuất ở tab khác: vẽ lại trang như khách. Đang viết dở thì để yên, bấm gửi sẽ được mời đăng nhập lại.
-onSessionChange((user, elsewhere) => { if (!user || elsewhere) closeSheet(); if ((!user || elsewhere) && shownPath) refresh(); });
+onSessionChange((user, elsewhere) => { if (!user || elsewhere) closeSheet(); if ((!user || elsewhere) && run) refresh(); });
 initOverlay();
 initActions();
 initKeyboard();

@@ -78,7 +78,7 @@ export async function busPage() {
       const input = root.querySelector('[data-bus-search] input');
       const show = (query) => { replaceRoute(buildHash('/xe-buyt', query)); box.innerHTML = String(results(bus, state())); };
       let timer;
-      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => show({ q: input.value.trim() }), 200); });
+      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { if (input.isConnected) show({ q: input.value.trim() }); }, 200); }); // đã sang trang khác thì thôi, không ghi đè địa chỉ của trang đó
       root.querySelector('[data-bus-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); show({ q: input.value.trim() }); input.blur(); });
       root.querySelector('.bus-quick').addEventListener('click', (e) => {
         const place = e.target.closest('[data-place]');

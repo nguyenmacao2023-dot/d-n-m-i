@@ -176,7 +176,7 @@ export async function eventsPage() {
         paint();
       };
       let timer;
-      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => show({ q: input.value.trim() }), 200); });
+      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { if (input.isConnected) show({ q: input.value.trim() }); }, 200); }); // đã sang trang khác thì thôi, không ghi đè địa chỉ của trang đó
       root.querySelector('[data-evt-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); show({ q: input.value.trim() }); input.blur(); });
       root.querySelectorAll('[data-pick]').forEach((row) => row.addEventListener('click', (e) => { const b = e.target.closest('[data-key]'); if (b) show({ [b.dataset.key]: b.dataset.value }); }));
       root.querySelectorAll('[data-select]').forEach((el) => el.addEventListener('change', () => show({ [el.dataset.select]: el.value })));

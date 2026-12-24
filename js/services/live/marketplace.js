@@ -82,9 +82,12 @@ function loadStores(isFresh = false) {
   storeRows = entry;
   return entry.rows;
 }
-/** isFresh: hỏi lại máy chủ ngay, dùng khi một trang mở lâu cần biết cửa hàng nào vừa bị ẩn. */
-export async function listStores({ isFresh = false } = {}) {
-  const [rows, followed] = await Promise.all([loadStores(isFresh), mySet('store_follows', 'store_id')]);
+/** Chỉ cần vài cửa hàng thì hỏi đúng chừng đó: cả danh sách nặng hơn trăm KB, và chỉ có 500 cửa hàng đầu. */
+const someStores = (...params) => api.select('stores', [['select', STORE], ...params, ['order', 'follower_count.desc']]);
+/** isFresh: hỏi lại máy chủ ngay, dùng khi một trang mở lâu cần biết cửa hàng nào vừa bị ẩn. limit: chỉ mấy cửa hàng nhiều người theo dõi nhất. ownerId: cửa hàng của một người. */
+export async function listStores({ isFresh = false, limit = 0, ownerId = '' } = {}) {
+  if (ownerId && !isId(ownerId)) return [];
+  const [rows, followed] = await Promise.all([ownerId ? someStores(['owner_id', `eq.${ownerId}`]) : limit ? someStores(['limit', limit]) : loadStores(isFresh), mySet('store_follows', 'store_id')]);
   return rows.map((r) => toStore(r, followed));
 }
 export async function getStore(id) {
@@ -215,7 +218,13 @@ export async function dropFavorites(ids) {
   for (let i = 0; i < ids.length; i += 90) await api.remove('favorites', [['user_id', `eq.${me.id}`], ['listing_id', inList(ids.slice(i, i + 90))]], 'listing_id');
   if (getUser()?.id === me.id) mine.favorites &&= mine.favorites.then((now) => new Set([...now].filter((id) => !ids.includes(id))));
 }
-export async function listFollowedStores() { requireUser(); return (await listStores()).filter((s) => s.isFollowed); }
+export async function listFollowedStores() {
+  requireUser();
+  const followed = await mySet('store_follows', 'store_id');
+  const ids = [...followed];
+  const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) => someStores(['id', inList(ids.slice(i * 90, i * 90 + 90))])));
+  return parts.flat().map((r) => toStore(r, followed));
+}
 export async function listMyListings() {
   const me = requireUser();
   return toListings(await api.select('listings', [['select', LISTING], ['owner_id', `eq.${me.id}`], ['order', 'created_at.desc'], ['limit', ALL]]));

@@ -40,5 +40,5 @@ export const closeSheet = () => { if (sheet().open) sheet().close(); };
 
 export function initOverlay() {
   sheet().addEventListener('click', (e) => { if (e.target === sheet()) closeSheet(); });
-  sheet().addEventListener('close', () => { sheet().innerHTML = ''; });
+  sheet().addEventListener('close', () => { if (!sheet().open) sheet().innerHTML = ''; }); // sự kiện này tới muộn: bảng khác có thể đã mở ngay sau đó
 }
