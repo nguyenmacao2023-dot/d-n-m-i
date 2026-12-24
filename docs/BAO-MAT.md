@@ -21,7 +21,6 @@ Rà soát ngày 24/12/2026 trên mã nguồn và Postgres tạm ở máy. Chưa 
 | Vừa | Bơm hoặc dìm được số lượt lưu của tin và số người theo dõi cửa hàng | `supabase/proposals/security_fixes.sql` |
 | Vừa | Liên kết đăng nhập do người khác gửi âm thầm thay phiên đang dùng | `js/services/supabase.js`, `readEmailLink` |
 | Vừa | Người bị chặn vẫn bình luận, theo dõi, làm điện thoại người chặn reo | `supabase/proposals/block_scope.sql`, cần quyết định vì đổi cách chặn hoạt động |
-| Cần kiểm | `private.app_secret.push_url` trong migration trỏ tới Production. Staging chưa đổi dòng này thì gọi nhầm hàm của Production | Xem mục dưới |
 | Thấp | Theo dõi rồi bỏ liên tục làm điện thoại reo mỗi lần; tệp trong thư mục con; ba cột chữ không giới hạn | `supabase/proposals/security_fixes.sql` |
 | Thấp | Tệp trong thư mục con làm xóa tài khoản luôn lỗi | `supabase/proposals/account_subfolders.patch` |
 | Thấp | Tin bị ẩn: chủ xóa rồi đăng lại được | Chưa có; cần quyết định có chặn xóa như cửa hàng không |
@@ -29,5 +28,5 @@ Rà soát ngày 24/12/2026 trên mã nguồn và Postgres tạm ở máy. Chưa 
 ## Trước khi áp dụng
 
 1. Chạy `bash supabase/tests/run_local.sh`. Mỗi đề xuất phải hỏng khi chưa vá, đạt hết khi đã vá, và hoàn tác sạch.
-2. Trên staging, xem dòng `push_url` bằng lệnh chỉ đọc: `select value from private.app_secret where name = 'push_url';` Kết quả phải có `orxwmpcytgmdqzpwbwqy`.
+2. Dựng một staging mới thì kiểm dòng `push_url` (staging hiện tại đã kiểm ngày 24/12/2026, trỏ đúng vào chính nó): `select value from private.app_secret where name = 'push_url';` Kết quả phải có `orxwmpcytgmdqzpwbwqy`.
 3. Áp dụng trên staging, thử tay, rồi mới tới Production. Mỗi bước cần chủ dự án duyệt.

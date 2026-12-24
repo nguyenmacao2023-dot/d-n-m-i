@@ -36,7 +36,7 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |
 | `supabase/functions/push`, `sw.js` | Gửi và nhận thông báo đẩy, xem mục Thông báo đẩy trong [docs/KE-HOACH.md](docs/KE-HOACH.md) |
 | `supabase/rollback` | Bản hoàn tác của phần đề xuất địa điểm và gọi thoại, xem [docs/BAN-DO.md](docs/BAN-DO.md), [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
-| `supabase/proposals` | `audit_fixes.sql`: chặn việc làm tắc gọi thoại, cửa hàng bị ẩn không nhận thêm tin. ĐÃ áp dụng vào CHỢ MACAO và staging ngày 24/12/2026 (`v17_audit_fixes`), không chạy lại |
+| `supabase/proposals` | `audit_fixes.sql`: chặn việc làm tắc gọi thoại, cửa hàng bị ẩn không nhận thêm tin. ĐÃ áp dụng vào CHỢ MACAO và staging ngày 24/12/2026 (`v17_audit_fixes`), không chạy lại. `security_fixes.sql`, `block_scope.sql`, `account_subfolders.patch`: CHƯA áp dụng ở đâu, chờ duyệt, xem [docs/BAO-MAT.md](docs/BAO-MAT.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.
