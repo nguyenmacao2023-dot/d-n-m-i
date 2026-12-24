@@ -3,7 +3,7 @@ import { t, lang, LANGS, setLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
-import { goBack, refresh, navigate } from '../core/router.js';
+import { buildHash, goBack, refresh, navigate } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
@@ -13,7 +13,7 @@ import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
-import { getCategory } from '../data/categories.js';
+import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
@@ -81,12 +81,12 @@ async function openPostMenu({ id, mine, type, listing }) {
 async function openManage(id) {
   const l = await getListing(id);
   if (!l) throw new Error(t('error.notFound'));
-  const labels = getCategory(l.category).availability;
+  const labels = availabilityOf(l);
   const status = (to, i, label) => html`<button data-action="set-status" data-id="${id}" data-to="${to}">${icon(i)}<span>${label}</span></button>`;
   openSheet(t('listing.manage'), html`<p class="sheet-text"><b>${l.title}</b></p><div class="menu-list">
     <a href="#/tin/${id}/sua">${icon('pencil')}<span>${t('listing.edit')}</span></a>
     ${l.status === 'published' && labels && html`<button data-action="set-available" data-id="${id}" data-to="${l.available ? '' : '1'}">${icon('tag')}<span>${t('listing.markAs', { status: labels[l.available ? 1 : 0] })}</span></button>`}
-    ${l.status === 'published' ? html`${status('sold', 'check', t('listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && status('published', 'refresh-cw', t('listing.republish'))}
+    ${l.status === 'published' ? html`${status('sold', 'check', t(isFree(l) ? 'free.markGiven' : 'listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && status('published', 'refresh-cw', t('listing.republish'))}
     ${(l.status === 'archived' || (l.status === 'published' && l.expiresAt)) && html`<button data-action="renew" data-id="${id}">${icon('refresh-cw')}<span>${t(l.status === 'archived' ? 'listing.republish' : 'listing.renewLong')}</span></button>`}
     <button data-action="ask-delete" data-id="${id}" data-title="${l.title}">${icon('trash-2')}<span>${t('listing.deleteYes')}</span></button></div>`);
 }
@@ -144,7 +144,8 @@ const handlers = {
   gate: (el) => openGate(el.dataset.text),
   chat: async (el) => {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
-    navigate(`#/tro-chuyen/${await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing))}`);
+    const id = await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing));
+    navigate(buildHash(`/tro-chuyen/${id}`, { soan: el.dataset.text })); // câu soạn sẵn chỉ nằm trong ô nhập, người dùng tự gửi
   },
   call: async (el) => { const { placeCall } = await import('./call.js'); placeCall(el.dataset.id); },
   calls: async (el) => { const on = el.getAttribute('aria-checked') !== 'true'; await setCallSetting(on); toast(t(on ? 'call.turnedOn' : 'call.turnedOff')); refresh(); },

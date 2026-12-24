@@ -17,7 +17,7 @@ import { FEW, toSearch, filterChips, filterSheet, filterButton, activeFilters, m
 
 const PATH = '/kham-pha';
 const TABS = [['danh-cho-ban', 'for-you', t('feed.forYou')], ['moi-nhat', 'latest', t('feed.latest')], ['cong-dong', 'community', t('feed.community')], ['mua-ban', 'market', t('feed.market')]];
-const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort'];
+const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort', 'free'];
 
 // Liên kết cũ có bộ lọc tin (ví dụ ?open=1) vẫn mở đúng tab Mua bán.
 const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KEYS.some((k) => query[k]) ? TABS[3] : TABS[0]);
@@ -67,8 +67,8 @@ async function nowRail() {
 
 const categoryRail = (categories, current, query) => {
   // Đổi danh mục thì bỏ các bộ lọc riêng của danh mục cũ.
-  const { q, searching, open, map, available } = query;
-  const link = (c) => buildHash(PATH, { tab: 'mua-ban', q, searching, open, map, available: c?.availability === null ? '' : available, category: c?.slug });
+  const { q, searching, open, map, available, free } = query;
+  const link = (c) => buildHash(PATH, { tab: 'mua-ban', q, searching, open, map, available: c?.availability === null ? '' : available, free: c && (c.noFree || !c.hasPrice) ? '' : free, category: c?.slug });
   return html`<div class="market-bar">${filterButton(activeFilters(current, query, true))}
     <nav class="chips chips-scroll" aria-label="${t('category.label')}">
       <a class="chip" data-replace href="${link(null)}" ${current ? '' : html`aria-current="true"`}>${t('filter.all')}</a>

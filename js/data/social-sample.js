@@ -13,6 +13,7 @@ export const PEOPLE = [
 ];
 export const LISTING_OWNERS = {
   'phong-taipa': 'u-ngoc', 'phuc-vu-nha-hang': 'u-kiet', 'gui-do-ha-noi': 'u-lan', 'ban-lam-viec': 'u-ngoc', 've-macao-ha-noi': 'u-kiet',
+  'giuong-duoi-pen': 'u-lan', 'giuong-tren-taipa': 'u-kiet', 'tim-viec-phu-bep': 'u-ngoc', 'cho-noi-com': 'u-phuong',
   'nail-taipa': 'u-lan', 'iphone-13-pro': 'u-kiet', 'tim-ban-da-bong': 'u-kiet', 'dich-ho-so': 'u-phuong',
 };
 

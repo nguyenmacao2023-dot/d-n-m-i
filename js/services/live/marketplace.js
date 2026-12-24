@@ -1,6 +1,6 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
-import { CATEGORIES, getCategory } from '../../data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions } from '../../data/categories.js';
 import { CONFIG } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -10,7 +10,7 @@ import { visit } from '../../core/fresh.js';
 import { closePush } from '../push.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
-import { validateListing, listingFields, validateStore, storeFields, cleanAttributes, cleanPlace, assertValid } from '../rules.js';
+import { isDay, validateListing, listingFields, validateStore, storeFields, cleanAttributes, cleanPlace, assertValid } from '../rules.js';
 import { listingPhoto, storeWithPhotos, dropFiles, personPhoto } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
@@ -146,7 +146,16 @@ export async function searchListings(o = {}) {
   if (min !== null || max !== null) add('currency', `eq.${o.currency || 'MOP'}`);
   if (min !== null) add('price', `gte.${min}`);
   if (max !== null) add('price', `lte.${max}`);
-  for (const [key, value] of Object.entries(o.attributes ?? {})) if (value) add(`category_data->>${key}`, `eq.${value}`);
+  if (o.free) { add('category_id', inList(FREE_CATEGORIES)); add('or', '(price.eq.0,and(price.is.null,category_data->>adType.eq."Cho tặng"))'); }
+  for (const f of getCategory(o.category)?.fields ?? []) {
+    const value = o.attributes?.[f.key];
+    if (!value) continue;
+    const column = `category_data->>${f.key}`;
+    if (f.type === 'date') { if (isDay(value)) add(column, `lte.${value}`); } // vào ở được từ ngày đó trở về trước
+    else if (f.type === 'checks') add(`category_data->${f.key}`, `cs.${JSON.stringify([value])}`);
+    else if (f.fallback === value) add('or', `(${column}.is.null,${column}.eq.${JSON.stringify(value)})`);
+    else add(column, `eq.${value}`);
+  }
   const words = wordsOf(o.q);
   if (o.q?.trim() && !words.length) return { items: [], total: 0, hasMore: false };
   const stores = o.open || o.map || words.length ? await listStores() : [];
@@ -154,7 +163,8 @@ export async function searchListings(o = {}) {
   for (const w of words) {
     const categories = CATEGORIES.filter((c) => fold(`${c.name} ${c.nameVi}`).includes(w)).map((c) => c.slug);
     const sellers = stores.filter((s) => fold(s.name).includes(w)).map((s) => s.id);
-    add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''})`);
+    const options = matchOptions((label) => fold(label).includes(w)).map(([key, values]) => `,category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join('');
+    add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options})`);
   }
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
   const { rows, total } = await api.selectCounted('listings', [...params, ['order', SORT[o.sort] ?? 'published_at.desc,id'], ['limit', end]]);
@@ -210,7 +220,7 @@ const pathsOf = async (id) => (await api.select('listing_images', [['select', 's
 /** input.draftId: mã do form giữ, để gửi lại sau khi mất mạng không tạo tin trùng. */
 export async function saveListing(input, id = null) {
   requireUser();
-  assertValid(validateListing(input));
+  assertValid(validateListing(input, { isNew: !id }));
   const { category, attributes, place, ...fields } = listingFields(input);
   const target = id ?? input.draftId ?? crypto.randomUUID();
   const before = id ? await pathsOf(id) : [];

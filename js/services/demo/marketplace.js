@@ -1,14 +1,15 @@
 // Chế độ xem thử: dữ liệu mẫu và localStorage. Cùng tên hàm và kiểu trả về với live/marketplace.js.
+import { term } from '../../core/i18n.js';
 import { pageNumber } from '../../core/router.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
-import { CATEGORIES, getCategory } from '../../data/categories.js';
+import { CATEGORIES, getCategory, isFree } from '../../data/categories.js';
 import { CONFIG, CURRENCIES } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen } from '../../core/hours.js';
 import { own, save } from './local.js';
 import { getUser, requireUser } from '../session.js';
-import { validateListing, listingFields, validateStore, storeFields, assertValid } from '../rules.js';
+import { isDay, validateListing, listingFields, validateStore, storeFields, assertValid } from '../rules.js';
 
 const favorites = () => own('favorites', []);
 const follows = () => own('follows', []);
@@ -62,9 +63,14 @@ export async function searchListings(o = {}) {
       if (min !== null && l.price < min) return false;
       if (max !== null && l.price > max) return false;
     }
-    for (const [key, value] of Object.entries(o.attributes ?? {})) if (value && l.attributes[key] !== value) return false;
+    if (o.free && !isFree(l)) return false;
+    for (const f of getCategory(o.category)?.fields ?? []) {
+      const [value, own] = [o.attributes?.[f.key], l.attributes[f.key]];
+      if (!value) continue;
+      if (f.type === 'date' ? isDay(value) && !(own <= value) : f.type === 'checks' ? !own?.includes(value) : (own ?? f.fallback) !== value) return false;
+    }
     if (words.length) {
-      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi}`);
+      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi} ${(getCategory(l.category)?.fields ?? []).filter((f) => f.search && l.attributes[f.key]).map((f) => `${l.attributes[f.key]} ${term(l.attributes[f.key])}`).join(' ')}`);
       if (!words.every((w) => text.includes(w))) return false;
     }
     return true;
@@ -141,7 +147,7 @@ export async function getProfileStats() {
 
 export async function saveListing(input, id = null) {
   const user = requireUser();
-  assertValid(validateListing(input));
+  assertValid(validateListing(input, { isNew: !id }));
   const { phone, ...fields } = listingFields(input);
   const old = id && myListings().find((l) => l.id === id);
   const listing = {

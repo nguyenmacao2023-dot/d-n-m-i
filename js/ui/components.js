@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { shortAreaName, canTryDemo, isDemo } from '../core/config.js';
-import { getCategory } from '../data/categories.js';
+import { getCategory, availabilityOf, isFree } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
 // Ảnh lỗi hoặc thiếu: khung placeholder nằm sẵn phía sau, ảnh hỏng được gỡ đi (xem main.js).
@@ -60,12 +60,13 @@ export const searchBar = ({ value = '', placeholder = t('search.placeholder'), a
 
 export function priceText(l) {
   if (!getCategory(l.category)?.hasPrice) return '';
-  if (l.price === null) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : 'listing.askPrice')}</span>`;
+  if (isFree(l)) return html`<span class="price is-free">${t('free.label')}</span>`;
+  if (!l.price) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : 'listing.askPrice')}</span>`;
   return html`<span class="price">${formatNumber(l.price)} <small>${l.currency}${l.priceUnit && ` / ${term(l.priceUnit)}`}</small></span>`;
 }
 
 export function availabilityTag(l) {
-  const labels = getCategory(l.category)?.availability;
+  const labels = availabilityOf(l);
   return labels && html`<span class="tag ${l.available ? 'tag-ok' : 'tag-off'}">${labels[l.available ? 0 : 1]}</span>`;
 }
 
@@ -79,7 +80,7 @@ export const metaLine = (l, place = shortAreaName(l.area)) => html`<p class="met
 // Tình trạng tin và giờ mở cửa là hai dữ liệu độc lập, luôn ghi rõ cái nào của tin, cái nào của cửa hàng.
 // Phần nào không có dữ liệu thì bỏ qua, không suy đoán.
 export function statusLine(l) {
-  const labels = getCategory(l.category)?.availability;
+  const labels = availabilityOf(l);
   const parts = [];
   if (labels) parts.push(html`<span class="${l.available ? 'is-open' : 'is-closed'}">${labels[l.available ? 0 : 1]}</span>`);
   if (l.store && l.store.isOpen !== null) parts.push(html`<span class="${l.store.isOpen ? 'is-open' : 'is-closed'}">${t(l.store.isOpen ? 'store.isOpen' : 'store.isClosed')}</span>`);
@@ -99,14 +100,18 @@ export const favoriteButton = (l, { count = false } = {}) => html`
 export const followButton = (s) => html`
   <button class="btn btn-small ${s.isFollowed ? 'btn-quiet' : 'btn-outline'}" data-action="follow" data-id="${s.id}" aria-pressed="${String(s.isFollowed)}">${s.isFollowed ? t('follow.following') : t('follow.follow')}</button>`;
 
+/** Ngày vào ở: hôm nay hoặc đã qua thì vào được ngay. */
+export const moveInText = (day) => day && (day <= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Macau' }) ? t('room.now') : t('room.from', { date: formatDate(day) }));
+
 // Việc làm và Tìm trọ: người xem so theo vài thông tin cố định, nên nêu thành nhãn thay cho đoạn mô tả.
 const FACTS = {
-  'viec-lam': (a) => [['clock', term(a.jobType)]],
-  'tim-tro': (a) => [['house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`]],
+  'viec-lam': (a) => [['user', a.jobKind === 'Tìm việc' && t('job.seeker')], ['clock', term(a.jobType)], ['utensils', a.board && a.board !== 'Không bao' && term(a.board)]],
+  'tim-tro': (a) => [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]],
 };
 function rowFacts(l) {
-  const facts = [...FACTS[l.category](l.attributes), ['map-pin', shortAreaName(l.area)]].filter(([, text]) => text);
-  return html`<ul class="row-facts">${facts.map(([name, text]) => html`<li>${name && icon(name)}${text}</li>`)}</ul>`;
+  const [first, ...rest] = FACTS[l.category](l.attributes);
+  const facts = [first, ['map-pin', shortAreaName(l.area)], ...rest].filter(([, text]) => text);
+  return html`<ul class="row-facts">${facts.map(([name, text]) => html`<li>${name && icon(name)}<span>${text}</span></li>`)}</ul>`;
 }
 
 /** Tin dạng hàng. seller: tắt ở trang của chính cửa hàng hoặc người bán. */
@@ -193,7 +198,7 @@ export function firstListing(category = null) {
 }
 
 /** Lưu ý của danh mục. Danh mục dễ bị lợi dụng có thêm cách tự bảo vệ và báo cáo. */
-const CAUTION = ['gui-tien', 'thuoc-my-pham'];
+const CAUTION = ['gui-tien', 'thuoc-my-pham', 'viec-lam', 'tim-tro'];
 export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<p class="notice notice-warn">${icon('alert')}<span>${t(`caution.${category.slug}`)}</span></p>`}`;
 
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */

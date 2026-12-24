@@ -13,7 +13,7 @@ import { getArea } from '../ui/actions.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { todayCards, warningSlot, mountToday } from '../ui/today.js';
-import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
+import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, badge, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
 import { discoverBlock, mountDiscover } from '../ui/discover.js';
 import { shopCard, breakable } from './functions.js';
 
@@ -50,7 +50,7 @@ const talkCard = (p) => html`<a class="talk" href="#/bai/${p.id}"><span class="t
 
 const mainGrid = () => html`<nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map((slug) => html`<a class="main-tile" href="#/danh-muc/${slug}">${categoryBadge(slug)}<b>${breakable(getCategory(slug).name)}</b></a>`)}
   <a class="main-tile is-all" href="#/danh-muc" aria-label="${t('all.title')}"><span class="round">${icon('layout-grid')}</span><b>${t('filter.all')}</b></a></nav>`;
-const otherCategories = () => html`<nav class="cat-strip" aria-label="${t('category.label')}">${CATEGORIES.filter((c) => c.isActive && !MAIN.includes(c.slug)).map((c) => html`<a href="#/danh-muc/${c.slug}">${categoryBadge(c.slug)}<b>${c.name}</b></a>`)}</nav>`;
+const otherCategories = () => html`<nav class="cat-strip" aria-label="${t('category.label')}"><a href="#/kham-pha?tab=mua-ban&free=1">${badge('gift', 'green')}<b>${t('free.title')}</b></a>${CATEGORIES.filter((c) => c.isActive && !MAIN.includes(c.slug)).map((c) => html`<a href="#/danh-muc/${c.slug}">${categoryBadge(c.slug)}<b>${c.name}</b></a>`)}</nav>`;
 
 /* Phần tải sau: hỏng thì để nguyên như đang có, không có dữ liệu thì không hiện gì. */
 const LATER = {

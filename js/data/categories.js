@@ -1,5 +1,8 @@
 // Nguồn duy nhất cho 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc và nhãn tình trạng.
-// field.type: text | number | select | date | textarea. filter: hiện trong bộ lọc nâng cao.
+// field.type: text | number | select | date | textarea | checks (chọn nhiều, lưu thành mảng). filter: hiện trong bộ lọc nâng cao.
+// isNewOnly: bắt buộc khi đăng mới, không bắt buộc khi sửa, để tin cũ chưa có trường này vẫn sửa được.
+// when: [khóa, giá trị] chỉ hỏi và lưu khi trường kia có giá trị đó. fallback: tin cũ thiếu trường được tính là giá trị này khi lọc.
+// search: gõ tên lựa chọn vào ô tìm kiếm cũng ra tin. isFree: danh mục có ô "Cho miễn phí". noFree: giá 0 ở đây không có nghĩa là miễn phí.
 // chips: các giá trị hiện thành chip ngay dưới banner của danh mục.
 import { term } from '../core/i18n.js';
 
@@ -9,7 +12,7 @@ const GOODS = ['Còn hàng', 'Hết hàng'];
 const SERVICE = ['Đang nhận', 'Tạm ngưng'];
 
 const DEFINITIONS = [
-  { slug: 'cho-viet', name: 'Chợ Việt Macao', icon: '🛍️', availability: GOODS,
+  { slug: 'cho-viet', name: 'Chợ Việt Macao', icon: '🛍️', isFree: true, availability: GOODS,
     fields: [
       { key: 'productType', label: 'Nhóm hàng', type: 'select', options: ['Thực phẩm', 'Gia dụng', 'Thời trang', 'Khác'], required: true, filter: true, chips: true },
       CONDITION,
@@ -25,18 +28,32 @@ const DEFINITIONS = [
       { key: 'dishType', label: 'Loại món', type: 'select', options: ['Phở & Bún', 'Cơm & Xôi', 'Bánh mì & Cuốn', 'Chè & Đồ uống'], required: true, filter: true, chips: true },
       { key: 'tags', label: 'Đặc điểm món', type: 'text', placeholder: 'Ví dụ: Không cay, Ăn sáng', hint: 'Cách nhau bằng dấu phẩy', list: true },
     ] },
-  { slug: 'tim-tro', name: 'Tìm trọ', icon: '🏠', availability: ['Còn phòng', 'Đã thuê'],
+  { slug: 'tim-tro', name: 'Tìm trọ', icon: '🏠', availability: ['Còn phòng', 'Đã thuê'], priceLabel: 'Giá thuê', noFree: true,
     fields: [
-      { key: 'roomType', label: 'Loại phòng', type: 'select', options: ['Phòng riêng', 'Ở ghép', 'Căn hộ'], required: true, filter: true, chips: true },
+      // Giường tầng trên và dưới là hai lựa chọn riêng, nên không thể đăng "giường tầng" mà quên ghi tầng. 'Ở ghép' là giá trị cũ, hiện là "Thuê chung phòng".
+      { key: 'roomType', label: 'Loại chỗ ở', type: 'select', options: ['Phòng riêng', 'Ở ghép', 'Giường tầng trên', 'Giường tầng dưới', 'Giường đơn', 'Căn hộ'], required: true, filter: true, chips: true, search: true },
+      { key: 'deposit', label: 'Tiền đặt cọc', type: 'text', placeholder: 'Ví dụ: 1 tháng tiền phòng', hint: 'Không cần cọc thì ghi: không cọc', isNewOnly: true },
+      { key: 'utilities', label: 'Tiền điện nước', type: 'select', options: ['Đã gồm trong giá', 'Chia đều mỗi người', 'Tính theo đồng hồ'], isNewOnly: true, filter: true, note: 'utilitiesNote' },
+      { key: 'utilitiesNote', label: 'Mức điện nước mỗi tháng', type: 'text', placeholder: 'Ví dụ: khoảng 200 MOP', isNote: true },
+      { key: 'moveIn', label: 'Ngày có thể vào ở', type: 'date', hint: 'Vào ở được ngay thì chọn hôm nay', isNewOnly: true, filter: true, filterLabel: 'Ngày bạn muốn vào ở' },
+      { key: 'people', label: 'Số người ở tối đa', type: 'number' },
       { key: 'size', label: 'Diện tích', type: 'number', unit: 'm²' },
-      { key: 'deposit', label: 'Tiền đặt cọc', type: 'text', placeholder: 'Ví dụ: 1 tháng tiền phòng' },
-      { key: 'terms', label: 'Điều kiện thuê', type: 'text' },
+      { key: 'amenities', label: 'Tiện nghi', type: 'checks', options: ['Điều hòa', 'Wifi', 'Máy giặt', 'Bếp', 'Phòng tắm riêng', 'Thang máy'], filter: true },
+      { key: 'terms', label: 'Điều kiện thuê', type: 'text', placeholder: 'Ví dụ: thuê ít nhất 3 tháng, không hút thuốc' },
     ] },
   { slug: 'viec-lam', name: 'Việc làm', icon: '💼', availability: ['Đang tuyển', 'Đã tuyển đủ'],
-    priceLabel: 'Mức lương',
+    priceLabel: 'Mức lương', noFree: true, variant: { key: 'jobKind', value: 'Tìm việc', availability: ['Đang tìm việc', 'Đã có việc'] },
     fields: [
+      { key: 'jobKind', label: 'Loại tin việc làm', type: 'select', options: ['Tuyển người', 'Tìm việc'], isNewOnly: true, filter: true, fallback: 'Tuyển người', search: true },
       { key: 'position', label: 'Công việc', type: 'text', placeholder: 'Ví dụ: Phục vụ bàn, phụ bếp, trông trẻ' },
-      { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true },
+      { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true, search: true },
+      { key: 'workHours', label: 'Giờ làm', type: 'text', placeholder: 'Ví dụ: 10 giờ sáng tới 8 giờ tối' },
+      { key: 'dayOff', label: 'Ngày nghỉ', type: 'text', placeholder: 'Ví dụ: nghỉ 1 ngày mỗi tuần' },
+      { key: 'board', label: 'Ăn ở', type: 'select', options: ['Bao ăn ở', 'Bao ăn', 'Bao ở', 'Không bao'], filter: true },
+      { key: 'languages', label: 'Ngôn ngữ biết dùng', type: 'checks', options: ['Tiếng Việt', 'Tiếng Quảng Đông', 'Tiếng Phổ thông', 'Tiếng Anh', 'Tiếng Bồ Đào Nha'] },
+      { key: 'experience', label: 'Kinh nghiệm', type: 'select', options: ['Chưa cần kinh nghiệm', 'Dưới 1 năm', 'Từ 1 năm trở lên'] },
+      { key: 'permit', label: 'Giấy phép lao động', type: 'select', options: ['Có hỗ trợ', 'Không hỗ trợ'], when: ['jobKind', 'Tuyển người'] },
+      { key: 'deadline', label: 'Hạn nộp', type: 'date', when: ['jobKind', 'Tuyển người'] },
       { key: 'requirements', label: 'Yêu cầu', type: 'textarea' },
     ] },
   { slug: 'sua-chuyen-nha', name: 'Sửa & Chuyển nhà', icon: '🚚', availability: SERVICE,
@@ -51,7 +68,7 @@ const DEFINITIONS = [
       { key: 'schedule', label: 'Lịch gửi', type: 'text' },
       { key: 'restrictions', label: 'Hàng không nhận', type: 'text' },
     ] },
-  { slug: 'thanh-ly', name: 'Thanh lý đồ', icon: '🏷️', availability: ['Còn hàng', 'Đã bán'], fields: [CONDITION,
+  { slug: 'thanh-ly', name: 'Thanh lý đồ', icon: '🏷️', isFree: true, availability: ['Còn hàng', 'Đã bán'], fields: [CONDITION,
       { key: 'reason', label: 'Lý do thanh lý', type: 'text' } ] },
   { slug: 've-may-bay', name: 'Vé máy bay', icon: '✈️', availability: SERVICE,
     notice: 'Nền tảng không đặt vé. Hãy kiểm tra giá và điều kiện vé trực tiếp với đơn vị cung cấp.',
@@ -65,7 +82,7 @@ const DEFINITIONS = [
       { key: 'beautyType', label: 'Dịch vụ', type: 'select', options: ['Nail', 'Tóc', 'Da & Spa', 'Trang điểm'], required: true, filter: true, chips: true },
       { key: 'duration', label: 'Thời lượng', type: 'text' },
     ] },
-  { slug: 'cong-nghe', name: 'Công nghệ', icon: '💻', availability: GOODS,
+  { slug: 'cong-nghe', name: 'Công nghệ', icon: '💻', isFree: true, availability: GOODS,
     fields: [
       { key: 'deviceType', label: 'Loại thiết bị', type: 'select', options: ['Điện thoại', 'Máy tính', 'Phụ kiện', 'Dịch vụ sửa chữa'], required: true, filter: true, chips: true },
       CONDITION,
@@ -84,7 +101,7 @@ const DEFINITIONS = [
       { key: 'provider', label: 'Đơn vị cung cấp', type: 'text', required: true },
       { key: 'license', label: 'Thông tin giấy phép', type: 'text', required: true },
     ] },
-  { slug: 'rao-vat', name: 'Rao vặt', icon: '📣', availability: null,
+  { slug: 'rao-vat', name: 'Rao vặt', icon: '📣', isFree: true, availability: null,
     fields: [ { key: 'adType', label: 'Loại tin', type: 'select', options: ['Cần tìm', 'Cho tặng', 'Sự kiện', 'Khác'], required: true, filter: true, chips: true } ] },
   { slug: 'suc-khoe', name: 'Sức khỏe', icon: '❤️', availability: SERVICE,
     notice: 'Thông tin chỉ để tham khảo, không phải chẩn đoán hay chỉ định điều trị. Khi khẩn cấp hãy gọi 999.',
@@ -101,11 +118,21 @@ const DEFINITIONS = [
 ];
 
 // Nhãn hiển thị theo ngôn ngữ đang chọn. f.options giữ nguyên giá trị tiếng Việt vì đó là dữ liệu được lưu và lọc.
-const localizeField = (f) => ({ ...f, label: term(f.label), placeholder: term(f.placeholder), hint: term(f.hint) });
+const localizeField = (f) => ({ ...f, label: term(f.label), ...(f.filterLabel && { filterLabel: term(f.filterLabel) }), placeholder: term(f.placeholder), hint: term(f.hint) });
 export const CATEGORIES = DEFINITIONS.map((c, i) => ({
   hasPrice: true, isActive: true, ...c, sortOrder: i + 1,
   nameVi: c.name, name: term(c.name), notice: term(c.notice), priceLabel: term(c.priceLabel ?? 'Giá'),
-  availability: c.availability?.map(term) ?? null, fields: c.fields.map(localizeField),
+  availability: c.availability?.map(term) ?? null, ...(c.variant && { variant: { ...c.variant, availability: c.variant.availability.map(term) } }), fields: c.fields.map(localizeField),
 }));
 const bySlug = new Map(CATEGORIES.map((c) => [c.slug, c]));
 export const getCategory = (slug) => bySlug.get(slug) ?? null;
+
+/** Hai nhãn tình trạng [còn, hết] của một tin; tin tìm việc có nhãn khác tin tuyển người. */
+export const availabilityOf = (l) => { const c = getCategory(l.category); return c?.variant && l.attributes?.[c.variant.key] === c.variant.value ? c.variant.availability : c?.availability ?? null; };
+/** Tin cho không: giá 0, hoặc tin rao vặt "Cho tặng" không ghi giá. */
+export const isFree = (l) => { const c = getCategory(l.category); return Boolean(c?.hasPrice && !c.noFree) && (l.price === 0 || (l.price === null && l.attributes?.adType === 'Cho tặng')); };
+export const FREE_CATEGORIES = CATEGORIES.filter((c) => c.hasPrice && !c.noFree).map((c) => c.slug);
+/** Trường có được hỏi với các giá trị đang chọn không (xem when). */
+export const isAsked = (f, attributes) => !f.when || attributes?.[f.when[0]] === f.when[1];
+/** Lựa chọn khớp một chữ đang gõ: trả về [[khóa, [giá trị…]]]. match: hàm so một nhãn đã gộp. */
+export const matchOptions = (match) => CATEGORIES.flatMap((c) => c.fields.filter((f) => f.search).map((f) => [f.key, f.options.filter((o) => match(`${o} ${term(o)}`))])).filter(([, found]) => found.length);

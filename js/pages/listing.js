@@ -4,12 +4,12 @@ import { icon } from '../ui/icons.js';
 import { areaName } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
-import { getCategory } from '../data/categories.js';
+import { getCategory, availabilityOf, isFree } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
-import { topBar, photo, listingPhoto, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
+import { moveInText, topBar, photo, listingPhoto, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
 
 function gallery(l) {
   const n = l.images.length;
@@ -23,12 +23,13 @@ function gallery(l) {
   </div>`;
 }
 
-const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'number' ? `${formatNumber(v)}${f.unit ? ` ${f.unit}` : ''}` : f.type === 'select' ? term(v) : v);
+const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'number' ? `${formatNumber(v)}${f.unit ? ` ${f.unit}` : ''}` : f.type === 'select' ? term(v) : f.type === 'checks' ? v.map(term).join(', ') : v);
+const rowValue = (f, a) => { const note = f.note && a[f.note]; return html`${f.key === 'moveIn' ? moveInText(a.moveIn) : fieldValue(f, a[f.key])}${note && html`<small>${note}</small>`}`; };
 
 function facts(l, category) {
-  const rows = category.fields.filter((f) => !f.list && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
+  const rows = category.fields.filter((f) => !f.list && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
   if (!rows.length && !l.place) return '';
-  return html`<h2 class="detail-sub">${t('listing.detail')}</h2><dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${fieldValue(f, l.attributes[f.key])}</dd></div>`)}
+  return html`<h2 class="detail-sub">${t('listing.detail')}</h2><dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${rowValue(f, l.attributes)}</dd></div>`)}
     ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t('listing.openMap')}</a>`}</dd></div>`}</dl>`;
 }
 
@@ -61,11 +62,11 @@ export async function listingPage({ id }) {
         ${statusLine(l)}
         <p class="detail-where">${(l.area || !l.place) && html`<span>${icon('map-pin')}${areaName(l.area)}</span>`}<span>${icon('clock')}<time datetime="${l.publishedAt}">${timeAgo(l.publishedAt)}</time></span></p>
         ${mine && ownerStatus(l)}
-        ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${category.availability && l.available ? `${t('listing.closedNote', { status: category.availability[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
+        ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         ${s ? storeCard(s, { about: false }) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a class="stretched" href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div>${person && icon('chevron-right')}</div></section>`}
         <div class="action-bar">
           ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
-          ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}">${icon('message-circle')}${t('chat.start')}</button>`}
+          ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" ${isFree(l) ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isFree(l) ? 'gift' : 'message-circle')}${t(isFree(l) ? 'free.want' : 'chat.start')}</button>`}
         </div>
       </div>
       <div class="detail-main">

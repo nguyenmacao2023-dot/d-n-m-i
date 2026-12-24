@@ -344,3 +344,14 @@
 @media (min-width: 700px) { .action-bar { justify-content: center; } .action-bar .btn { max-width: 300px; } }
 /* Danh mục ít tin: thẻ mời đăng nằm cạnh cao hơn, không được kéo giãn thẻ tin. */
 .row-list:has(> .invite) { align-items: start; }
+
+/* Cho miễn phí, chọn nhiều tiện nghi, thông tin phòng và việc */
+.price.is-free { color: var(--accent); }
+.free-box .check { display: inline-block; justify-self: start; }
+.free-box .check span { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.free-box .icon { width: 18px; height: 18px; }
+fieldset.field.checks .error { flex-basis: 100%; }
+fieldset.field.checks .check span { min-height: 44px; display: inline-flex; align-items: center; }
+.row-facts li { max-width: 100%; }
+.row-facts li > span { overflow: hidden; text-overflow: ellipsis; }
+.facts dd small { display: block; color: var(--text-2); font-weight: 400; }

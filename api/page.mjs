@@ -30,13 +30,13 @@ async function rows(path) {
   return response.json();
 }
 const picture = (path) => (path && !path.split('/').includes('..') ? `${SUPABASE_URL}/storage/v1/object/public/listing-images/${path.split('/').map(encodeURIComponent).join('/')}` : null);
-const money = (l) => (l.price > 0 ? `${new Intl.NumberFormat('vi-VN').format(l.price)} ${l.currency}` : '');
+const money = (l) => (l.price === 0 && !['viec-lam', 'tim-tro'].includes(l.category_id) ? 'Miễn phí' : l.price > 0 ? `${new Intl.NumberFormat('vi-VN').format(l.price)} ${l.currency}` : '');
 
 /* Mỗi loại trả về { title, text, image } hoặc null khi không có, đã ẩn hoặc không công khai. */
 const READ = {
   async tin(id) {
     if (!UUID.test(id)) return null;
-    const [l] = await rows(`listings?id=eq.${id}&status=eq.published&is_hidden=is.false&select=title,description,price,currency,area,listing_images(storage_path,sort_order)`);
+    const [l] = await rows(`listings?id=eq.${id}&status=eq.published&is_hidden=is.false&select=title,description,price,currency,area,category_id,listing_images(storage_path,sort_order)`);
     const [first] = (l?.listing_images ?? []).sort((a, b) => a.sort_order - b.sort_order);
     return l && { title: l.title, text: [money(l), AREAS[l.area], l.description].filter(Boolean).join(' · '), image: picture(first?.storage_path) };
   },

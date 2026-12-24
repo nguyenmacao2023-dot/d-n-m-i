@@ -35,7 +35,7 @@ export async function functionsPage() {
     body: html`${topBar({ title: t('all.title'), actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}
       <div class="searchbar func-find" role="search">${icon('search')}<input type="search" name="find" placeholder="${t('all.find')}" aria-label="${t('all.find')}" autocomplete="off" enterkeyhint="search" maxlength="40"></div>
       <p class="func-none" role="status"></p>
-      <div class="func-groups">${GROUPS.map(([title, slugs]) => group(t(title), slugs.map((slug) => tile({ href: `#/danh-muc/${slug}` }, categoryBadge(slug), getCategory(slug).name))))}
+      <div class="func-groups">${GROUPS.map(([title, slugs]) => group(t(title), [...slugs.map((slug) => tile({ href: `#/danh-muc/${slug}` }, categoryBadge(slug), getCategory(slug).name)), title === 'all.trade' && tile({ href: '#/kham-pha?tab=mua-ban&free=1' }, badge('gift', 'green'), t('free.title'))]))}
       ${group(t('all.together'), [
     tile({ href: '#/kham-pha?tab=cong-dong' }, badge('messages-square', 'green'), t('all.posts')),
     tile({ href: '#/viet-bai' }, badge('pencil', 'blue'), t('post.write')),

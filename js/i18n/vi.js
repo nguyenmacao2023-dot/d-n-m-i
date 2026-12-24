@@ -422,6 +422,21 @@ export default {
   'search.placeholder': 'Tìm món ăn, việc làm, nhà ở...',
   'search.home': 'Bạn cần tìm gì?',
   'search.label': 'Tìm kiếm',
+  'free.label': 'Miễn phí',
+  'free.title': 'Đồ miễn phí',
+  'free.give': 'Cho miễn phí',
+  'free.giveNote': 'Tin sẽ ghi “Miễn phí”. Không thu thêm khoản nào khác của người nhận.',
+  'free.want': 'Mình muốn nhận',
+  'free.wantText': 'Chào bạn, mình muốn nhận “{title}”. Món này còn không ạ?',
+  'free.markGiven': 'Đánh dấu đã tặng',
+  'room.now': 'Vào ở ngay',
+  'room.from': 'Vào ở từ {date}',
+  'room.utilities': 'Điện nước: {how}',
+  'room.deposit': 'Cọc: {text}',
+  'job.seeker': 'Người tìm việc',
+  'filter.moveBy': 'Vào ở trước hoặc đúng {date}',
+  'caution.viec-lam': 'Không nộp tiền trước khi nhận việc. Không đưa hộ chiếu hay giấy tờ gốc cho người tuyển. Thấy đáng ngờ, hãy mở tin và bấm Báo cáo.',
+  'caution.tim-tro': 'Xem phòng và gặp người cho thuê trước khi đặt cọc. Không ghi số phòng công khai trong tin. Thấy đáng ngờ, hãy mở tin và bấm Báo cáo.',
   'listing.askPrice': 'Liên hệ để hỏi giá',
   'listing.askPay': 'Liên hệ để hỏi lương',
   'store.isOpen': 'Cửa hàng đang mở cửa',
@@ -1849,4 +1864,6 @@ export default {
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
 export const terms = {
+  'Ở ghép': 'Thuê chung phòng',
+  'Giường đơn': 'Giường đơn không tầng',
 };

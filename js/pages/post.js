@@ -6,7 +6,7 @@ import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
 import { readDraft, writeDraft, clearDraft } from '../core/draft.js';
 import { navigate, goBack } from '../core/router.js';
-import { getCategory } from '../data/categories.js';
+import { getCategory, isAsked } from '../data/categories.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
@@ -17,7 +17,7 @@ import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
-const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && html` <i aria-hidden="true">*</i>`}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
+const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && html` <i aria-hidden="true">*</i>`}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const options = (list, value) => list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`);
 
 function control(f, value = '') {
@@ -29,19 +29,23 @@ function control(f, value = '') {
   return html`<input ${common} type="${f.type}" maxlength="160" value="${value}" placeholder="${f.placeholder ?? ''}">`;
 }
 
-function categoryFields(c, v = {}) {
+const checks = (f, value) => html`<fieldset class="field checks" data-field="${f.key}"><legend>${f.label}</legend>${f.options.map((o) => html`<label class="check"><input type="checkbox" name="${f.key}" value="${o}" ${[].concat(value ?? []).includes(o) ? 'checked' : ''}><span>${term(o)}</span></label>`)}<em class="error" id="err-${f.key}"></em></fieldset>`;
+
+function categoryFields(c, v = {}, isNew = true) {
   if (!c) return '';
+  const isGift = c.isFree && readPrice(v.price ?? '').value === 0;
   return html`${categoryNotes(c)}${['gui-tien', 'thuoc-my-pham'].includes(c.slug) && notice(t(`post.rule.${c.slug}`))}
-    ${c.hasPrice && html`<div class="field-row">${field('price', c.priceLabel, html`<input name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="40" value="${v.price ?? ''}" aria-describedby="err-price price-read">`)}
+    ${c.isFree && html`<div class="field free-box"><label class="check"><input type="checkbox" name="free" value="1" ${isGift ? 'checked' : ''}><span>${icon('gift')}${t('free.give')}</span></label><small data-free-note ${isGift ? '' : 'hidden'}>${t('free.giveNote')}</small></div>`}
+    ${c.hasPrice && html`<div class="field-row" data-price-row ${isGift ? 'hidden' : ''}>${field('price', c.priceLabel, html`<input name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="40" value="${v.price ?? ''}" aria-describedby="err-price price-read">`)}
       ${field('currency', t('field.currency'), html`<select name="currency">${options(CURRENCIES.map((x) => [x, x]), v.currency)}</select>`)}
       <small id="price-read" role="status">${t('form.priceHint')}\n${t('rates.hint')}</small></div>`}
-    ${c.fields.map((f) => field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f, v.attributes?.[f.key]), f))}`;
+    ${c.fields.map((f) => (f.type === 'checks' ? checks(f, v.attributes?.[f.key]) : field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f, v.attributes?.[f.key]), { ...f, required: f.required || (isNew && f.isNewOnly), hidden: !isAsked(f, v.attributes) })))}`;
 }
 
 // Tin đã lưu -> giá trị điền sẵn trong form.
 function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
-    .map((f) => [f.key, f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
+    .map((f) => [f.key, f.type === 'checks' ? l.attributes[f.key] : f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
   return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
@@ -59,7 +63,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
-      <div data-extra>${categoryFields(selected, v)}</div>
+      <div data-extra>${categoryFields(selected, v, !listing)}</div>
       ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description">${v.description ?? ''}</textarea>`, { required: true })}
       <div class="field" data-field="place"><span id="place-label">${t('form.place')}</span>
         <input name="place" maxlength="1000" autocomplete="off" value="${v.place?.name ?? ''}" placeholder="${t('form.placeExample')}" aria-labelledby="place-label" aria-describedby="err-place place-hint">
@@ -141,8 +145,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       form.elements.place.addEventListener('change', readPlaceText);
       paintSpot();
       const read = () => {
-        const data = Object.fromEntries(new FormData(form));
-        const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, data[f.key]]));
+        const entries = new FormData(form);
+        const data = Object.fromEntries(entries);
+        const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
         const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
         return { category, storeId, title: name, description, area, place: { name: place, ...spot }, draftId, phone, price, currency, attributes };
       };
@@ -158,12 +163,26 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const { value, error } = readPrice(input.value);
         input.closest('.field').querySelector('.error').textContent = amountError(error);
         input.toggleAttribute('aria-invalid', Boolean(error));
-        form.querySelector('#price-read').textContent = value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}` }) : `${error ? '' : `${t('form.priceHint')}\n`}${t('rates.hint')}`;
+        form.querySelector('#price-read').textContent = value === 0 ? t(getCategory(form.elements.category.value).noFree ? 'listing.askPrice' : 'free.label') : value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}` }) : `${error ? '' : `${t('form.priceHint')}\n`}${t('rates.hint')}`;
+      };
+      // Cho miễn phí: giá lưu là 0 và ô giá ẩn đi; bỏ chọn thì giá đã gõ trở lại.
+      let asked = '';
+      const setGift = (on) => {
+        const { price: input } = form.elements;
+        if (on && readPrice(input.value).value !== 0) asked = input.value;
+        input.value = on ? '0' : asked;
+        form.querySelector('[data-price-row]').hidden = on;
+        form.querySelector('[data-free-note]').hidden = !on;
+        paintPrice();
       };
       let timer;
       let saved = false;
       const keepDraft = () => { clearTimeout(timer); if (!listing && !saved) writeDraft('listing', user.id, read()); };
       form.addEventListener('input', (e) => {
+        const c = getCategory(form.elements.category.value);
+        if (e.target.name === 'free') setGift(e.target.checked);
+        if (e.target.name === 'adType' && e.target.value === 'Cho tặng') { form.elements.free.checked = true; setGift(true); }
+        c?.fields.filter((f) => f.when?.[0] === e.target.name).forEach((f) => { form.querySelector(`[data-field=${f.key}]`).hidden = !isAsked(f, { [e.target.name]: e.target.value }); });
         if (['price', 'currency'].includes(e.target.name) && !e.isComposing) paintPrice();
         clearTimeout(timer);
         timer = setTimeout(() => { if (form.isConnected) keepDraft(); }, 300);
@@ -178,9 +197,10 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let extras = {};
       form.elements.category.addEventListener('change', (e) => {
         const box = form.querySelector('[data-extra]');
-        box.querySelectorAll('input,select,textarea').forEach((x) => { extras[x.name] = x.value; });
+        box.querySelectorAll('input:not([type=checkbox]),select,textarea').forEach((x) => { extras[x.name] = x.value; });
+        box.querySelectorAll('fieldset').forEach((x) => { extras[x.dataset.field] = [...x.querySelectorAll(':checked')].map((c) => c.value); });
         const { price, currency, ...attributes } = extras;
-        box.innerHTML = String(categoryFields(getCategory(e.target.value), { price, currency, attributes }));
+        box.innerHTML = String(categoryFields(getCategory(e.target.value), { price, currency, attributes }, !listing));
         show({});
         paintPrice();
         keepDraft();
@@ -216,7 +236,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (posted.has(draftId)) draftId = crypto.randomUUID(); // tin mang mã này vừa đăng xong từ lần gửi trước: đây là tin mới, không ghi đè tin đó
         const input = { ...read(), images: [...images], draftId };
         if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
-        const errors = validateListing(input);
+        const errors = validateListing(input, { isNew: !listing });
         show(errors);
         if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
         button.disabled = true;
