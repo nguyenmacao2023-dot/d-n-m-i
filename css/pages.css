@@ -73,7 +73,7 @@
 .facts { margin-top: 16px; }
 .facts > div, .hours dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-top: 1px solid var(--line); }
 .facts dt, .hours dt { min-width: 27%; color: var(--text-2); }
-.facts dd, .hours dd { text-align: right; font-weight: 500; overflow-wrap: break-word; }
+.facts dd, .hours dd { text-align: right; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .store-card { position: relative; margin-top: 14px; padding: 14px; }
 .store-head { display: flex; align-items: center; gap: 12px; }
 .store-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
