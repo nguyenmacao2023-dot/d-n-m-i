@@ -1,0 +1,529 @@
+// Supabase giả, có trạng thái, nằm trong bộ nhớ của bài thử. Trả lời đúng hình dạng PostgREST, Auth, Storage và Realtime mà js/services/** dùng,
+// và làm lại các quy tắc trong supabase/migrations mà giao diện dựa vào (ai xem được gì, đếm, thông báo, yêu cầu trò chuyện).
+// Bảng, cột, bộ lọc hay hàm chưa có ở đây: ghi vào `unsupported` và trả lỗi 501, bài thử hỏng. Không bao giờ trả rỗng im lặng.
+// Đây KHÔNG phải bằng chứng RLS thật đúng: phần đó do supabase/tests kiểm trên Postgres.
+import { randomUUID } from 'node:crypto';
+
+export const PRODUCTION = 'oblkqkabncxrkmldsckv.supabase.co';
+export const STAGING = 'orxwmpcytgmdqzpwbwqy.supabase.co';
+export const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const DAY = 86400000;
+const iso = (ms) => new Date(ms).toISOString().replace('Z', '+00:00');
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+class DbError extends Error { constructor(code, message = code, status = null) { super(message); this.code = code; this.status = status; } }
+class Unsupported extends Error {}
+const STATUS = { 23505: 409, 42501: 403, PT429: 429, PGRST202: 404 };
+
+/* Cột có thật của từng bảng (supabase/schema.sql và migrations). Hỏi cột khác là lỗi. */
+const COLUMNS = Object.fromEntries(Object.entries({
+  profiles: 'id display_name avatar_url bio is_public follower_count following_count preferred_currency created_at',
+  public_authors: 'id display_name avatar_url is_public role',
+  stores: 'id owner_id name store_type description logo_url cover_url area address latitude longitude opening_hours is_verified follower_count phone whatsapp zalo_url messenger_url facebook_url tiktok_url website_url is_hidden created_at',
+  listings: 'id owner_id store_id category_id title description price currency price_unit price_group area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
+  listing_images: 'listing_id storage_path sort_order', favorites: 'user_id listing_id created_at', store_follows: 'user_id store_id created_at', user_follows: 'follower_id following_id created_at',
+  posts: 'id author_id post_type topic content listing_id visibility status like_count comment_count created_at edited_at search_text', post_media: 'post_id storage_path sort_order', post_likes: 'user_id post_id created_at',
+  post_comments: 'id post_id parent_id author_id content status client_id created_at', notifications: 'id recipient_id actor_id type post_id comment_id read_at created_at',
+  reports: 'id reporter_id target_type target_id reason details status created_at', user_blocks: 'blocker_id blocked_id created_at',
+  messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
+  merchant_requests: 'id user_id shop_name about status reply created_at', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at',
+}).map(([table, list]) => [table, new Set(list.split(' '))]));
+
+/* Quan hệ để nhúng: [bảng đích, cột ở bảng này, cột ở bảng đích, nhiều dòng?] */
+const LINKS = {
+  listings: { listing_images: ['listing_images', 'id', 'listing_id', true], public_authors: ['public_authors', 'owner_id', 'id'], stores: ['stores', 'store_id', 'id'], posts: ['posts', 'id', 'listing_id'] },
+  posts: { public_authors: ['public_authors', 'author_id', 'id'], post_media: ['post_media', 'id', 'post_id', true], listings: ['listings', 'listing_id', 'id'], post_comments: ['post_comments', 'id', 'post_id', true] },
+  post_comments: { public_authors: ['public_authors', 'author_id', 'id'] },
+  notifications: { public_authors: ['public_authors', 'actor_id', 'id'], posts: ['posts', 'post_id', 'id'], post_comments: ['post_comments', 'comment_id', 'id'] },
+};
+const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
+
+export function createServer({ categories = {} } = {}) {
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files'].map((t) => [t, []]));
+  const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, acceptsCalls }
+  const tokens = new Map(); // access token -> id
+  const refreshTokens = new Map();
+  const sockets = new Set();
+  const unsupported = [];
+  const log = [];
+  const faults = [];
+  let clock = Date.now(); // thời điểm sau luôn lớn hơn thời điểm trước, như clock_timestamp()
+  const now = () => { clock = Math.max(clock + 1, Date.now()); return iso(clock); };
+
+  /* ---- Người dùng ---- */
+  const roleOf = (user) => accounts.get(user)?.role ?? 'user';
+  function addUser({ id: user = randomUUID(), username, password = `mat-khau-${username}`, name, role = 'user', isPublic = true, bio = '' }) {
+    accounts.set(user, { username, password, role, email: `${username}@tai-khoan.test`, hasRecovery: true, acceptsCalls: true });
+    db.profiles.push({ id: user, display_name: name ?? username, avatar_url: null, bio, is_public: isPublic, follower_count: 0, following_count: 0, preferred_currency: 'MOP', created_at: iso(Date.now() - 40 * DAY) });
+    return user;
+  }
+  const profile = (user) => db.profiles.find((p) => p.id === user);
+  function openSession(user) {
+    const access = `gia-truy-cap-${randomUUID()}`;
+    const again = `gia-lam-moi-${randomUUID()}`;
+    tokens.set(access, user);
+    refreshTokens.set(again, user);
+    const a = accounts.get(user);
+    return { access_token: access, refresh_token: again, expires_in: 3600, token_type: 'bearer', user: { id: user, email: a.email, app_metadata: { username: a.username, providers: ['email'] } } };
+  }
+  /** Giá trị cho localStorage 'ctm17:auth', để vào thẳng mà không qua form. */
+  const storedSession = (user) => { const s = openSession(user); return { access_token: s.access_token, refresh_token: s.refresh_token, expiresAt: Date.now() + 3600000, user: { id: user, email: s.user.email, username: accounts.get(user).username, hasPassword: true } }; };
+  /** Máy chủ hủy mọi phiên của người này, như khi đổi mật khẩu trên máy khác. */
+  const revoke = (user) => { for (const map of [tokens, refreshTokens]) for (const [k, v] of map) if (v === user) map.delete(k); };
+
+  /* ---- Ai xem được dòng nào ---- */
+  const isAdmin = (me) => roleOf(me) === 'admin';
+  const shown = (l) => l?.status === 'published' && !l.is_hidden;
+  const listingOf = (x) => db.listings.find((l) => l.id === x);
+  const canViewPost = (p, me) => Boolean(p) && (isAdmin(me) || (p.author_id === me && p.status !== 'deleted') || (p.status === 'published' && (p.post_type === 'listing' ? shown(listingOf(p.listing_id)) : p.visibility === 'public' ? profile(p.author_id)?.is_public : p.visibility === 'followers' && db.user_follows.some((f) => f.follower_id === me && f.following_id === p.author_id))));
+  const inTalk = (c, me) => Boolean(me) && [c?.buyer_id, c?.seller_id].includes(me);
+  const READ = {
+    profiles: (r, me) => r.is_public || r.id === me || isAdmin(me), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
+    listings: (r, me) => shown(r) || r.owner_id === me || isAdmin(me), listing_images: (r, me) => READ.listings(listingOf(r.listing_id), me),
+    favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
+    posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
+    notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
+    merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved',
+  };
+  const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests']);
+  function rowsOf(table, me) {
+    if (!COLUMNS[table]) throw new Unsupported(`bảng ${table}`);
+    if (NEED_LOGIN.has(table) && !me) throw new DbError('42501', `permission denied for table ${table}`, 401);
+    const all = table === 'public_authors' ? db.profiles.map((p) => ({ id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) })) : db[table];
+    return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
+      : table === 'posts' ? { ...r, search_text: fold(r.content) } : r));
+  }
+
+  /* ---- Đọc tham số PostgREST ---- */
+  function valueOf(table, row, column) {
+    const json = /^(\w+)->>(\w+)$/.exec(column);
+    const name = json ? json[1] : column;
+    if (!COLUMNS[table].has(name)) throw new Unsupported(`cột ${table}.${column}`);
+    if (!json) return row[name];
+    const v = row[name]?.[json[2]];
+    return v === undefined || v === null ? null : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  }
+  const compare = (a, b) => (typeof a === 'number' ? a - Number(b) : /^\d{4}-\d\d-\d\dT/.test(a) ? Date.parse(a) - Date.parse(b) : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
+  function test(table, row, column, text) {
+    const [, op, value] = /^([a-z]+)\.(.*)$/s.exec(text) ?? [];
+    const v = valueOf(table, row, column);
+    const same = (x) => v !== null && v !== undefined && String(v) === x;
+    switch (op) {
+      case 'eq': return same(value);
+      case 'neq': return v !== null && !same(value);
+      case 'gt': return v !== null && compare(v, value) > 0;
+      case 'gte': return v !== null && compare(v, value) >= 0;
+      case 'lt': return v !== null && compare(v, value) < 0;
+      case 'lte': return v !== null && compare(v, value) <= 0;
+      case 'is': if (!['null', 'true', 'false'].includes(value)) break; return value === 'null' ? v === null || v === undefined : v === (value === 'true');
+      case 'in': return value.slice(1, -1).split(',').some(same);
+      case 'ilike': if (!/^\*[^*%_]*\*$/.test(value)) break; return String(v ?? '').toLowerCase().includes(value.slice(1, -1).toLowerCase());
+      default:
+    }
+    throw new Unsupported(`bộ lọc ${column}=${text}`);
+  }
+  const orTest = (table, row, text) => splitTop(text.slice(1, -1)).some((part) => { const at = part.indexOf('.'); return test(table, row, part.slice(0, at), part.slice(at + 1)); });
+  const sorted = (table, rows, order) => {
+    const keys = order.split(',').map((x) => { const [column, dir = 'asc', extra] = x.split('.'); if (extra || !['asc', 'desc'].includes(dir)) throw new Unsupported(`order=${order}`); return [column, dir === 'asc' ? 1 : -1]; });
+    return [...rows].sort((a, b) => { for (const [column, dir] of keys) { const [x, y] = [valueOf(table, a, column), valueOf(table, b, column)]; const c = x === y ? 0 : x === null || x === undefined ? 1 : y === null || y === undefined ? -1 : compare(x, y); if (c) return c * dir; } return 0; });
+  };
+  function query(table, params, me) {
+    const inner = {};
+    let rows = rowsOf(table, me);
+    let order = null; let limit = Infinity; let select = '*';
+    for (const [key, value] of params) {
+      const nested = /^(\w+)\.(\w+)$/.exec(key);
+      if (key === 'select') select = value;
+      else if (key === 'order') order = value;
+      else if (key === 'limit') limit = Number(value);
+      else if (key === 'or') rows = rows.filter((r) => orTest(table, r, value));
+      else if (nested) (inner[nested[1]] ??= []).push([nested[2], value]);
+      else { if (!rows.length) valueOf(table, {}, key); rows = rows.filter((r) => test(table, r, key, value)); }
+    }
+    const fields = pick(table, select, inner, me);
+    if (Object.keys(inner).length) throw new Unsupported(`điều kiện cho phần nhúng không có trong select: ${Object.keys(inner)}`);
+    const total = rows.length;
+    if (order) rows = sorted(table, rows, order);
+    return { rows: rows.slice(0, limit).map((r) => Object.fromEntries(fields.map((f) => f(r)))), raw: rows, total };
+  }
+  function pick(table, select, inner, me) {
+    return splitTop(select).map((item) => {
+      const embed = /^(?:(\w+):)?(\w+)(?:!(\w+))?\((.*)\)$/s.exec(item);
+      if (!embed) { if (item === '*' || !COLUMNS[table].has(item)) throw new Unsupported(`select ${table}.${item}`); return (r) => [item, r[item] ?? null]; }
+      const [, alias, name, , columns] = embed;
+      const link = LINKS[table]?.[name];
+      if (!link) throw new Unsupported(`nhúng ${table} → ${name}`);
+      const [target, mine, theirs, many] = link;
+      const key = alias ?? name;
+      const extra = inner[key] ?? [];
+      delete inner[key];
+      return (r) => { const found = r[mine] ? query(target, [[theirs, `eq.${r[mine]}`], ...extra, ['select', columns]], me).rows : []; return [key, many ? found : found[0] ?? null]; };
+    });
+  }
+
+  /* ---- Việc database tự làm khi có thay đổi ---- */
+  const notify = (recipient, actor, type, more = {}) => { if (recipient) db.notifications.push({ id: randomUUID(), recipient_id: recipient, actor_id: actor, type, post_id: null, comment_id: null, read_at: null, created_at: now(), ...more }); };
+  const forget = (test_) => { db.notifications = db.notifications.filter((n) => !test_(n)); };
+  const blocked = (a, b) => db.user_blocks.some((x) => (x.blocker_id === a && x.blocked_id === b) || (x.blocker_id === b && x.blocked_id === a));
+  function stampListing(l, before = null) {
+    if (l.status === 'published') {
+      if (before && before.status !== 'published' && before.expires_at && Date.parse(before.expires_at) <= Date.now()) l.published_at = now();
+      l.published_at ??= now();
+      if (l.store_id || l.category_id === 'tin-tuc-luat') l.expires_at = null;
+      else if (!l.expires_at || (before && before.status !== 'published')) l.expires_at = iso(Date.now() + 60 * DAY);
+      if (!db.posts.some((p) => p.listing_id === l.id)) {
+        const post = { id: randomUUID(), author_id: l.owner_id, post_type: 'listing', topic: null, content: '', listing_id: l.id, visibility: 'public', status: 'published', like_count: 0, comment_count: 0, created_at: now(), edited_at: null };
+        db.posts.push(post);
+        const fans = l.store_id ? db.store_follows.filter((f) => f.store_id === l.store_id).map((f) => f.user_id) : db.user_follows.filter((f) => f.following_id === l.owner_id).map((f) => f.follower_id);
+        fans.filter((u) => u !== l.owner_id && !blocked(u, l.owner_id)).forEach((u) => notify(u, l.owner_id, 'listing_new', { post_id: post.id }));
+      }
+    }
+    const post = db.posts.find((p) => p.listing_id === l.id);
+    if (before && (before.status !== l.status || before.expires_at !== l.expires_at)) forget((n) => n.post_id === post?.id && ['listing_expiring', 'listing_expired'].includes(n.type));
+    if (before?.status === 'published' && l.status !== 'published') forget((n) => n.post_id === post?.id && n.type === 'listing_new');
+  }
+  function addListing(l) {
+    const row = { id: randomUUID(), store_id: null, description: 'Mô tả đủ dài của tin này.', price: null, currency: 'MOP', price_unit: null, area: null, is_available: true, is_featured: false, is_hidden: false, favorite_count: 0, status: 'published', published_at: null, expires_at: null, created_at: now(), category_data: {}, ...l };
+    const { images = [], phone = '+853 6200 0000', ...rest } = row;
+    db.listings.push(rest);
+    stampListing(rest);
+    db.contacts.push({ listing_id: rest.id, phone, whatsapp: null });
+    images.forEach((path, i) => { db.files.push({ bucket: 'listing-images', path, owner: rest.owner_id }); db.listing_images.push({ listing_id: rest.id, storage_path: path, sort_order: i }); });
+    return rest.id;
+  }
+  const addStore = (s) => { const row = { id: randomUUID(), store_type: 'Quán ăn', description: '', logo_url: null, cover_url: null, area: 'taipa', address: 'Rua do Cunha 1', latitude: null, longitude: null, opening_hours: {}, is_verified: false, follower_count: 0, phone: '+853 6300 0000', whatsapp: null, zalo_url: null, messenger_url: null, facebook_url: null, tiktok_url: null, website_url: null, is_hidden: false, created_at: now(), ...s }; db.stores.push(row); return row.id; };
+  const addPost = (p) => { const row = { id: randomUUID(), post_type: 'community', topic: 'share', content: '', listing_id: null, visibility: 'public', status: 'published', like_count: 0, comment_count: 0, created_at: now(), edited_at: null, ...p }; db.posts.push(row); return row.id; };
+
+  const TABLE_KEYS = { favorites: ['user_id', 'listing_id'], store_follows: ['user_id', 'store_id'], user_follows: ['follower_id', 'following_id'], post_likes: ['user_id', 'post_id'], user_blocks: ['blocker_id', 'blocked_id'] };
+  const OWNER = { favorites: 'user_id', store_follows: 'user_id', user_follows: 'follower_id', post_likes: 'user_id', user_blocks: 'blocker_id', post_comments: 'author_id', reports: 'reporter_id' };
+  const TARGET_OWNER = {
+    listing: (x) => { const l = listingOf(x); return shown(l) ? l.owner_id : null; }, store: (x) => db.stores.find((s) => s.id === x)?.owner_id, profile: (x) => profile(x)?.id, post: (x, me) => { const p = db.posts.find((y) => y.id === x); return canViewPost(p, me) ? p.author_id : null; },
+    comment: (x) => db.post_comments.find((c) => c.id === x && c.status === 'published')?.author_id, place: (x) => db.places.find((p) => p.id === x)?.user_id,
+    message: (x, me) => { const m = db.messages.find((y) => y.id === x); return m && READ.messages(m, me) ? m.sender_id : null; }, conversation: (x, me) => { const c = db.conversations.find((y) => y.id === x); return inTalk(c, me) ? (c.buyer_id === me ? c.seller_id : c.buyer_id) : null; },
+  };
+  function insert(table, body, me, ignore) {
+    if (!OWNER[table]) throw new Unsupported(`thêm dòng vào ${table}`);
+    const extra = Object.keys(body).filter((k) => !COLUMNS[table].has(k));
+    if (extra.length) throw new Unsupported(`thêm ${table} với cột ${extra}`);
+    if (!me) throw new DbError('42501', 'permission denied', 401);
+    if (body[OWNER[table]] !== me) throw new DbError('42501', 'new row violates row-level security policy');
+    const key = TABLE_KEYS[table];
+    if (key) {
+      if (db[table].some((r) => key.every((k) => r[k] === body[k]))) { if (ignore) return null; throw new DbError('23505'); }
+      if (table === 'user_follows' && !profile(body.following_id)?.is_public) throw new DbError('42501');
+      const row = { ...body, created_at: now() };
+      db[table].push(row);
+      if (table === 'favorites') listingOf(row.listing_id).favorite_count += 1;
+      if (table === 'store_follows') db.stores.find((s) => s.id === row.store_id).follower_count += 1;
+      if (table === 'user_follows') { profile(me).following_count += 1; profile(row.following_id).follower_count += 1; notify(row.following_id, me, 'follow'); }
+      if (table === 'post_likes') { const p = db.posts.find((x) => x.id === row.post_id); p.like_count += 1; if (p.author_id !== me) notify(p.author_id, me, 'like', { post_id: p.id }); }
+      return row;
+    }
+    if (table === 'reports') {
+      if (!TARGET_OWNER[body.target_type]) throw new Unsupported(`báo cáo loại ${body.target_type}`);
+      const owner = TARGET_OWNER[body.target_type](body.target_id, me);
+      if (!owner || owner === me || (body.reason === 'other' && !body.details?.trim())) throw new DbError('23514');
+      if (db.reports.some((r) => r.reporter_id === me && r.target_type === body.target_type && r.target_id === body.target_id && r.status === 'open')) throw new DbError('23505', 'duplicate key value violates unique constraint "reports_one_open"');
+      db.reports.push({ id: randomUUID(), status: 'open', created_at: now(), details: null, ...body });
+      return db.reports.at(-1);
+    }
+    const post = db.posts.find((p) => p.id === body.post_id);
+    if (!canViewPost(post, me)) throw new DbError('42501');
+    if (db.post_comments.some((c) => c.author_id === me && c.client_id === body.client_id)) throw new DbError('23505');
+    const parent = body.parent_id && db.post_comments.find((c) => c.id === body.parent_id && c.post_id === post.id && !c.parent_id && c.status === 'published');
+    if (body.parent_id && !parent) throw new DbError('23514');
+    const row = { id: randomUUID(), status: 'published', created_at: now(), ...body };
+    db.post_comments.push(row);
+    post.comment_count += 1;
+    if (parent && parent.author_id !== me) notify(parent.author_id, me, 'reply', { post_id: post.id, comment_id: row.id });
+    if (post.author_id !== me && post.author_id !== parent?.author_id) notify(post.author_id, me, 'comment', { post_id: post.id, comment_id: row.id });
+    return row;
+  }
+  const EDITABLE = { listings: [['status', 'is_available', 'title', 'description', 'price', 'currency', 'area', 'category_data', 'store_id'], 'owner_id'], profiles: [['display_name', 'avatar_url', 'bio', 'is_public', 'phone', 'whatsapp', 'preferred_currency'], 'id'], notifications: [['read_at'], 'recipient_id'] };
+  function patch(table, params, change, me) {
+    if (!EDITABLE[table]) throw new Unsupported(`sửa ${table}`);
+    const [columns, owner] = EDITABLE[table];
+    if (Object.keys(change).some((k) => !columns.includes(k))) throw new DbError('42501', `permission denied for column ${Object.keys(change)}`);
+    const hit = query(table, params, me);
+    const rows = db[table].filter((r) => r[owner] === me && hit.raw.some((x) => x.id === r.id));
+    rows.forEach((r) => { const before = { ...r }; Object.assign(r, change); if (table === 'listings') stampListing(r, before); });
+    return hit.rows.filter((_, i) => rows.some((r) => r.id === hit.raw[i].id));
+  }
+  const DELETABLE = { ...OWNER, listings: 'owner_id', stores: 'owner_id', posts: 'author_id', merchant_requests: 'user_id' };
+  delete DELETABLE.post_comments; delete DELETABLE.reports;
+  function remove(table, params, me) {
+    if (!DELETABLE[table]) throw new Unsupported(`xóa ${table}`);
+    if (!me) throw new DbError('42501', 'permission denied', 401);
+    const hit = query(table, [...params, [DELETABLE[table], `eq.${me}`]], me);
+    const key = TABLE_KEYS[table] ?? (COLUMNS[table].has('id') ? ['id'] : ['user_id']);
+    const gone = db[table].filter((r) => hit.raw.some((x) => key.every((k) => x[k] === r[k])));
+    db[table] = db[table].filter((r) => !gone.includes(r));
+    for (const r of gone) {
+      if (table === 'favorites') { const l = listingOf(r.listing_id); if (l) l.favorite_count -= 1; }
+      if (table === 'store_follows') db.stores.find((s) => s.id === r.store_id).follower_count -= 1;
+      if (table === 'user_follows') { profile(me).following_count -= 1; profile(r.following_id).follower_count -= 1; forget((n) => n.type === 'follow' && n.recipient_id === r.following_id && n.actor_id === me); }
+      if (table === 'post_likes') { const p = db.posts.find((x) => x.id === r.post_id); if (p) p.like_count -= 1; forget((n) => n.type === 'like' && n.post_id === r.post_id && n.actor_id === me); }
+      if (table === 'listings') { for (const t of ['favorites', 'listing_images', 'contacts']) db[t] = db[t].filter((x) => x.listing_id !== r.id); db.conversations.forEach((c) => { if (c.listing_id === r.id) c.listing_id = null; }); dropPosts((p) => p.listing_id === r.id); }
+      if (table === 'posts') dropPosts((p) => p.id === r.id, [r]);
+      if (table === 'stores') db.listings.forEach((l) => { if (l.store_id === r.id) { const before = { ...l }; l.store_id = null; stampListing(l, before); } });
+    }
+    return hit.rows;
+  }
+  function dropPosts(test_, more = []) {
+    const ids = [...db.posts.filter(test_), ...more].map((p) => p.id);
+    db.posts = db.posts.filter((p) => !ids.includes(p.id));
+    for (const t of ['post_media', 'post_likes', 'post_comments']) db[t] = db[t].filter((x) => !ids.includes(x.post_id));
+    forget((n) => ids.includes(n.post_id));
+  }
+
+  /* ---- Trò chuyện (supabase/migrations/20261224020000_v17_message_requests.sql) ---- */
+  const pairOf = (a, b) => db.pairs.find((p) => [p.a, p.b].includes(a) && [p.a, p.b].includes(b));
+  const otherOf = (c, me) => (c.buyer_id === me ? c.seller_id : c.buyer_id);
+  function ping(user, event, conversation) {
+    for (const s of sockets) if (s.user === user) s.ws.send(JSON.stringify({ topic: `realtime:user:${user}`, event: 'broadcast', ref: null, payload: { type: 'broadcast', event, payload: { conversation_id: conversation } } }));
+  }
+  function talkFor(cid, me) { const c = db.conversations.find((x) => x.id === cid); if (!inTalk(c, me)) throw new DbError('42501', 'Bạn không ở trong cuộc trò chuyện này'); return c; }
+  function conversationRow(c, me) {
+    const other = otherOf(c, me);
+    const p = pairOf(me, other);
+    const iBlock = db.user_blocks.some((b) => b.blocker_id === me && b.blocked_id === other);
+    const state = db.user_blocks.some((b) => b.blocker_id === other && b.blocked_id === me) ? 'closed' : !p ? 'new' : p.status === 'accepted' ? 'open' : p.requester === me ? (p.status === 'pending' ? 'waiting' : 'closed') : p.status === 'pending' ? 'request' : 'declined';
+    const l = listingOf(c.listing_id);
+    const visible = l && READ.listings(l, me) ? l : null;
+    const store = visible && db.stores.find((s) => s.id === visible.store_id);
+    const mine = db.messages.filter((m) => m.conversation_id === c.id);
+    const last = mine.at(-1);
+    return { id: c.id, listing_id: visible?.id ?? null, listing_title: c.listing_title, listing_image: visible ? db.listing_images.filter((i) => i.listing_id === visible.id).sort((a, b) => a.sort_order - b.sort_order)[0]?.storage_path ?? null : null,
+      other_id: other, other_name: (me === c.buyer_id && store?.name) || profile(other).display_name, is_seller: me === c.seller_id, last_body: last?.body.slice(0, 200) ?? null, last_mine: last ? last.sender_id === me : null, last_message_at: c.last_message_at,
+      unread: mine.filter((m) => m.sender_id !== me && !m.read_at).length, is_blocked: iBlock, state, left_count: state === 'new' ? 2 : state === 'waiting' ? Math.max(2 - p.sent, 0) : null, last_kind: last?.image_path ? 'image' : last?.place ? 'place' : last?.media_kind ?? null };
+  }
+  const RPC = {
+    login_handle: ({ p_username }) => `${p_username.trim().toLowerCase()}@tai-khoan.test`,
+    my_account: (_, me) => (me ? [{ username: accounts.get(me).username, role: roleOf(me), has_recovery: accounts.get(me).hasRecovery }] : []),
+    listing_contact: ({ p_listing }, me) => { const l = listingOf(p_listing); if (!READ.listings(l ?? {}, me)) return []; const c = db.contacts.find((x) => x.listing_id === p_listing); return [{ phone: c.phone, whatsapp: c.whatsapp }]; },
+    save_listing({ p_id, p_data: d, p_images }, me) {
+      if ((d.title?.trim().length ?? 0) < 5 || !d.category_id || !/^\+?\d[\d -]*$/.test(d.phone ?? '')) throw new DbError('23514');
+      if ((p_images ?? []).some((p) => !p?.startsWith(`${me}/`) || !db.files.some((f) => f.bucket === 'listing-images' && f.path === p))) throw new DbError('42501', 'ảnh không có trong kho');
+      if (d.store_id && db.stores.find((s) => s.id === d.store_id)?.owner_id !== me) throw new DbError('42501');
+      const values = { category_id: d.category_id, title: d.title.trim(), description: d.description.trim(), price: d.price, currency: d.currency, area: d.area, category_data: d.category_data ?? {} };
+      const old = listingOf(p_id);
+      if (old && old.owner_id !== me) throw new DbError('42501');
+      if (old) { const before = { ...old }; Object.assign(old, values, 'store_id' in d && { store_id: d.store_id }); stampListing(old, before); db.contacts.find((c) => c.listing_id === p_id).phone = d.phone.trim(); } else addListing({ id: p_id, owner_id: me, store_id: d.store_id ?? null, ...values, phone: d.phone.trim() });
+      db.listing_images = db.listing_images.filter((i) => i.listing_id !== p_id);
+      (p_images ?? []).forEach((path, i) => db.listing_images.push({ listing_id: p_id, storage_path: path, sort_order: i }));
+      return null;
+    },
+    renew_listing({ p_id }, me) { const l = listingOf(p_id); if (l?.owner_id !== me || !['published', 'archived'].includes(l.status)) throw new DbError('P0002'); const before = { ...l }; Object.assign(l, { status: 'published', expires_at: iso(Date.now() + 60 * DAY) }); stampListing(l, before); return l.expires_at; },
+    save_post({ p_id, p_topic, p_content, p_visibility, p_images }, me) {
+      if (!p_content?.trim() && !p_images?.length) throw new DbError('23514');
+      const old = db.posts.find((p) => p.id === p_id);
+      if (old && old.author_id !== me) throw new DbError('42501');
+      if (old) Object.assign(old, { topic: p_topic, visibility: p_visibility, edited_at: old.content === p_content.trim() ? old.edited_at : now(), content: p_content.trim() }); else addPost({ id: p_id, author_id: me, topic: p_topic, content: p_content.trim(), visibility: p_visibility });
+      db.post_media = db.post_media.filter((m) => m.post_id !== p_id);
+      (p_images ?? []).forEach((path, i) => db.post_media.push({ post_id: p_id, storage_path: path, sort_order: i }));
+      return null;
+    },
+    delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me); if (!c) throw new DbError('42501'); if (c.status === 'published') db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
+    save_store({ p_id, p_data }, me) {
+      if (!['merchant', 'admin'].includes(roleOf(me))) throw new DbError('42501');
+      const unknown = Object.keys(p_data).filter((k) => !COLUMNS.stores.has(k));
+      if (unknown.length) throw new Unsupported(`save_store với cột ${unknown}`);
+      const old = db.stores.find((s) => s.id === p_id);
+      if (old && old.owner_id !== me) throw new DbError('42501');
+      if (!old && db.stores.filter((s) => s.owner_id === me).length >= 3) throw new DbError('CB002');
+      const values = Object.fromEntries(Object.entries(p_data).map(([k, v]) => [k, v ?? null]));
+      if (old) { if (old.name !== p_data.name) old.is_verified = false; Object.assign(old, values); } else addStore({ ...values, id: p_id, owner_id: me });
+      return null;
+    },
+    request_merchant({ p_shop, p_about }, me) { const old = db.merchant_requests.find((r) => r.user_id === me); if (roleOf(me) !== 'user' || old?.status === 'pending') return false; db.merchant_requests = db.merchant_requests.filter((r) => r !== old); db.merchant_requests.push({ id: randomUUID(), user_id: me, shop_name: p_shop, about: p_about, status: 'pending', reply: '', created_at: now() }); return true; },
+    start_conversation({ p_listing }, me) {
+      const old = db.conversations.find((c) => c.listing_id === p_listing && c.buyer_id === me);
+      if (old) return old.id;
+      const l = listingOf(p_listing);
+      if (!shown(l)) throw new DbError('P0002');
+      if (l.owner_id === me) throw new DbError('22023');
+      const p = pairOf(me, l.owner_id);
+      if (blocked(me, l.owner_id) || (p?.status === 'declined' && p.requester === me)) throw new DbError('CB001');
+      db.conversations.push({ id: randomUUID(), listing_id: p_listing, listing_title: l.title, buyer_id: me, seller_id: l.owner_id, last_message_at: null, seller_opened: false });
+      return db.conversations.at(-1).id;
+    },
+    start_direct_conversation({ p_user }, me) {
+      if (p_user === me) throw new DbError('22023');
+      const old = db.conversations.find((c) => !c.listing_id && !c.listing_title && inTalk(c, me) && inTalk(c, p_user));
+      if (old && (old.last_message_at || old.buyer_id === me)) return old.id;
+      if (!profile(p_user)?.is_public) throw new DbError('P0002');
+      if (blocked(me, p_user)) throw new DbError('CB001');
+      if (old) { old.seller_opened = true; return old.id; }
+      db.conversations.push({ id: randomUUID(), listing_id: null, listing_title: '', buyer_id: me, seller_id: p_user, last_message_at: null, seller_opened: false });
+      return db.conversations.at(-1).id;
+    },
+    my_conversations: ({ p_id = null }, me) => db.conversations.filter((c) => inTalk(c, me) && (me === c.buyer_id || c.last_message_at || c.seller_opened) && (p_id ? c.id === p_id : c.last_message_at)).map((c) => conversationRow(c, me))
+      .filter((r) => p_id || (r.state !== 'declined' && !(r.state === 'request' && r.is_blocked))).sort((a, b) => String(b.last_message_at).localeCompare(String(a.last_message_at))),
+    send_message({ p_conversation, p_body, p_client_id, p_image = null, p_media = null, p_kind = null, p_seconds = null, p_place = null }, me) {
+      const c = talkFor(p_conversation, me);
+      const other = otherOf(c, me);
+      const old = db.messages.find((m) => m.conversation_id === c.id && m.sender_id === me && m.client_id === p_client_id);
+      if (old) return [{ id: old.id, created_at: old.created_at }];
+      if (blocked(me, other)) throw new DbError('CB001');
+      let p = pairOf(me, other);
+      if (!p) { p = { a: me, b: other, requester: me, status: 'pending', sent: 0 }; db.pairs.push(p); }
+      if (p.status !== 'accepted') {
+        if (p.requester !== me) p.status = 'accepted'; else {
+          if (p.status === 'declined') throw new DbError('CB001');
+          if (p.sent >= 2) throw new DbError('CB003');
+          if (p_image || p_media || p_place) throw new DbError('CB004');
+          p.sent += 1;
+        }
+      }
+      if (!p_body?.trim() && !p_image && !p_media && !p_place) throw new DbError('23514');
+      const m = { id: randomUUID(), conversation_id: c.id, sender_id: me, body: (p_body ?? '').trim(), client_id: p_client_id, image_path: p_image, media_path: p_media, media_kind: p_kind, media_seconds: p_seconds, place: p_place, read_at: null, created_at: now() };
+      db.messages.push(m);
+      c.last_message_at = m.created_at;
+      ping(other, 'message', c.id);
+      ping(me, 'message', c.id);
+      return [{ id: m.id, created_at: m.created_at }];
+    },
+    respond_chat_request({ p_conversation, p_accept }, me) { const c = talkFor(p_conversation, me); const other = otherOf(c, me); const p = pairOf(me, other); if (!p || p.requester === me) throw new DbError('42501'); if (p.status === 'accepted') { if (p_accept) return null; throw new DbError('22023'); } p.status = p_accept ? 'accepted' : 'declined'; if (p_accept) ping(other, 'message', c.id); ping(me, 'read', c.id); return null; },
+    mark_conversation_read({ p_conversation }, me) { const c = talkFor(p_conversation, me); const other = otherOf(c, me); const p = pairOf(me, other); if (p?.requester === other && p.status !== 'accepted') return null; const fresh = db.messages.filter((m) => m.conversation_id === c.id && m.sender_id === other && !m.read_at); fresh.forEach((m) => { m.read_at = now(); }); if (fresh.length) { ping(other, 'read', c.id); ping(me, 'read', c.id); } return null; },
+    unread_messages: (_, me) => db.messages.filter((m) => { const c = db.conversations.find((x) => x.id === m.conversation_id); const p = pairOf(me, m.sender_id); return inTalk(c, me) && m.sender_id !== me && !m.read_at && !(p?.requester === m.sender_id && p.status === 'declined') && !db.user_blocks.some((b) => b.blocker_id === me && b.blocked_id === m.sender_id); }).length,
+    accepts_calls: (_, me) => accounts.get(me).acceptsCalls, set_accepts_calls: ({ p_on }, me) => { accounts.get(me).acceptsCalls = p_on; return null; }, incoming_call: () => [], call_state: () => [],
+    my_places: (_, me) => db.places.filter((p) => p.user_id === me).map(({ id: x, name, kind, status, reply, created_at }) => ({ id: x, name, kind, status, reply, created_at })),
+    admin_reports: ({ p_open }) => db.reports.filter((r) => ['open', 'reviewing'].includes(r.status) === p_open).map((r) => ({ ...r, reporter_name: profile(r.reporter_id).display_name, owner_id: null, owner_name: null, content: null, is_hidden: null, post_id: null, listing_id: null })),
+    admin_members: ({ p_query }) => db.profiles.filter((p) => fold(p.display_name).includes(fold(p_query))).map((p) => ({ id: p.id, display_name: p.display_name, username: accounts.get(p.id).username, role: roleOf(p.id), created_at: p.created_at })),
+    admin_merchant_requests: () => db.merchant_requests.filter((r) => r.status === 'pending').map((r) => ({ id: r.id, user_id: r.user_id, display_name: profile(r.user_id).display_name, username: accounts.get(r.user_id).username, joined_at: profile(r.user_id).created_at, shop_name: r.shop_name, about: r.about, created_at: r.created_at })),
+    admin_places: () => [],
+  };
+  const PUBLIC_RPC = new Set(['login_handle']);
+
+  /* ---- Cổng vào ---- */
+  function answer({ method, url, body, token, prefer }) {
+    const u = new URL(url);
+    const path = decodeURIComponent(u.pathname);
+    const params = [...u.searchParams];
+    const me = tokens.get(token) ?? null;
+    if (token && !me) return { status: 401, json: { code: 'PGRST301', message: 'JWT expired' } };
+    let m;
+    if (path === '/auth/v1/token') {
+      const kind = u.searchParams.get('grant_type');
+      if (kind === 'password') { const [user] = [...accounts].find(([, a]) => a.email === body.email?.toLowerCase() && a.password === body.password) ?? []; return user ? { json: openSession(user) } : { status: 400, json: { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' } }; }
+      if (kind === 'refresh_token') { const user = refreshTokens.get(body.refresh_token); refreshTokens.delete(body.refresh_token); return user ? { json: openSession(user) } : { status: 400, json: { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' } }; }
+    }
+    if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
+    if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
+    if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    if (path === '/functions/v1/account' && body?.action === 'signup') {
+      if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
+      return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: body.username })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
+    }
+    if ((m = /^\/storage\/v1\/object\/public\/([\w-]+)\/(.+)$/.exec(path)) && method === 'GET') return { image: true };
+    if ((m = /^\/storage\/v1\/object\/sign\/([\w-]+)$/.exec(path)) && method === 'POST') return { json: body.paths.map((p) => ({ path: p, signedURL: `/object/sign/${m[1]}/${p}?token=gia`, error: null })) };
+    if (/^\/storage\/v1\/object\/sign\/.+/.test(path) && method === 'GET') return { image: true };
+    if ((m = /^\/storage\/v1\/object\/([\w-]+)\/(.+)$/.exec(path)) && method === 'POST') {
+      if (!me || !m[2].startsWith(`${me}/`)) return { status: 403, json: { statusCode: '403', message: 'row-level security' } };
+      if (db.files.some((f) => f.bucket === m[1] && f.path === m[2])) return { status: 409, json: { statusCode: '409', code: 'KeyAlreadyExists' } };
+      db.files.push({ bucket: m[1], path: m[2], owner: me });
+      return { json: { Key: `${m[1]}/${m[2]}` } };
+    }
+    if ((m = /^\/storage\/v1\/object\/([\w-]+)$/.exec(path)) && method === 'DELETE') { db.files = db.files.filter((f) => !(f.bucket === m[1] && f.owner === me && body.prefixes.includes(f.path))); return { json: [] }; }
+    if ((m = /^\/rest\/v1\/rpc\/(\w+)$/.exec(path)) && method === 'POST') {
+      if (!RPC[m[1]]) throw new Unsupported(`hàm ${m[1]}`);
+      if (!me && !PUBLIC_RPC.has(m[1])) throw new DbError('42501', 'permission denied for function', 401);
+      if (m[1].startsWith('admin_') && !isAdmin(me)) throw new DbError('42501');
+      return { json: RPC[m[1]](body ?? {}, me) };
+    }
+    if ((m = /^\/rest\/v1\/(\w+)$/.exec(path))) {
+      const table = m[1];
+      if (method === 'GET') { const { rows, total } = query(table, params, me); return { json: rows, headers: /count=exact/.test(prefer) ? { 'content-range': `${rows.length ? `0-${rows.length - 1}` : '*'}/${total}` } : {} }; }
+      if (method === 'POST') { const row = insert(table, body, me, /ignore-duplicates/.test(prefer)); return /return=representation/.test(prefer) ? { status: 201, json: [Object.fromEntries((u.searchParams.get('select') ?? 'id').split(',').map((k) => [k, row[k]]))] } : { status: 201 }; }
+      if (method === 'PATCH') { if (!me) throw new DbError('42501', 'permission denied', 401); return { json: patch(table, params, body, me) }; }
+      if (method === 'DELETE') return { json: remove(table, params, me) };
+    }
+    throw new Unsupported('đường dẫn');
+  }
+
+  const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
+  async function handle(route) {
+    const request = route.request();
+    const method = request.method();
+    const url = request.url();
+    if (method === 'OPTIONS') { await route.fulfill({ status: 204, headers: CORS }); return; }
+    const headers = request.headers();
+    const raw = /^image|^video|^audio/.test(headers['content-type'] ?? '') ? null : request.postData();
+    const entry = { method, path: decodeURIComponent(url.replace(/^https:\/\/[^/]+/, '')), body: raw ? JSON.parse(raw) : null };
+    log.push(entry);
+    const fault = faults.find((f) => f.left > 0 && f.match.test(`${method} ${entry.path}`));
+    if (fault) { fault.left -= 1; fault.hits += 1; entry.fault = fault.kind; }
+    if (fault?.kind === 'cut-before') { await route.abort('connectionreset'); return; }
+    if (typeof fault?.kind === 'number') { await route.fulfill({ status: fault.kind, headers: CORS, json: { code: String(fault.kind), message: 'lỗi giả' } }); return; }
+    let out;
+    try {
+      out = answer({ method, url, body: entry.body, token: headers.authorization?.replace(/^Bearer /, ''), prefer: headers.prefer ?? '' });
+    } catch (error) {
+      if (error instanceof DbError) out = { status: error.status ?? STATUS[error.code] ?? 400, json: { code: error.code, message: error.message, details: null, hint: null } };
+      else { unsupported.push(`${method} ${entry.path} (${error instanceof Unsupported ? error.message : error.stack})`); out = { status: 501, json: { code: 'chua-ho-tro', message: error.message } }; }
+    }
+    entry.status = out.status ?? 200;
+    if (fault?.kind === 'slow') await new Promise((done) => { setTimeout(done, fault.ms); });
+    if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
+    await route.fulfill(out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
+  }
+  const state = { live: true };
+  function socket(ws) {
+    if (!state.live) { ws.close(); return; }
+    const s = { ws, user: null };
+    ws.onMessage((text) => {
+      const m = JSON.parse(text);
+      const reply = (status) => ws.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', ref: m.ref, payload: { status, response: {} } }));
+      if (m.event !== 'phx_join') { reply('ok'); return; }
+      const user = tokens.get(m.payload.access_token);
+      if (!user || m.topic !== `realtime:user:${user}`) { reply('error'); return; }
+      s.user = user;
+      sockets.add(s);
+      reply('ok');
+    });
+    ws.onClose(() => { sockets.delete(s); });
+  }
+
+  return {
+    /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
+    state, db, accounts, unsupported, log, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
+    fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
+    calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),
+  };
+}
+
+/* ---- Dữ liệu ban đầu: ít nhưng có đủ trường hợp khó (tên dài, HTML trong tiêu đề, tin đã bán, sắp hết hạn, hồ sơ riêng tư) ---- */
+export const WHO = { lan: id(1), minh: id(2), hoa: id(3), quan: id(4), sep: id(5) };
+export const TIN = { xe: id(101), ban: id(102), nha: id(103), viec: id(104), pho: id(105), sapHet: id(106), hetHan: id(107), daBan: id(108), dai: id(109), hoa: id(110) };
+export const STORE = id(201);
+export const POST = { hoi: id(301), rieng: id(302) };
+export const LONG = 'KhôngCóDấuCáchNàoTrongTiêuĐềRấtDàiNàyĐểXemGiaoDiệnCóBịVỡKhông';
+export function seed(categories) {
+  const s = createServer({ categories });
+  s.addUser({ id: WHO.lan, username: 'lan_banhang', name: 'Nguyễn Thị Lan', bio: 'Bán đồ cũ ở Taipa' });
+  s.addUser({ id: WHO.minh, username: 'minh_mua', name: 'Trần Minh' });
+  s.addUser({ id: WHO.hoa, username: 'hoa_kin', name: 'Lê Hoa', isPublic: false, bio: 'Lời giới thiệu riêng của Hoa' });
+  s.addUser({ id: WHO.quan, username: 'chu_quan', name: 'Phạm Văn Quán', role: 'merchant' });
+  s.addUser({ id: WHO.sep, username: 'quan_tri', name: 'Quản Trị Viên', role: 'admin' });
+  const at = (hours) => iso(Date.now() - hours * 3600000);
+  const day = [['00:00', '24:00']];
+  s.addStore({ id: STORE, owner_id: WHO.quan, name: 'Phở Đậm Đà', description: 'Phở nấu mỗi sáng', is_verified: true, latitude: 22.1535, longitude: 113.5571, opening_hours: Array(7).fill(day), phone: '+853 6333 1111', zalo_url: 'https://zalo.me/85363331111' });
+  const add = (key, hours, l) => s.addListing({ id: TIN[key], owner_id: WHO.lan, created_at: at(hours), published_at: at(hours), ...l });
+  add('xe', 5, { category_id: 'thanh-ly', title: 'Xe đạp gấp còn tốt', description: 'Xe chạy êm, đã thay lốp mới.', price: 350, area: 'taipa', category_data: { condition: 'Đã qua sử dụng', reason: 'Chuyển nhà' }, phone: '+853 6200 1111', images: [`${WHO.lan}/xe-1.jpg`, `${WHO.lan}/xe-2.jpg`] });
+  add('ban', 6, { category_id: 'thanh-ly', title: 'Bàn <img src=x onerror="window.__xss=1"> gỗ', description: '<script>window.__xss=1</script> bàn học', price: 120, area: 'peninsula', category_data: { condition: 'Như mới' } });
+  add('nha', 7, { category_id: 'tim-tro', title: 'Phòng riêng gần chợ Đỏ', description: 'Phòng có cửa sổ, ở được ngay.', price: 3200, price_unit: 'tháng', area: 'peninsula', category_data: { roomType: 'Phòng riêng', size: 12 } });
+  add('viec', 8, { category_id: 'viec-lam', title: 'Cần người phụ bếp buổi tối', description: 'Làm từ sáu giờ tối, trả lương tuần.', price: 9000, area: 'cotai', category_data: { jobType: 'Bán thời gian', position: 'Phụ bếp' } });
+  add('pho', 9, { owner_id: WHO.quan, store_id: STORE, category_id: 'am-thuc', title: 'Phở bò tái nạm', description: 'Tô lớn, nước dùng hầm xương.', price: 48, area: 'taipa', is_featured: true, category_data: { dishType: 'Phở & Bún', tags: ['Không cay', 'Ăn sáng'] }, images: [`${WHO.quan}/pho.jpg`] });
+  add('sapHet', 1300, { category_id: 'cong-nghe', title: 'Điện thoại cũ còn dùng tốt', price: 800, category_data: { deviceType: 'Điện thoại', condition: 'Đã qua sử dụng' }, expires_at: iso(Date.now() + 3 * DAY) });
+  add('hetHan', 1600, { category_id: 'cong-nghe', title: 'Máy tính đã hết hạn đăng', price: 1500, category_data: { deviceType: 'Máy tính', condition: 'Như mới' }, status: 'archived', expires_at: iso(Date.now() - 2 * DAY) });
+  add('daBan', 100, { category_id: 'thanh-ly', title: 'Tủ lạnh nhỏ đã bán rồi', price: 500, category_data: { condition: 'Như mới' }, status: 'sold' });
+  add('dai', 10, { category_id: 'thanh-ly', title: LONG, description: LONG.repeat(3), price: 1234567890.5, currency: 'VND', area: 'coloane', category_data: { condition: 'Mới', reason: LONG } });
+  add('hoa', 11, { owner_id: WHO.hoa, category_id: 'rao-vat', title: 'Cần tìm người cùng học tiếng Bồ', price: null, category_data: { adType: 'Cần tìm' } });
+  for (let i = 1; i <= 20; i += 1) s.addListing({ id: id(400 + i), owner_id: WHO.lan, category_id: 'thanh-ly', title: `Đồ thanh lý số ${i}`, price: 10 * i, area: 'taipa', category_data: { condition: 'Mới' }, created_at: at(20 + i), published_at: at(20 + i) });
+  s.addPost({ id: POST.hoi, author_id: WHO.minh, topic: 'question', content: 'Gia hạn thẻ lao động cần giấy tờ gì?', created_at: at(3) });
+  s.addPost({ id: POST.rieng, author_id: WHO.lan, visibility: 'private', content: 'Ghi chú riêng chỉ mình Lan đọc', created_at: at(4) });
+  s.db.notifications.length = 0;
+  return s;
+}
