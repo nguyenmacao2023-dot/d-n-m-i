@@ -9,7 +9,7 @@ import { fold } from '../../core/format.js';
 import { own, save } from './local.js';
 import { getUser, requireUser } from '../session.js';
 import { TOPICS, REPORT_REASONS, LIMITS, validatePost, assertValid } from '../rules.js';
-import { formatOf, score, mix } from '../ranking.js';
+import { formatOf, score, mix, hasWhole } from '../ranking.js';
 import { searchListings, getListing } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -118,8 +118,7 @@ export async function listFeed(o = {}) {
   } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   if (words.length) {
     // Khớp trọn từ lên trước: tìm "pho" thì "phở" đứng trên "phòng".
-    const whole = (p) => { const text = fold(`${p.listing?.title ?? ''} ${p.content} ${p.author.name}`).split(/[^a-z0-9]+/); return words.every((w) => text.includes(w)); };
-    const hit = new Map(items.map((p) => [p, whole(p)]));
+    const hit = new Map(items.map((p) => [p, hasWhole(fold(`${p.listing?.title ?? ''} ${p.content} ${p.author.name}`), words)]));
     items.sort((a, b) => hit.get(b) - hit.get(a));
   }
   const end = pageNumber(o.page) * (o.pageSize ?? 8);

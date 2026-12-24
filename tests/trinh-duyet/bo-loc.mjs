@@ -85,6 +85,9 @@ function operator(op, value, where) {
     case 'ilike':
       if (!/^\*[^*%_\\]*\*$/.test(value)) wrong();
       return ({ value: v, kind }) => { if (kind === 'json') wrong('ilike cần chữ, dùng ->>'); return v === null ? null : String(v).toLowerCase().includes(value.slice(1, -1).toLowerCase()); };
+    case 'match': // chỉ hiểu đúng dạng ứng dụng dùng: trọn một từ, \mtừ\M
+      if (!/^\\m[\p{L}\p{N}]+\\M$/u.test(value)) wrong();
+      return ({ value: v, kind }) => { if (kind === 'json') wrong('match cần chữ, dùng ->>'); return v === null ? null : new RegExp(`(?<![\\p{L}\\p{N}_])${value.slice(2, -2)}(?![\\p{L}\\p{N}_])`, 'u').test(String(v)); };
     case 'cs': {
       let need;
       try { need = JSON.parse(value); } catch { wrong('giá trị không phải JSON'); }

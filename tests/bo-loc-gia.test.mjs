@@ -35,6 +35,13 @@ test('or với is.null và giá trị có dấu cách trong ngoặc kép', () =>
   assert.deepEqual([{}, { jobKind: 'Tuyển người' }, { jobKind: 'Tìm việc' }].map((d) => run(data(d), 'or', hiring)), [true, true, false]);
   assert.equal(run(data({ jobKind: 'Tuyển người' }), 'category_data->>jobKind', 'eq."Tuyển người"'), false, 'ngoài or thì dấu ngoặc kép là một phần của giá trị');
 });
+test('match: trọn một từ, không phải một phần của từ; not.and lồng match', () => {
+  const has = (search_text, filter = 'match.\\mpho\\M') => run(data({}, { search_text }), 'search_text', filter);
+  assert.deepEqual(['pho bo', 'quan pho', 'phong tro', 'iphone', 'pho_mai'].map((s) => has(s)), [true, true, false, false, false]);
+  assert.throws(() => has('pho', 'match.pho'), Unsupported);
+  const rest = (search_text) => run(data({}, { search_text }), 'not.and', '(search_text.match."\\\\mpho\\\\M",search_text.match."\\\\mbo\\\\M")');
+  assert.deepEqual(['pho bo', 'pho ga', 'phong bo'].map(rest), [false, true, true]);
+});
 test('or lồng and', () => {
   const free = '(price.eq.0,and(price.is.null,category_data->>adType.eq."Cho tặng"))';
   const rows = [data({}, { price: 0 }), data({ adType: 'Cho tặng' }), data({ adType: 'Cho tặng' }, { price: 100 }), data({ adType: 'Cần tìm' }), data({})];

@@ -5,9 +5,11 @@ import * as api from '../supabase.js';
 import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
-import { formatOf, score, mix } from '../ranking.js';
+import { formatOf, score, mix, hasWhole } from '../ranking.js';
+import { fold } from '../../core/format.js';
+import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
-import { searchListings, getListing, mySet, toggleLink, isId, wordsOf } from './marketplace.js';
+import { searchListings, getListing, mySet, toggleLink, isId, wordsOf, selectWholeFirst } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
 const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,avatar_url,is_public),post_media(storage_path,sort_order)';
@@ -78,8 +80,8 @@ export async function getPost(id) {
 async function searchPosts({ q, authorId, limit, extra = [], order = 'created_at.desc,id.desc' }) {
   const words = wordsOf(q);
   if (q?.trim() && !words.length) return { items: [], total: 0 };
-  const { rows, total } = await api.selectCounted('posts', [['select', POST], ['post_type', 'eq.community'], ['status', 'eq.published'], ['author_id', authorId && `eq.${authorId}`],
-    ...words.map((w) => ['search_text', `ilike.*${w}*`]), ...extra, ['order', order], ['limit', limit]]);
+  const { rows, total } = await selectWholeFirst('posts', [['select', POST], ['post_type', 'eq.community'], ['status', 'eq.published'], ['author_id', authorId && `eq.${authorId}`],
+    ...words.map((w) => ['search_text', `ilike.*${w}*`]), ...extra], words, order, limit);
   return { items: await toPosts(rows), total };
 }
 // Câu trả lời đầu tiên hiện ngay dưới câu hỏi trong dòng tin.
@@ -114,6 +116,12 @@ export async function listFeed(o = {}) {
     const ranked = (list) => [...list].sort((a, b) => s.get(b) - s.get(a));
     items = mix(ranked(posts.items), ranked(market));
   } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  // Trộn xong thì xếp lại: khớp trọn từ lên trước, trong mỗi nhóm giữ nguyên thứ tự.
+  const words = wordsOf(o.q);
+  if (words.length && o.tab !== 'market') {
+    const hit = new Map(items.map((p) => [p, hasWhole(fold(`${p.listing ? `${p.listing.title} ${getCategory(p.listing.category)?.nameVi}` : ''} ${p.content}`), words)]));
+    items.sort((a, b) => hit.get(b) - hit.get(a));
+  }
   const total = posts.total + listings.total;
   return { items: await withAnswers(items.slice(0, end)), total, hasMore: total > end && end < 500 };
 }

@@ -36,7 +36,7 @@ test('tin: tên, giá, ảnh riêng; chỉ hỏi tin đang đăng và không ẩ
   assert.equal(meta(r.body, 'og:description'), '3.500 MOP · Taipa · Gần chợ');
   assert.equal(meta(r.body, 'og:image'), `${SUPABASE_URL}/storage/v1/object/public/listing-images/u/1.jpg`);
   assert.equal(meta(r.body, 'og:url'), `https://d-n-m-i-tau.vercel.app/tin/${ID}`);
-  assert.match(r.asked[0], /status=eq\.published&is_hidden=is\.false/);
+  assert.match(r.asked[0], /status=eq\.published&is_hidden=eq\.false/);
   assert.doesNotMatch(r.asked[0], /phone|zalo|owner_id/);
 });
 test('bài: chỉ hỏi bài công khai', async () => { const r = await call(`/api/page?kind=bai&id=${ID}`, () => [{ content: 'Xin chào', author: { display_name: 'Lan' } }]); assert.match(r.asked[0], /visibility=eq\.public/); assert.equal(meta(r.body, 'og:title'), 'Lan trên Chợ Tốt Macao'); });

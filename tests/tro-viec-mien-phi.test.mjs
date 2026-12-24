@@ -40,7 +40,10 @@ test('việc làm: tin tìm việc không giữ giấy phép và hạn nộp, c�
 });
 test('ngày không có thật bị từ chối; gõ "bàn" không ra mọi việc Bán thời gian', () => {
   assert.ok(validateListing({ ...ROOM, attributes: { ...ROOM.attributes, moveIn: '2027-02-30' } }, isNew).moveIn);
-  assert.deepEqual(matchOptions((x) => fold(x).includes('ban')), []);
+  assert.deepEqual(matchOptions('ban'), []);
+  assert.deepEqual(matchOptions('ban', ['ban', 'an']), []);
+  assert.deepEqual(matchOptions('ban', ['viec', 'ban', 'thoi', 'gian']), [['jobType', ['Bán thời gian']]]);
+  assert.deepEqual(matchOptions('nail'), [['beautyType', ['Nail']]]);
 });
 test('thẻ chia sẻ dùng đúng danh sách mục được cho miễn phí', async () => {
   const { readFileSync } = await import('node:fs');
@@ -66,7 +69,7 @@ test('lọc và tìm ở dữ liệu mẫu', async () => {
   assert.deepEqual(await ids({ free: '1' }), ['cho-noi-com']);
 });
 test('gõ tên lựa chọn khớp đúng giá trị lưu', () => {
-  assert.deepEqual(matchOptions((x) => fold(x).includes('duoi')), [['roomType', ['Giường tầng dưới']]]);
+  assert.deepEqual(matchOptions('duoi'), [['roomType', ['Giường tầng dưới']]]);
 });
 test('mọi nhãn, lựa chọn, gợi ý của danh mục đều có tiếng Trung và tiếng Anh', () => {
   const words = CATEGORIES.flatMap((c) => [c.nameVi, ...(c.availability ?? []), ...(c.variant?.availability ?? []), c.priceLabel, ...c.fields.flatMap((f) => [f.label, f.placeholder, f.hint, f.filterLabel, ...(f.options ?? [])])]).filter(Boolean);

@@ -65,7 +65,7 @@ test('tin đã lưu: đếm tin không còn xem được trong toàn bộ danh s
   assert.equal(hasMore, true);
   const asked = sent.findLast((c) => c.name === 'favorites' && c.query.get('select').includes('listing:'));
   assert.equal(asked.query.get('listing.status'), 'eq.published');
-  assert.equal(asked.query.get('listing.is_hidden'), 'is.false');
+  assert.equal(asked.query.get('listing.is_hidden'), 'eq.false');
 });
 
 test('bấm thông báo đẩy: trang nhận được mã để đánh dấu đã đọc, kể cả khi ứng dụng đang đóng', async () => {

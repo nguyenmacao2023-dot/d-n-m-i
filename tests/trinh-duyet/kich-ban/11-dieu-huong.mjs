@@ -193,7 +193,7 @@ export default [
     await main(page, '[data-action=ask-delete-comment]').click();
     await page.locator('#sheet [data-action=delete-comment]').click();
     await x.toast(page, x.t('comment.deleted'));
-    x.same(await page.getByText('Ra sở lao động hỏi nhé').count(), 0, 'Bình luận sau khi xóa');
+    await x.until(async () => await page.getByText('Ra sở lao động hỏi nhé').count() === 0, 'Bình luận đã xóa vẫn còn trên trang');
   }],
   ['tin bị quản trị viên ẩn: không mời đăng lại, không hứa hiện trở lại (3-5)', async (x) => {
     Object.assign(x.s.db.listings.find((l) => l.id === TIN.daBan), { is_hidden: true });

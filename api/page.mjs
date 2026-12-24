@@ -37,13 +37,13 @@ const money = (l) => (FREE.includes(l.category_id) && (l.price === 0 || (l.price
 const READ = {
   async tin(id) {
     if (!UUID.test(id)) return null;
-    const [l] = await rows(`listings?id=eq.${id}&status=eq.published&is_hidden=is.false&select=title,description,price,currency,area,category_id,adType:category_data->>adType,listing_images(storage_path,sort_order)`);
+    const [l] = await rows(`listings?id=eq.${id}&status=eq.published&is_hidden=eq.false&select=title,description,price,currency,area,category_id,adType:category_data->>adType,listing_images(storage_path,sort_order)`);
     const [first] = (l?.listing_images ?? []).sort((a, b) => a.sort_order - b.sort_order);
     return l && { title: l.title, text: [money(l), AREAS[l.area], l.description].filter(Boolean).join(' · '), image: picture(first?.storage_path) };
   },
   async 'cua-hang'(id) {
     if (!UUID.test(id)) return null;
-    const [s] = await rows(`stores?id=eq.${id}&is_hidden=is.false&select=name,description,area,logo_url,cover_url`);
+    const [s] = await rows(`stores?id=eq.${id}&is_hidden=eq.false&select=name,description,area,logo_url,cover_url`);
     return s && { title: s.name, text: [AREAS[s.area], s.description].filter(Boolean).join(' · '), image: picture(s.cover_url ?? s.logo_url) };
   },
   // Ảnh trong bài nằm ở kho riêng tư (tác giả đổi chế độ xem là mất quyền), nên thẻ chia sẻ dùng ảnh chung.
@@ -93,8 +93,8 @@ export async function sitemap(site) {
   const data = JSON.parse(await file('assets/data/chia-se.json'));
   const list = (kind) => Object.keys(data[kind]).map((id) => [`/${kind}/${id}`]);
   const [listings, stores] = await Promise.all([
-    rows('listings?status=eq.published&is_hidden=is.false&select=id,published_at&order=published_at.desc&limit=5000').catch(() => []),
-    rows('stores?is_hidden=is.false&select=id&limit=2000').catch(() => []),
+    rows('listings?status=eq.published&is_hidden=eq.false&select=id,published_at&order=published_at.desc&limit=5000').catch(() => []),
+    rows('stores?is_hidden=eq.false&select=id&limit=2000').catch(() => []),
   ]);
   const all = [['/'], ['/quyen-rieng-tu.html'], ...listings.map((l) => [`/tin/${l.id}`, l.published_at?.slice(0, 10)]), ...stores.map((s) => [`/cua-hang/${s.id}`]), ...list('dia-diem'), ...list('co-quan')];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map(([path, day]) => `<url><loc>${esc(site + path)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;

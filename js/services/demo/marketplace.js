@@ -2,8 +2,8 @@
 import { term } from '../../core/i18n.js';
 import { pageNumber } from '../../core/router.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
-import { CATEGORIES, getCategory, isFree, isOverdue, fits } from '../../data/categories.js';
-import { CONFIG, CURRENCIES } from '../../core/config.js';
+import { CATEGORIES, getCategory, isFree, isOverdue, fits, matchOptions } from '../../data/categories.js';
+import { CONFIG, CURRENCIES, areasNamed } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen } from '../../core/hours.js';
@@ -70,8 +70,8 @@ export async function searchListings(o = {}) {
       if (f.type === 'date' ? isDay(value) && !(own <= value) : f.type === 'checks' ? !own?.includes(value) : !fits(f, value).includes(own ?? f.fallback)) return false;
     }
     if (words.length) {
-      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi} ${(getCategory(l.category)?.fields ?? []).filter((f) => f.search && l.attributes[f.key]).map((f) => `${l.attributes[f.key]} ${term(l.attributes[f.key])}`).join(' ')}`);
-      if (!words.every((w) => text.includes(w))) return false;
+      const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi}`);
+      if (!words.every((w) => text.includes(w) || areasNamed(w).includes(l.area) || matchOptions(w, words).some(([key, values]) => values.includes(l.attributes[key])))) return false;
     }
     return true;
   });

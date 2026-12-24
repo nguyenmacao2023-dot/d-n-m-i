@@ -49,5 +49,7 @@ export const AREAS = [
   { id: 'cotai', name: t('area.cotai') },
   { id: 'coloane', name: t('area.coloane') },
 ];
+/** Mã khu vực khớp một chữ đang tìm. Bỏ "Bán đảo Macao": chữ "bàn" hay "macao" sẽ khớp mọi tin ở đó. */
+export const areasNamed = (word) => AREAS.filter((a) => a.id !== 'peninsula' && [a.id, a.name.toLowerCase()].includes(word)).map((a) => a.id);
 export const shortAreaName = (id) => { const a = AREAS.find((x) => x.id === id); return a?.short ?? a?.name ?? t('area.all'); };
 export const areaName = (id) => AREAS.find((a) => a.id === id)?.name ?? t('area.all');

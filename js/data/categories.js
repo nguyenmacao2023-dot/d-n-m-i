@@ -2,11 +2,11 @@
 // field.type: text | number | select | date | textarea | checks (chọn nhiều, lưu thành mảng). filter: hiện trong bộ lọc nâng cao.
 // isNewOnly: bắt buộc khi đăng mới, không bắt buộc khi sửa, để tin cũ chưa có trường này vẫn sửa được.
 // when: [khóa, giá trị] chỉ hỏi và lưu khi trường kia có giá trị đó. fallback: tin cũ thiếu trường được tính là giá trị này khi lọc.
-// search: gõ tên lựa chọn vào ô tìm kiếm cũng ra tin. isFree: danh mục có ô "Cho miễn phí". noFree: giá 0 ở đây không có nghĩa là miễn phí.
+// search: gõ tên lựa chọn vào ô tìm kiếm cũng ra tin. 'phrase': phải gõ đủ cả tên, vì chữ "bàn" không có nghĩa là "Bán thời gian". isFree: danh mục có ô "Cho miễn phí". noFree: giá 0 ở đây không có nghĩa là miễn phí.
 // covers: chọn giá trị này khi lọc thì tính cả các giá trị kia. isDeadline: ngày này qua rồi thì tin coi như đã quá hạn.
 // chips: các giá trị hiện thành chip ngay dưới banner của danh mục.
 import { term } from '../core/i18n.js';
-import { macaoToday } from '../core/format.js';
+import { macaoToday, fold } from '../core/format.js';
 
 const CONDITION = { key: 'condition', label: 'Tình trạng sản phẩm', type: 'select', options: ['Mới', 'Như mới', 'Đã qua sử dụng'], required: true, filter: true };
 const PROVIDER = { key: 'provider', label: 'Đơn vị cung cấp', type: 'text' };
@@ -48,10 +48,10 @@ const DEFINITIONS = [
     fields: [
       { key: 'jobKind', label: 'Loại tin việc làm', type: 'select', options: ['Tuyển người', 'Tìm việc'], isNewOnly: true, filter: true, fallback: 'Tuyển người' },
       { key: 'position', label: 'Công việc', type: 'text', placeholder: 'Ví dụ: Phục vụ bàn, phụ bếp, trông trẻ' },
-      { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true },
+      { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true, search: 'phrase' },
       { key: 'workHours', label: 'Giờ làm', type: 'text', placeholder: 'Ví dụ: 10 giờ sáng tới 8 giờ tối' },
       { key: 'dayOff', label: 'Ngày nghỉ', type: 'text', placeholder: 'Ví dụ: nghỉ 1 ngày mỗi tuần' },
-      { key: 'board', label: 'Ăn ở', type: 'select', options: ['Bao ăn ở', 'Bao ăn', 'Bao ở', 'Không bao'], filter: true, covers: { 'Bao ăn': ['Bao ăn ở'], 'Bao ở': ['Bao ăn ở'] } },
+      { key: 'board', label: 'Ăn ở', type: 'select', options: ['Bao ăn ở', 'Bao ăn', 'Bao ở', 'Không bao'], filter: true, search: 'phrase', covers: { 'Bao ăn': ['Bao ăn ở'], 'Bao ở': ['Bao ăn ở'] } },
       { key: 'languages', label: 'Ngôn ngữ biết dùng', type: 'checks', options: ['Tiếng Việt', 'Tiếng Quảng Đông', 'Tiếng Phổ thông', 'Tiếng Anh', 'Tiếng Bồ Đào Nha'] },
       { key: 'experience', label: 'Kinh nghiệm', type: 'select', options: ['Chưa cần kinh nghiệm', 'Dưới 1 năm', 'Từ 1 năm trở lên'] },
       { key: 'permit', label: 'Giấy phép lao động', type: 'select', options: ['Có hỗ trợ', 'Không hỗ trợ'], when: ['jobKind', 'Tuyển người'] },
@@ -81,12 +81,12 @@ const DEFINITIONS = [
     ] },
   { slug: 'lam-dep', name: 'Làm đẹp', icon: '💅', availability: SERVICE,
     fields: [
-      { key: 'beautyType', label: 'Dịch vụ', type: 'select', options: ['Nail', 'Tóc', 'Da & Spa', 'Trang điểm'], required: true, filter: true, chips: true },
+      { key: 'beautyType', label: 'Dịch vụ', type: 'select', options: ['Nail', 'Tóc', 'Da & Spa', 'Trang điểm'], required: true, filter: true, chips: true, search: 'phrase' },
       { key: 'duration', label: 'Thời lượng', type: 'text' },
     ] },
   { slug: 'cong-nghe', name: 'Công nghệ', icon: '💻', isFree: true, availability: GOODS,
     fields: [
-      { key: 'deviceType', label: 'Loại thiết bị', type: 'select', options: ['Điện thoại', 'Máy tính', 'Phụ kiện', 'Dịch vụ sửa chữa'], required: true, filter: true, chips: true },
+      { key: 'deviceType', label: 'Loại thiết bị', type: 'select', options: ['Điện thoại', 'Máy tính', 'Phụ kiện', 'Dịch vụ sửa chữa'], required: true, filter: true, chips: true, search: 'phrase' },
       CONDITION,
       { key: 'brand', label: 'Hãng', type: 'text' },
     ] },
@@ -140,5 +140,8 @@ export const fits = (f, value) => [value, ...(f.covers?.[value] ?? [])];
 export const isOverdue = (l) => (getCategory(l.category)?.fields ?? []).some((f) => f.isDeadline && isAsked(f, l.attributes) && l.attributes[f.key] < macaoToday());
 /** Trường có được hỏi với các giá trị đang chọn không (xem when). */
 export const isAsked = (f, attributes) => !f.when || attributes?.[f.when[0]] === f.when[1];
-/** Lựa chọn khớp một chữ đang gõ: trả về [[khóa, [giá trị…]]]. match: hàm so một nhãn đã gộp. */
-export const matchOptions = (match) => CATEGORIES.flatMap((c) => c.fields.filter((f) => f.search).map((f) => [f.key, f.options.filter((o) => match(`${o} ${term(o)}`))])).filter(([, found]) => found.length);
+const spaced = (text) => ` ${fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')} `;
+/** Lựa chọn khớp một chữ đang gõ: trả về [[khóa, [giá trị…]]]. word: chữ đang xét, words: cả câu, đều đã bỏ dấu. */
+export const matchOptions = (word, words = [word]) => CATEGORIES.flatMap((c) => c.fields.filter((f) => f.search)
+  .map((f) => [f.key, f.options.filter((o) => [o, term(o)].map(spaced).some((name) => name.includes(word) && (f.search !== 'phrase' || ` ${words.join(' ')} `.includes(name))))]))
+  .filter(([, found]) => found.length);

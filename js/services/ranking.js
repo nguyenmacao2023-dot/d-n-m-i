@@ -2,6 +2,9 @@
 /** Dạng trình bày: câu hỏi, bài có ảnh hay chỉ có chữ. */
 export const formatOf = (p) => (p.type === 'listing' ? 'listing' : p.topic === 'question' ? 'question' : p.media.length ? 'photo' : 'text');
 
+/** Mọi chữ đang tìm đều là từ trọn vẹn trong nội dung (đã bỏ dấu), không chỉ là một phần của từ khác. */
+export const hasWhole = (text, words) => { const all = new Set(text.split(/[^\p{L}\p{N}]+/u)); return words.every((w) => all.has(w)); };
+
 // "Dành cho bạn": người đã theo dõi lên trước, rồi đến bài mới và nhiều tương tác; tin có ảnh được ưu tiên.
 export const score = (p) => (p.listing?.images.length ? 2 : 0) + (p.author.isFollowed ? 6 : 0) + Math.log2(1 + Math.max(0, p.likeCount + 2 * p.commentCount)) - (Date.now() - Date.parse(p.createdAt)) / 3600000 / 6;
 

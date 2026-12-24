@@ -1,7 +1,7 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits } from '../../data/categories.js';
-import { AREAS, CONFIG } from '../../core/config.js';
+import { AREAS, CONFIG, areasNamed } from '../../core/config.js';
 import { fold, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
@@ -132,9 +132,19 @@ export async function deleteStore(id) {
 const SORT = { gia_tang: 'price_group.asc,price.asc,published_at.desc,id', gia_giam: 'price_group.asc,price.desc,published_at.desc,id', yeu_thich: 'favorite_count.desc,published_at.desc,id' };
 const inList = (values) => `in.(${values.join(',')})`;
 
+/** Khớp trọn từ lên trước: tìm "pho" thì "phở" đứng trên "phòng". Hỏi hai lượt vì PostgREST không xếp theo độ khớp được; tổng số và thứ tự khi tải thêm vẫn như một lượt. */
+export async function selectWholeFirst(table, params, words, order, limit) {
+  const ask = (more, n) => api.selectCounted(table, [...params, ...more, ['order', order], ['limit', n]]);
+  if (!words.length) return ask([], limit);
+  const whole = words.map((w) => `\\m${w}\\M`);
+  const first = await ask(whole.map((r) => ['search_text', `match.${r}`]), limit);
+  const rest = await ask([['not.and', `(${whole.map((r) => `search_text.match.${JSON.stringify(r)}`).join(',')})`]], Math.max(limit - first.rows.length, 1)); // đủ chỗ rồi vẫn hỏi, để biết tổng số
+  return { rows: [...first.rows, ...rest.rows].slice(0, limit), total: first.total + rest.total };
+}
+
 /** Tham số và kết quả như bản xem thử; việc lọc và sắp xếp do database làm. */
 export async function searchListings(o = {}) {
-  const params = [['select', LISTING], ['status', 'eq.published'], ['is_hidden', 'is.false']];
+  const params = [['select', LISTING], ['status', 'eq.published'], ['is_hidden', 'eq.false']]; // eq chứ không phải is: chỉ mục của database chỉ dùng được với eq
   const add = (key, value) => params.push([key, value]);
   if (o.category) add('category_id', `eq.${o.category}`);
   if (o.storeId) add('store_id', `eq.${o.storeId}`);
@@ -167,28 +177,29 @@ export async function searchListings(o = {}) {
   for (const w of words) {
     const categories = CATEGORIES.filter((c) => fold(`${c.name} ${c.nameVi}`).includes(w)).map((c) => c.slug);
     const sellers = stores.filter((s) => fold(s.name).includes(w)).map((s) => s.id);
-    const options = matchOptions((label) => fold(label).includes(w)).map(([key, values]) => `,category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join('');
-    add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options})`);
+    const areas = areasNamed(w);
+    const options = matchOptions(w, words).map(([key, values]) => `,category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join('');
+    add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options}${areas.length ? `,area.${inList(areas)}` : ''})`);
   }
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
-  const { rows, total } = await api.selectCounted('listings', [...params, ['order', SORT[o.sort] ?? 'published_at.desc,id'], ['limit', end]]);
+  const { rows, total } = await selectWholeFirst('listings', params, SORT[o.sort] ? [] : words, SORT[o.sort] ?? 'published_at.desc,id', end);
   return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
 }
 
 /** Số tin đang đăng theo khu vực, cho bản đồ. Chỉ hỏi danh mục và khu vực: không đọc tên tin, địa điểm hay tọa độ. @returns {{[slug]: {[area]: number}}} '' là tin chưa ghi khu vực. */
 export async function countAdsByArea(slugs) {
   const out = Object.fromEntries(slugs.map((slug) => [slug, {}]));
-  const { rows, total } = await api.selectCounted('listings', [['select', 'category_id,area'], ['status', 'eq.published'], ['is_hidden', 'is.false'], ['category_id', inList(slugs)], ['limit', 1000]]);
+  const { rows, total } = await api.selectCounted('listings', [['select', 'category_id,area'], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ['category_id', inList(slugs)], ['limit', 1000]]);
   if (total <= rows.length) { rows.forEach((r) => { const at = out[r.category_id]; at[r.area ?? ''] = (at[r.area ?? ''] ?? 0) + 1; }); return out; }
   const keys = slugs.flatMap((slug) => [...AREAS.map((a) => a.id), ''].map((area) => [slug, area])); // quá 1000 tin: để database đếm từng khu vực
-  const found = await Promise.all(keys.map(([slug, area]) => api.count('listings', [['select', 'id'], ['status', 'eq.published'], ['is_hidden', 'is.false'], ['category_id', `eq.${slug}`], ['area', area ? `eq.${area}` : 'is.null']])));
+  const found = await Promise.all(keys.map(([slug, area]) => api.count('listings', [['select', 'id'], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ['category_id', `eq.${slug}`], ['area', area ? `eq.${area}` : 'is.null']])));
   keys.forEach(([slug, area], i) => { out[slug][area] = found[i]; });
   return out;
 }
 
 async function listingsById(ids) {
   if (!ids.length) return [];
-  const items = await toListings(await api.select('listings', [['select', LISTING], ['id', inList(ids)], ['status', 'eq.published'], ['is_hidden', 'is.false']]));
+  const items = await toListings(await api.select('listings', [['select', LISTING], ['id', inList(ids)], ['status', 'eq.published'], ['is_hidden', 'eq.false']]));
   return ids.map((id) => items.find((l) => l.id === id)).filter(Boolean);
 }
 // Chủ tin vẫn mở được tin đã ẩn hoặc đã bán của mình; người khác thì RLS không trả về.
@@ -207,7 +218,7 @@ export async function toggleFollow(id, on) { await toggleLink('store_follows', '
 export async function listFavorites(page = 1) {
   const me = requireUser();
   // Một lượt hỏi biết ngay tin nào còn xem được trong toàn bộ danh sách, không chỉ trong phần đã tải.
-  const rows = await api.select('favorites', [['select', 'listing_id,listing:listings(id)'], ['user_id', `eq.${me.id}`], ['listing.status', 'eq.published'], ['listing.is_hidden', 'is.false'], ['order', 'created_at.desc'], ['limit', 5000]]);
+  const rows = await api.select('favorites', [['select', 'listing_id,listing:listings(id)'], ['user_id', `eq.${me.id}`], ['listing.status', 'eq.published'], ['listing.is_hidden', 'eq.false'], ['order', 'created_at.desc'], ['limit', 5000]]);
   const all = rows.filter((r) => r.listing).map((r) => r.listing_id);
   const ids = all.slice(0, pageNumber(page) * 30);
   const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) => listingsById(ids.slice(i * 90, i * 90 + 90)))); // địa chỉ quá dài thì máy chủ từ chối
