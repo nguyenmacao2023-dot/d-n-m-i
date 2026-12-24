@@ -13,9 +13,11 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const store = (more = {}) => ({ id: 's1', ownerId: 'u1', name: 'Phở Hà Nội', storeType: 'Quán ăn', description: 'Phở bò', logo: null, cover: null, area: 'taipa', address: 'Rua do Cunha 1', latitude: 22.1535, longitude: 113.5571, openingHours: null, isOpen: null, isVerified: false, isHidden: false, contacts: { phone: '+85312345678' }, ...more });
 
 test('mọi loại cửa hàng đều vào một nhóm lọc có thật', () => {
-  const kinds = M.KINDS.map(([id]) => id);
-  for (const storeType of STORE_TYPES) assert.ok(kinds.includes(M.fromStore(store({ storeType })).kind), storeType);
-  assert.equal(M.fromStore(store({ storeType: 'Cửa hàng tạp hóa' })).kind, 'cho-viet');
+  for (const map of ['viet', 'macao']) {
+    const kinds = M.KINDS[map].map(([id]) => id);
+    for (const p of M.allPlaces(STORE_TYPES.map((storeType) => store({ storeType, isVerified: true })), [], map)) assert.ok(kinds.includes(p.kind), `${map} ${p.kind}`);
+  }
+  assert.equal(M.fromStore(store({ storeType: 'Cửa hàng tạp hóa' })).kind, 'cua-hang', 'tạp hóa không tự thành chợ Việt');
 });
 test('nhãn trạng thái không gộp chung và không tự cấp', () => {
   assert.equal(M.fromStore(store()).status, 'listed');
@@ -36,20 +38,24 @@ test('địa điểm mẫu: ghi rõ là mẫu, trong Macao, không có số đi�
   }
   assert.equal(new Set(DEMO_PLACES.map((p) => p.id)).size, DEMO_PLACES.length);
 });
-test('cửa hàng ẩn không lên bản đồ; liên hệ không bị kéo theo; tọa độ thiếu hoặc ngoài Macao thì không có ghim', () => {
-  assert.ok(!M.allPlaces([store({ isHidden: true })]).some((p) => p.id === 's1'));
+test('cửa hàng ẩn hoặc chưa xác minh không lên bản đồ nào; liên hệ không bị kéo theo; tọa độ thiếu hoặc ngoài Macao thì không có ghim', () => {
+  const on = (more, map) => M.allPlaces([store({ storeType: 'Nhà hàng Việt Nam', isVerified: true, ...more })], [], map).some((p) => p.id === 's1');
+  for (const map of ['viet', 'macao']) {
+    assert.ok(on({}, map));
+    for (const bad of [{ isHidden: true }, { isVerified: false }, { storeType: 'Dịch vụ tại nhà' }]) assert.ok(!on(bad, map), `${map} ${JSON.stringify(bad)}`);
+  }
   assert.doesNotMatch(JSON.stringify(M.fromStore(store())), /85312345678/);
   for (const bad of [{ latitude: null, longitude: null }, { latitude: 10.77, longitude: 106.7 }, { latitude: 'x', longitude: 1 }]) assert.equal(M.fromStore(store(bad)).lat, null);
 });
 test('tìm không dấu theo tên, loại, địa chỉ; kết hợp với bộ lọc', () => {
-  const all = [store(), store({ id: 's2', name: 'Tạp hóa Lan', storeType: 'Cửa hàng tạp hóa', area: 'peninsula', address: 'Areia Preta' })].map(M.fromStore);
+  const all = [store(), store({ id: 's2', name: 'Tiệm tóc Lan', storeType: 'Làm đẹp', area: 'peninsula', address: 'Areia Preta' })].map(M.fromStore);
   const ids = (o) => M.findOnMap(all, o).map((p) => p.id);
   assert.deepEqual(ids({ q: 'pho ha noi' }), ['s1']);
-  assert.deepEqual(ids({ q: 'cho viet' }), ['s2']);
+  assert.deepEqual(ids({ q: 'dich vu' }), ['s2']);
   assert.deepEqual(ids({ q: 'areia' }), ['s2']);
   assert.deepEqual(ids({ q: 'areia', loai: 'quan-an' }), []);
   assert.deepEqual(ids({ khu: 'peninsula' }), ['s2']);
-  assert.deepEqual(ids({ khu: 'taipa', loai: 'cho-viet' }), []);
+  assert.deepEqual(ids({ khu: 'taipa', loai: 'dich-vu' }), []);
   assert.deepEqual(ids({}), ['s1', 's2']);
   assert.deepEqual(ids({ q: '<script>' }), []);
 });
@@ -77,7 +83,7 @@ test('ảnh nền bản đồ được CSP cho phép và có ghi nguồn; tệp 
 });
 test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và tỷ giá', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
-  const keys = Object.keys(vi).filter((k) => k.startsWith('vm.') || /^(fav|person|push)\./.test(k));
+  const keys = Object.keys(vi).filter((k) => /^(vm|mm|room)\./.test(k) || /^(fav|person|push)\./.test(k));
   assert.ok(keys.length > 50);
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
@@ -89,6 +95,46 @@ test('nơi cộng đồng đề xuất: nhãn riêng, không bao giờ thành "C
   assert.equal(M.fromPlace(row).status, 'community');
   assert.equal(M.fromPlace({ ...row, checked_at: '2026-12-24T00:00:00Z' }).status, 'checked');
   assert.ok(M.allPlaces([], [row]).some((p) => p.id === '1'));
+});
+test('hai bản đồ cùng nguồn, khác điều kiện', () => {
+  const place = (more) => ({ id: 'p1', name: 'Chợ A', kind: 'cho-viet', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.15, longitude: 113.55, checked_at: null, ...more });
+  const ids = (map, stores, places) => M.allPlaces(stores, places, map).map((p) => p.id);
+  const eatery = store({ isVerified: true });
+  assert.ok(ids('macao', [eatery], []).includes('s1'));
+  assert.ok(!ids('viet', [eatery], []).includes('s1'), 'chưa rõ phục vụ cộng đồng Việt thì không tự suy đoán');
+  assert.deepEqual(M.pendingShops([eatery, store({ id: 's2' }), store({ id: 's3', isVerified: true, storeType: 'Nhà hàng Việt Nam' })]).map((s) => s.id), ['s1']);
+  assert.ok(ids('viet', [], [place()]).includes('p1') && !ids('macao', [], [place()]).includes('p1'), 'chưa kiểm tra thông tin thì chưa lên Bản đồ Macao');
+  assert.ok(ids('macao', [], [place({ checked_at: '2026-12-24T00:00:00Z' })]).includes('p1'));
+  // 11 cơ quan có ở cả hai bản đồ, cùng mã và cùng trang chi tiết, không phải bản sao.
+  const [viet, macao] = ['viet', 'macao'].map((map) => new Map(M.allPlaces([], [], map).map((p) => [p.id, p])));
+  assert.equal(M.usefulOffices().length, 11);
+  for (const { id, href, lat } of M.usefulOffices()) { assert.equal(viet.get(id).href, href); assert.equal(macao.get(id).href, href); assert.equal(macao.get(id).lat, lat); }
+  assert.ok(macao.size > 100 && macao.size === M.allPlaces([], [], 'macao').length, 'không có mã nào hiện hai lần');
+  assert.ok([...macao.values()].every((p) => p.lat !== null && M.KINDS.macao.some(([k]) => k === p.kind)));
+});
+test('cùng tên và sát nhau thì chỉ hiện cửa hàng của chủ', () => {
+  const s = store({ isVerified: true, storeType: 'Nhà hàng Việt Nam' });
+  const p = (id, latitude) => ({ id, name: 'pho ha noi', kind: 'quan-an', about: '', area: 'taipa', address: 'x', latitude, longitude: 113.5571, checked_at: '2026-12-24' });
+  const got = M.allPlaces([s], [p('sat', 22.1536), p('xa', 22.16)]).map((x) => x.id);
+  assert.ok(got.includes('s1') && !got.includes('sat') && got.includes('xa'));
+});
+test('tin đăng không có đường nào vào bản đồ', () => {
+  assert.doesNotMatch(['js/pages/vn-map.js', 'js/services/vn-map.js'].map(read).join(''), /searchListings|getListing|category_data/);
+});
+test('vị trí gần đúng của tin trọ: bỏ điểm thật trước khi gửi, không giữ liên kết, đọc lại không đổi', async () => {
+  const { cleanPlace, nearby, placeUrl, listingFields } = await import('../js/services/rules.js');
+  const { metres } = await import('../js/services/bus.js');
+  for (let i = 0; i < 500; i += 1) {
+    const at = { lat: 22.11 + Math.random() * 0.1, lng: 113.53 + Math.random() * 0.06 };
+    const out = nearby(at);
+    assert.ok(metres(at, out) < 250); assert.deepEqual(nearby(out), out);
+  }
+  const exact = { name: 'Gần chợ Đỏ', lat: 22.20561, lng: 113.54789, url: 'https://maps.app.goo.gl/abc', near: true };
+  const sent = listingFields({ category: 'tim-tro', title: 'a', description: 'b', price: '', currency: 'MOP', area: '', phone: '1', attributes: {}, place: exact }).place;
+  assert.deepEqual(sent, { name: 'Gần chợ Đỏ', lat: 22.206, lng: 113.547, near: true });
+  assert.deepEqual(cleanPlace(sent), sent);
+  assert.match(placeUrl(sent), /map_action=map/);
+  assert.deepEqual(cleanPlace({ name: 'x', lat: 22.20561, lng: 113.54789 }), { name: 'x', lat: 22.20561, lng: 113.54789 }, 'tin cũ giữ nguyên');
 });
 test('đề xuất: kiểm tra từng ô, không nhận nhà trọ hay nơi ngoài Macao', async () => {
   globalThis.window ??= { addEventListener() {} };

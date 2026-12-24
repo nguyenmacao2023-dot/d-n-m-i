@@ -85,7 +85,7 @@ export function createServer({ categories = {} } = {}) {
     favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
-    merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved',
+    merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
   const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests']);
   function rowsOf(table, me) {

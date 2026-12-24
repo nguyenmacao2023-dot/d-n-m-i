@@ -17,9 +17,9 @@ const missing = (error) => ['PGRST205', 'PGRST202', '42P01'].includes(error.code
 const orNull = (error) => { if (missing(error)) return null; throw error; };
 
 let kept = null; // dùng lại trong một phút; máy này vừa ghi gì (duyệt, ẩn, đề xuất) thì đọc lại ngay
-export async function listPlaces() {
+export async function listPlaces({ isFresh = false } = {}) {
   if (isDemo) return null;
-  if (kept?.version === version() && kept.until > Date.now()) return kept.rows;
+  if (!isFresh && kept?.version === version() && kept.until > Date.now()) return kept.rows;
   const mine = { version: version(), until: Date.now() + 60000 };
   mine.rows = api.select('places', [['select', COLUMNS], ['order', 'name'], ['limit', 500]]).catch(orNull).catch((error) => { if (kept === mine) kept = null; throw error; });
   kept = mine;

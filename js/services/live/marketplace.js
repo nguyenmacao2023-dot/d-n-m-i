@@ -69,9 +69,9 @@ export async function listCategories() { return CATEGORIES.filter((c) => c.isAct
 // Không giữ qua trang khác: cửa hàng mở, sửa hay bị ẩn ở máy khác thì ở đây không có tín hiệu nào báo.
 let storeRows = null;
 onSessionChange(() => { storeRows = null; }); // chủ và quản trị viên thấy cả cửa hàng đang ẩn
-function loadStores() {
+function loadStores(isFresh = false) {
   const old = storeRows?.until > Date.now() ? storeRows : null;
-  if (old?.visit === visit()) return old.rows;
+  if (!isFresh && old?.visit === visit()) return old.rows;
   const entry = { visit: visit(), until: Date.now() + 60000 };
   entry.rows = api.select('stores', [['select', STORE], ['order', 'follower_count.desc'], ['limit', ALL]]).catch((error) => {
     if (storeRows !== entry) throw error;
@@ -82,8 +82,9 @@ function loadStores() {
   storeRows = entry;
   return entry.rows;
 }
-export async function listStores() {
-  const [rows, followed] = await Promise.all([loadStores(), mySet('store_follows', 'store_id')]);
+/** isFresh: hỏi lại máy chủ ngay, dùng khi một trang mở lâu cần biết cửa hàng nào vừa bị ẩn. */
+export async function listStores({ isFresh = false } = {}) {
+  const [rows, followed] = await Promise.all([loadStores(isFresh), mySet('store_follows', 'store_id')]);
   return rows.map((r) => toStore(r, followed));
 }
 export async function getStore(id) {

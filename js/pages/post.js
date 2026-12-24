@@ -10,7 +10,7 @@ import { getCategory, isAsked } from '../data/categories.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
-import { validateListing, LIMITS, splitPlace, cleanPlace, readPin, areaAt } from '../services/rules.js';
+import { validateListing, LIMITS, splitPlace, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { createMap } from '../ui/map-view.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
@@ -68,6 +68,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       <div class="field" data-field="place"><span id="place-label">${t('form.place')}</span>
         <input name="place" maxlength="1000" autocomplete="off" value="${v.place?.name ?? ''}" placeholder="${t('form.placeExample')}" aria-labelledby="place-label" aria-describedby="err-place place-hint">
         <small id="place-hint">${t('form.placeHint')}</small>
+        <div class="place-mode" data-place-mode role="group" aria-label="${t('room.where')}" hidden><b>${t('room.where')}</b><div class="chips chips-fit">${['area', 'near', 'exact'].map((m) => html`<button type="button" class="chip" data-mode="${m}" aria-pressed="false">${t(`room.where.${m}`)}</button>`)}</div><small data-mode-note role="status"></small></div>
         <div class="place-tools"><button type="button" class="btn btn-small btn-quiet" data-here>${icon('locate-fixed')}${t('form.placeHere')}</button><button type="button" class="btn btn-small btn-quiet" data-pick-map aria-expanded="false">${icon('map-pin')}${t('form.placeMap')}</button></div>
         <div class="vm-mapbox vm-pinbox" data-pinbox hidden><div class="vm-map" data-map tabindex="-1"></div></div>
         <div class="place-set" data-place-set role="status"></div><em class="error" id="err-place"></em></div>
@@ -90,14 +91,39 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let view = null;
       let guessed = ''; // khu vực do ghim điền, chưa phải người đăng chọn
       const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; form.elements.place.toggleAttribute('aria-invalid', Boolean(message)); };
-      const paintSpot = () => {
-        placeField.querySelector('[data-place-set]').innerHTML = spot ? String(html`<p>${icon('check')}<span>${t(spot.url ? 'form.placeLinked' : 'form.placePinned')}</span><button type="button" class="text-btn" data-unpin>${t('form.placeRemove')}</button></p><small>${t('form.placePublic')}</small>`) : '';
+      /* Tin trọ: chủ nhà chọn cho người xem biết tới đâu. Mặc định chỉ khu vực. Gần đúng thì điểm thật bị bỏ ngay tại đây, không vào nháp và không gửi đi. */
+      const modeBox = placeField.querySelector('[data-place-mode]');
+      let mode = spot ? (spot.near ? 'near' : 'exact') : 'area'; // tin cũ đã ghim thì giữ nguyên lựa chọn cũ
+      const isRoom = () => form.elements.category.value === 'tim-tro';
+      const paintMode = () => {
+        const isAreaOnly = isRoom() && mode === 'area';
+        modeBox.hidden = !isRoom();
+        modeBox.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        modeBox.querySelector('[data-mode-note]').textContent = t(`room.whereNote.${mode}`);
+        placeField.querySelector('.place-tools').hidden = isAreaOnly;
+        if (isAreaOnly && !placeField.querySelector('[data-pinbox]').hidden) toggleMap(placeField.querySelector('[data-pick-map]'));
       };
-      const setSpot = (next, move = true) => {
-        spot = next;
+      const setMode = (next) => {
+        const lost = (next === 'area' && spot) || (next === 'near' && spot?.url) || (next === 'exact' && spot?.near); // điểm gần đúng không đổi ngược thành chính xác được
+        mode = next;
         placeError();
+        if (lost) { spot = null; view?.unspot(); } else if (next === 'near' && spot) { spot = nearby(spot); view?.spot(spot, true); }
         paintSpot();
+        paintMode();
+        if (lost && next !== 'area') placeError(t('room.whereAgain'));
+        keepDraft();
+      };
+      const paintSpot = () => {
+        placeField.querySelector('[data-place-set]').innerHTML = spot ? String(html`<p>${icon('check')}<span>${t(spot.url ? 'form.placeLinked' : spot.near ? 'room.nearSet' : 'form.placePinned')}</span><button type="button" class="text-btn" data-unpin>${t('form.placeRemove')}</button></p><small>${t(spot.near ? 'room.whereNote.near' : 'form.placePublic')}</small>`) : '';
+      };
+      const setSpot = (found, move = true) => {
         const area = form.elements.area;
+        placeError();
+        if (isRoom() && mode === 'area') { if (found?.lat !== undefined && !area.value) area.value = areaAt(found); placeError(t('room.whereDropped')); return; } // chỉ dùng để điền khu vực
+        if (isRoom() && mode === 'near' && found?.url) { placeError(t('room.whereNoLink')); return; }
+        const next = isRoom() && mode === 'near' && found ? nearby(found) : found;
+        spot = next;
+        paintSpot();
         if (next?.lat === undefined) { if (area.value === guessed) area.value = ''; guessed = ''; view?.unspot(); return; } // ghim cũ không còn đúng với liên kết mới
         if (!area.value || area.value === guessed) { guessed = areaAt(next); area.value = guessed; }
         view?.spot(next, move);
@@ -110,7 +136,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const readPlaceText = () => {
         const { name, spot: found, error } = splitPlace(form.elements.place.value);
         placeError(error);
-        if (found) { form.elements.place.value = name; setSpot(found); }
+        // Tên trong liên kết thường là số nhà: chỉ lấy khi người đăng chọn cho xem chính xác.
+        if (found) { form.elements.place.value = isRoom() && mode !== 'exact' ? form.elements.place.value.replace(/https?:\/\/\S+/i, ' ').replace(/^[-\d.,;\s]+$/, '').replace(/\s+/g, ' ').trim() : name; setSpot(found); }
       };
       async function toggleMap(b) {
         const box = placeField.querySelector('[data-pinbox]');
@@ -135,6 +162,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       }
       placeField.addEventListener('click', (e) => {
         const b = e.target.closest('button');
+        if (b?.matches('[data-mode]') && b.dataset.mode !== mode) setMode(b.dataset.mode);
         if (b?.matches('[data-here]')) locate(b);
         if (b?.matches('[data-pick-map]')) toggleMap(b);
         if (b?.matches('[data-unpin]')) { if (form.elements.area.value === guessed) form.elements.area.value = ''; guessed = ''; spot = null; view?.unspot(); paintSpot(); form.elements.place.focus(); keepDraft(); }
@@ -144,6 +172,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       form.elements.place.addEventListener('input', (e) => { const n = e.target.value.length; const pasted = e.inputType === 'insertFromPaste' || n - typed > 5 || (e.data?.length ?? 0) > 5; if (pasted && !e.isComposing) readPlaceText(); else placeError(); typed = form.elements.place.value.length; });
       form.elements.place.addEventListener('change', readPlaceText);
       paintSpot();
+      paintMode();
       const read = () => {
         const entries = new FormData(form);
         const data = Object.fromEntries(entries);
@@ -211,6 +240,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         autoGift = false;
         box.innerHTML = String(categoryFields(next, { price: gift ? (next?.isFree ? '0' : asked) : price, currency, attributes }, !listing));
         show({});
+        // Ghim đặt cho tin khác không tự thành ghim chỗ ở.
+        if (isRoom() && spot && !spot.near) setMode('area');
+        paintMode();
         paintPrice();
         keepDraft();
       });
@@ -222,7 +254,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         form.querySelectorAll('input:not([type=file]),textarea').forEach((x) => { x.value = ''; });
         form.elements.category.value = '';
         form.elements.area.value = '';
-        guessed = ''; spot = null; view?.unspot(); paintSpot(); placeError();
+        guessed = ''; spot = null; view?.unspot(); mode = 'area'; paintSpot(); placeError(); paintMode();
         extras = {}; gift = false; asked = '';
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();

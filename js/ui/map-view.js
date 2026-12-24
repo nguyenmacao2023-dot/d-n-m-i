@@ -98,8 +98,9 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
     },
     spot(at, move) {
       put?.remove();
-      put = L.marker([at.lat, at.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'vm-pin is-on', html: String(icon('map-pin')), iconSize: [44, 44], iconAnchor: [22, 40] }) }).addTo(map);
-      if (move) map.setView([at.lat, at.lng], 17, { animate: !calm });
+      // Gần đúng thì vẽ một vùng, không đặt ghim.
+      put = at.near ? L.circle([at.lat, at.lng], { radius: 250, interactive: false, color: '#b3261e', weight: 2 }).addTo(map) : L.marker([at.lat, at.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'vm-pin is-on', html: String(icon('map-pin')), iconSize: [44, 44], iconAnchor: [22, 40] }) }).addTo(map);
+      if (move) map.setView([at.lat, at.lng], at.near ? 15 : 17, { animate: !calm });
     },
     unspot() { put?.remove(); put = null; },
     home() { map.fitBounds(MACAO, FIT); },

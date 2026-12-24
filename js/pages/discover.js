@@ -1,6 +1,7 @@
 // Khám phá Macao (#/kham-pha-macao): hai mục lớn, bốn mục nhỏ và nguồn của từng mục.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { icon } from '../ui/icons.js';
 import { topBar } from '../ui/components.js';
 import { bigCards, sectionCards, mountDiscover, newsBox, mountNews, sources } from '../ui/discover.js';
 import { OFFICIAL } from '../services/bus.js';
@@ -18,7 +19,7 @@ const CARD_PHOTOS = [
 export async function discoverPage() {
   return {
     title: t('home.explore'), nav: 'home',
-    body: html`${topBar({ title: t('home.explore') })}<div class="dp is-wide"><p class="dc-lead">${t('dc.intro')}</p><section class="dc is-page">${bigCards()}<h2 class="bus-h dc-more">${t('dc.more')}</h2>${sectionCards()}</section>
+    body: html`${topBar({ title: t('home.explore') })}<div class="dp is-wide"><p class="dc-lead">${t('dc.intro')}</p><section class="dc is-page">${bigCards()}<a class="all-link" href="#/ban-do-macao"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('mm.title')}</b><small>${t('mm.toMacao')}</small></span>${icon('chevron-right')}</a><h2 class="bus-h dc-more">${t('dc.more')}</h2>${sectionCards()}</section>
       ${newsBox('law', { limit: 2, title: t('law.news'), none: t('law.noNews') })}
       ${sources([[t('dc.offices.title'), 'https://www.gov.mo/', t('dc.src.offices')], [t('dc.events.title'), 'https://www.macaotourism.gov.mo/zh-hant/events/', t('dc.src.events')], [t('dc.bus.title'), OFFICIAL, t('dc.src.bus')], [t('dc.places.title'), 'https://www.openstreetmap.org/copyright', t('dc.src.places')], [t('dc.photos.title'), '', t('dc.src.photos')], [t('dc.law.title'), 'https://www.gov.mo/', t('dc.src.law')]])}
       <p class="photo-by">${t('dc.photoBy')} ${CARD_PHOTOS.map(([by, license, page], i) => html`${i ? ' · ' : ''}${by}, <a href="${page}" target="_blank" rel="noopener">${license}</a>`)}</p></div>`,

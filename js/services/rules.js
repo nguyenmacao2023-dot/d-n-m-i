@@ -130,14 +130,18 @@ export function splitPlace(input) {
   if (error === t('store.error.pinFar')) return { name: text, spot: null, error };
   return url.length <= 500 ? { name, spot: { url }, error: '' } : { name: text, spot: null, error: t('form.placeBadLink') };
 }
-/** Dữ liệu có thể được ghi thẳng qua API, nên đọc lên cũng kiểm tra lại. */
+/** Vị trí gần đúng: đưa về mắt lưới 0,003 độ, lệch tối đa khoảng 230 m. Lưới cố định nên đăng lại nhiều lần cũng không dò ra điểm thật. */
+export const nearby = ({ lat, lng }) => ({ lat: Number((Math.round(lat / 0.003) * 0.003).toFixed(3)), lng: Number((Math.round(lng / 0.003) * 0.003).toFixed(3)), near: true });
+/** Dữ liệu có thể được ghi thẳng qua API, nên đọc lên cũng kiểm tra lại. near: người đăng chỉ cho xem vị trí gần đúng; hàm này chạy cả trước khi gửi nên máy chủ không nhận điểm thật. */
 export function cleanPlace(p) {
   const name = typeof p?.name === 'string' ? p.name.trim().slice(0, PLACE_NAME) : '';
   const pinned = Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && !readPin(`${p.lat}, ${p.lng}`).error;
+  if (p?.near) return name || pinned ? { ...(name && { name }), ...(pinned && nearby(p)) } : null; // liên kết trỏ đúng nhà nên không giữ
   const url = !pinned && typeof p?.url === 'string' && p.url.length <= 500 ? mapLink(p.url) : null;
   return name || pinned || url ? { ...(name && { name }), ...(pinned && { lat: p.lat, lng: p.lng }), ...(url && { url }) } : null;
 }
-export const placeUrl = (p) => (p?.lat !== undefined ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}` : p?.url ?? null);
+/* Gần đúng thì mở bản đồ cả khu, không đặt ghim, để không ai tưởng nhà nằm đúng điểm đó. */
+export const placeUrl = (p) => (p?.near && p.lat !== undefined ? `https://www.google.com/maps/@?api=1&map_action=map&center=${encodeURIComponent(`${p.lat},${p.lng}`)}&zoom=16` : p?.lat !== undefined ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}` : p?.url ?? null);
 /** Đoán khu vực từ ghim để điền sẵn; người đăng vẫn đổi được. */
 export const areaAt = ({ lat }) => (lat >= 22.178 ? 'peninsula' : lat >= 22.1515 ? 'taipa' : lat >= 22.131 ? 'cotai' : 'coloane');
 const minutesOf = (time) => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
