@@ -19,15 +19,17 @@ const toConversation = (r) => ({ id: r.id, listingId: r.listing_id, title: r.lis
   // Database chưa có phần yêu cầu trò chuyện thì mọi cuộc đều mở như trước và isFull là false: chưa gửi được video, tin thoại, vị trí.
   state: r.state ?? 'open', left: r.left_count ?? null, lastKind: r.last_kind ?? null, isFull: r.state !== undefined });
 
+/* Bị chặn: trong chat nói rõ là không nhắn được, câu chung của supabase.js dành cho bình luận, thích, theo dõi. */
+const shut = (error) => (error.code === 'CB001' ? new api.ApiError(t('chat.error.blocked'), error) : error);
 /** Mở lại cuộc trò chuyện đã có về tin này, chưa có thì tạo. */
 export async function startConversation(listingId) {
   requireUser();
-  try { return await api.rpc('start_conversation', { p_listing: listingId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.own')) : error; } // khách đăng nhập xong mới biết là tin của mình
+  try { return await api.rpc('start_conversation', { p_listing: listingId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.own')) : shut(error); } // khách đăng nhập xong mới biết là tin của mình
 }
 /** Nhắn thẳng cho một người, không qua tin đăng. Hai người luôn dùng chung một cuộc. */
 export async function startDirectConversation(userId) {
   requireUser();
-  try { return await api.rpc('start_direct_conversation', { p_user: userId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.self')) : error; } // khách đăng nhập xong mới biết là mình
+  try { return await api.rpc('start_direct_conversation', { p_user: userId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.self')) : shut(error); } // khách đăng nhập xong mới biết là mình
 }
 export async function listConversations() {
   requireUser();
@@ -51,7 +53,7 @@ export async function listMessages(id, before = null) {
     isMine: r.sender_id === me.id, isRead: Boolean(r.read_at), createdAt: r.created_at })), hasMore: rows.length === PAGE };
 }
 /** Trả lời yêu cầu trò chuyện. Chỉ người nhận gọi được; database kiểm tra. */
-export async function respondRequest(id, accept) { requireUser(); await api.rpc('respond_chat_request', { p_conversation: id, p_accept: accept }); forget(); }
+export async function respondRequest(id, accept) { requireUser(); await api.rpc('respond_chat_request', { p_conversation: id, p_accept: accept }).catch((error) => { throw shut(error); }); forget(); }
 
 const EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/mp4': 'm4a', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3' };
 export const VIDEO_TYPES = Object.keys(EXT).filter((type) => type.startsWith('video/'));
@@ -75,7 +77,7 @@ export async function sendMessage(id, { clientId, body, photo = null, media = nu
   if (media && !file) throw new Error(t('chat.fileLost'));
   if (path) await uploadChatPhoto(path, photo, options);
   if (mediaAt) await uploadChatMedia(mediaAt, file.blob, options);
-  const rows = await api.rpc('send_message', { p_conversation: id, p_body: body, p_client_id: clientId, ...(path && { p_image: path }), ...(mediaAt && { p_media: mediaAt, p_kind: media.kind, p_seconds: media.seconds }), ...(place && { p_place: place }) });
+  const rows = await api.rpc('send_message', { p_conversation: id, p_body: body, p_client_id: clientId, ...(path && { p_image: path }), ...(mediaAt && { p_media: mediaAt, p_kind: media.kind, p_seconds: media.seconds }), ...(place && { p_place: place }) }).catch((error) => { throw shut(error); });
   if (!rows?.[0]) throw new api.ApiError(t('error.network'), { code: 'network' }); // câu trả lời bị cắt: gửi lại cùng mã không sinh tin trùng
   const [row] = rows;
   if (path) showChatPhoto(path, photo);

@@ -183,3 +183,16 @@ test('đề xuất: kiểm tra từng ô, không nhận nhà trọ hay nơi ngo�
   assert.ok(validatePlace({ ...good, kind: 'nha-tro' }).kind && !SUGGEST_KINDS.includes('nha-tro'));
   assert.ok(validatePlace({ ...good, at: { lat: 21.03, lng: 105.85 } }).pin);
 });
+
+test('khu vực tính theo cạnh đường bao: bãi biển Hắc Sa thuộc khu Hắc Sa, đảo cửa khẩu thì không thuộc khu nào (5-5)', () => {
+  const beach = M.allPlaces([]).find((p) => p.id === 'bien-hac-sa');
+  assert.equal(M.zoneOf(beach), 'hac-sa');
+  assert.equal(M.zoneOf({ lat: 22.2115, lng: 113.5745 }), null);
+});
+test('ô tìm bản đồ khớp từ đầu từ, gõ có dấu thì đúng dấu; tìm được theo mã và tên tiếng khác (5-1)', () => {
+  const all = M.allPlaces([]);
+  const find = (q) => M.findOnMap(all, { q });
+  for (const q of ['quán ăn', 'phở']) assert.deepEqual(find(q).map((p) => p.name), [], q);
+  for (const q of ['DSAL', 'DSI', 'hospital', 'bệnh viện', 'benh vien', 'Ruins of St. Paul', '劳工事务局']) assert.ok(find(q).length > 0 && find(q).length < 25, `${q}: ${find(q).length}`);
+  assert.ok(find('già hòn').every((p) => p.area === 'peninsula'));
+});

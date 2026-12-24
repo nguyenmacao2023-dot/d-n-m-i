@@ -1,7 +1,7 @@
 // Bảng đăng nhập, đăng ký và quên mật khẩu. Gọi openLogin() từ bất kỳ đâu.
 import { t } from '../core/i18n.js';
 import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
-import { html } from '../core/html.js';
+import { html, setInvalid } from '../core/html.js';
 import { refresh } from '../core/router.js';
 import { icon, googleIcon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
@@ -19,7 +19,7 @@ export function showErrors(form, errors) {
   form.querySelectorAll('[data-field]').forEach((el) => {
     const message = errors[el.dataset.field] ?? '';
     el.querySelector('.error').textContent = message;
-    el.querySelector('input, textarea').toggleAttribute('aria-invalid', Boolean(message));
+    setInvalid(el.querySelector('input, textarea'), Boolean(message));
   });
   form.querySelector('[aria-invalid]')?.focus();
   return !Object.keys(errors).length;

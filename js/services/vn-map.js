@@ -4,7 +4,7 @@
 import { fold } from '../core/format.js';
 import { t, term, lang } from '../core/i18n.js';
 import { AREAS, areaName, isDemo, canTryDemo } from '../core/config.js';
-import { OFFICES } from '../data/gov-places.js';
+import { OFFICES, officeWords } from '../data/gov-places.js';
 import { PLACES } from '../data/places.js';
 import { TYPES as TOUR_TYPES } from '../data/place-more.js';
 import { DEMO_PLACES } from '../data/map-demo.js';
@@ -40,8 +40,8 @@ const OFFICE_KIND = { hospital: 'y-te', clinic: 'y-te', transport: 'di-lai', par
 /* Nơi người lao động Việt hay phải tới: cũng thuộc nhóm Cộng đồng Việt. Danh sách đầy đủ vẫn ở trang Cơ quan & Dịch vụ công. */
 const USEFUL = ['papers', 'work', 'hospital'];
 const isUseful = (p) => p.types.some((x) => USEFUL.includes(x));
-const fromOffice = (p) => { const kind = OFFICE_KIND[p.types[0]] ?? 'co-quan'; return { id: p.id, source: 'office', kind, groups: groupsOf(kind, isUseful(p)), name: p.name, type: t(`gov.type.${p.types[0]}`), about: '', area: p.area, address: p.addr?.[0] ?? '', zh: p.zh, ...point(p.lat, p.lng), photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: 'checked', href: p.href }; };
-const fromTour = (p) => ({ id: p.id, source: 'tour', kind: 'tham-quan', groups: groupsOf('tham-quan'), name: p.name, type: p.types?.length ? t(`place.type.${TOUR_TYPES.find((x) => p.types.includes(x)) ?? p.types[0]}`) : '', about: '', area: p.area, address: p.address?.[0] ?? '', zh: p.names.zh, ...point(p.lat, p.lng), photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: 'checked', href: `#/dia-diem/${p.id}` });
+const fromOffice = (p) => { const kind = OFFICE_KIND[p.types[0]] ?? 'co-quan'; return { id: p.id, source: 'office', kind, groups: groupsOf(kind, isUseful(p)), name: p.name, type: t(`gov.type.${p.types[0]}`), about: '', area: p.area, address: p.addr?.[0] ?? '', zh: p.zh, also: officeWords(p), ...point(p.lat, p.lng), photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: 'checked', href: p.href }; };
+const fromTour = (p) => ({ id: p.id, source: 'tour', kind: 'tham-quan', groups: groupsOf('tham-quan'), name: p.name, type: p.types?.length ? t(`place.type.${TOUR_TYPES.find((x) => p.types.includes(x)) ?? p.types[0]}`) : '', about: '', area: p.area, address: p.address?.[0] ?? '', zh: p.names.zh, also: Object.values(p.names).join(' '), ...point(p.lat, p.lng), photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: 'checked', href: `#/dia-diem/${p.id}` });
 const fromDemo = (p) => ({ source: 'demo', type: '', groups: groupsOf(p.kind, true), photo: null, openingHours: null, isOpen: null, status: 'demo', href: `#/ban-do/${p.id}`, ...p });
 
 const offices = () => OFFICES.filter((p) => !p.reused && p.lat);
@@ -76,13 +76,20 @@ const isInside = ({ lat, lng }, ring) => {
   }
   return inside;
 };
+/* Khoảng cách (mét) tới một cạnh của đường bao, không chỉ tới hai đầu cạnh. */
+const toEdge = (p, a, b) => {
+  const k = Math.cos((p.lat * Math.PI) / 180);
+  const [dy, dx] = [b[0] - a[0], (b[1] - a[1]) * k];
+  const at = Math.max(0, Math.min(1, ((p.lat - a[0]) * dy + (p.lng - a[1]) * k * dx) / (dx * dx + dy * dy || 1)));
+  return metres(p, { lat: a[0] + at * (b[0] - a[0]), lng: a[1] + at * (b[1] - a[1]) });
+};
 const zoneMemory = new Map();
 /** Mã khu của một điểm. Rơi vào khe giữa hai khu, hay sát bờ nước, thì lấy khu có đường bao gần nhất trong vòng 150 m; xa hơn (sân bay, đảo cửa khẩu) thì không thuộc khu nào. */
 export function zoneOf(p) {
   if (p.lat === null) return null;
   const key = `${p.lat},${p.lng}`;
   if (!zoneMemory.has(key)) {
-    const near = () => ZONES.map((z) => [z.id, Math.min(...z.ring.map(([lat, lng]) => metres(p, { lat, lng })))]).sort((a, b) => a[1] - b[1])[0];
+    const near = () => ZONES.map((z) => [z.id, Math.min(...z.ring.map((b, i) => toEdge(p, z.ring.at(i - 1), b)))]).sort((a, b) => a[1] - b[1])[0];
     const inside = ZONES.find((z) => isInside(p, z.ring));
     const [id, far] = inside ? [inside.id, 0] : near();
     zoneMemory.set(key, far < 150 ? id : null);
@@ -90,20 +97,25 @@ export function zoneOf(p) {
   return zoneMemory.get(key);
 }
 const phrase = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
+const wordsOf = (text) => String(text).normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const marksOf = (w) => w.normalize('NFD').match(/[\u0300-\u036fđ]/g) ?? [];
+/* Chữ Latinh khớp từ đầu một từ, gõ có dấu thì phải đúng dấu ("phở" không ra "phòng", "quán" không ra "cơ quan"); chữ Hán khớp ở đâu cũng được. */
+const fits = (word, w) => (/^[\p{Script=Latin}\d]/u.test(w) ? fold(word).startsWith(fold(w)) && marksOf(w).every((m) => marksOf(word).includes(m)) : word.includes(w));
+const hasAll = (text, words) => words.every((w) => text.some((x) => fits(x, w)));
 const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.find ?? '', z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase).filter(Boolean) : []; };
 /** Bỏ tên khu khỏi câu tìm. Chỉ nhận cả tên, hoặc tên thiếu chữ đầu ("già hòn", "công viên núi"): gõ "phở", "công viên", "trung tâm" không được ra mọi nơi trong khu có chữ đó. */
 const withoutZone = (p, query) => zonePhrases(p).map((name) => (
   ` ${query} `.includes(` ${name} `) ? ` ${query} `.replace(` ${name} `, ' ').trim() : query.includes(' ') && name.slice(name.indexOf(' ') + 1) === query ? '' : null
 )).filter((x) => x !== null);
 
-/** Lọc theo nhóm đang bật (on: Set), khu vực, khu (vung) và từ khóa (tên, loại, địa chỉ, khu vực, tên khu cả hai cách gọi; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
+/** Lọc theo nhóm đang bật (on: Set), khu vực, khu (vung) và từ khóa (tên ở cả ba ngôn ngữ, mã cơ quan, loại, địa chỉ, khu vực, tên khu cả hai cách gọi; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
 export function findOnMap(places, { q = '', khu = '', vung = '', on = null } = {}, from = null) {
   const query = phrase(q);
-  const hasAll = (text, words) => words.split(' ').every((w) => text.includes(w));
+  const asked = wordsOf(q);
   const list = places.filter((p) => {
     if ((on && !p.groups.some((g) => on.has(g))) || (khu && p.area !== khu) || (vung && zoneOf(p) !== vung)) return false;
-    const text = fold([p.name, p.zh, p.type, t(`vm.kind.${p.kind}`), p.address, p.area && areaName(p.area)].filter(Boolean).join(' '));
-    return hasAll(text, query) || withoutZone(p, query).some((rest) => hasAll(text, rest));
+    const text = wordsOf([p.name, p.zh, p.also, p.type, t(`vm.kind.${p.kind}`), p.address, p.area && areaName(p.area)].filter(Boolean).join(' '));
+    return hasAll(text, asked) || withoutZone(p, query).some((rest) => hasAll(text, wordsOf(rest)));
   }).map((p) => ({ ...p, tone: GROUP_IDS.find((g) => p.groups.includes(g) && (!on || on.has(g))) }));
   if (!from) return list;
   return list.map((p) => ({ ...p, far: p.lat === null ? null : metres(from, p) })).sort((a, b) => (a.far ?? Infinity) - (b.far ?? Infinity));

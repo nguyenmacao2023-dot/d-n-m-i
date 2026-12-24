@@ -263,6 +263,8 @@ const WORDS = {
 const flat = (text) => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
 const at = (key, w) => key.includes(/^[a-z0-9]/.test(w) ? ` ${w}` : w); // chữ Latin khớp từ đầu từ, chữ Hán khớp ở giữa
 const KEYS = OFFICES.map((p) => ({ p, name: flat([...new Set([p.name, p.names?.[0], p.zh, p.cn, p.en, p.pt, p.code])].filter(Boolean).join(' ')), all: '' }));
+/** Tên ở các ngôn ngữ, mã (DSAL, DSI…) và chữ hay gõ của một cơ quan, cho ô tìm trên bản đồ. */
+export const officeWords = (p) => [p.zh, p.cn, p.en, p.pt, p.code, ...p.types.map((x) => WORDS[x])].filter(Boolean).join(' ');
 /** Chỉ khớp theo tên: dùng cho hộp Chỉ đường, để gõ tên đường vẫn ra trạm xe chứ không ra cơ quan nằm trên đường đó. */
 export function officesNamed(q) {
   const words = flat(q).split(' ').filter(Boolean);

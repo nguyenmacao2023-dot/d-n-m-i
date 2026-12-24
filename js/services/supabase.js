@@ -57,7 +57,7 @@ const MESSAGES = {
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
   username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit', sign_in_again: 'delete.again', last_admin: 'delete.lastAdmin',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
-  CB001: 'chat.error.blocked', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', PT429: 'chat.error.fast', P0002: 'error.notFound',
+  CB001: 'error.blockedPerson', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', PT429: 'chat.error.fast', P0002: 'error.notFound',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
 };
 const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'), { n: MIN_PASSWORD });
@@ -73,8 +73,10 @@ let refreshing = null;
 const refresh = (stale) => (refreshing ??= lock(async () => {
   auth = readStore('auth', auth);
   if (!auth || auth.access_token !== stale) return; // tab khác vừa làm mới hoặc đăng xuất
+  const used = auth.refresh_token;
   try {
-    const { data } = await send('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: auth.refresh_token } });
+    const { data } = await send('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: used } });
+    if (readStore('auth', auth)?.refresh_token !== used) return; // trong lúc chờ đã đăng xuất hoặc đổi người: không bật lại phiên cũ
     setAuth({ ...keep(data), recovery: auth.recovery });
   } catch (error) {
     if (error.status < 400 || error.status >= 500 || error.status === 429) throw error; // lỗi mạng hoặc máy chủ: giữ phiên, thử lại sau
@@ -90,10 +92,10 @@ async function token() {
 /** Mã phiên còn hạn, cho kênh báo tức thì. */
 export const accessToken = token;
 async function authed(path, options) {
-  const wasSignedIn = Boolean(auth);
+  const who = auth?.user.id;
   const used = await token();
-  // Phiên hết hạn: vẫn đọc được phần công khai như khách, còn thao tác ghi thì mời đăng nhập lại.
-  const stillIn = () => { if (wasSignedIn && !auth && options?.method) throw new AuthRequiredError(t('error.auth')); };
+  // Phiên hết hạn: vẫn đọc được phần công khai như khách, còn thao tác ghi thì mời đăng nhập lại. Đổi người giữa chừng cũng vậy: không ghi thay người khác.
+  const stillIn = () => { if (who && auth?.user.id !== who && options?.method) throw new AuthRequiredError(t('error.auth')); };
   stillIn();
   try {
     return await send(path, { ...options, token: used });
@@ -193,7 +195,7 @@ export async function finishOAuth() {
 }
 
 /** Liên kết trong email quay về dạng #access_token=... hoặc #error=... Trả về { type }, { error } hoặc { kept } khi giữ phiên cũ; null nếu không phải.
-    askSwitch(tên đang dùng, tên trong liên kết) => Promise<boolean>: liên kết của tài khoản khác có thể do người lạ gửi, nên không bao giờ tự đổi người. */
+    askSwitch(tên đang dùng hoặc null, tên trong liên kết) => Promise<boolean>: liên kết có thể do người lạ gửi để người bấm dùng nhầm tài khoản của họ, nên khách cũng được hỏi. */
 export async function readEmailLink(hash, askSwitch = async () => false) {
   if (!/^#(access_token|error)=/.test(hash)) return null;
   const p = new URLSearchParams(hash.slice(1));
@@ -201,7 +203,7 @@ export async function readEmailLink(hash, askSwitch = async () => false) {
   try {
     const { data } = await send('/auth/v1/user', { token: p.get('access_token') });
     const nameOf = (u) => u.username ?? u.email;
-    if (auth && auth.user.id !== data.id && !await askSwitch(nameOf(auth.user), nameOf(userOf(data)))) return { kept: true };
+    if (auth?.user.id !== data.id && !await askSwitch(auth ? nameOf(auth.user) : null, nameOf(userOf(data)))) return { kept: true };
     setAuth({ ...keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in')) || 3600, user: data }), recovery: p.get('type') === 'recovery' || undefined });
     return { type: p.get('type') };
   } catch (error) { return { error: error.code === 'network' ? error.message : t('auth.linkExpired') }; }

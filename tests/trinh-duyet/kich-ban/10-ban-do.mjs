@@ -14,7 +14,7 @@ function fill(x) {
   const place = (key, name, more = {}) => db.places.push({ id: P[key], user_id: WHO.lan, name, kind: 'cho-viet', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.1545, longitude: 113.5569, checked_at: null, status: 'approved', reply: '', created_at: new Date().toISOString(), is_hidden: false, ...more });
   place('duyet', 'Chợ đã duyệt'); place('ktra', 'Chợ đã kiểm tra', { checked_at: new Date().toISOString(), latitude: 22.16 }); place('cho', 'Chợ chờ duyệt', { status: 'pending' }); place('tuchoi', 'Chợ bị từ chối', { status: 'rejected' }); place('giau', 'Chợ tạm ẩn', { is_hidden: true });
 }
-const search = async (page, q) => { await main(page, '[data-vm-search] input').fill(q); await page.waitForTimeout(260); };
+const search = async (page, q) => { await main(page, '[data-vm-search] input').fill(q); await page.waitForFunction((want) => (new URLSearchParams(location.hash.split('?')[1]).get('q') ?? '') === want, q.trim()); }; // ô tìm đợi 200 ms rồi mới lọc; địa chỉ và danh sách đổi trong cùng một lượt
 const names = (page) => page.locator('#main [data-card] .vm-name').allInnerTexts();
 const count = async (page) => Number((await main(page, '[data-count]').innerText()).match(/\d+/)[0]);
 const onMap = async (page, name) => { await search(page, name); return (await names(page)).includes(name); };

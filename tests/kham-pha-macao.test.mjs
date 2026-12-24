@@ -209,3 +209,18 @@ test('góc ảnh: điểm quan tâm chỉ từ lượt thích và bình luận; 
   assert.equal(S.isTrending(Array(5).fill(post(5, 0)), now), true);
   assert.equal(S.isTrending(Array(5).fill(post(5, 0, 9)), now), false);
 });
+
+test('bài có ngày áp dụng viết bằng ngày cụ thể: tới ngày thì nội dung không tự thành sai (7-3)', async () => {
+  const { VN_LAWS } = await import('../js/data/law-vn.js').then((m) => ({ VN_LAWS: Object.values(m).find(Array.isArray) }));
+  const { readFileSync } = await import('node:fs');
+  assert.ok(VN_LAWS.length > 5);
+  const dated = ['law.js', 'law-vn.js'].flatMap((f) => readFileSync(new URL(`../js/data/${f}`, import.meta.url), 'utf8').split(/\n  \{ /).slice(1)).filter((item) => /from: \[\[/.test(item));
+  assert.ok(dated.length > 8);
+  for (const item of dated) assert.doesNotMatch(item, /hiện chưa|năm nay|目前尚未|今年|not yet in force|this year/i, item.slice(0, 60));
+});
+test('một mã ký tự sai trong tiêu đề không làm hỏng cả nguồn (7-6)', async () => {
+  const { clean } = await import('../api/events.mjs');
+  assert.equal(clean('A &#99999999; B &#xFFFFFFF; C &#8211; D'), 'A B C – D');
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['news', 'events']) assert.doesNotMatch(readFileSync(new URL(`../api/${f}.mjs`, import.meta.url), 'utf8'), /=> String\.fromCodePoint/, `${f}: đổi mã thẳng, không qua charOf`);
+});

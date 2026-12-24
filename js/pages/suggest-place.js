@@ -1,6 +1,6 @@
 // Đề xuất địa điểm cho Bản đồ Macao (#/de-xuat-dia-diem). Quản trị viên duyệt rồi mới hiện.
 import { t } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
@@ -14,7 +14,7 @@ import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notice } from '../ui/components.js';
 
-const field = (name, label, control, { hint = '', required = true } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && html` <i aria-hidden="true">*</i>`}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
+const field = (name, label, control, { hint = '', required = true } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const choices = (name, list) => html`<select name="${name}" aria-describedby="err-${name}"><option value="">${t('form.choose')}</option>${list.map(([id, label]) => html`<option value="${id}">${label}</option>`)}</select>`;
 const mineRow = (p) => html`<li><b>${p.name}</b><span class="vm-status is-sug-${p.status}">${t(`sug.is.${p.status}`)}</span><small>${t(`vm.kind.${p.kind}`)} · ${timeAgo(p.createdAt)}</small>
   ${p.status === 'rejected' && p.reply && html`<p>${t('sug.reason', { reply: p.reply })}</p>`}${p.status === 'approved' && html`<a class="text-btn" href="#/ban-do/${p.id}">${t('vm.details')}</a>`}</li>`;
@@ -34,7 +34,7 @@ export async function suggestPlacePage() {
       ${field('kind', t('sug.kind'), choices('kind', SUGGEST_KINDS.map((k) => [k, t(`vm.kind.${k}`)])))}
       ${field('area', t('field.area'), choices('area', AREAS.map((a) => [a.id, a.name])))}
       ${field('address', t('contact.address'), html`<input name="address" maxlength="${PLACE_LIMITS.address}" autocomplete="off" aria-describedby="err-address">`, { hint: t('sug.addressHint') })}
-      <div class="field" data-field="pin" role="group" aria-label="${t('sug.pin')}"><span>${t('sug.pin')} <i aria-hidden="true">*</i></span><small>${t('sug.pinHint')}</small>
+      <div class="field" data-field="pin" role="group" aria-label="${t('sug.pin')}"><span>${t('sug.pin')}${star(t('form.required'))}</span><small>${t('sug.pinHint')}</small>
         <div class="vm-mapbox vm-pinbox"><div class="vm-map" data-map tabindex="-1"><p class="vm-wait" role="status">${t('state.loading')}</p></div>
           <div class="vm-tools"><button type="button" data-here>${icon('locate-fixed')}<span>${t('sug.here')}</span></button></div></div>
         <p class="muted small" data-at role="status"></p><em class="error" id="err-pin"></em></div>
@@ -52,7 +52,7 @@ export async function suggestPlacePage() {
     const error = (name, message = '') => {
       const el = form.querySelector(`[data-field=${name}]`);
       el.querySelector('.error').textContent = message;
-      el.querySelector('input, select, textarea')?.toggleAttribute('aria-invalid', Boolean(message));
+      setInvalid(el.querySelector('input, select, textarea'), Boolean(message));
     };
     const put = (spot, move = false) => {
       if (!inMacao(spot)) { error('pin', t('sug.error.outside')); return; }

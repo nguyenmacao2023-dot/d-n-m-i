@@ -1,6 +1,6 @@
 // Trang một bài viết (#/bai/:id), trang viết và sửa bài.
 import { t } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, setInvalid } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { goBack, refresh, parseHash, replaceRoute } from '../core/router.js';
 import { visit } from '../core/fresh.js';
@@ -94,7 +94,7 @@ function composePage(post) {
       const input = form.elements.content;
       const button = form.querySelector('[type=submit]');
       const count = () => { form.querySelector('.counter').textContent = `${input.value.length}/${LIMITS.post}`; };
-      const setError = (text = '') => { form.querySelector('.error').textContent = text; input.toggleAttribute('aria-invalid', Boolean(text)); };
+      const setError = (text = '') => { form.querySelector('.error').textContent = text; setInvalid(input, Boolean(text)); };
       input.addEventListener('input', () => { count(); setError(); });
       const media = mountPhotos(form, post?.media ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
       let draftId = draft?.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: gửi lại sau khi tải lại trang không sinh bài thứ hai

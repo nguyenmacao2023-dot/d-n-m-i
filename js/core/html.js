@@ -32,3 +32,8 @@ export function safeUrl(value) {
     return null;
   }
 }
+
+/** Đánh dấu ô nhập sai. aria-invalid để trống (toggleAttribute) thì trình đọc màn hình hiểu là không sai, nên phải ghi "true"; ô đúng thì bỏ hẳn, vì CSS chọn theo tên thuộc tính. */
+export const setInvalid = (el, bad) => (bad ? el?.setAttribute('aria-invalid', 'true') : el?.removeAttribute('aria-invalid'));
+/** Dấu * của ô bắt buộc, kèm chữ cho trình đọc màn hình. */
+export const star = (text) => html` <i aria-hidden="true">*</i><span class="sr-only">(${text})</span>`;

@@ -31,7 +31,7 @@ const STATUS_ICON = { owner: 'badge-check', checked: 'check', community: 'users'
 const statusTag = (p) => html`<span class="vm-status is-${p.status}">${icon(STATUS_ICON[p.status])}${t(`vm.status.${p.status}`)}</span>`;
 const kindLine = (p) => (p.type && p.type !== t(`vm.kind.${p.kind}`) ? p.type : t(`vm.kind.${p.kind}`));
 const picture = (p) => (p.photo ? photo(p.photo, '') : html`<span class="vm-nophoto is-${p.tone ?? p.groups[0]}">${icon(kindIcon(p.kind))}</span>`);
-const where = (p) => html`<span class="vm-where">${icon('map-pin')}${p.area ? areaName(p.area) : p.address}${p.far != null && html` · ${away(p.far)}`}</span>`;
+const where = (p) => html`<span class="vm-where">${icon('map-pin')}${AREAS.some((a) => a.id === p.area) ? areaName(p.area) : p.address}${p.far != null && html` · ${away(p.far)}`}</span>`;
 const openTag = (p) => p.isOpen !== null && html`<span class="${p.isOpen ? 'is-open' : 'is-closed'}">${t(p.isOpen ? 'filter.open' : 'store.closed')}</span>`;
 /* Chưa ghim tọa độ thì mở Google Maps tìm theo địa chỉ, như trang cửa hàng. */
 const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<button class="btn ${cls}" data-go="${p.id}">${icon('navigation')}${t('contact.directions')}</button>`
@@ -40,7 +40,7 @@ const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}"
 const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
-  ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}" aria-label="${t('vm.showOnMap', { name: p.name })}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}</span></button>`
+  ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`
     : html`<div class="vm-main"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<small>${t('vm.noPin')}</small></span></div>`}
   <div class="vm-actions">${moreLink(p)}${goButton(p)}</div></article>`;
 
@@ -111,6 +111,7 @@ export async function mapPage() {
           <div class="vm-all"><button class="btn btn-small btn-primary" data-all>${icon('check')}${t('vm.allOn')}</button><button class="btn btn-small btn-quiet" data-none>${icon('x')}${t('vm.allOffGo')}</button></div>
           <p class="vm-on" data-on role="status"></p></div>
         <div class="vm-here" data-zone-card role="status" hidden></div>
+        <p class="notice notice-warn vm-note" data-note role="status" hidden></p>
       </section>
       <div class="vm-sheet">
       <section class="vm-side">
@@ -118,7 +119,6 @@ export async function mapPage() {
         <p class="vm-lead">${t('vm.lead')}</p>
         <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
         ${demoNote()}
-        <p class="notice notice-warn" data-note role="status" hidden></p>
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div class="vm-ads" data-ads></div><div data-list></div></section>
       <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
@@ -237,7 +237,8 @@ export async function mapPage() {
         update();
         if ('khu' in next || 'vung' in next || next.q) { if (!state().khu && !state().vung && !state().q) view?.start(); else if (found.length || ads.length || state().vung) view?.fit(); }
       };
-      const say = (text) => { note.hidden = !text; note.innerHTML = text ? String(html`${icon('alert')}<span>${text}</span>`) : ''; };
+      const say = (text) => { note.hidden = !text; note.innerHTML = text ? String(html`${icon('alert')}<span>${text}</span><button class="vm-x" data-note-off aria-label="${t('action.close')}">${icon('x')}</button>`) : ''; };
+      note.addEventListener('click', (e) => { if (e.target.closest('[data-note-off]')) { say(''); $('[data-here]').focus({ preventScroll: true }); } });
 
       let timer;
       input.addEventListener('input', () => { $('[data-x]').hidden = !input.value; clearTimeout(timer); timer = setTimeout(() => { if (input.isConnected) go({ q: input.value.trim() }); }, 200); });

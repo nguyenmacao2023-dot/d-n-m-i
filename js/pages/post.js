@@ -1,6 +1,6 @@
 // Đăng tin (#/dang-tin) và sửa tin (#/tin/:id/sua).
 import { t, term } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
@@ -17,7 +17,7 @@ import { mountAmounts } from '../ui/amount-input.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
-const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && html` <i aria-hidden="true">*</i>`}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
+const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const options = (list, value) => list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`);
 
 function control(f, value = '') {
@@ -95,7 +95,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let linkName = v.linkName ?? ''; // tên lấy từ liên kết, thường là số nhà: rời mức chính xác thì bỏ cùng với ghim
       let view = null;
       let guessed = ''; // khu vực do ghim điền, chưa phải người đăng chọn
-      const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; form.elements.place.toggleAttribute('aria-invalid', Boolean(message)); };
+      const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; setInvalid(form.elements.place, Boolean(message)); };
       /* Tin trọ: chủ nhà chọn cho người xem biết tới đâu. Mặc định chỉ khu vực. Gần đúng thì điểm thật bị bỏ ngay tại đây, không vào nháp và không gửi đi. */
       const modeBox = placeField.querySelector('[data-place-mode]');
       let mode = spot ? (spot.near ? 'near' : 'exact') : 'area'; // tin cũ đã ghim thì giữ nguyên lựa chọn cũ
@@ -200,7 +200,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
         el.querySelector('.error').textContent = message;
-        el.querySelector('input,select,textarea').toggleAttribute('aria-invalid', Boolean(message));
+        setInvalid(el.querySelector('input,select,textarea'), Boolean(message));
       });
       // Nhắc lại đúng giá sẽ hiện trên tin để người đăng thấy ngay nếu số bị hiểu khác ý mình.
       const paintPrice = () => {
@@ -208,7 +208,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (!input) return;
         const { value, error } = readPrice(input.value);
         input.closest('.field').querySelector('.error').textContent = amountError(error);
-        input.toggleAttribute('aria-invalid', Boolean(error));
+        setInvalid(input, Boolean(error));
         form.querySelector('#price-read').textContent = value === 0 ? t(getCategory(form.elements.category.value).noFree ? 'listing.askPrice' : 'free.label') : value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}` }) : `${error ? '' : `${t('form.priceHint')}\n`}${t('rates.hint')}`;
       };
       // Cho miễn phí: giá lưu là 0 và ô giá ẩn đi; bỏ chọn thì giá đã gõ trở lại.

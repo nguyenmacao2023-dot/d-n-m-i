@@ -1,5 +1,6 @@
 import { t, term } from '../core/i18n.js';
 import { html, safeUrl } from '../core/html.js';
+import { waNumber } from '../core/format.js';
 import { icon } from '../ui/icons.js';
 import { groupedHours, closedDays, todayHours } from '../core/hours.js';
 import { getStore, getListing, getListingContacts, searchListings } from '../services/marketplace.js';
@@ -38,7 +39,7 @@ const digits = (phone) => phone.replace(/[^\d+]/g, '');
 const CHANNELS = [
   { key: 'phone', label: t('contact.phone'), icon: 'phone', action: t('contact.call'), href: (v) => `tel:${digits(v)}`, copy: true },
   { key: 'zalo', label: 'Zalo', icon: 'zalo', action: t('contact.open'), href: safeUrl },
-  { key: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp', action: t('contact.message'), href: (v) => `https://wa.me/${digits(v).replace('+', '')}`, copy: true },
+  { key: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp', action: t('contact.message'), href: (v) => `https://wa.me/${waNumber(v)}`, copy: true },
   { key: 'messenger', label: 'Messenger', icon: 'messenger', action: t('contact.message'), href: safeUrl },
   { key: 'facebook', label: 'Facebook', icon: 'facebook', action: t('contact.open'), href: safeUrl },
   { key: 'tiktok', label: 'TikTok', icon: 'tiktok', action: t('contact.open'), href: safeUrl },

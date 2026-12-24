@@ -108,16 +108,18 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   let chosen = null;
   let me = null;
   let put = null;
-  const pin = (p) => {
+  /* Leaflet chỉ gửi "click" khi bấm chuột hay chạm. Ghim, cụm và tên khu là nút, nên Enter và phím cách cũng phải chạy. */
+  const onPress = (m, go) => m.on('click', go).on('keypress', (e) => { if (['Enter', ' '].includes(e.originalEvent.key)) { L.DomEvent.stop(e); go(); } });
+  const pin = (p, dx = 0) => {
     const on = p.id === chosen;
-    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `vm-pin is-${p.tone} ${on ? 'is-on' : ''}`, html: String(icon(kindIcon(p.kind))), iconSize: [44, 44], iconAnchor: [22, 40] }) });
-    m.on('click', () => onPick(p.id)).addTo(pins);
+    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `vm-pin is-${p.tone} ${on ? 'is-on' : ''}`, html: String(icon(kindIcon(p.kind))), iconSize: [44, 44], iconAnchor: [22 - dx, 40] }) });
+    onPress(m, () => onPick(p.id)).addTo(pins);
     m.getElement().setAttribute('aria-label', p.name);
     m.getElement().dataset.pin = p.id;
   };
   const adMark = (p) => { // nhà trọ bên trái, việc làm bên phải, để không đè lên ghim ở giữa khu vực
     const m = L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: `vm-ad is-${p.tone} ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span>${icon(kindIcon(p.kind))}${p.count}</span>`), iconSize: [58, 44], iconAnchor: [p.kind === 'nha-tro' ? 86 : -28, 22] }) });
-    m.on('click', () => onPick(p.id)).addTo(pins);
+    onPress(m, () => onPick(p.id)).addTo(pins);
     m.getElement().setAttribute('aria-label', `${p.name}: ${t('vm.adCount', { n: p.count })}`);
     m.getElement().dataset.ad = p.id;
   };
@@ -148,7 +150,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       const el = m.getElement();
       el.dataset.zone = it.id;
       el.setAttribute('aria-label', it.n ? `${it.name}: ${t('vm.count', { n: it.n })}` : it.name);
-      m.on('click', it.go);
+      onPress(m, it.go);
       const box = el.firstElementChild;
       const { x, y } = map.latLngToLayerPoint(it.at);
       const place = () => {
@@ -165,22 +167,25 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     }
   };
   const draw = () => {
+    const held = box.contains(document.activeElement) ? Object.entries(document.activeElement.dataset)[0] : null; // vẽ lại thì nút đang được chọn bằng bàn phím bị thay mới
     pins.clearLayers();
     paintZones();
     drawNames();
     ads.forEach(adMark);
     const zoom = map.getZoom();
     const visible = showsPins() ? places : places.filter((p) => !zoneOf(p) && zoom >= NAMES); // nơi không thuộc khu nào (sân bay, đảo cửa khẩu) thì vẫn có ghim
-    const spots = visible.filter((p) => p.id !== chosen).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
-    for (const g of zoom >= CLOSE ? spots.map((s) => ({ items: [s] })) : groupPins(spots)) {
+    const spots = visible.filter((p) => p.id !== chosen || zoom >= CLOSE).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
+    for (const g of groupPins(spots, zoom >= CLOSE ? 24 : 46)) {
       if (g.items.length === 1) { pin(g.items[0].p); continue; }
+      if (zoom >= CLOSE) { g.items.forEach(({ p }, i) => pin(p, (i - (g.items.length - 1) / 2) * 40)); continue; } // cùng một tòa nhà: xếp cạnh nhau để ghim nào cũng bấm được
       const bounds = L.latLngBounds(g.items.map(({ p }) => [p.lat, p.lng]));
       const m = L.marker(bounds.getCenter(), { icon: L.divIcon({ className: 'vm-many', html: String(html`${g.items.length}`), iconSize: [44, 44] }) });
-      m.on('click', () => map.setView(bounds.getCenter(), Math.min(CLOSE, Math.max(zoom + 1, map.getBoundsZoom(bounds.pad(0.3)))))).addTo(pins);
+      onPress(m, () => map.setView(bounds.getCenter(), Math.min(CLOSE, Math.max(zoom + 1, map.getBoundsZoom(bounds.pad(0.3)))))).addTo(pins);
       m.getElement().setAttribute('aria-label', t('vm.many', { n: g.items.length }));
     }
     const now = places.find((p) => p.id === chosen);
-    if (now) pin(now);
+    if (now && !(zoom >= CLOSE && visible.includes(now))) pin(now);
+    if (held) [...box.querySelectorAll(`[data-${held[0]}]`)].find((e) => e.dataset[held[0]] === held[1])?.focus({ preventScroll: true });
   };
   map.on('zoomend', draw);
   map.on('click', ({ latlng }) => (onSpot ? onSpot({ lat: latlng.lat, lng: latlng.lng }) : onPick(null)));

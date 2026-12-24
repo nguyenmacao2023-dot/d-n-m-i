@@ -12,7 +12,8 @@ const LANGS = { zh: 'zh-hant', cn: 'zh-hans', en: 'en' };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', bull: '•', middot: '·', ndash: '–', mdash: '—', hellip: '…', rarr: '→', times: '×', eacute: 'é', iacute: 'í', oacute: 'ó', aacute: 'á', uacute: 'ú', atilde: 'ã', otilde: 'õ', ccedil: 'ç', ecirc: 'ê', acirc: 'â', ocirc: 'ô', Oacute: 'Ó', Eacute: 'É', trade: '™', reg: '®' };
-const decode = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&([a-z]+);/gi, (all, n) => NAMED[n] ?? all);
+const charOf = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' '); // mã sai trong một tiêu đề không được làm hỏng cả nguồn
+const decode = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, n) => charOf(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => charOf(Number(n))).replace(/&([a-z]+);/gi, (all, n) => NAMED[n] ?? all);
 const TAG = /<\/?(?:p|br|a|b|i|u|s|em|strong|span|div|font|small|big|sup|sub|ul|ol|li|h[1-6]|img|table|thead|tbody|tr|td|th|hr|section|article|figure|figcaption|iframe|blockquote|center|time|label|button|svg|path|input|nav|main|header|footer|script|style)(?:\s[^<>]*)?\/?>/gi;
 export const clean = (s) => decode(decode(String(s ?? '').replace(TAG, ' '))).replace(/\s+/g, ' ').trim(); // chỉ bỏ thẻ HTML; tên sự kiện có thể chứa <…>
 

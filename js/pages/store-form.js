@@ -1,6 +1,6 @@
 // Cửa hàng của tôi (#/tai-khoan/cua-hang), mở cửa hàng (#/mo-cua-hang) và sửa cửa hàng (#/cua-hang/:id/sua).
 import { t, term } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, isDemo } from '../core/config.js';
 import { DAY_NAMES } from '../core/hours.js';
 import { readDraft, writeDraft, clearDraft } from '../core/draft.js';
@@ -37,7 +37,7 @@ export async function myStoresPage() {
     ${can && (stores.length < LIMITS.stores ? html`<a class="btn btn-primary btn-block" href="#/mo-cua-hang">${icon('plus')}${t('store.open')}</a>` : notice(t('store.limit')))}`);
 }
 
-const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && html` <i aria-hidden="true">*</i>`}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
+const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const input = (name, value = '', { max = 300, type = 'text', placeholder = '', mode = '' } = {}) => html`<input name="${name}" type="${type}" maxlength="${max}" value="${value}" placeholder="${placeholder}" ${mode && html`inputmode="${mode}"`} aria-describedby="err-${name}">`;
 const choices = (name, list, value) => html`<select name="${name}" aria-describedby="err-${name}"><option value="">${t('form.choose')}</option>${list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`)}</select>`;
 const picker = (name, label) => html`<div class="field store-photo is-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
@@ -73,7 +73,7 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
         <button type="button" class="btn btn-small btn-quiet same-hours" data-same>${icon('copy')}${t('store.sameHours')}</button><em class="error" id="err-hours" role="alert"></em></fieldset>
       <fieldset class="form-group form"><legend>${t('contact.title')}</legend>${notice(t(isDemo ? 'form.phoneHintDemo' : 'store.contactNote'))}
         ${field('phone', t('contact.phone'), input('phone', v.phone, { type: 'tel', max: 20 }), { required: true })}
-        ${field('whatsapp', 'WhatsApp', input('whatsapp', v.whatsapp, { type: 'tel', max: 20 }))}
+        ${field('whatsapp', 'WhatsApp', input('whatsapp', v.whatsapp, { type: 'tel', max: 20 }), { hint: t('store.waHint') })}
         ${STORE_LINKS.map((l) => field(l.key, l.label, input(l.key, v[l.key], { placeholder: l.example, mode: 'url' }), { hint: l.key === 'zalo' ? t('store.zaloHint') : '' }))}</fieldset>
       ${isDemo && notice(t('form.preview'))}
       <button class="btn btn-primary btn-block" type="submit">${t(store ? 'post.saveChanges' : 'store.open')}</button>
@@ -95,7 +95,7 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
         el.querySelector(`#err-${el.dataset.field}`).textContent = message;
-        if (el.dataset.field !== 'hours') el.querySelector('input,select,textarea').toggleAttribute('aria-invalid', Boolean(message));
+        if (el.dataset.field !== 'hours') setInvalid(el.querySelector('input,select,textarea'), Boolean(message));
       });
       let timer;
       let saved = false;

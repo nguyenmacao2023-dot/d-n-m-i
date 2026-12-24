@@ -1,7 +1,7 @@
 // Trang danh mục (#/danh-muc/:slug). Bộ lọc và ô tìm kiếm ở đây cũng được feed.js (Khám phá) dùng lại.
 // Mọi bộ lọc nằm trên URL nên quay lại, tải lại hay chia sẻ đều giữ nguyên kết quả.
 import { t, term } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, setInvalid } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, CURRENCIES, areaName } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
@@ -92,7 +92,7 @@ export function filterSheet(category, path, query) {
   // Trả về ô giá sai đầu tiên, nếu có.
   const checkRange = () => {
     if (!range.length) return null;
-    range.forEach((input) => input.toggleAttribute('aria-invalid', Boolean(readPrice(input.value).error)));
+    range.forEach((input) => setInvalid(input, Boolean(readPrice(input.value).error)));
     const wrong = range.find((input) => input.hasAttribute('aria-invalid'));
     form.querySelector('#err-range').textContent = wrong ? amountError(readPrice(wrong.value).error) : '';
     return wrong;

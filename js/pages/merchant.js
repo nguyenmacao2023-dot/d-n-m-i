@@ -1,6 +1,6 @@
 // Xin làm thương gia (#/xin-lam-thuong-gia): gửi đơn, xem trạng thái, rút đơn.
 import { t } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, star } from '../core/html.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { getUser, loadProfile, canOpenStore, AuthRequiredError } from '../services/session.js';
@@ -11,7 +11,7 @@ import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notice } from '../ui/components.js';
 
-const field = (name, label, control, hint) => html`<label class="field" data-field="${name}"><span>${label} <i aria-hidden="true">*</i></span>${control}<small>${hint}</small><em class="error" id="err-${name}"></em></label>`;
+const field = (name, label, control, hint) => html`<label class="field" data-field="${name}"><span>${label}${star(t('form.required'))}</span>${control}<small>${hint}</small><em class="error" id="err-${name}"></em></label>`;
 
 const waiting = (r) => html`<section class="card admin-card"><p class="muted small">${t('merchant.sentAt', { time: timeAgo(r.createdAt) })}</p><h2>${t('merchant.waiting')}</h2><p>${t('merchant.waitingText')}</p>
   <blockquote><b>${r.shopName}</b><br>${r.about}</blockquote>

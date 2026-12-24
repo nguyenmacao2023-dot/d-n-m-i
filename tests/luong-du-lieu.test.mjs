@@ -99,8 +99,12 @@ test('liên kết email: của tài khoản khác thì chỉ đổi khi người
   const asked = [];
   const ask = (reply) => async (...names) => { asked.push(names); return reply; };
   assert.equal(api.currentAuth(), null);
-  assert.deepEqual(await api.readEmailLink(link('A'), ask(false)), { type: 'recovery' });
-  assert.deepEqual(await api.readEmailLink(link('A'), ask(false)), { type: 'recovery' });
+  assert.deepEqual(await api.readEmailLink(link('A')), { kept: true }, 'khách cũng phải được hỏi (8-4)');
+  assert.deepEqual(await api.readEmailLink(link('A'), ask(false)), { kept: true });
+  assert.equal(api.currentAuth(), null);
+  assert.deepEqual(await api.readEmailLink(link('A'), ask(true)), { type: 'recovery' });
+  assert.deepEqual(asked.splice(0), [[null, 'A@x.test'], [null, 'A@x.test']]);
+  assert.deepEqual(await api.readEmailLink(link('A'), ask(false)), { type: 'recovery' }, 'đúng tài khoản đang dùng thì không hỏi');
   assert.equal(asked.length, 0);
   id = 'B';
   assert.deepEqual(await api.readEmailLink(link('B')), { kept: true }, 'không có cách hỏi thì không đổi');

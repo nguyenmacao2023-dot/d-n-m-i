@@ -1,6 +1,6 @@
 // Thẻ tỷ giá: bốn loại tiền đổi sang VND, ô tính nhanh một chiều và thông tin nguồn.
 import { t } from '../core/i18n.js';
-import { html } from '../core/html.js';
+import { html, setInvalid } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { formatDateTime, timeAgo } from '../core/format.js';
 import { readAmount, writeAmount, amountError, MAX_AMOUNT } from '../core/amount.js';
@@ -72,7 +72,7 @@ function paintConverter(data, keep) {
   const target = $('[data-amount=vnd]');
   if (!keep) source.value = text;
   target.value = result;
-  source.toggleAttribute('aria-invalid', Boolean(error));
+  setInvalid(source, Boolean(error));
   for (const el of [source, target]) el.dataset.size = el.value.length > 14 ? 's' : el.value.length > 11 ? 'm' : '';
   const read = $('[data-read]');
   read.classList.toggle('error', Boolean(error));

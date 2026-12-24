@@ -13,6 +13,7 @@
 /* Trang bản đồ: bản đồ phủ kín phần trên, mọi thứ khác nổi trên nó; danh sách là tấm trượt bên dưới, luôn ló ra một dòng để biết còn cuộn được. */
 #main:has(.vm-stage) { max-width: none; padding-inline: 0; }
 .vm-stage { position: relative; isolation: isolate; height: calc(100vh - var(--nav-h) - var(--safe-b) - 52px); height: calc(100dvh - var(--nav-h) - var(--safe-b) - 52px); min-height: 400px; }
+@media (orientation: landscape) and (max-height: 480px) { .vm-stage { min-height: 260px; } } /* điện thoại xoay ngang: các nút phải nằm trên thanh điều hướng */
 .vm-stage .vm-mapbox { position: absolute; inset: 0; height: auto; border: 0; border-radius: 0; }
 .vm-stage .leaflet-bottom { bottom: 16px; } /* phần dưới 16px nằm sau tấm danh sách */
 .vm-bar { position: absolute; z-index: 5; top: 10px; left: 12px; right: 12px; display: flex; gap: 8px; }
@@ -175,3 +176,8 @@
   .vm-side { min-width: 0; } .vm-list { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); } .vm-ads:not(:empty) { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
   .vm-quick > div { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; } .vm-quick a { flex: 1 1 190px; }
 }
+
+/* Lời báo nổi trên bản đồ: nằm dưới bản đồ thì ra ngoài màn hình, không ai thấy. */
+.vm-note { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 96px; align-items: center; margin: 0; padding-right: 0; box-shadow: var(--float); } .vm-note[hidden] { display: none; }
+.vm-note > span { flex: 1; min-width: 0; } .vm-note .vm-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-block: -8px; }
+@media (min-width: 860px) { .vm-note { left: 16px; right: auto; max-width: 396px; } }

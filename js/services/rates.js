@@ -76,8 +76,8 @@ export function getRates(now = Date.now()) {
   return { data, status: 'ok' };
 }
 
-// Đồng hồ máy có thể sai, nên dù nguồn báo gì cũng kiểm tra lại sau tối đa một ngày.
-const dueAt = () => (data ? Math.max(Math.min(data.nextAt, data.checkedAt + DAY), data.checkedAt + LATE_RETRY) : 0);
+// Đồng hồ máy có thể sai, nên dù nguồn báo gì cũng kiểm tra lại sau tối đa một ngày; lần kiểm tra ghi ở tương lai thì coi như chưa kiểm tra.
+const dueAt = (now) => (data && data.checkedAt <= now ? Math.max(Math.min(data.nextAt, data.checkedAt + DAY), data.checkedAt + LATE_RETRY) : 0);
 
 /**
  * Quyết định có dùng bản vừa nhận không. Biến động lớn có thể là thật, nên bản lệch nhiều chỉ bị tạm giữ:
@@ -132,7 +132,7 @@ function start() {
 
 /** Gọi thường xuyên cũng được: chỉ dùng mạng khi nguồn đã tới giờ có dữ liệu mới. */
 export function checkRates(now = Date.now()) {
-  if (!loading && navigator.onLine && now >= blockedUntil && now >= dueAt()) start();
+  if (!loading && navigator.onLine && now >= blockedUntil && now >= dueAt(now)) start();
 }
 /** Có mạng trở lại thì thử ngay, trừ khi nguồn đang giới hạn lượt gọi. */
 export function retryAfterOnline() {
@@ -143,7 +143,7 @@ export function retryAfterOnline() {
 /** Người dùng bấm làm mới. Trả về khóa thông báo đúng với những gì đã xảy ra. */
 export async function refreshRates(now = Date.now()) {
   if (limited && now < blockedUntil) return { error: true, key: 'rates.limited', params: { n: Math.ceil((blockedUntil - now) / MINUTE) } };
-  if (!loading && !failed && data && now - data.checkedAt < MANUAL_GAP) return { key: 'rates.justChecked' };
+  if (!loading && !failed && data && now >= data.checkedAt && now - data.checkedAt < MANUAL_GAP) return { key: 'rates.justChecked' };
   const before = data?.updatedAt;
   await (loading ?? start());
   if (failed) return limited ? { error: true, key: 'rates.limited', params: { n: RATE_LIMIT_WAIT / MINUTE } } : { error: true, key: 'rates.failed' };

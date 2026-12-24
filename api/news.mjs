@@ -11,7 +11,8 @@ const MAX = 40;
 export const AGENCIES = { CPSP: 424, DSAL: 301, DSI: 129, PJ: 475, DSAT: 991 };
 const TOPICS = { law: ['CPSP', 'DSAL', 'DSI', 'PJ', 'DSAT'], bus: ['DSAT'] };
 
-const decode = (s) => s.replace(/<[^>]*>/g, ' ').replace(/&#0*38;|&amp;/g, '&').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const charOf = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' '); // mã sai trong một tiêu đề không được làm hỏng cả nguồn
+const decode = (s) => s.replace(/<[^>]*>/g, ' ').replace(/&#0*38;|&amp;/g, '&').replace(/&#(\d+);/g, (_, n) => charOf(Number(n))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* Nhãn chủ đề suy từ chữ trong tiêu đề. null: không thuộc điều người Việt ở Macao cần theo dõi. */
 const SKIP = /護照持有人|互免簽證|雷霆|就職|得獎|遊戲|書法|代表團|來訪|訪澳|大賽|演習/; // hộ chiếu Macao, chiến dịch, nhân sự, thi đua, diễn tập

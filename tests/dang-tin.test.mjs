@@ -47,3 +47,8 @@ test('tên ngắn có emoji: đếm theo ký tự như database, một emoji là
   assert.ok(validateStore({ name: '🍜', days: [] }).name);
   assert.equal(validateStore({ name: 'Q🍜', days: [] }).name, undefined);
 });
+
+test('số WhatsApp: 8 chữ số ở Macao thì thêm 853, số đã có mã nước giữ nguyên, không đoán số khác (2-2)', async () => {
+  const { waNumber } = await import('../js/core/format.js');
+  assert.deepEqual(['6333 1111', '+853 6333 1111', '85363331111', '+84 912 345 678', '0912345678', '28331111'].map(waNumber), ['85363331111', '85363331111', '85363331111', '84912345678', '0912345678', '28331111']);
+});

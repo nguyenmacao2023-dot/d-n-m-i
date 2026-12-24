@@ -19,7 +19,7 @@
 .call-key .is-accept { background: #0a8f5c; }
 .call[data-phase=incoming] .call-who .person-avatar { animation: call-ring 1.6s ease-out infinite; }
 @keyframes call-ring { from { box-shadow: 0 0 0 0 rgb(255 255 255 / .4); } to { box-shadow: 0 0 0 28px rgb(255 255 255 / 0); } }
-@media (min-width: 700px) { .call { width: 400px; height: 600px; margin: auto; border-radius: 26px; } .call-inner { padding-top: 64px; } }
+@media (min-width: 700px) and (min-height: 620px) { .call { width: 400px; height: 600px; margin: auto; border-radius: 26px; } .call-inner { padding-top: 64px; } }
 @media (max-height: 480px) { .call-inner { padding-top: 16px; padding-bottom: 16px; } .call-who .person-avatar { width: 64px; height: 64px; font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .call[data-phase=incoming] .call-who .person-avatar { animation: none; } }
 

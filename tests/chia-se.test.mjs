@@ -55,3 +55,19 @@ test('tên miền tự khai bị bỏ qua', async () => { const r = await call('
 test('sơ đồ trang: có trang công khai, không có trang riêng tư', async () => { const r = await call('/sitemap.xml', (u) => (u.includes('/listings') ? [{ id: ID, published_at: '2026-12-01T00:00:00Z' }] : [])); assert.ok(r.body.includes(`/tin/${ID}</loc><lastmod>2026-12-01`) && r.body.includes('/dia-diem/') && r.body.includes('/co-quan/')); assert.doesNotMatch(r.body, /nguoi-dung|tin-nhan|quan-tri|tai-khoan/); });
 test('mỗi thẻ chỉ có một', () => { const out = fill(page, { site: 'https://x', path: '/tin/1', found: { title: 'A', text: 'B' }, isSure: true }); for (const re of [/<title>/g, /name="description"/g, /og:title"/g, /og:image"/g, /rel="canonical"/g, /<base /g, /charset=/g]) assert.equal(out.match(re).length, 1, String(re)); assert.ok(out.indexOf('<base') < out.indexOf('href="assets')); });
 test('index.html tải trước đúng những tệp cần ngay', async () => { const { eager, withList } = await import('../tools/tai-truoc.mjs'); assert.equal(page, withList(page, eager())); });
+
+test('sơ đồ trang: database lỗi thì báo 503 và không lưu đệm, không trả một sơ đồ thiếu hết tin (10-8)', async () => {
+  const quiet = console.error; console.error = () => {};
+  try {
+    const r = await call('/sitemap.xml', (u) => (u.includes('/stores') ? new Error('mất mạng') : [{ id: ID }]));
+    assert.deepEqual([r.statusCode, r.headers['Cache-Control'], r.body], [503, 'no-store', '']);
+  } finally { console.error = quiet; }
+});
+test('cửa hàng và sơ đồ trang: chỉ hỏi cửa hàng và tin không bị ẩn (10-3)', async () => {
+  const shop = await call(`/api/page?kind=cua-hang&id=${ID}`, () => [{ name: 'Quán Phở' }]);
+  const map = await call('/sitemap.xml');
+  const asked = [...shop.asked, ...map.asked];
+  assert.equal(asked.length, 3);
+  for (const url of asked) assert.match(url, /[?&]is_hidden=eq\.false/);
+  assert.match(map.asked.find((u) => u.includes('/listings')), /status=eq\.published/);
+});

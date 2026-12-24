@@ -92,9 +92,9 @@ export function fill(page, { site, path, found, isSure }) {
 export async function sitemap(site) {
   const data = JSON.parse(await file('assets/data/chia-se.json'));
   const list = (kind) => Object.keys(data[kind]).map((id) => [`/${kind}/${id}`]);
-  const [listings, stores] = await Promise.all([
-    rows('listings?status=eq.published&is_hidden=eq.false&select=id,published_at&order=published_at.desc&limit=5000').catch(() => []),
-    rows('stores?is_hidden=eq.false&select=id&limit=2000').catch(() => []),
+  const [listings, stores] = !SUPABASE_URL ? [[], []] : await Promise.all([
+    rows('listings?status=eq.published&is_hidden=eq.false&select=id,published_at&order=published_at.desc&limit=5000'),
+    rows('stores?is_hidden=eq.false&select=id&limit=2000'),
   ]);
   const all = [['/'], ['/quyen-rieng-tu.html'], ...listings.map((l) => [`/tin/${l.id}`, l.published_at?.slice(0, 10)]), ...stores.map((s) => [`/cua-hang/${s.id}`]), ...list('dia-diem'), ...list('co-quan')];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map(([path, day]) => `<url><loc>${esc(site + path)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
@@ -118,7 +118,11 @@ export default async function handler(request, response) {
   const kind = request.query?.kind ?? url.searchParams.get('kind') ?? (first === 'sitemap.xml' ? 'sitemap' : first);
   const id = String(request.query?.id ?? url.searchParams.get('id') ?? second);
   const site = siteOf(request);
-  if (kind === 'sitemap') { end(200, 'application/xml; charset=utf-8', await sitemap(site), 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'); return; }
+  if (kind === 'sitemap') {
+    // Không đọc được database thì báo lỗi: sơ đồ thiếu hết tin mà trả 200 sẽ được lưu đệm và máy tìm kiếm tưởng tin đã bị gỡ.
+    try { end(200, 'application/xml; charset=utf-8', await sitemap(site), 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'); } catch (error) { console.error('sitemap', error.message); end(503, 'text/plain', '', 'no-store'); }
+    return;
+  }
   if (!KINDS.includes(kind) || !SLUG.test(id)) { response.setHeader('Location', '/'); end(302, 'text/plain', '', 'no-store'); return; }
   let found = null;
   let isSure = true;
