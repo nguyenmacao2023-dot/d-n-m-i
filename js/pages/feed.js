@@ -3,7 +3,6 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { areaName, isDemo } from '../core/config.js';
-import { readPrice } from '../core/amount.js';
 import { clockIn } from '../core/format.js';
 import { nextOpening } from '../core/hours.js';
 import { buildHash, parseHash, pageNumber } from '../core/router.js';
@@ -12,9 +11,9 @@ import { listCategories, listStores, searchListings } from '../services/marketpl
 import { listFeed, questionToAnswer } from '../services/social.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
-import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
+import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing, fewListings, categoryIcon } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
-import { toSearch, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
+import { FEW, toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
 
 const PATH = '/kham-pha';
 const TABS = [['danh-cho-ban', 'for-you', t('feed.forYou')], ['moi-nhat', 'latest', t('feed.latest')], ['cong-dong', 'community', t('feed.community')], ['mua-ban', 'market', t('feed.market')]];
@@ -23,24 +22,9 @@ const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort
 // Liên kết cũ có bộ lọc tin (ví dụ ?open=1) vẫn mở đúng tab Mua bán.
 const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KEYS.some((k) => query[k]) ? TABS[3] : TABS[0]);
 
-const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map') };
-function filterChips(tab, category, query) {
-  const area = getArea();
-  const market = tab === 'market';
-  const on = market ? Object.keys(FILTER_LABELS).filter((k) => query[k]) : [];
-  const showArea = area && tab !== 'community';
-  const [min, max] = market ? [readPrice(query.min).text, readPrice(query.max).text] : [];
-  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
-  if (!on.length && !showArea && !price) return '';
-  return html`<div class="chips active-chips" aria-label="${t('filter.active')}">
-    ${showArea && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
-    ${on.map((k) => html`<a class="chip" data-replace href="${buildHash(PATH, { ...query, tab: 'mua-ban', [k]: '', page: '' })}" aria-label="${t('filter.remove', { name: FILTER_LABELS[k] })}">${k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k]}${icon('x')}</a>`)}
-    ${price && html`<a class="chip" data-replace href="${buildHash(PATH, { ...query, tab: 'mua-ban', min: '', max: '', currency: '', page: '' })}" aria-label="${t('filter.remove', { name: price })}">${price}${icon('x')}</a>`}</div>`;
-}
-
-function emptyFeed(tab, query) {
+function emptyFeed(tab, query, category) {
   if (query.q) return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
-  if (tab === 'market' && !activeFilters(null, query) && !query.category && !getArea()) return firstListing();
+  if (tab === 'market' && !activeFilters(category, query, true) && !getArea()) return firstListing(category);
   if (tab === 'market') return emptyState({ title: t('filter.noMatch'), text: t('filter.tryOther'), action: html`<a class="btn btn-primary" data-replace href="#/kham-pha?tab=mua-ban">${t('filter.clear')}</a>` });
   return emptyState({ iconName: 'message-circle', title: t('feed.empty'), text: t('feed.emptyText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
 }
@@ -51,9 +35,10 @@ async function results(query) {
   const category = market ? getCategory(query.category) : null;
   const listing = market ? toSearch(category, query) : { area: getArea() };
   const { items, total, hasMore } = await listFeed({ tab, q: query.q, page: query.page, pageSize: market ? 12 : 8, listing });
-  if (!total) return emptyFeed(tab, query);
-  return html`${(query.q || market) && html`<p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>`}
-    ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(items)}
+  const chips = tab !== 'community' && filterChips(category, PATH, { ...query, tab: currentTab(query)[0] }, { market, cls: market ? 'is-wide' : '' });
+  if (!total) return html`${chips}${emptyFeed(tab, query, category)}`;
+  return html`${chips}${(query.q || market) && html`<p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>`}
+    ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>${category && total <= FEW && fewListings(category, !query.q && !activeFilters(category, query, true) && !getArea() && total)}` : feedList(items)}
     ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.more')}</a>`
       : html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
 }
@@ -87,7 +72,7 @@ const categoryRail = (categories, current, query) => {
   return html`<div class="market-bar">${filterButton(activeFilters(current, query, true))}
     <nav class="chips chips-scroll" aria-label="${t('category.label')}">
       <a class="chip" data-replace href="${link(null)}" ${current ? '' : html`aria-current="true"`}>${t('filter.all')}</a>
-      ${categories.map((c) => html`<a class="chip" data-replace data-category="${c.slug}" href="${link(c)}" ${c === current ? html`aria-current="true"` : ''}><span aria-hidden="true">${c.icon}</span>${c.name}</a>`)}</nav></div>`;
+      ${categories.map((c) => html`<a class="chip" data-replace data-category="${c.slug}" href="${link(c)}" ${c === current ? html`aria-current="true"` : ''}>${icon(categoryIcon(c.slug))}${c.name}</a>`)}</nav></div>`;
 };
 
 export async function feedPage(_, query) {
@@ -104,10 +89,9 @@ export async function feedPage(_, query) {
         <div class="topbar-actions"><button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'search')}</button>${bellButton()}${menuButton()}</div></header>
         ${searching ? searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true }) : composer(getUser())}</div>
       <nav class="feed-tabs" aria-label="${t('feed.kinds')}">${TABS.map(([s, , label]) => html`<a data-replace href="${buildHash(PATH, { tab: s, q: query.q, searching: query.searching })}" ${s === slug ? html`aria-current="true"` : ''}><span>${label}</span></a>`)}</nav>
-      ${isDemo ? html`<p class="demo-line">${t('feed.demo')}</p>` : html`<div class="feed-gap"></div>`}
+      ${isDemo ? html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>` : html`<div class="feed-gap"></div>`}
       ${tab === 'for-you' && !searching && rail}
       ${market && categoryRail(await listCategories(), category, query)}
-      ${filterChips(tab, category, query)}
       <div data-results>${list}</div>`,
     mount(root) {
       mountSearch(root, PATH, results);

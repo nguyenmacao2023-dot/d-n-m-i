@@ -9,12 +9,12 @@ import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
-import { topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
+import { topBar, photo, listingPhoto, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
 
-function gallery(l, icon_) {
+function gallery(l) {
   const n = l.images.length;
-  return html`<div class="gallery">
-    <div class="gallery-track" tabindex="0" role="group" aria-label="${t('listing.photos')}">${(n ? l.images : [null]).map((src, i) => html`<div class="gallery-item">${photo(src, t('listing.photoN', { title: l.title, n: i + 1 }), { emoji: icon_, eager: i === 0 })}</div>`)}</div>
+  return html`<div class="gallery ${n ? '' : 'is-empty'}">
+    <div class="gallery-track" tabindex="0" role="group" aria-label="${t('listing.photos')}">${(n ? l.images : [null]).map((src, i) => html`<div class="gallery-item">${listingPhoto(l, src, t('listing.photoN', { title: l.title, n: i + 1 }), { eager: i === 0 })}</div>`)}</div>
     <div class="gallery-top"><button class="icon-btn" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
       <button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button></div>
     ${n > 1 && html`<button class="icon-btn gallery-nav prev" data-step="-1" aria-label="${t('listing.prevPhoto')}">${icon('chevron-left')}</button>
@@ -27,17 +27,18 @@ const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'nu
 
 function facts(l, category) {
   const rows = category.fields.filter((f) => !f.list && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
-  return html`<dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${fieldValue(f, l.attributes[f.key])}</dd></div>`)}
-    ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t('listing.openMap')}</a>`}</dd></div>`}
-    ${(l.area || !l.place) && html`<div><dt>${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div></dl>`;
+  if (!rows.length && !l.place) return '';
+  return html`<h2 class="detail-sub">${t('listing.detail')}</h2><dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${fieldValue(f, l.attributes[f.key])}</dd></div>`)}
+    ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t('listing.openMap')}</a>`}</dd></div>`}</dl>`;
 }
 
-export function storeCard(s) {
+/** about: kèm lời giới thiệu, dùng ở trang cửa hàng. */
+export function storeCard(s, { about = true } = {}) {
   return html`<section class="card store-card" aria-label="${t('store.info')}">
-    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${term(s.storeType)} · ${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
+    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${s.storeType && `${term(s.storeType)} · `}${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
     <p class="store-hours">${icon('clock')}${openState(s)}<span>${t('store.todayHours', { hours: todayHours(s.openingHours) })}</span></p>
-    ${s.description && html`<p class="store-desc">${s.description}</p>`}
-    <button class="store-place" data-action="location" data-id="${s.id}">${icon('map-pin')}<span>${s.address}</span>${icon('chevron-right')}</button>
+    ${about && s.description && html`<p class="store-desc">${s.description}</p>`}
+    <button class="store-place" data-action="location" data-id="${s.id}">${icon('map-pin')}<span>${s.address || t('store.location')}</span>${icon('chevron-right')}</button>
   </section>`;
 }
 
@@ -53,28 +54,30 @@ export async function listingPage({ id }) {
   return {
     title: l.title, nav: null,
     body: html`<article class="detail">
-      ${gallery(l, category.icon)}
-      <div class="detail-main">
+      ${gallery(l)}
+      <div class="detail-head">
         <div class="detail-title"><h1>${l.title}</h1>${favoriteButton(l, { count: true })}</div>
         <div class="detail-price">${priceText(l)}</div>
         ${statusLine(l)}
+        <p class="detail-where">${(l.area || !l.place) && html`<span>${icon('map-pin')}${areaName(l.area)}</span>`}<span>${icon('clock')}<time datetime="${l.publishedAt}">${timeAgo(l.publishedAt)}</time></span></p>
         ${mine && ownerStatus(l)}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${category.availability && l.available ? `${t('listing.closedNote', { status: category.availability[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
+        ${s ? storeCard(s, { about: false }) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a class="stretched" href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div>${person && icon('chevron-right')}</div></section>`}
+        <div class="action-bar">
+          ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
+          ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}">${icon('message-circle')}${t('chat.start')}</button>`}
+        </div>
+      </div>
+      <div class="detail-main">
         <p class="detail-desc">${l.description}</p>
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${facts(l, category)}
         ${categoryNotes(category)}
-        ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
         ${(s || person) && laterBox('more')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">
           <a href="#/bai/tin-${l.id}?viet=1">${icon('message-circle')}<span>${commentCount ? t('listing.viewComments', { n: commentCount }) : t('listing.ask')}</span>${icon('chevron-right')}</a>
           ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
         <p class="muted small">${t('listing.disclaimer')}</p>
-      </div>
-      <div class="action-bar">
-        ${s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}
-        ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
-        ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}">${icon('message-circle')}${t('chat.start')}</button>`}
       </div>
     </article>`,
     mount(root) {

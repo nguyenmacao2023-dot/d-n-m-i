@@ -5,10 +5,9 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { timeAgo } from '../core/format.js';
 import { shortAreaName } from '../core/config.js';
-import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
 import { formatOf } from '../services/ranking.js';
-import { photo, avatar, priceText, statusLine, availabilityTag, favoriteButton } from './components.js';
+import { photo, avatar, priceText, listingPhoto, cardTag, metaLine, statusLine, favoriteButton } from './components.js';
 
 const LONG_TEXT = 260;
 const SHORT_TEXT = 110;
@@ -67,15 +66,13 @@ function communityPost(p, { full, showFollow }) {
   </article>`;
 }
 
-const listingPhoto = (l) => html`${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${!l.images.length && html`<span class="no-photo-note">${t('listing.noPhoto')}</span>`}${!l.available && availabilityTag(l)}`;
-
-/** Tin rao vặt cỡ lớn: ảnh, giá, tên hàng, tình trạng, người bán. */
+/** Tin rao vặt cỡ lớn: ảnh, giá, tên hàng, người bán. */
 function listingPost(p, { full }) {
   const l = p.listing;
   return html`<article class="post sale ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
     <a class="post-listing" href="#/tin/${l.id}">
-      <span class="sale-photo ${l.images.length ? '' : 'no-photo'}">${listingPhoto(l)}</span>
-      <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${statusLine(l)}</span></a>
+      <span class="sale-photo ${l.images.length ? '' : 'no-photo'}">${listingPhoto(l)}${cardTag(l)}</span>
+      <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${full && statusLine(l)}</span></a>
     ${full && html`<p class="post-text">${p.content}</p>`}
     <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '', p.author.avatar)}
       <div><h2>${authorLink(p.author)}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
@@ -83,14 +80,13 @@ function listingPost(p, { full }) {
   </article>`;
 }
 
-/** Tin rao vặt dạng ô, xếp hai cột để so ảnh và giá nhanh. */
+/** Tin rao vặt dạng ô, xếp hai cột để so ảnh và giá nhanh. Người bán, tình trạng và giờ mở cửa nằm ở trang chi tiết. */
 export function saleTile(p) {
   const l = p.listing;
   return html`<article class="post tile ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
-    <div class="tile-photo">${listingPhoto(l)}</div>
+    <div class="tile-photo">${listingPhoto(l)}${cardTag(l)}</div>
     <div class="tile-body">${priceText(l)}<h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>
-      ${statusLine(l)}
-      <p class="tile-seller"><span class="ellipsis">${authorName(p.author)}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>
+      ${metaLine(l)}</div>
     ${favoriteButton(l)}
   </article>`;
 }

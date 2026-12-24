@@ -11,7 +11,7 @@ import { getCategory } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
-import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, photo } from '../ui/components.js';
+import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, fewListings, nearCategories, photo } from '../ui/components.js';
 
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching'];
@@ -22,16 +22,42 @@ export function toSearch(category, query) {
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: getArea() };
 }
 
+export const FEW = 5; // từ đây trở xuống thì mời đăng thêm ngay dưới danh sách
+const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map') };
+/** Các bộ lọc đang bật, mỗi cái một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
+export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
+  const area = getArea();
+  const without = (keys) => buildHash(path, { ...query, page: '', ...Object.fromEntries(keys.map((k) => [k, ''])) });
+  const chip = (label, keys) => html`<a class="chip" data-replace href="${without(keys)}" aria-label="${t('filter.remove', { name: label })}">${label}${icon('x')}</a>`;
+  const [min, max] = [readPrice(query.min).text, readPrice(query.max).text];
+  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
+  const fields = category?.fields.filter((f) => f.filter && query[f.key]) ?? [];
+  const on = !market ? [] : [
+    ...Object.keys(FILTER_LABELS).filter((k) => query[k]).map((k) => [k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k], [k]]),
+    ...(price ? [[price, ['min', 'max', 'currency']]] : []),
+    ...fields.map((f) => [term(query[f.key]), [f.key]]),
+  ];
+  if (!on.length && !area) return '';
+  return html`<div class="chips active-chips ${cls}" role="group" aria-label="${t('filter.active')}">
+    ${area && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
+    ${on.map(([label, keys]) => chip(label, keys))}
+    ${on.length > 1 && html`<a class="text-btn" data-replace href="${without(on.flatMap(([, keys]) => keys))}">${t('filter.clear')}</a>`}</div>`;
+}
+
 async function results(category, path, query) {
+  const chips = filterChips(category, path, query);
+  return html`${chips}${await listing(category, path, query)}`;
+}
+async function listing(category, path, query) {
   const { items, total, hasMore } = await searchListings(toSearch(category, query));
   const area = getArea();
+  const filtered = Object.keys(query).some((k) => query[k] && !['page', 'category', 'searching', 'sort'].includes(k));
   if (!total) {
-    const filtered = Object.keys(query).some((k) => !['page', 'category', 'searching', 'sort'].includes(k));
     return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
-          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>` });
+          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>${nearCategories(category)}` });
   }
   return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
-    <div class="row-list">${items.map(listingRow)}</div>
+    <div class="row-list">${items.map((l) => listingRow(l))}${total <= FEW && fewListings(category, !filtered && !area && total)}</div>
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}`;
 }
 
@@ -100,7 +126,14 @@ export function mountSearch(root, path, render) {
     const query = { ...parseHash().query, q: input.value.trim(), page: '' };
     replaceRoute(buildHash(path, query));
     const content = await render(parseHash().query).catch(() => errorState()); // không để kết quả của từ khóa cũ nằm dưới từ khóa mới
-    if (mine === run && box?.isConnected) box.innerHTML = String(content);
+    if (mine !== run || !box?.isConnected) return;
+    box.innerHTML = String(content);
+    // Tab và danh mục ở trên không vẽ lại khi gõ: đưa từ khóa mới vào liên kết của chúng.
+    root.querySelectorAll('a[data-replace]').forEach((a) => {
+      if (box.contains(a)) return;
+      const [to, params] = a.getAttribute('href').split('?');
+      a.setAttribute('href', buildHash(to.slice(1), { ...Object.fromEntries(new URLSearchParams(params)), q: query.q, searching: 1 }));
+    });
   };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(update, 250); });
   root.querySelector('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(timer); update(true); input.blur(); });
@@ -117,7 +150,7 @@ function mountBrowse(root, category, path) {
   mountSearch(root, path, (query) => results(category, path, query));
 }
 
-export const activeFilters = (category, q, withChips = false) => ['open', 'available', 'map', 'min', 'max', ...(category?.fields.filter((f) => f.filter && (withChips || !f.chips)).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
+export const activeFilters = (category, q, withChips = false) => Number(Boolean(q.min || q.max)) + ['open', 'available', 'map', ...(category?.fields.filter((f) => f.filter && (withChips || !f.chips)).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
 export const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}${t('filter.title')}${n > 0 && html`<b class="badge">${n}<span class="sr-only"> ${t('filter.on')}</span></b>`}</button>`;
 const sortSelect = (query) => html`<select data-sort aria-label="${t('filter.sort')}">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
 
