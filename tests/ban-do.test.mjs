@@ -48,6 +48,8 @@ test('tìm không dấu theo tên, loại, địa chỉ; kết hợp với bộ 
   assert.deepEqual(ids({ q: 'cho viet' }), ['s2']);
   assert.deepEqual(ids({ q: 'areia' }), ['s2']);
   assert.deepEqual(ids({ q: 'areia', loai: 'quan-an' }), []);
+  assert.deepEqual(ids({ khu: 'peninsula' }), ['s2']);
+  assert.deepEqual(ids({ khu: 'taipa', loai: 'cho-viet' }), []);
   assert.deepEqual(ids({}), ['s1', 's2']);
   assert.deepEqual(ids({ q: '<script>' }), []);
 });
@@ -75,7 +77,7 @@ test('ảnh nền bản đồ được CSP cho phép và có ghi nguồn; tệp 
 });
 test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và tỷ giá', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
-  const keys = Object.keys(vi).filter((k) => k.startsWith('vm.'));
+  const keys = Object.keys(vi).filter((k) => k.startsWith('vm.') || /^(fav|person|push)\./.test(k));
   assert.ok(keys.length > 50);
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);

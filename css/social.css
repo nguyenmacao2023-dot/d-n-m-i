@@ -332,3 +332,6 @@
 .place-pick .bus-to { margin: 0; }
 .place-form { display: grid; gap: 12px; }
 .place-form .map { height: 180px; }
+.feed-tabs.person-tabs { top: 60px; margin-bottom: 12px; }
+.person-stores { margin: 0 0 6px; }
+.fav-gone p { margin: 2px 0 8px; }

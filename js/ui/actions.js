@@ -10,7 +10,7 @@ import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
-import { pushState, neverAsked, enablePush, disablePush, testPush, closePush, inviteLater } from '../services/push.js';
+import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { getCategory } from '../data/categories.js';
@@ -18,7 +18,7 @@ import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
-import { toggleFavorite, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
+import { toggleFavorite, dropFavorites, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
 /** Địa chỉ để gửi cho người khác. Trên Vercel, sáu loại trang có địa chỉ riêng kèm tên và ảnh (api/page.mjs); nơi khác, hoặc trang khác, dùng địa chỉ có dấu #. */
 export function shareUrl(hash, { origin, hostname, pathname } = location) {
@@ -185,6 +185,7 @@ const handlers = {
     });
     toast(l.isFavorited ? t('fav.added') : t('fav.removed'));
   },
+  'drop-favorites': async (el) => { await dropFavorites(el.dataset.ids.split(',')); toast(t('fav.dropped')); await refresh(); },
   follow: async (el) => {
     const s = await toggleFollow(el.dataset.id, el.dataset.on);
     if (!s) { toast(t('error.notFound'), 'error'); refresh(); return; }
@@ -221,6 +222,7 @@ const handlers = {
     refresh();
   },
   'push-later': (el) => { inviteLater(); el.closest('.push-invite').remove(); },
+  'push-text': async () => { const on = !await pushShowsText(); await setPushShowsText(on); toast(t(on ? 'push.textOn' : 'push.textOff')); await refresh(); },
   'push-test': async () => { const sent = await testPush(); toast(t(sent ? 'push.testSent' : 'push.failed'), sent ? 'ok' : 'error'); },
   location: async (el) => { const s = await getStore(el.dataset.id); if (s) openLocation(s); },
   share: async (el) => {

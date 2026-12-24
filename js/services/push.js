@@ -51,10 +51,16 @@ export async function enablePush() {
 export async function disablePush() {
   const sub = await subscription().catch(() => null);
   writeStore('push', null);
+  await setPushShowsText(false).catch(() => {}); // người dùng sau trên máy này bắt đầu lại từ mức kín nhất
   if (!sub) return;
   await Promise.all([sub.unsubscribe(), getUser() && Promise.race([api.rpc('remove_push_device', { p_endpoint: sub.endpoint }).catch(() => {}), new Promise((done) => { setTimeout(done, 3000); })])]);
 }
 export const testPush = () => api.rpc('test_push', {});
+
+/* Mặc định màn hình khóa chỉ báo có tin nhắn, không hiện nội dung. sw.js không đọc được localStorage nên lựa chọn nằm trong Cache. */
+const TEXT = ['ctm-thong-bao', 'hien-noi-dung'];
+export const pushShowsText = async () => { try { return Boolean(await (await caches.open(TEXT[0])).match(TEXT[1])); } catch { return false; } };
+export async function setPushShowsText(on) { const box = await caches.open(TEXT[0]); if (on) await box.put(TEXT[1], new Response('1')); else await box.delete(TEXT[1]); }
 
 /** Đóng các thông báo đã xem trong ứng dụng. prefix: 'chat-<mã>' hoặc 'notif-'; bỏ trống là tất cả. */
 export async function closePush(prefix = '') {

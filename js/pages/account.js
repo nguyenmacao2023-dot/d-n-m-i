@@ -9,12 +9,12 @@ import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { changePassword, isRecovering } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';
 import { countMessages } from '../services/chat.js';
-import { pushState, canInvite } from '../services/push.js';
+import { pushState, canInvite, pushShowsText } from '../services/push.js';
 import { callSetting } from '../services/calls.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
-import { goBack } from '../core/router.js';
+import { goBack, buildHash, pageNumber } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
@@ -54,8 +54,8 @@ export async function profilePage() {
 }
 
 // Khung chung cho các trang con cần đăng nhập.
-const guarded = (title, guestText, render, nav = 'profile') => async () => ({
-  title, nav, body: html`${topBar({ title, back: '#/tai-khoan' })}${getUser() ? await render() : guestState(guestText)}`,
+const guarded = (title, guestText, render, nav = 'profile') => async (_, query = {}) => ({
+  title, nav, body: html`${topBar({ title, back: '#/tai-khoan' })}${getUser() ? await render(query) : guestState(guestText)}`,
 });
 
 export const myListingsPage = guarded(t('account.myPosts'), t('account.myPostsGuest'), async () => {
@@ -65,9 +65,11 @@ export const myListingsPage = guarded(t('account.myPosts'), t('account.myPostsGu
     ${posts.length > 0 && html`<h2 class="sub-title">${t('account.postsCount', { n: posts.length })}</h2><div class="person-posts">${posts.map((p) => postCard(p))}</div>`}`;
 });
 
-export const favoritesPage = guarded(t('account.favorites'), t('account.favoritesGuest'), async () => {
-  const items = await listFavorites();
-  return items.length ? html`<div class="row-list">${items.map(listingRow)}</div>`
+export const favoritesPage = guarded(t('account.favorites'), t('account.favoritesGuest'), async ({ page }) => {
+  const { items, gone, hasMore } = await listFavorites(page);
+  return items.length || gone.length || hasMore ? html`${gone.length > 0 && html`<div class="notice fav-gone">${icon('info')}<div><b>${t('fav.gone', { n: gone.length })}</b><p>${t('fav.goneText')}</p><button class="btn btn-small btn-quiet" data-action="drop-favorites" data-ids="${gone.join(',')}">${t('fav.dropGone')}</button></div></div>`}
+    <div class="row-list">${items.map(listingRow)}</div>
+    ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash('/tai-khoan/da-luu', { page: pageNumber(page) + 1 })}">${t('list.more')}</a>`}`
     : emptyState({ iconName: 'heart', title: t('account.noFavorites'), text: t('account.noFavoritesText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` });
 });
 
@@ -100,7 +102,7 @@ export const notificationsPage = async () => {
 
 export async function settingsPage() {
   const user = getUser();
-  const [me, push, calls] = await Promise.all([user && getPerson(user.id), pushState(), callSetting()]);
+  const [me, push, calls, showText] = await Promise.all([user && getPerson(user.id), pushState(), callSetting(), pushShowsText()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
@@ -108,7 +110,8 @@ export async function settingsPage() {
       ${user.hasPassword && html`<a href="#/mat-khau-moi">${icon('lock')}<span>${t('auth.changePassword')}</span>${icon('chevron-right')}</a>`}
       ${user.username && html`<a href="#/ma-khoi-phuc">${icon('key-round')}<span>${t('recovery.title')}</span>${icon('chevron-right')}</a>`}`}
       ${push && html`<button data-action="push" role="switch" aria-checked="${String(push === 'on')}">${icon('bell')}<span>${t('push.title')}</span><b class="switch-state">${t(push === 'on' ? 'settings.on' : push === 'blocked' ? 'push.blocked' : 'settings.off')}</b>${icon('chevron-right')}</button>
-      ${push === 'on' && html`<button data-action="push-test">${icon('send')}<span>${t('push.test')}</span>${icon('chevron-right')}</button>`}`}
+      ${push === 'on' && html`<button data-action="push-text" role="switch" aria-checked="${String(showText)}">${icon('message-circle')}<span>${t('push.text')}</span><b class="switch-state">${t(showText ? 'settings.on' : 'settings.off')}</b>${icon('chevron-right')}</button>
+      <button data-action="push-test">${icon('send')}<span>${t('push.test')}</span>${icon('chevron-right')}</button>`}`}
       ${calls !== null && html`<button data-action="calls" role="switch" aria-checked="${String(calls)}">${icon('phone')}<span>${t('call.setting')}</span><b class="switch-state">${t(calls ? 'settings.on' : 'settings.off')}</b>${icon('chevron-right')}</button>`}
       ${me && html`<button data-action="privacy" role="switch" aria-checked="${String(me.isPublic)}">${icon(me.isPublic ? 'globe' : 'lock')}<span>${t('settings.publicProfile')}</span><b class="switch-state">${me.isPublic ? t('settings.on') : t('settings.off')}</b>${icon('chevron-right')}</button>
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}

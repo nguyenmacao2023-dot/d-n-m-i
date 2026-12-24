@@ -1,4 +1,4 @@
--- Sửa lỗi tìm thấy khi tổng kiểm tra ngày 24/12/2026. CHƯA áp dụng vào CHỢ MACAO; chờ chủ dự án duyệt.
+-- Sửa lỗi tìm thấy khi tổng kiểm tra ngày 24/12/2026. ĐÃ áp dụng vào CHỢ MACAO ngày 24/12/2026 (v17_audit_fixes). Không chạy lại, không hoàn tác nếu chủ dự án chưa duyệt riêng.
 -- Chạy SAU 20261224040000_v17_calls.sql. Không xóa dữ liệu. Hoàn tác: audit_fixes_rollback.sql.
 begin;
 

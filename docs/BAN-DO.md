@@ -20,6 +20,10 @@ Trang `#/ban-do`, chi tiết `#/ban-do/:id`, lối vào là banner trên trang c
 
 Nhãn không gộp chung: `owner` (cột `is_verified`, quản trị viên đã kiểm tra đúng chủ), `checked` (đã đối chiếu nguồn chính thức), `listed` (chủ tự khai), `community` (cộng đồng đề xuất, chưa kiểm tra), `demo`.
 
+## Bộ lọc
+
+Loại (`loai`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) và số trang (`xem`) nằm trên địa chỉ, nên xem chi tiết rồi quay lại vẫn đúng chỗ. Địa điểm cộng đồng được giữ một phút trong máy; vừa ghi gì thì đọc lại ngay.
+
 ## Vì sao chọn Leaflet
 
 | | Leaflet + OpenStreetMap | MapLibre | Google Maps |

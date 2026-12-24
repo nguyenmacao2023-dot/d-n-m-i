@@ -156,6 +156,7 @@ File `supabase/migrations/20261223020000_v17_push.sql` và Edge Function `push`,
 - Khóa ký do hàm `push` tự tạo ở lần chạy đầu và lưu trong `private.app_secret` (`push_vapid`). Đừng xóa dòng đó, vì mọi người sẽ phải bật lại thông báo.
 - iPhone, iPad: phải thêm ứng dụng vào Màn hình chính bằng Safari rồi mới bật được. Vì vậy có thêm `manifest.webmanifest` và các biểu tượng PNG; Android cũng cài được như ứng dụng.
 - Thêm loại thông báo mới thì thêm chữ vào `WORDS` trong hàm `push`, nếu không loại đó sẽ không được đẩy.
+- Nội dung tin nhắn mặc định không hiện trên thông báo; `sw.js` thay bằng "Bạn có tin nhắn mới" trước khi hiện. Người dùng bật lại trong Cài đặt, riêng từng máy. Đổi câu chung của tin nhắn trong `WORDS` thì đổi cả `PLAIN` trong `sw.js` (có kiểm thử đối chiếu).
 - Khi lên Production: đổi `CONTACT` trong `supabase/functions/push/index.ts`. Người dùng phải bật lại ở địa chỉ mới, vì trình duyệt cấp quyền theo từng địa chỉ.
 - Chưa kiểm chứng: thông báo hiện trên điện thoại thật. Trên dự án thật mới xác nhận tới máy chủ của Google; Apple, Mozilla và Microsoft chưa thử.
 

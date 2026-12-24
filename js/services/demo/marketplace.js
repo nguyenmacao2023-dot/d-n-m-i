@@ -48,6 +48,7 @@ export async function searchListings(o = {}) {
   const found = allListings().filter((l) => {
     if (o.category && l.category !== o.category) return false;
     if (o.storeId && l.storeId !== o.storeId) return false;
+    if (o.ownerId && (l.store || l.ownerId !== o.ownerId)) return false;
     if (o.excludeId && l.id === o.excludeId) return false;
     if (o.area && l.area !== o.area) return false;
     if (o.featured && !l.featured) return false;
@@ -115,11 +116,14 @@ export async function toggleFollow(storeId, on) {
   return getStore(storeId);
 }
 
-export async function listFavorites() {
+export async function listFavorites(page = 1) {
   requireUser();
   const all = allListings();
-  return favorites().map((id) => all.find((l) => l.id === id)).filter(Boolean);
+  const ids = favorites().slice(0, pageNumber(page) * 30);
+  const items = ids.map((id) => all.find((l) => l.id === id)).filter(Boolean);
+  return { items, gone: ids.filter((id) => !items.some((l) => l.id === id)), hasMore: favorites().length > ids.length };
 }
+export async function dropFavorites(ids) { requireUser(); save('favorites', favorites().filter((id) => !ids.includes(id))); }
 export async function listFollowedStores() {
   requireUser();
   return follows().map((id) => decorateStore(allStores().find((s) => s.id === id))).filter(Boolean);

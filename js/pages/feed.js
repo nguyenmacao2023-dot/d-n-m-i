@@ -3,6 +3,7 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { areaName, isDemo } from '../core/config.js';
+import { readPrice } from '../core/amount.js';
 import { clockIn } from '../core/format.js';
 import { nextOpening } from '../core/hours.js';
 import { buildHash, parseHash, pageNumber } from '../core/router.js';
@@ -28,10 +29,13 @@ function filterChips(tab, category, query) {
   const market = tab === 'market';
   const on = market ? Object.keys(FILTER_LABELS).filter((k) => query[k]) : [];
   const showArea = area && tab !== 'community';
-  if (!on.length && !showArea) return '';
+  const [min, max] = market ? [readPrice(query.min).text, readPrice(query.max).text] : [];
+  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
+  if (!on.length && !showArea && !price) return '';
   return html`<div class="chips active-chips" aria-label="${t('filter.active')}">
     ${showArea && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
-    ${on.map((k) => html`<a class="chip" data-replace href="${buildHash(PATH, { ...query, tab: 'mua-ban', [k]: '', page: '' })}" aria-label="${t('filter.remove', { name: FILTER_LABELS[k] })}">${k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k]}${icon('x')}</a>`)}</div>`;
+    ${on.map((k) => html`<a class="chip" data-replace href="${buildHash(PATH, { ...query, tab: 'mua-ban', [k]: '', page: '' })}" aria-label="${t('filter.remove', { name: FILTER_LABELS[k] })}">${k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k]}${icon('x')}</a>`)}
+    ${price && html`<a class="chip" data-replace href="${buildHash(PATH, { ...query, tab: 'mua-ban', min: '', max: '', currency: '', page: '' })}" aria-label="${t('filter.remove', { name: price })}">${price}${icon('x')}</a>`}</div>`;
 }
 
 function emptyFeed(tab, query) {

@@ -12,6 +12,16 @@ const placeOf = (page) => new Promise((done) => {
   page.postMessage({ ask: 'place' }, [port2]);
 });
 
+// Nội dung tin nhắn chỉ hiện trên màn hình khóa khi người dùng tự bật trong Cài đặt (js/services/push.js). Các câu chung của máy chủ (cuộc gọi nhỡ, đã gửi ảnh…) không lộ gì nên giữ nguyên.
+const PLAIN = { vi: ['Bạn có tin nhắn mới', 'Cuộc gọi nhỡ', 'Đã gửi một ảnh', 'Đã gửi một video', 'Đã gửi tin nhắn thoại', 'Đã gửi một vị trí', 'Muốn trò chuyện với bạn. Mở để xem và chấp nhận.'],
+  'zh-CN': ['你有新消息', '未接来电', '发送了一张图片', '发送了一段视频', '发送了一条语音', '发送了一个位置', '想和你聊天，打开查看并决定是否接受。'],
+  en: ['You have a new message', 'Missed call', 'Sent a photo', 'Sent a video', 'Sent a voice message', 'Sent a location', 'Wants to chat with you. Open to view and accept.'] };
+const showsText = async () => { try { return Boolean(await (await caches.open('ctm-thong-bao')).match('hien-noi-dung')); } catch { return false; } };
+async function safeBody({ tag, body, lang, isCall }) {
+  const plain = PLAIN[lang] ?? PLAIN.vi;
+  return !tag.startsWith('chat-') || isCall || plain.includes(body) || await showsText() ? body : plain[0];
+}
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -21,7 +31,7 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
   if (!mustShow && (await Promise.all((await pages()).filter((p) => p.visibilityState === 'visible').map(placeOf))).includes(url)) return;
   // Có người gọi: trang nào đang mở trên màn hình cũng tự hiện cuộc gọi rồi.
   if (isCall && !mustShow && (await pages()).some((p) => p.visibilityState === 'visible')) return;
-  await self.registration.showNotification(title, { body, tag, lang, renotify: !quiet, ...(isCall && { requireInteraction: true, vibrate: [400, 200, 400, 200, 400] }), icon: new URL('assets/brand/icon-192.png', home).href, badge: new URL('assets/brand/badge-96.png', home).href, data: { url } });
+  await self.registration.showNotification(title, { body: await safeBody({ tag, body, lang, isCall }), tag, lang, renotify: !quiet, ...(isCall && { requireInteraction: true, vibrate: [400, 200, 400, 200, 400] }), icon: new URL('assets/brand/icon-192.png', home).href, badge: new URL('assets/brand/badge-96.png', home).href, data: { url } });
 })()));
 
 self.addEventListener('notificationclick', (e) => {

@@ -178,7 +178,21 @@ export async function getListingContacts(id) {
 
 export async function toggleFavorite(id, on) { await toggleLink('favorites', 'listing_id', id, on); return getListing(id); }
 export async function toggleFollow(id, on) { await toggleLink('store_follows', 'store_id', id, on); storeRows = null; return getStore(id); }
-export async function listFavorites() { requireUser(); return listingsById([...await mySet('favorites', 'listing_id')].slice(0, 100)); }
+/** gone: tin đã lưu nhưng hiện không ai xem được (đã bán, hết hạn hoặc bị ẩn). Tin bị xóa hẳn thì database tự bỏ khỏi danh sách. */
+export async function listFavorites(page = 1) {
+  requireUser();
+  const all = [...await mySet('favorites', 'listing_id')];
+  const ids = all.slice(0, pageNumber(page) * 30);
+  const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) => listingsById(ids.slice(i * 90, i * 90 + 90)))); // địa chỉ quá dài thì máy chủ từ chối
+  const items = parts.flat();
+  const seen = new Set(items.map((l) => l.id));
+  return { items, gone: ids.filter((id) => !seen.has(id)), hasMore: all.length > ids.length };
+}
+export async function dropFavorites(ids) {
+  const me = requireUser();
+  for (let i = 0; i < ids.length; i += 90) await api.remove('favorites', [['user_id', `eq.${me.id}`], ['listing_id', inList(ids.slice(i, i + 90))]], 'listing_id');
+  if (getUser()?.id === me.id) mine.favorites &&= mine.favorites.then((now) => new Set([...now].filter((id) => !ids.includes(id))));
+}
 export async function listFollowedStores() { requireUser(); return (await listStores()).filter((s) => s.isFollowed); }
 export async function listMyListings() {
   const me = requireUser();

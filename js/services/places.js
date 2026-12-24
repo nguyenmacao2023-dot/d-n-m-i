@@ -6,6 +6,7 @@ import * as api from './supabase.js';
 import { requireUser } from './session.js';
 import { assertValid } from './rules.js';
 import { inMacao } from './bus.js';
+import { version } from '../core/fresh.js';
 
 /** Không có nhà trọ: không ai được ghim chỗ ở của người khác lên bản đồ. */
 export const SUGGEST_KINDS = ['quan-an', 'cho-viet', 'cua-hang', 'dich-vu', 'cong-dong'];
@@ -15,7 +16,15 @@ const isId = (id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 const missing = (error) => ['PGRST205', 'PGRST202', '42P01'].includes(error.code); // chưa có bảng hoặc hàm
 const orNull = (error) => { if (missing(error)) return null; throw error; };
 
-export const listPlaces = async () => (isDemo ? null : api.select('places', [['select', COLUMNS], ['order', 'name'], ['limit', 500]]).catch(orNull));
+let kept = null; // dùng lại trong một phút; máy này vừa ghi gì (duyệt, ẩn, đề xuất) thì đọc lại ngay
+export async function listPlaces() {
+  if (isDemo) return null;
+  if (kept?.version === version() && kept.until > Date.now()) return kept.rows;
+  const mine = { version: version(), until: Date.now() + 60000 };
+  mine.rows = api.select('places', [['select', COLUMNS], ['order', 'name'], ['limit', 500]]).catch(orNull).catch((error) => { if (kept === mine) kept = null; throw error; });
+  kept = mine;
+  return mine.rows;
+}
 export async function getPlace(id) {
   if (isDemo || !isId(id)) return null;
   return (await api.select('places', [['select', COLUMNS], ['id', `eq.${id}`]]).catch(orNull))?.[0] ?? null;

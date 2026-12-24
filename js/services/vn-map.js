@@ -30,11 +30,11 @@ export const demoPlaces = () => (showDemo ? DEMO_PLACES.map(fromDemo) : []);
 export const fromPlace = (p) => ({ id: p.id, source: 'place', kind: p.kind, name: p.name, type: '', about: p.about, area: p.area, address: p.address, ...point(p.latitude, p.longitude), photo: null, openingHours: null, isOpen: null, status: p.checked_at ? 'checked' : 'community', href: `#/ban-do/${p.id}` });
 export const allPlaces = (stores, places = []) => [...stores.filter((s) => !s.isHidden).map(fromStore), ...places.map(fromPlace), ...demoPlaces(), ...usefulOffices()];
 
-/** Lọc theo loại và từ khóa (tên, loại, địa chỉ, khu vực; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
-export function findOnMap(places, { q = '', loai = '' } = {}, from = null) {
+/** Lọc theo loại, khu vực và từ khóa (tên, loại, địa chỉ, khu vực; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
+export function findOnMap(places, { q = '', loai = '', khu = '' } = {}, from = null) {
   const words = fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const list = places.filter((p) => {
-    if (loai && p.kind !== loai) return false;
+    if ((loai && p.kind !== loai) || (khu && p.area !== khu)) return false;
     const text = fold([p.name, p.zh, p.type, t(`vm.kind.${p.kind}`), p.address, p.area && areaName(p.area)].filter(Boolean).join(' '));
     return words.every((w) => text.includes(w));
   });

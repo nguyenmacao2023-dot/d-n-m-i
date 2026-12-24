@@ -103,6 +103,8 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
     },
     unspot() { put?.remove(); put = null; },
     home() { map.fitBounds(MACAO, FIT); },
+    /** Đưa mọi nơi đang hiện vào khung, dùng khi đổi khu vực. */
+    fit() { map.fitBounds(places.length ? L.latLngBounds(places.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { ...FIT, maxZoom: 16 }); },
     resize() { map.invalidateSize({ animate: false }); },
     retry() { good = false; tiles.redraw(); },
   };

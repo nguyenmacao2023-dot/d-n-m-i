@@ -2,10 +2,10 @@
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { areaName } from '../core/config.js';
+import { AREAS, areaName } from '../core/config.js';
 import { todayHours } from '../core/hours.js';
 import { topBar, photo, notFound, notice, emptyState } from '../ui/components.js';
-import { buildHash, parseHash, replaceRoute } from '../core/router.js';
+import { buildHash, parseHash, replaceRoute, pageNumber } from '../core/router.js';
 import { listStores, getStore } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
@@ -41,13 +41,17 @@ const demoNote = () => showDemo && html`<p class="notice notice-warn vm-demo">${
 
 export async function mapPage() {
   preloadMap();
-  const state = () => { const { loai, q = '' } = parseHash().query; return { loai: KINDS.some(([id]) => id === loai) ? loai : '', q: q.slice(0, 60).trim() }; };
+  // Bộ lọc, nơi đang chọn và số trang đều nằm trên địa chỉ: xem chi tiết rồi quay lại, hoặc gửi liên kết cho người khác, vẫn đúng chỗ.
+  const state = () => {
+    const { loai, khu, q = '', chon = '', xem } = parseHash().query;
+    return { loai: KINDS.some(([id]) => id === loai) ? loai : '', khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), chon, xem: pageNumber(xem) };
+  };
   const quiet = (error) => { console.error(error); return undefined; }; // một nguồn hỏng: vẫn có bản đồ và các nơi khác
   const [stores, community] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   const failed = !stores || community === undefined;
   const places = allPlaces(stores ?? [], community ?? []);
   const chip = (id, name, label) => html`<button class="chip" data-kind="${id}" ${id === state().loai ? raw('aria-current="true"') : ''}>${icon(name)}${label}</button>`;
-  const empty = ({ loai, q }) => (q ? emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.noMatchText'), action: html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>` })
+  const empty = ({ loai, khu, q }) => (q || (khu && loai !== 'nha-tro') ? emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.noMatchText'), action: html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>` })
     : loai === 'nha-tro' ? emptyState({ iconName: 'house', title: t('vm.none'), text: t('vm.noRooms'), action: html`<a class="btn btn-primary" href="#/danh-muc/tim-tro">${t('vm.roomsGo')}</a>` })
       : emptyState({ iconName: 'map-pin', title: t('vm.none'), text: t('vm.noneText'), action: html`<a class="btn btn-primary" href="#/xin-lam-thuong-gia">${t('banner.shop.go')}</a>` }));
   return {
@@ -61,7 +65,8 @@ export async function mapPage() {
         <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-big aria-pressed="false">${icon('map-pin')}<span>${t('map.big')}</span></button></div>
         <div class="vm-bad" data-bad role="status" hidden></div>
         <div class="vm-pick" data-chosen aria-live="polite" hidden></div></section>
-      <section class="vm-side"><p class="notice notice-warn" data-note role="status" hidden></p>
+      <section class="vm-side"><div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
+        <p class="notice notice-warn" data-note role="status" hidden></p>
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div data-list></div></section></div>
       <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'listed', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}</ul></details>
@@ -76,20 +81,23 @@ export async function mapPage() {
       const bad = $('[data-bad]');
       const mapBox = $('.vm-mapbox');
       let view = null;
-      let shown = PAGE;
       let chosen = null;
       let found = [];
 
       const markCard = () => listBox.querySelectorAll('[data-card]').forEach((c) => c.classList.toggle('is-on', c.dataset.card === chosen));
       const paintList = () => {
-        listBox.innerHTML = String(found.length ? html`<p class="bus-hint" role="status">${t('place.count', { n: found.length })}${here && html` · ${t('bus.straight')}`}</p><div class="vm-list">${found.slice(0, shown).map(card)}</div>
+        const shown = state().xem * PAGE;
+        $('[data-count]').textContent = `${t('vm.count', { n: found.length })}${here ? ` · ${t('bus.straight')}` : ''}`;
+        listBox.innerHTML = String(found.length ? html`<div class="vm-list">${found.slice(0, shown).map(card)}</div>
           ${found.length > shown && html`<button class="btn btn-quiet btn-block" data-more>${t('list.more')}</button>`}` : empty(state()));
         markCard();
       };
       /* Chọn một nơi chỉ đổi thẻ tóm tắt và lớp CSS, không vẽ lại danh sách. */
+      const save = (next) => { const { xem, ...rest } = { ...state(), ...next }; replaceRoute(buildHash('/ban-do', { ...rest, xem: xem > 1 ? xem : '' })); };
       const pick = (id, move = false) => {
         const p = found.find((x) => x.id === id);
         chosen = p ? id : null;
+        if (state().chon !== (chosen ?? '')) save({ chon: chosen });
         chosenBox.hidden = !p;
         chosenBox.innerHTML = p ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button><div class="vm-text">${facts(p)}</div><div class="vm-actions">${moreLink(p)}${goButton(p)}</div>`) : '';
         view?.pick(chosen, { move, below: p ? chosenBox.offsetHeight + 26 : 0 });
@@ -102,12 +110,13 @@ export async function mapPage() {
         if (chosen && !found.some((p) => p.id === chosen)) pick(null);
       };
       const go = (next) => {
-        replaceRoute(buildHash('/ban-do', { ...state(), ...next }));
-        shown = PAGE;
-        const { loai, q } = state();
+        save({ ...next, xem: 1 });
+        const { loai, khu, q } = state();
+        $('[data-area]').value = khu;
         root.querySelectorAll('[data-kind]').forEach((b) => (b.dataset.kind === loai ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
         $('[data-x]').hidden = !q;
         update();
+        if ('khu' in next) view?.fit();
       };
       const say = (text) => { note.hidden = !text; note.innerHTML = text ? String(html`${icon('alert')}<span>${text}</span>`) : ''; };
 
@@ -117,6 +126,8 @@ export async function mapPage() {
       const clear = (next) => { clearTimeout(timer); input.value = ''; go({ q: '', ...next }); };
       $('[data-x]').addEventListener('click', () => { clear(); input.focus(); });
       $('.vm-kinds').addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) go({ loai: b.dataset.kind }); });
+
+      $('[data-area]').addEventListener('change', (e) => go({ khu: e.target.value }));
 
       /* Chỉ hỏi quyền vị trí khi bấm nút. Từ chối thì bản đồ vẫn dùng được. */
       $('[data-here]').addEventListener('click', (e) => {
@@ -147,8 +158,8 @@ export async function mapPage() {
         if (b.dataset.pick) { pick(b.dataset.pick, true); mapBox.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }
         else if (b.dataset.go) { const p = places.find((x) => x.id === b.dataset.go); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
         else if ('unpick' in b.dataset) pick(null);
-        else if ('more' in b.dataset) { shown += PAGE; paintList(); }
-        else if ('clear' in b.dataset) clear({ loai: '' });
+        else if ('more' in b.dataset) { save({ xem: state().xem + 1 }); paintList(); }
+        else if ('clear' in b.dataset) clear({ loai: '', khu: '' });
         else if ('mapRetry' in b.dataset) { bad.hidden = true; if (view) view.retry(); else start(); }
       });
 
@@ -164,9 +175,11 @@ export async function mapPage() {
           $('.vm-wait')?.remove();
           view.show(found);
           if (here) view.here(here);
+          if (chosen) pick(chosen, true); else if (state().khu) view.fit();
         } catch (error) { console.error(error); if (mapBox.isConnected) tiles(false); }
       }
       update();
+      if (state().chon) pick(state().chon);
       start();
     },
   };

@@ -65,7 +65,7 @@ export async function listingPage({ id }) {
         ${facts(l, category)}
         ${categoryNotes(category)}
         ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
-        ${s && laterBox('more')}
+        ${(s || person) && laterBox('more')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">
           <a href="#/bai/tin-${l.id}?viet=1">${icon('message-circle')}<span>${commentCount ? t('listing.viewComments', { n: commentCount }) : t('listing.ask')}</span>${icon('chevron-right')}</a>
           ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
@@ -79,8 +79,8 @@ export async function listingPage({ id }) {
     </article>`,
     mount(root) {
       const moreBox = root.querySelector('[data-later=more]');
-      // Tin khác của cửa hàng nằm dưới nên tải sau, trang không phải chờ.
-      if (s) searchListings({ storeId: s.id, excludeId: l.id, pageSize: 4 }).then((more) => fillLater(moreBox, more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.moreFromStore')}</h2><a href="#/cua-hang/${s.id}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
+      // Tin khác của cửa hàng hoặc người đăng nằm dưới nên tải sau, trang không phải chờ.
+      if (s || person) searchListings({ ...(s ? { storeId: s.id } : { ownerId: l.ownerId }), excludeId: l.id, pageSize: 4 }).then((more) => fillLater(moreBox, more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t(s ? 'listing.moreFromStore' : 'listing.moreFromSeller')}</h2><a href="${s ? `#/cua-hang/${s.id}` : `#/nguoi-dung/${l.ownerId}?tab=tin`}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
       const track = root.querySelector('.gallery-track');
       const count = root.querySelector('.gallery-count');
       if (!count) return;
