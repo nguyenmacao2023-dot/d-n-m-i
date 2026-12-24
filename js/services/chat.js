@@ -117,6 +117,8 @@ export const clearOutbox = () => writeStore('outbox', null);
 /* Việc gửi nằm ở đây chứ không ở trang chat: rời trang vẫn gửi tiếp, quay lại thấy đúng là đang gửi, có mạng lại thì tự gửi. */
 const jobs = new Map(); // mã tin -> { id cuộc trò chuyện, message, owner, stop, isBusy, isGone }
 const lines = new Map(); // mỗi cuộc trò chuyện một hàng, gửi lần lượt để giữ đúng thứ tự
+let turns = 0; // số thứ tự lúc xếp hàng
+const cuts = new Map(); // mỗi cuộc trò chuyện: tin xếp tới lượt này đã gặp lỗi mạng
 const hearers = new Set();
 const tell = (event) => hearers.forEach((fn) => fn(event));
 /** fn({ id, clientId, progress | saved | error | isQueued | isGone }). Trả về hàm để thôi nghe. */
@@ -132,13 +134,16 @@ export function deliver(id, message) {
   const { clientId } = message;
   if (jobs.has(clientId)) return;
   const job = { id, message, owner: getUser()?.id, stop: new AbortController(), isBusy: false, isGone: false };
+  const place = turns += 1;
   jobs.set(clientId, job);
   if (message.refused) changeOutbox(id, (list) => list.map((m) => (m.clientId === clientId ? { ...m, refused: undefined } : m)));
   tell({ id, clientId, isQueued: true });
   const isMine = () => Boolean(job.owner) && getUser()?.id === job.owner; // đăng xuất hay đổi người giữa chừng thì không gửi bằng tên người khác
   lines.set(id, (lines.get(id) ?? Promise.resolve()).then(async () => {
     let result = { isGone: true };
-    if (!job.isGone && isMine()) {
+    // Tin trước vừa hỏng vì mạng thì các tin đang chờ sau nó cũng dừng lại, để lần gửi lại vẫn đúng thứ tự người dùng đã viết.
+    if (!job.isGone && isMine() && cuts.get(id) >= place) result = { error: new api.ApiError(t('error.network'), { code: 'network' }) };
+    else if (!job.isGone && isMine()) {
       job.isBusy = true;
       try {
         const saved = await sendMessage(id, message, { signal: job.stop.signal, onProgress: (progress) => tell({ id, clientId, progress }) });
@@ -146,6 +151,7 @@ export function deliver(id, message) {
         result = { saved };
       } catch (error) {
         result = { error };
+        if (error.code === 'network' || error.status >= 500 || error.status === 429) cuts.set(id, turns);
         if (error.code === 'cancelled') { if (isMine()) discardMessage(id, message); }
         // Bị từ chối thì nhớ lý do và không tự gửi lại nữa. Mất mạng, máy chủ bận hoặc gửi quá nhanh thì lần sau vẫn tự gửi.
         else if (error.code !== 'network' && !(error.status >= 500 || error.status === 429) && !(error instanceof api.AuthRequiredError) && isMine()) changeOutbox(id, (list) => list.map((m) => (m.clientId === clientId ? { ...m, refused: error.message } : m)));
@@ -180,7 +186,8 @@ export async function countMessages() {
   if (unread?.at > Date.now() - 30000) return unread.n;
   const mine = turn;
   const n = await api.rpc('unread_messages', {}).catch(() => unread?.n ?? 0);
-  if (mine === turn) unread = { at: Date.now(), n };
+  if (mine !== turn) return countMessages(); // có tin mới hoặc đổi người trong lúc hỏi: số vừa nhận đã cũ, không được hiện đè lên số mới
+  unread = { at: Date.now(), n };
   return n;
 }
 

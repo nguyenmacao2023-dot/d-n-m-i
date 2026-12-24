@@ -174,7 +174,17 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const reader = e.target.name === 'price' ? readPrice : e.target.matches('[data-number]') ? readAmount : null;
         if (reader) { const { text, error } = reader(e.target.value); if (!error) e.target.value = text; }
       });
-      form.elements.category.addEventListener('change', (e) => { const now = read(); form.querySelector('[data-extra]').innerHTML = String(categoryFields(getCategory(e.target.value), now)); show({}); paintPrice(); });
+      // Chọn nhầm danh mục rồi chọn lại thì giá và các ô riêng đã điền vẫn còn. Ô trống sau khi người dùng xóa cũng được nhớ là trống.
+      let extras = {};
+      form.elements.category.addEventListener('change', (e) => {
+        const box = form.querySelector('[data-extra]');
+        box.querySelectorAll('input,select,textarea').forEach((x) => { extras[x.name] = x.value; });
+        const { price, currency, ...attributes } = extras;
+        box.innerHTML = String(categoryFields(getCategory(e.target.value), { price, currency, attributes }));
+        show({});
+        paintPrice();
+        keepDraft();
+      });
       form.querySelector('[data-discard]')?.addEventListener('click', () => {
         saved = true; // không ghi lại nháp vừa bỏ
         clearTimeout(timer);
@@ -184,6 +194,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         form.elements.category.value = '';
         form.elements.area.value = '';
         guessed = ''; spot = null; view?.unspot(); paintSpot(); placeError();
+        extras = {};
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();
         draftId = crypto.randomUUID();

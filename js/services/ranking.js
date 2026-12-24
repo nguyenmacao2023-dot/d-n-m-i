@@ -3,7 +3,7 @@
 export const formatOf = (p) => (p.type === 'listing' ? 'listing' : p.topic === 'question' ? 'question' : p.media.length ? 'photo' : 'text');
 
 // "Dành cho bạn": người đã theo dõi lên trước, rồi đến bài mới và nhiều tương tác; tin có ảnh được ưu tiên.
-export const score = (p) => (p.listing?.images.length ? 2 : 0) + (p.author.isFollowed ? 6 : 0) + Math.log2(1 + p.likeCount + 2 * p.commentCount) - (Date.now() - Date.parse(p.createdAt)) / 3600000 / 6;
+export const score = (p) => (p.listing?.images.length ? 2 : 0) + (p.author.isFollowed ? 6 : 0) + Math.log2(1 + Math.max(0, p.likeCount + 2 * p.commentCount)) - (Date.now() - Date.parse(p.createdAt)) / 3600000 / 6;
 
 // Nhịp của dòng tin: hai bài cộng đồng khác dạng nhau rồi một tin rao vặt khác danh mục với tin trước. Hết bài cộng đồng thì tới các tin còn lại.
 export function mix(community, market) {

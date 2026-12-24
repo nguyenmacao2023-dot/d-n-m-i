@@ -37,11 +37,12 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = e.notification.data?.url ?? '#/';
+  const { tag } = e.notification;
   e.waitUntil((async () => {
     const open = await pages();
     const page = open.find((p) => p.visibilityState === 'visible') ?? open[0];
-    if (!page) { await self.clients.openWindow(home + url); return; }
-    page.postMessage({ open: url });
+    if (!page) { (await self.clients.openWindow(home + url))?.postMessage({ tag }); return; }
+    page.postMessage({ open: url, tag });
     await page.focus();
   })());
 });

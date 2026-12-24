@@ -44,7 +44,11 @@ export async function signIn(input) { await api.signIn(input); await loadProfile
 export async function signUp(input) { const done = await api.signUp(input); await loadProfile().catch(() => {}); return done; }
 export async function recover(input) { const done = await api.recover(input); await loadProfile().catch(() => {}); return done; }
 export async function renewRecoveryCode(password) { const code = await api.newRecoveryCode(password); if (user) rememberProfile(user.id, { hasRecovery: true }); return code; }
+// Việc phải báo cho máy chủ khi phiên còn dùng được, ví dụ hủy cuộc gọi đang đổ chuông bên kia. Mạng chậm thì không đợi quá 3 giây.
+const leavers = new Set();
+export const beforeSignOut = (fn) => leavers.add(fn);
 export async function signOut() {
+  await Promise.race([Promise.allSettled([...leavers].map((fn) => fn())), new Promise((done) => { setTimeout(done, 3000); })]);
   if (!isDemo) { if (user) writeStore(`profile:${user.id}`, {}); await api.signOut(); return; } // không để lại tên người vừa thoát trên máy
   writeStore('session', null);
   setUser(null);

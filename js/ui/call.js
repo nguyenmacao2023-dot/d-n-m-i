@@ -4,16 +4,17 @@ import { html } from '../core/html.js';
 import { ICE_SERVERS } from '../core/config.js';
 import { icon } from './icons.js';
 import { avatar } from './components.js';
-import { closeSheet, toast } from './overlay.js';
+import { toast } from './overlay.js';
 import { clock } from './chat-tools.js';
-import { getUser, onSessionChange } from '../services/session.js';
+import { getUser, onSessionChange, beforeSignOut } from '../services/session.js';
 import { onPing, isLive } from '../services/realtime.js';
 import { closePush } from '../services/push.js';
-import { callSetting, startCall, incomingCall, callState, answerCall, endCall, whoIs } from '../services/calls.js';
+import { callSetting, startCall, incomingCall, callState, answerCall, endCall, whoIs, wasMissed } from '../services/calls.js';
 
 const RING = 45; // giây chờ người kia nghe; database tự đóng sau 50 giây
 const CONNECT = 20; // giây chờ hai máy nối được với nhau sau khi đã nghe
 const RECONNECT = 15; // giây chờ nối lại khi rớt giữa chừng
+const UNHEARD = 15; // đang đổ chuông mà không hỏi được máy chủ quá chừng này giây thì thôi reo; có mạng lại mà bên kia còn gọi thì reo tiếp
 
 // Mỗi lúc một cuộc gọi. phase: asking xin micro; ringing đang chờ nghe; incoming có người gọi đến; connecting đang nối; live đang nói; over vừa xong.
 let now = null;
@@ -42,9 +43,15 @@ function beep(notes) {
 }
 function ring(incoming) {
   hush();
-  const once = () => { if (incoming) { beep([[660, 0, 0.22], [880, 0.24, 0.22], [660, 0.6, 0.22], [880, 0.84, 0.22]]); if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.([350, 150, 350]); } else beep([[440, 0, 1]]); };
-  once();
+  const chime = () => { beep([[660, 0, 0.22], [880, 0.24, 0.22], [660, 0.6, 0.22], [880, 0.84, 0.22]]); if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.([350, 150, 350]); };
+  // Mở nhiều tab thì mỗi nhịp chỉ một tab kêu: tab nào phát được tiếng và lấy được khóa trước. Tab đó đóng thì tab khác kêu tiếp.
+  const once = () => {
+    if (!incoming) beep([[440, 0, 1]]);
+    else if (!navigator.locks) chime();
+    else if (sound?.state === 'running') navigator.locks.request('ctm17-chuong', { ifAvailable: true }, (lock) => { if (!lock || !ringing) return undefined; chime(); return new Promise((done) => { setTimeout(done, 2000); }); }).catch(() => {});
+  };
   ringing = setInterval(once, incoming ? 2400 : 3600);
+  once();
 }
 function hush() { clearInterval(ringing); ringing = 0; if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(0); }
 
@@ -71,14 +78,15 @@ function draw() {
   const c = now;
   const keys = c.phase === 'over' ? '' : c.phase === 'incoming'
     ? html`${round('decline', t('call.decline'), 'phone', 'is-end')}${round('accept', t('call.accept'), 'phone', 'is-accept', c.isBusy ? html`disabled` : '')}`
-    : html`${round('mute', t(c.muted ? 'call.unmute' : 'call.mute'), c.muted ? 'mic-off' : 'mic', c.muted ? 'is-on' : '', html`aria-pressed="${String(Boolean(c.muted))}"`)}${round('end', t('call.end'), 'phone', 'is-end')}${round('shrink', t('call.shrink'), 'chevron-down')}`;
+    : html`${c.noMic ? round('mic', t('call.micRetry'), 'mic-off', 'is-on') : round('mute', t(c.muted ? 'call.unmute' : 'call.mute'), c.muted ? 'mic-off' : 'mic', c.muted ? 'is-on' : '', html`aria-pressed="${String(Boolean(c.muted))}"`)}${round('end', t('call.end'), 'phone', 'is-end')}${round('shrink', t('call.shrink'), 'chevron-down')}`;
   const focus = box.contains(document.activeElement) && document.activeElement.dataset?.call;
   box.dataset.phase = c.phase;
   box.innerHTML = String(html`<div class="call-inner"><div class="call-who">${avatar(c.name, 'is-large', c.photo)}<h2 id="callName">${c.name}</h2><p data-status role="status">${status(c)}</p>
     ${c.phase === 'live' && c.isSilent && html`<button type="button" class="btn btn-small btn-quiet" data-call="listen">${t('call.listen')}</button>`}
+    ${c.noMic && c.phase !== 'over' && html`<p role="alert">${t('call.micLost')}</p>`}
     ${['ringing', 'connecting', 'live'].includes(c.phase) && html`<p class="call-tip">${t('call.keepOpen')}</p>`}</div><div class="call-keys">${keys}</div></div>`);
   mini.hidden = !c.isSmall;
-  if (c.isSmall) { if (box.open) box.close(); tick(); } else if (!box.open) { closeSheet(); box.showModal(); }
+  if (c.isSmall) { if (box.open) box.close(); tick(); } else if (!box.open) box.showModal(); // nằm trên bảng đang mở chứ không đóng bảng đó: người dùng có thể đang viết dở hoặc đang xem mã khôi phục
   if (focus) box.querySelector(`[data-call="${focus}"]`)?.focus();
 }
 /* Đồng hồ: chỉ thay chữ, không vẽ lại nút đang bấm. */
@@ -98,6 +106,7 @@ function onClick(e) {
   if (key === 'decline' || key === 'end') hangUp(c);
   if (key === 'shrink') shrink();
   if (key === 'listen') c.audio.play().then(() => { c.isSilent = false; draw(); }, () => {});
+  if (key === 'mic') renewMic(c);
   if (key === 'mute') { c.muted = !c.muted; c.stream?.getAudioTracks().forEach((track) => { track.enabled = !c.muted; }); draw(); }
 }
 const move = (c, phase) => { if (c === now) { c.phase = phase; draw(); } };
@@ -107,6 +116,24 @@ async function openMic() {
   try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (error) {
     throw new Error(t({ NotAllowedError: 'chat.micDenied', SecurityError: 'chat.micDenied', NotFoundError: 'chat.micNone' }[error.name] ?? 'call.micBusy'));
   }
+}
+/** Micro dừng giữa cuộc gọi (rút tai nghe, thu lại quyền, ứng dụng khác chiếm): mở lại, không được thì nói rõ và để nút thử lại. Tự gọi track.stop() thì không có sự kiện này. */
+const watchMic = (c) => c.stream.getAudioTracks().forEach((track) => track.addEventListener('ended', () => renewMic(c)));
+async function renewMic(c) {
+  if (c !== now || c.phase === 'over' || c.isRenewing) return;
+  c.isRenewing = true;
+  try {
+    const stream = await openMic();
+    const isOver = () => c !== now || c.phase === 'over';
+    if (isOver()) { stream.getTracks().forEach((track) => track.stop()); return; }
+    c.stream.getTracks().forEach((track) => track.stop());
+    c.stream = stream;
+    watchMic(c);
+    const [track] = stream.getAudioTracks();
+    track.enabled = !c.muted;
+    await c.pc?.getSenders()[0]?.replaceTrack(track);
+    c.noMic = false;
+  } catch (error) { if (c === now && c.phase !== 'over') { c.noMic = true; toast(error.message, 'error'); } } finally { c.isRenewing = false; if (c === now) draw(); }
 }
 function connect(c) {
   const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
@@ -146,6 +173,7 @@ export async function placeCall(conversationId) {
   try {
     c.stream = await openMic();
     if (c !== now) { release(c); return; }
+    watchMic(c);
     const pc = connect(c);
     c.stream.getTracks().forEach((track) => pc.addTrack(track, c.stream));
     const offer = await describe(pc, await pc.createOffer());
@@ -175,6 +203,7 @@ async function accept(c) {
   try {
     c.stream = await openMic();
     if (c !== now) { release(c); return; }
+    watchMic(c);
     move(c, 'connecting');
     c.joinAt = Date.now();
     const pc = connect(c);
@@ -214,11 +243,13 @@ async function lookForCall() {
 async function check(c) {
   if (c !== now || c.isChecking || !c.ringAt) return;
   c.isChecking = true;
+  const askedAt = Date.now();
   try {
-    const { status: state, answer } = await callState(c.id);
+    const { status: state, answer } = await callState(c.id).catch((error) => { c.cutAt ||= askedAt; throw error; });
     if (c !== now) return;
+    c.cutAt = 0;
     if (state === 'ended') {
-      if (c.phase === 'incoming') { const { name } = c; clear(c); toast(t('call.missedFrom', { name })); } else finish(c, t(c.phase === 'ringing' ? 'call.noAnswer' : 'call.over'));
+      if (c.phase === 'incoming') { const { name } = c; clear(c); if (await wasMissed(c.id)) toast(t('call.missedFrom', { name })); } else finish(c, t(c.phase === 'ringing' ? 'call.noAnswer' : 'call.over'));
     } else if (state === 'active' && c.phase === 'incoming' && !c.isBusy) { clear(c); toast(t('call.elsewhere')); } else if (state === 'active' && c.isOut && answer && !c.hasAnswer) {
       c.hasAnswer = true;
       hush();
@@ -234,6 +265,7 @@ function watch(c) {
   tick();
   const waited = (since) => (Date.now() - since) / 1000;
   if (c.phase === 'ringing' && waited(c.ringAt) > RING) { finish(c, t('call.noAnswer')); endCall(c.id).catch(() => {}); return; }
+  if ((c.phase === 'ringing' || (c.phase === 'incoming' && !c.isBusy)) && c.cutAt && waited(c.cutAt) > UNHEARD) { finish(c, t('call.lost')); if (c.isOut) endCall(c.id).catch(() => {}); return; } // cuộc gọi đến thì không báo từ chối: có mạng lại có thể nghe tiếp
   if (c.phase === 'incoming' && !c.isBusy && waited(c.ringAt) > RING + 10) { const { name } = c; clear(c); toast(t('call.missedFrom', { name })); return; } // mất mạng nên không biết bên kia đã thôi gọi
   if (c.phase === 'connecting' && c.joinAt && waited(c.joinAt) > CONNECT) { fail(c); return; }
   if (c.lostAt && waited(c.lostAt) > RECONNECT) { finish(c, t('call.lost')); endCall(c.id).catch(() => {}); return; }
@@ -271,8 +303,9 @@ function finish(c, note) {
 function hangUp(c, canReport = true) {
   c.stream?.getTracks().forEach((track) => track.stop());
   try { if (c.line?.readyState === 'open') c.line.send('bye'); } catch { /* bên kia vẫn biết qua máy chủ */ }
-  if (canReport && (!c.isOut || c.isSent)) endCall(c.id).catch(() => {});
+  const told = canReport && (!c.isOut || c.isSent) ? endCall(c.id).catch(() => {}) : null;
   if (c.line?.readyState === 'open') { hush(); setTimeout(() => clear(c), 120); } else clear(c); // cho lời báo kịp đi
+  return told;
 }
 /** Màn hình tắt thì điện thoại có thể ngắt micro, nên giữ sáng trong lúc nói. */
 async function keepAwake() { const c = now; try { const lock = await navigator.wakeLock?.request('screen'); if (c === now && lock) c.awake = lock; else lock?.release(); } catch { /* máy không cho, hoặc đang tiết kiệm pin */ } }
@@ -283,6 +316,8 @@ export function initCalls() {
   document.addEventListener('pointerdown', unlock, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && now?.phase === 'live') keepAwake(); });
   window.addEventListener('pagehide', () => { const c = now; if (c && !['incoming', 'over'].includes(c.phase) && (!c.isOut || c.isSent)) hangUp(c); });
+  // Sắp đăng xuất: báo khi phiên còn dùng được, nếu không bên kia còn reo tới lúc máy chủ tự đóng. Cuộc gọi đến thì để yên, máy khác của người này vẫn nghe được.
+  beforeSignOut(() => (now && !['incoming', 'over'].includes(now.phase) ? hangUp(now) : null));
   onSessionChange((user) => { if (now && now.owner !== user?.id) hangUp(now, false); if (user) start(); });
   // null: chưa đăng nhập, mất mạng, hoặc database chưa có phần này. Mất mạng thì thử lại khi có tín hiệu.
   const start = () => { if (!started) callSetting().then((on) => { if (on !== null) listen(); }); };

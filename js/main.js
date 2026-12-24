@@ -5,7 +5,7 @@ import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
 import { CONFIG, ENVIRONMENT, isDemo } from './core/config.js';
 import { writeStore } from './core/storage.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
-import { initOverlay, closeSheet, toast } from './ui/overlay.js';
+import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
 import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
@@ -271,8 +271,17 @@ if (oauth) {
 // Bấm liên kết trong email (xác nhận tài khoản, đặt lại mật khẩu) thì quay về đây kèm phiên đăng nhập.
 const isEmailLink = /^#(access_token|error)=/.test(location.hash);
 if (isEmailLink && isDemo) { writeStore('demo', false); location.reload(); await new Promise(() => {}); }
-const link = isEmailLink ? await readEmailLink(location.hash) : null;
-if (link) {
+// Đang ở tài khoản khác thì phải hỏi. Đóng bảng bằng cách nào khác nút đồng ý cũng là không đổi.
+const askSwitch = (from, to) => new Promise((done) => {
+  const el = openSheet(t('auth.switchQ'), html`<p class="sheet-text">${t('auth.switchText', { from, to })}</p><div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('auth.switchNo', { name: from })}</button><button class="btn btn-danger" data-switch>${t('auth.switchYes')}</button></div>`);
+  el.addEventListener('close', () => done(false), { once: true });
+  el.querySelector('[data-switch]').addEventListener('click', () => { done(true); closeSheet(); });
+});
+const emailHash = location.hash;
+if (isEmailLink) replaceRoute('#/'); // bỏ mã phiên khỏi địa chỉ trước khi hỏi
+const link = isEmailLink ? await readEmailLink(emailHash, askSwitch) : null;
+if (link?.kept) toast(t('auth.switchKept'));
+else if (link) {
   replaceRoute(link.type === 'recovery' ? '#/mat-khau-moi' : '#/tai-khoan');
   await loadProfile().catch(() => {});
   toast(link.error ?? t(link.type === 'recovery' ? 'auth.chooseNew' : 'auth.confirmed'), link.error ? 'error' : 'ok');

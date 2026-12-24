@@ -192,13 +192,16 @@ export async function finishOAuth() {
   } catch (error) { return { error: error.code === 'network' ? error.message : t('auth.oauth.failed') }; }
 }
 
-/** Liên kết trong email quay về dạng #access_token=... hoặc #error=... Trả về { type } hoặc { error }, null nếu không phải. */
-export async function readEmailLink(hash) {
+/** Liên kết trong email quay về dạng #access_token=... hoặc #error=... Trả về { type }, { error } hoặc { kept } khi giữ phiên cũ; null nếu không phải.
+    askSwitch(tên đang dùng, tên trong liên kết) => Promise<boolean>: liên kết của tài khoản khác có thể do người lạ gửi, nên không bao giờ tự đổi người. */
+export async function readEmailLink(hash, askSwitch = async () => false) {
   if (!/^#(access_token|error)=/.test(hash)) return null;
   const p = new URLSearchParams(hash.slice(1));
   if (!p.get('access_token')) return { error: t('auth.linkExpired') };
   try {
     const { data } = await send('/auth/v1/user', { token: p.get('access_token') });
+    const nameOf = (u) => u.username ?? u.email;
+    if (auth && auth.user.id !== data.id && !await askSwitch(nameOf(auth.user), nameOf(userOf(data)))) return { kept: true };
     setAuth({ ...keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in')) || 3600, user: data }), recovery: p.get('type') === 'recovery' || undefined });
     return { type: p.get('type') };
   } catch (error) { return { error: error.code === 'network' ? error.message : t('auth.linkExpired') }; }

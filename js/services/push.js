@@ -75,6 +75,9 @@ export function initPush(open) {
   if (isDemo || !supported) return;
   navigator.serviceWorker.addEventListener('message', ({ data, ports }) => {
     if (data?.ask === 'place') ports[0]?.postMessage(document.visibilityState === 'visible' ? location.hash : '');
+    // Bấm vào thông báo là đã xem: số trên chuông không được đếm nó nữa.
+    const [, seen] = /^notif-([\da-f-]{36})$/.exec(data?.tag ?? '') ?? [];
+    if (seen && getUser()) import('./marketplace.js').then((m) => m.markNotificationsRead([seen])).catch(() => {});
     if (typeof data?.open === 'string' && data.open.startsWith('#/')) open(data.open);
   });
   const check = async () => {

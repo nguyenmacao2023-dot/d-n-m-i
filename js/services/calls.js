@@ -1,7 +1,7 @@
 // Gọi thoại: các lệnh gửi tới database. Ai được gọi ai, giới hạn và việc đóng cuộc gọi bị bỏ dở đều do database quyết định (supabase/migrations/20261224040000_v17_calls.sql).
 import { t } from '../core/i18n.js';
 import { isDemo } from '../core/config.js';
-import { ApiError, rpc } from './supabase.js';
+import { ApiError, rpc, select } from './supabase.js';
 import { getUser, onSessionChange, requireUser } from './session.js';
 import { getConversation } from './chat.js';
 import { photosOfPeople } from './live/files.js';
@@ -22,7 +22,9 @@ export async function setCallSetting(on) { requireUser(); await ask('set_accepts
 export const startCall = (id, conversationId, offer) => ask('start_call', { p_id: id, p_conversation: conversationId, p_offer: offer });
 export async function incomingCall() { const [row] = await ask('incoming_call'); return row ? { id: row.id, conversationId: row.conversation_id, offer: row.offer } : null; }
 /** Đồng thời báo cho database biết máy này còn đang gọi. */
-export async function callState(id) { const [row] = await ask('call_state', { p_id: id }); return row ?? { status: 'ended', answer: null }; }
+export async function callState(id) { const [row] = await ask('call_state', { p_id: id }, { timeout: 8000 }); return row ?? { status: 'ended', answer: null }; }
+/** Cuộc gọi đến đã kết thúc: có phải bị nhỡ không. Từ chối ở tab hay máy khác thì database đánh dấu dòng cuộc gọi là đã đọc. */
+export const wasMissed = (id) => select('messages', [['select', 'read_at'], ['client_id', `eq.${id}`]]).then(([row]) => !row?.read_at, () => true);
 export const answerCall = (id, answer) => ask('answer_call', { p_id: id, p_answer: answer });
 /** keepalive: lệnh vẫn đi tiếp khi trang đang đóng. */
 export const endCall = (id) => ask('end_call', { p_id: id }, { keepalive: true });

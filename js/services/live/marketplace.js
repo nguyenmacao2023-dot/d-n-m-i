@@ -180,13 +180,13 @@ export async function toggleFavorite(id, on) { await toggleLink('favorites', 'li
 export async function toggleFollow(id, on) { await toggleLink('store_follows', 'store_id', id, on); storeRows = null; return getStore(id); }
 /** gone: tin đã lưu nhưng hiện không ai xem được (đã bán, hết hạn hoặc bị ẩn). Tin bị xóa hẳn thì database tự bỏ khỏi danh sách. */
 export async function listFavorites(page = 1) {
-  requireUser();
-  const all = [...await mySet('favorites', 'listing_id')];
+  const me = requireUser();
+  // Một lượt hỏi biết ngay tin nào còn xem được trong toàn bộ danh sách, không chỉ trong phần đã tải.
+  const rows = await api.select('favorites', [['select', 'listing_id,listing:listings(id)'], ['user_id', `eq.${me.id}`], ['listing.status', 'eq.published'], ['listing.is_hidden', 'is.false'], ['order', 'created_at.desc'], ['limit', 5000]]);
+  const all = rows.filter((r) => r.listing).map((r) => r.listing_id);
   const ids = all.slice(0, pageNumber(page) * 30);
   const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) => listingsById(ids.slice(i * 90, i * 90 + 90)))); // địa chỉ quá dài thì máy chủ từ chối
-  const items = parts.flat();
-  const seen = new Set(items.map((l) => l.id));
-  return { items, gone: ids.filter((id) => !seen.has(id)), hasMore: all.length > ids.length };
+  return { items: parts.flat(), gone: rows.filter((r) => !r.listing).map((r) => r.listing_id), hasMore: all.length > ids.length };
 }
 export async function dropFavorites(ids) {
   const me = requireUser();
@@ -259,6 +259,7 @@ export async function countUnread() {
   if (unread?.at > Date.now() - 30000) return unread.n;
   const mineTurn = turn;
   const n = await api.count('notifications', [['select', 'id'], ['read_at', 'is.null']]).catch(() => unread?.n ?? 0);
-  if (mineTurn === turn) unread = { at: Date.now(), n };
+  if (mineTurn !== turn) return countUnread(); // vừa đánh dấu đã đọc hoặc đổi người: số vừa nhận đã cũ
+  unread = { at: Date.now(), n };
   return n;
 }

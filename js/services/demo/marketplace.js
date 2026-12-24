@@ -119,9 +119,9 @@ export async function toggleFollow(storeId, on) {
 export async function listFavorites(page = 1) {
   requireUser();
   const all = allListings();
-  const ids = favorites().slice(0, pageNumber(page) * 30);
-  const items = ids.map((id) => all.find((l) => l.id === id)).filter(Boolean);
-  return { items, gone: ids.filter((id) => !items.some((l) => l.id === id)), hasMore: favorites().length > ids.length };
+  const found = favorites().map((id) => all.find((l) => l.id === id)).filter(Boolean);
+  const items = found.slice(0, pageNumber(page) * 30);
+  return { items, gone: favorites().filter((id) => !found.some((l) => l.id === id)), hasMore: found.length > items.length };
 }
 export async function dropFavorites(ids) { requireUser(); save('favorites', favorites().filter((id) => !ids.includes(id))); }
 export async function listFollowedStores() {
