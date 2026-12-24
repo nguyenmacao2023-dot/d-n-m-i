@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  --bg: #eff6f8;
+  --bg: #f4f8f7;
   --surface: #fff;
-  --surface-2: #f4f8fa;
-  --line: #d8e4e9;
+  --surface-2: #f3f7f6;
+  --line: #dde7e6;
   --accent: #08764d;
   --on-accent: #fff;
   --accent-soft: #e0f4ea; /* nền nhạt sau biểu tượng, tin nhắn của mình, thẻ gợi ý */
@@ -19,10 +19,11 @@
   --bad: #c5222e;
   --bad-fill: #cf2b37;
   --glass: rgb(11 28 40 / .68); /* nút nằm trên ảnh, luôn đi với chữ trắng */
-  --shadow: 0 1px 2px rgb(16 51 74 / .05), 0 4px 14px rgb(16 51 74 / .06);
+  --shadow: 0 1px 2px rgb(16 51 74 / .05), 0 3px 10px rgb(16 51 74 / .045);
   --radius: 16px;
   --gutter: 14px;
-  --nav-h: 64px;
+  --nav-h: 64px; /* thanh dưới; máy tính không có nên bằng 0 */
+  --top-h: 0px; /* thanh trên ở máy tính; phần tử dính mép trên phải cộng thêm */
   --keyboard: 0px; /* js/ui/keyboard.js cập nhật khi bàn phím mở */
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -50,4 +51,9 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .muted { color: var(--text-2); }
 .small { font-size: 12.5px; margin-top: 16px; }
 @media (min-width: 700px) { :root { --gutter: 24px; } }
+@media (min-width: 860px) {
+  :root { --nav-h: 0px; --top-h: 64px; scroll-padding: calc(var(--top-h) + 76px) 0 36px; }
+  .bare, .keyboard-open { --top-h: 0px; }
+  #main { min-height: calc(100dvh - var(--top-h)); }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

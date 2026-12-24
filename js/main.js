@@ -9,7 +9,7 @@ import { initOverlay, closeSheet, toast } from './ui/overlay.js';
 import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
-import { skeleton, errorState, notFound, topBar } from './ui/components.js';
+import { skeleton, errorState, notFound, topBar, logo, wordmark } from './ui/components.js';
 import { getUser, loadProfile, onSessionChange } from './services/session.js';
 import { countUnread } from './services/marketplace.js';
 import { countMessages, onRead, resendAll } from './services/chat.js';
@@ -88,7 +88,8 @@ let unread = 0;
 let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(active) {
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}`);
+  // Tên chợ trong thanh chỉ hiện trên máy tính, khi thanh nằm ở đầu trang (css/home.css).
+  nav.innerHTML = String(html`<a class="nav-brand" href="#/">${logo()}<b>${wordmark()}</b></a>${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}`);
   paintBells();
 }
 // Số thông báo chưa đọc trên các nút chuông của trang đang mở.
