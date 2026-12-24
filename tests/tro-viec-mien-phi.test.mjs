@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateListing, listingFields, cleanAttributes } from '../js/services/rules.js';
-import { CATEGORIES, isFree, availabilityOf, matchOptions } from '../js/data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, isFree, availabilityOf, matchOptions } from '../js/data/categories.js';
 import { fold } from '../js/core/format.js';
 import zh, { terms as zhTerms } from '../js/i18n/zh-CN.js';
 import en, { terms as enTerms } from '../js/i18n/en.js';
@@ -37,6 +37,16 @@ test('việc làm: tin tìm việc không giữ giấy phép và hạn nộp, c�
   assert.deepEqual(validateListing({ ...job, attributes: { jobType: 'Thời vụ' } }), {}, 'sửa tin cũ');
   assert.equal(availabilityOf({ category: 'viec-lam', attributes })[0], 'Đang tìm việc');
   assert.equal(availabilityOf({ category: 'viec-lam', attributes: {} })[0], 'Đang tuyển');
+});
+test('ngày không có thật bị từ chối; gõ "bàn" không ra mọi việc Bán thời gian', () => {
+  assert.ok(validateListing({ ...ROOM, attributes: { ...ROOM.attributes, moveIn: '2027-02-30' } }, isNew).moveIn);
+  assert.deepEqual(matchOptions((x) => fold(x).includes('ban')), []);
+});
+test('thẻ chia sẻ dùng đúng danh sách mục được cho miễn phí', async () => {
+  const { readFileSync } = await import('node:fs');
+  const code = readFileSync(new URL('../api/page.mjs', import.meta.url), 'utf8');
+  const listed = JSON.parse(code.match(/const FREE = (\[[^\]]*\])/)[1].replaceAll("'", '"'));
+  assert.deepEqual(listed.sort(), [...FREE_CATEGORIES].sort());
 });
 test('miễn phí: giá 0 ở đồ dùng, "Cho tặng" không ghi giá; giá 0 ở việc làm và phòng trọ thì không', () => {
   const l = (category, price, attributes = {}) => isFree({ category, price, attributes });

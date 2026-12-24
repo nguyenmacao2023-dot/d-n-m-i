@@ -4,7 +4,7 @@ import { icon } from '../ui/icons.js';
 import { areaName } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
-import { getCategory, availabilityOf, isFree } from '../data/categories.js';
+import { getCategory, availabilityOf, isAsked, isFree } from '../data/categories.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
 import { getUser } from '../services/session.js';
@@ -27,7 +27,7 @@ const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'nu
 const rowValue = (f, a) => { const note = f.note && a[f.note]; return html`${f.key === 'moveIn' ? moveInText(a.moveIn) : fieldValue(f, a[f.key])}${note && html`<small>${note}</small>`}`; };
 
 function facts(l, category) {
-  const rows = category.fields.filter((f) => !f.list && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
+  const rows = category.fields.filter((f) => !f.list && isAsked(f, l.attributes) && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
   if (!rows.length && !l.place) return '';
   return html`<h2 class="detail-sub">${t('listing.detail')}</h2><dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${rowValue(f, l.attributes)}</dd></div>`)}
     ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t('listing.openMap')}</a>`}</dd></div>`}</dl>`;

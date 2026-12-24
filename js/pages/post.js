@@ -167,6 +167,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       };
       // Cho miễn phí: giá lưu là 0 và ô giá ẩn đi; bỏ chọn thì giá đã gõ trở lại.
       let asked = '';
+      let gift = false; // ô miễn phí đang bật, nhớ cả khi ghé qua danh mục không có ô này
+      let autoGift = false; // bật do chọn Cho tặng, không phải người đăng tự bật
       const setGift = (on) => {
         const { price: input } = form.elements;
         if (on && readPrice(input.value).value !== 0) asked = input.value;
@@ -181,7 +183,11 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       form.addEventListener('input', (e) => {
         const c = getCategory(form.elements.category.value);
         if (e.target.name === 'free') setGift(e.target.checked);
-        if (e.target.name === 'adType' && e.target.value === 'Cho tặng') { form.elements.free.checked = true; setGift(true); }
+        if (e.target.name === 'free') autoGift = false;
+        if (e.target.name === 'adType') {
+          const { free } = form.elements;
+          if (e.target.value === 'Cho tặng') { if (!free.checked) { autoGift = true; free.checked = true; setGift(true); } } else if (autoGift) { autoGift = false; free.checked = false; setGift(false); }
+        }
         c?.fields.filter((f) => f.when?.[0] === e.target.name).forEach((f) => { form.querySelector(`[data-field=${f.key}]`).hidden = !isAsked(f, { [e.target.name]: e.target.value }); });
         if (['price', 'currency'].includes(e.target.name) && !e.isComposing) paintPrice();
         clearTimeout(timer);
@@ -200,7 +206,10 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         box.querySelectorAll('input:not([type=checkbox]),select,textarea').forEach((x) => { extras[x.name] = x.value; });
         box.querySelectorAll('fieldset').forEach((x) => { extras[x.dataset.field] = [...x.querySelectorAll(':checked')].map((c) => c.value); });
         const { price, currency, ...attributes } = extras;
-        box.innerHTML = String(categoryFields(getCategory(e.target.value), { price, currency, attributes }, !listing));
+        const next = getCategory(e.target.value);
+        if (box.querySelector('[name=free]')) gift = box.querySelector('[name=free]').checked; else if (gift && box.querySelector('[name=price]')) asked = price;
+        autoGift = false;
+        box.innerHTML = String(categoryFields(next, { price: gift ? (next?.isFree ? '0' : asked) : price, currency, attributes }, !listing));
         show({});
         paintPrice();
         keepDraft();
@@ -214,7 +223,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         form.elements.category.value = '';
         form.elements.area.value = '';
         guessed = ''; spot = null; view?.unspot(); paintSpot(); placeError();
-        extras = {};
+        extras = {}; gift = false; asked = '';
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();
         draftId = crypto.randomUUID();

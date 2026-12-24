@@ -28,7 +28,7 @@ export function t(key, params = {}) {
 }
 
 /** Giá trị do ứng dụng định nghĩa và được lưu bằng tiếng Việt (danh mục, lựa chọn, đơn vị). Không có trong từ điển thì giữ nguyên. */
-export const term = (value) => words[value] ?? value;
+export const term = (value) => (Object.hasOwn(words, value ?? '') ? words[value] : value);
 
 // Tải lại trang để mọi phần đổi cùng lúc, không còn sót chữ của ngôn ngữ cũ.
 export function setLang(id) {

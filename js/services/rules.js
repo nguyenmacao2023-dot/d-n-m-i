@@ -11,7 +11,7 @@ export const REPORT_REASONS = { spam: t('reason.spam'), abuse: t('reason.abuse')
 export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300, stores: 3, storeName: 80, storeAbout: 1000, merchantAbout: 500, reply: 300 };
 
 /** Ngày dạng 2027-01-15 và có thật. */
-export const isDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
+export const isDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && new Date(`${v}T00:00:00Z`).getTime() > 0 && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v); // 2027-02-30 bị đổi thành 02/03 nên không khớp
 
 /** Số điện thoại: có thể bắt đầu bằng +, có khoảng trắng hoặc gạch nối, và đủ 8–15 chữ số. */
 export function isPhone(input) {

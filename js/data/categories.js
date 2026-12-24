@@ -44,9 +44,9 @@ const DEFINITIONS = [
   { slug: 'viec-lam', name: 'Việc làm', icon: '💼', availability: ['Đang tuyển', 'Đã tuyển đủ'],
     priceLabel: 'Mức lương', noFree: true, variant: { key: 'jobKind', value: 'Tìm việc', availability: ['Đang tìm việc', 'Đã có việc'] },
     fields: [
-      { key: 'jobKind', label: 'Loại tin việc làm', type: 'select', options: ['Tuyển người', 'Tìm việc'], isNewOnly: true, filter: true, fallback: 'Tuyển người', search: true },
+      { key: 'jobKind', label: 'Loại tin việc làm', type: 'select', options: ['Tuyển người', 'Tìm việc'], isNewOnly: true, filter: true, fallback: 'Tuyển người' },
       { key: 'position', label: 'Công việc', type: 'text', placeholder: 'Ví dụ: Phục vụ bàn, phụ bếp, trông trẻ' },
-      { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true, search: true },
+      { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true },
       { key: 'workHours', label: 'Giờ làm', type: 'text', placeholder: 'Ví dụ: 10 giờ sáng tới 8 giờ tối' },
       { key: 'dayOff', label: 'Ngày nghỉ', type: 'text', placeholder: 'Ví dụ: nghỉ 1 ngày mỗi tuần' },
       { key: 'board', label: 'Ăn ở', type: 'select', options: ['Bao ăn ở', 'Bao ăn', 'Bao ở', 'Không bao'], filter: true },
