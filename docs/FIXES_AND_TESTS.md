@@ -1,6 +1,6 @@
 # Đã sửa gì và thử ra sao (24/12/2026)
 
-Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Production, Edge Function và cấu hình không đổi; staging đã chạy `security_fixes.sql`.
+Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Mã đã lên `main` (Production) ngày 24/12/2026; database Production, Edge Function và cấu hình không đổi; staging đã chạy `security_fixes.sql`.
 
 ## Đã sửa
 
