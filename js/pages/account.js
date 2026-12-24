@@ -81,10 +81,10 @@ export const followingPage = guarded(t('follow.following'), t('account.following
 
 export const reportsPage = guarded(t('report.sent'), t('report.guest'), async () => {
   const items = await listMyReports();
-  const types = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), conversation: t('chat.conversation'), message: t('chat.message') };
+  const types = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), store: t('store.label'), place: t('report.place'), conversation: t('chat.conversation'), message: t('chat.message') };
   const states = { open: t('report.open'), reviewing: t('report.reviewing'), resolved: t('report.resolved'), dismissed: t('report.dismissed') };
   if (!items.length) return emptyState({ iconName: 'flag', title: t('report.none'), text: t('report.noneText') });
-  return html`<dl class="facts card reports">${items.map((r) => html`<div><dt>${types[r.targetType]}: ${REPORT_REASONS[r.reason]}<br><small>${timeAgo(r.createdAt)}</small></dt><dd>${states[r.status]}</dd></div>`)}</dl>${isDemo && notice(t('report.demoNote'))}`;
+  return html`<dl class="facts card reports">${items.map((r) => html`<div><dt>${types[r.targetType] ?? r.targetType}: ${REPORT_REASONS[r.reason]}<br><small>${timeAgo(r.createdAt)}</small></dt><dd>${states[r.status]}</dd></div>`)}</dl>${isDemo && notice(t('report.demoNote'))}`;
 });
 
 export const notificationsPage = async () => {

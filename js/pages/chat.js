@@ -91,7 +91,7 @@ const fileTool = (name, label, attrs) => html`<label class="chat-tool" title="${
 const composer = (c) => html`<form data-chat-form>
   ${mode(c) === 'first' && html`<p class="chat-first" data-first role="status">${firstNote(c)}</p>`}
   <div class="chat-picked" data-picked></div><div class="chat-rec" data-rec hidden></div>
-  <div data-write><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div>
+  <div data-write><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('chat.send')}">${icon('send')}</button></div>
   <div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}
     ${mode(c) === 'open' && html`${fileTool('image-plus', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
     ${c.isFull && html`${fileTool('video', t('chat.addVideo', { mb: VIDEO_MB, s: VIDEO_SECONDS }), `data-video accept="${VIDEO_TYPES.join()}"`)}${tool('mic', t('chat.addVoice'), 'data-mic')}${tool('map-pin', t('chat.sendPlace'), 'data-pick-place')}`}`}</div>
@@ -301,7 +301,7 @@ function mountThread(root, start, first) {
             if (!list.isConnected) return;
             if (!blob.size) { showRec(null); toast(t('chat.micFailed'), 'error'); return; }
             voice = holdMedia('voice', blob, seconds);
-            showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button>${messageBody({ media: voice.media })}<button type="button" class="send" data-rec-send aria-label="${t('comment.send')}">${icon('send')}</button>`);
+            showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button>${messageBody({ media: voice.media })}<button type="button" class="send" data-rec-send aria-label="${t('chat.send')}">${icon('send')}</button>`);
           },
         });
         if (!list.isConnected || !form.isConnected) { next.cancel(); return; } // đã rời trang trong lúc hỏi quyền

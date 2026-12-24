@@ -100,7 +100,7 @@ function openReport({ type, id }) {
       ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required><span>${label}</span></label>`)}</fieldset>
     <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}"></textarea><em class="error"></em></label>
     <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : type === 'conversation' ? 'chat.reportNote' : type === 'message' ? 'chat.reportMessageNote' : 'report.note')}</span></p>
-    <button class="btn btn-primary btn-block">${t('report.save')}</button></form>`);
+    <button class="btn btn-primary btn-block">${t(isDemo ? 'report.save' : 'report.send')}</button></form>`);
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = e.target.querySelector('.btn-primary');
