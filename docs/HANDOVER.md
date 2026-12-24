@@ -1,0 +1,35 @@
+# Bàn giao (24/12/2026)
+
+## Đang ở đâu
+
+- Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
+- Database, Edge Function, cấu hình Vercel và Production: **không đổi gì**.
+- Đọc theo thứ tự: [AUDIT_REPORT.md](AUDIT_REPORT.md) (tìm thấy gì), [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md) (đã sửa gì, thử ra sao), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (còn gì, cần ai quyết).
+
+## Đưa lên Preview
+
+1. Đẩy nhánh `preview-ui` lên GitHub. Vercel tự dựng bản Preview.
+2. Mở Preview, thử theo danh sách dưới đây bằng điện thoại thật.
+3. Ổn rồi mới gộp vào `main`. Bản mới **không cần** chạy SQL nào trước: mã chạy được với database hiện tại.
+
+Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển khai trước; hoặc `git revert` các commit mới.
+
+## Thử tay trên Preview
+
+| Việc | Đúng là |
+| --- | --- |
+| Tìm "phở" | Tin phở lên đầu, không phải tin phòng trọ |
+| Đăng tin Tìm trọ, dán liên kết Google Maps, để mức "Gần đúng" | Không hiện địa chỉ nhà |
+| Sửa giá 12.000, xóa một số 0 | Còn 1.200 |
+| Gửi một video quay bằng điện thoại trong chat | Video vẫn xem được, có hình và tiếng |
+| Tắt mạng rồi bấm Tải thêm | Danh sách còn nguyên, có lời báo |
+| Bản đồ, bấm "Gần tôi" rồi từ chối | Lời báo hiện trên bản đồ |
+| Gọi thoại, máy kia xoay ngang | Bấm được Nghe và Từ chối |
+| Trang Thời tiết | Có cảnh báo thì hiện cảnh báo; không đọc được thì nói là chưa đọc được |
+
+## Khi sửa tiếp
+
+- Không có bước build, lint hay type-check. Trước khi đẩy mã, chạy ba bộ thử trong [KIEM-THU.md](KIEM-THU.md).
+- Thêm hoặc bỏ `import` ở đầu tệp trong `js/`: chạy `node tools/tai-truoc.mjs` để cập nhật danh sách tải trước trong `index.html`.
+- Chữ giao diện phải có ở cả ba tệp `js/i18n/`.
+- Tính năng dùng dữ liệu phải làm ở cả `js/services/live/` và `js/services/demo/`.

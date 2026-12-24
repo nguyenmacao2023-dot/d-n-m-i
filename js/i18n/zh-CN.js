@@ -538,6 +538,7 @@ export default {
   'demo.noProfile': '示例账号无法修改资料',
   'draft.restored': '已恢复之前的草稿，照片需重新选择。',
   'draft.discard': '重新填写',
+  'draft.wasSent': '上次已发布成功，无需重新提交',
   'auth.email': '电子邮箱',
   'auth.password': '密码',
   'auth.passwordHint': '至少 {n} 个字符',

@@ -48,8 +48,9 @@ export default [
     await x.go(page, '#/dang-tin');
     x.same(await page.locator('form[data-post] [name=title]').inputValue(), '', 'Đăng xong thì nháp phải trống');
   }],
-  ...[['trước khi tới máy chủ', 'cut-before'], ['sau khi máy chủ đã ghi', 'cut-after']].map(([when, kind]) => [`mất mạng ${when} rồi gửi lại: đúng một tin`, async (x) => {
-    x.allow(/save_listing|ERR_|network|fetch/i);
+  // Tin đã tới nơi thì mở lại form là báo đã đăng (13-*, 3-3). Không hỏi được máy chủ thì nháp ở lại, gửi lại vẫn chỉ một tin.
+  ...[['trước khi tới máy chủ', 'cut-before'], ['sau khi máy chủ đã ghi, mở lại vẫn chưa hỏi được máy chủ', 'cut-after']].map(([when, kind]) => [`mất mạng ${when} rồi gửi lại: đúng một tin`, async (x) => {
+    x.allow(/save_listing|ERR_|network|fetch|listings|500|ApiError/i);
     const page = await x.open('#/dang-tin', { user: WHO.minh });
     let f = await fill(page);
     const cut = x.s.fail(/save_listing/, kind, 99);
@@ -57,11 +58,12 @@ export default [
     await x.toast(page, /./);
     await f.locator('[type=submit]:enabled').waitFor();
     x.same(await f.locator('[name=description]').inputValue(), 'Nồi còn mới, nấu tốt, giao ở Taipa.', 'Chữ đã gõ');
+    const unknown = x.s.fail(/GET \/rest\/v1\/listings.*[?&]id=eq/, 500, 99);
     await page.reload(); // người dùng tải lại trang rồi gửi tiếp từ nháp
     await x.ready(page);
     f = page.locator('form[data-post]');
     x.same(await f.locator('[name=title]').inputValue(), 'Nồi cơm điện 1.8 lít', 'Nháp sau khi tải lại');
-    cut.left = 0; // có mạng lại
+    cut.left = 0; unknown.left = 0; // có mạng lại
     await f.locator('[type=submit]').click();
     await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
     x.ok(cut.hits > 0, 'Bài thử chưa thật sự cắt mạng');

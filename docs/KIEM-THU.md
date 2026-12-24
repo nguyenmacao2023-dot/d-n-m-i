@@ -37,6 +37,22 @@ Thêm trang mới trong `js/main.js` có tham số thì thêm mẫu vào `SAMPLE
 
 Ví dụ: `node tests/trinh-duyet/chay.mjs . 9-mien-phi`. Thêm trường hay lựa chọn vào `js/data/categories.js` thì thêm giá trị vào bài đăng tin tương ứng.
 
+### Lỗi tìm thấy khi audit 24/12/2026 (tệp `11-*` tới `15-*`)
+
+Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.md](AUDIT_REPORT.md).
+
+| Tệp | Kiểm |
+| --- | --- |
+| `11-dieu-huong` | Quay lại, tải thêm, mất mạng, phiên bị hủy, bản cập nhật mới, bấm bằng bàn phím |
+| `12-trang-le` | Hộp thư, trang chủ, bài viết, phần phụ hỏng |
+| `13-dang-tin-rieng-tu` | Ô giá, vị trí từ liên kết, hạn nộp, đăng lại không bị đôi, nháp giữa các tab |
+| `14-tim-kiem` | Khớp trọn từ lên trước, phân trang, tìm theo khu vực và loại hình |
+| `15-ban-do-goi` | Tìm và bàn phím trên bản đồ, ghim trùng tòa nhà, màn hình ngang, cuộc gọi đến, liên kết đăng nhập, ô nhập sai |
+
+Bộ lọc tên khớp một phần: `1-` chạy cả `11-`, còn `2-` chạy cả `12-`. Bài cần cuộc gọi đến thì thêm vào `x.s.rings` của bộ giả.
+
+Bộ Logic có hai tệp canh các quy tắc dễ bị sửa nhầm: `quy-tac.test.mjs` (tiền, mật khẩu, liên kết, vị trí, giờ mở cửa, tin ẩn) và `phien-ty-gia.test.mjs` (phiên đăng nhập, tỷ giá).
+
 ## Bộ này không chứng minh được
 
 - RLS và trigger thật đúng: bộ giả chỉ làm lại các quy tắc mà giao diện dựa vào. Xem `supabase/tests`.

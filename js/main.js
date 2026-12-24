@@ -143,6 +143,7 @@ document.addEventListener('pointerdown', (e) => {
 
 let run = 0;
 let shownPath = null;
+let shownAt = ''; // địa chỉ khớp với nội dung đang hiện: khác shown.hash khi trang tự đổi địa chỉ, ví dụ đang gõ tìm
 let shown = null; // trang đang hiện: { hash, who, view, body }
 
 // Vẽ lại cùng một trang: dùng lại ảnh đã tải và các phần tải sau, để không nháy và không nhảy chiều cao.
@@ -189,6 +190,7 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   main.replaceChildren(next.content);
   strips?.();
   shownPath = path;
+  shownAt = hash;
   shown = { hash, who: who(), view, body };
   document.title = view.title === CONFIG.appName ? CONFIG.appName : `${view.title} | ${CONFIG.appName}`;
   document.body.classList.toggle('bare', Boolean(view.bare));
@@ -244,9 +246,11 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
     if (mine !== run) return;
     // Còn bản vừa xem, hoặc chỉ vẽ lại trang đang mở (Tải thêm, đổi tab, vừa theo dõi xong): giữ lại và nói rõ là chưa tải được bản mới.
     // Phải đúng người và khu vực: đăng xuất lúc mất mạng không được để lại nội dung riêng tư.
-    const keep = shot || (isRefresh && samePage && shown && !shown.view.failed && shown.who === who());
+    // Trang vừa gỡ form đã gửi thì không còn gì để giữ: hiện trang lỗi có nút Thử lại.
+    const isEmptied = shown && /<form class="form/.test(shown.body) && !main.querySelector('form.form');
+    const keep = shot || (isRefresh && samePage && shown && !shown.view.failed && !isEmptied && shown.who === who());
     if (keep) {
-      if (!shot && shown.hash !== hash) replaceRoute(shown.hash);
+      if (!shot && shownAt !== hash) replaceRoute(shownAt);
       if (!shot) main.querySelectorAll('select[data-sort]').forEach((s) => { s.selectedIndex = Math.max(0, [...s.options].findIndex((o) => o.defaultSelected)); });
       const done = document.querySelector('#toast.show[data-kind=ok]')?.textContent.trim(); // việc vừa bấm đã xong thì đừng để lời báo lỗi che mất
       toast([done, t('error.stale')].filter(Boolean).join('. '), 'error');
@@ -326,7 +330,7 @@ else if (link) {
   await loadProfile().catch(() => {});
   toast(link.error ?? t(link.type === 'recovery' ? 'auth.chooseNew' : 'auth.confirmed'), link.error ? 'error' : 'ok');
 }
-startRouter(render); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
+startRouter(render, (hash) => { shownAt = hash; }); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
 initRealtime();
 initPush(navigate);
 if (!isDemo) import('./ui/call.js').then((m) => m.initCalls()).catch((error) => console.warn('Gọi thoại', error.message)); // tải sau để không làm chậm lúc mở ứng dụng

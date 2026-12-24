@@ -9,7 +9,7 @@ import { openLogin, openGate } from '../ui/auth.js';
 import { getPost, listComments, addComment, createPost, updatePost } from '../services/social.js';
 import { validatePost, TOPICS, VISIBILITY, LIMITS } from '../services/rules.js';
 import { isDemo } from '../core/config.js';
-import { readDraft, writeDraft, clearDraft } from '../core/draft.js';
+import { readDraft, writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notFound, notice, emptyState } from '../ui/components.js';
 import { postCard, commentThread } from '../ui/social.js';
@@ -74,10 +74,9 @@ export async function postPageView({ id }) {
 const choices = (name, options, value) => html`<div class="checks" role="radiogroup">${Object.entries(options).map(([k, label]) => html`<label class="check"><input type="radio" name="${name}" value="${k}" ${k === value ? 'checked' : ''}><span>${label}</span></label>`)}</div>`;
 
 const posted = new Set(); // mã những bài đã đăng xong trong lần mở trang này
-function composePage(post) {
+function composePage(post, { draft = null, wasSent = false } = {}) {
   const title = post ? t('post.edit') : t('post.community');
   const { id: userId } = getUser();
-  const draft = post ? null : readDraft('post', userId);
   return {
     title, nav: 'explore',
     body: html`${topBar({ title, back: '#/kham-pha', closeIcon: true })}
@@ -98,8 +97,10 @@ function composePage(post) {
       input.addEventListener('input', () => { count(); setError(); });
       const media = mountPhotos(form, post?.media ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
       let draftId = draft?.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: gửi lại sau khi tải lại trang không sinh bài thứ hai
+      let isSent = draft?.isSent ?? false; // đã bấm gửi mà chưa rõ tới nơi hay chưa
+      if (wasSent) { clearDraft('post'); toast(t('draft.wasSent')); }
       let saved = false;
-      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility, draftId }); } };
+      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility, draftId, isSent }); } };
       form.addEventListener('input', keepDraft);
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -110,6 +111,8 @@ function composePage(post) {
         const errors = validatePost(value);
         if (Object.keys(errors).length) { setError(Object.values(errors)[0]); input.focus(); return; }
         button.disabled = true;
+        isSent = true;
+        keepDraft();
         try {
           if (post) { await updatePost(post.id, value); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
           else { const created = await createPost(value); saved = true; posted.add(created.id); clearDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
@@ -122,7 +125,7 @@ function composePage(post) {
 
 export async function writePage() {
   if (!getUser()) return { title: t('post.community'), nav: 'explore', body: html`${topBar({ title: t('post.community'), back: '#/kham-pha', closeIcon: true })}${guestState(t('post.guest'))}` };
-  return composePage(null);
+  return composePage(null, await recallDraft('post', getUser().id, getPost, (sent, draft) => sent.content === draft.content.trim()));
 }
 export async function editPage({ id }) {
   if (!getUser()) return { title: t('post.edit'), nav: 'explore', body: html`${topBar({ title: t('post.edit'), back: '#/kham-pha' })}${guestState(t('post.guestEdit'))}` };

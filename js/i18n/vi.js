@@ -538,6 +538,7 @@ export default {
   'demo.noProfile': 'Tài khoản mẫu không đổi được hồ sơ',
   'draft.restored': 'Đã mở lại bản nháp trước đó. Ảnh cần chọn lại.',
   'draft.discard': 'Viết lại từ đầu',
+  'draft.wasSent': 'Lần gửi trước đã đăng xong, không cần gửi lại',
   'auth.email': 'Email',
   'auth.password': 'Mật khẩu',
   'auth.passwordHint': 'Ít nhất {n} ký tự',

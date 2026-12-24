@@ -35,6 +35,8 @@ test('thẻ GPS trong XMP cũng bị xóa', async () => {
   const { after } = await clean([...FILE, box('uuid', '<x exif:GPSLatitude="22,12.3366N" exif:GPSLongitude="113,32.8734E" tiff:Make="May 12"/>')]);
   assert.doesNotMatch(after.toString('latin1'), /22,12|113,32/);
   assert.match(after.toString('latin1'), /May 12/);
+  const inUdta = await clean([...FILE, box('moov', box('udta', box('XMP_', '<x exif:GPSLatitude="22,12.3366N"/>')))]); // phần mềm dựng phim ghi vào đây
+  assert.doesNotMatch(inUdta.after.toString('latin1'), /22,12/);
 });
 
 test('video không có tọa độ, tệp hỏng, tệp webm: trả lại nguyên tệp', async () => {

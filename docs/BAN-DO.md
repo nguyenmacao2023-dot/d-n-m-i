@@ -69,6 +69,8 @@ Nhóm (`lop`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) v
 - Đường bao tự chia theo đường phố quanh tên khu trên OpenStreetMap, không phải ranh giới hành chính; trang có ghi rõ điều này.
 - Phóng xa: bốn khu vực lớn. Gần hơn: tên khu kèm số địa điểm. Bấm vào khu, đang tìm, hoặc phóng gần nữa: hiện ghim.
 - Giao diện tiếng Trung và tiếng Anh hiện tên thật của khu. Tìm kiếm nhận cả hai cách gọi.
+- Ô tìm khớp từ **đầu** mỗi từ và xét dấu khi người dùng gõ có dấu ("quán" không ra "cơ quan"); tên tiếng khác và mã viết tắt của cơ quan cũng tìm được.
+- Bàn phím: Tab tới khu, cụm, ghim rồi Enter hoặc phím cách. Từ mức phóng 17, các ghim cách nhau dưới 24 px được xếp cạnh nhau để ghim nào cũng bấm được.
 
 ## Nền bản đồ
 

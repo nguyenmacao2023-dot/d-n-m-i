@@ -1,6 +1,6 @@
 # Bảo mật
 
-Rà soát ngày 24/12/2026 trên mã nguồn và Postgres tạm ở máy. Chưa kiểm tra cấu hình của Supabase và Vercel đang chạy thật.
+Việc còn lại và thứ tự áp dụng: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Rà soát ngày 24/12/2026 trên mã nguồn và Postgres tạm ở máy. Chưa kiểm tra cấu hình của Supabase và Vercel đang chạy thật.
 
 ## Ai làm được gì
 

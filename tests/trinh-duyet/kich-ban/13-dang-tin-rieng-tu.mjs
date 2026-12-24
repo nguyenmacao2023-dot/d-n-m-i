@@ -76,6 +76,37 @@ export default [
     x.ok(!JSON.stringify(saved(x)).includes('Sergio'), 'Địa chỉ nhà vẫn được gửi đi');
     x.same(Boolean(saved(x).p_data.category_data.place?.near), to === 'near', 'Mức vị trí');
   }]),
+  ['sửa tin trọ đã đăng ở mức Chính xác rồi đổi sang Chỉ khu vực: địa chỉ cũ được gỡ (6-2)', async (x) => {
+    const id = x.s.addListing({ owner_id: WHO.lan, category_id: 'tim-tro', title: 'Phòng gần cảng', category_data: { ...ROOM, place: { name: ADDRESS, lat: 22.20561, lng: 113.54789, exact: true } } });
+    const page = await x.open(`#/tin/${id}/sua`, { user: WHO.lan });
+    const f = page.locator('form[data-post]');
+    x.same(await f.locator('[name=place]').inputValue(), ADDRESS, 'Mở form');
+    await mode(f, 'area');
+    x.same(await f.locator('[name=place]').inputValue(), '', 'Ô Địa điểm');
+    await send(page, f);
+    x.ok(!JSON.stringify(saved(x)).includes('Sergio'), 'Địa chỉ nhà vẫn được gửi đi');
+  }],
+  ['tin trọ: gỡ ghim rồi tải lại, dán liên kết thứ hai, hay gõ thêm vào sau: địa chỉ của liên kết đều không được đăng (6-2)', async (x) => {
+    const [page, f] = await open(x, 'tim-tro', ROOM);
+    const place = f.locator('[name=place]');
+    const exact = async () => { await mode(f, 'exact'); await f.locator('[data-exact-yes]').click(); await place.fill(LINK); await place.blur(); x.same(await place.inputValue(), ADDRESS, 'Tên từ liên kết'); };
+    await exact();
+    await f.locator('[data-unpin]').click();
+    await page.reload();
+    await x.ready(page);
+    x.same(await place.inputValue(), '', 'Gỡ ghim rồi tải lại');
+    await exact();
+    await place.fill(`${ADDRESS}, gần chợ`);
+    await mode(f, 'area');
+    x.same(await place.inputValue(), 'gần chợ', 'Gõ thêm vào sau');
+    await place.fill('');
+    await exact();
+    await place.fill(`${ADDRESS} https://www.google.com/maps/place/Rua+Nova+7/@22.2101,113.5502,17z`);
+    await place.blur();
+    x.same(await place.inputValue(), 'Rua Nova 7', 'Liên kết thứ hai');
+    await mode(f, 'near');
+    x.same(await place.inputValue(), '', 'Sau khi đổi về Gần đúng');
+  }],
   ['dán liên kết ở Thanh lý rồi đổi sang Tìm trọ: không mang địa chỉ theo; tên tự gõ thì giữ (6-2)', async (x) => {
     const [page, f] = await open(x, 'thanh-ly');
     await f.locator('[name=place]').fill(LINK);
@@ -160,24 +191,54 @@ export default [
     await x.go(page, `#/bai/${POST.hoi}/sua`);
     x.same([await page.locator('form.compose').count(), await page.getByText(x.t('post.state.hidden')).count()], [0, 1], 'Form sửa');
   }],
-  ['đăng bài mà mất câu trả lời, tải lại trang rồi đăng: đúng một bài; bài sau là bài mới (3-3)', async (x) => {
+  ['đăng bài mà mất câu trả lời, tải lại trang: báo đã đăng, không mời gửi lại; bài viết sau không đè lên bài đó (3-3)', async (x) => {
     x.allow(/save_post|ERR_|ApiError/);
     const page = await x.open('#/viet-bai', { user: WHO.minh });
+    const input = page.locator('form.compose [name=content]');
     const cut = x.s.fail(/save_post/, 'cut-after', 1);
-    await page.locator('form.compose [name=content]').fill('Hỏi chỗ sửa xe đạp');
+    await input.fill('Hỏi chỗ sửa xe đạp');
     await page.locator('form.compose [type=submit]').click();
     await x.until(() => cut.hits === 1, 'Chưa gửi');
     await page.locator('form.compose [type=submit]:enabled').waitFor();
     await page.reload();
+    await x.toast(page, x.t('draft.wasSent'));
+    x.same(await input.inputValue(), '', 'Ô viết bài');
+    await input.fill('Bài thứ hai');
+    await page.locator('form.compose [type=submit]').click();
+    await page.waitForFunction(() => location.hash.startsWith('#/bai/'));
+    x.same(x.s.db.posts.map((p) => p.content).filter((c) => ['Hỏi chỗ sửa xe đạp', 'Bài thứ hai'].includes(c)).sort(), ['Bài thứ hai', 'Hỏi chỗ sửa xe đạp'], 'Các bài đã đăng');
+  }],
+  ['chưa tới nơi thì nháp vẫn còn và gửi lại được; tin rao mất câu trả lời thì giữ nguyên ảnh (3-3)', async (x) => {
+    x.allow(/save_post|save_listing|ERR_|ApiError/);
+    const page = await x.open('#/viet-bai', { user: WHO.minh });
+    x.s.fail(/save_post/, 'cut-before', 1);
+    await page.locator('form.compose [name=content]').fill('Bài chưa tới nơi');
+    await page.locator('form.compose [type=submit]').click();
+    await page.locator('form.compose [type=submit]:enabled').waitFor();
+    await page.reload();
     await x.ready(page);
-    await page.locator('form.compose [type=submit]').click();
-    await page.waitForFunction(() => location.hash.startsWith('#/bai/'));
-    x.same(x.s.db.posts.filter((p) => p.content === 'Hỏi chỗ sửa xe đạp').length, 1, 'Số bài sau khi gửi lại');
-    await x.go(page, '#/viet-bai');
-    await page.locator('form.compose [name=content]').fill('Bài thứ hai');
-    await page.locator('form.compose [type=submit]').click();
-    await page.waitForFunction(() => location.hash.startsWith('#/bai/'));
-    x.same(x.s.db.posts.filter((p) => ['Hỏi chỗ sửa xe đạp', 'Bài thứ hai'].includes(p.content)).length, 2, 'Số bài sau bài thứ hai');
+    x.same(await page.locator('form.compose [name=content]').inputValue(), 'Bài chưa tới nơi', 'Nháp');
+    const [shop, f] = await open(x, 'thanh-ly', { condition: 'Mới', title: 'Tủ lạnh nhỏ' }, WHO.lan);
+    await f.locator('input[type=file]').first().setInputFiles({ name: 'anh.png', mimeType: 'image/png', buffer: PNG });
+    await f.locator('[data-previews] img').first().waitFor();
+    const cut = x.s.fail(/save_listing/, 'cut-after', 1);
+    await f.locator('[type=submit]').click();
+    await x.until(() => cut.hits === 1, 'Chưa gửi tin');
+    await f.locator('[type=submit]:enabled').waitFor();
+    await shop.reload();
+    await x.toast(shop, x.t('draft.wasSent'));
+    x.same([await f.locator('[name=title]').inputValue(), byTitle(x, 'Tủ lạnh nhỏ').length, saved(x).p_images.length], ['', 1, 1], 'Ô tiêu đề, số tin, số ảnh');
+  }],
+  ['phiên hết hạn lúc đang viết tin: chữ gõ sau đó vẫn vào nháp, đăng nhập lại thì còn (3-9)', async (x) => {
+    x.allow(/.*/);
+    const [page, f] = await open(x, 'thanh-ly', { condition: 'Mới' });
+    await f.locator('[name=title]').blur();
+    await page.waitForFunction(() => (localStorage.getItem('ctm17:draft:listing') ?? '').includes('6200 2222'));
+    x.s.revoke(WHO.minh);
+    await f.locator('[name=description]').fill('Đoạn mô tả dài viết sau khi phiên đã hết hạn.');
+    await f.locator('[type=submit]').click();
+    await page.locator('#sheet[open] form[data-auth=in]').waitFor();
+    x.ok((await page.evaluate(() => localStorage.getItem('ctm17:draft:listing') ?? '')).includes('sau khi phiên đã hết hạn'), 'Nháp chỉ còn đoạn cũ');
   }],
   ['Viết lại từ đầu: bỏ cả ảnh đã chọn (3-6)', async (x) => {
     const [page, f] = await open(x, 'thanh-ly');
@@ -206,7 +267,9 @@ export default [
     const other = await page.context().newPage();
     await other.goto(page.url().split('#')[0]);
     await x.ready(other);
-    await other.evaluate(() => { localStorage.removeItem('ctm17:draft:listing'); localStorage.removeItem('ctm17:auth'); });
+    await x.go(other, '#/tai-khoan');
+    await other.locator('#main [data-action=logout]').click();
+    await other.waitForFunction(() => !JSON.parse(localStorage.getItem('ctm17:auth')));
     await page.waitForTimeout(300);
     if (await f.count()) { await f.locator('[name=description]').fill('Gõ thêm sau khi đã đăng xuất'); await f.locator('[name=description]').blur(); await page.waitForTimeout(500); }
     x.same(await page.evaluate(() => localStorage.getItem('ctm17:draft:listing')?.includes('6200') ?? false), false, 'Nháp có số điện thoại');

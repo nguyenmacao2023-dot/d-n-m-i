@@ -63,6 +63,27 @@ export default [
     await more.click();
     await x.until(async () => await rows(page) > before, 'Bấm lại không ra thêm');
   }],
+  ['gõ tìm rồi Tải thêm lúc mất mạng: địa chỉ vẫn còn từ khóa (2-1)', async (x) => {
+    x.allow(/listings|ERR_|ApiError/);
+    const page = await x.open('#/danh-muc/thanh-ly?searching=1');
+    await main(page, '[data-search] input').fill('thanh lý');
+    const more = main(page, 'a.btn-block[data-replace][href*="q="]');
+    await more.waitFor();
+    const at = await page.evaluate(() => location.hash);
+    x.s.fail(/GET \/rest\/v1\/listings/, 'cut-before', 99);
+    await more.click();
+    await x.toast(page, x.t('error.stale'));
+    x.same(await page.evaluate(() => location.hash), at, 'Địa chỉ sau khi tải hỏng');
+  }],
+  ['gửi đơn mở cửa hàng xong thì mất mạng: có nút Thử lại, không phải trang trống (2-1)', async (x) => {
+    x.allow(/.*/);
+    const page = await x.open('#/xin-lam-thuong-gia', { user: WHO.minh });
+    await main(page, '[name=shopName]').fill('Quán Bà Tư');
+    await main(page, '[name=about]').fill('Bán bún riêu và bánh mì ở Taipa');
+    x.s.fail(/GET \/rest\/v1\//, 'cut-before', 99);
+    await main(page, '[data-merchant] .btn-primary').click();
+    await main(page, '[data-action=retry]').waitFor();
+  }],
   ['đăng xuất lúc mất mạng: không còn nội dung riêng của người vừa thoát (2-1)', async (x) => {
     x.allow(/.*/);
     const page = await x.open('#/tai-khoan/da-luu', { user: WHO.minh, store: {} });

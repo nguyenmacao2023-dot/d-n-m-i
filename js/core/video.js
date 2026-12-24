@@ -31,7 +31,7 @@ export function wipePlace(bytes) {
     for (const [type, a, b] of boxesIn(view, from, to)) {
       if (type === 'loci') zero(a + 4, b, false); // 3GPP ghi tọa độ dạng số; bốn byte đầu là phiên bản
       else if (['moov', 'trak', 'udta', 'moof', 'traf'].includes(type)) walk(a, b);
-      else if (['meta', '\u00a9xyz', 'uuid'].includes(type)) wipeText(a, b);
+      else if (['meta', '\u00a9xyz', 'uuid', 'XMP_'].includes(type)) wipeText(a, b);
     }
   };
   walk(0, bytes.length);

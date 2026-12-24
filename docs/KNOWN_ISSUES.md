@@ -1,0 +1,59 @@
+# Việc còn lại (24/12/2026)
+
+Các lỗi trong [AUDIT_REPORT.md](AUDIT_REPORT.md) chưa sửa, và lý do. Phần đã sửa ở [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md).
+
+## 1. Cần duyệt riêng vì đụng tới database hoặc Edge Function
+
+Chưa có gì trong bảng này được chạy ở staging hay Production. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
+
+| Thứ tự | Việc | Tác động | Kiểm thử | Hoàn tác |
+| --- | --- | --- | --- | --- |
+| 1 | `supabase/proposals/security_fixes.sql`: giới hạn độ dài thật cho tiêu đề, tên, số điện thoại, đường dẫn ảnh (**8-1**); chặn bơm số lượt lưu và theo dõi; chặn theo dõi rồi bỏ liên tục | Người dùng bình thường không thấy gì khác. Đếm dòng cũ vượt mức trước khi chạy, câu lệnh đếm nằm ở mục 3 của tệp | `security_fixes_test.sql`: 14 câu hỏng khi chưa vá, 21/21 đạt khi đã vá | `security_fixes_rollback.sql` |
+| 2 | Triển khai lại Edge Function `account`: `account_subfolders.patch` (xóa tài khoản không còn kẹt), cùng 8-5 (máy chủ bận mà báo "sai mật khẩu") và 8-6 (giới hạn số lần thử theo dải IPv6) | Ba lỗi đều nhỏ. Mã cho 8-5 và 8-6 chưa viết | Thử tay trên staging: tạo mã khôi phục, xóa tài khoản thử | Triển khai lại bản cũ |
+| 3 | `supabase/proposals/room_location.sql`: máy chủ tự làm tròn ghim "Gần đúng" của tin trọ | Hiện chỉ trình duyệt làm tròn. Tin cũ có ghim chính xác mà chỉ sửa tên địa điểm thì mất ghim, vì ứng dụng chưa hỏi xác nhận trong trường hợp đó: nên sửa giao diện cùng lúc | `room_location_test.sql`: 14/14 | `room_location_rollback.sql` |
+| 4 | 8-2: đổi mật khẩu xong thì máy cũ thôi nhận thông báo đẩy | Cần thêm hàm giữ lại máy đang dùng, rồi mới gọi từ giao diện. SQL chưa viết | Cần viết | Xóa hàm |
+| 5 | `supabase/proposals/block_scope.sql`: người bị chặn không bình luận, theo dõi được nữa | **Đổi cách chặn hoạt động**, cần bạn quyết định. Giao diện đã sẵn câu báo đúng (8-7) | `block_scope_test.sql`: 13/13 | `block_scope_rollback.sql` |
+| 6 | 4-2 phần 2: tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng | Phải thêm các trường này vào `search_text` (hàm `private.stamp_listing`) và tính lại tin cũ. SQL chưa viết | Cần viết | Trả lại hàm cũ |
+| 7 | 9-2: chỉ mục cho sắp theo giá và theo lượt lưu | Chưa gấp: chỉ thấy chậm khi có nhiều nghìn tin | `explain analyze` trên staging | `drop index` |
+| 8 | 3-8 phần còn lại, 3-10, số bình luận trên thẻ vẫn tính câu trả lời của bình luận bị ẩn | Trường hợp hiếm. SQL chưa viết | Cần viết | |
+
+## 2. Cần chủ dự án quyết định
+
+| Mã | Câu hỏi | Gợi ý |
+| --- | --- | --- |
+| 6-4 | Lương và tiền thuê theo giờ, ngày hay tháng? Hiện tin việc làm không ghi đơn vị | Thêm ô "Tính theo", bắt buộc với việc làm |
+| 2-4 | Chạm vào ảnh để xem trọn ảnh? Ảnh dọc đang bị cắt | Nên có |
+| 8-7, bước 5 ở trên | Chặn ai thì họ có còn thấy bài, bình luận được không? | Không cho bình luận và theo dõi, vẫn thấy bài công khai |
+| | Tin tuyển người quá hạn nộp: chỉ ghi "Quá hạn nộp" (đang làm) hay ẩn luôn? | Giữ như đang làm |
+| | Cho chủ bài sửa bài cộng đồng bị ẩn không? Hiện không, vì database từ chối | Tùy bạn |
+| | Chủ bài có được xóa bình luận của người khác dưới bài mình không? | Tùy bạn |
+| | Thêm loại tin "Cần thuê"; chọn nhiều tiện nghi cùng lúc; đổi thứ tự ảnh; nháp cho form sửa tin | Tính năng mới, xếp sau |
+| | Tìm ưu tiên đúng dấu ("bún" trước "bùn"); tìm chéo ngôn ngữ | Tính năng mới, xếp sau |
+| | Chạy bộ thử tự động mỗi lần đẩy mã (GitHub Actions) | Nên có |
+| | Đổi địa chỉ `#/…` thành địa chỉ thường để Google đọc được mọi trang | Thay đổi lớn, cần kế hoạch riêng |
+
+## 3. Để sau
+
+| Mã | Vấn đề | Vì sao để lại |
+| --- | --- | --- |
+| 3-7 | Ảnh thừa trong kho khi mất câu trả lời lúc tải ảnh | Cần biết mã lỗi thật của Supabase Storage |
+| 4-10 | Rất nhiều cửa hàng thì địa chỉ truy vấn dài | Nghi vấn, chưa gặp |
+| 5-8 | Form đề xuất địa điểm: nền bản đồ lỗi không có lời báo | Nhỏ; vẫn đặt ghim được |
+| 6-1 | Bỏ tọa độ khỏi video chỉ làm với MP4 và MOV, ở phần mô tả của tệp. Máy quay hành động và flycam ghi đường đi vào một rãnh dữ liệu riêng thì chưa bỏ | Hiếm khi gửi trong chat; muốn bỏ phải ghép lại tệp |
+| 7-5 | Đồng hồ máy chậm trên 15 phút: thời tiết, tin tức báo lỗi | Hiếm |
+| 7-7 | iPhone xoay ngang: nội dung có thể lấn vùng tai thỏ | Cần máy thật |
+| 7-8 | Vài ô nhập chữ dưới 16px, iPhone có thể tự phóng to | Nghi vấn, cần máy thật |
+| 7-9 | Tham số lạ đi vòng qua bộ đệm của `/api/news`, `/api/events` | Nghi vấn, cần đo trên Vercel |
+| 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
+| 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |
+| | Bài `thue-luong-2026` vẫn ghi "Đang áp dụng" sang năm 2027 | Cần có quy định năm 2027 để viết |
+
+## 4. Luồng chưa có bài thử giao diện (10-4)
+
+Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google và Facebook, thao tác quản trị, xác minh và xóa cửa hàng, thông báo đẩy, nói chuyện trong cuộc gọi, ảnh và ghi âm trong chat. Phần quyền của các luồng này có bài thử SQL; phần màn hình thì phải thử tay.
+
+## 5. Chưa kiểm tra được
+
+- **Bản Preview và Production đang chạy.** Máy làm việc không mở được địa chỉ Vercel và Supabase.
+- **Máy thật**: iPhone, Android, Safari, Firefox. Bộ thử chỉ chạy Chromium trên máy tính, với cỡ màn hình điện thoại.
+- **Cấu hình Supabase và Vercel**: khóa, nhà cung cấp đăng nhập, sao lưu, giới hạn.

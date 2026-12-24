@@ -4,13 +4,13 @@ import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
-import { readDraft, writeDraft, clearDraft } from '../core/draft.js';
+import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { navigate, goBack } from '../core/router.js';
 import { getCategory, isAsked } from '../data/categories.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
-import { validateListing, LIMITS, splitPlace, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
+import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
@@ -50,7 +50,7 @@ function valuesOf(l, contacts) {
 }
 
 const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
-async function listingForm({ title, user, listing = null, values: v, restored = false }) {
+async function listingForm({ title, user, listing = null, values: v, restored = false, wasSent = false }) {
   const selected = getCategory(v.category);
   // Tin mới vẫn viết được khi chưa tải được danh sách cửa hàng. Sửa tin thì không, vì lưu lại sẽ làm tin rời cửa hàng.
   // Cửa hàng đang bị ẩn thì không nhận tin mới.
@@ -92,7 +92,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let spot = Object.keys(kept).length && !(wasRoom && !listing && !kept.near && !kept.exact) ? kept : null; // nháp tin trọ có điểm chính xác mà chưa xác nhận thì bỏ điểm
       const before = listing && wasRoom ? spot : null; // ghim cũ của tin đã đăng, giữ nguyên thì không hỏi lại
       let agreed = Boolean(spot?.exact);
-      let linkName = v.linkName ?? ''; // tên lấy từ liên kết, thường là số nhà: rời mức chính xác thì bỏ cùng với ghim
+      // Tên lấy từ liên kết, thường là số nhà: rời mức chính xác thì bỏ cùng với ghim. Tin đã đăng không nhớ tên do ai điền, nên có điểm chính xác thì coi như vậy.
+      let linkName = v.linkName ?? (listing && spot && !spot.near ? v.place?.name : '') ?? '';
+      const dropLinkName = () => { form.elements.place.value = withoutLinkName(form.elements.place.value, linkName); linkName = ''; };
       let view = null;
       let guessed = ''; // khu vực do ghim điền, chưa phải người đăng chọn
       const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; setInvalid(form.elements.place, Boolean(message)); };
@@ -112,7 +114,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const needsYes = () => isRoom() && mode === 'exact' && spot && !agreed && spot !== before;
       const setMode = (next) => {
         askExact(false);
-        if (next !== 'exact') { agreed = false; if (linkName && form.elements.place.value.trim() === linkName) form.elements.place.value = ''; linkName = ''; }
+        if (next !== 'exact') { agreed = false; dropLinkName(); }
         const lost = (next === 'area' && spot) || (next === 'near' && spot?.url) || (next === 'exact' && spot?.near); // điểm gần đúng không đổi ngược thành chính xác được
         mode = next;
         placeError();
@@ -143,11 +145,13 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (error) placeError(error); else { setSpot(at, move); keepDraft(); }
       };
       const readPlaceText = () => {
-        const { name, spot: found, error } = splitPlace(form.elements.place.value);
+        const { spot: found, error } = splitPlace(form.elements.place.value);
         placeError(error);
         // Tên trong liên kết thường là số nhà: chỉ lấy khi người đăng chọn cho xem chính xác.
         if (found) {
-          const own = form.elements.place.value.replace(/https?:\/\/\S+/i, ' ').replace(/^[-\d.,;\s]+$/, '').replace(/\s+/g, ' ').trim();
+          const text = withoutLinkName(form.elements.place.value, linkName); // dán liên kết thứ hai thì tên của liên kết trước không phải chữ tự gõ
+          const { name } = splitPlace(text);
+          const own = text.replace(/https?:\/\/\S+/i, ' ').replace(/^[-\d.,;\s]+$/, '').replace(/\s+/g, ' ').trim();
           form.elements.place.value = isRoom() && mode !== 'exact' ? own : name;
           linkName = own ? '' : form.elements.place.value;
           setSpot(found);
@@ -188,6 +192,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let typed = form.elements.place.value.length;
       form.elements.place.addEventListener('input', (e) => { const n = e.target.value.length; const pasted = e.inputType === 'insertFromPaste' || n - typed > 5 || (e.data?.length ?? 0) > 5; if (pasted && !e.isComposing) readPlaceText(); else placeError(); typed = form.elements.place.value.length; });
       form.elements.place.addEventListener('change', readPlaceText);
+      if (isRoom() && mode !== 'exact') dropLinkName(); // nháp đã gỡ ghim mà còn địa chỉ của liên kết
       paintSpot();
       paintMode();
       const read = () => {
@@ -195,7 +200,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const data = Object.fromEntries(entries);
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
         const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
-        return { category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, linkName, phone, price, currency, attributes };
+        return { category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -224,6 +229,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         paintPrice();
       };
       let timer;
+      let isSent = v.isSent ?? false; // đã bấm gửi mà chưa rõ tới nơi hay chưa
+      if (wasSent) { clearDraft('listing'); toast(t('draft.wasSent')); }
       let saved = false;
       const keepDraft = () => { clearTimeout(timer); if (!listing && !saved) writeDraft('listing', user.id, read()); };
       form.addEventListener('input', (e) => {
@@ -273,6 +280,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();
         draftId = crypto.randomUUID();
+        isSent = false;
         paintStore(); // ô số điện thoại có thể đang ẩn theo cửa hàng đã chọn trước đó
         paintPrice();
         saved = false;
@@ -296,6 +304,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         show(errors);
         if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
         button.disabled = true;
+        isSent = true;
+        keepDraft();
         button.textContent = t(images.some((src) => src.startsWith('data:')) && !isDemo ? 'form.uploading' : 'form.saving');
         try {
           const id = await saveListing(input, listing?.id);
@@ -316,9 +326,9 @@ export async function postPage(_, query) {
   const title = t('nav.post');
   const user = getUser();
   if (!user) return { title, nav: 'post', body: html`${topBar({ title })}${guestState(t('listing.guest'))}` };
-  const draft = readDraft('listing', user.id);
+  const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
   const typed = draft && (draft.title || draft.description || draft.price || draft.phone || cleanPlace(draft.place));
-  return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed) });
+  return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed), wasSent });
 }
 
 export async function editListingPage({ id }) {

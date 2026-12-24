@@ -147,7 +147,7 @@ export default [
         await filter(viewer, { roomType: 'Giường tầng trên', amenities: 'Bếp' });
         await shows(x, viewer, [key, TRO.tren], `Lọc bằng ${other}`);
         await main(viewer, `[data-results] a[href="#/tin/${key}"]`).click();
-        await viewer.getByRole('heading', { name: 'Cross language room' }).first().waitFor();
+        await main(viewer, 'h1:has-text("Cross language room")').waitFor(); // h1 là trang tin; thẻ trong danh sách cũng ghi tên này
         x.same((await mainText(viewer)).includes('Giường tầng trên'), other === 'vi', `Trang tin bằng ${other} ghi loại giường tiếng Việt`);
       }
       const typed = await x.open('#/danh-muc/tim-tro?q=giuong%20tang%20tren', { lang });

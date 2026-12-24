@@ -1,0 +1,50 @@
+# Đã sửa gì và thử ra sao (24/12/2026)
+
+Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Database, Edge Function và cấu hình không đổi.
+
+## Đã sửa
+
+| Nhóm | Mã | Người dùng thấy gì khác | Tệp chính |
+| --- | --- | --- | --- |
+| Riêng tư | 6-1 | Video gửi trong chat không còn mang tọa độ nơi quay (MP4, MOV) | `js/core/video.js`, `js/pages/chat.js`, `js/ui/chat-tools.js` |
+| | 6-2, 6-3, 6-5 | Đổi về "Gần đúng" thì bỏ địa chỉ lấy từ liên kết bản đồ; tin quá hạn nộp ghi rõ; chưa bấm gửi thì vị trí không đi đâu | `js/pages/post.js`, `js/services/rules.js`, `js/ui/chat-tools.js` |
+| | 8-3, 8-4 | Phiên cũ không bật lại sau khi đổi tài khoản; khách mở liên kết đăng nhập thì được hỏi trước | `js/services/supabase.js`, `js/main.js` |
+| Cảnh báo | 7-1 | Trạm đo hỏng thì cảnh báo bão vẫn hiện; không đọc được thì nói là chưa đọc được | `api/weather.mjs`, `js/services/weather.js`, `js/pages/weather.js` |
+| Đăng tin | 3-1 tới 3-6, 3-8, 3-9, 5-7 | Sửa giá không sai mười lần; bài không đăng đôi; tin đã xóa không sống lại; nháp không lẫn giữa các tab | `js/pages/post.js`, `js/ui/amount-input.js`, `js/core/draft.js`, `js/pages/post-view.js` |
+| Tìm kiếm | 4-1, 4-2 (phần mã), 4-3, 4-4, 4-6 tới 4-9, 6-7 | Tin có trọn từ lên trước; gõ khu vực, loại hình cũng ra tin; chữ đang gõ không bị xóa | `js/services/live/marketplace.js`, `js/services/ranking.js`, `js/data/categories.js`, `js/pages/browse.js` |
+| Điều hướng | 1-1 tới 1-6, 2-1, 2-3, 2-5 tới 2-12, 9-4 tới 9-6 | Mất mạng không mất nội dung đang xem; quay lại đúng chỗ; cập nhật mới tự tải lại một lần | `js/main.js`, `js/ui/actions.js`, `js/ui/overlay.js` |
+| Bản đồ | 5-1 tới 5-6, 10-6, 10-9, 10-11 | Tìm đúng hơn; dùng được bằng bàn phím; ghim cùng tòa nhà tách ra; lời báo nằm trong màn hình | `js/services/vn-map.js`, `js/ui/map-view.js`, `js/pages/vn-map.js`, `css/map.css` |
+| Chữ và nút | 2-2, 5-9, 6-8, 7-2, 7-3, 7-4, 7-6, 8-7, 10-1, 10-5, 10-7, 10-8 | WhatsApp đúng mã vùng; nghe được cuộc gọi khi xoay ngang; bài pháp luật ghi ngày cụ thể; bàn phím và trình đọc màn hình dùng được form | `js/core/format.js`, `css/call.css`, `js/data/law*.js`, `js/services/rates.js`, `js/core/html.js`, `api/page.mjs` |
+| Tốc độ | 9-1, 9-3, 10-2 | Bảng dưới | `js/services/live/marketplace.js`, `js/pages/post.js` |
+
+8-1 chỉ có đề xuất trong `supabase/proposals/security_fixes.sql`, **chưa chạy ở đâu**.
+
+## Đo trước và sau
+
+| Việc | Trước | Sau | Cách đo |
+| --- | --- | --- | --- |
+| Hỏi danh sách tin mới (9-1) | 646 ms | 18 ms | Postgres tạm, 18.000 tin, bật RLS |
+| Trang đăng tin hiện nội dung (10-2) | 4,1 giây | 3,1 giây | Chromium, mạng 4G chậm, CPU chậm 4 lần |
+| JavaScript của trang đăng tin (10-2) | 318 KB | 195 KB | như trên |
+| JavaScript trang chủ tải, gồm phần tải trước (10-2) | 341 KB | 228 KB | như trên |
+| Dữ liệu cửa hàng cho trang chủ (9-3) | 133,9 KB | 7,3 KB | 150 cửa hàng |
+
+Số đo trên máy thử, không phải trên Production.
+
+## Kết quả kiểm thử
+
+@@KETQUA@@
+
+Lint, type-check, build: dự án **không có**, nên không chạy.
+
+Bài mới có hỏng khi chưa sửa không: chạy `11-*` tới `15-*` trên mã cũ thì 17 bài `11-*` chỉ đạt 1, 11 bài `12-*` chỉ đạt 1, còn `13-*`, `14-*`, `15-*` không bài nào đạt.
+
+Câu truy vấn mới của phần tìm kiếm đã chạy trên PostgREST thật nối Postgres tạm: "taipa" ra 7 tin thay vì 1, "phở" vẫn 10 tin nhưng tin phở lên đầu, "điện thoại" ra 2 thay vì 0.
+
+@@DOTBIEN@@
+
+Ảnh chụp 7 trang ở 390 và 1280 px đã được xem bằng mắt; nhờ vậy sửa thêm lời báo che nút phóng to trên bản đồ.
+
+## Chưa thử được
+
+Preview và Production đang chạy, staging, điện thoại thật, Safari, Firefox. Xem danh sách thử tay ở [HANDOVER.md](HANDOVER.md).

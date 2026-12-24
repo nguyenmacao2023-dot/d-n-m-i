@@ -195,4 +195,8 @@ test('ô tìm bản đồ khớp từ đầu từ, gõ có dấu thì đúng d�
   for (const q of ['quán ăn', 'phở']) assert.deepEqual(find(q).map((p) => p.name), [], q);
   for (const q of ['DSAL', 'DSI', 'hospital', 'bệnh viện', 'benh vien', 'Ruins of St. Paul', '劳工事务局']) assert.ok(find(q).length > 0 && find(q).length < 25, `${q}: ${find(q).length}`);
   assert.ok(find('già hòn').every((p) => p.area === 'peninsula'));
+  // Tên quán viết không dấu: gõ đúng dấu vẫn ra, nhưng phải trọn chữ.
+  const shop = (name) => ({ ...all[0], id: name, name, zh: '', also: '', type: '', address: '', area: null, lat: null, lng: null });
+  const names = (q) => M.findOnMap(['Banh Mi 88', 'Pho Saigon', 'Phong Phu', 'Cơ quan thuế'].map(shop), { q }).map((p) => p.name);
+  assert.deepEqual([names('bánh mì'), names('phở'), names('quán'), names('banh')], [['Banh Mi 88'], ['Pho Saigon'], [], ['Banh Mi 88']]);
 });

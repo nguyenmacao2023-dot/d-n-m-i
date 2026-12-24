@@ -538,6 +538,7 @@ export default {
   'demo.noProfile': 'The sample account cannot be edited',
   'draft.restored': 'Your earlier draft has been restored. Please choose photos again.',
   'draft.discard': 'Start over',
+  'draft.wasSent': 'Your last one was already posted. No need to send it again.',
   'auth.email': 'Email',
   'auth.password': 'Password',
   'auth.passwordHint': 'At least {n} characters',

@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { CURRENCIES, AREAS } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { DAY_NAMES } from '../core/hours.js';
-import { macaoToday } from '../core/format.js';
+import { fold, macaoToday } from '../core/format.js';
 import { getCategory, isAsked } from '../data/categories.js';
 
 export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
@@ -50,6 +50,16 @@ export function validateListing(input, { isNew = false, old = {} } = {}) {
     else if (value && f.isDeadline && value < macaoToday() && value !== old?.[f.key]) errors[f.key] = t('error.pastDay');
   }
   return errors;
+}
+
+/** Bỏ tên nơi do liên kết điền (thường là số nhà), giữ phần người đăng tự gõ thêm. Tên đó đã bị sửa dở, tức còn chữ chung, thì bỏ hết: thà gõ lại còn hơn lộ địa chỉ. */
+export function withoutLinkName(text, linkName) {
+  if (!linkName) return text;
+  if (text.includes(linkName)) return text.replaceAll(linkName, ' ').replace(/\s+/g, ' ').replace(/^[\s,.;–-]+|[\s,.;–-]+$/g, '');
+  // Chữ Latinh so theo từ, số so cả số, chữ Hán so từng cặp chữ liền nhau.
+  const parts = (s) => [...fold(s).matchAll(/(?=(\p{Script=Han}{2}))|(?<![\p{L}\d])([\p{Script=Latin}]{3,}|\d+)/gu)].map((m) => m[1] ?? m[2]).filter((w) => !/^(macau|macao|rua|avenida)$/.test(w));
+  const link = new Set(parts(linkName));
+  return parts(text).some((w) => link.has(w)) ? '' : text;
 }
 
 /** Chuyển nội dung form thành dữ liệu để lưu. Chỉ gọi sau khi validateListing không còn lỗi. */

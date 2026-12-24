@@ -101,7 +101,9 @@ const wordsOf = (text) => String(text).normalize('NFC').toLowerCase().split(/[^\
 const marksOf = (w) => w.normalize('NFD').match(/[\u0300-\u036fđ]/g) ?? [];
 /* Chữ Latinh khớp từ đầu một từ, gõ có dấu thì phải đúng dấu ("phở" không ra "phòng", "quán" không ra "cơ quan"); chữ Hán khớp ở đâu cũng được. */
 const fits = (word, w) => (/^[\p{Script=Latin}\d]/u.test(w) ? fold(word).startsWith(fold(w)) && marksOf(w).every((m) => marksOf(word).includes(m)) : word.includes(w));
-const hasAll = (text, words) => words.every((w) => text.some((x) => fits(x, w)));
+/** Người mở quán hay viết tên không dấu ("Banh Mi 88"): tên không có dấu nào thì gõ có dấu vẫn ra, miễn trọn chữ. */
+const plainName = (name) => (marksOf(name).length ? [] : wordsOf(name));
+const hasAll = (text, words, plain) => words.every((w) => text.some((x) => fits(x, w)) || plain.includes(fold(w)));
 const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.find ?? '', z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase).filter(Boolean) : []; };
 /** Bỏ tên khu khỏi câu tìm. Chỉ nhận cả tên, hoặc tên thiếu chữ đầu ("già hòn", "công viên núi"): gõ "phở", "công viên", "trung tâm" không được ra mọi nơi trong khu có chữ đó. */
 const withoutZone = (p, query) => zonePhrases(p).map((name) => (
@@ -115,7 +117,8 @@ export function findOnMap(places, { q = '', khu = '', vung = '', on = null } = {
   const list = places.filter((p) => {
     if ((on && !p.groups.some((g) => on.has(g))) || (khu && p.area !== khu) || (vung && zoneOf(p) !== vung)) return false;
     const text = wordsOf([p.name, p.zh, p.also, p.type, t(`vm.kind.${p.kind}`), p.address, p.area && areaName(p.area)].filter(Boolean).join(' '));
-    return hasAll(text, asked) || withoutZone(p, query).some((rest) => hasAll(text, wordsOf(rest)));
+    const plain = plainName(p.name);
+    return hasAll(text, asked, plain) || withoutZone(p, query).some((rest) => hasAll(text, wordsOf(rest), plain));
   }).map((p) => ({ ...p, tone: GROUP_IDS.find((g) => p.groups.includes(g) && (!on || on.has(g))) }));
   if (!from) return list;
   return list.map((p) => ({ ...p, far: p.lat === null ? null : metres(from, p) })).sort((a, b) => (a.far ?? Infinity) - (b.far ?? Infinity));

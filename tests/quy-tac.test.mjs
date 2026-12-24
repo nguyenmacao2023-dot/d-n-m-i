@@ -87,7 +87,7 @@ test('nháp: người khác dùng chung máy không đọc được; đăng xu�
 });
 test('số tiền: dấu ngăn lẫn lộn thì báo chưa rõ; viết VND không có số lẻ', async () => {
   const { writeAmount } = await import('../js/core/amount.js');
-  for (const text of ['1,234,5', '1.234.5', '1 234 5']) assert.equal(readAmount(text).error, 'unclear', text);
+  for (const text of ['1,234,5', '1.234.5', '1 234 5', '12 50']) assert.equal(readAmount(text).error, 'unclear', text);
   assert.deepEqual([writeAmount(1234.6, 0), writeAmount(0.4, 0), writeAmount(1234.5, 2)], ['1,235', '0', '1,234.50']);
 });
 test('tin đăng và cửa hàng: tiền tệ lạ, quá 6 ảnh, ghim ngoài Macao, giờ mở cửa chồng nhau đều bị từ chối', () => {
@@ -163,4 +163,10 @@ test('tìm tin, đếm tin theo khu vực và mục Đã lưu: luôn lọc tin �
   const urls = asked.map(([url]) => decodeURIComponent(url)).filter((u) => u.includes('/listings?'));
   assert.equal(urls.length, 5); // tìm có chữ hỏi hai lượt
   for (const u of urls) assert.ok(u.includes('status=eq.published') && u.includes('is_hidden=eq.false'), u);
+});
+test('ô Địa điểm: bỏ tên do liên kết điền, giữ chữ tự gõ; tên bị sửa dở thì bỏ hết', () => {
+  const link = 'Rua do Almirante Sergio 12, 5 andar B';
+  const left = (text, name = link) => R.withoutLinkName(text, name);
+  assert.deepEqual([left(link), left(`${link}, gần chợ`), left(`Gần chợ, ${link}`), left('Rua Almirante Sergio 12'), left('Số nhà 12')], ['', 'gần chợ', 'Gần chợ', '', '']);
+  assert.deepEqual([left('Gần chợ Đỏ, Macao'), left('Gần chợ Đỏ', ''), left('海邊新街', '沙梨頭海邊街12號'), left('紅街市', '沙梨頭海邊街12號')], ['Gần chợ Đỏ, Macao', 'Gần chợ Đỏ', '', '紅街市']);
 });

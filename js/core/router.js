@@ -5,6 +5,8 @@ const scrollMemory = new Map();
 let currentKey = null;
 let goingBack = false;
 let depth = 0;
+let onSettle = () => {};
+let replaced = null; // địa chỉ vừa thay, chưa biết trang có vẽ lại theo nó không
 
 export function route(pattern, page) {
   const keys = [];
@@ -41,9 +43,12 @@ export const pageNumber = (value) => Math.min(Math.max(1, Math.trunc(Number(valu
 
 export const navigate = (hash) => { location.hash = hash; };
 
+/** Thay địa chỉ, không thêm bước vào lịch sử. Gọi refresh() ngay sau thì nội dung vẽ lại theo địa chỉ mới; không gọi nghĩa là trang đã tự vẽ, địa chỉ mới khớp với nội dung đang hiện. */
 export function replaceRoute(hash) {
   history.replaceState({ depth }, '', hash);
   currentKey = hash;
+  const mine = replaced = {};
+  queueMicrotask(() => { if (replaced === mine) onSettle(hash); });
 }
 
 export function goBack(fallback = '#/') {
@@ -52,7 +57,7 @@ export function goBack(fallback = '#/') {
 }
 
 // Trả về Promise của lần vẽ, để nơi gọi chờ được nội dung mới.
-export const refresh = () => onRender({ ...parseHash(), scrollTo: window.scrollY, isRefresh: true });
+export const refresh = () => { replaced = null; return onRender({ ...parseHash(), scrollTo: window.scrollY, isRefresh: true }); };
 
 function handleChange() {
   if (currentKey !== null) scrollMemory.set(currentKey, lastScroll);
@@ -71,8 +76,9 @@ function handleChange() {
 
 // Ghi vị trí cuộn liên tục vì trình duyệt có thể đổi scrollY trước sự kiện hashchange.
 let lastScroll = 0;
-export function startRouter(render) {
+export function startRouter(render, settle) {
   onRender = render;
+  onSettle = settle;
   history.scrollRestoration = 'manual';
   window.addEventListener('scroll', () => { lastScroll = window.scrollY; }, { passive: true });
   window.addEventListener('hashchange', handleChange);

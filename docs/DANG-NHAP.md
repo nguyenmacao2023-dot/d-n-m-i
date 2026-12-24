@@ -16,6 +16,7 @@ Supabase Auth luôn cần một email. Máy chủ tự tạo cho mỗi tài kho�
 - Mật khẩu: từ 8 ký tự, không quá dễ đoán, không chứa tên đăng nhập. Máy chủ kiểm tra lại.
 - Tên không tồn tại và sai mật khẩu báo cùng một câu.
 - Tài khoản mở bằng email từ trước vẫn đăng nhập bằng email ở cùng ô đó.
+- Mở một liên kết đăng nhập gửi qua email thì ứng dụng hỏi trước khi vào tài khoản đó, kể cả khi đang là khách: liên kết có thể do người khác gửi.
 
 ### Quên mật khẩu
 

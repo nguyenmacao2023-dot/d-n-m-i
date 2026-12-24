@@ -3,7 +3,7 @@ import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, isDemo } from '../core/config.js';
 import { DAY_NAMES } from '../core/hours.js';
-import { readDraft, writeDraft, clearDraft } from '../core/draft.js';
+import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
 import { getUser, loadProfile, canOpenStore, AuthRequiredError } from '../services/session.js';
 import { getStore, listMyStores, saveStore } from '../services/marketplace.js';
@@ -53,7 +53,7 @@ const EMPTY_WEEK = () => Array.from({ length: 7 }, () => []);
 const valuesOf = (s) => ({ name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
 
 const opened = new Set(); // mã những cửa hàng đã mở xong trong lần mở trang này
-function storeForm({ title, user, store = null, values: v, restored = false }) {
+function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false }) {
   // Loại do bản cũ hoặc API ghi mà không có trong danh sách thì vẫn giữ.
   const types = [...new Set([...STORE_TYPES, v.storeType].filter(Boolean))].map((x) => [x, term(x)]);
   return {
@@ -83,6 +83,7 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
       let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã, để gửi lại sau khi tải lại trang không sinh cửa hàng thứ hai
+      let isSent = v.isSent ?? false; // đã bấm gửi mà chưa rõ tới nơi hay chưa
       const days = structuredClone(v.days ?? EMPTY_WEEK());
       const [logo, cover] = [['logo', 640], ['cover', 1280]].map(([key, maxSide]) => mountPhotos(form.querySelector(`[data-field=${key}]`), store?.[key] ? [store[key]] : [], { max: 1, maxSide, button }));
       const box = form.querySelector('[data-hours]');
@@ -91,13 +92,14 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
         form.querySelector('[data-same]').hidden = !days.some((d) => d.length);
         if (focus) box.querySelector(focus)?.focus();
       };
-      const read = () => ({ ...Object.fromEntries([...new FormData(form)].filter(([, x]) => typeof x === 'string')), days, draftId });
+      const read = () => ({ ...Object.fromEntries([...new FormData(form)].filter(([, x]) => typeof x === 'string')), days, draftId, isSent });
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
         el.querySelector(`#err-${el.dataset.field}`).textContent = message;
         if (el.dataset.field !== 'hours') setInvalid(el.querySelector('input,select,textarea'), Boolean(message));
       });
       let timer;
+      if (wasSent) { clearDraft('store'); toast(t('draft.wasSent')); }
       let saved = false;
       const keepDraft = () => { clearTimeout(timer); if (!store && !saved) writeDraft('store', user.id, read()); };
       const later = () => { clearTimeout(timer); timer = setTimeout(() => { if (form.isConnected) keepDraft(); }, 300); };
@@ -149,6 +151,8 @@ function storeForm({ title, user, store = null, values: v, restored = false }) {
           return;
         }
         button.disabled = true;
+        isSent = true;
+        keepDraft();
         button.textContent = t([data.logo, data.cover].some((src) => src?.startsWith('data:')) && !isDemo ? 'form.uploading' : 'form.saving');
         try {
           const id = await saveStore(data, store?.id);
@@ -173,9 +177,9 @@ export async function newStorePage() {
   const [stores, can] = await Promise.all([listMyStores(), allowed()]);
   if (!can) return page(onlyMerchants());
   if (stores.length >= LIMITS.stores) return page(emptyState({ iconName: 'store', title: t('store.limit'), text: t('store.limitText'), action: html`<a class="btn btn-primary" href="#/tai-khoan/cua-hang">${t('store.mine')}</a>` }));
-  const draft = readDraft('store', user.id);
+  const { draft, wasSent } = await recallDraft('store', user.id, (id) => stores.find((s) => s.id === id), (sent, d) => sent.name === d.name.trim());
   const typed = Boolean(draft && (draft.name || draft.address || draft.description || draft.phone));
-  return storeForm({ title, user, values: typed ? draft : {}, restored: typed });
+  return storeForm({ title, user, values: typed ? draft : {}, restored: typed, wasSent });
 }
 
 export async function editStorePage({ id }) {

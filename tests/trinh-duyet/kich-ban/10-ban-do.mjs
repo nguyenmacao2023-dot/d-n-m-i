@@ -169,7 +169,7 @@ export default [
     x.ok((await card.innerText()).includes('Quán đã xác minh thường') && (await card.innerText()).includes(x.t('vm.status.owner')), 'Thẻ thông tin');
     await card.getByRole('link', { name: x.t('vm.seeDetails') }).click(); await x.ready(page);
     x.same(await hash(page), `#/ban-do/${S.an}`, 'Địa chỉ chi tiết');
-    x.ok((await mainText(page)).includes(x.t('vm.group.cua-hang')), 'Chi tiết không ghi nhóm');
+    await x.until(async () => (await mainText(page)).includes(x.t('vm.group.cua-hang')), 'Chi tiết không ghi nhóm');
     await page.goBack(); await page.locator('#main .vm-pin.is-on').waitFor();
     x.same([await lit(page), (await names(page)).join(), await main(page, '[data-chosen]').isVisible()].join(), 'cua-hang,Quán đã xác minh thường,true', 'Quay lại');
     await x.go(page, '#/ban-do-macao?khu=taipa'); x.ok((await hash(page)).startsWith('#/ban-do?') && /khu=taipa/.test(await hash(page)), 'Địa chỉ /ban-do-macao');
