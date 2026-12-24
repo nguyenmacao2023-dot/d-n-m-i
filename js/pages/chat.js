@@ -11,6 +11,7 @@ import { topBar, guestState, emptyState, notFound, photo, avatar, pushInvite } f
 import { canInvite } from '../services/push.js';
 import { shrinkImage } from '../ui/image.js';
 import { messageBody, mountVoice, emojiPanel, checkVideo, record, pickPlace, clock, VIDEO_MB, VIDEO_SECONDS, VOICE_SECONDS } from '../ui/chat-tools.js';
+import { canTranslate, translationSlot, translateButton, mountTranslate } from '../ui/translate.js';
 import { fold } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, markConversationRead, addToOutbox, dropFromOutbox, discardMessage, dropFile, deliver, stopDelivery, onDelivery, isSending, pendingOf } from '../services/chat.js';
@@ -71,8 +72,8 @@ function bubbles(rows, waiting) {
   const lines = [];
   for (const m of rows) {
     if (dayOf(m.createdAt) !== day) { day = dayOf(m.createdAt); lines.push([`day-${day}`, html`<li class="chat-day">${day}</li>`]); }
-    lines.push([m.id, html`<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${messageBody(m)}
-      <small>${clockIn('Asia/Macau', new Date(m.createdAt))}${m === lastMine && !waiting.length && ` · ${t(m.isRead ? 'chat.seen' : 'chat.sent')}`}</small>
+    lines.push([m.id, html`<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${messageBody(m)}${translationSlot(m)}
+      <div class="${canTranslate(m) ? 'bubble-foot' : ''}"><small>${clockIn('Asia/Macau', new Date(m.createdAt))}${m === lastMine && !waiting.length && ` · ${t(m.isRead ? 'chat.seen' : 'chat.sent')}`}</small>${translateButton(m)}</div>
       ${!m.isMine && html`<button class="bubble-more" data-action="message-menu" data-id="${m.id}" data-text="${m.body}" aria-label="${t('chat.messageMenu')}">${icon('ellipsis')}</button>`}</li>`]);
   }
   for (const m of waiting) {
@@ -133,12 +134,13 @@ function mountThread(root, start, first) {
 
   const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
   const nearEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
+  const translate = mountTranslate(list, { textOf: (id) => rows.find((m) => m.id === id)?.body ?? '', around: (change) => { const stick = nearEnd(); change(); if (stick) toEnd(); } });
   let drawn = new Map(); // khóa -> { code, el }
   function paint(stick = nearEnd()) {
     menu.dataset.empty = rows.some((m) => !m.isMine) ? '' : '1'; // có tin của người kia rồi mới báo cáo được
     const lines = rows.length || waiting.length ? bubbles(rows, waiting.map((m) => ({ ...m, error: failed.get(m.clientId) }))) : [['hint', html`<li class="chat-hint">${t(c.title ? 'chat.hello' : 'chat.helloPerson')}<br><small>${t('chat.safety')}</small></li>`]];
     // Chỉ thay những dòng đã đổi: giữ chữ đang bôi đen, video và tin thoại đang phát.
-    const next = lines.map(([key, line]) => { const code = String(line); const old = drawn.get(key); if (old?.code === code) return [key, old]; const box = document.createElement('template'); box.innerHTML = code; return [key, { code, el: box.content.firstElementChild }]; });
+    const next = lines.map(([key, line]) => { const code = String(line); const old = drawn.get(key); if (old?.code === code) return [key, old]; const box = document.createElement('template'); box.innerHTML = code; const el = box.content.firstElementChild; translate.fill(el); return [key, { code, el }]; });
     drawn = new Map(next);
     let at = list.firstElementChild;
     for (const [, { el }] of next) { if (el === at) at = at.nextElementSibling; else list.insertBefore(el, at); }
@@ -352,7 +354,7 @@ function mountThread(root, start, first) {
   const timer = setInterval(() => { if (!list.isConnected) { stop(); return; } ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 12 === 0)) pull(); else if (ticks % 2 === 0 && ['locked', 'closed'].includes(mode(c))) sync(); }, 5000); // bỏ chặn thì không có tín hiệu báo tới, nên phải hỏi lại
   const onResize = () => { if (list.isConnected && document.activeElement === form?.elements.body) toEnd(); };
   window.visualViewport?.addEventListener('resize', onResize);
-  function stop() { endRecording(); stopVoice(); stopPreview(); offPing(); offDelivery(); clearInterval(timer); window.visualViewport?.removeEventListener('resize', onResize); }
+  function stop() { translate.stop(); endRecording(); stopVoice(); stopPreview(); offPing(); offDelivery(); clearInterval(timer); window.visualViewport?.removeEventListener('resize', onResize); }
 
   // Rời trang thì dừng ghi âm và dừng phát ngay, không đợi nhịp kiểm tra sau.
   window.addEventListener('hashchange', () => setTimeout(() => { if (!list.isConnected) stop(); }, 1500), { once: true });

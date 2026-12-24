@@ -241,6 +241,19 @@
 .bubble p { display: inline-block; padding: 9px 13px; border-radius: 4px 16px 16px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.is-mine p { border-radius: 16px 4px 16px 16px; background: var(--accent-soft); border-color: var(--accent-line); }
 .bubble small { display: block; margin-top: 2px; color: var(--text-2); font-size: 11.5px; }
+/* Dịch tin nhắn: nút cạnh giờ gửi, bản dịch ngay dưới bản gốc */
+.bubble-foot { display: flex; align-items: center; gap: 6px; }
+.bubble-foot small { margin-top: 0; }
+.bubble-foot .text-btn { min-width: 44px; min-height: 44px; padding: 0 8px; }
+.bubble-foot .text-btn[aria-disabled=true] { opacity: .6; }
+.bubble-tr { margin-top: 4px; padding: 2px 0 2px 10px; border-left: 3px solid var(--accent-line); }
+.bubble-tr[hidden] { display: none; }
+.bubble p.tr-note { display: block; padding: 0; border: 0; background: none; color: var(--text-2); font-size: 12.5px; }
+.bubble-tr progress { display: block; width: 100%; height: 6px; margin: 6px 0; accent-color: var(--accent); }
+.bubble-tr .text-btn { min-height: 44px; padding: 0 4px 0 0; }
+.bubble-tr .btn-row { flex-wrap: wrap; gap: 0 8px; margin-top: 0; }
+.bubble-tr .btn-row > * { flex: 0 1 auto; }
+.bubble-tr .btn { max-width: 100%; min-height: 44px; margin-top: 6px; white-space: normal; }
 .bubble-more { position: absolute; top: 0; right: -6px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-2); }
 .bubble-more .icon { width: 17px; height: 17px; }
 .is-waiting p { opacity: .7; }

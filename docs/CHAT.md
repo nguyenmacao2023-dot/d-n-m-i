@@ -42,6 +42,27 @@ Video và tin thoại nằm ở kho riêng tư `chat-media`: 30 tệp mỗi gi�
 
 File: `supabase/migrations/20261224020000_v17_message_requests.sql` (cách hoàn tác ghi ở đầu file). Kèm theo phải cập nhật hai Edge Function `account` và `push`. Đã áp dụng vào CHỢ MACAO ngày 23/12/2026. Database chưa có phần này thì chat theo tin vẫn chạy như cũ, chưa có nút video, micro, vị trí.
 
+## Dịch tin nhắn
+
+Dưới tin chữ của người kia có nút **Dịch**. Chỉ dịch khi bấm, từng tin một, sang ngôn ngữ giao diện đang chọn. Bản gốc luôn còn; bản dịch nằm ngay dưới với nhãn "Máy dịch, có thể sai".
+
+- Dịch bằng Translator và LanguageDetector có sẵn của trình duyệt, **chạy trên máy**. Ứng dụng không gửi nội dung tin đi đâu để dịch. Lần đầu mỗi cặp ngôn ngữ, trình duyệt tải một gói về máy; có hiện tiến độ và nút Hủy.
+- Theo tài liệu Chrome: có trên Chrome máy tính; Android từ Chrome 161 trên một số máy. iPhone và Firefox không có: bấm vào thì nói thật và cho sao chép tin.
+- Bản dịch chỉ nằm trong bộ nhớ của trang, mất khi rời trang hoặc đăng xuất. Không ghi vào máy hay database.
+- Tiếng Việt và chữ Hán (giản thể, phồn thể) được nhận bằng mặt chữ. Tin khác do trình duyệt đoán; quá ngắn hoặc không chắc thì hỏi người đọc, và luôn đổi được ngôn ngữ gốc.
+- Tin chỉ có số, emoji hoặc liên kết thì không có nút.
+- File: `js/services/translate.js`, `js/ui/translate.js`.
+
+### Đường máy chủ: viết sẵn, đang tắt
+
+`supabase/functions/dich` dịch qua Azure Translator cho máy không có bộ dịch. **Chưa triển khai**, và `SERVER_ENABLED = false` trong `js/services/translate.js` nên không có yêu cầu mạng nào. Muốn bật cần đủ:
+
+1. Chủ dự án đồng ý gửi nội dung tin cho Microsoft.
+2. Đặt secret `AZURE_TRANSLATOR_KEY`, và `AZURE_TRANSLATOR_REGION` nếu tài nguyên theo vùng. Khóa không bao giờ nằm trong mã hay ở trình duyệt.
+3. Triển khai hàm, thử trên staging, sửa `quyen-rieng-tu.html` cả ba ngôn ngữ, rồi mới đổi hằng số.
+
+Hàm chỉ nhận mã tin và ngôn ngữ đích, đọc tin bằng phiên của người gọi nên RLS quyết định quyền; không đọc được thì trả 404. Giới hạn 30 lượt mỗi giờ và 100 lượt mỗi ngày cho mỗi người, đếm bằng `account_throttle` có sẵn. Việc đếm này có ghi vào bảng `private.throttle` (mã người đã băm, số lượt), không ghi nội dung. Chưa có mức trần theo số ký tự cho cả ứng dụng. Lần đầu dùng, giao diện hỏi đồng ý và cho rút lại.
+
 ## Quyền
 
 File: `supabase/migrations/20261222210000_v17_chat.sql`. Đã áp dụng vào CHỢ MACAO ngày 22/12/2026. Dùng lại bảng `conversations` và `messages` có sẵn; thêm `user_blocks` và `private.chat_access_log`.
