@@ -34,7 +34,7 @@ Lần đầu nhắn cho một người, dù từ trang cá nhân hay từ tin đ
 | Loại | Giới hạn | Ghi chú |
 |---|---|---|
 | Ảnh | 5 mỗi lần gửi | Thu nhỏ trên máy, xóa vị trí ẩn trong ảnh |
-| Video | 20 MB, 60 giây; MP4, MOV, WebM | Không tự tải, không tự phát |
+| Video | 20 MB, 60 giây; MP4, MOV, WebM | Không tự tải, không tự phát. Xóa vị trí ẩn trong phần mô tả của MP4, MOV (`js/core/video.js`) |
 | Tin thoại | 2 phút | Tắt màn hình hoặc rời trang thì dừng ghi |
 | Vị trí | | Vị trí hiện tại, địa điểm có sẵn hoặc gõ tay; luôn phải xác nhận. Chưa có ghim trên bản đồ |
 

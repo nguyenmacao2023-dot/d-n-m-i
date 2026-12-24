@@ -10,6 +10,7 @@ import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notFound, photo, avatar, pushInvite } from '../ui/components.js';
 import { canInvite } from '../services/push.js';
 import { shrinkImage } from '../ui/image.js';
+import { withoutPlace } from '../core/video.js';
 import { messageBody, mountVoice, emojiPanel, checkVideo, record, pickPlace, clock, VIDEO_MB, VIDEO_SECONDS, VOICE_SECONDS } from '../ui/chat-tools.js';
 import { canTranslate, translationSlot, translateButton, mountTranslate } from '../ui/translate.js';
 import { fold } from '../core/format.js';
@@ -274,7 +275,7 @@ function mountThread(root, start, first, draft) {
     };
     const holdMedia = (kind, blob, seconds) => { const clientId = crypto.randomUUID(); return { clientId, media: { kind, seconds, type: blob.type, url: holdFile(clientId, blob) } }; };
     form.querySelectorAll('[data-photos]').forEach((x) => x.addEventListener('change', () => { const files = [...x.files]; x.value = ''; add(files, async (file) => ({ photo: await shrinkImage(file, 1280) })); }));
-    el('video')?.addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; add(files, async (file) => holdMedia('video', file, await checkVideo(file))); });
+    el('video')?.addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; add(files, async (file) => { const seconds = await checkVideo(file); return holdMedia('video', await withoutPlace(file), seconds); }); });
 
     /* Emoji */
     const panel = el('emoji-panel');
