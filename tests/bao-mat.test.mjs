@@ -1,5 +1,5 @@
 // Kiểm thử bảo mật phía giao diện, hàm Vercel và bản vá Edge Function. Chạy: node --test tests/bao-mat.test.mjs   (không gọi mạng)
-// Phân quyền trong database kiểm riêng: bash supabase/tests/run_local.sh. Bài ghi "todo" là lỗi đã biết trong js/**, chưa sửa: xem docs/BAO-MAT.md.
+// Phân quyền trong database kiểm riêng: bash supabase/tests/run_local.sh.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -69,7 +69,7 @@ test('bản vá "account": xóa tài khoản dọn cả thư mục con, không �
   } finally { rmSync(dir, { recursive: true }); }
 });
 
-/* Lỗi đã biết, nằm ngoài phạm vi sửa của đợt này. */
+/* Hai lỗi tìm thấy khi rà soát, đã sửa. */
 const LINK = `
 const store = { 'ctm17:auth': JSON.stringify({ access_token: 'cua-toi', refresh_token: 'r', expiresAt: Date.now() + 9e6, user: { id: 'toi' } }) };
 const set = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -80,10 +80,10 @@ set('fetch', async () => new Response(JSON.stringify({ id: 'ke-gui-link', email:
 const api = await import(process.argv[1]);
 await api.readEmailLink('#access_token=t&refresh_token=r&expires_in=3600&type=recovery');
 console.log(api.currentAuth().user.id);`;
-test('liên kết người khác gửi không âm thầm đổi phiên đang đăng nhập', { todo: 'js/services/supabase.js readEmailLink' }, () => {
+test('liên kết người khác gửi không âm thầm đổi phiên đang đăng nhập', () => {
   const who = execFileSync(process.execPath, ['--input-type=module', '-e', LINK, new URL('js/services/supabase.js', root).href]).toString().trim();
   assert.equal(who, 'toi');
 });
-test('số lượt thích âm không làm hỏng thứ tự dòng tin', { todo: 'js/services/ranking.js score' }, () => {
+test('số lượt thích âm không làm hỏng thứ tự dòng tin', () => {
   assert.ok(Number.isFinite(score({ author: {}, likeCount: -5, commentCount: 0, createdAt: new Date().toISOString() })));
 });

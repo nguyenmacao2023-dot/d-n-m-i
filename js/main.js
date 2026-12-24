@@ -213,7 +213,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   } catch (error) {
     console.error(error);
     if (shot && mine === run) { clearTimeout(slow); toast(t('error.loadText'), 'error'); return; } // còn bản vừa xem thì giữ lại và nói rõ là chưa tải được bản mới
-    view = { title: t('page.error'), nav: null, body: errorState() };
+    view = { title: t('page.error'), nav: null, body: errorState(error) };
   } finally {
     clearTimeout(slow);
   }

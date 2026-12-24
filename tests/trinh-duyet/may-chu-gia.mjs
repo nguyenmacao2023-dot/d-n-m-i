@@ -32,6 +32,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
 
 /* Quan hệ để nhúng: [bảng đích, cột ở bảng này, cột ở bảng đích, nhiều dòng?] */
 const LINKS = {
+  favorites: { listings: ['listings', 'listing_id', 'id'] },
   listings: { listing_images: ['listing_images', 'id', 'listing_id', true], public_authors: ['public_authors', 'owner_id', 'id'], stores: ['stores', 'store_id', 'id'], posts: ['posts', 'id', 'listing_id'] },
   posts: { public_authors: ['public_authors', 'author_id', 'id'], post_media: ['post_media', 'id', 'post_id', true], listings: ['listings', 'listing_id', 'id'], post_comments: ['post_comments', 'id', 'post_id', true] },
   post_comments: { public_authors: ['public_authors', 'author_id', 'id'] },
