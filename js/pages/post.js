@@ -114,7 +114,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         keepDraft();
       };
       const paintSpot = () => {
-        placeField.querySelector('[data-place-set]').innerHTML = spot ? String(html`<p>${icon('check')}<span>${t(spot.url ? 'form.placeLinked' : spot.near ? 'room.nearSet' : 'form.placePinned')}</span><button type="button" class="text-btn" data-unpin>${t('form.placeRemove')}</button></p><small>${t(spot.near ? 'room.whereNote.near' : 'form.placePublic')}</small>`) : '';
+        placeField.querySelector('[data-place-set]').innerHTML = spot ? String(html`<p>${icon('check')}<span>${t(spot.url ? 'form.placeLinked' : spot.near ? 'room.nearSet' : 'form.placePinned')}</span><button type="button" class="text-btn" data-unpin>${t('form.placeRemove')}</button></p>${isRoom() ? '' : html`<small>${t(spot.near ? 'room.whereNote.near' : 'form.placePublic')}</small>`}`) : '';
       };
       const setSpot = (found, move = true) => {
         const area = form.elements.area;
