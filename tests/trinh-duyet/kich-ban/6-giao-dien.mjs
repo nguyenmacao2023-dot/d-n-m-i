@@ -82,6 +82,12 @@ export default [
     await x.go(page, `#/tin/${TIN.nha}`);
     x.ok((await page.locator('#main').innerText()).includes(x.t('chat.start', {}, lang)), 'Trang tin chưa dịch');
   }]),
+  ['ba từ điển cùng số khóa, không dùng tham số lạ', async (x) => { // thiếu khóa thì ứng dụng lặng lẽ dùng tiếng Việt, nhìn màn hình khó thấy
+    const params = (text) => [...new Set([...text.matchAll(/\{(\w+)/g)].map((m) => m[1]))];
+    const { vi } = x.app.words;
+    const bad = ['zh-CN', 'en'].flatMap((lang) => { const other = x.app.words[lang]; return [...Object.keys(vi).filter((k) => !other[k]?.trim() && vi[k].trim()).map((k) => `${lang} thiếu ${k}`), ...Object.keys(other).filter((k) => !(k in vi)).map((k) => `${lang} thừa ${k}`), ...Object.keys(vi).flatMap((k) => params(other[k] ?? '').filter((p) => !params(vi[k]).includes(p)).map((p) => `${lang} ${k}: không có tham số ${p}`))]; });
+    x.same(bad.slice(0, 20), [], 'Từ điển lệch nhau');
+  }],
   ['bàn phím: Tab đi qua các mục, thấy được tiêu điểm, Enter mở được tin', async (x) => {
     const page = await x.open('#/danh-muc/tim-tro');
     const seen = [];
