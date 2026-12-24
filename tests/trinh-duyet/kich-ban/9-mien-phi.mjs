@@ -149,12 +149,27 @@ export default [
     await reader(page).waitFor();
     await x.until(async () => has(await reader(page).inputValue(), WANT), 'Ô soạn không có sẵn câu muốn nhận', 3000);
     await page.waitForTimeout(300);
-    x.same([x.s.db.messages.length, x.s.calls(/send_message/).length], [0, 0], 'Tin nhắn đã gửi khi chưa bấm');
+    const quiet = () => x.same([x.s.db.messages.length, x.s.calls(/send_message/).length], [0, 0], 'Tin nhắn đã gửi khi chưa bấm');
+    quiet();
+    x.ok(!/soan/.test(await page.evaluate(() => location.href)), 'Địa chỉ vẫn còn câu soạn sẵn');
+    const chat = await page.evaluate(() => location.hash);
     await page.reload();
     await x.ready(page);
     await reader(page).waitFor();
-    x.same(x.s.db.messages.length, 0, 'Tải lại trang mà tự gửi');
-    if (!has(await reader(page).inputValue(), WANT)) await reader(page).fill(WANT);
+    x.same(await reader(page).inputValue(), '', 'Tải lại trang thì không điền lần nữa');
+    await x.go(page, `#/tin/${DO.ghe}`);
+    await page.goBack();
+    await page.waitForFunction((h) => location.hash === h, chat);
+    await x.ready(page);
+    await reader(page).waitFor();
+    x.same(await reader(page).inputValue(), '', 'Quay lại thì không điền lần nữa');
+    await x.go(page, `#/tin/${DO.ghe}`);
+    await main(page, '[data-action=chat]').click();
+    await reader(page).waitFor();
+    await x.until(async () => has(await reader(page).inputValue(), WANT), 'Bấm lần nữa mà ô soạn trống', 3000);
+    x.same((await reader(page).inputValue()).toLowerCase().split(WANT.toLowerCase()).length - 1, 1, 'Số lần câu đó có trong ô soạn');
+    x.same([await page.evaluate(() => location.hash), x.s.db.conversations.length], [chat, 1], 'Vẫn là cuộc trò chuyện cũ');
+    quiet();
     await page.locator('[data-chat-form] [data-write] button').click();
     await x.until(() => x.s.db.messages.length === 1, 'Bấm Gửi mà không gửi');
     x.ok(has(x.s.db.messages[0].body, WANT), 'Nội dung tin nhắn');
@@ -163,6 +178,18 @@ export default [
     await x.ready(page);
     await reader(page).waitFor();
     x.same([await reader(page).inputValue(), x.s.db.messages.length], ['', 1], 'Đã gửi rồi, tải lại trang: ô soạn và số tin nhắn');
+  }],
+  ['đã nhắn hết lượt chờ trả lời, hoặc liên kết soạn sẵn có HTML: mở chat bình thường, không tự gửi, không chạy mã', async (x) => {
+    gifts(x);
+    const chat = x.s.rpc('start_conversation', { p_listing: DO.ghe }, WHO.minh);
+    const page = await x.open(`#/tro-chuyen/${chat}?soan=${encodeURIComponent('<img src=x onerror="window.__xss=1">'.repeat(200))}`, { user: WHO.minh });
+    await reader(page).waitFor();
+    x.ok((await reader(page).inputValue()).startsWith('<img') && !await page.evaluate(() => window.__xss), 'Câu soạn sẵn phải nằm nguyên chữ trong ô');
+    for (const n of [1, 2]) x.s.rpc('send_message', { p_conversation: chat, p_body: `Tin ${n}`, p_client_id: `k${n}` }, WHO.minh);
+    await x.go(page, `#/tin/${DO.ghe}`);
+    await main(page, '[data-action=chat]').click();
+    await page.locator('[data-chat]').getByText('Tin 2').waitFor();
+    x.same([x.s.db.messages.length, await page.locator('#main [data-action=retry]').count()], [2, 0], 'Số tin nhắn và trang báo lỗi');
   }],
   ['khách bấm Mình muốn nhận, đăng nhập xong vẫn có sẵn chữ; tin có giá thì ô soạn trống', async (x) => {
     gifts(x);
