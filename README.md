@@ -2,7 +2,7 @@
 
 Nền tảng cộng đồng và chợ cho người Việt tại Macao. Web mobile-first, viết bằng HTML, CSS và JavaScript thuần (ES modules), không cần bước build.
 
-**Trạng thái: đã nối Supabase (dự án CHỢ MACAO).** Tin đăng, bài viết, bình luận, thích, theo dõi, thông báo và báo cáo là dữ liệu thật. Dữ liệu mẫu chỉ còn ở chế độ "Xem thử", có thanh báo ở đầu mọi trang. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md).
+**Trạng thái: đã nối Supabase (dự án CHỢ MACAO).** Tin đăng, bài viết, bình luận, thích, theo dõi, thông báo và báo cáo là dữ liệu thật. Dữ liệu mẫu chỉ còn ở chế độ "Xem thử", có thanh báo ở đầu mọi trang. Kế hoạch và checklist nằm ở [docs/KE-HOACH.md](docs/KE-HOACH.md). Lần audit và sửa lỗi gần nhất: [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## Chạy thử
 

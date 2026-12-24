@@ -10,7 +10,7 @@ Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md]
 | | 6-2, 6-3, 6-5 | Đổi về "Gần đúng" thì bỏ địa chỉ lấy từ liên kết bản đồ; tin quá hạn nộp ghi rõ; chưa bấm gửi thì vị trí không đi đâu | `js/pages/post.js`, `js/services/rules.js`, `js/ui/chat-tools.js` |
 | | 8-3, 8-4 | Phiên cũ không bật lại sau khi đổi tài khoản; khách mở liên kết đăng nhập thì được hỏi trước | `js/services/supabase.js`, `js/main.js` |
 | Cảnh báo | 7-1 | Trạm đo hỏng thì cảnh báo bão vẫn hiện; không đọc được thì nói là chưa đọc được | `api/weather.mjs`, `js/services/weather.js`, `js/pages/weather.js` |
-| Đăng tin | 3-1 tới 3-6, 3-8, 3-9, 5-7 | Sửa giá không sai mười lần; bài không đăng đôi; tin đã xóa không sống lại; nháp không lẫn giữa các tab | `js/pages/post.js`, `js/ui/amount-input.js`, `js/core/draft.js`, `js/pages/post-view.js` |
+| Đăng tin | 3-1 tới 3-6, 3-8, 3-9, 5-7 | Sửa một chữ số trong giá không ra số khác hẳn (12.000 bớt một số 0 là 1.200, không phải 12); bài không đăng đôi; tin đã xóa không sống lại; nháp không lẫn giữa các tab | `js/pages/post.js`, `js/ui/amount-input.js`, `js/core/draft.js`, `js/pages/post-view.js` |
 | Tìm kiếm | 4-1, 4-2 (phần mã), 4-3, 4-4, 4-6 tới 4-9, 6-7 | Tin có trọn từ lên trước; gõ khu vực, loại hình cũng ra tin; chữ đang gõ không bị xóa | `js/services/live/marketplace.js`, `js/services/ranking.js`, `js/data/categories.js`, `js/pages/browse.js` |
 | Điều hướng | 1-1 tới 1-6, 2-1, 2-3, 2-5 tới 2-12, 9-4 tới 9-6 | Mất mạng không mất nội dung đang xem; quay lại đúng chỗ; cập nhật mới tự tải lại một lần | `js/main.js`, `js/ui/actions.js`, `js/ui/overlay.js` |
 | Bản đồ | 5-1 tới 5-6, 10-6, 10-9, 10-11 | Tìm đúng hơn; dùng được bằng bàn phím; ghim cùng tòa nhà tách ra; lời báo nằm trong màn hình | `js/services/vn-map.js`, `js/ui/map-view.js`, `js/pages/vn-map.js`, `css/map.css` |
@@ -33,15 +33,23 @@ Số đo trên máy thử, không phải trên Production.
 
 ## Kết quả kiểm thử
 
-@@KETQUA@@
+| Lệnh | Trước khi sửa (`489aefb`) | Sau khi sửa |
+| --- | --- | --- |
+| `node --test tests/*.test.mjs` | 161/161 | 203/203 |
+| `node tests/trinh-duyet/chay.mjs` | 156/157 (một bài lúc đạt lúc hỏng) | 222/222 |
+| `bash supabase/tests/run_local.sh` | Đạt hết | Đạt hết, gồm ba đề xuất chưa áp dụng và lệnh hoàn tác của chúng |
+
+Bộ trình duyệt dùng Supabase **giả lập**, bộ SQL dùng Postgres tạm trên máy. Lần chạy cuối chia theo nhóm tệp thành bốn luồng, đủ 222 bài.
 
 Lint, type-check, build: dự án **không có**, nên không chạy.
 
-Bài mới có hỏng khi chưa sửa không: chạy `11-*` tới `15-*` trên mã cũ thì 17 bài `11-*` chỉ đạt 1, 11 bài `12-*` chỉ đạt 1, còn `13-*`, `14-*`, `15-*` không bài nào đạt.
+Bài mới có hỏng khi chưa sửa không: chạy trên mã cũ thì 17 bài đầu của `11-*` chỉ đạt 1, 11 bài `12-*` chỉ đạt 1, còn 16 bài đầu của `13-*`, `14-*` và `15-*` không bài nào đạt. Bảy bài thêm sau lần rà soát lại đều hỏng trên bản trước lần đó.
 
 Câu truy vấn mới của phần tìm kiếm đã chạy trên PostgREST thật nối Postgres tạm: "taipa" ra 7 tin thay vì 1, "phở" vẫn 10 tin nhưng tin phở lên đầu, "điện thoại" ra 2 thay vì 0.
 
-@@DOTBIEN@@
+Bộ thử có bắt được khi ai đó làm hỏng quy tắc quan trọng không (10-3): cố ý làm sai lần lượt 61 chỗ (tiền, mật khẩu, phiên, tin ẩn, tọa độ…) rồi chạy bộ Logic, cả 61 đều bị phát hiện. Lúc audit, làm sai 30 chỗ cùng lúc mà bộ thử vẫn đạt hết.
+
+Một agent chưa tham gia sửa đã đọc lại toàn bộ thay đổi và tìm ra 9 lỗi, trong đó 5 lỗi do chính lần sửa này gây ra. Cả 9 đã sửa, mỗi lỗi có bài thử: bài viết mới đè lên bài đã gửi, nháp ngừng ghi khi phiên hết hạn, trang trống sau khi gửi đơn lúc mất mạng, địa chỉ mất từ khóa, bản đồ bỏ sót quán viết tên không dấu, ba đường còn lộ địa chỉ nhà (6-2), tọa độ trong hộp `XMP_` của video.
 
 Ảnh chụp 7 trang ở 390 và 1280 px đã được xem bằng mắt; nhờ vậy sửa thêm lời báo che nút phóng to trên bản đồ.
 

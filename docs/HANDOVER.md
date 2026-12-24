@@ -8,7 +8,7 @@
 
 ## Đưa lên Preview
 
-1. Đẩy nhánh `preview-ui` lên GitHub. Vercel tự dựng bản Preview.
+1. Đẩy nhánh `preview-ui` lên GitHub. Không có quyền `git push` thì kéo thả các tệp đã đổi vào trang *Upload files* của nhánh `preview-ui` (tối đa 100 tệp mỗi lần). Vercel tự dựng bản Preview.
 2. Mở Preview, thử theo danh sách dưới đây bằng điện thoại thật.
 3. Ổn rồi mới gộp vào `main`. Bản mới **không cần** chạy SQL nào trước: mã chạy được với database hiện tại.
 
