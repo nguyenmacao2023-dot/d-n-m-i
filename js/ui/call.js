@@ -125,7 +125,7 @@ function connect(c) {
   };
   // Đường báo riêng giữa hai máy: bên kia gác máy thì biết ngay, không phải chờ máy chủ.
   const line = pc.createDataChannel('ctm', { negotiated: true, id: 0 });
-  line.onmessage = ({ data }) => { if (data === 'bye') finish(c, t('call.over')); };
+  line.onmessage = ({ data }) => { if (data === 'bye') { finish(c, t('call.over')); endCall(c.id).catch(() => {}); } }; // bên kia có thể vừa đăng xuất nên không tự báo máy chủ được
   c.line = line;
   return pc;
 }
@@ -268,9 +268,10 @@ function finish(c, note) {
   draw();
   setTimeout(() => { if (c === now) clear(c); }, 2800);
 }
-function hangUp(c) {
+function hangUp(c, canReport = true) {
+  c.stream?.getTracks().forEach((track) => track.stop());
   try { if (c.line?.readyState === 'open') c.line.send('bye'); } catch { /* bên kia vẫn biết qua máy chủ */ }
-  if (!c.isOut || c.isSent) endCall(c.id).catch(() => {});
+  if (canReport && (!c.isOut || c.isSent)) endCall(c.id).catch(() => {});
   if (c.line?.readyState === 'open') { hush(); setTimeout(() => clear(c), 120); } else clear(c); // cho lời báo kịp đi
 }
 /** Màn hình tắt thì điện thoại có thể ngắt micro, nên giữ sáng trong lúc nói. */
@@ -282,7 +283,7 @@ export function initCalls() {
   document.addEventListener('pointerdown', unlock, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && now?.phase === 'live') keepAwake(); });
   window.addEventListener('pagehide', () => { const c = now; if (c && !['incoming', 'over'].includes(c.phase) && (!c.isOut || c.isSent)) hangUp(c); });
-  onSessionChange((user) => { if (now && now.owner !== user?.id) clear(now); if (user) start(); });
+  onSessionChange((user) => { if (now && now.owner !== user?.id) hangUp(now, false); if (user) start(); });
   // null: chưa đăng nhập, mất mạng, hoặc database chưa có phần này. Mất mạng thì thử lại khi có tín hiệu.
   const start = () => { if (!started) callSetting().then((on) => { if (on !== null) listen(); }); };
   onPing(({ event, callId }) => {
