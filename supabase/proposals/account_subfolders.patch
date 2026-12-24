@@ -1,0 +1,39 @@
+CHƯA áp dụng. Vá Edge Function "account" (chỉ sửa tệp nguồn; muốn có hiệu lực phải triển khai lại hàm, cần chủ dự án duyệt).
+Lỗi: tệp nằm trong thư mục con (<mã người dùng>/con/a.jpg, tải lên bằng cách gọi thẳng API) không bị xóa, nên xóa tài khoản luôn báo lỗi và ảnh còn lại.
+Dùng: git apply supabase/proposals/account_subfolders.patch      Hoàn tác: git apply -R supabase/proposals/account_subfolders.patch
+
+diff --git a/supabase/functions/account/index.ts b/supabase/functions/account/index.ts
+index 81364e0..8bce13f 100644
+--- a/supabase/functions/account/index.ts
++++ b/supabase/functions/account/index.ts
+@@ -128,17 +128,21 @@ async function renewCode(req: Request, body: Record<string, unknown>) {
+ }
+ 
+ // Ảnh nằm ngoài database nên không tự mất theo tài khoản.
+-async function removeFiles(user: string) {
+-  for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) {
+-    for (let round = 0; ; round++) {
+-      const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${user}/`, limit: 500, offset: 0 });
+-      if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
+-      if (!found.data.length) break;
+-      const gone = await call(`/storage/v1/object/${bucket}`, { prefixes: found.data.map((f: { name: string }) => `${user}/${f.name}`) }, { method: "DELETE" });
+-      if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
+-    }
++async function removeFolder(bucket: string, folder: string) {
++  for (let round = 0; ; round++) {
++    const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${folder}/`, limit: 500, offset: 0 });
++    if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
++    if (!found.data.length) return;
++    const files = found.data.filter((f: { id: string | null }) => f.id !== null); // thư mục con không có mã; lệnh xóa bỏ qua nó mà không báo lỗi
++    for (const f of found.data) if (f.id === null) await removeFolder(bucket, `${folder}/${f.name}`);
++    if (!files.length) continue;
++    const gone = await call(`/storage/v1/object/${bucket}`, { prefixes: files.map((f: { name: string }) => `${folder}/${f.name}`) }, { method: "DELETE" });
++    if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
+   }
+ }
++async function removeFiles(user: string) {
++  for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) await removeFolder(bucket, user);
++}
+ // Cuộc trò chuyện mất ở cả hai phía, nên ảnh, video, tin thoại người kia gửi trong đó cũng không còn ai xem được nữa.
+ const CHAT_FILES = [["chat-images", "image_path"], ["chat-media", "media_path"]];
+ async function chatFilesOfOthers(user: string, column: string) {

@@ -29,7 +29,7 @@ async function rows(path) {
   if (!response.ok) throw new Error(`Supabase ${response.status}`);
   return response.json();
 }
-const picture = (path) => (path ? `${SUPABASE_URL}/storage/v1/object/public/listing-images/${path.split('/').map(encodeURIComponent).join('/')}` : null);
+const picture = (path) => (path && !path.split('/').includes('..') ? `${SUPABASE_URL}/storage/v1/object/public/listing-images/${path.split('/').map(encodeURIComponent).join('/')}` : null);
 const money = (l) => (l.price > 0 ? `${new Intl.NumberFormat('vi-VN').format(l.price)} ${l.currency}` : '');
 
 /* Mỗi loại trả về { title, text, image } hoặc null khi không có, đã ẩn hoặc không công khai. */
