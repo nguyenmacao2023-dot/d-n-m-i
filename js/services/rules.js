@@ -136,9 +136,10 @@ export const nearby = ({ lat, lng }) => ({ lat: Number((Math.round(lat / 0.003) 
 export function cleanPlace(p) {
   const name = typeof p?.name === 'string' ? p.name.trim().slice(0, PLACE_NAME) : '';
   const pinned = Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && !readPin(`${p.lat}, ${p.lng}`).error;
+  // exact: chủ tin trọ đã bấm xác nhận cho xem chính xác. Tin cũ không có dấu này thì giữ nguyên như đã đăng.
   if (p?.near) return name || pinned ? { ...(name && { name }), ...(pinned && nearby(p)) } : null; // liên kết trỏ đúng nhà nên không giữ
   const url = !pinned && typeof p?.url === 'string' && p.url.length <= 500 ? mapLink(p.url) : null;
-  return name || pinned || url ? { ...(name && { name }), ...(pinned && { lat: p.lat, lng: p.lng }), ...(url && { url }) } : null;
+  return name || pinned || url ? { ...(name && { name }), ...(pinned && { lat: p.lat, lng: p.lng }), ...(url && { url }), ...(p.exact === true && (pinned || url) && { exact: true }) } : null;
 }
 /* Gần đúng thì mở bản đồ cả khu, không đặt ghim, để không ai tưởng nhà nằm đúng điểm đó. */
 export const placeUrl = (p) => (p?.near && p.lat !== undefined ? `https://www.google.com/maps/@?api=1&map_action=map&center=${encodeURIComponent(`${p.lat},${p.lng}`)}&zoom=16` : p?.lat !== undefined ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat},${p.lng}`)}` : p?.url ?? null);

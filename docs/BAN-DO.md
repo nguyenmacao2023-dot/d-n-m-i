@@ -1,36 +1,49 @@
-# Hai bản đồ: Bản đồ Macao và Bản đồ người Việt
+# Bản đồ Macao
 
-Một bộ máy, một nguồn dữ liệu, hai điều kiện hiển thị. `#/ban-do` là Bản đồ người Việt, `#/ban-do-macao` là Bản đồ Macao, trang chi tiết chung là `#/ban-do/:id` (`?tu=macao` khi mở từ Bản đồ Macao). Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`.
+Một bản đồ duy nhất ở `#/ban-do`, bảy nhóm bật/tắt được. Trang chi tiết là `#/ban-do/:id`. Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`. Địa chỉ cũ `#/ban-do-macao` và `?loai=` tự đổi sang địa chỉ mới.
 
 | Tệp | Việc |
 |---|---|
-| `js/pages/vn-map.js` | Trang của cả hai bản đồ kèm danh sách, trang chi tiết |
-| `js/services/vn-map.js` | Gom dữ liệu, **quy tắc hiển thị** (`allPlaces`, `isMappable`, `servesVietnamese`), lọc, tìm, gộp ghim |
+| `js/pages/vn-map.js` | Trang bản đồ kèm danh sách, trang chi tiết |
+| `js/services/vn-map.js` | Gom dữ liệu, **quy tắc hiển thị và chia nhóm** (`allPlaces`, `isMappable`, `groupsOf`), lọc, tìm, gộp ghim |
 | `js/pages/suggest-place.js`, `js/services/places.js` | Gửi, theo dõi và duyệt đề xuất |
 | `js/ui/map-view.js` | Nơi duy nhất chạm vào Leaflet và ảnh nền bản đồ |
 | `js/data/map-demo.js` | Địa điểm mẫu, chỉ hiện ở localhost, bản Preview và chế độ Xem thử |
 | `css/map.css`, `assets/brand/banner-map.svg` | Giao diện |
 | `tests/ban-do.test.mjs`, `tests/trinh-duyet/kich-ban/10-ban-do.mjs` | Kiểm thử, không gọi mạng |
 
-## Ai được hiện ở đâu
+## Nhóm và nguồn dữ liệu
 
-| Nguồn | Bản đồ Macao | Bản đồ người Việt |
-|---|---|---|
-| Cửa hàng (`stores`) đã xác minh, không ẩn | Có | Chỉ loại "Nhà hàng Việt Nam"; loại khác đang chờ xác định |
-| Cửa hàng chưa xác minh, đang ẩn, hoặc "Dịch vụ tại nhà" | Không | Không |
-| Đề xuất (`places`) đã duyệt | Chỉ khi "Đã kiểm tra thông tin" | Có |
-| Đề xuất chờ duyệt, bị từ chối, đang ẩn | Không (RLS chặn) | Không (RLS chặn) |
-| Cơ quan, bệnh viện (`gov-places.js`) | Mọi nơi có tọa độ | 11 nơi về giấy tờ, lao động, bệnh viện, kèm hàng mở nhanh |
-| Điểm tham quan (`places.js`) | Có | Không |
-| Tin đăng, tin trọ (`listings`) | Không bao giờ | Không bao giờ |
+Mỗi nơi chỉ có một bản ghi ở nguồn của nó và mang danh sách `groups`. Thuộc nhiều nhóm thì vẫn hiện một lần, ghim lấy màu của nhóm đang bật đứng trước.
 
-- Tiêu chí của Bản đồ người Việt: bán món ăn hoặc hàng Việt, hay phục vụ người Việt, hoặc có hỗ trợ tiếng Việt. Không xét quốc tịch của chủ. Database chưa có chỗ ghi tiêu chí, nên không đoán theo tên quán hay loại hình; Bản đồ người Việt ghi rõ số cửa hàng đang chờ xác định và dẫn sang Bản đồ Macao.
+| Nhóm (`?lop=`) | Lấy từ đâu |
+|---|---|
+| Cộng đồng Việt (`viet`) | Cửa hàng loại "Nhà hàng Việt Nam" đã xác minh; đề xuất (`places`) đã duyệt; 11 cơ quan về giấy tờ, lao động, bệnh viện |
+| Du lịch (`du-lich`) | Điểm tham quan (`places.js`), công viên trong `gov-places.js` |
+| Cơ quan & y tế (`co-quan`) | Cơ quan, bệnh viện, trạm y tế trong `gov-places.js` có tọa độ |
+| Cửa hàng (`cua-hang`) | Quán và cửa hàng (`stores`) đã xác minh; đề xuất loại quán, chợ, cửa hàng đã "Đã kiểm tra thông tin" |
+| Dịch vụ (`dich-vu`) | Cửa hàng "Làm đẹp" đã xác minh; đề xuất loại dịch vụ đã kiểm tra; cửa khẩu, bến tàu |
+| Nhà trọ (`nha-tro`), Việc làm (`viec-lam`) | Không có địa điểm. Chỉ có số tin đang đăng của từng khu vực |
+
+- Không bao giờ hiện: cửa hàng chưa xác minh hoặc đang ẩn, "Dịch vụ tại nhà", đề xuất chờ duyệt, bị từ chối hay đang ẩn (RLS chặn).
+- Không xét quốc tịch của chủ quán. Cửa hàng loại khác "Nhà hàng Việt Nam" là chưa xác định có phục vụ cộng đồng Việt hay không: vẫn ở nhóm Cửa hàng, không đoán theo tên. Database chưa có chỗ ghi tiêu chí này.
 - Cùng tên và cách nhau dưới 80 m: chỉ hiện cửa hàng của chủ, bỏ bản cộng đồng đề xuất.
-- Trang đang mở đọc lại mỗi phút và khi người xem quay lại tab, nên nơi vừa bị ẩn hoặc xóa sẽ mất ở cả hai bản đồ. Mở thẳng `#/ban-do/:id` cũng theo đúng các điều kiện trên.
+- Hàng mở nhanh 11 cơ quan luôn hiện dưới bản đồ, kể cả khi tắt hết nhóm.
+- Trang đang mở đọc lại mỗi phút và khi người xem quay lại tab, nên nơi vừa bị ẩn hoặc xóa sẽ mất. Mở thẳng `#/ban-do/:id` cũng theo đúng các điều kiện trên.
 - Đây là điều kiện ở giao diện. Bảng `stores` vẫn cho đọc công khai cửa hàng chưa xác minh (trang cửa hàng cần), nên API không phải là nơi chặn.
 - Đổi địa chỉ, ghim hoặc loại hình chưa làm mất dấu xác minh; chỉ đổi tên mới mất. Muốn sửa phải đổi database.
 
 Nhãn không gộp chung: `owner` (cột `is_verified`, quản trị viên đã kiểm tra đúng chủ), `checked` (đã đối chiếu nguồn chính thức), `community` (cộng đồng đề xuất, chưa kiểm tra), `demo`.
+
+## Số tin theo khu vực
+
+`countAdsByArea()` chỉ hỏi cột `category_id` và `area` của tin đang đăng, không đọc tên tin, địa điểm hay tọa độ. Con số đặt ở một điểm cố định của khu vực, bấm vào thì mở `#/danh-muc/tim-tro?khu=taipa`. Tin chưa ghi khu vực được đếm riêng trong danh sách.
+
+Vị trí gần đúng hay chính xác của tin trọ **chưa** lên bản đồ chung, kể cả khi chủ tin đã chọn. Chỉ làm sau khi `supabase/proposals/room_location.sql` được duyệt và áp dụng.
+
+## Nhớ lựa chọn
+
+Nhóm đang bật nằm trên địa chỉ (`?lop=viet,co-quan`, tắt hết là `khong`) và ở `ctm17:map-groups` trên máy. Thứ tự: địa chỉ, lựa chọn đã nhớ, rồi mặc định (Cộng đồng Việt, Cơ quan & y tế, Cửa hàng, Nhà trọ). Mở liên kết của người khác không đổi lựa chọn đã nhớ.
 
 ## Vị trí của tin trọ
 
@@ -38,13 +51,15 @@ Người đăng chọn một trong ba mức ở ô Địa điểm; mặc định
 
 - **Chỉ khu vực**: không gửi tọa độ hay liên kết nào.
 - **Gần đúng**: `nearby()` trong `js/services/rules.js` đưa điểm về lưới cố định 0,003 độ (lệch tối đa khoảng 230 m) **ngay trong form**, trước khi ghi nháp và trước khi gửi. `category_data.place` chỉ có tọa độ đã làm tròn và `near: true`; điểm thật không tới máy chủ. Không nhận liên kết rút gọn, vì liên kết trỏ đúng nhà.
-- **Chính xác**: như trước.
+- **Chính xác**: phải bấm xác nhận; lúc đó `place` mới có tọa độ thật kèm `exact: true`.
 
-Tin trọ cũ giữ nguyên ghim cũ tới khi chủ tự đổi. Ô tên địa điểm là chữ tự gõ: ai ghi số nhà vào đó thì người xem vẫn đọc được, form có nhắc. Tọa độ làm tròn không che được nếu ảnh hay mô tả nói rõ địa chỉ.
+Tin trọ cũ giữ nguyên ghim cũ tới khi chủ tự đổi; đổi ghim thì phải xác nhận.
+
+Đây vẫn là việc của ứng dụng: người gọi thẳng API vẫn tự ghi được điểm chính xác của mình mà không xác nhận. `supabase/proposals/room_location.sql` (CHƯA áp dụng) để máy chủ tự làm tròn và tự bỏ điểm chưa xác nhận. Ô tên địa điểm là chữ tự gõ: ai ghi số nhà vào đó thì người xem vẫn đọc được, form có nhắc. Tọa độ làm tròn không che được nếu ảnh hay mô tả nói rõ địa chỉ.
 
 ## Bộ lọc
 
-Loại (`loai`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) và số trang (`xem`) nằm trên địa chỉ, nên xem chi tiết rồi quay lại vẫn đúng chỗ. Địa điểm cộng đồng được giữ một phút trong máy; vừa ghi gì thì đọc lại ngay.
+Nhóm (`lop`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) và số trang (`xem`) nằm trên địa chỉ, nên xem chi tiết rồi quay lại vẫn đúng chỗ. Địa điểm cộng đồng được giữ một phút trong máy; vừa ghi gì thì đọc lại ngay.
 
 ## Vì sao chọn Leaflet
 
@@ -73,7 +88,7 @@ Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác,
 
 ### Đợt sau, chưa soạn
 
-- Dấu hiển thị cho từng bản đồ và lý do phục vụ cộng đồng Việt, do quản trị viên đặt; đổi địa chỉ hoặc ghim thì duyệt lại; nhật ký duyệt.
+- Dấu "phục vụ cộng đồng Việt" kèm lý do, do quản trị viên đặt; đổi địa chỉ hoặc ghim thì duyệt lại; nhật ký duyệt.
 - Người bán lưu động: tự bật "Đang bán ở đây" có hạn giờ.
 - Bằng chứng xác minh trong kho riêng tư, chỉ người gửi và quản trị viên đọc.
 - Lịch sử thay đổi của cửa hàng.

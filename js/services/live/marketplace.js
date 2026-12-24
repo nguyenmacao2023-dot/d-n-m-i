@@ -1,7 +1,7 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions } from '../../data/categories.js';
-import { CONFIG } from '../../core/config.js';
+import { AREAS, CONFIG } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
@@ -170,6 +170,17 @@ export async function searchListings(o = {}) {
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
   const { rows, total } = await api.selectCounted('listings', [...params, ['order', SORT[o.sort] ?? 'published_at.desc,id'], ['limit', end]]);
   return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
+}
+
+/** Số tin đang đăng theo khu vực, cho bản đồ. Chỉ hỏi danh mục và khu vực: không đọc tên tin, địa điểm hay tọa độ. @returns {{[slug]: {[area]: number}}} '' là tin chưa ghi khu vực. */
+export async function countAdsByArea(slugs) {
+  const out = Object.fromEntries(slugs.map((slug) => [slug, {}]));
+  const { rows, total } = await api.selectCounted('listings', [['select', 'category_id,area'], ['status', 'eq.published'], ['is_hidden', 'is.false'], ['category_id', inList(slugs)], ['limit', 1000]]);
+  if (total <= rows.length) { rows.forEach((r) => { const at = out[r.category_id]; at[r.area ?? ''] = (at[r.area ?? ''] ?? 0) + 1; }); return out; }
+  const keys = slugs.flatMap((slug) => [...AREAS.map((a) => a.id), ''].map((area) => [slug, area])); // quá 1000 tin: để database đếm từng khu vực
+  const found = await Promise.all(keys.map(([slug, area]) => api.count('listings', [['select', 'id'], ['status', 'eq.published'], ['is_hidden', 'is.false'], ['category_id', `eq.${slug}`], ['area', area ? `eq.${area}` : 'is.null']])));
+  keys.forEach(([slug, area], i) => { out[slug][area] = found[i]; });
+  return out;
 }
 
 async function listingsById(ids) {

@@ -24,7 +24,7 @@ for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; d
 
 shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE '^\\(un)?restrict '; }
 fresh() { psql -h "$dir" -U postgres -d template1 -qX -c "set client_min_messages = warning" -c "drop database if exists $db" -c "create database $db template postgres"; }
-for db in security_fixes block_scope; do
+for db in security_fixes block_scope room_location; do
   echo "--- đề xuất $db (CHƯA áp dụng)"
   fresh
   shape > "$dir/truoc"

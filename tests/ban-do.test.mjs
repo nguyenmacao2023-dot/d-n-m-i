@@ -1,4 +1,4 @@
-// Kiểm thử Bản đồ người Việt. Chạy: node --test tests/ban-do.test.mjs   (không gọi mạng)
+// Kiểm thử Bản đồ Macao. Chạy: node --test tests/ban-do.test.mjs   (không gọi mạng)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -12,15 +12,14 @@ const { eager } = await import('../tools/tai-truoc.mjs');
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const store = (more = {}) => ({ id: 's1', ownerId: 'u1', name: 'Phở Hà Nội', storeType: 'Quán ăn', description: 'Phở bò', logo: null, cover: null, area: 'taipa', address: 'Rua do Cunha 1', latitude: 22.1535, longitude: 113.5571, openingHours: null, isOpen: null, isVerified: false, isHidden: false, contacts: { phone: '+85312345678' }, ...more });
 
-test('mọi loại cửa hàng đều vào một nhóm lọc có thật', () => {
-  for (const map of ['viet', 'macao']) {
-    const kinds = M.KINDS[map].map(([id]) => id);
-    for (const p of M.allPlaces(STORE_TYPES.map((storeType) => store({ storeType, isVerified: true })), [], map)) assert.ok(kinds.includes(p.kind), `${map} ${p.kind}`);
-  }
-  assert.equal(M.fromStore(store({ storeType: 'Cửa hàng tạp hóa' })).kind, 'cua-hang', 'tạp hóa không tự thành chợ Việt');
+test('mọi nơi đều thuộc ít nhất một nhóm có thật và có biểu tượng riêng', () => {
+  const all = M.allPlaces(STORE_TYPES.map((storeType, i) => store({ id: `s${i}`, storeType, isVerified: true })), []);
+  assert.ok(all.length > 120);
+  for (const p of all) { assert.ok(p.groups.length && p.groups.every((g) => M.GROUP_IDS.includes(g)), p.name); assert.notEqual(M.kindIcon(p.kind), 'map-pin', p.kind); }
+  assert.ok(M.DEFAULT_GROUPS.every((g) => M.GROUP_IDS.includes(g)));
+  assert.equal(M.GROUP_IDS.length, 7);
 });
 test('nhãn trạng thái không gộp chung và không tự cấp', () => {
-  assert.equal(M.fromStore(store()).status, 'listed');
   assert.equal(M.fromStore(store({ isVerified: true })).status, 'owner');
   assert.ok(M.usefulOffices().every((p) => p.status === 'checked'));
   assert.ok(DEMO_PLACES.every((p) => !('status' in p) && !('isVerified' in p)));
@@ -28,7 +27,7 @@ test('nhãn trạng thái không gộp chung và không tự cấp', () => {
 test('người dùng thật không thấy địa điểm mẫu', () => {
   assert.equal(M.showDemo, false); // không có location: giống tên miền Production, không khớp localhost hay bản Preview
   assert.deepEqual(M.demoPlaces(), []);
-  assert.ok(!M.allPlaces([store()]).some((p) => p.status === 'demo'));
+  assert.ok(!M.allPlaces([store({ isVerified: true })]).some((p) => p.status === 'demo'));
 });
 test('địa điểm mẫu: ghi rõ là mẫu, trong Macao, không có số điện thoại hay đánh giá', () => {
   for (const p of DEMO_PLACES) {
@@ -38,12 +37,10 @@ test('địa điểm mẫu: ghi rõ là mẫu, trong Macao, không có số đi�
   }
   assert.equal(new Set(DEMO_PLACES.map((p) => p.id)).size, DEMO_PLACES.length);
 });
-test('cửa hàng ẩn hoặc chưa xác minh không lên bản đồ nào; liên hệ không bị kéo theo; tọa độ thiếu hoặc ngoài Macao thì không có ghim', () => {
-  const on = (more, map) => M.allPlaces([store({ storeType: 'Nhà hàng Việt Nam', isVerified: true, ...more })], [], map).some((p) => p.id === 's1');
-  for (const map of ['viet', 'macao']) {
-    assert.ok(on({}, map));
-    for (const bad of [{ isHidden: true }, { isVerified: false }, { storeType: 'Dịch vụ tại nhà' }]) assert.ok(!on(bad, map), `${map} ${JSON.stringify(bad)}`);
-  }
+test('cửa hàng ẩn hoặc chưa xác minh không lên bản đồ; liên hệ không bị kéo theo; tọa độ thiếu hoặc ngoài Macao thì không có ghim', () => {
+  const on = (more) => M.allPlaces([store({ storeType: 'Nhà hàng Việt Nam', isVerified: true, ...more })], []).some((p) => p.id === 's1');
+  assert.ok(on({}));
+  for (const bad of [{ isHidden: true }, { isVerified: false }, { storeType: 'Dịch vụ tại nhà' }]) assert.ok(!on(bad), JSON.stringify(bad));
   assert.doesNotMatch(JSON.stringify(M.fromStore(store())), /85312345678/);
   for (const bad of [{ latitude: null, longitude: null }, { latitude: 10.77, longitude: 106.7 }, { latitude: 'x', longitude: 1 }]) assert.equal(M.fromStore(store(bad)).lat, null);
 });
@@ -53,9 +50,9 @@ test('tìm không dấu theo tên, loại, địa chỉ; kết hợp với bộ 
   assert.deepEqual(ids({ q: 'pho ha noi' }), ['s1']);
   assert.deepEqual(ids({ q: 'dich vu' }), ['s2']);
   assert.deepEqual(ids({ q: 'areia' }), ['s2']);
-  assert.deepEqual(ids({ q: 'areia', loai: 'quan-an' }), []);
+  assert.deepEqual(ids({ q: 'areia', on: new Set(['cua-hang', 'viet']) }), []);
   assert.deepEqual(ids({ khu: 'peninsula' }), ['s2']);
-  assert.deepEqual(ids({ khu: 'taipa', loai: 'dich-vu' }), []);
+  assert.deepEqual(ids({ khu: 'taipa', on: new Set(['dich-vu']) }), []);
   assert.deepEqual(ids({}), ['s1', 's2']);
   assert.deepEqual(ids({ q: '<script>' }), []);
 });
@@ -83,7 +80,7 @@ test('ảnh nền bản đồ được CSP cho phép và có ghi nguồn; tệp 
 });
 test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và tỷ giá', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
-  const keys = Object.keys(vi).filter((k) => /^(vm|mm|room)\./.test(k) || /^(fav|person|push)\./.test(k));
+  const keys = Object.keys(vi).filter((k) => /^(vm|room)\./.test(k) || /^(fav|person|push)\./.test(k));
   assert.ok(keys.length > 50);
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
@@ -96,21 +93,30 @@ test('nơi cộng đồng đề xuất: nhãn riêng, không bao giờ thành "C
   assert.equal(M.fromPlace({ ...row, checked_at: '2026-12-24T00:00:00Z' }).status, 'checked');
   assert.ok(M.allPlaces([], [row]).some((p) => p.id === '1'));
 });
-test('hai bản đồ cùng nguồn, khác điều kiện', () => {
+test('một nơi thuộc nhiều nhóm nhưng chỉ có một bản ghi; chưa rõ tiêu chí thì không vào Cộng đồng Việt', () => {
   const place = (more) => ({ id: 'p1', name: 'Chợ A', kind: 'cho-viet', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.15, longitude: 113.55, checked_at: null, ...more });
-  const ids = (map, stores, places) => M.allPlaces(stores, places, map).map((p) => p.id);
-  const eatery = store({ isVerified: true });
-  assert.ok(ids('macao', [eatery], []).includes('s1'));
-  assert.ok(!ids('viet', [eatery], []).includes('s1'), 'chưa rõ phục vụ cộng đồng Việt thì không tự suy đoán');
-  assert.deepEqual(M.pendingShops([eatery, store({ id: 's2' }), store({ id: 's3', isVerified: true, storeType: 'Nhà hàng Việt Nam' })]).map((s) => s.id), ['s1']);
-  assert.ok(ids('viet', [], [place()]).includes('p1') && !ids('macao', [], [place()]).includes('p1'), 'chưa kiểm tra thông tin thì chưa lên Bản đồ Macao');
-  assert.ok(ids('macao', [], [place({ checked_at: '2026-12-24T00:00:00Z' })]).includes('p1'));
-  // 11 cơ quan có ở cả hai bản đồ, cùng mã và cùng trang chi tiết, không phải bản sao.
-  const [viet, macao] = ['viet', 'macao'].map((map) => new Map(M.allPlaces([], [], map).map((p) => [p.id, p])));
-  assert.equal(M.usefulOffices().length, 11);
-  for (const { id, href, lat } of M.usefulOffices()) { assert.equal(viet.get(id).href, href); assert.equal(macao.get(id).href, href); assert.equal(macao.get(id).lat, lat); }
-  assert.ok(macao.size > 100 && macao.size === M.allPlaces([], [], 'macao').length, 'không có mã nào hiện hai lần');
-  assert.ok([...macao.values()].every((p) => p.lat !== null && M.KINDS.macao.some(([k]) => k === p.kind)));
+  const groups = (stores, places) => { const all = M.allPlaces(stores, places); assert.equal(new Set(all.map((p) => p.id)).size, all.length, 'có mã hiện hai lần'); return all.find((p) => ['s1', 'p1'].includes(p.id))?.groups; };
+  assert.deepEqual(groups([store({ isVerified: true, storeType: 'Nhà hàng Việt Nam' })], []), ['viet', 'cua-hang']);
+  assert.deepEqual(groups([store({ isVerified: true, name: 'Phở Việt' })], []), ['cua-hang'], 'không đoán theo tên quán');
+  assert.deepEqual(groups([store({ isVerified: true, storeType: 'Làm đẹp' })], []), ['dich-vu']);
+  assert.deepEqual(groups([], [place()]), ['viet'], 'chưa kiểm tra thông tin thì chưa vào nhóm chủ đề');
+  assert.deepEqual(groups([], [place({ checked_at: '2026-12-24T00:00:00Z' })]), ['viet', 'cua-hang']);
+  assert.deepEqual(groups([], [place({ checked_at: '2026-12-24T00:00:00Z', kind: 'cong-dong' })]), ['viet']);
+});
+test('11 điểm hỗ trợ nằm ở cả Cộng đồng Việt và Cơ quan & y tế; điểm tham quan, cửa khẩu đúng nhóm', () => {
+  const all = M.allPlaces([], []);
+  const useful = M.usefulOffices();
+  assert.equal(useful.length, 11);
+  for (const { id } of useful) assert.deepEqual(all.find((p) => p.id === id).groups, ['viet', 'co-quan'], id);
+  assert.equal(all.filter((p) => p.groups.includes('viet')).length, 11);
+  assert.ok(all.filter((p) => p.source === 'tour').every((p) => p.groups.join() === 'du-lich'));
+  assert.ok(all.filter((p) => p.kind === 'di-lai').length >= 2 && all.filter((p) => p.kind === 'di-lai').every((p) => p.groups.join() === 'dich-vu'));
+  assert.ok(all.filter((p) => p.kind === 'y-te').every((p) => p.groups.includes('co-quan')));
+  const only = (...on) => M.findOnMap(all, { on: new Set(on) });
+  assert.equal(only().length, 0); assert.equal(only('viet').length, 11); assert.equal(only('nha-tro', 'viec-lam').length, 0);
+  assert.equal(only(...M.GROUP_IDS).length, all.length);
+  assert.equal(only('viet', 'co-quan').length, only('co-quan').length, 'bật thêm nhóm không đếm hai lần');
+  assert.equal(only('co-quan').find((p) => p.id === useful[0].id).tone, 'co-quan'); assert.equal(only('viet', 'co-quan').find((p) => p.id === useful[0].id).tone, 'viet');
 });
 test('cùng tên và sát nhau thì chỉ hiện cửa hàng của chủ', () => {
   const s = store({ isVerified: true, storeType: 'Nhà hàng Việt Nam' });
@@ -118,8 +124,14 @@ test('cùng tên và sát nhau thì chỉ hiện cửa hàng của chủ', () =>
   const got = M.allPlaces([s], [p('sat', 22.1536), p('xa', 22.16)]).map((x) => x.id);
   assert.ok(got.includes('s1') && !got.includes('sat') && got.includes('xa'));
 });
-test('tin đăng không có đường nào vào bản đồ', () => {
-  assert.doesNotMatch(['js/pages/vn-map.js', 'js/services/vn-map.js'].map(read).join(''), /searchListings|getListing|category_data/);
+test('tin trọ và việc làm chỉ là số tin theo khu vực, đặt ở điểm giữa cố định', () => {
+  const ads = M.areaAds({ 'tim-tro': { taipa: 3, '': 2, la: 9 }, 'viec-lam': { peninsula: 1, cotai: 0 } });
+  assert.deepEqual(ads.map((a) => [a.id, a.count, a.href]), [['nha-tro:taipa', 3, '#/danh-muc/tim-tro?khu=taipa'], ['viec-lam:peninsula', 1, '#/danh-muc/viec-lam?khu=peninsula']]);
+  assert.deepEqual(M.areaAds({ 'tim-tro': { taipa: 50 } })[0].lat, ads[0].lat, 'vị trí không phụ thuộc tin');
+  assert.deepEqual(M.areaAds(undefined), []);
+  assert.doesNotMatch(['js/pages/vn-map.js', 'js/services/vn-map.js'].map(read).join(''), /searchListings|getListing\b|category_data/);
+  const code = read('js/services/live/marketplace.js');
+  assert.doesNotMatch(code.slice(code.indexOf('export async function countAdsByArea'), code.indexOf('async function listingsById')), /category_data|LISTING|title/);
 });
 test('vị trí gần đúng của tin trọ: bỏ điểm thật trước khi gửi, không giữ liên kết, đọc lại không đổi', async () => {
   const { cleanPlace, nearby, placeUrl, listingFields } = await import('../js/services/rules.js');
@@ -135,6 +147,9 @@ test('vị trí gần đúng của tin trọ: bỏ điểm thật trước khi g
   assert.deepEqual(cleanPlace(sent), sent);
   assert.match(placeUrl(sent), /map_action=map/);
   assert.deepEqual(cleanPlace({ name: 'x', lat: 22.20561, lng: 113.54789 }), { name: 'x', lat: 22.20561, lng: 113.54789 }, 'tin cũ giữ nguyên');
+  assert.deepEqual(cleanPlace({ lat: 22.20561, lng: 113.54789, exact: true }), { lat: 22.20561, lng: 113.54789, exact: true });
+  for (const exact of [false, 'true', 1]) assert.ok(!('exact' in cleanPlace({ lat: 22.20561, lng: 113.54789, exact })));
+  assert.ok(!('exact' in cleanPlace({ ...exact, exact: true })), 'gần đúng thắng chính xác');
 });
 test('đề xuất: kiểm tra từng ô, không nhận nhà trọ hay nơi ngoài Macao', async () => {
   globalThis.window ??= { addEventListener() {} };

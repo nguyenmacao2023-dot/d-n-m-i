@@ -68,7 +68,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       <div class="field" data-field="place"><span id="place-label">${t('form.place')}</span>
         <input name="place" maxlength="1000" autocomplete="off" value="${v.place?.name ?? ''}" placeholder="${t('form.placeExample')}" aria-labelledby="place-label" aria-describedby="err-place place-hint">
         <small id="place-hint">${t('form.placeHint')}</small>
-        <div class="place-mode" data-place-mode role="group" aria-label="${t('room.where')}" hidden><b>${t('room.where')}</b><div class="chips chips-fit">${['area', 'near', 'exact'].map((m) => html`<button type="button" class="chip" data-mode="${m}" aria-pressed="false">${t(`room.where.${m}`)}</button>`)}</div><small data-mode-note role="status"></small></div>
+        <div class="place-mode" data-place-mode role="group" aria-label="${t('room.where')}" hidden><b>${t('room.where')}</b><div class="chips chips-fit">${['area', 'near', 'exact'].map((m) => html`<button type="button" class="chip" data-mode="${m}" aria-pressed="false">${t(`room.where.${m}`)}</button>`)}</div><small data-mode-note role="status"></small>
+          <div class="notice notice-warn" data-exact-ask role="alert" hidden>${icon('alert')}<span>${t('room.exactAsk')}</span><div class="btn-row"><button type="button" class="btn btn-small btn-quiet" data-exact-no>${t('room.exactNo')}</button><button type="button" class="btn btn-small btn-primary" data-exact-yes>${t('room.exactYes')}</button></div></div></div>
         <div class="place-tools"><button type="button" class="btn btn-small btn-quiet" data-here>${icon('locate-fixed')}${t('form.placeHere')}</button><button type="button" class="btn btn-small btn-quiet" data-pick-map aria-expanded="false">${icon('map-pin')}${t('form.placeMap')}</button></div>
         <div class="vm-mapbox vm-pinbox" data-pinbox hidden><div class="vm-map" data-map tabindex="-1"></div></div>
         <div class="place-set" data-place-set role="status"></div><em class="error" id="err-place"></em></div>
@@ -87,7 +88,10 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
       const placeField = form.querySelector('[data-field=place]');
       const { name: _, ...kept } = cleanPlace(v.place) ?? {};
-      let spot = Object.keys(kept).length ? kept : null;
+      const wasRoom = v.category === 'tim-tro';
+      let spot = Object.keys(kept).length && !(wasRoom && !listing && !kept.near && !kept.exact) ? kept : null; // nháp tin trọ có điểm chính xác mà chưa xác nhận thì bỏ điểm
+      const before = listing && wasRoom ? spot : null; // ghim cũ của tin đã đăng, giữ nguyên thì không hỏi lại
+      let agreed = Boolean(spot?.exact);
       let view = null;
       let guessed = ''; // khu vực do ghim điền, chưa phải người đăng chọn
       const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; form.elements.place.toggleAttribute('aria-invalid', Boolean(message)); };
@@ -103,7 +107,11 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         placeField.querySelector('.place-tools').hidden = isAreaOnly;
         if (isAreaOnly && !placeField.querySelector('[data-pinbox]').hidden) toggleMap(placeField.querySelector('[data-pick-map]'));
       };
+      const askExact = (show) => { modeBox.querySelector('[data-exact-ask]').hidden = !show; };
+      const needsYes = () => isRoom() && mode === 'exact' && spot && !agreed && spot !== before;
       const setMode = (next) => {
+        askExact(false);
+        if (next !== 'exact') agreed = false;
         const lost = (next === 'area' && spot) || (next === 'near' && spot?.url) || (next === 'exact' && spot?.near); // điểm gần đúng không đổi ngược thành chính xác được
         mode = next;
         placeError();
@@ -162,7 +170,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       }
       placeField.addEventListener('click', (e) => {
         const b = e.target.closest('button');
-        if (b?.matches('[data-mode]') && b.dataset.mode !== mode) setMode(b.dataset.mode);
+        if (b?.matches('[data-mode]')) { if (b.dataset.mode === mode) askExact(false); else if (b.dataset.mode === 'exact') askExact(true); else setMode(b.dataset.mode); }
+        if (b?.matches('[data-exact-no]')) askExact(false);
+        if (b?.matches('[data-exact-yes]')) { agreed = true; if (mode === 'exact') { askExact(false); placeError(); keepDraft(); } else setMode('exact'); }
         if (b?.matches('[data-here]')) locate(b);
         if (b?.matches('[data-pick-map]')) toggleMap(b);
         if (b?.matches('[data-unpin]')) { if (form.elements.area.value === guessed) form.elements.area.value = ''; guessed = ''; spot = null; view?.unspot(); paintSpot(); form.elements.place.focus(); keepDraft(); }
@@ -178,7 +188,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const data = Object.fromEntries(entries);
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
         const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
-        return { category, storeId, title: name, description, area, place: { name: place, ...spot }, draftId, phone, price, currency, attributes };
+        return { category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -278,6 +288,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const input = { ...read(), images: [...images], draftId };
         if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
         const errors = validateListing(input, { isNew: !listing });
+        if (needsYes()) { errors.place ??= t('room.exactNeed'); askExact(true); }
         show(errors);
         if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
         button.disabled = true;

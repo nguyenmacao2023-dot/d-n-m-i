@@ -1,4 +1,4 @@
-// DỮ LIỆU THỬ NGHIỆM cho Bản đồ người Việt. Không nơi nào dưới đây có thật; tọa độ chỉ là điểm bất kỳ trong khu vực.
+// DỮ LIỆU THỬ NGHIỆM cho Bản đồ Macao. Không nơi nào dưới đây có thật; tọa độ chỉ là điểm bất kỳ trong khu vực.
 // Chỉ hiện ở máy lập trình, bản Preview và chế độ Xem thử (xem showDemo trong js/services/vn-map.js), luôn kèm nhãn "Dữ liệu thử nghiệm".
 // Không ghi số điện thoại, đánh giá hay dấu xác minh ở đây.
 import { lang } from '../core/i18n.js';

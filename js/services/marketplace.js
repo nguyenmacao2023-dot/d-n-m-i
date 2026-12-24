@@ -4,5 +4,5 @@ const source = await import(isDemo ? './demo/marketplace.js' : './live/marketpla
 export const {
   listCategories, searchListings, getListing, getListingContacts, listStores, getStore, listMyStores, saveStore, deleteStore, toggleFavorite, toggleFollow,
   listFavorites, dropFavorites, listFollowedStores, listMyListings, getProfileStats, saveListing, setListingStatus, renewListing, setListingAvailable, deleteListing,
-  listNotifications, markNotificationsRead, countUnread,
+  countAdsByArea, listNotifications, markNotificationsRead, countUnread,
 } = source;

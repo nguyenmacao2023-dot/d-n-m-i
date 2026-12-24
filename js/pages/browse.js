@@ -3,7 +3,7 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { CURRENCIES, areaName } from '../core/config.js';
+import { AREAS, CURRENCIES, areaName } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
 import { newVisit } from '../core/fresh.js';
@@ -18,17 +18,20 @@ import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorS
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching', 'free'];
 
+/** Khu vực đang xem: ?khu= trên địa chỉ (mở từ bản đồ) thắng khu vực người dùng đã chọn cho cả ứng dụng. */
+const areaOf = (query) => (AREAS.some((a) => a.id === query.khu) ? query.khu : getArea());
+
 export function toSearch(category, query) {
   const attributes = {};
   category?.fields.filter((f) => f.filter).forEach((f) => { if (query[f.key]) attributes[f.key] = query[f.key]; });
-  return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: getArea() };
+  return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: areaOf(query) };
 }
 
 export const FEW = 5; // từ đây trở xuống thì mời đăng thêm ngay dưới danh sách
 const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label') };
 /** Các bộ lọc đang bật, mỗi cái một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
 export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
-  const area = getArea();
+  const area = areaOf(query);
   const without = (keys) => buildHash(path, { ...query, page: '', ...Object.fromEntries(keys.map((k) => [k, ''])) });
   const chip = (label, keys) => html`<a class="chip" data-replace href="${without(keys)}" aria-label="${t('filter.remove', { name: label })}">${label}${icon('x')}</a>`;
   const [min, max] = [readPrice(query.min).text, readPrice(query.max).text];
@@ -41,7 +44,7 @@ export function filterChips(category, path, query, { market = true, cls = '' } =
   ];
   if (!on.length && !area) return '';
   return html`<div class="chips active-chips ${cls}" role="group" aria-label="${t('filter.active')}">
-    ${area && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
+    ${area && query.khu === area ? chip(t('filter.inArea', { area: areaName(area) }), ['khu']) : area && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
     ${on.map(([label, keys]) => chip(label, keys))}
     ${on.length > 1 && html`<a class="text-btn" data-replace href="${without(on.flatMap(([, keys]) => keys))}">${t('filter.clear')}</a>`}</div>`;
 }
@@ -52,7 +55,7 @@ async function results(category, path, query) {
 }
 async function listing(category, path, query) {
   const { items, total, hasMore } = await searchListings(toSearch(category, query));
-  const area = getArea();
+  const area = areaOf(query);
   const filtered = Object.keys(query).some((k) => query[k] && !['page', 'category', 'searching', 'sort'].includes(k));
   if (!total) {
     return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
@@ -77,7 +80,7 @@ export function filterSheet(category, path, query) {
     <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
     <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);
-  const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, ...values })); refresh(); };
+  const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, khu: query.khu, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
   const form = el.querySelector('form');
   const range = [form.elements.min, form.elements.max].filter(Boolean);

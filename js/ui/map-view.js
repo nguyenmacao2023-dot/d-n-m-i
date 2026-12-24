@@ -46,18 +46,26 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
 
   const pins = L.layerGroup().addTo(map);
   let places = [];
+  let ads = []; // số tin theo khu vực: là một con số trên khu vực, không phải ghim
   let chosen = null;
   let me = null;
   let put = null;
   const pin = (p) => {
     const on = p.id === chosen;
-    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `vm-pin is-${p.kind} ${on ? 'is-on' : ''}`, html: String(icon(kindIcon(p.kind))), iconSize: [44, 44], iconAnchor: [22, 40] }) });
+    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `vm-pin is-${p.tone} ${on ? 'is-on' : ''}`, html: String(icon(kindIcon(p.kind))), iconSize: [44, 44], iconAnchor: [22, 40] }) });
     m.on('click', () => onPick(p.id)).addTo(pins);
     m.getElement().setAttribute('aria-label', p.name);
     m.getElement().dataset.pin = p.id;
   };
+  const adMark = (p) => { // nhà trọ bên trái, việc làm bên phải, để không đè lên ghim ở giữa khu vực
+    const m = L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: `vm-ad is-${p.tone} ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span>${icon(kindIcon(p.kind))}${p.count}</span>`), iconSize: [58, 44], iconAnchor: [p.kind === 'nha-tro' ? 86 : -28, 22] }) });
+    m.on('click', () => onPick(p.id)).addTo(pins);
+    m.getElement().setAttribute('aria-label', `${p.name}: ${t('vm.adCount', { n: p.count })}`);
+    m.getElement().dataset.ad = p.id;
+  };
   const draw = () => {
     pins.clearLayers();
+    ads.forEach(adMark);
     const zoom = map.getZoom();
     const spots = places.filter((p) => p.id !== chosen).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
     for (const g of zoom >= CLOSE ? spots.map((s) => ({ items: [s] })) : groupPins(spots)) {
@@ -75,18 +83,19 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
 
   return {
     /** Đổi bộ lọc mà mọi kết quả đều nằm ngoài khung đang xem thì lùi về toàn Macao. */
-    show(list) {
+    show(list, areas = []) {
       places = list.filter((p) => p.lat !== null);
+      ads = areas;
       draw();
       if (places.length && !places.some((p) => map.getBounds().contains([p.lat, p.lng]))) map.fitBounds(MACAO, FIT);
     },
     /** Đánh dấu một nơi; move: phóng tới đó. below: chiều cao thẻ tóm tắt đang che phía dưới, để ghim luôn nằm trong phần nhìn thấy. */
     pick(id, { move = false, below = 0 } = {}) {
       chosen = id;
-      const p = places.find((x) => x.id === id);
+      const p = [...places, ...ads].find((x) => x.id === id);
       const zoom = map.getZoom();
       if (p && move) {
-        const to = Math.max(16, zoom);
+        const to = p.source === 'ads' ? Math.max(13, zoom) : Math.max(16, zoom);
         map.setView(map.unproject(map.project([p.lat, p.lng], to).add([0, (below - 100) / 2]), to), to, { animate: !calm });
       } else if (p) map.panInside([p.lat, p.lng], { paddingTopLeft: [30, 112], paddingBottomRight: [30, below + 8], animate: !calm });
       if (map.getZoom() === zoom) draw(); // đổi mức phóng thì zoomend tự vẽ
@@ -105,7 +114,7 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
     unspot() { put?.remove(); put = null; },
     home() { map.fitBounds(MACAO, FIT); },
     /** Đưa mọi nơi đang hiện vào khung, dùng khi đổi khu vực. */
-    fit() { map.fitBounds(places.length ? L.latLngBounds(places.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { ...FIT, maxZoom: 16 }); },
+    fit() { const all = [...places, ...ads]; map.fitBounds(all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { ...FIT, maxZoom: 16 }); },
     resize() { map.invalidateSize({ animate: false }); },
     retry() { good = false; tiles.redraw(); },
   };

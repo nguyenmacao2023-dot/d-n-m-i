@@ -1,4 +1,4 @@
-// Đề xuất địa điểm cho Bản đồ người Việt (#/de-xuat-dia-diem). Quản trị viên duyệt rồi mới hiện.
+// Đề xuất địa điểm cho Bản đồ Macao (#/de-xuat-dia-diem). Quản trị viên duyệt rồi mới hiện.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { AREAS, isDemo } from '../core/config.js';

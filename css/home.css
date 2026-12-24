@@ -217,7 +217,6 @@
   /* Phần tử dính mép trên phải nằm dưới thanh */
   #main .topbar, #main .feed-tabs { top: var(--top-h); }
   #main .chat-product { top: calc(var(--top-h) + 60px); }
-  #main .vm-mapbox { top: calc(var(--top-h) + 70px); height: calc(100vh - var(--top-h) - 110px); }
   #main .fc { scroll-margin-top: calc(var(--top-h) + 68px); }
   body .call-mini { top: calc(var(--top-h) + 8px); }
 }
