@@ -7,7 +7,7 @@
 - Số đo lấy ở trạm Taipa Grande; trạm này thiếu số thì dùng Fortaleza do Monte. Mô tả bầu trời lấy từ bản tin mỗi giờ. "Cảm giác" là thang 9 mức của DSMG, nguồn không công bố số độ cảm nhận.
 - Chu kỳ: trạm đo ghi khoảng 5 phút một lần và lên mạng chậm vài phút; Vercel giữ bản trả lời 3 phút; ứng dụng hỏi lại sau mỗi 10 phút khi đang mở.
 - Số đo cũ hơn 45 phút được ghi "Số cũ, đo lúc…"; cũ hơn một ngày thì không hiện.
-- Cảnh báo: bão, mưa lớn, gió mùa mạnh, dông, nước dâng do bão, sóng thần. Không đọc được thì báo "chưa đọc được", không báo "không có".
+- Cảnh báo: bão, mưa lớn, gió mùa mạnh, dông, nước dâng do bão, sóng thần. Không đọc được thì báo "chưa đọc được", không báo "không có".  Cảnh báo được trả về và lưu riêng với số đo: trạm đo hỏng thì vẫn hiện cảnh báo. Lần tải gần nhất hỏng, mất mạng hoặc đọc đã quá 45 phút thì ghi "tính đến lúc…", không nói "hiện không có".
 - **Bắt buộc trước khi phát hành chính thức:** điều khoản của DSMG (<https://www.dsmg.gov.mo/zh-hant/declaration>, đọc ngày 24/12/2026) cấm chép, phân phối, đưa cho công chúng hoặc dùng thương mại nếu chưa có **đồng ý bằng văn bản**. Trang chỉ dẫn XML thì mời tải về để xử lý, nhưng không nói thay cho điều khoản trên. Phải gửi email xin phép tới meteo@smg.gov.mo và có trả lời rồi mới đưa số đo và dự báo lên Production.
 - Chạy trên máy: máy chủ tĩnh không có `api/weather`, thẻ sẽ hiện "Chưa có dữ liệu thời tiết". Dùng `vercel dev` để có đủ.
 

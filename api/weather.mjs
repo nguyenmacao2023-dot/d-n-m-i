@@ -56,8 +56,8 @@ export function readForecast(en, zh = '') {
   return { issuedAt, days: days.slice(0, 7) };
 }
 
-async function get(name) {
-  const response = await fetch(`${BASE}/${name}.xml`, { signal: AbortSignal.timeout(TIMEOUT), headers: { Accept: 'text/xml' } });
+async function get(name, timeout = TIMEOUT) {
+  const response = await fetch(`${BASE}/${name}.xml`, { signal: AbortSignal.timeout(timeout), headers: { Accept: 'text/xml' } });
   if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
   return response.text();
 }
@@ -79,15 +79,17 @@ export async function readWeather() {
   const [stations, en, zh, ...alerts] = await Promise.allSettled([get('e_actualweather'), get('e_actual_brief'), get('c_actual_brief'), ...WARNINGS.map((k) => get(`e_${k}`))]);
   const now = stations.status === 'fulfilled' ? readStation(stations.value) : null;
   const next = await ahead;
-  if (!now) return next && { forecast: next, readAt: new Date().toISOString() };
-  const sky = en.status === 'fulfilled' ? readSky(en.value, zh.value) : null;
   const warnings = [];
   const unread = [];
   alerts.forEach((r, i) => { try { if (r.status === 'rejected') throw r.reason; const w = readWarning(WARNINGS[i], r.value); if (w) warnings.push(w); } catch { unread.push(WARNINGS[i]); } });
-  await Promise.all(warnings.map(async (w) => { try { w.text.zh = text(await get(`c_${w.kind}`), 'Description'); } catch { /* còn bản tiếng Anh */ } }));
+  await Promise.all(warnings.map(async (w) => { try { w.text.zh = text(await get(`c_${w.kind}`, 3000), 'Description'); } catch { /* còn bản tiếng Anh */ } }));
+  // Trạm đo hay hỏng đúng lúc có bão: cảnh báo đọc được thì luôn trả về, dù không có số đo.
+  const part = { warnings, unread, forecast: next, readAt: new Date().toISOString() };
+  if (!now) return next || unread.length < WARNINGS.length ? part : null;
+  const sky = en.status === 'fulfilled' ? readSky(en.value, zh.value) : null;
   // Bản tin cách giờ đo quá 3 tiếng thì không dùng để mô tả bầu trời hiện tại.
   const fits = sky && Math.abs(Date.parse(sky.at) - Date.parse(now.observedAt)) <= 3 * 3600000;
-  return { ...now, sky: fits ? sky : null, warnings, unread, forecast: next, readAt: new Date().toISOString() };
+  return { ...now, sky: fits ? sky : null, ...part };
 }
 
 export default async function handler(request, response) {

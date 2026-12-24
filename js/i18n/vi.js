@@ -1136,6 +1136,8 @@ export default {
   'weather.noWarning': 'Hiện không có cảnh báo nào đang có hiệu lực.',
   'weather.noWarningOld': 'Không có cảnh báo tính đến {time}. Hãy làm mới để biết tình hình hiện tại.',
   'weather.unread': 'Chưa đọc được cảnh báo: {list}. Hãy xem trang chính thức.',
+  'weather.noAlerts': 'Chưa đọc được cảnh báo thời tiết. Hãy xem trang khí tượng chính thức.',
+  'weather.alertsAt': 'Đọc lúc {time}, có thể đã thay đổi. Hãy làm mới hoặc xem trang chính thức.',
   'weather.official': 'Xem trang khí tượng chính thức',
   'weather.issued': 'Phát lúc {time}',
   'weather.signal': 'tín hiệu số {n}',

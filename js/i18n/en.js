@@ -1136,6 +1136,8 @@ export default {
   'weather.noWarning': 'No warnings in force.',
   'weather.noWarningOld': 'No warnings as of {time}. Refresh for the current situation.',
   'weather.unread': 'Couldn’t read these warnings: {list}. Check the official site.',
+  'weather.noAlerts': 'Weather warnings could not be read. Please check the official weather site.',
+  'weather.alertsAt': 'Read at {time}; this may have changed. Refresh or check the official site.',
   'weather.official': 'Open the official weather site',
   'weather.issued': 'Issued {time}',
   'weather.signal': 'signal no. {n}',

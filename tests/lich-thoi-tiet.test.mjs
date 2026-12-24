@@ -129,6 +129,35 @@ test('tải, lưu, báo số cũ, giữ số cũ khi lỗi và bỏ số quá m�
   assert.ok(saved.get('ctm17:weather'));
 });
 
+test('trạm đo hỏng lúc có bão: máy chủ vẫn trả cảnh báo; hỏng hết thì báo lỗi', async () => {
+  const real = globalThis.fetch; const none = alert('0', 'NIL', '');
+  const serve = (table) => { globalThis.fetch = async (url) => { const name = /\/(\w+)\.xml/.exec(url)[1]; return table[name] ? { ok: true, text: async () => table[name] } : { ok: false, status: 503 }; }; };
+  try {
+    serve({ e_typhoon: alert('1', '8NW', 'Signal No. 8'), e_rainstorm: none, e_monsoon: none, e_thunderstorm: none, e_stormsurge: none });
+    const got = await api.readWeather();
+    assert.deepEqual([got.temp, got.warnings.map((w) => w.code), got.unread], [undefined, ['8NW'], ['tsunami']]);
+    serve({});
+    const nothing = await api.readWeather(); // còn bản dự báo đọc từ trước hoặc không có gì: không được có vẻ "không có cảnh báo"
+    if (nothing) assert.deepEqual([nothing.warnings, nothing.unread], [[], api.WARNINGS]);
+  } finally { globalThis.fetch = real; }
+});
+test('cảnh báo trên máy: giữ riêng với số đo, tải hỏng hoặc mất mạng thì không còn được coi là mới', async () => {
+  const typhoon = { kind: 'typhoon', code: '8NW', text: { en: 'Signal No. 8' } };
+  const at = Date.now() + 3600000; // qua khoảng chờ sau các lần lỗi của bài trước
+  let answer = { ok: true, json: async () => ({ warnings: [typhoon], unread: [], readAt: new Date().toISOString(), forecast: ahead() }) };
+  globalThis.fetch = async () => answer;
+  await W.refreshWeather(at);
+  assert.deepEqual([W.getWeather().status, W.getWeather().alerts.warnings.map((w) => w.kind), W.getWeather().alerts.old], ['failed', ['typhoon'], false]);
+  answer = { ok: true, json: async () => ({ ...good, observedAt: new Date().toISOString(), forecast: ahead(), readAt: new Date().toISOString() }) };
+  await W.refreshWeather(at);
+  assert.deepEqual([W.getWeather().alerts.warnings, W.getWeather().alerts.old], [[], false]);
+  answer = { ok: false, status: 502 };
+  await W.refreshWeather(at);
+  assert.equal(W.getWeather().alerts.old, true, 'tải hỏng thì không dám nói "hiện không có"');
+  assert.equal(W.getWeather(Date.now() + 25 * 3600000).alerts, null);
+  assert.equal(W.parseAlerts({ forecast: {} }), null, 'phản hồi không nói gì về cảnh báo');
+});
+
 test('ba ngôn ngữ có cùng bộ khóa', async () => {
   const keys = await Promise.all(['vi', 'zh-CN', 'en'].map(async (l) => [...readFileSync(new URL(`../js/i18n/${l}.js`, import.meta.url), 'utf8').matchAll(/^ {2}'((?:weather|cal|lunar|today|forecast)\.[\w.]+)':/gm)].map((m) => m[1]).sort()));
   assert.ok(keys[0].length > 90);

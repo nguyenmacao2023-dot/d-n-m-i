@@ -115,4 +115,20 @@ export default [
     await main(page, '[data-action=back]').click();
     await page.waitForFunction(() => location.hash === '#/danh-muc/thanh-ly');
   }],
+  ['trạm thời tiết hỏng lúc có bão: vẫn thấy cảnh báo; không đọc được thì không nói "không có"', async (x) => {
+    x.allow(/api\/weather/);
+    const readAt = new Date(Date.now() - 20 * 60000).toISOString();
+    const page = await x.open('#/lich', { store: { weather: { temp: 24, humidity: 98, wind: 60, gust: 90, windDir: 'NW', feels: null, station: 'TG', sky: null, observedAt: Date.parse(readAt), checkedAt: Date.parse(readAt) }, alerts: { warnings: [], unread: [], readAt: Date.parse(readAt) } } });
+    const answer = (reply) => page.context().route('**/api/weather', (route) => route.fulfill(reply));
+    await answer({ json: { warnings: [{ kind: 'typhoon', code: '8NW', text: { en: 'Signal No. 8 is hoisted.' } }], unread: ['tsunami'], readAt: new Date().toISOString(), forecast: null } });
+    await x.go(page, '#/thoi-tiet');
+    await page.locator('[data-alerts] h3').filter({ hasText: '8' }).waitFor();
+    await x.go(page, '#/');
+    await page.locator('[data-warnings] .today-warn').waitFor();
+    const other = await x.open('#/lich', { store: { alerts: { warnings: [], unread: [], readAt: Date.parse(readAt) } } });
+    await other.context().route('**/api/weather', (route) => route.fulfill({ status: 502, json: {} }));
+    await x.go(other, '#/thoi-tiet');
+    await other.locator('[data-alerts]').getByText(x.t('weather.noWarningOld').split('{')[0].trim()).waitFor();
+    x.same(await other.getByText(x.t('weather.noWarning')).count(), 0, 'Câu khẳng định không có cảnh báo');
+  }],
 ];

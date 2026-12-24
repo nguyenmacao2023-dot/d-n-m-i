@@ -15,11 +15,14 @@ const refreshButton = (busy) => html`<button class="btn btn-small btn-outline" d
 /** Lời cảnh báo của Cục Khí tượng, giữ nguyên văn: tiếng Trung cho bản tiếng Trung, còn lại tiếng Anh. */
 const warning = (w) => { const zh = lang === 'zh-CN' && w.text?.zh; return html`<article class="wx-warn">${icon('alert')}<div><h3>${warningName(w)}</h3><p lang="${zh ? 'zh-Hant' : 'en'}">${zh || w.text?.en}</p>${w.issuedAt && html`<small>${t('weather.issued', { time: formatDateTime(Date.parse(w.issuedAt)) })}</small>`}</div></article>`; };
 
-function warnings({ data, old }) {
-  const { unread } = data;
-  return html`<section class="card wx-block"><h2>${t('weather.warning')}</h2>
-    ${data.warnings.map(warning)}
-    ${!data.warnings.length && !unread.length && html`<p class="muted">${t(old ? 'weather.noWarningOld' : 'weather.noWarning', { time: formatDateTime(data.observedAt) })}</p>`}
+function warnings({ alerts, status }) {
+  if (!alerts && status === 'loading') return '';
+  const { warnings: list, unread, old, readAt } = alerts ?? { warnings: [], unread: [] };
+  return html`<section class="card wx-block" data-alerts><h2>${t('weather.warning')}</h2>
+    ${!alerts && html`<p class="cal-note">${icon('info')}<span>${t('weather.noAlerts')}</span></p>`}
+    ${old && list.length > 0 && html`<p class="cal-note">${icon('info')}<span>${t('weather.alertsAt', { time: formatDateTime(readAt) })}</span></p>`}
+    ${list.map(warning)}
+    ${alerts && !list.length && !unread.length && html`<p class="muted">${t(old ? 'weather.noWarningOld' : 'weather.noWarning', { time: formatDateTime(readAt) })}</p>`}
     ${unread.length > 0 && html`<p class="cal-note">${icon('info')}<span>${t('weather.unread', { list: unread.map((k) => t(`weather.warn.${k}`)).join(', ') })}</span></p>`}
     <a class="ev-source" href="${source}" target="_blank" rel="noopener">${t('weather.official')}${icon('external-link')}</a></section>`;
 }
@@ -54,7 +57,7 @@ function forecastBlock(busy) {
 function body(state) {
   const { data, status, old } = state;
   const busy = status === 'loading' || status === 'updating';
-  if (!data) return html`<section class="card wx-now is-empty" role="status">${weatherArt('cloudy')}<h2>${status === 'loading' ? t('weather.loading') : t('weather.none')}</h2>${status === 'none' && html`<p>${t('weather.noneText')}</p>${refreshButton(busy)}`}</section>${forecastBlock(busy)}`;
+  if (!data) return html`<section class="card wx-now is-empty" role="status">${weatherArt('cloudy')}<h2>${status === 'loading' ? t('weather.loading') : t('weather.none')}</h2>${status === 'none' && html`<p>${t('weather.noneText')}</p>${refreshButton(busy)}`}</section>${warnings(state)}${forecastBlock(busy)}`;
   const { art, sky, feels } = describe(data);
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return html`<section class="card wx-now ${old ? 'is-old' : ''}"><h2 class="wx-title">${t('weather.now')}</h2><p class="wx-place">${icon('map-pin')}${t('weather.placeFull')}</p>

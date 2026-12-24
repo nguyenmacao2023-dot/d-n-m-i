@@ -1136,6 +1136,8 @@ export default {
   'weather.noWarning': '目前没有生效的天气警告。',
   'weather.noWarningOld': '截至 {time} 没有警告。请刷新以了解最新情况。',
   'weather.unread': '未能读取以下警告：{list}。请查看官方网站。',
+  'weather.noAlerts': '未能读取天气警告，请查看气象局官方网站。',
+  'weather.alertsAt': '读取时间 {time}，情况可能已变化。请刷新或查看官方网站。',
   'weather.official': '查看官方气象网站',
   'weather.issued': '发布时间 {time}',
   'weather.signal': '{n}号信号',

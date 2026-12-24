@@ -30,9 +30,15 @@ const between = (n, min, max) => typeof n === 'number' && Number.isFinite(n) && 
 export function parseWeather(body, now = Date.now()) {
   const observedAt = Date.parse(body?.observedAt);
   if (!between(body?.temp, -10, 50) || !between(body.humidity, 0, 100) || !between(observedAt, 1, now + 15 * MINUTE)) return null;
-  const list = (v) => (Array.isArray(v) ? v : []);
   return { temp: body.temp, humidity: body.humidity, wind: between(body.wind, 0, 350) ? body.wind : null, gust: between(body.gust, 0, 450) ? body.gust : null, windDir: body.windDir ?? null, feels: between(body.feels, 1, 9) ? body.feels : null,
-    station: String(body.station ?? ''), sky: body.sky && typeof body.sky === 'object' ? body.sky : null, warnings: list(body.warnings).filter((w) => w?.kind), unread: list(body.unread), observedAt, checkedAt: now };
+    station: String(body.station ?? ''), sky: body.sky && typeof body.sky === 'object' ? body.sky : null, observedAt, checkedAt: now };
+}
+
+/** Cảnh báo đi riêng với số đo, vì trạm đo có thể hỏng đúng lúc có bão. Trả về null khi phản hồi không nói gì về cảnh báo. */
+export function parseAlerts(body, now = Date.now()) {
+  if (!Array.isArray(body?.warnings) || !Array.isArray(body.unread)) return null;
+  const readAt = typeof body.readAt === 'number' ? body.readAt : Date.parse(body.readAt);
+  return { warnings: body.warnings.filter((w) => w?.kind), unread: body.unread, readAt: between(readAt, 1, now) ? readAt : now };
 }
 
 /* Mã hình của dự báo → [khóa dịch, hình]. Chỉ ghi mã đã thấy đi cùng chữ mô tả trong dữ liệu của Cục (đọc ngày 24/12/2026); mã lạ thì không gọi tên, để câu mô tả nói. */
@@ -58,7 +64,9 @@ forecast = forecast && parseForecast(forecast) && forecast.checkedAt > 0 ? { ...
 let forecastFailed = false;
 
 let data = readStore('weather', null);
-if (!data || !parseWeather({ ...data, observedAt: new Date(data.observedAt || 0).toISOString() }) || !(data.checkedAt > 0) || !Array.isArray(data.warnings)) data = null; // bản lưu trên máy bị hỏng
+if (!data || !parseWeather({ ...data, observedAt: new Date(data.observedAt || 0).toISOString() }) || !(data.checkedAt > 0)) data = null; // bản lưu trên máy bị hỏng
+let alerts = parseAlerts(readStore('alerts', null));
+let alertsFailed = false;
 let loading = null;
 let failed = false;
 let blockedUntil = 0;
@@ -66,12 +74,14 @@ const listeners = new Set();
 const notify = () => listeners.forEach((fn) => fn());
 export const onWeather = (fn) => listeners.add(fn);
 
-/** @returns {{data: object|null, status: 'loading'|'updating'|'ok'|'late'|'failed'|'offline'|'none', old: boolean}} old: số đo đã cũ, phải ghi rõ giờ và nhãn. */
+/** alerts null: chưa đọc được cảnh báo lần nào. old: không chắc còn đúng lúc này, vì đọc đã lâu, vừa tải hỏng hoặc đang mất mạng; khi đó không được nói "hiện không có cảnh báo".
+ * @returns {{data: object|null, alerts: {warnings: object[], unread: string[], readAt: number, old: boolean}|null, status: 'loading'|'updating'|'ok'|'late'|'failed'|'offline'|'none', old: boolean}} old: số đo đã cũ, phải ghi rõ giờ và nhãn. */
 export function getWeather(now = Date.now()) {
   const shown = data && now - data.observedAt < DROP ? data : null;
   const old = Boolean(shown) && now - shown.observedAt > OLD;
   const status = loading ? (shown ? 'updating' : 'loading') : !shown ? (failed || !navigator.onLine || data ? 'none' : 'loading') : !navigator.onLine ? 'offline' : failed ? 'failed' : old ? 'late' : 'ok';
-  return { data: shown, status, old };
+  const warned = alerts && now - alerts.readAt < DROP ? { ...alerts, old: alertsFailed || !navigator.onLine || now - alerts.readAt > OLD } : null;
+  return { data: shown, alerts: warned, status, old };
 }
 
 /** Dự báo từ hôm nay trở đi theo ngày Macao. old: bản phát đã quá một ngày. failed: lần tải gần nhất không lấy được bản dự báo. */
@@ -90,6 +100,14 @@ function keepForecast(body) {
   writeStore('forecast', forecast);
 }
 
+function keepAlerts(body) {
+  const next = parseAlerts(body);
+  alertsFailed = !next;
+  if (!next || alerts?.readAt > next.readAt) return; // bộ đệm trung gian có thể trả bản cũ hơn
+  alerts = next;
+  writeStore('alerts', alerts);
+}
+
 async function load() {
   let got = false;
   try {
@@ -97,6 +115,7 @@ async function load() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const body = await response.json();
     keepForecast(body?.forecast);
+    keepAlerts(body);
     got = true;
     const next = parseWeather(body);
     if (!next) throw new Error('Phản hồi thời tiết không hợp lệ');
@@ -107,7 +126,7 @@ async function load() {
   } catch (error) {
     console.warn('Không tải được thời tiết:', error.message);
     failed = true;
-    if (!got) forecastFailed = true;
+    if (!got) { forecastFailed = true; alertsFailed = true; }
     blockedUntil = Date.now() + RETRY;
   } finally {
     loading = null;
