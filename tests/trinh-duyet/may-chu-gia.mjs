@@ -3,6 +3,7 @@
 // Bảng, cột, bộ lọc hay hàm chưa có ở đây: ghi vào `unsupported` và trả lỗi 501, bài thử hỏng. Không bao giờ trả rỗng im lặng.
 // Đây KHÔNG phải bằng chứng RLS thật đúng: phần đó do supabase/tests kiểm trên Postgres.
 import { randomUUID } from 'node:crypto';
+import { Unsupported, compare, readColumn, parseFilter, parseLogic } from './bo-loc.mjs';
 
 export const PRODUCTION = 'oblkqkabncxrkmldsckv.supabase.co';
 export const STAGING = 'orxwmpcytgmdqzpwbwqy.supabase.co';
@@ -13,7 +14,6 @@ const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 class DbError extends Error { constructor(code, message = code, status = null) { super(message); this.code = code; this.status = status; } }
-class Unsupported extends Error {}
 const STATUS = { 23505: 409, 42501: 403, PT429: 429, PGRST202: 404 };
 
 /* Cột có thật của từng bảng (supabase/schema.sql và migrations). Hỏi cột khác là lỗi. */
@@ -97,34 +97,8 @@ export function createServer({ categories = {} } = {}) {
   }
 
   /* ---- Đọc tham số PostgREST ---- */
-  function valueOf(table, row, column) {
-    const json = /^(\w+)->>(\w+)$/.exec(column);
-    const name = json ? json[1] : column;
-    if (!COLUMNS[table].has(name)) throw new Unsupported(`cột ${table}.${column}`);
-    if (!json) return row[name];
-    const v = row[name]?.[json[2]];
-    return v === undefined || v === null ? null : typeof v === 'object' ? JSON.stringify(v) : String(v);
-  }
-  const compare = (a, b) => (typeof a === 'number' ? a - Number(b) : /^\d{4}-\d\d-\d\dT/.test(a) ? Date.parse(a) - Date.parse(b) : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
-  function test(table, row, column, text) {
-    const [, op, value] = /^([a-z]+)\.(.*)$/s.exec(text) ?? [];
-    const v = valueOf(table, row, column);
-    const same = (x) => v !== null && v !== undefined && String(v) === x;
-    switch (op) {
-      case 'eq': return same(value);
-      case 'neq': return v !== null && !same(value);
-      case 'gt': return v !== null && compare(v, value) > 0;
-      case 'gte': return v !== null && compare(v, value) >= 0;
-      case 'lt': return v !== null && compare(v, value) < 0;
-      case 'lte': return v !== null && compare(v, value) <= 0;
-      case 'is': if (!['null', 'true', 'false'].includes(value)) break; return value === 'null' ? v === null || v === undefined : v === (value === 'true');
-      case 'in': return value.slice(1, -1).split(',').some(same);
-      case 'ilike': if (!/^\*[^*%_]*\*$/.test(value)) break; return String(v ?? '').toLowerCase().includes(value.slice(1, -1).toLowerCase());
-      default:
-    }
-    throw new Unsupported(`bộ lọc ${column}=${text}`);
-  }
-  const orTest = (table, row, text) => splitTop(text.slice(1, -1)).some((part) => { const at = part.indexOf('.'); return test(table, row, part.slice(0, at), part.slice(at + 1)); });
+  const cell = (table, row, column) => readColumn(row, column, (name) => COLUMNS[table].has(name));
+  const valueOf = (table, row, column) => cell(table, row, column).value;
   const sorted = (table, rows, order) => {
     const keys = order.split(',').map((x) => { const [column, dir = 'asc', extra] = x.split('.'); if (extra || !['asc', 'desc'].includes(dir)) throw new Unsupported(`order=${order}`); return [column, dir === 'asc' ? 1 : -1]; });
     return [...rows].sort((a, b) => { for (const [column, dir] of keys) { const [x, y] = [valueOf(table, a, column), valueOf(table, b, column)]; const c = x === y ? 0 : x === null || x === undefined ? 1 : y === null || y === undefined ? -1 : compare(x, y); if (c) return c * dir; } return 0; });
@@ -133,14 +107,20 @@ export function createServer({ categories = {} } = {}) {
     const inner = {};
     let rows = rowsOf(table, me);
     let order = null; let limit = Infinity; let select = '*';
+    const keep = (check) => {
+      const names = new Set();
+      check((column) => { names.add(column); return { value: null, kind: 'column' }; }); // không còn dòng nào thì hỏi sai cột vẫn phải báo
+      names.forEach((column) => valueOf(table, {}, column));
+      rows = rows.filter((r) => check((column) => cell(table, r, column)) === true);
+    };
     for (const [key, value] of params) {
       const nested = /^(\w+)\.(\w+)$/.exec(key);
       if (key === 'select') select = value;
       else if (key === 'order') order = value;
       else if (key === 'limit') limit = Number(value);
-      else if (key === 'or') rows = rows.filter((r) => orTest(table, r, value));
+      else if (/^(not\.)?(or|and)$/.test(key)) keep(parseLogic(key, value)); // nhiều or cùng lúc thì dòng phải qua hết
       else if (nested) (inner[nested[1]] ??= []).push([nested[2], value]);
-      else { if (!rows.length) valueOf(table, {}, key); rows = rows.filter((r) => test(table, r, key, value)); }
+      else keep(parseFilter(key, value));
     }
     const fields = pick(table, select, inner, me);
     if (Object.keys(inner).length) throw new Unsupported(`điều kiện cho phần nhúng không có trong select: ${Object.keys(inner)}`);
@@ -306,8 +286,11 @@ export function createServer({ categories = {} } = {}) {
     save_listing({ p_id, p_data: d, p_images }, me) {
       if ((d.title?.trim().length ?? 0) < 5 || !d.category_id || !/^\+?\d[\d -]*$/.test(d.phone ?? '')) throw new DbError('23514');
       if ((p_images ?? []).some((p) => !p?.startsWith(`${me}/`) || !db.files.some((f) => f.bucket === 'listing-images' && f.path === p))) throw new DbError('42501', 'ảnh không có trong kho');
+      if (typeof d.price === 'number' ? d.price < 0 : d.price !== null) throw new DbError('23514', 'listing_price_nonnegative');
+      const data = d.category_data ?? {};
+      if (typeof data !== 'object' || Array.isArray(data) || Buffer.byteLength(JSON.stringify(data)) > 8000) throw new DbError('23514', 'listing_data_shape');
       if (d.store_id && db.stores.find((s) => s.id === d.store_id)?.owner_id !== me) throw new DbError('42501');
-      const values = { category_id: d.category_id, title: d.title.trim(), description: d.description.trim(), price: d.price, currency: d.currency, area: d.area, category_data: d.category_data ?? {} };
+      const values = { category_id: d.category_id, title: d.title.trim(), description: d.description.trim(), price: d.price, currency: d.currency, area: d.area, category_data: data };
       const old = listingOf(p_id);
       if (old && old.owner_id !== me) throw new DbError('42501');
       if (old) { const before = { ...old }; Object.assign(old, values, 'store_id' in d && { store_id: d.store_id }); stampListing(old, before); db.contacts.find((c) => c.listing_id === p_id).phone = d.phone.trim(); } else addListing({ id: p_id, owner_id: me, store_id: d.store_id ?? null, ...values, phone: d.phone.trim() });
