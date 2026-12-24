@@ -32,6 +32,12 @@ select t.is('đường dẫn ảnh không đi ra ngoài thư mục', t.code($$in
 select t.is('tên khu vực của tin có giới hạn', t.code($$update public.listings set location_label = repeat('x', 100000) where id = t.id('tin-sx')$$) = '23514');
 select t.is('số điện thoại trong hồ sơ có giới hạn', t.code($$update public.profiles set phone = repeat('1', 100000) where id = t.id('SX')$$) = '23514' and t.code($$update public.profiles set phone = '+853 0000 0001' where id = t.id('SX')$$) = 'ok');
 
+select t.is('tiêu đề tin không nhét thêm được khoảng trắng', t.code($$update public.listings set title = title || repeat(' ', 1000) where id = t.id('tin-sx')$$) = '23514' and t.code($$update public.listings set title = 'Xe đạp gấp còn tốt' where id = t.id('tin-sx')$$) = 'ok');
+select t.is('số liên hệ của tin không nhét thêm được khoảng trắng', t.code($$insert into public.listing_contacts (listing_id, phone) values (t.id('tin-sx'), '+853 0000 0001' || repeat(' ', 1000)) on conflict (listing_id) do update set phone = excluded.phone$$) = '23514');
+select t.is('tên hiển thị không nhét thêm được khoảng trắng', t.code($$update public.profiles set display_name = 'Lan' || repeat(' ', 1000) where id = t.id('SX')$$) = '23514' and t.code($$update public.profiles set display_name = 'Lan' where id = t.id('SX')$$) = 'ok');
+select t.login('STG');
+select t.is('tên và số của cửa hàng không nhét thêm được khoảng trắng', t.code($$update public.stores set name = name || repeat(' ', 1000) where id = t.id('shop-1')$$) = '23514' and t.code($$update public.stores set phone = '+853 0000 0001' || repeat(' ', 1000) where id = t.id('shop-1')$$) = '23514' and t.code($$update public.stores set phone = '+853 0000 0001' where id = t.id('shop-1')$$) = 'ok');
+
 reset role; insert into private.push_devices (endpoint, user_id, p256dh, auth) values ('https://fcm.googleapis.com/fcm/send/sa', t.id('SA'), repeat('B', 87), repeat('a', 22)); delete from net.sent;
 select t.login('SX');
 do $$ begin for i in 1..10 loop insert into public.user_follows (follower_id, following_id) values (t.id('SX'), t.id('SA')); delete from public.user_follows where follower_id = t.id('SX'); end loop; end $$;

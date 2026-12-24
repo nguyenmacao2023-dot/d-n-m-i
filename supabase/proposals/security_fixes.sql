@@ -16,9 +16,19 @@ create policy "files sit directly in own folder" on storage.objects as restricti
 alter table public.listing_images add constraint listing_image_path_shape check (storage_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$') not valid;
 alter table public.post_media add constraint post_media_path_shape check (storage_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$') not valid;
 
--- 3. Ba cột chữ chưa có giới hạn, ghi thẳng qua API được hàng MB mỗi dòng.
+-- 3. Cột chữ chưa có giới hạn, hoặc giới hạn chỉ đếm sau khi cắt khoảng trắng (điện thoại: chỉ đếm chữ số), nên ghi thẳng qua API được hàng MB dấu cách mỗi dòng.
+--    Tên và tiêu đề nằm trong mọi danh sách: một dòng như vậy làm trang chủ của mọi người phải tải thêm chừng ấy.
+--    Trước khi áp dụng, đếm dòng cũ vượt mức (chỉ đọc); dòng nào có thì chủ của nó phải rút ngắn mới sửa tiếp được:
+--      select (select count(*) from public.listings where char_length(title) > 200 or char_length(location_label) > 200) as tin,
+--        (select count(*) from public.profiles where char_length(display_name) > 100 or char_length(avatar_url) > 300 or char_length(phone) > 40 or char_length(whatsapp) > 40) as ho_so,
+--        (select count(*) from public.stores where char_length(name) > 120 or char_length(phone) > 40 or char_length(whatsapp) > 40 or char_length(logo_url) > 300 or char_length(cover_url) > 300) as cua_hang,
+--        (select count(*) from public.listing_contacts where char_length(phone) > 40 or char_length(whatsapp) > 40) as lien_he;
 alter table public.listings add constraint listing_location_length check (char_length(location_label) <= 200) not valid;
 alter table public.profiles add constraint profile_contact_length check (char_length(phone) <= 40 and char_length(whatsapp) <= 40) not valid;
+alter table public.listings add constraint listing_title_raw_length check (char_length(title) <= 200) not valid;
+alter table public.profiles add constraint profile_name_raw_length check (char_length(display_name) <= 100 and char_length(avatar_url) <= 300) not valid;
+alter table public.stores add constraint store_raw_length check (char_length(name) <= 120 and char_length(phone) <= 40 and char_length(whatsapp) <= 40 and char_length(logo_url) <= 300 and char_length(cover_url) <= 300) not valid;
+alter table public.listing_contacts add constraint listing_contact_raw_length check (char_length(phone) <= 40 and char_length(whatsapp) <= 40) not valid;
 
 -- 4. Theo dõi, bỏ, theo dõi lại: mỗi lần điện thoại người kia reo một lần. Nay mỗi cặp người chỉ reo một lần mỗi ngày; lời báo trong ứng dụng vẫn như cũ.
 create or replace function private.push_notification() returns trigger

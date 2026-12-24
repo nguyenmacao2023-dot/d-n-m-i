@@ -19,8 +19,9 @@ Rà soát ngày 24/12/2026 trên mã nguồn và Postgres tạm ở máy. Chưa 
 | Mức | Lỗi | Cách vá |
 | --- | --- | --- |
 | Vừa | Bơm hoặc dìm được số lượt lưu của tin và số người theo dõi cửa hàng | `supabase/proposals/security_fixes.sql` |
+| Vừa | Tiêu đề tin, tên hiển thị, tên cửa hàng, số điện thoại, tên khu vực và đường dẫn ảnh không giới hạn khoảng trắng: một người ghi vài MB là trang chủ của mọi khách phải tải thêm chừng ấy | `supabase/proposals/security_fixes.sql` mục 3 |
 | Vừa | Người bị chặn vẫn bình luận, theo dõi, làm điện thoại người chặn reo | `supabase/proposals/block_scope.sql`, cần quyết định vì đổi cách chặn hoạt động |
-| Thấp | Theo dõi rồi bỏ liên tục làm điện thoại reo mỗi lần; tệp trong thư mục con; ba cột chữ không giới hạn | `supabase/proposals/security_fixes.sql` |
+| Thấp | Theo dõi rồi bỏ liên tục làm điện thoại reo mỗi lần; tệp trong thư mục con | `supabase/proposals/security_fixes.sql` |
 | Thấp | Tệp trong thư mục con làm xóa tài khoản luôn lỗi | `supabase/proposals/account_subfolders.patch` |
 | Thấp | Tin bị ẩn: chủ xóa rồi đăng lại được | Chưa có; cần quyết định có chặn xóa như cửa hàng không |
 

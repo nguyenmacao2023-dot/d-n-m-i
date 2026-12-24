@@ -6,6 +6,10 @@ begin
   perform private.push_out(new.recipient_id, 'notification', new.id);
   return null;
 end $$;
+alter table public.listing_contacts drop constraint listing_contact_raw_length;
+alter table public.stores drop constraint store_raw_length;
+alter table public.profiles drop constraint profile_name_raw_length;
+alter table public.listings drop constraint listing_title_raw_length;
 alter table public.profiles drop constraint profile_contact_length;
 alter table public.listings drop constraint listing_location_length;
 alter table public.post_media drop constraint post_media_path_shape;
