@@ -1,6 +1,6 @@
 # Đã sửa gì và thử ra sao (24/12/2026)
 
-Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Mã đã lên `main` (Production) ngày 24/12/2026; database Production, Edge Function và cấu hình không đổi; staging đã chạy `security_fixes.sql`.
+Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Mã đã lên `main` (Production) ngày 24/12/2026; Edge Function và cấu hình không đổi; staging và Production đã chạy `security_fixes.sql`.
 
 ## Đã sửa
 
@@ -17,7 +17,7 @@ Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md]
 | Chữ và nút | 2-2, 5-9, 6-8, 7-2, 7-3, 7-4, 7-6, 8-7, 10-1, 10-5, 10-7, 10-8 | WhatsApp đúng mã vùng; nghe được cuộc gọi khi xoay ngang; bài pháp luật ghi ngày cụ thể; bàn phím và trình đọc màn hình dùng được form | `js/core/format.js`, `css/call.css`, `js/data/law*.js`, `js/services/rates.js`, `js/core/html.js`, `api/page.mjs` |
 | Tốc độ | 9-1, 9-3, 10-2 | Bảng dưới | `js/services/live/marketplace.js`, `js/pages/post.js` |
 
-8-1 sửa bằng `supabase/proposals/security_fixes.sql`: đã chạy trên staging ngày 24/12/2026 (`v17_security_fixes`), CHƯA chạy ở Production. Trên staging mới kiểm bằng câu lệnh chỉ đọc (ràng buộc, chính sách, quyền, hàm đều đúng); phần thử hành vi chạy trên Postgres tạm.
+8-1 sửa bằng `supabase/proposals/security_fixes.sql`: đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Trên staging và Production mới kiểm bằng câu lệnh chỉ đọc (ràng buộc, chính sách, quyền, hàm đều đúng); phần thử hành vi chạy trên Postgres tạm.
 
 ## Đo trước và sau
 
