@@ -13,7 +13,7 @@ import { pushState, canInvite, pushShowsText } from '../services/push.js';
 import { callSetting } from '../services/calls.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
-import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
+import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
 import { goBack, buildHash, pageNumber } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
@@ -120,7 +120,8 @@ export async function settingsPage() {
       ${(isDemo || canTryDemo) && html`<button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>`}
       <button data-action="ask-reset">${icon('trash-2')}<span>${t('settings.reset')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/xoa-tai-khoan">${icon('user-x')}<span>${t('delete.title')}</span>${icon('chevron-right')}</a>`}</div>
-    ${isDemo && html`<p class="muted small">${t('settings.later')}</p>`}` };
+    ${isDemo && html`<p class="muted small">${t('settings.later')}</p>`}
+    ${!isDemo && ENVIRONMENT === 'staging' && html`<p class="muted small">${t('env.staging', { host: new URL(SUPABASE_URL).hostname })}</p>`}` };
 }
 
 // Form ngắn có một nút lưu: khóa nút khi gửi, lỗi hiện ngay dưới các ô.

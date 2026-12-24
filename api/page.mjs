@@ -5,10 +5,13 @@
 // Chỉ đọc dữ liệu công khai bằng khóa publishable (quyền của khách, theo RLS). Không dùng khóa bí mật, không nhận dữ liệu người dùng.
 import { readFile } from 'node:fs/promises';
 
-// Trùng PROJECTS trong js/core/config.js, tests/chia-se.test.mjs đối chiếu. Chỉ bản Preview của Vercel dùng dự án thử nghiệm.
-const [SUPABASE_URL, SUPABASE_KEY] = process.env.VERCEL_ENV === 'preview'
-  ? ['https://orxwmpcytgmdqzpwbwqy.supabase.co', 'sb_publishable_edrxlf1Qpw42mrqNYZbtPQ_NrhvZzsp']
-  : ['https://oblkqkabncxrkmldsckv.supabase.co', 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq'];
+// Trùng PROJECTS trong js/core/config.js, tests/chia-se.test.mjs đối chiếu. VERCEL_ENV do Vercel đặt, không suy từ tên miền.
+// Thiếu biến hoặc giá trị lạ thì không đọc database nào: trang vẫn mở, chỉ thiếu thẻ riêng.
+const PROJECTS = {
+  production: ['https://oblkqkabncxrkmldsckv.supabase.co', 'sb_publishable_6872Y3Nku_u7YNSCLwxslQ_Gkx6E5Qq'],
+  preview: ['https://orxwmpcytgmdqzpwbwqy.supabase.co', 'sb_publishable_edrxlf1Qpw42mrqNYZbtPQ_NrhvZzsp'],
+};
+const [SUPABASE_URL, SUPABASE_KEY] = Object.hasOwn(PROJECTS, process.env.VERCEL_ENV ?? '') ? PROJECTS[process.env.VERCEL_ENV] : [];
 const NAME = 'Chợ Tốt Macao';
 const COVER = 'assets/brand/chia-se.jpg';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,6 +24,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const short = (s, n) => { const x = String(s ?? '').replace(/\s+/g, ' ').trim(); return [...x].length > n ? `${[...x].slice(0, n - 1).join('').trimEnd()}…` : x; };
 
 async function rows(path) {
+  if (!SUPABASE_URL) throw new Error('VERCEL_ENV không hợp lệ, không đọc database');
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(4000) });
   if (!response.ok) throw new Error(`Supabase ${response.status}`);
   return response.json();

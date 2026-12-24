@@ -58,7 +58,9 @@ Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác,
 ### Staging
 
 - Dự án Supabase CHỢ MACAO STAGING (`orxwmpcytgmdqzpwbwqy`), tạo ngày 24/12/2026, gói Free. Cấu trúc và quyền đã so khớp với CHỢ MACAO trước khi thêm `places.sql`. Không chép dữ liệu thật sang.
-- `js/core/config.js`: localhost và địa chỉ Preview theo nhánh (`…-git-<nhánh>-….vercel.app`) dùng staging. Mọi địa chỉ khác dùng dự án thật, kể cả địa chỉ Preview có mã ngẫu nhiên của từng lần triển khai.
+- Chọn database: `HOSTS` trong `js/core/config.js` là danh sách tên máy so khớp nguyên văn. `d-n-m-i-tau.vercel.app` dùng dự án thật; localhost và `d-n-m-i-git-preview-ui-nguyenmacao.vercel.app` dùng staging. Địa chỉ khác, kể cả địa chỉ có mã ngẫu nhiên của từng lần triển khai, không nối database nào.
+- Lớp thứ hai: `js/boot.js` thêm CSP để trình duyệt chặn mọi yêu cầu tới dự án thật khi không ở website chính thức. Thêm tên miền chính thức thì sửa cả hai chỗ. Hàm `api/page.mjs` chọn theo `VERCEL_ENV`; thiếu biến này thì không đọc database.
+- Đây là lớp chống nhầm lẫn, không phải lớp bảo mật: khóa publishable là công khai, quyền thật do RLS trong database quyết định.
 - Tài khoản ở staging tách riêng với chợ thật. Đăng nhập Google và thông báo đẩy chưa bật ở staging.
 - Edge Function `account` ở staging chạy mã trong repo, ghim theo commit 3128ca0. Sửa hàm này thì phải triển khai lại.
 - Để có staging, dự án "nguyenmacao2023-dot's Project" đã được tạm dừng; mở lại trong Supabase Dashboard trong vòng 1 năm. Gói Free chỉ chạy được hai dự án cùng lúc.

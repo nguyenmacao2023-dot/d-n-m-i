@@ -29,7 +29,10 @@ window.addEventListener('storage', (e) => {
   if (before !== auth?.user.id) listeners.forEach((fn) => fn(auth, true));
 });
 
+// Địa chỉ không nằm trong HOSTS của core/config.js: dừng trước khi có yêu cầu nào được gửi.
+function needDatabase() { if (!SUPABASE_URL) throw new ApiError(t('error.noDatabase'), { code: 'blocked' }); }
 async function send(path, { method = 'GET', body, headers = {}, token, timeout = 20000, keepalive = false } = {}) {
+  needDatabase();
   const isFile = body instanceof Blob;
   let response;
   try {
@@ -165,6 +168,7 @@ export const oauthProviders = () => (enabled ??= send('/auth/v1/settings').then(
 const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 /** back: trang cần quay lại sau khi đăng nhập, mặc định là trang đang xem. */
 export async function startOAuth(provider, back = location.hash) {
+  needDatabase();
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
   writeStore('oauth', { verifier, back: back || '#/' });
@@ -228,6 +232,7 @@ export const publicUrl = (bucket, path) => `${SUPABASE_URL}/storage/v1/object/pu
 export const uploadFile = (bucket, path, blob) => write(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: blob, timeout: 60000, headers: { 'Cache-Control': 'max-age=31536000' } });
 /** Tải tệp lớn lên, có báo phần trăm và hủy giữa chừng được (fetch chưa làm được việc này). */
 export async function uploadWithProgress(bucket, path, blob, { onProgress, signal } = {}) {
+  needDatabase();
   const used = await token();
   if (!used) throw new AuthRequiredError(t('error.auth'));
   await new Promise((done, fail) => {

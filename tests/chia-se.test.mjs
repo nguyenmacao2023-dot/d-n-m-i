@@ -3,8 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { FILE, shareData, write } from '../tools/chia-se.mjs';
-import handler, { fill, KINDS } from '../api/page.mjs';
-import { SUPABASE_URL, SUPABASE_KEY, PROJECTS, isStagingHost } from '../js/core/config.js';
+import { PROJECTS } from '../js/core/config.js';
+
+process.env.VERCEL_ENV = 'production'; // các bài dưới đây chạy như trên website chính thức; môi trường khác nằm ở moi-truong.test.mjs
+const { default: handler, fill, KINDS } = await import('../api/page.mjs');
+const [SUPABASE_URL] = PROJECTS.live;
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -23,14 +26,7 @@ const meta = (body, name) => new RegExp(`<meta (?:property|name)="${name}" conte
 
 test('dữ liệu chia sẻ khớp với trang Địa điểm và Cơ quan', async () => assert.equal(readFileSync(FILE, 'utf8'), write(await shareData())));
 test('ảnh trong dữ liệu chia sẻ đều có thật', () => { for (const kind of Object.values(JSON.parse(readFileSync(FILE, 'utf8')))) for (const [id, [, , image]] of Object.entries(kind)) if (image) assert.ok(existsSync(new URL(image, root)), id); });
-test('cùng dự án và khóa công khai với ứng dụng', () => { const s = read('api/page.mjs'); assert.ok(s.includes(`'${SUPABASE_URL}'`) && s.includes(`'${SUPABASE_KEY}'`)); assert.ok(SUPABASE_KEY.startsWith('sb_publishable_')); });
-test('chỉ máy lập trình và bản Preview theo nhánh dùng database thử nghiệm', () => {
-  const s = read('api/page.mjs');
-  for (const pair of Object.values(PROJECTS)) assert.ok(s.includes(`['${pair[0]}', '${pair[1]}']`));
-  assert.equal(SUPABASE_URL, PROJECTS.live[0]);
-  for (const h of ['localhost', '127.0.0.1', 'd-n-m-i-git-preview-ui-nguyenmacao.vercel.app']) assert.ok(isStagingHost(h), h);
-  for (const h of ['d-n-m-i-tau.vercel.app', 'd-n-m-i-git-main-nguyenmacao.vercel.app', 'chototmacao.com', 'www.chototmacao.com', 'localhost.evil.com', 'x-git-a.vercel.app.evil.com', '', undefined]) assert.ok(!isStagingHost(h), String(h));
-});
+test('cùng dự án và khóa công khai với ứng dụng', () => { const s = read('api/page.mjs'); for (const [url, key] of Object.values(PROJECTS)) { assert.ok(s.includes(`['${url}', '${key}']`)); assert.ok(key.startsWith('sb_publishable_')); } });
 test('vercel.json, boot.js và nút chia sẻ cùng một danh sách trang', () => { const list = KINDS.slice().sort().join(); for (const [f, re] of [['vercel.json', /:kind\(([a-z|-]+)\)/], ['js/boot.js', /\\\/\(([a-z|-]+)\)/], ['js/ui/actions.js', /\(\?:(tin\|[a-z|-]+)\)/]]) assert.equal(re.exec(read(f))[1].split('|').sort().join(), list, f); });
 
 test('tin: tên, giá, ảnh riêng; chỉ hỏi tin đang đăng và không ẩn', async () => {

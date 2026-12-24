@@ -20,7 +20,7 @@ const emit = (ping) => [...listeners].forEach((fn) => fn(ping));
 async function connect() {
   clearTimeout(retry);
   const me = getUser();
-  if (!me || socket) return;
+  if (!me || socket || !SUPABASE_URL) return;
   let token;
   try { token = await accessToken(); } catch { again(); return; } // mất mạng
   if (!token || socket || getUser()?.id !== me.id) return;

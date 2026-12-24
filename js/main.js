@@ -2,7 +2,7 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
-import { CONFIG, isDemo } from './core/config.js';
+import { CONFIG, ENVIRONMENT, isDemo } from './core/config.js';
 import { writeStore } from './core/storage.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, closeSheet, toast } from './ui/overlay.js';
@@ -252,6 +252,7 @@ document.addEventListener('submit', (e) => {
   navigate(buildHash('/kham-pha', { q: new FormData(e.target).get('q').trim() }));
 });
 
+if (!isDemo && !ENVIRONMENT) document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar" role="alert"><span>${t('error.noDatabase')}</span><a class="text-btn" href="https://d-n-m-i-tau.vercel.app/">${t('env.official')}</a></aside>`));
 if (isDemo) {
   document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar"><span>${t('demo.bar')}</span><button class="text-btn" data-action="exit-demo">${t('demo.exit')}</button></aside>`));
 }

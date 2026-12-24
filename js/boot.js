@@ -1,3 +1,12 @@
+// Lớp chặn thứ hai, độc lập với core/config.js: ở mọi địa chỉ khác website chính thức, chính trình duyệt không cho gửi gì tới database thật (oblkqkabncxrkmldsckv).
+if (location.hostname !== 'd-n-m-i-tau.vercel.app') {
+  const rule = document.createElement('meta');
+  rule.httpEquiv = 'Content-Security-Policy';
+  const staging = 'orxwmpcytgmdqzpwbwqy.supabase.co';
+  rule.content = `connect-src 'self' https://open.er-api.com https://${staging} wss://${staging}; img-src 'self' data: blob: https://${staging} https://tile.openstreetmap.org; media-src 'self' blob: https://${staging}`;
+  document.head.append(rule);
+}
+
 // Nạp ngôn ngữ trước, rồi mới nạp ứng dụng: mọi module phía sau gọi t() được ngay từ lúc khởi tạo.
 // Mở từ liên kết chia sẻ (/tin/<mã>, xem api/page.mjs): đổi về địa chỉ trong ứng dụng trước khi mọi thứ khác chạy.
 const shared = !location.hash && /^\/(tin|cua-hang|bai|dia-diem|co-quan|su-kien)\/([a-z0-9-]+)\/?$/i.exec(location.pathname);
