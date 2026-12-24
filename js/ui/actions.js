@@ -65,12 +65,12 @@ function afterFollow(action, id, isFollowed) {
   });
 }
 
-async function openPostMenu({ id, mine, type, listing }) {
+async function openPostMenu({ id, mine, type, listing, hidden }) {
   const author = type === 'listing' ? (await getPost(id))?.author : null;
   const row = (attrs, i, label) => html`<button ${attrs}>${icon(i)}<span>${label}</span></button>`;
   const path = type === 'listing' ? `#/tin/${listing}` : `#/bai/${id}`;
   openSheet(t('menu.options'), html`<div class="menu-list">
-    ${mine === 'true' && type === 'community' && html`<a href="#/bai/${id}/sua">${icon('pencil')}<span>${t('post.edit')}</span></a>
+    ${mine === 'true' && type === 'community' && html`${!hidden && html`<a href="#/bai/${id}/sua">${icon('pencil')}<span>${t('post.edit')}</span></a>`}
       ${row(html`data-action="ask-delete-post" data-id="${id}"`, 'trash-2', t('post.delete'))}`}
     ${mine === 'true' && type === 'listing' && html`${row(html`data-action="manage-listing" data-id="${listing}"`, 'settings', t('listing.manage'))}`}
     ${author?.canFollow && !author.isMe && row(html`data-action="${author.kind === 'store' ? 'follow' : 'follow-user'}" data-id="${author.id}"`, author.isFollowed ? 'check' : 'user-plus', t(author.isFollowed ? 'follow.unfollowName' : 'follow.followName', { name: author.name }))}

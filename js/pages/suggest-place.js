@@ -7,6 +7,7 @@ import { refresh } from '../core/router.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { inMacao } from '../services/bus.js';
+import { areaAt } from '../services/rules.js';
 import { SUGGEST_KINDS, PLACE_LIMITS, myPlaces, suggestPlace, validatePlace } from '../services/places.js';
 import { createMap } from '../ui/map-view.js';
 import { icon } from '../ui/icons.js';
@@ -46,6 +47,7 @@ export async function suggestPlacePage() {
     const problem = form.querySelector('[data-problem]');
     const draftId = crypto.randomUUID();
     let at = null;
+    let guessed = ''; // khu vực do ghim điền, chưa phải người gửi chọn
     let view = null;
     const error = (name, message = '') => {
       const el = form.querySelector(`[data-field=${name}]`);
@@ -56,6 +58,8 @@ export async function suggestPlacePage() {
       if (!inMacao(spot)) { error('pin', t('sug.error.outside')); return; }
       at = { lat: Number(spot.lat.toFixed(6)), lng: Number(spot.lng.toFixed(6)) };
       error('pin');
+      const { area } = form.elements;
+      if (!area.value || area.value === guessed) { guessed = areaAt(at); area.value = guessed; error('area'); }
       form.querySelector('[data-at]').textContent = t('sug.placed');
       view?.spot(at, move);
     };

@@ -6,7 +6,7 @@ import { timeAgo, formatDate } from '../core/format.js';
 import { parseHash, buildHash, navigate, refresh } from '../core/router.js';
 import { icon } from '../ui/icons.js';
 import { getUser, loadProfile } from '../services/session.js';
-import { REPORT_REASONS } from '../services/rules.js';
+import { REPORT_REASONS, areaAt } from '../services/rules.js';
 import { listReports, listMembers, listRequests } from '../services/admin.js';
 import { listSuggestions, reviewPlace, PLACE_LIMITS } from '../services/places.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
@@ -43,6 +43,7 @@ const requestCard = (r) => html`<article class="card admin-card">
 const placeCard = (p) => html`<article class="card admin-card" data-place="${p.id}">
   <p class="muted small">${t(`vm.kind.${p.kind}`)} · ${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
   <blockquote>${p.address}${p.about && html`<br>${p.about}`}<footer>${p.displayName}</footer></blockquote>
+  ${areaAt(p) !== p.area && html`<p class="notice notice-warn">${icon('alert')}<span>${t('sug.pinArea', { pin: areaName(areaAt(p)) })}</span></p>`}
   <div class="btn-row"><button class="btn btn-small btn-quiet" data-see>${t('map.view')}</button><button class="btn btn-small btn-primary" data-result="checked">${t('sug.checkedYes')}</button>
     <button class="btn btn-small btn-quiet" data-result="approved">${t('sug.showOnly')}</button><button class="btn btn-small btn-quiet" data-no>${t('admin.reject')}</button></div></article>`;
 function mountPlaces(root, places) {

@@ -11,9 +11,9 @@ import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
-import { createMap } from '../ui/map-view.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
+import { mountAmounts } from '../ui/amount-input.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
@@ -92,6 +92,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let spot = Object.keys(kept).length && !(wasRoom && !listing && !kept.near && !kept.exact) ? kept : null; // nháp tin trọ có điểm chính xác mà chưa xác nhận thì bỏ điểm
       const before = listing && wasRoom ? spot : null; // ghim cũ của tin đã đăng, giữ nguyên thì không hỏi lại
       let agreed = Boolean(spot?.exact);
+      let linkName = v.linkName ?? ''; // tên lấy từ liên kết, thường là số nhà: rời mức chính xác thì bỏ cùng với ghim
       let view = null;
       let guessed = ''; // khu vực do ghim điền, chưa phải người đăng chọn
       const placeError = (message = '') => { placeField.querySelector('.error').textContent = message; form.elements.place.toggleAttribute('aria-invalid', Boolean(message)); };
@@ -111,7 +112,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const needsYes = () => isRoom() && mode === 'exact' && spot && !agreed && spot !== before;
       const setMode = (next) => {
         askExact(false);
-        if (next !== 'exact') agreed = false;
+        if (next !== 'exact') { agreed = false; if (linkName && form.elements.place.value.trim() === linkName) form.elements.place.value = ''; linkName = ''; }
         const lost = (next === 'area' && spot) || (next === 'near' && spot?.url) || (next === 'exact' && spot?.near); // điểm gần đúng không đổi ngược thành chính xác được
         mode = next;
         placeError();
@@ -145,7 +146,12 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const { name, spot: found, error } = splitPlace(form.elements.place.value);
         placeError(error);
         // Tên trong liên kết thường là số nhà: chỉ lấy khi người đăng chọn cho xem chính xác.
-        if (found) { form.elements.place.value = isRoom() && mode !== 'exact' ? form.elements.place.value.replace(/https?:\/\/\S+/i, ' ').replace(/^[-\d.,;\s]+$/, '').replace(/\s+/g, ' ').trim() : name; setSpot(found); }
+        if (found) {
+          const own = form.elements.place.value.replace(/https?:\/\/\S+/i, ' ').replace(/^[-\d.,;\s]+$/, '').replace(/\s+/g, ' ').trim();
+          form.elements.place.value = isRoom() && mode !== 'exact' ? own : name;
+          linkName = own ? '' : form.elements.place.value;
+          setSpot(found);
+        }
       };
       async function toggleMap(b) {
         const box = placeField.querySelector('[data-pinbox]');
@@ -156,6 +162,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         b.disabled = true; // đóng lại trong lúc đang tải thì bản đồ không biết khung rộng bao nhiêu
         canvas.innerHTML = String(html`<p class="vm-wait" role="status">${t('state.loading')}</p>`);
         try {
+          const { createMap } = await import('../ui/map-view.js'); // phần bản đồ nặng, đa số người đăng không mở
           view = await createMap(canvas, { onPick() {}, onTiles() {}, onSpot: ({ lat, lng }) => setPin(lat, lng, false) });
           canvas.querySelector('.vm-wait')?.remove();
           if (spot?.lat !== undefined) view?.spot(spot, true);
@@ -188,7 +195,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const data = Object.fromEntries(entries);
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
         const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
-        return { category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, phone, price, currency, attributes };
+        return { category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, linkName, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -232,12 +239,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         clearTimeout(timer);
         timer = setTimeout(() => { if (form.isConnected) keepDraft(); }, 300);
       });
+      mountAmounts(form, (el) => (el.name === 'price' ? readPrice : el.matches('[data-number]') ? readAmount : null));
       form.addEventListener('focusout', () => { if (form.isConnected) keepDraft(); });
       form.addEventListener('compositionend', (e) => { if (e.target.name === 'price') paintPrice(); });
-      form.addEventListener('change', (e) => {
-        const reader = e.target.name === 'price' ? readPrice : e.target.matches('[data-number]') ? readAmount : null;
-        if (reader) { const { text, error } = reader(e.target.value); if (!error) e.target.value = text; }
-      });
       // Chọn nhầm danh mục rồi chọn lại thì giá và các ô riêng đã điền vẫn còn. Ô trống sau khi người dùng xóa cũng được nhớ là trống.
       let extras = {};
       form.elements.category.addEventListener('change', (e) => {
@@ -251,7 +255,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         box.innerHTML = String(categoryFields(next, { price: gift ? (next?.isFree ? '0' : asked) : price, currency, attributes }, !listing));
         show({});
         // Ghim đặt cho tin khác không tự thành ghim chỗ ở.
-        if (isRoom() && spot && !spot.near) setMode('area');
+        if (isRoom() && (linkName || mode === 'exact' || (spot && !spot.near))) setMode('area');
         paintMode();
         paintPrice();
         keepDraft();
@@ -264,7 +268,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         form.querySelectorAll('input:not([type=file]),textarea').forEach((x) => { x.value = ''; });
         form.elements.category.value = '';
         form.elements.area.value = '';
-        guessed = ''; spot = null; view?.unspot(); mode = 'area'; paintSpot(); placeError(); paintMode();
+        guessed = ''; spot = null; linkName = ''; view?.unspot(); mode = 'area'; paintSpot(); placeError(); paintMode();
         extras = {}; gift = false; asked = '';
         form.querySelector('[data-extra]').innerHTML = '';
         form.querySelector('.draft-note').remove();
@@ -287,7 +291,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (posted.has(draftId)) draftId = crypto.randomUUID(); // tin mang mã này vừa đăng xong từ lần gửi trước: đây là tin mới, không ghi đè tin đó
         const input = { ...read(), images: [...images], draftId };
         if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
-        const errors = validateListing(input, { isNew: !listing });
+        const errors = validateListing(input, { isNew: !listing, old: listing?.attributes });
         if (needsYes()) { errors.place ??= t('room.exactNeed'); askExact(true); }
         show(errors);
         if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }

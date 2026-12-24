@@ -38,3 +38,12 @@ test('khu vực đoán từ ghim khớp với hầu hết địa điểm đã c�
   const wrong = known.filter((p) => areaAt(p.at) !== p.area).length;
   assert.ok(known.length > 20 && wrong / known.length < 0.08, `${wrong}/${known.length}`);
 });
+
+test('tên ngắn có emoji: đếm theo ký tự như database, một emoji là một ký tự (3-4)', async () => {
+  const { validateListing, validateStore } = await import('../js/services/rules.js');
+  const title = (s) => validateListing({ category: 'thanh-ly', title: s, currency: 'MOP' }).errors?.title ?? validateListing({ category: 'thanh-ly', title: s, currency: 'MOP' }).title;
+  for (const s of ['Phở🍜', 'Xe 🚲', '🍜🍜🍜']) assert.ok(title(s), s);
+  assert.equal(title('Phở 🍜'), undefined);
+  assert.ok(validateStore({ name: '🍜', days: [] }).name);
+  assert.equal(validateStore({ name: 'Q🍜', days: [] }).name, undefined);
+});

@@ -128,13 +128,19 @@ export function pickPlace(onSend) {
   // Bước xác nhận: thấy đúng thứ sẽ gửi, sửa được tên và địa chỉ.
   function confirm(p) {
     found.innerHTML = '';
-    const d = 0.003;
     out.innerHTML = String(html`<form class="place-form" data-send>
-      ${Number.isFinite(p.lat) && html`<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${p.lng - d},${p.lat - d},${p.lng + d},${p.lat + d}&layer=mapnik&marker=${p.lat},${p.lng}" title="${t('store.mapOf', { name: p.name })}" referrerpolicy="no-referrer"></iframe>`}
+      ${Number.isFinite(p.lat) && html`<div class="vm-mapbox vm-pinbox" role="group" aria-label="${t('store.mapOf', { name: p.name })}"><div class="vm-map" data-map><p class="vm-wait">${p.lat}, ${p.lng}</p></div></div>`}
       <label class="field"><span>${t('chat.placeName')}</span><input name="name" required maxlength="120" value="${p.name}"></label>
       <label class="field"><span>${t('chat.placeAddress')}</span><input name="address" maxlength="200" value="${p.address ?? ''}"></label>
       ${p.near && html`<p class="muted small">${t('chat.placeNear', { n: p.near })}</p>`}
       <button class="btn btn-primary btn-block">${icon('send')}${t('chat.placeSend')}</button></form>`);
+    // Vẽ bằng bản đồ của ứng dụng: chỉ tải các mảnh nền chung quanh, không gửi tọa độ cho ai. Ngoài Macao thì không có nền, để nguyên tọa độ.
+    const canvas = out.querySelector('[data-map]');
+    if (canvas) Promise.all([import('./map-view.js'), import('../services/bus.js')]).then(([{ createMap }, { inMacao }]) => inMacao(p) && createMap(canvas, { onPick() {}, onTiles() {}, onSpot() {} })).then((view) => {
+      if (!view) return;
+      canvas.querySelector('.vm-wait')?.remove();
+      view.spot({ lat: p.lat, lng: p.lng }, true);
+    }).catch((error) => console.warn(error));
     out.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = e.target.elements.name.value.trim();

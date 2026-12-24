@@ -19,6 +19,9 @@ export const clockIn = (timeZone, date = new Date()) =>
 export const formatDate = (iso) =>
   new Intl.DateTimeFormat({ vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB' }[lang], { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Macau' }).format(new Date(iso));
 
+/** Ngày hôm nay ở Macao, dạng 2027-01-15. So sánh được như chữ. */
+export const macaoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Macau' });
+
 export const formatDateTime = (time) =>
   `${clockIn('Asia/Macau', new Date(time))}, ${formatDate(time)}`;
 

@@ -73,3 +73,26 @@ test('mọi nhãn, lựa chọn, gợi ý của danh mục đều có tiếng Tr
   for (const [name, terms] of [['zh-CN', zhTerms], ['en', enTerms]]) assert.deepEqual([...new Set(words)].filter((w) => !(w in terms)), [], name);
   for (const k of ['free.label', 'room.now', 'caution.tim-tro']) assert.ok(zh[k] && en[k], k);
 });
+
+test('giá 0: phòng trọ và việc làm lưu là chưa ghi giá, đồ thanh lý vẫn là cho không (6-6, 4-9)', async () => {
+  const { listingFields } = await import('../js/services/rules.js');
+  const price = (category, value) => listingFields({ category, title: 'x', description: 'x', phone: '1', currency: 'MOP', price: value, attributes: {} }).price;
+  assert.deepEqual(['tim-tro', 'viec-lam', 'thanh-ly'].map((c) => price(c, '0')), [null, null, 0]);
+  assert.equal(price('tim-tro', '1.500'), 1500);
+});
+
+test('hạn nộp: hôm qua bị từ chối, hôm nay được; tin cũ đã quá hạn vẫn sửa được phần khác (6-3)', async () => {
+  const { validateListing } = await import('../js/services/rules.js');
+  const { isOverdue, fits, getCategory } = await import('../js/data/categories.js');
+  const { macaoToday } = await import('../js/core/format.js');
+  const yesterday = new Date(Date.parse(`${macaoToday()}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+  const check = (deadline, options) => validateListing({ category: 'viec-lam', title: 'Tuyển phục vụ', currency: 'MOP', attributes: { jobKind: 'Tuyển người', deadline } }, options).deadline;
+  assert.ok(check(yesterday, { isNew: true }));
+  assert.equal(check(macaoToday(), { isNew: true }), undefined);
+  assert.equal(check(yesterday, { old: { deadline: yesterday } }), undefined);
+  assert.ok(check(yesterday, { old: { deadline: macaoToday() } }));
+  const job = (attributes) => isOverdue({ category: 'viec-lam', attributes });
+  assert.deepEqual([job({ jobKind: 'Tuyển người', deadline: yesterday }), job({ jobKind: 'Tuyển người', deadline: macaoToday() }), job({ jobKind: 'Tuyển người' }), job({ jobKind: 'Tìm việc', deadline: yesterday })], [true, false, false, false]);
+  const board = getCategory('viec-lam').fields.find((f) => f.key === 'board');
+  assert.deepEqual([fits(board, 'Bao ở'), fits(board, 'Bao ăn ở')], [['Bao ở', 'Bao ăn ở'], ['Bao ăn ở']]);
+});

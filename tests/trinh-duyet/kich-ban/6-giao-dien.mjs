@@ -80,7 +80,7 @@ export default [
     const nav = await page.locator('#nav').innerText();
     for (const key of ['nav.home', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
     await x.go(page, `#/tin/${TIN.nha}`);
-    x.ok((await page.locator('#main').innerText()).includes(x.t('chat.start', {}, lang)), 'Trang tin chưa dịch');
+    x.ok((await page.locator('#main').innerText()).includes(x.t('chat.startPoster', {}, lang)), 'Trang tin chưa dịch');
   }]),
   ['ba từ điển cùng số khóa, không dùng tham số lạ', async (x) => { // thiếu khóa thì ứng dụng lặng lẽ dùng tiếng Việt, nhìn màn hình khó thấy
     const params = (text) => [...new Set([...text.matchAll(/\{(\w+)/g)].map((m) => m[1]))];

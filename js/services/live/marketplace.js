@@ -1,8 +1,8 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
-import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions } from '../../data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits } from '../../data/categories.js';
 import { AREAS, CONFIG } from '../../core/config.js';
-import { fold } from '../../core/format.js';
+import { fold, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { pageNumber } from '../../core/router.js';
@@ -143,7 +143,7 @@ export async function searchListings(o = {}) {
   if (o.area) add('area', `eq.${o.area}`);
   if (o.featured) add('is_featured', 'is.true');
   // Danh mục không có khái niệm còn/hết (tin tức, rao vặt) thì không tính là "còn hàng".
-  if (o.available) { add('is_available', 'is.true'); add('category_id', inList(CATEGORIES.filter((c) => c.availability).map((c) => c.slug))); }
+  if (o.available) { add('is_available', 'is.true'); add('or', `(category_data->>deadline.is.null,category_data->>deadline.gte.${macaoToday()})`); add('category_id', inList(CATEGORIES.filter((c) => c.availability).map((c) => c.slug))); }
   const min = readPrice(o.min).value;
   const max = readPrice(o.max).value;
   // Lọc giá chỉ so sánh trong cùng một loại tiền, không tự quy đổi.
@@ -158,7 +158,7 @@ export async function searchListings(o = {}) {
     if (f.type === 'date') { if (isDay(value)) add(column, `lte.${value}`); } // vào ở được từ ngày đó trở về trước
     else if (f.type === 'checks') add(`category_data->${f.key}`, `cs.${JSON.stringify([value])}`);
     else if (f.fallback === value) add('or', `(${column}.is.null,${column}.eq.${JSON.stringify(value)})`);
-    else add(column, `eq.${value}`);
+    else { const values = fits(f, value); add(column, values.length > 1 ? inList(values.map((v) => JSON.stringify(v))) : `eq.${value}`); }
   }
   const words = wordsOf(o.q);
   if (o.q?.trim() && !words.length) return { items: [], total: 0, hasMore: false };
@@ -240,11 +240,14 @@ export async function getProfileStats() {
 const pathsOf = async (id) => (await api.select('listing_images', [['select', 'storage_path'], ['listing_id', `eq.${id}`]])).map((r) => r.storage_path);
 /** input.draftId: mã do form giữ, để gửi lại sau khi mất mạng không tạo tin trùng. */
 export async function saveListing(input, id = null) {
-  requireUser();
-  assertValid(validateListing(input, { isNew: !id }));
+  const me = requireUser();
+  // Sửa tin đã xóa ở máy khác: hàm của database sẽ tạo lại tin, nên phải hỏi trước.
+  const [old] = id ? await api.select('listings', [['select', 'category_data,listing_images(storage_path)'], ['id', `eq.${id}`], ['owner_id', `eq.${me.id}`]]) : [];
+  if (id && !old) throw new Error(t('error.listingGone'));
+  assertValid(validateListing(input, { isNew: !id, old: old?.category_data }));
   const { category, attributes, place, ...fields } = listingFields(input);
   const target = id ?? input.draftId ?? crypto.randomUUID();
-  const before = id ? await pathsOf(id) : [];
+  const before = old?.listing_images.map((r) => r.storage_path) ?? [];
   await storeWithPhotos('listing-images', input.images ?? [], async (paths) => {
     await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: { ...attributes, ...(place && { place }) } }, p_images: paths });
     await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));

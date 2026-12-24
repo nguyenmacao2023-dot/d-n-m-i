@@ -3,6 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { CURRENCIES, AREAS } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { DAY_NAMES } from '../core/hours.js';
+import { macaoToday } from '../core/format.js';
 import { getCategory, isAsked } from '../data/categories.js';
 
 export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
@@ -20,13 +21,13 @@ export function isPhone(input) {
   return /^\+?\d[\d -]*$/.test(text) && digits >= 8 && digits <= 15;
 }
 
-/** Trả về {trường: thông báo lỗi}; rỗng nghĩa là hợp lệ. isNew: tin đăng mới, phải đủ cả các trường thêm về sau. */
-export function validateListing(input, { isNew = false } = {}) {
+/** Trả về {trường: thông báo lỗi}; rỗng nghĩa là hợp lệ. isNew: tin đăng mới, phải đủ cả các trường thêm về sau. old: các trường riêng đang lưu, để sửa giá của tin đã quá hạn nộp vẫn được. */
+export function validateListing(input, { isNew = false, old = {} } = {}) {
   const errors = {};
   const category = getCategory(input.category);
   if (!category) return { category: t('error.chooseCategory') };
   const title = input.title?.trim() ?? '';
-  if (title.length < 5) errors.title = t('error.titleShort');
+  if ([...title].length < 5) errors.title = t('error.titleShort');
   if (title.length > 120) errors.title = t('error.titleLong');
   if ((input.description?.trim().length ?? 0) < 10) errors.description = t('error.descriptionShort');
   if (input.area && !AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
@@ -46,6 +47,7 @@ export function validateListing(input, { isNew = false } = {}) {
     else if (value && f.type === 'select' && !f.options.includes(value)) errors[f.key] = t('error.value');
     else if (value && f.type === 'number' && !(readAmount(value).value > 0)) errors[f.key] = amountError(readAmount(value).error) || t('error.positive');
     else if (value && f.type === 'date' && !isDay(value)) errors[f.key] = t('error.value');
+    else if (value && f.isDeadline && value < macaoToday() && value !== old?.[f.key]) errors[f.key] = t('error.pastDay');
   }
   return errors;
 }
@@ -60,8 +62,9 @@ export function listingFields(input) {
     const value = String(input.attributes?.[f.key] ?? '').trim();
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
+  const price = category.hasPrice ? readPrice(input.price).value : null;
   return { category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
-    price: category.hasPrice ? readPrice(input.price).value : null, currency: category.hasPrice ? input.currency : 'MOP' };
+    price: price === 0 && category.noFree ? null : price, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 
 /** Chỉ giữ giá trị đúng kiểu, vì dữ liệu có thể được ghi thẳng qua API: một ngày hay một số hỏng không được làm hỏng trang. */
@@ -156,7 +159,7 @@ export const wrongDay = (days) => days.findIndex((shifts) => shifts.some(([open,
 export function validateStore(input) {
   const errors = {};
   const name = input.name?.trim() ?? '';
-  if (name.length < 2 || name.length > LIMITS.storeName) errors.name = t('store.error.name');
+  if ([...name].length < 2 || name.length > LIMITS.storeName) errors.name = t('store.error.name');
   if (!input.storeType) errors.storeType = t('store.error.type');
   if (!AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
   if (!input.address?.trim()) errors.address = t('store.error.address');
@@ -208,7 +211,7 @@ export function assertValid(errors) {
 /* Đơn xin làm thương gia */
 export function validateMerchant({ shopName, about }) {
   const errors = {};
-  if ((shopName?.trim() ?? '').length < 2) errors.shopName = t('store.error.name');
+  if ([...(shopName?.trim() ?? '')].length < 2) errors.shopName = t('store.error.name');
   if ((about?.trim() ?? '').length < 10) errors.about = t('merchant.error.about');
   return errors;
 }

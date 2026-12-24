@@ -5,6 +5,7 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, CURRENCIES, areaName } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
+import { mountAmounts } from '../ui/amount-input.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
 import { newVisit } from '../core/fresh.js';
 import { formatDate } from '../core/format.js';
@@ -99,8 +100,8 @@ export function filterSheet(category, path, query) {
   range.forEach((input) => {
     input.addEventListener('input', (e) => { if (!e.isComposing) checkRange(); });
     input.addEventListener('compositionend', checkRange);
-    input.addEventListener('change', () => { const { text, error } = readPrice(input.value); if (!error) input.value = text; });
   });
+  mountAmounts(form, (x) => (range.includes(x) ? readPrice : null));
   checkRange();
   form.addEventListener('submit', (e) => {
     e.preventDefault();

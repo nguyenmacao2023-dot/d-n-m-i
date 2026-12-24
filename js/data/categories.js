@@ -3,8 +3,10 @@
 // isNewOnly: bắt buộc khi đăng mới, không bắt buộc khi sửa, để tin cũ chưa có trường này vẫn sửa được.
 // when: [khóa, giá trị] chỉ hỏi và lưu khi trường kia có giá trị đó. fallback: tin cũ thiếu trường được tính là giá trị này khi lọc.
 // search: gõ tên lựa chọn vào ô tìm kiếm cũng ra tin. isFree: danh mục có ô "Cho miễn phí". noFree: giá 0 ở đây không có nghĩa là miễn phí.
+// covers: chọn giá trị này khi lọc thì tính cả các giá trị kia. isDeadline: ngày này qua rồi thì tin coi như đã quá hạn.
 // chips: các giá trị hiện thành chip ngay dưới banner của danh mục.
 import { term } from '../core/i18n.js';
+import { macaoToday } from '../core/format.js';
 
 const CONDITION = { key: 'condition', label: 'Tình trạng sản phẩm', type: 'select', options: ['Mới', 'Như mới', 'Đã qua sử dụng'], required: true, filter: true };
 const PROVIDER = { key: 'provider', label: 'Đơn vị cung cấp', type: 'text' };
@@ -49,11 +51,11 @@ const DEFINITIONS = [
       { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true },
       { key: 'workHours', label: 'Giờ làm', type: 'text', placeholder: 'Ví dụ: 10 giờ sáng tới 8 giờ tối' },
       { key: 'dayOff', label: 'Ngày nghỉ', type: 'text', placeholder: 'Ví dụ: nghỉ 1 ngày mỗi tuần' },
-      { key: 'board', label: 'Ăn ở', type: 'select', options: ['Bao ăn ở', 'Bao ăn', 'Bao ở', 'Không bao'], filter: true },
+      { key: 'board', label: 'Ăn ở', type: 'select', options: ['Bao ăn ở', 'Bao ăn', 'Bao ở', 'Không bao'], filter: true, covers: { 'Bao ăn': ['Bao ăn ở'], 'Bao ở': ['Bao ăn ở'] } },
       { key: 'languages', label: 'Ngôn ngữ biết dùng', type: 'checks', options: ['Tiếng Việt', 'Tiếng Quảng Đông', 'Tiếng Phổ thông', 'Tiếng Anh', 'Tiếng Bồ Đào Nha'] },
       { key: 'experience', label: 'Kinh nghiệm', type: 'select', options: ['Chưa cần kinh nghiệm', 'Dưới 1 năm', 'Từ 1 năm trở lên'] },
       { key: 'permit', label: 'Giấy phép lao động', type: 'select', options: ['Có hỗ trợ', 'Không hỗ trợ'], when: ['jobKind', 'Tuyển người'] },
-      { key: 'deadline', label: 'Hạn nộp', type: 'date', when: ['jobKind', 'Tuyển người'] },
+      { key: 'deadline', label: 'Hạn nộp', type: 'date', isDeadline: true, when: ['jobKind', 'Tuyển người'] },
       { key: 'requirements', label: 'Yêu cầu', type: 'textarea' },
     ] },
   { slug: 'sua-chuyen-nha', name: 'Sửa & Chuyển nhà', icon: '🚚', availability: SERVICE,
@@ -68,7 +70,7 @@ const DEFINITIONS = [
       { key: 'schedule', label: 'Lịch gửi', type: 'text' },
       { key: 'restrictions', label: 'Hàng không nhận', type: 'text' },
     ] },
-  { slug: 'thanh-ly', name: 'Thanh lý đồ', icon: '🏷️', isFree: true, availability: ['Còn hàng', 'Đã bán'], fields: [CONDITION,
+  { slug: 'thanh-ly', name: 'Thanh lý đồ', icon: '🏷️', isFree: true, availability: ['Còn hàng', 'Đã bán'], gift: ['Còn hàng', 'Đã tặng'], fields: [CONDITION,
       { key: 'reason', label: 'Lý do thanh lý', type: 'text' } ] },
   { slug: 've-may-bay', name: 'Vé máy bay', icon: '✈️', availability: SERVICE,
     notice: 'Nền tảng không đặt vé. Hãy kiểm tra giá và điều kiện vé trực tiếp với đơn vị cung cấp.',
@@ -122,16 +124,20 @@ const localizeField = (f) => ({ ...f, label: term(f.label), ...(f.filterLabel &&
 export const CATEGORIES = DEFINITIONS.map((c, i) => ({
   hasPrice: true, isActive: true, ...c, sortOrder: i + 1,
   nameVi: c.name, name: term(c.name), notice: term(c.notice), priceLabel: term(c.priceLabel ?? 'Giá'),
-  availability: c.availability?.map(term) ?? null, ...(c.variant && { variant: { ...c.variant, availability: c.variant.availability.map(term) } }), fields: c.fields.map(localizeField),
+  availability: c.availability?.map(term) ?? null, ...(c.gift && { gift: c.gift.map(term) }), ...(c.variant && { variant: { ...c.variant, availability: c.variant.availability.map(term) } }), fields: c.fields.map(localizeField),
 }));
 const bySlug = new Map(CATEGORIES.map((c) => [c.slug, c]));
 export const getCategory = (slug) => bySlug.get(slug) ?? null;
 
-/** Hai nhãn tình trạng [còn, hết] của một tin; tin tìm việc có nhãn khác tin tuyển người. */
-export const availabilityOf = (l) => { const c = getCategory(l.category); return c?.variant && l.attributes?.[c.variant.key] === c.variant.value ? c.variant.availability : c?.availability ?? null; };
+/** Hai nhãn tình trạng [còn, hết] của một tin; tin tìm việc có nhãn khác tin tuyển người, đồ cho không thì tặng chứ không bán. */
+export const availabilityOf = (l) => { const c = getCategory(l.category); if (c?.gift && isFree(l)) return c.gift; return c?.variant && l.attributes?.[c.variant.key] === c.variant.value ? c.variant.availability : c?.availability ?? null; };
 /** Tin cho không: giá 0, hoặc tin rao vặt "Cho tặng" không ghi giá. */
 export const isFree = (l) => { const c = getCategory(l.category); return Boolean(c?.hasPrice && !c.noFree) && (l.price === 0 || (l.price === null && l.attributes?.adType === 'Cho tặng')); };
 export const FREE_CATEGORIES = CATEGORIES.filter((c) => c.hasPrice && !c.noFree).map((c) => c.slug);
+/** Các giá trị thỏa một lựa chọn của bộ lọc: chọn "Bao ở" thì tin "Bao ăn ở" cũng đúng. */
+export const fits = (f, value) => [value, ...(f.covers?.[value] ?? [])];
+/** Tin tuyển người đã quá hạn nộp, tính theo ngày ở Macao. */
+export const isOverdue = (l) => (getCategory(l.category)?.fields ?? []).some((f) => f.isDeadline && isAsked(f, l.attributes) && l.attributes[f.key] < macaoToday());
 /** Trường có được hỏi với các giá trị đang chọn không (xem when). */
 export const isAsked = (f, attributes) => !f.when || attributes?.[f.when[0]] === f.when[1];
 /** Lựa chọn khớp một chữ đang gõ: trả về [[khóa, [giá trị…]]]. match: hàm so một nhãn đã gộp. */

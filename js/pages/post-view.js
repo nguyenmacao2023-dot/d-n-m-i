@@ -73,6 +73,7 @@ export async function postPageView({ id }) {
 
 const choices = (name, options, value) => html`<div class="checks" role="radiogroup">${Object.entries(options).map(([k, label]) => html`<label class="check"><input type="radio" name="${name}" value="${k}" ${k === value ? 'checked' : ''}><span>${label}</span></label>`)}</div>`;
 
+const posted = new Set(); // mã những bài đã đăng xong trong lần mở trang này
 function composePage(post) {
   const title = post ? t('post.edit') : t('post.community');
   const { id: userId } = getUser();
@@ -96,13 +97,14 @@ function composePage(post) {
       const setError = (text = '') => { form.querySelector('.error').textContent = text; input.toggleAttribute('aria-invalid', Boolean(text)); };
       input.addEventListener('input', () => { count(); setError(); });
       const media = mountPhotos(form, post?.media ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
-      const draftId = crypto.randomUUID();
+      let draftId = draft?.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: gửi lại sau khi tải lại trang không sinh bài thứ hai
       let saved = false;
-      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility }); } };
+      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility, draftId }); } };
       form.addEventListener('input', keepDraft);
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
+        if (posted.has(draftId)) draftId = crypto.randomUUID(); // bài mang mã này đã đăng xong: đây là bài mới, không ghi đè bài đó
         const { content, topic, visibility } = Object.fromEntries(new FormData(form));
         const value = { content, topic, visibility, media: [...media], draftId };
         const errors = validatePost(value);
@@ -110,7 +112,7 @@ function composePage(post) {
         button.disabled = true;
         try {
           if (post) { await updatePost(post.id, value); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
-          else { const created = await createPost(value); saved = true; clearDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
+          else { const created = await createPost(value); saved = true; posted.add(created.id); clearDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) { if (error instanceof AuthRequiredError && form.isConnected) openLogin(); else toast(error.message, 'error'); button.disabled = false; }
       });
       count();
@@ -126,6 +128,7 @@ export async function editPage({ id }) {
   if (!getUser()) return { title: t('post.edit'), nav: 'explore', body: html`${topBar({ title: t('post.edit'), back: '#/kham-pha' })}${guestState(t('post.guestEdit'))}` };
   const post = await getPost(id);
   if (!post?.isMine || post.type !== 'community') return { title: t('post.edit'), nav: 'explore', body: html`${topBar({ title: t('post.edit'), back: '#/kham-pha' })}${notFound(t('post.cannotEdit'), t('post.cannotEditText'))}` };
+  if (post.status === 'hidden') return { title: t('post.edit'), nav: 'explore', body: html`${topBar({ title: t('post.edit'), back: `#/bai/${id}` })}${notFound(t('post.cannotEdit'), t('post.state.hidden'))}` }; // database không nhận bản sửa của bài đang bị ẩn
   if (post.photosMissing) throw new Error(t('error.network')); // chưa tải được ảnh cũ thì không mở form, để lưu lại không làm mất ảnh
   return composePage(post);
 }

@@ -30,6 +30,7 @@ export function mountPhotos(form, initial, { max, maxSide, button, onAdd = () =>
     button.disabled = false;
     draw();
   });
+  form.addEventListener('reset', () => { media.length = 0; draw(); }); // viết lại từ đầu thì bỏ cả ảnh
   draw();
   return media;
 }

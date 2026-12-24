@@ -19,7 +19,7 @@ export const authorLink = (a) => (a.href ? html`<a href="${a.href}">${authorName
 export const followAuthor = (a) => a.canFollow && !a.isMe && html`
   <button class="follow-btn" data-action="${a.kind === 'store' ? 'follow' : 'follow-user'}" data-id="${a.id}" aria-pressed="${String(a.isFollowed)}">${a.isFollowed ? t('follow.following') : t('follow.follow')}</button>`;
 
-const moreButton = (p) => html`<button class="post-more" data-action="post-menu" data-id="${p.id}" data-type="${p.type}" data-mine="${String(p.isMine)}" data-listing="${p.listing?.id ?? ''}" aria-label="${t('post.optionsFor', { name: p.author.name })}">${icon('ellipsis')}</button>`;
+const moreButton = (p) => html`<button class="post-more" data-action="post-menu" data-id="${p.id}" data-type="${p.type}" data-mine="${String(p.isMine)}" data-hidden="${p.status === 'hidden' ? 1 : ''}" data-listing="${p.listing?.id ?? ''}" aria-label="${t('post.optionsFor', { name: p.author.name })}">${icon('ellipsis')}</button>`;
 
 function actions(p) {
   const isListing = p.type === 'listing';
@@ -60,6 +60,7 @@ function communityPost(p, { full, showFollow }) {
         <p><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time><span class="post-kind">${TOPICS[p.topic]}</span>${p.editedAt && html`<span>${t('post.edited')}</span>`}
           ${p.visibility !== 'public' && html`<span title="${VISIBILITY[p.visibility]}">${icon(p.visibility === 'private' ? 'lock' : 'users')}<span class="sr-only">${VISIBILITY[p.visibility]}</span></span>`}</p></div>
       ${showFollow && followAuthor(p.author)}${moreButton(p)}</header>
+    ${p.isMine && p.status === 'hidden' && html`<p class="notice">${icon('info')}<span>${t('post.state.hidden')}</span></p>`}
     ${postText(p, full)}
     ${media(p, full)}
     ${!full && 'answer' in p && answerPreview(p)}

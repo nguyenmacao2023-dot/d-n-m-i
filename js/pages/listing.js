@@ -50,6 +50,7 @@ export async function listingPage({ id }) {
   const mine = l.ownerId === getUser()?.id;
   const { commentCount } = l.commentCount === undefined ? await getPost(`tin-${l.id}`) : l;
   const person = l.sellerIsPublic || mine;
+  const isGift = isFree(l) && l.available; // đã tặng rồi thì chỉ còn nút chat thường
   const tags = category.fields.filter((f) => f.list).flatMap((f) => l.attributes[f.key] ?? []);
   return {
     title: l.title, nav: null,
@@ -75,7 +76,7 @@ export async function listingPage({ id }) {
       <div class="action-bar">
         ${s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}
         ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
-        ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" ${isFree(l) ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isFree(l) ? 'gift' : 'message-circle')}${t(isFree(l) ? 'free.want' : 'chat.start')}</button>`}
+        ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'message-circle')}${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}</button>`}
       </div>
     </article>`,
     mount(root) {

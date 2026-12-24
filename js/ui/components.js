@@ -1,9 +1,9 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { formatDate, formatNumber, timeAgo } from '../core/format.js';
+import { formatDate, formatNumber, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
-import { getCategory, availabilityOf, isFree } from '../data/categories.js';
+import { getCategory, availabilityOf, isFree, isOverdue } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
 // Ảnh lỗi hoặc thiếu: khung placeholder nằm sẵn phía sau, ảnh hỏng được gỡ đi (xem main.js).
@@ -72,7 +72,8 @@ const soldOutTag = (l) => !l.available && availabilityTag(l);
 export function statusLine(l) {
   const labels = availabilityOf(l);
   const parts = [];
-  if (labels) parts.push(html`<span class="${l.available ? 'is-open' : 'is-closed'}">${labels[l.available ? 0 : 1]}</span>`);
+  const isLate = l.available && isOverdue(l);
+  if (labels) parts.push(html`<span class="${l.available && !isLate ? 'is-open' : 'is-closed'}">${isLate ? t('job.overdue') : labels[l.available ? 0 : 1]}</span>`);
   if (l.store && l.store.isOpen !== null) parts.push(html`<span class="${l.store.isOpen ? 'is-open' : 'is-closed'}">${t(l.store.isOpen ? 'store.isOpen' : 'store.isClosed')}</span>`);
   return parts.length > 0 && html`<p class="status-line">${parts}</p>`;
 }
@@ -91,7 +92,7 @@ export const followButton = (s) => html`
   <button class="btn btn-small ${s.isFollowed ? 'btn-quiet' : 'btn-outline'}" data-action="follow" data-id="${s.id}" aria-pressed="${String(s.isFollowed)}">${s.isFollowed ? t('follow.following') : t('follow.follow')}</button>`;
 
 /** Ngày vào ở: hôm nay hoặc đã qua thì vào được ngay. */
-export const moveInText = (day) => day && (day <= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Macau' }) ? t('room.now') : t('room.from', { date: formatDate(day) }));
+export const moveInText = (day) => day && (day <= macaoToday() ? t('room.now') : t('room.from', { date: formatDate(day) }));
 
 // Việc làm và Tìm trọ: người xem so theo vài thông tin cố định, nên nêu thành nhãn thay cho đoạn mô tả.
 const FACTS = {
