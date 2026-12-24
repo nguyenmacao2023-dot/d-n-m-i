@@ -43,6 +43,7 @@ export default [
       await note.waitFor();
       const [box, nav] = [await note.boundingBox(), await page.locator('nav.bottom-nav, .bottom-nav').first().boundingBox().catch(() => null)];
       x.ok(box.y >= 0 && box.y + box.height <= (nav && nav.y > height / 2 ? nav.y : height), `Lời báo ở ${width}x${height}: ${Math.round(box.y)} tới ${Math.round(box.y + box.height)}`);
+      x.ok(await onTop(main(page, '.leaflet-control-zoom-in')) && await onTop(main(page, '[data-here]')), `Lời báo che nút của bản đồ ở ${width}x${height}`);
       await main(page, '[data-note-off]').click();
       x.same(await page.locator('#main [data-note]:not([hidden])').count(), 0, 'Lời báo sau khi đóng');
     }
