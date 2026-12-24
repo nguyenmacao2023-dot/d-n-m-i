@@ -234,7 +234,8 @@ export default [
     const [page, f] = await open(x, 'thanh-ly', { condition: 'Mới' });
     await f.locator('[name=title]').blur();
     await page.waitForFunction(() => (localStorage.getItem('ctm17:draft:listing') ?? '').includes('6200 2222'));
-    x.s.revoke(WHO.minh);
+    x.s.revoke(WHO.minh); // tab khác hỏi máy chủ trước và biết phiên đã hết
+    await page.evaluate(() => { const v = localStorage.getItem('ctm17:auth'); localStorage.setItem('ctm17:auth', 'null'); window.dispatchEvent(new StorageEvent('storage', { key: 'ctm17:auth', oldValue: v, newValue: 'null', storageArea: localStorage })); });
     await f.locator('[name=description]').fill('Đoạn mô tả dài viết sau khi phiên đã hết hạn.');
     await f.locator('[type=submit]').click();
     await page.locator('#sheet[open] form[data-auth=in]').waitFor();
