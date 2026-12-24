@@ -342,3 +342,5 @@
 .fact-place a .icon { width: 16px; height: 16px; }
 @media (min-width: 700px) { .toolbar select { flex: 0 1 260px; } .chips-scroll:not(.market-bar *) { margin-inline: 0; padding-left: 0; } }
 @media (min-width: 700px) { .action-bar { justify-content: center; } .action-bar .btn { max-width: 300px; } }
+/* Danh mục ít tin: thẻ mời đăng nằm cạnh cao hơn, không được kéo giãn thẻ tin. */
+.row-list:has(> .invite) { align-items: start; }
