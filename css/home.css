@@ -95,9 +95,8 @@
 .newest .chips { padding-bottom: 0; }
 .newest .feature-card.sk { height: 241px; border: 0; }
 @media (min-width: 860px) { .newest .feature-card.sk { height: 275px; } }
-.newest .is-empty .sk { flex-basis: 100%; height: 518px; }
-.newest .first-listing > .icon { width: 34px; height: 34px; margin: 0; }
-.newest .first-listing { padding-block: 18px 12px; gap: 6px; margin-top: 4px; padding-inline: 14px; border: 1px solid var(--accent-line); border-radius: 20px; background: linear-gradient(#effaf4, var(--surface) 40%); }
+.newest .is-empty .sk { flex-basis: 100%; height: 132px; }
+.promo.is-first { margin-top: 0; min-height: 144px; } .promo.is-first .banner-text { max-width: 64%; } .newest .text-btn { display: block; margin: 4px auto 0; min-height: 44px; }
 
 /* Cộng đồng, cửa hàng, khám phá */
 .talk { flex: 0 0 min(78%, 300px); display: flex; flex-direction: column; gap: 8px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
@@ -211,7 +210,7 @@
   .func-groups { grid-template-columns: repeat(3, 1fr); }
   .func-group:last-child { grid-column: span 2; }
   .func-group:last-child .func-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
-  .newest .is-empty .sk { height: 468px; }
+  .newest .is-empty .sk { height: 170px; }
   /* Dùng chuột khó vuốt ngang nên bày hết tin mới ra thành hai hàng */
   .newest .feature-strip:not(.is-empty) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; overflow: visible; margin: 0; padding: 0; }
   /* Phần tử dính mép trên phải nằm dưới thanh */

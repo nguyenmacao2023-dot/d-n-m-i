@@ -1,9 +1,10 @@
-// Trang chủ: đầu trang và ô tìm, lưới danh mục, tin mới, thời tiết và lịch, banner, bản đồ, tỷ giá, rồi tới phần còn lại.
+// Trang chủ: đầu trang và ô tìm, lưới danh mục, rồi tùy chợ. Đủ tin: tin mới, thời tiết, banner, bản đồ, tỷ giá.
+// Còn ít tin: banner, bản đồ, tỷ giá lên trước để màn hình đầu không trống, rồi tới tin mới, thời tiết, Khám phá Macao.
 // Hai lượt gọi đầu đủ để vẽ phần trên; cộng đồng, cửa hàng và tin tức tải sau khi trang đã hiện.
 import { t, lang, LANGS } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { CONFIG, areaName, isDemo, PRIVACY_URL } from '../core/config.js';
+import { CONFIG, areaName, isDemo, canTryDemo, PRIVACY_URL } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { CATEGORIES, getCategory } from '../data/categories.js';
 import { searchListings, listStores } from '../services/marketplace.js';
@@ -13,11 +14,11 @@ import { getArea } from '../ui/actions.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { todayCards, warningSlot, mountToday } from '../ui/today.js';
-import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, badge, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
+import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, badge, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
 import { discoverBlock, mountDiscover } from '../ui/discover.js';
 import { shopCard, breakable } from './functions.js';
 
-const QUIET = 5; // chợ có từng này tin trở xuống thì đưa Khám phá Macao lên trên
+const QUIET = 5; // chợ có từng này tin trở xuống thì đưa banner, bản đồ, tỷ giá và Khám phá Macao lên trên
 const NEWEST = 8;
 const FEATURED = 6;
 /* Bảy danh mục trong lưới; ô thứ tám mở mọi chức năng, các danh mục còn lại nằm ở hàng ngay dưới. */
@@ -42,6 +43,10 @@ function mountBanners(root) {
 const mapPromo = () => html`<a class="map-promo" href="#/ban-do"><img src="assets/brand/banner-map.svg" alt="" decoding="async"><span class="map-promo-pin">${icon('map-pin')}</span><span class="map-promo-text"><b>${t('vm.title')}</b><span>${t('vm.promo.text')}</span><i>${t('vm.promo.go')}${icon('arrow-right')}</i></span></a>`;
 
 const promo = (key, href) => html`<a class="promo is-${key}" href="${href}"><img src="assets/brand/banner-${key}.svg" alt="" loading="lazy" decoding="async"><span class="banner-text"><b>${t(`promo.${key}.title`)}</b><span>${t(`promo.${key}.text`)}</span><i>${t(`promo.${key}.go`)}${icon('arrow-right')}</i></span></a>`;
+
+/* Chợ chưa có tin nào: một lời mời gọn có hình, không phải khung trắng chiếm cả màn hình. */
+const firstInvite = () => html`<a class="promo is-post is-first" href="#/dang-tin"><img src="assets/brand/banner-post.svg" alt="" decoding="async"><span class="banner-text"><b>${t('home.first')}</b><span>${t('empty.text')}</span><i>${icon('plus')}${t('empty.post')}</i></span></a>
+  ${canTryDemo && html`<button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button>`}`;
 
 const head = (name, title, href, tone = '') => html`<div class="block-head"><h2><span class="head-icon ${tone}">${icon(name)}</span>${title}</h2>${href && html`<a href="${href}">${t('list.viewAll')}${icon('chevron-right')}</a>`}</div>`;
 
@@ -71,19 +76,19 @@ async function loadListings() {
   const more = featured.items.filter((l) => !above.has(l.id));
   return {
     newest: newestBlock(recent.items.length ? html`<div class="feature-strip">${recent.items.map(featuredCard)}</div>`
-      : !area ? firstListing() : emptyState({ title: t('home.emptyArea'), text: t('home.emptyAreaText'), action: html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` })),
+      : !area ? firstInvite() : emptyState({ title: t('home.emptyArea'), text: t('home.emptyAreaText'), action: html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` }), recent.items.length > 0),
     featured: (more.length > 0 || (isDemo && !featured.items.length)) && html`<section class="block">${head('star', t('home.featured'), '#/kham-pha?tab=mua-ban&sort=yeu_thich', 'is-gold')}
       ${more.length ? html`<div class="row-list">${more.map(listingRow)}</div>` : html`<p class="muted">${t('home.noFeatured', { area: areaName(area) })}</p>`}</section>`,
   };
 }
-const newestBlock = (content) => html`<section class="block newest">${head('zap', t('home.latest'), '#/kham-pha?tab=mua-ban', 'is-gold')}
+const newestBlock = (content, hasFilters = true) => html`<section class="block newest">${head('zap', t('home.latest'), '#/kham-pha?tab=mua-ban', 'is-gold')}
   ${content}
-  <nav class="chips chips-fit" aria-label="${t('filter.quick')}">
+  ${hasFilters && html`<nav class="chips chips-fit" aria-label="${t('filter.quick')}">
     <a class="chip" href="#/kham-pha?tab=mua-ban&open=1">${icon('clock')}${t('filter.open')}</a>
     <a class="chip" href="#/kham-pha?tab=mua-ban&available=1&category=am-thuc">${icon('utensils')}${t('home.dishes')}</a>
-    <a class="chip" href="#/kham-pha?tab=mua-ban&map=1">${icon('map-pin')}${t('filter.map')}</a></nav></section>`;
+    <a class="chip" href="#/kham-pha?tab=mua-ban&map=1">${icon('map-pin')}${t('filter.map')}</a></nav>`}</section>`;
 // Chỗ chờ cao bằng thứ sắp hiện: phần dưới trang không bị đẩy khi tin tải xong. Lần trước chợ trống thì chừa chỗ cho lời mời đăng tin.
-const waiting = () => newestBlock(html`<div class="feature-strip ${readStore('noListings', false) ? 'is-empty' : ''}" role="status" aria-busy="true" aria-label="${t('state.loading')}">${Array.from({ length: NEWEST }, () => html`<div class="feature-card sk"></div>`)}</div>`);
+const waiting = () => newestBlock(html`<div class="feature-strip ${readStore('noListings', false) ? 'is-empty' : ''}" role="status" aria-busy="true" aria-label="${t('state.loading')}">${Array.from({ length: NEWEST }, () => html`<div class="feature-card sk"></div>`)}</div>`, !readStore('noListings', false));
 
 // Lần đầu mở ứng dụng: phần trên không cần dữ liệu nên hiện ngay, tin rao điền vào sau.
 // Những lần sau chờ đủ tin rồi mới vẽ, để giữ đúng vị trí cuộn khi quay lại.
@@ -95,8 +100,12 @@ export async function homePage() {
   pending.catch(() => {}); // lỗi được xử lý ở mount hoặc ở dòng dưới
   const listings = opened ? await pending : null;
   const now = LANGS.find((l) => l.id === lang);
-  // Chợ còn ít tin thì đưa Khám phá Macao lên trên. Nhớ theo lần xem trước để trang không xô lệch khi tin tải xong.
+  // Chợ còn ít tin thì đổi thứ tự (xem đầu tệp). Nhớ theo lần xem trước để trang không xô lệch khi tin tải xong.
   const quiet = readStore('quiet', true);
+  const newest = html`<div data-listings="newest">${listings?.newest ?? waiting()}</div>`;
+  const showcase = html`${banners()}
+      ${mapPromo()}
+      ${ratesCard()}`;
   return {
     title: CONFIG.appName, nav: 'home',
     body: html`
@@ -110,12 +119,7 @@ export async function homePage() {
       ${warningSlot()}
       ${mainGrid()}
       ${otherCategories()}
-      <div data-listings="newest">${listings?.newest ?? waiting()}</div>
-      ${todayCards()}
-      ${banners()}
-      ${mapPromo()}
-      ${ratesCard()}
-      ${quiet && discoverBlock()}
+      ${quiet ? [showcase, newest, todayCards(), discoverBlock()] : [newest, todayCards(), showcase]}
       <div data-listings="featured">${listings?.featured}</div>
       ${laterBox('talks')}
       ${promo('community', '#/kham-pha?tab=cong-dong')}
