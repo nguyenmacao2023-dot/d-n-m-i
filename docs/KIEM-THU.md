@@ -19,10 +19,23 @@ Ví dụ: `node tests/trinh-duyet/chay.mjs . 5-tro-chuyen`. Thư mục gốc b�
 - `may-chu-gia.mjs`: Supabase giả có trạng thái (đăng nhập, bảng, hàm, ảnh, kênh báo tức thì) và dữ liệu ban đầu.
 - `khung.mjs`: mở trang và các chốt chặn áp dụng cho mọi bài. `do-trang.mjs`: đo tràn ngang, tên nút, tương phản.
 - `kich-ban/*.mjs`: các bài thử.
+- `bo-loc.mjs`: đọc bộ lọc PostgREST (`or`, `and` lồng nhau, `not.`, `is.null`, `in` có ngoặc kép, `->` và `->>`, `cs`, `lte`…). Kiểm riêng bằng `tests/bo-loc-gia.test.mjs`, chạy cùng bộ Logic. So sánh với giá trị trống không khớp dòng nào, như SQL; cú pháp chưa hiểu thì bài thử hỏng.
+- `thao-tac.mjs`: điền form theo `name`, gửi, lọc, đọc thẻ tin. `send()` trả về đúng dữ liệu `save_listing` nhận được.
 
 Một bài hỏng khi: điều kiện sai; có yêu cầu ra ngoài bộ giả (kể cả tới Production); ứng dụng hỏi bảng, cột, bộ lọc hay hàm mà bộ giả chưa có; có lỗi JavaScript hoặc lỗi console chưa khai báo bằng `x.allow(...)`; thiếu tệp. Trình duyệt cũng được mở với DNS bị cắt, nên không có đường nào ra mạng.
 
 Thêm trang mới trong `js/main.js` có tham số thì thêm mẫu vào `SAMPLES` ở `kich-ban/6-giao-dien.mjs`. Ứng dụng dùng cột hoặc hàm mới thì thêm vào `may-chu-gia.mjs`, theo đúng migration.
+
+### Tìm trọ, Việc làm, đồ miễn phí (tệp `9-*.mjs`)
+
+| Tệp | Kiểm |
+| --- | --- |
+| `9-cho-moi` | Đăng giường tầng, ô bắt buộc, từng bộ lọc và lọc kết hợp, gõ tìm loại giường, ngày vào ở, tin cũ thiếu trường, dữ liệu hỏng, chế độ Xem thử |
+| `9-viec-lam` | Tuyển người và Tìm việc, ô chỉ dành cho Tuyển người, lọc gồm tin cũ, nhãn tình trạng, sửa tin |
+| `9-mien-phi` | Ô miễn phí, đổi danh mục, giá 0, lọc `free=1`, xin nhận qua chat (không tự gửi), đánh dấu đã tặng, báo cáo |
+| `9-nhap-ngon-ngu` | Nháp có ô chọn nhiều, đổi danh mục qua lại, không sót tiếng Việt ở hai ngôn ngữ kia, lọc chéo ngôn ngữ, bố cục 320 tới 1280 |
+
+Ví dụ: `node tests/trinh-duyet/chay.mjs . 9-mien-phi`. Thêm trường hay lựa chọn vào `js/data/categories.js` thì thêm giá trị vào bài đăng tin tương ứng.
 
 ## Bộ này không chứng minh được
 
