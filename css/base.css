@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: only light; /* "only": trình duyệt không được tự ép nền đen, màu sẽ hỏng */
   --bg: #eff6f8;
   --surface: #fff;
   --surface-2: #f4f8fa;

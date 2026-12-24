@@ -91,6 +91,12 @@ export function createTest({ browser, app, origin }) {
         if (url.protocol === 'data:' || url.protocol === 'blob:') { await route.continue(); return; }
         if (url.host === STAGING) { handled += 1; await s.handle(route); return; }
         if (url.host === 'open.er-api.com') { const now = Math.floor(Date.now() / 1000); await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { result: 'success', base_code: 'MOP', time_last_update_unix: now - 3600, time_next_update_unix: now + 80000, rates: { MOP: 1, HKD: 0.97, CNY: 0.9, USD: 0.125, VND: 3180 } } }); return; }
+        if (url.host === 'tiles.openfreemap.org') { // nền pastel: mô tả đúng, mảnh nào cũng trống
+          const headers = { 'access-control-allow-origin': '*' };
+          if (url.pathname === '/planet') await route.fulfill({ headers, json: { tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 } });
+          else await route.fulfill({ status: 200, headers, contentType: 'application/x-protobuf', body: '' });
+          return;
+        }
         if (url.host === 'tile.openstreetmap.org') { await route.fulfill({ contentType: 'image/png', body: PNG }); return; }
         problems.push(`Gọi ra ngoài: ${route.request().method()} ${url.host}${url.pathname}`);
         await route.abort('blockedbyclient');

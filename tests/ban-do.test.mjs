@@ -78,6 +78,26 @@ test('ảnh nền bản đồ được CSP cho phép và có ghi nguồn; tệp 
   assert.match(read('js/ui/map-view.js'), /openstreetmap\.org\/copyright/);
   for (const f of ['leaflet.js', 'leaflet.css', 'LICENSE']) assert.ok(existsSync(new URL(`../assets/vendor/leaflet/${f}`, import.meta.url)));
 });
+test('nền pastel: CSP cho phép ở cả hai lớp, có ghi nguồn, thư viện kèm giấy phép', () => {
+  for (const f of ['index.html', 'js/boot.js']) assert.match(read(f), /connect-src [^;]*https:\/\/tiles\.openfreemap\.org/, f);
+  assert.match(read('js/ui/map-view.js'), /openfreemap\.org[^]*openmaptiles\.org/);
+  for (const f of ['maplibre-gl.js', 'maplibre-gl-worker.js', 'leaflet-maplibre-gl.js', 'LICENSE']) assert.ok(existsSync(new URL(`../assets/vendor/maplibre/${f}`, import.meta.url)));
+  assert.ok(!eager().some((x) => /maplibre|map-style|khu-vuc/.test(x)));
+});
+test('các khu: mã không trùng, đủ tên, chữ nằm trong Macao, mỗi điểm chỉ thuộc một khu', async () => {
+  const { ZONES } = await import('../js/data/khu-vuc.js');
+  assert.equal(new Set(ZONES.map((z) => z.id)).size, 25);
+  for (const z of ZONES) { assert.ok(z.vi && z.cn && z.zh && z.pt && z.ring.length > 5, z.id); for (const [lat, lng] of [z.at, ...z.ring]) assert.ok(lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605, z.id); }
+  const at = (lat, lng) => M.zoneOf({ lat, lng });
+  assert.equal(at(22.2113, 113.5511), 'huu-han'); assert.equal(at(22.2092, 113.5562), 'hac-sa-hoan'); assert.equal(at(22.1535, 113.5566), 'pho-co');
+  assert.equal(at(22.2004, 113.5761), null, 'đảo cửa khẩu không thuộc khu nào'); assert.equal(at(null, null), null);
+  const all = M.allPlaces([], []);
+  assert.ok(all.filter((p) => M.zoneOf(p)).length > all.length * 0.9);
+  const ids = (q) => M.findOnMap(all, { q }).map((p) => p.id);
+  assert.ok(ids('cho gia hon').length > 0); assert.deepEqual(ids('祐漢').filter((x) => !ids('cho gia hon').includes(x)), []);
+  assert.ok(ids('pho co').length > ids('phở').length, 'phở không được khớp Phố cổ');
+  assert.equal(M.findOnMap(all, { vung: 'huu-han' }).every((p) => M.zoneOf(p) === 'huu-han'), true);
+});
 test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và tỷ giá', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
   const keys = Object.keys(vi).filter((k) => /^(vm|room)\./.test(k) || /^(fav|person|push)\./.test(k));

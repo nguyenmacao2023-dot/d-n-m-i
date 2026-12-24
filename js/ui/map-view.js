@@ -1,50 +1,107 @@
-// Bản đồ tương tác, dùng Leaflet 1.9.4 lưu sẵn trong assets/vendor (BSD-2). Chỉ tải khi mở trang bản đồ, nên không làm chậm trang chủ.
-// Ảnh nền từ OpenStreetMap: phải giữ dòng ghi nguồn. Đổi nhà cung cấp: sửa TILES và img-src trong index.html.
-import { t } from '../core/i18n.js';
+// Bản đồ tương tác: Leaflet 1.9.4 (BSD-2) lo ghim và thao tác; MapLibre GL 5.24.2 (BSD-3) vẽ nền pastel từ OpenFreeMap. Đều lưu trong assets/vendor, chỉ tải khi mở trang bản đồ.
+// Máy không có WebGL2 hoặc OpenFreeMap hỏng: tự về ảnh nền OpenStreetMap. Cả hai đều phải giữ dòng ghi nguồn. Nơi cấp nền phải có trong CSP ở index.html và js/boot.js.
+import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { groupPins, kindIcon } from '../services/vn-map.js';
+import { AREAS } from '../core/config.js';
+import { ZONES } from '../data/khu-vuc.js';
+import { groupPins, kindIcon, zoneOf, zoneName } from '../services/vn-map.js';
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const BY = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const PASTEL = `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ${OSM}`;
 const MACAO = [[22.108, 113.528], [22.218, 113.598]];
+const START = [[22.1815, 113.5295], [22.2165, 113.5615]]; // lúc mở: bán đảo, vừa đủ to để đọc tên khu
 const LIMIT = [[22.04, 113.44], [22.28, 113.68]];
 const CLOSE = 17; // từ mức này không gộp ghim nữa
+const NAMES = 13; // từ mức này hiện tên từng khu; xa hơn chỉ hiện bốn khu vực lớn
+const PINS = 15; // từ mức này hiện ghim thay cho tên khu
+const AREA_AT = { peninsula: [22.1985, 113.5445], taipa: [22.1575, 113.5575], cotai: [22.1435, 113.5635], coloane: [22.1225, 113.5650] };
+const TONES = ['#e07b39', '#4a80d4', '#2f9e70', '#cf5a90', '#b08a2e', '#8a66cc', '#2c95a3'];
+const WAIT = 9000; // nền pastel chưa hiện gì sau chừng này thì dùng ảnh nền cũ
 
+const addStyle = (href) => new Promise((done, fail) => {
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: done, onerror: () => { link.remove(); fail(new Error(href)); } });
+  document.head.prepend(link); // đứng trước CSS của ứng dụng để ứng dụng chỉnh lại được
+});
 let ready = null;
 function loadLeaflet() {
   ready ??= Promise.all([
     import('../../assets/vendor/leaflet/leaflet.js').then(() => globalThis.leaflet ?? globalThis.L),
-    new Promise((done, fail) => {
-      const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'assets/vendor/leaflet/leaflet.css', onload: done, onerror: () => { link.remove(); fail(new Error('leaflet.css')); } });
-      document.head.prepend(link); // đứng trước CSS của ứng dụng để ứng dụng chỉnh lại được
-    }),
+    addStyle('assets/vendor/leaflet/leaflet.css'),
   ]).then(([L]) => L).catch((error) => { ready = null; throw error; });
   return ready;
 }
+const hasGl = () => { try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch { return false; } };
+let pastel = null;
+/** Phần vẽ nền pastel, hoặc null khi máy không vẽ được. */
+function loadPastel() {
+  pastel ??= (async () => {
+    if (!hasGl()) return null;
+    const [L, , { mapStyle }] = await Promise.all([loadLeaflet(), import('../../assets/vendor/maplibre/maplibre-gl.js'), import('../data/map-style.js')]);
+    globalThis.L = L; // leaflet-maplibre-gl.js tìm Leaflet ở đây
+    globalThis.maplibregl.setWorkerUrl(new URL('../../assets/vendor/maplibre/maplibre-gl-worker.js', import.meta.url).href);
+    await import('../../assets/vendor/maplibre/leaflet-maplibre-gl.js');
+    return () => L.maplibreGL({ style: mapStyle(lang), attributionControl: false, fadeDuration: 0, padding: 0.15 });
+  })().catch((error) => { console.warn('Không tải được nền pastel', error); pastel = null; return null; });
+  return pastel;
+}
 
 /** Tải sẵn thư viện bản đồ trong lúc chờ dữ liệu. Lỗi thì createMap sẽ tải lại và báo. */
-export const preloadMap = () => { loadLeaflet().catch(() => {}); };
+export const preloadMap = () => { loadLeaflet().catch(() => {}); loadPastel(); };
 let live = null; // mỗi lúc chỉ có một bản đồ
-/** onSpot({lat,lng}): chế độ đặt ghim, dùng khi đề xuất địa điểm. onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): ảnh nền tải được hay không. */
-export async function createMap(box, { onPick, onTiles, onSpot }) {
+/** onSpot({lat,lng}): chế độ đặt ghim, dùng khi đề xuất địa điểm. onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): nền tải được hay không.
+    onZone(id): bấm vào một khu; có hàm này thì bản đồ chia khu và mở ở bán đảo. room(): phần bị ô tìm, thẻ… che ở mỗi cạnh, tính bằng điểm ảnh. */
+export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = () => ({ top: 56, bottom: 10, left: 0 }) }) {
   const L = await loadLeaflet();
   live?.remove();
   live = null;
   if (!box.isConnected) return null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const map = L.map(box, { zoomControl: false, minZoom: 11, maxZoom: 19, maxBounds: LIMIT, maxBoundsViscosity: 0.8, fadeAnimation: !calm, zoomAnimation: !calm, markerZoomAnimation: !calm });
+  const map = L.map(box, { zoomControl: false, zoomSnap: onZone ? 0.25 : 1, minZoom: 11, maxZoom: 19, maxBounds: LIMIT, maxBoundsViscosity: 0.8, fadeAnimation: !calm, zoomAnimation: !calm, markerZoomAnimation: !calm });
   live = map;
   map.attributionControl.setPrefix(false);
-  L.control.zoom({ position: 'topright', zoomInTitle: t('vm.zoomIn'), zoomOutTitle: t('vm.zoomOut') }).addTo(map);
-  const FIT = { paddingTopLeft: [10, 66], paddingBottomRight: [10, 20], animate: !calm }; // chừa chỗ cho hàng nút phía trên
-  map.fitBounds(MACAO, { ...FIT, animate: false });
-  const tiles = L.tileLayer(TILES, { maxZoom: 19, attribution: BY }).addTo(map);
-  let good = false;
-  tiles.on('tileload', () => { if (!good) { good = true; onTiles(true); } });
-  tiles.on('tileerror', () => { if (!good) onTiles(false); });
+  L.control.zoom({ position: onZone ? 'bottomright' : 'topright', zoomInTitle: t('vm.zoomIn'), zoomOutTitle: t('vm.zoomOut') }).addTo(map);
+  const fitTo = (bounds, more = {}) => { const { top, bottom, left } = room(); map.fitBounds(bounds, { paddingTopLeft: [10 + left, 10 + top], paddingBottomRight: [10, 10 + bottom], animate: !calm, ...more }); };
+  fitTo(onZone ? START : MACAO, { animate: false, maxZoom: 14.25 });
 
+  /* Nền: chỉ một lớp tại một thời điểm. Lúc đặt ghim dùng ảnh OpenStreetMap vì có số nhà và tên tòa nhà. */
+  let ground = null;
+  let good = false;
+  let giveUp;
+  const shown = () => { if (!good) { good = true; clearTimeout(giveUp); onTiles(true); } };
+  const useImages = () => {
+    clearTimeout(giveUp);
+    if (live !== map) return;
+    ground?.remove();
+    good = false;
+    ground = L.tileLayer(TILES, { maxZoom: 19, attribution: OSM }).addTo(map);
+    ground.on('tileload', shown);
+    ground.on('tileerror', () => { if (!good) onTiles(false); });
+  };
+  const usePastel = async () => {
+    const make = await loadPastel();
+    if (live !== map) return;
+    if (!make) { useImages(); return; }
+    try {
+      ground = make().addTo(map);
+      map.attributionControl.addAttribution(PASTEL);
+      ground.on('remove', () => map.attributionControl.removeAttribution(PASTEL));
+      const gl = ground.getMaplibreMap();
+      const drop = () => { if (!good && ground?.getMaplibreMap?.() === gl) useImages(); };
+      gl.on('sourcedata', (e) => { if (e.tile && e.tile.state === 'loaded') shown(); });
+      gl.on('error', drop); // hỏng trước khi hiện được gì mới đổi nền; về sau thiếu vài mảnh thì thôi
+      gl.getCanvas().addEventListener('webglcontextlost', () => { good = false; useImages(); });
+      giveUp = setTimeout(drop, WAIT);
+    } catch (error) { console.warn('Không vẽ được nền pastel', error); useImages(); }
+  };
+  if (onSpot) useImages(); else usePastel();
+
+  const zones = L.layerGroup().addTo(map);
+  const names = L.layerGroup().addTo(map);
   const pins = L.layerGroup().addTo(map);
+  let zone = ''; // khu đang chọn
+  let isSearching = false; // đang tìm thì luôn hiện ghim
   let places = [];
   let ads = []; // số tin theo khu vực: là một con số trên khu vực, không phải ghim
   let chosen = null;
@@ -63,11 +120,57 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
     m.getElement().setAttribute('aria-label', `${p.name}: ${t('vm.adCount', { n: p.count })}`);
     m.getElement().dataset.ad = p.id;
   };
+  const showsPins = () => !onZone || isSearching || Boolean(zone) || map.getZoom() >= PINS;
+  const shapes = !onZone ? [] : ZONES.map((z, i) => {
+    const shape = L.polygon(z.ring, { color: '#6d7c8b', weight: 1, dashArray: '4 3', fillColor: TONES[i % TONES.length], fillOpacity: 0.16, smoothFactor: 0.6 }).addTo(zones);
+    shape.on('click', (ev) => { L.DomEvent.stop(ev); if (showsPins()) onPick(null); else onZone(z.id); });
+    return [z, shape];
+  });
+  const paintZones = () => shapes.forEach(([z, shape]) => {
+    const on = z.id === zone;
+    shape.setStyle({ color: on ? '#08764d' : '#6d7c8b', weight: on ? 2.5 : 1, dashArray: on ? null : '4 3', opacity: on || !showsPins() ? 1 : 0.3, fillOpacity: showsPins() ? (on ? 0.1 : 0.03) : 0.16 });
+    if (on) shape.bringToFront();
+  });
+  /* Tên khu kèm số địa điểm. Chữ tự né nhau và né số tin; hết chỗ thì bỏ số, vẫn không vừa thì ẩn chữ, khu vẫn bấm được. */
+  const SHIFTS = [[0, 0], [0, -13], [0, 13], [-16, 0], [16, 0], [-16, -13], [16, -13], [-16, 13], [16, 13], [0, -24], [0, 24], [-34, 0], [34, 0], [-30, 22], [30, 22], [-30, -22], [30, -22]];
+  const drawNames = () => {
+    names.clearLayers();
+    if (!onZone || showsPins()) return;
+    const count = (test) => places.filter(test).length;
+    const list = map.getZoom() < NAMES
+      ? AREAS.map((a) => ({ id: `area:${a.id}`, name: a.short ?? a.name, at: AREA_AT[a.id], n: count((p) => p.area === a.id), go: () => fitTo(L.latLngBounds(ZONES.filter((z) => z.area === a.id).flatMap((z) => z.ring)), { maxZoom: 14.25 }) }))
+      : ZONES.map((z) => ({ id: z.id, name: zoneName(z), at: z.at, n: count((p) => zoneOf(p) === z.id), go: () => onZone(z.id) }));
+    const taken = ads.map((p) => { const { x, y } = map.latLngToLayerPoint([p.lat, p.lng]); const left = x - (p.kind === 'nha-tro' ? 86 : -28); return [left, y - 17, left + 58, y + 17]; });
+    const hits = (r) => taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
+    for (const it of list.sort((a, b) => b.n - a.n)) {
+      const m = L.marker(it.at, { keyboard: true, zIndexOffset: 200, icon: L.divIcon({ className: `vm-zone ${it.id.startsWith('area:') ? 'is-area' : ''}`, html: String(html`<span><b>${it.name}</b>${it.n > 0 && html`<i>${it.n}</i>`}</span>`), iconSize: [0, 0] }) }).addTo(names);
+      const el = m.getElement();
+      el.dataset.zone = it.id;
+      el.setAttribute('aria-label', it.n ? `${it.name}: ${t('vm.count', { n: it.n })}` : it.name);
+      m.on('click', it.go);
+      const box = el.firstElementChild;
+      const { x, y } = map.latLngToLayerPoint(it.at);
+      const place = () => {
+        const [w, h] = [box.offsetWidth / 2 + 1, box.offsetHeight / 2 - 1];
+        const free = SHIFTS.map(([dx, dy]) => [dx, dy, [x + dx - w, y + dy - h, x + dx + w, y + dy + h]]).find(([, , r]) => !hits(r));
+        if (!free) return false;
+        taken.push(free[2]);
+        box.style.translate = `calc(-50% + ${free[0]}px) calc(-50% + ${free[1]}px)`;
+        return true;
+      };
+      if (place()) continue;
+      box.querySelector('i')?.remove();
+      if (!place()) m.remove();
+    }
+  };
   const draw = () => {
     pins.clearLayers();
+    paintZones();
+    drawNames();
     ads.forEach(adMark);
     const zoom = map.getZoom();
-    const spots = places.filter((p) => p.id !== chosen).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
+    const visible = showsPins() ? places : places.filter((p) => !zoneOf(p) && zoom >= NAMES); // nơi không thuộc khu nào (sân bay, đảo cửa khẩu) thì vẫn có ghim
+    const spots = visible.filter((p) => p.id !== chosen).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
     for (const g of zoom >= CLOSE ? spots.map((s) => ({ items: [s] })) : groupPins(spots)) {
       if (g.items.length === 1) { pin(g.items[0].p); continue; }
       const bounds = L.latLngBounds(g.items.map(({ p }) => [p.lat, p.lng]));
@@ -82,22 +185,25 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
   map.on('click', ({ latlng }) => (onSpot ? onSpot({ lat: latlng.lat, lng: latlng.lng }) : onPick(null)));
 
   return {
-    /** Đổi bộ lọc mà mọi kết quả đều nằm ngoài khung đang xem thì lùi về toàn Macao. */
-    show(list, areas = []) {
+    /** Đổi bộ lọc mà mọi kết quả đều nằm ngoài khung đang xem thì đưa kết quả vào khung. */
+    show(list, areas = [], { vung = '', q = '' } = {}) {
       places = list.filter((p) => p.lat !== null);
       ads = areas;
+      zone = vung;
+      isSearching = Boolean(q);
       draw();
-      if (places.length && !places.some((p) => map.getBounds().contains([p.lat, p.lng]))) map.fitBounds(MACAO, FIT);
+      if (places.length && !places.some((p) => map.getBounds().contains([p.lat, p.lng]))) this.fit();
     },
-    /** Đánh dấu một nơi; move: phóng tới đó. below: chiều cao thẻ tóm tắt đang che phía dưới, để ghim luôn nằm trong phần nhìn thấy. */
-    pick(id, { move = false, below = 0 } = {}) {
+    /** Đánh dấu một nơi; move: phóng tới đó, đặt ghim vào giữa phần không bị che. */
+    pick(id, { move = false } = {}) {
       chosen = id;
       const p = [...places, ...ads].find((x) => x.id === id);
       const zoom = map.getZoom();
+      const { top, bottom, left } = room();
       if (p && move) {
         const to = p.source === 'ads' ? Math.max(13, zoom) : Math.max(16, zoom);
-        map.setView(map.unproject(map.project([p.lat, p.lng], to).add([0, (below - 100) / 2]), to), to, { animate: !calm });
-      } else if (p) map.panInside([p.lat, p.lng], { paddingTopLeft: [30, 112], paddingBottomRight: [30, below + 8], animate: !calm });
+        map.setView(map.unproject(map.project([p.lat, p.lng], to).add([-left / 2, (bottom - top) / 2]), to), to, { animate: !calm });
+      } else if (p) map.panInside([p.lat, p.lng], { paddingTopLeft: [30 + left, 56 + top], paddingBottomRight: [30, 8 + bottom], animate: !calm });
       if (map.getZoom() === zoom) draw(); // đổi mức phóng thì zoomend tự vẽ
     },
     here(at) {
@@ -112,10 +218,15 @@ export async function createMap(box, { onPick, onTiles, onSpot }) {
       if (move) map.setView([at.lat, at.lng], at.near ? 15 : 17, { animate: !calm });
     },
     unspot() { put?.remove(); put = null; },
-    home() { map.fitBounds(MACAO, FIT); },
-    /** Đưa mọi nơi đang hiện vào khung, dùng khi đổi khu vực. */
-    fit() { const all = [...places, ...ads]; map.fitBounds(all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { ...FIT, maxZoom: 16 }); },
+    home() { fitTo(MACAO); },
+    start() { fitTo(START, { maxZoom: 14.25 }); },
+    /** Đưa khu đang chọn, hoặc mọi nơi đang hiện, vào khung. */
+    fit() {
+      const all = [...places, ...ads];
+      const z = ZONES.find((x) => x.id === zone);
+      fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: 16 });
+    },
     resize() { map.invalidateSize({ animate: false }); },
-    retry() { good = false; tiles.redraw(); },
+    retry() { ground?.remove(); ground = null; good = false; if (onSpot) useImages(); else usePastel(); },
   };
 }

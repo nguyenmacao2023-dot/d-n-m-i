@@ -57,6 +57,7 @@ export default [
     x.ok(!EXACT.test(await page.content()), 'Trang bản đồ có điểm chính xác');
     await main(page, '[data-x]').click();
     x.ok((await main(page, '[data-ads]').innerText()).includes(x.t('vm.adsNoArea', { n: 1 })), 'Không nói có tin chưa ghi khu vực');
+    await main(page, '[data-whole]').click();
     await page.locator('#main [data-ad="nha-tro:taipa"]').click();
     x.ok((await main(page, '[data-chosen]').innerText()).includes(x.t('vm.adNote')), 'Thẻ không nói là số của cả khu vực');
     await page.locator('#main [data-chosen] a').click(); await x.ready(page);
@@ -186,15 +187,46 @@ export default [
       x.same(await look(), { over: 0, small: [], cut: [] }, `${path} ${width}`);
       if (!isMap) continue;
       const box = async (s) => page.locator(`#main ${s}`).boundingBox();
-      x.same(await main(page, '[data-panel]').getAttribute('aria-expanded'), String(width >= 860), `Bảng nhóm lúc mở, ${width}`);
-      if (width < 860) x.ok((await box('.vm-layers')).height <= 70, `Hàng nhóm cao quá ở ${width}`);
+      x.same(await main(page, '[data-panel]').getAttribute('aria-expanded'), 'false', `Bảng nhóm lúc mở, ${width}`);
+      x.ok((await box('.vm-layers')).height <= 70, `Hàng nhóm cao quá ở ${width}`);
       await main(page, '[data-panel]').click();
       x.same(await look(), { over: 0, small: [], cut: [] }, `đổi bảng nhóm ${width}`);
-      if (width >= 860) await main(page, '[data-panel]').click();
-      const [a, b] = [await box('.vm-layers'), await box('.vm-mapbox')];
-      x.ok(width < 860 ? b.y >= a.y + a.height - 1 : b.x >= a.x + a.width && Math.abs(b.y - a.y) < 2, `Bảng nhóm che hoặc lệch bản đồ ở ${width}`);
+      const [map, panel, sheet] = [await box('.vm-mapbox'), await box('.vm-layers'), await box('.vm-sheet')];
+      x.ok(panel.y + panel.height <= sheet.y + 1 && panel.x >= 0 && panel.x + panel.width <= width, `Bảng nhóm tràn khỏi bản đồ ở ${width}`);
+      x.ok(Math.abs(map.width - width) < 20 && map.height >= 400 && sheet.y < 800 - 64, `Bản đồ không phủ kín hoặc che mất danh sách ở ${width}`);
+      await main(page, '[data-panel]').click();
+      const clash = await page.evaluate(() => { const all = [...document.querySelectorAll('#main .vm-zone > span, #main .vm-ad span')].map((e) => [e.textContent, e.getBoundingClientRect()]); return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && p.right > q.left + 1 && p.top < q.bottom - 3 && p.bottom > q.top + 3).map(([b]) => `${a}/${b}`)); });
+      x.same(clash, [], `Tên khu đè nhau ở ${width}`);
     }
   }]),
+  ['khu theo cách gọi của người Việt: bấm vào thì lọc và hiện tên thật; tìm được bằng cả hai tên; tiếng khác thấy tên thật', async (x) => {
+    const page = await x.open('#/ban-do?lop=du-lich,co-quan');
+    const zone = (id) => page.locator(`#main [data-zone="${id}"] > span`);
+    await zone('huu-han').waitFor();
+    x.ok((await zone('huu-han').innerText()).startsWith('Chợ Già Hòn') && !await page.locator('#main [data-pin="cong-bien-gioi"]').count(), 'Tên khu, chưa hiện ghim');
+    const n = Number((await zone('huu-han').innerText()).match(/\d+/)[0]); const all = await count(page);
+    await zone('huu-han').click();
+    const card = main(page, '[data-zone-card]');
+    x.ok(/祐漢 · Iao Hon/.test(await card.innerText()), 'Không ghi tên thật');
+    x.same([await count(page), /vung=huu-han/.test(await hash(page)), await page.locator('#main [data-zone]').count()], [n, true, 0], 'Chỉ còn nơi trong khu');
+    x.ok(await page.locator('#main .vm-pin, #main .vm-many').count() > 0, 'Chọn khu mà không hiện ghim');
+    await page.reload(); await x.ready(page); x.same(await count(page), n, 'Tải lại');
+    await card.locator('[data-unzone]').click(); x.same([await count(page), await card.isVisible()], [all, false], 'Bỏ chọn khu');
+    await search(page, 'cho gia hon'); const viet = await names(page); await search(page, 'iao hon');
+    x.ok(viet.length >= n && viet.every((v) => v), 'Tìm theo cách gọi'); x.ok((await names(page)).length >= n, 'Tìm theo tên thật');
+    await x.go(page, '#/ban-do?vung=la'); x.same(await card.isVisible(), false, 'Khu lạ trên địa chỉ');
+    await main(page, '[data-whole]').click(); await zone('area:taipa').click(); await zone('pho-co').waitFor();
+    for (const [lang, name] of [['zh-CN', '祐汉'], ['en', 'Iao Hon']]) { const p = await x.open('#/ban-do', { lang }); await p.locator('#main [data-zone="huu-han"] > span').waitFor(); x.ok((await p.locator('#main [data-zone="huu-han"] > span').innerText()).startsWith(name), lang); }
+  }],
+  ['nền pastel hỏng thì tự về ảnh nền OpenStreetMap, khu và ghim vẫn dùng được', async (x) => {
+    x.allow(/openfreemap/, /AJAXError|Failed to fetch/);
+    const page = await x.open('#/danh-muc');
+    await page.context().route(/tiles\.openfreemap\.org/, (route) => route.abort('failed'));
+    await x.go(page, '#/ban-do');
+    await page.locator('#main .leaflet-tile-loaded').first().waitFor();
+    x.same([await main(page, '[data-bad]').isVisible(), await main(page, '.leaflet-control-attribution').innerText()], [false, '© OpenStreetMap'], 'Nền dự phòng');
+    await page.locator('#main [data-zone="huu-han"] > span').click(); await main(page, '[data-zone-card]').waitFor();
+  }],
   ['tin trọ gần đúng: điểm thật không có trong yêu cầu nào, trong nháp, trong API hay trang tin', async (x) => {
     const page = await x.open('#/dang-tin', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', ROOM);

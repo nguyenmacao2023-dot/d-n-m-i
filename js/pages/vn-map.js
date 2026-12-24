@@ -11,7 +11,7 @@ import { listStores, getStore, countAdsByArea } from '../services/marketplace.js
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
-import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, showDemo, allPlaces, areaAds, demoPlaces, usefulOffices, isMappable, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -64,8 +64,8 @@ export async function mapPage() {
   preloadMap();
   // Nhóm đang bật, bộ lọc, nơi đang chọn và số trang đều nằm trên địa chỉ: xem chi tiết rồi quay lại, hoặc gửi liên kết cho người khác, vẫn đúng chỗ.
   const state = () => {
-    const { khu, q = '', chon = '', xem } = parseHash().query;
-    return { khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), chon, xem: pageNumber(xem) };
+    const { khu, q = '', chon = '', vung, xem } = parseHash().query;
+    return { khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), vung: findZone(vung)?.id ?? '', chon, xem: pageNumber(xem) };
   };
   const quiet = (error) => { console.error(error); return undefined; }; // một nguồn hỏng: vẫn có bản đồ và các nơi khác
   const on = new Set(openingGroups(parseHash().query));
@@ -80,11 +80,11 @@ export async function mapPage() {
   if (asked && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
 
   const allButton = (label) => html`<button class="btn btn-quiet" data-all>${label}</button>`;
-  const empty = ({ khu, q }) => {
+  const empty = ({ khu, q, vung }) => {
     if (!on.size) return emptyState({ iconName: 'layout-grid', title: t('vm.allOff'), text: t('vm.allOffText'), action: allButton(t('vm.allOn')) });
-    const hidden = q ? findOnMap(places, { q, khu }).length : 0; // từ khóa có ở nhóm đang tắt thì nói ra, không để người tìm tưởng là không có
+    const hidden = q ? findOnMap(places, { q, khu, vung }).length : 0; // từ khóa có ở nhóm đang tắt thì nói ra, không để người tìm tưởng là không có
     if (hidden) return emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.inOff', { n: hidden }), action: allButton(t('vm.allOn')) });
-    if (q || khu) return emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.noMatchText'), action: html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>` });
+    if (q || khu || vung) return emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.noMatchText'), action: html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>` });
     if ([...on].every((g) => AD_GROUPS[g])) return '';
     return emptyState({ iconName: 'map-pin', title: t('vm.none'), text: t('vm.noneText'), action: html`<a class="btn btn-primary" href="#/xin-lam-thuong-gia">${t('banner.shop.go')}</a>` });
   };
@@ -96,27 +96,34 @@ export async function mapPage() {
   });
   return {
     title, nav: 'home',
-    body: html`${topBar({ title })}<div class="vm"><p class="vm-lead">${t('vm.lead')}</p>
-      <form class="searchbar vm-search" role="search" data-vm-search>${icon('search')}<input type="search" name="q" value="${state().q}" placeholder="${t('vm.placeholder')}" aria-label="${t('vm.placeholder')}" autocomplete="off" maxlength="60"><button type="button" class="vm-x" data-x aria-label="${t('vm.clear')}" ${state().q ? '' : raw('hidden')}>${icon('x')}</button></form>
-      <div class="vm-cols"><section class="vm-layers" data-layers aria-labelledby="vmAsk">
-        <div class="vm-layers-head">${icon('sliders-horizontal')}<h2 id="vmAsk">${t('vm.ask')}</h2><button data-panel aria-expanded="false" aria-controls="vmGroups"></button></div>
-        <div class="vm-groups" id="vmGroups" role="group" aria-labelledby="vmAsk">${GROUPS.map(([id, name]) => html`<button class="vm-group is-${id}" role="switch" data-group="${id}" aria-checked="${String(on.has(id))}"><i>${icon(name)}</i><span><b>${t(`vm.group.${id}`)}</b><small>${t(`vm.groupText.${id}`)}</small></span><em></em></button>`)}</div>
-        <div class="vm-all"><button class="btn btn-small btn-primary" data-all>${icon('check')}${t('vm.allOn')}</button><button class="btn btn-small btn-quiet" data-none>${icon('x')}${t('vm.allOffGo')}</button></div>
-        <p class="vm-on" data-on role="status"></p></section>
-      <section class="vm-mapbox" aria-label="${title}">
-        <div class="vm-map" data-map><p class="vm-wait" role="status">${t('state.loading')}</p></div>
-        <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-big aria-pressed="false">${icon('map-pin')}<span>${t('map.big')}</span></button></div>
-        <div class="vm-bad" data-bad role="status" hidden></div>
-        <div class="vm-pick" data-chosen aria-live="polite" hidden></div></section></div>
-      ${demoNote()}
-      <section class="vm-side"><nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
+    body: html`<div class="vm"><h1 class="sr-only">${title}</h1>
+      <section class="vm-stage" aria-label="${title}">
+        <div class="vm-mapbox">
+          <div class="vm-map" data-map><p class="vm-wait" role="status">${t('state.loading')}</p></div>
+          <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-whole>${icon('map-pin')}<span>${t('area.all')}</span></button></div>
+          <div class="vm-bad" data-bad role="status" hidden></div>
+          <div class="vm-pick" data-chosen aria-live="polite" hidden></div></div>
+        <div class="vm-bar"><button class="icon-btn vm-back" data-action="back" data-fallback="#/" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
+          <form class="searchbar vm-search" role="search" data-vm-search>${icon('search')}<input type="search" name="q" value="${state().q}" placeholder="${t('vm.placeholder')}" aria-label="${t('vm.placeholder')}" autocomplete="off" maxlength="60"><button type="button" class="vm-x" data-x aria-label="${t('vm.clear')}" ${state().q ? '' : raw('hidden')}>${icon('x')}</button></form></div>
+        <div class="vm-layers" data-layers role="region" aria-labelledby="vmAsk">
+          <div class="vm-layers-head">${icon('sliders-horizontal')}<h2 id="vmAsk">${t('vm.ask')}</h2><button data-panel aria-expanded="false" aria-controls="vmGroups"></button></div>
+          <div class="vm-groups" id="vmGroups" role="group" aria-labelledby="vmAsk">${GROUPS.map(([id, name]) => html`<button class="vm-group is-${id}" role="switch" data-group="${id}" aria-checked="${String(on.has(id))}"><i>${icon(name)}</i><span><b>${t(`vm.group.${id}`)}</b><small>${t(`vm.groupText.${id}`)}</small></span><em></em></button>`)}</div>
+          <div class="vm-all"><button class="btn btn-small btn-primary" data-all>${icon('check')}${t('vm.allOn')}</button><button class="btn btn-small btn-quiet" data-none>${icon('x')}${t('vm.allOffGo')}</button></div>
+          <p class="vm-on" data-on role="status"></p></div>
+        <div class="vm-here" data-zone-card role="status" hidden></div>
+      </section>
+      <div class="vm-sheet">
+      <section class="vm-side">
         <div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
+        <p class="vm-lead">${t('vm.lead')}</p>
+        <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
+        ${demoNote()}
         <p class="notice notice-warn" data-note role="status" hidden></p>
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div class="vm-ads" data-ads></div><div data-list></div></section>
-      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}</ul></details>
+      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
       ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
-      <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div>`,
+      <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div></div>`,
     mount(root) {
       const $ = (s) => root.querySelector(s);
       const input = $('[data-vm-search] input');
@@ -132,7 +139,6 @@ export async function mapPage() {
       const layers = $('[data-layers]');
       const paintPanel = (isOpen = layers.classList.contains('is-open')) => {
         layers.classList.toggle('is-open', isOpen);
-        layers.parentElement.classList.toggle('has-panel', isOpen);
         const b = $('[data-panel]');
         b.setAttribute('aria-expanded', String(isOpen));
         b.setAttribute('aria-label', `${t('vm.ask')} ${t('vm.onCount', { n: on.size, all: GROUPS.length })}`);
@@ -151,6 +157,7 @@ export async function mapPage() {
         if (wantsAds() && !counts) { counts = await readAds(); if (mapBox.isConnected) update(); }
       };
 
+      const closePanel = () => { if (layers.classList.contains('is-open')) paintPanel(false); };
       const markCard = () => listBox.querySelectorAll('[data-card]').forEach((c) => c.classList.toggle('is-on', c.dataset.card === chosen));
       const paintList = () => {
         const shown = state().xem * PAGE;
@@ -169,15 +176,32 @@ export async function mapPage() {
         if (state().chon !== (chosen ?? '')) save({ chon: chosen });
         chosenBox.hidden = !p;
         chosenBox.innerHTML = p ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button><div class="vm-pick-main">${isAd ? html`<span class="vm-nophoto is-${p.tone}">${icon(kindIcon(p.kind))}</span>` : html`<span class="vm-photo">${picture(p)}</span>`}<div class="vm-text">${isAd ? adFacts(p) : facts(p)}</div></div><div class="vm-actions">${isAd ? adActions(p) : html`${goButton(p, 'btn-small btn-quiet')}<a class="btn btn-small btn-primary" href="${p.href}">${t('vm.seeDetails')}</a>`}</div>`) : '';
-        view?.pick(chosen, { move, below: p ? chosenBox.offsetHeight + 26 : 0 });
+        mapBox.parentElement.classList.toggle('has-pick', Boolean(p));
+        view?.pick(chosen, { move });
         markCard();
       };
+      /* Khu đang chọn: cách gọi quen thuộc, tên thật trên biển đường và nút bỏ chọn. */
+      const zoneBox = $('[data-zone-card]');
+      const paintZone = (vung) => {
+        const z = findZone(vung);
+        zoneBox.hidden = !z;
+        zoneBox.innerHTML = z ? String(html`<span><b>${zoneName(z)}</b><small>${zoneReal(z)}</small></span><i>${t('vm.count', { n: found.length })}</i><button class="vm-x" data-unzone aria-label="${t('vm.zoneOff')}">${icon('x')}</button>`) : '';
+      };
+      const setZone = (vung) => { pick(null); go({ vung, khu: '' }); };
+      /* Phần bản đồ đang bị ô tìm, hàng nhóm, thẻ che ở mỗi cạnh. */
+      const isWide = () => matchMedia('(min-width: 860px)').matches;
+      const room = () => {
+        const card = chosenBox.hidden ? 0 : chosenBox.offsetHeight;
+        const top = (isWide() ? 64 : 116) + (zoneBox.hidden ? 0 : 58);
+        return isWide() ? { top, bottom: 24, left: card ? 356 : 0 } : { top, bottom: card ? card + 48 : 56, left: 0 };
+      };
       const update = () => {
-        const { q, khu } = state();
-        found = findOnMap(places, { q, khu, on }, here);
-        ads = findOnMap(areaAds(counts), { q, khu, on });
+        const { q, khu, vung } = state();
+        found = findOnMap(places, { q, khu, vung, on }, here);
+        ads = vung ? [] : findOnMap(areaAds(counts), { q, khu, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
-        view?.show(found, ads);
+        paintZone(vung);
+        view?.show(found, ads, { vung, q });
         if (chosen && ![...found, ...ads].some((p) => p.id === chosen)) pick(null);
       };
       /* Chỉ vẽ lại khi có gì đổi. Đọc không được thì giữ bản đang có. */
@@ -211,7 +235,7 @@ export async function mapPage() {
         $('[data-area]').value = khu;
         $('[data-x]').hidden = !q;
         update();
-        if ('khu' in next) view?.fit();
+        if ('khu' in next || 'vung' in next || next.q) { if (state().khu || state().vung || state().q) view?.fit(); else view?.start(); }
       };
       const say = (text) => { note.hidden = !text; note.innerHTML = text ? String(html`${icon('alert')}<span>${text}</span>`) : ''; };
 
@@ -225,10 +249,10 @@ export async function mapPage() {
         if (!b) return;
         if (b.dataset.group) { const next = new Set(on); if (!next.delete(b.dataset.group)) next.add(b.dataset.group); setGroups(next); }
         else if ('none' in b.dataset) setGroups(new Set());
-        else if ('panel' in b.dataset) { paintPanel(!layers.classList.contains('is-open')); view?.resize(); }
+        else if ('panel' in b.dataset) { paintPanel(!layers.classList.contains('is-open')); }
       });
 
-      $('[data-area]').addEventListener('change', (e) => go({ khu: e.target.value }));
+      $('[data-area]').addEventListener('change', (e) => go({ khu: e.target.value, vung: '' }));
 
       /* Chỉ hỏi quyền vị trí khi bấm nút. Từ chối thì bản đồ vẫn dùng được. */
       $('[data-here]').addEventListener('click', (e) => {
@@ -247,20 +271,16 @@ export async function mapPage() {
           view?.here(at);
         }, (error) => fail(error.code === 1 ? 'vm.denied' : 'vm.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
       });
-      $('[data-big]').addEventListener('click', (e) => {
-        const big = mapBox.classList.toggle('is-big');
-        e.currentTarget.setAttribute('aria-pressed', String(big));
-        e.currentTarget.querySelector('span').textContent = t(big ? 'vm.smaller' : 'map.big');
-        view?.resize();
-      });
+      $('[data-whole]').addEventListener('click', () => { if (state().vung || state().khu) go({ vung: '', khu: '' }); view?.home(); });
       $('.vm').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.dataset.pick) { pick(b.dataset.pick, true); mapBox.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }
+        if (b.dataset.pick) { pick(b.dataset.pick, true); window.scrollTo({ top: 0, behavior: 'instant' }); }
         else if (b.dataset.go) { const p = places.find((x) => x.id === b.dataset.go); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
         else if ('unpick' in b.dataset) pick(null);
+        else if ('unzone' in b.dataset) setZone('');
         else if ('more' in b.dataset) { save({ xem: state().xem + 1 }); paintList(); }
-        else if ('clear' in b.dataset) clear({ khu: '' });
+        else if ('clear' in b.dataset) clear({ khu: '', vung: '' });
         else if ('all' in b.dataset) setGroups(new Set(GROUP_IDS));
         else if ('adsAgain' in b.dataset) { b.disabled = true; readAds().then((x) => { counts = x; if (mapBox.isConnected) update(); }); }
         else if ('mapRetry' in b.dataset) { bad.hidden = true; if (view) view.retry(); else start(); }
@@ -272,17 +292,17 @@ export async function mapPage() {
       };
       async function start() {
         try {
-          const made = await createMap($('[data-map]'), { onPick: (id) => pick(id), onTiles: tiles });
+          const made = await createMap($('[data-map]'), { onPick: (id) => { closePanel(); pick(id); }, onTiles: tiles, onZone: (id) => { closePanel(); setZone(id); }, room });
           if (!made || !mapBox.isConnected) return;
           view = made;
           $('.vm-wait')?.remove();
-          view.show(found, ads);
+          { const { vung, q } = state(); view.show(found, ads, { vung, q }); }
           if (here) view.here(here);
-          if (chosen) pick(chosen, true); else if (state().khu) view.fit();
+          if (chosen) pick(chosen, true); else if (state().khu || state().vung || state().q) view.fit();
         } catch (error) { console.error(error); if (mapBox.isConnected) tiles(false); }
       }
       if (parseHash().path !== PATH || parseHash().query.loai) { isNamed ||= Boolean(parseHash().query.loai); save({}); } // địa chỉ cũ thành địa chỉ mới
-      paintPanel(matchMedia('(min-width: 860px)').matches);
+      paintPanel(false);
       update();
       if (state().chon) pick(state().chon);
       start();

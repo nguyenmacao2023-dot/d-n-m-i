@@ -3,7 +3,7 @@ if (location.hostname !== 'd-n-m-i-tau.vercel.app') {
   const rule = document.createElement('meta');
   rule.httpEquiv = 'Content-Security-Policy';
   const staging = 'orxwmpcytgmdqzpwbwqy.supabase.co';
-  rule.content = `connect-src 'self' https://open.er-api.com https://${staging} wss://${staging}; img-src 'self' data: blob: https://${staging} https://tile.openstreetmap.org; media-src 'self' blob: https://${staging}`;
+  rule.content = `connect-src 'self' https://open.er-api.com https://tiles.openfreemap.org https://${staging} wss://${staging}; img-src 'self' data: blob: https://${staging} https://tile.openstreetmap.org; media-src 'self' blob: https://${staging}`;
   document.head.append(rule);
 }
 

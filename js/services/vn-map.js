@@ -2,12 +2,13 @@
 // cửa hàng qua listStores, nơi cộng đồng đề xuất qua places.js, cơ quan từ js/data/gov-places.js, điểm tham quan từ js/data/places.js.
 // Tin trọ và tin việc làm chỉ có SỐ TIN THEO KHU VỰC (areaAds), không bao giờ thành địa điểm và không đọc tọa độ. Xem docs/BAN-DO.md.
 import { fold } from '../core/format.js';
-import { t, term } from '../core/i18n.js';
+import { t, term, lang } from '../core/i18n.js';
 import { AREAS, areaName, isDemo, canTryDemo } from '../core/config.js';
 import { OFFICES } from '../data/gov-places.js';
 import { PLACES } from '../data/places.js';
 import { TYPES as TOUR_TYPES } from '../data/place-more.js';
 import { DEMO_PLACES } from '../data/map-demo.js';
+import { ZONES } from '../data/khu-vuc.js';
 import { metres, inMacao } from './bus.js';
 
 /** Các nhóm bật/tắt, theo thứ tự hiện. Mã nằm trong ?lop= trên địa chỉ. Một nơi thuộc nhiều nhóm thì ghim lấy màu của nhóm đang bật đứng trước. */
@@ -62,13 +63,47 @@ const CENTRE = { peninsula: [22.199, 113.543], taipa: [22.158, 113.557], cotai: 
 export const areaAds = (counts) => Object.entries(AD_GROUPS).flatMap(([group, slug]) => AREAS.filter((a) => counts?.[slug]?.[a.id]).map((a) => ({
   id: `${group}:${a.id}`, source: 'ads', kind: group, groups: [group], tone: group, count: counts[slug][a.id], area: a.id, name: t(`vm.ads.${group}`, { area: a.name }), lat: CENTRE[a.id][0], lng: CENTRE[a.id][1], href: `#/danh-muc/${slug}?khu=${a.id}` })));
 
-/** Lọc theo nhóm đang bật (on: Set), khu vực và từ khóa (tên, loại, địa chỉ, khu vực; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
-export function findOnMap(places, { q = '', khu = '', on = null } = {}, from = null) {
-  const words = fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** Tên khu để hiện: người Việt thấy cách gọi quen thuộc, ngôn ngữ khác thấy tên thật. */
+export const zoneName = (z) => (lang === 'vi' ? z.vi : lang === 'zh-CN' ? z.cn : z.pt);
+/** Tên thật ghi trên biển đường, để đối chiếu. */
+export const zoneReal = (z) => (lang === 'zh-CN' ? `${z.zh} · ${z.pt}` : [z.zh, zoneName(z) === z.pt ? '' : z.pt].filter(Boolean).join(' · '));
+export const findZone = (id) => ZONES.find((z) => z.id === id) ?? null;
+const isInside = ({ lat, lng }, ring) => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [a, b] = [ring[i], ring[j]];
+    if ((a[0] > lat) !== (b[0] > lat) && lng < ((b[1] - a[1]) * (lat - a[0])) / (b[0] - a[0]) + a[1]) inside = !inside;
+  }
+  return inside;
+};
+const zoneMemory = new Map();
+/** Mã khu của một điểm. Rơi vào khe giữa hai khu, hay sát bờ nước, thì lấy khu có đường bao gần nhất trong vòng 150 m; xa hơn (sân bay, đảo cửa khẩu) thì không thuộc khu nào. */
+export function zoneOf(p) {
+  if (p.lat === null) return null;
+  const key = `${p.lat},${p.lng}`;
+  if (!zoneMemory.has(key)) {
+    const near = () => ZONES.map((z) => [z.id, Math.min(...z.ring.map(([lat, lng]) => metres(p, { lat, lng })))]).sort((a, b) => a[1] - b[1])[0];
+    const inside = ZONES.find((z) => isInside(p, z.ring));
+    const [id, far] = inside ? [inside.id, 0] : near();
+    zoneMemory.set(key, far < 150 ? id : null);
+  }
+  return zoneMemory.get(key);
+}
+const phrase = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
+const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase) : []; };
+/** Bỏ tên khu khỏi câu tìm. Chỉ nhận cả cụm hoặc từ hai chữ trở lên: gõ "phở" không được ra mọi nơi ở Phố cổ. */
+const withoutZone = (p, query) => zonePhrases(p).map((name) => (
+  ` ${query} `.includes(` ${name} `) ? ` ${query} `.replace(` ${name} `, ' ').trim() : query.includes(' ') && ` ${name} `.includes(` ${query} `) ? '' : null
+)).filter((x) => x !== null);
+
+/** Lọc theo nhóm đang bật (on: Set), khu vực, khu (vung) và từ khóa (tên, loại, địa chỉ, khu vực, tên khu cả hai cách gọi; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
+export function findOnMap(places, { q = '', khu = '', vung = '', on = null } = {}, from = null) {
+  const query = phrase(q);
+  const hasAll = (text, words) => words.split(' ').every((w) => text.includes(w));
   const list = places.filter((p) => {
-    if ((on && !p.groups.some((g) => on.has(g))) || (khu && p.area !== khu)) return false;
+    if ((on && !p.groups.some((g) => on.has(g))) || (khu && p.area !== khu) || (vung && zoneOf(p) !== vung)) return false;
     const text = fold([p.name, p.zh, p.type, t(`vm.kind.${p.kind}`), p.address, p.area && areaName(p.area)].filter(Boolean).join(' '));
-    return words.every((w) => text.includes(w));
+    return hasAll(text, query) || withoutZone(p, query).some((rest) => hasAll(text, rest));
   }).map((p) => ({ ...p, tone: GROUP_IDS.find((g) => p.groups.includes(g) && (!on || on.has(g))) }));
   if (!from) return list;
   return list.map((p) => ({ ...p, far: p.lat === null ? null : metres(from, p) })).sort((a, b) => (a.far ?? Infinity) - (b.far ?? Infinity));

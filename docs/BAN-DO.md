@@ -7,7 +7,9 @@ Một bản đồ duy nhất ở `#/ban-do`, bảy nhóm bật/tắt được. T
 | `js/pages/vn-map.js` | Trang bản đồ kèm danh sách, trang chi tiết |
 | `js/services/vn-map.js` | Gom dữ liệu, **quy tắc hiển thị và chia nhóm** (`allPlaces`, `isMappable`, `groupsOf`), lọc, tìm, gộp ghim |
 | `js/pages/suggest-place.js`, `js/services/places.js` | Gửi, theo dõi và duyệt đề xuất |
-| `js/ui/map-view.js` | Nơi duy nhất chạm vào Leaflet và ảnh nền bản đồ |
+| `js/ui/map-view.js` | Nơi duy nhất chạm vào Leaflet, MapLibre và nền bản đồ |
+| `js/data/khu-vuc.js` | 25 khu: tên người Việt quen gọi, tên thật, đường bao |
+| `js/data/map-style.js` | Màu của nền pastel |
 | `js/data/map-demo.js` | Địa điểm mẫu, chỉ hiện ở localhost, bản Preview và chế độ Xem thử |
 | `css/map.css`, `assets/brand/banner-map.svg` | Giao diện |
 | `tests/ban-do.test.mjs`, `tests/trinh-duyet/kich-ban/10-ban-do.mjs` | Kiểm thử, không gọi mạng |
@@ -61,7 +63,20 @@ Tin trọ cũ giữ nguyên ghim cũ tới khi chủ tự đổi; đổi ghim th
 
 Nhóm (`lop`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) và số trang (`xem`) nằm trên địa chỉ, nên xem chi tiết rồi quay lại vẫn đúng chỗ. Địa điểm cộng đồng được giữ một phút trong máy; vừa ghi gì thì đọc lại ngay.
 
-## Vì sao chọn Leaflet
+## Khu theo cách gọi của người Việt
+
+- Đổi tên: sửa `vi` trong `js/data/khu-vuc.js`. Không sửa `id`, vì nó nằm trên địa chỉ (`?vung=`).
+- Đường bao tự chia theo đường phố quanh tên khu trên OpenStreetMap, không phải ranh giới hành chính; trang có ghi rõ điều này.
+- Phóng xa: bốn khu vực lớn. Gần hơn: tên khu kèm số địa điểm. Bấm vào khu, đang tìm, hoặc phóng gần nữa: hiện ghim.
+- Giao diện tiếng Trung và tiếng Anh hiện tên thật của khu. Tìm kiếm nhận cả hai cách gọi.
+
+## Nền bản đồ
+
+MapLibre vẽ nền pastel từ dữ liệu của OpenFreeMap (miễn phí, không cần khóa) bên dưới Leaflet. Máy không có WebGL2, OpenFreeMap hỏng trước khi hiện được gì, hoặc quá 9 giây chưa hiện: tự về ảnh nền OpenStreetMap. Khung đặt ghim trong form luôn dùng ảnh OpenStreetMap vì có tên tòa nhà. Bắt buộc giữ dòng ghi nguồn ở góc bản đồ.
+
+## Vì sao chọn Leaflet làm bộ máy chính
+
+Bảng này so các lựa chọn lúc đầu; nay MapLibre chỉ được thêm để vẽ nền.
 
 | | Leaflet + OpenStreetMap | MapLibre | Google Maps |
 |---|---|---|---|
