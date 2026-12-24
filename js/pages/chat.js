@@ -13,7 +13,7 @@ import { shrinkImage } from '../ui/image.js';
 import { messageBody, mountVoice, emojiPanel, checkVideo, record, pickPlace, clock, VIDEO_MB, VIDEO_SECONDS, VOICE_SECONDS } from '../ui/chat-tools.js';
 import { canTranslate, translationSlot, translateButton, mountTranslate } from '../ui/translate.js';
 import { fold } from '../core/format.js';
-import { refresh } from '../core/router.js';
+import { refresh, replaceRoute, buildHash } from '../core/router.js';
 import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, markConversationRead, addToOutbox, dropFromOutbox, discardMessage, dropFile, deliver, stopDelivery, onDelivery, isSending, pendingOf } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
 import { callSetting } from '../services/calls.js';
@@ -105,7 +105,7 @@ const bar = (c) => ({
   locked: () => html`<p class="chat-shut" role="status">${icon('clock')}<span>${t('chat.firstDone', { n: FIRST_LIMIT, name: c.otherName })}</span></p>`,
 }[mode(c)]?.() ?? composer(c));
 
-export async function threadPage({ id }) {
+export async function threadPage({ id }, { soan = '' } = {}) {
   const page = (title, content, mount, extra = '') => ({ title, nav: 'messages', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
   if (isDemo) return page(t('account.messages'), noDemo());
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
@@ -116,10 +116,10 @@ export async function threadPage({ id }) {
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
     <div role="log" aria-label="${t('account.messages')}"><ul class="chat-list" data-chat></ul></div>
     <div class="comment-bar" data-bar>${bar(c)}</div>`,
-  (root) => mountThread(root, c, first), menu);
+  (root) => mountThread(root, c, first, soan.trim().slice(0, MESSAGE_LIMIT)), menu);
 }
 
-function mountThread(root, start, first) {
+function mountThread(root, start, first, draft) {
   let c = start;
   const list = root.querySelector('[data-chat]');
   const older = root.querySelector('[data-older]');
@@ -358,6 +358,12 @@ function mountThread(root, start, first) {
 
   // Rời trang thì dừng ghi âm và dừng phát ngay, không đợi nhịp kiểm tra sau.
   window.addEventListener('hashchange', () => setTimeout(() => { if (!list.isConnected) stop(); }, 1500), { once: true });
+  // Câu soạn sẵn (nút "Mình muốn nhận"): chỉ điền vào ô còn trống, người dùng tự bấm gửi. Bỏ khỏi địa chỉ để quay lại thì không điền lần nữa.
+  if (draft) {
+    replaceRoute(buildHash(`/tro-chuyen/${c.id}`));
+    const input = form?.elements.body;
+    if (input && !input.value) { input.value = draft; input.dispatchEvent(new Event('input')); }
+  }
   paint(true);
   seen();
   if (navigator.onLine) waiting.filter((m) => !m.refused).forEach((m) => deliver(c.id, m));
