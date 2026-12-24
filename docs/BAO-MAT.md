@@ -16,6 +16,8 @@ Việc còn lại và thứ tự áp dụng: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Lỗi đã biết, chưa vá trên hệ thống thật
 
+`security_fixes.sql` đã chạy trên staging ngày 24/12/2026 (`v17_security_fixes`), CHƯA chạy ở Production.
+
 | Mức | Lỗi | Cách vá |
 | --- | --- | --- |
 | Vừa | Bơm hoặc dìm được số lượt lưu của tin và số người theo dõi cửa hàng | `supabase/proposals/security_fixes.sql` |

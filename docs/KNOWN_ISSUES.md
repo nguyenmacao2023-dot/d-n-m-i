@@ -4,7 +4,7 @@ Các lỗi trong [AUDIT_REPORT.md](AUDIT_REPORT.md) chưa sửa, và lý do. Ph�
 
 ## 1. Cần duyệt riêng vì đụng tới database hoặc Edge Function
 
-Chưa có gì trong bảng này được chạy ở staging hay Production. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
+Bước 1 đã chạy trên staging ngày 24/12/2026 (`v17_security_fixes`), CHƯA chạy ở Production. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
 
 | Thứ tự | Việc | Tác động | Kiểm thử | Hoàn tác |
 | --- | --- | --- | --- | --- |
