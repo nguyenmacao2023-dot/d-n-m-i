@@ -90,10 +90,10 @@ export function zoneOf(p) {
   return zoneMemory.get(key);
 }
 const phrase = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
-const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase) : []; };
-/** Bỏ tên khu khỏi câu tìm. Chỉ nhận cả cụm hoặc từ hai chữ trở lên: gõ "phở" không được ra mọi nơi ở Phố cổ. */
+const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.find ?? '', z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase).filter(Boolean) : []; };
+/** Bỏ tên khu khỏi câu tìm. Chỉ nhận cả tên, hoặc tên thiếu chữ đầu ("già hòn", "công viên núi"): gõ "phở", "công viên", "trung tâm" không được ra mọi nơi trong khu có chữ đó. */
 const withoutZone = (p, query) => zonePhrases(p).map((name) => (
-  ` ${query} `.includes(` ${name} `) ? ` ${query} `.replace(` ${name} `, ' ').trim() : query.includes(' ') && ` ${name} `.includes(` ${query} `) ? '' : null
+  ` ${query} `.includes(` ${name} `) ? ` ${query} `.replace(` ${name} `, ' ').trim() : query.includes(' ') && name.slice(name.indexOf(' ') + 1) === query ? '' : null
 )).filter((x) => x !== null);
 
 /** Lọc theo nhóm đang bật (on: Set), khu vực, khu (vung) và từ khóa (tên, loại, địa chỉ, khu vực, tên khu cả hai cách gọi; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */

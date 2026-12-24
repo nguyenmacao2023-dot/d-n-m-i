@@ -211,6 +211,7 @@ export default [
     x.same([await count(page), /vung=huu-han/.test(await hash(page)), await page.locator('#main [data-zone]').count()], [n, true, 0], 'Chỉ còn nơi trong khu');
     x.ok(await page.locator('#main .vm-pin, #main .vm-many').count() > 0, 'Chọn khu mà không hiện ghim');
     await page.reload(); await x.ready(page); x.same(await count(page), n, 'Tải lại');
+    await search(page, 'khongconoinao'); x.same([await count(page), await card.isVisible()], [0, true], 'Tìm không thấy vẫn giữ khu'); await search(page, '');
     await card.locator('[data-unzone]').click(); x.same([await count(page), await card.isVisible()], [all, false], 'Bỏ chọn khu');
     await search(page, 'cho gia hon'); const viet = await names(page); await search(page, 'iao hon');
     x.ok(viet.length >= n && viet.every((v) => v), 'Tìm theo cách gọi'); x.ok((await names(page)).length >= n, 'Tìm theo tên thật');

@@ -235,7 +235,7 @@ export async function mapPage() {
         $('[data-area]').value = khu;
         $('[data-x]').hidden = !q;
         update();
-        if ('khu' in next || 'vung' in next || next.q) { if (state().khu || state().vung || state().q) view?.fit(); else view?.start(); }
+        if ('khu' in next || 'vung' in next || next.q) { if (!state().khu && !state().vung && !state().q) view?.start(); else if (found.length || ads.length || state().vung) view?.fit(); }
       };
       const say = (text) => { note.hidden = !text; note.innerHTML = text ? String(html`${icon('alert')}<span>${text}</span>`) : ''; };
 

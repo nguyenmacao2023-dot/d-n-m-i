@@ -96,6 +96,9 @@ test('các khu: mã không trùng, đủ tên, chữ nằm trong Macao, mỗi đ
   const ids = (q) => M.findOnMap(all, { q }).map((p) => p.id);
   assert.ok(ids('cho gia hon').length > 0); assert.deepEqual(ids('祐漢').filter((x) => !ids('cho gia hon').includes(x)), []);
   assert.ok(ids('pho co').length > ids('phở').length, 'phở không được khớp Phố cổ');
+  const inPark = all.filter((p) => M.zoneOf(p) === 'thap-thach').map((p) => p.id);
+  assert.ok(inPark.length && inPark.every((x) => ids('khu công viên núi').includes(x) && ids('công viên núi').includes(x)), 'tìm theo tên khu');
+  assert.ok(!inPark.every((x) => ids('công viên').includes(x)), 'gõ công viên không được ra mọi nơi trong Khu Công Viên Núi');
   assert.equal(M.findOnMap(all, { vung: 'huu-han' }).every((p) => M.zoneOf(p) === 'huu-han'), true);
 });
 test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và tỷ giá', async () => {

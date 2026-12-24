@@ -70,11 +70,10 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   let good = false;
   let giveUp;
   const shown = () => { if (!good) { good = true; clearTimeout(giveUp); onTiles(true); } };
+  const clear = () => { clearTimeout(giveUp); const old = ground; ground = null; good = false; old?.remove(); }; // gỡ nền cũ trước: lúc gỡ, MapLibre cũng báo mất WebGL
   const useImages = () => {
-    clearTimeout(giveUp);
     if (live !== map) return;
-    ground?.remove();
-    good = false;
+    clear();
     ground = L.tileLayer(TILES, { maxZoom: 19, attribution: OSM }).addTo(map);
     ground.on('tileload', shown);
     ground.on('tileerror', () => { if (!good) onTiles(false); });
@@ -84,14 +83,16 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     if (live !== map) return;
     if (!make) { useImages(); return; }
     try {
-      ground = make().addTo(map);
+      clear();
+      const mine = make().addTo(map);
+      ground = mine;
       map.attributionControl.addAttribution(PASTEL);
-      ground.on('remove', () => map.attributionControl.removeAttribution(PASTEL));
-      const gl = ground.getMaplibreMap();
-      const drop = () => { if (!good && ground?.getMaplibreMap?.() === gl) useImages(); };
-      gl.on('sourcedata', (e) => { if (e.tile && e.tile.state === 'loaded') shown(); });
+      mine.on('remove', () => map.attributionControl.removeAttribution(PASTEL));
+      const gl = mine.getMaplibreMap();
+      const drop = () => { if (!good && ground === mine) useImages(); };
+      gl.on('sourcedata', (e) => { if (ground === mine && e.tile?.state === 'loaded') shown(); });
       gl.on('error', drop); // hỏng trước khi hiện được gì mới đổi nền; về sau thiếu vài mảnh thì thôi
-      gl.getCanvas().addEventListener('webglcontextlost', () => { good = false; useImages(); });
+      gl.getCanvas().addEventListener('webglcontextlost', () => { if (ground === mine) useImages(); });
       giveUp = setTimeout(drop, WAIT);
     } catch (error) { console.warn('Không vẽ được nền pastel', error); useImages(); }
   };
@@ -123,7 +124,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const showsPins = () => !onZone || isSearching || Boolean(zone) || map.getZoom() >= PINS;
   const shapes = !onZone ? [] : ZONES.map((z, i) => {
     const shape = L.polygon(z.ring, { color: '#6d7c8b', weight: 1, dashArray: '4 3', fillColor: TONES[i % TONES.length], fillOpacity: 0.16, smoothFactor: 0.6 }).addTo(zones);
-    shape.on('click', (ev) => { L.DomEvent.stop(ev); if (showsPins()) onPick(null); else onZone(z.id); });
+    shape.on('click', (ev) => { L.DomEvent.stop(ev); if (chosen || z.id === zone || (showsPins() && !zone)) onPick(null); else onZone(z.id); });
     return [z, shape];
   });
   const paintZones = () => shapes.forEach(([z, shape]) => {
@@ -227,6 +228,6 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: 16 });
     },
     resize() { map.invalidateSize({ animate: false }); },
-    retry() { ground?.remove(); ground = null; good = false; if (onSpot) useImages(); else usePastel(); },
+    retry() { clear(); if (onSpot) useImages(); else usePastel(); },
   };
 }
