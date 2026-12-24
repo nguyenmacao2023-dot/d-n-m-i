@@ -51,7 +51,7 @@
 .is-open .vm-all { display: flex; gap: 10px; margin-top: 8px; } .vm-all > * { flex: 1; min-height: 44px; gap: 6px; } .vm-all .icon { width: 16px; height: 16px; }
 .is-open .vm-on { display: block; margin: 8px 0 0; color: var(--text-2); font-size: 13px; text-align: center; }
 /* Khu đang chọn */
-.vm-here { position: absolute; z-index: 3; top: 118px; left: 50%; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding-left: 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--float); transform: translateX(-50%); }
+.vm-here { position: absolute; z-index: 3; top: 118px; left: 50%; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); padding-left: 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--float); transform: translateX(-50%); }
 .vm-here[hidden] { display: none; } .vm-here > span { min-width: 0; padding: 6px 0; line-height: 1.25; } .vm-here b { display: block; font-size: 15px; } .vm-here small { display: block; color: var(--text-2); font-size: 12px; }
 .vm-here i { flex: none; padding: 3px 9px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-style: normal; font-weight: 700; } .vm-here .vm-x { flex: none; display: grid; place-items: center; width: 44px; height: 48px; color: var(--text-2); }
 /* Tên khu trên bản đồ */
