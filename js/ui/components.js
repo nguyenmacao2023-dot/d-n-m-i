@@ -2,7 +2,7 @@ import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
-import { shortAreaName, canTryDemo, isDemo } from '../core/config.js';
+import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
 import { getCategory, availabilityOf, isFree } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
@@ -35,12 +35,6 @@ export const badge = (name, tone) => html`<span class="round tone-c-${tone}">${i
 export const categoryIcon = (slug) => LOOK[slug]?.[0] ?? 'tag';
 export const categoryBadge = (slug) => badge(categoryIcon(slug), LOOK[slug]?.[1] ?? 'slate');
 
-/** Ảnh của tin. Không có ảnh, hoặc ảnh hỏng, thì hiện nền nhạt theo màu danh mục kèm biểu tượng và tên danh mục. */
-export const listingPhoto = (l, src = l.images[0], alt = '', { eager = false } = {}) => html`<span class="photo">
-    <span class="photo-empty is-tinted tone-c-${LOOK[l.category]?.[1] ?? 'slate'}" aria-hidden="true">${icon(categoryIcon(l.category))}<small>${getCategory(l.category).name}</small></span>
-    ${src && html`<img src="${src}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`}
-  </span>`;
-
 export function topBar({ title, back = '#/', actions = '', closeIcon = false }) {
   return html`<header class="topbar">
     <button class="icon-btn" data-action="back" data-fallback="${back}" aria-label="${closeIcon ? t('action.close') : t('action.back')}">${icon(closeIcon ? 'x' : 'chevron-left')}</button>
@@ -70,12 +64,8 @@ export function availabilityTag(l) {
   return labels && html`<span class="tag ${l.available ? 'tag-ok' : 'tag-off'}">${labels[l.available ? 0 : 1]}</span>`;
 }
 
-// Nhãn trên ảnh chỉ báo điều người xem cần biết trước khi bấm: tin không còn nhận, hoặc cửa hàng đang đóng cửa.
-export const cardTag = (l) => (!l.available && availabilityTag(l)) || (l.store?.isOpen === false && html`<span class="tag tag-shut">${t('store.closed')}</span>`);
-/** Chấm xanh cạnh nơi bán: cửa hàng đang mở cửa. */
-const openDot = (l) => l.store?.isOpen && html`<i class="open-dot" title="${t('store.isOpen')}"></i><span class="sr-only">${t('store.isOpen')}, </span>`;
-/** Dòng phụ của thẻ tin: nơi bán rồi tới lúc đăng. */
-export const metaLine = (l, place = shortAreaName(l.area)) => html`<p class="meta-line">${place && html`<span>${openDot(l)}${place}</span>`}<time datetime="${l.publishedAt}">${timeAgo(l.publishedAt)}</time></p>`;
+// Nhãn trên ảnh chỉ báo điều người xem cần biết trước khi bấm: tin không còn nhận.
+const soldOutTag = (l) => !l.available && availabilityTag(l);
 
 // Tình trạng tin và giờ mở cửa là hai dữ liệu độc lập, luôn ghi rõ cái nào của tin, cái nào của cửa hàng.
 // Phần nào không có dữ liệu thì bỏ qua, không suy đoán.
@@ -110,32 +100,37 @@ const FACTS = {
 };
 function rowFacts(l) {
   const [first, ...rest] = FACTS[l.category](l.attributes);
-  const facts = [first, ['map-pin', shortAreaName(l.area)], ...rest].filter(([, text]) => text);
+  const facts = [first, ['map-pin', l.store && shortAreaName(l.area)], ...rest].filter(([, text]) => text);
   return html`<ul class="row-facts">${facts.map(([name, text]) => html`<li>${name && icon(name)}<span>${text}</span></li>`)}</ul>`;
 }
 
-/** Tin dạng hàng. seller: tắt ở trang của chính cửa hàng hoặc người bán. */
-export function listingRow(l, { seller = true } = {}) {
+/** Tin dạng hàng. */
+export function listingRow(l) {
   const facts = Boolean(FACTS[l.category]);
-  return html`<article class="row-card is-${l.category} ${l.available ? '' : 'is-off'}">
-    <div class="row-photo">${listingPhoto(l)}${cardTag(l)}</div>
+  return html`<article class="row-card">
+    <div class="row-photo">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${soldOutTag(l)}</div>
     <div class="row-body">
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
+      ${!facts && html`<p class="row-desc">${l.description}</p>`}
       ${priceText(l)}
-      ${facts ? rowFacts(l) : html`<p class="row-desc">${l.description}</p>`}
-      ${metaLine(l, seller && (l.store || facts) ? l.sellerName : facts ? '' : undefined)}
+      ${facts && rowFacts(l)}
+      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${areaName(l.area)}</span>`}</p>
+      ${statusLine(l)}
     </div>
     ${favoriteButton(l)}
   </article>`;
 }
 
 export function featuredCard(l) {
-  return html`<article class="feature-card ${l.available ? '' : 'is-off'}">
-    <div class="feature-photo">${listingPhoto(l)}${cardTag(l)}</div>
+  const c = getCategory(l.category);
+  return html`<article class="feature-card">
+    <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${soldOutTag(l)}</div>
     <div class="feature-body">
-      ${priceText(l)}
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
-      <div class="feature-foot">${metaLine(l)}${favoriteButton(l, { count: true })}</div>
+      <p>${c.name}</p>
+      ${priceText(l)}
+      ${statusLine(l)}
+      <div class="feature-foot"><span>${icon('clock')}${timeAgo(l.publishedAt)}</span>${favoriteButton(l, { count: true })}</div>
     </div>
   </article>`;
 }
@@ -143,10 +138,9 @@ export function featuredCard(l) {
 export const storeAvatar = (s) => html`<span class="store-avatar">${s.logo ? photo(s.logo, '') : html`<span aria-hidden="true">${s.name.slice(0, 1)}</span>`}</span>`;
 export const storeName = (s) => html`<span class="store-name">${s.name}${s.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}<span class="sr-only">${t('store.verifiedShort')}</span></span>`}</span>`;
 
-const storeKind = (s) => s.storeType && html`${term(s.storeType)}${s.isOpen !== null && ' · '}`;
 export function storeRow(s) {
   return html`<article class="store-row">${storeAvatar(s)}
-    <div class="store-row-body"><h3><a class="stretched" href="#/cua-hang/${s.id}">${storeName(s)}</a></h3><p>${storeKind(s)}${openState(s)}</p></div>
+    <div class="store-row-body"><h3><a class="stretched" href="#/cua-hang/${s.id}">${storeName(s)}</a></h3><p>${s.storeType && html`${term(s.storeType)}${s.isOpen !== null && ' · '}`}${openState(s)}</p></div>
     ${followButton(s)}</article>`;
 }
 
@@ -174,26 +168,14 @@ export const notFound = (title = t('error.notFound'), text = t('error.notFoundTe
 /** Chợ hoặc danh mục chưa có tin: mời đăng, chỉ cách đăng, gợi ý nơi khác. Không bịa số lượng hay tin mẫu. */
 const RELATED = { 'viec-lam': ['#/co-quan', 'landmark', 'empty.agencies'], 'giay-to-dich-vu': ['#/co-quan', 'landmark', 'empty.agencies'], 'suc-khoe': ['#/co-quan', 'landmark', 'empty.agencies'], 'tin-tuc-luat': ['#/phap-luat', 'scale', 'empty.law'] };
 const SUGGEST = ['viec-lam', 'tim-tro', 'am-thuc', 'thanh-ly'];
-// Mục người đang xem danh mục này hay cần tới.
-const NEAR = {
-  'viec-lam': ['tim-tro', 'giay-to-dich-vu', 'rao-vat'], 'tim-tro': ['sua-chuyen-nha', 'thanh-ly', 'viec-lam'], 'am-thuc': ['cho-viet', 'viec-lam', 'rao-vat'], 'thanh-ly': ['cong-nghe', 'cho-viet', 'sua-chuyen-nha'],
-  'cho-viet': ['am-thuc', 'thanh-ly', 'gui-do'], 'tin-tuc-luat': ['giay-to-dich-vu', 'viec-lam', 'suc-khoe'], 'sua-chuyen-nha': ['tim-tro', 'thanh-ly', 'gui-do'], 'gui-do': ['ve-may-bay', 'gui-tien', 'cho-viet'],
-  've-may-bay': ['gui-do', 'giay-to-dich-vu', 'gui-tien'], 'lam-dep': ['thuoc-my-pham', 'suc-khoe', 'viec-lam'], 'cong-nghe': ['thanh-ly', 'sua-chuyen-nha', 'cho-viet'], 'thuoc-my-pham': ['suc-khoe', 'lam-dep', 'cho-viet'],
-  'gui-tien': ['gui-do', 've-may-bay', 'giay-to-dich-vu'], 'rao-vat': ['thanh-ly', 'viec-lam', 'tim-tro'], 'suc-khoe': ['thuoc-my-pham', 'giay-to-dich-vu', 'lam-dep'], 'giay-to-dich-vu': ['tin-tuc-luat', 've-may-bay', 'viec-lam'],
-};
-const categoryChips = (slugs, href) => html`<div class="chips chips-wrap">${slugs.map((slug) => html`<a class="chip" href="${href(slug)}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</div>`;
-export const nearCategories = (category) => html`<p class="first-more">${t('few.near')}</p>${categoryChips(NEAR[category.slug] ?? SUGGEST, (slug) => `#/danh-muc/${slug}`)}`;
-/** Danh mục còn ít tin: thẻ mời đăng nằm ngay sau tin cuối, thay cho khoảng trống. total: số tin của cả danh mục, để trống khi đang lọc. */
-export const fewListings = (category, total) => html`<aside class="invite">${categoryBadge(category.slug)}<div><b>${t('few.title', { name: category.name })}</b>${total && html`<p>${t('few.text', { n: total })}</p>`}
-    <a class="btn btn-small btn-primary" href="#/dang-tin?category=${category.slug}">${icon('plus')}${t('few.post')}</a></div>
-    <div class="invite-near">${nearCategories(category)}</div></aside>`;
 export function firstListing(category = null) {
   const related = RELATED[category?.slug];
   return html`<div class="state first-listing">${icon(category ? categoryIcon(category.slug) : 'tag')}<h2>${category ? t('empty.category', { name: category.name }) : t('home.first')}</h2><p>${t('empty.text')}</p>
     <a class="btn btn-primary" href="#/dang-tin${category ? `?category=${category.slug}` : ''}">${icon('plus')}${t('empty.post')}</a>
     <ol class="first-steps">${[1, 2, 3].map((n) => html`<li>${t(`empty.step${n}`)}</li>`)}</ol>
     ${related && html`<a class="first-related" href="${related[0]}">${icon(related[1])}<span><small>${t('empty.related')}</small>${t(related[2])}</span>${icon('chevron-right')}</a>`}
-    ${category ? nearCategories(category) : html`<p class="first-more">${t('empty.start')}</p>${categoryChips(SUGGEST, (slug) => `#/dang-tin?category=${slug}`)}`}
+    <p class="first-more">${t(category ? 'empty.others' : 'empty.start')}</p>
+    <div class="chips chips-wrap">${SUGGEST.filter((slug) => slug !== category?.slug).map((slug) => html`<a class="chip" href="${category ? `#/danh-muc/${slug}` : `#/dang-tin?category=${slug}`}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</div>
     ${canTryDemo && html`<button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button>`}</div>`;
 }
 
@@ -211,11 +193,8 @@ export const pushInvite = (show) => show && html`<aside class="push-invite card"
 export function skeleton(path = '') {
   const kind = path.startsWith('/tin/') ? 'detail' : /^\/(nguoi-dung|cua-hang)\/|^\/tai-khoan$/.test(path) ? 'profile' : path.startsWith('/bai/') ? 'post' : path === '/kham-pha' ? 'feed' : 'list';
   const isTab = ['/', '/kham-pha', '/tai-khoan'].includes(path);
-  const market = kind === 'feed' && /[?&]tab=mua-ban/.test(location.hash);
-  const card = (cls) => html`<div class="sk ${cls}"><i></i><span></span><span></span><span></span></div>`;
   return html`<div class="skeleton is-${kind}" role="status" aria-busy="true" aria-label="${t('state.loading')}">
-    ${!isTab && html`<div class="sk-bar"><button class="icon-btn" data-action="back" aria-label="${t('action.back')}">${icon('chevron-left')}</button></div>`}${market ? html`<div class="sk"></div><div class="sk sk-line"></div><div class="tile-grid is-market">${[1, 2, 3, 4].map(() => card('sk-tile'))}</div>`
-      : /^\/danh-muc\/./.test(path) ? html`<div class="sk sk-line"></div><div class="sk sk-line"></div><div class="row-list">${[1, 2, 3, 4].map(() => card('sk-row'))}</div>` : [1, 2, 3, 4].map(() => html`<div class="sk"></div>`)}</div>`;
+    ${!isTab && html`<div class="sk-bar"><button class="icon-btn" data-action="back" aria-label="${t('action.back')}">${icon('chevron-left')}</button></div>`}${[1, 2, 3, 4].map(() => html`<div class="sk"></div>`)}</div>`;
 }
 
 /** Nút chuông; số chưa đọc do main.js điền. */

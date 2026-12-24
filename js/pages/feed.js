@@ -11,9 +11,9 @@ import { listCategories, listStores, searchListings } from '../services/marketpl
 import { listFeed, questionToAnswer } from '../services/social.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
-import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing, fewListings, categoryIcon } from '../ui/components.js';
+import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
-import { FEW, toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
+import { toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch } from './browse.js';
 
 const PATH = '/kham-pha';
 const TABS = [['danh-cho-ban', 'for-you', t('feed.forYou')], ['moi-nhat', 'latest', t('feed.latest')], ['cong-dong', 'community', t('feed.community')], ['mua-ban', 'market', t('feed.market')]];
@@ -38,7 +38,7 @@ async function results(query) {
   const chips = tab !== 'community' && filterChips(category, PATH, { ...query, tab: currentTab(query)[0] }, { market, cls: market ? 'is-wide' : '' });
   if (!total) return html`${chips}${emptyFeed(tab, query, category)}`;
   return html`${chips}${(query.q || market) && html`<p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>`}
-    ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>${category && total <= FEW && fewListings(category, !query.q && !activeFilters(category, query, true) && !getArea() && total)}` : feedList(items)}
+    ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(items)}
     ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.more')}</a>`
       : html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
 }
@@ -72,7 +72,7 @@ const categoryRail = (categories, current, query) => {
   return html`<div class="market-bar">${filterButton(activeFilters(current, query, true))}
     <nav class="chips chips-scroll" aria-label="${t('category.label')}">
       <a class="chip" data-replace href="${link(null)}" ${current ? '' : html`aria-current="true"`}>${t('filter.all')}</a>
-      ${categories.map((c) => html`<a class="chip" data-replace data-category="${c.slug}" href="${link(c)}" ${c === current ? html`aria-current="true"` : ''}>${icon(categoryIcon(c.slug))}${c.name}</a>`)}</nav></div>`;
+      ${categories.map((c) => html`<a class="chip" data-replace data-category="${c.slug}" href="${link(c)}" ${c === current ? html`aria-current="true"` : ''}><span aria-hidden="true">${c.icon}</span>${c.name}</a>`)}</nav></div>`;
 };
 
 export async function feedPage(_, query) {

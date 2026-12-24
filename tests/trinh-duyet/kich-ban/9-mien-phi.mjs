@@ -131,10 +131,9 @@ export default [
     await x.go(page, '#/kham-pha?tab=mua-ban&free=1&q=tu%20quan%20ao');
     await shows(x, page, [DO.tang], 'Miễn phí kèm từ khóa');
   }],
-  ['ô Đồ miễn phí trong Tất cả chức năng mở đúng danh sách, gõ tìm ra ô đó', async (x) => {
+  ['ô Đồ miễn phí trong Tất cả chức năng mở đúng danh sách', async (x) => {
     gifts(x);
     const page = await x.open('#/danh-muc');
-    await page.locator('#main input[name=find]').fill('mien phi');
     await page.locator('#main').getByRole('link', { name: 'Đồ miễn phí' }).click();
     await page.waitForFunction(() => location.hash.includes('free=1'));
     await x.ready(page);

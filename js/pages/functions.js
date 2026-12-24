@@ -3,7 +3,6 @@ import { t, term, lang, LANGS } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { areaName, isDemo } from '../core/config.js';
-import { fold } from '../core/format.js';
 import { getCategory } from '../data/categories.js';
 import { listStores } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
@@ -18,10 +17,8 @@ export const GROUPS = [
   ['all.care', ['am-thuc', 'lam-dep', 'suc-khoe', 'thuoc-my-pham']],
   ['all.send', ['gui-do', 'gui-tien', 've-may-bay', 'tin-tuc-luat']],
 ];
-/** Cho tên có dấu gạch chéo xuống dòng ngay sau dấu đó, thay vì cắt giữa một từ. */
-export const breakable = (name) => name.replace('/', '/\u200b');
 const tile = ({ href, action }, mark, label, note = '') => {
-  const body = html`${mark}<b>${breakable(label)}</b>${note && html`<small>${note}</small>`}`;
+  const body = html`${mark}<b>${label}</b>${note && html`<small>${note}</small>`}`;
   return action ? html`<button class="func" data-action="${action}">${body}</button>` : html`<a class="func" href="${href}">${body}</a>`;
 };
 const group = (title, items) => html`<section class="func-group card"><h2>${title}</h2><div class="func-grid">${items}</div></section>`;
@@ -33,8 +30,6 @@ export async function functionsPage() {
   return {
     title: t('all.title'), nav: 'home',
     body: html`${topBar({ title: t('all.title'), actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}
-      <div class="searchbar func-find" role="search">${icon('search')}<input type="search" name="find" placeholder="${t('all.find')}" aria-label="${t('all.find')}" autocomplete="off" enterkeyhint="search" maxlength="40"></div>
-      <p class="func-none" role="status"></p>
       <div class="func-groups">${GROUPS.map(([title, slugs]) => group(t(title), [...slugs.map((slug) => tile({ href: `#/danh-muc/${slug}` }, categoryBadge(slug), getCategory(slug).name)), title === 'all.trade' && tile({ href: '#/kham-pha?tab=mua-ban&free=1' }, badge('gift', 'green'), t('free.title'))]))}
       ${group(t('all.together'), [
     tile({ href: '#/kham-pha?tab=cong-dong' }, badge('messages-square', 'green'), t('all.posts')),
@@ -67,26 +62,7 @@ export async function functionsPage() {
     tile({ href: '#/tai-khoan/tro-giup' }, badge('circle-help', 'purple'), t('account.help')),
     tile({ href: '#/gioi-thieu' }, badge('info', 'green'), t('menu.about')),
     !isDemo && user?.role === 'admin' && tile({ href: '#/quan-tri' }, badge('shield-check', 'slate'), t('admin.title'))])}</div>`,
-    mount: mountFind,
   };
-}
-
-/** Lọc theo tên ngay trên trang, gõ không dấu cũng ra. */
-function mountFind(root) {
-  const input = root.querySelector('.func-find input');
-  const none = root.querySelector('.func-none');
-  const apply = () => {
-    const words = fold(input.value).split(/\s+/).filter(Boolean);
-    let shown = 0;
-    root.querySelectorAll('.func-group').forEach((box) => {
-      const hits = [...box.querySelectorAll('.func')].filter((el) => { const text = fold(el.textContent); el.hidden = !words.every((w) => text.includes(w)); return !el.hidden; }).length;
-      box.hidden = !hits;
-      shown += hits;
-    });
-    none.textContent = shown ? '' : t('all.findNone');
-  };
-  input.addEventListener('input', apply);
-  apply(); // bản giữ lại khi quay về có thể còn ô đang ẩn
 }
 
 /** Thẻ cửa hàng có ảnh bìa, dùng trên trang chủ. Ứng dụng chưa có đánh giá nên không hiện sao. */

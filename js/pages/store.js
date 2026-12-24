@@ -25,7 +25,7 @@ export async function storePage({ id }, query) {
       ${s.isHidden && notice(t('store.hidden'))}
       ${storeCard(s)}
       <section class="block"><div class="block-head"><h2>${t('store.listings', { n: total })}</h2></div>
-        ${items.length ? html`<div class="row-list">${items.map((l) => listingRow(l, { seller: false }))}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
+        ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
         ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>
       ${!isDemo && getUser()?.role === 'admin' && !(s.isHidden && !s.isVerified) && html`<nav class="card menu-list" aria-label="${t('admin.title')}"><button data-action="ask-verify" data-id="${s.id}" data-name="${s.name}" data-to="${s.isVerified ? '' : '1'}">${icon('badge-check')}<span>${t(s.isVerified ? 'admin.unverify' : 'admin.verify')}</span>${icon('chevron-right')}</button></nav>`}
       ${!mine && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="store" data-id="${s.id}">${icon('flag')}<span>${t('report.store')}</span>${icon('chevron-right')}</button></nav>`}

@@ -28,7 +28,7 @@ export async function personPage({ id }, query = {}) {
   const content = () => html`${stores.length > 0 && html`<section class="block person-stores"><h2 class="sub-title">${t('person.stores')}</h2><div class="row-list">${stores.map(storeRow)}</div></section>`}
     <nav class="feed-tabs person-tabs" aria-label="${t('feed.kinds')}">${[['tin', 'person.listings', listings.total], ['bai', 'person.posts', posts.total]].map(([key, label, n]) => html`<a data-replace href="${buildHash(path, { tab: key })}" ${key === tab ? html`aria-current="true"` : ''}><span>${t(label, { n: formatNumber(n) })}</span></a>`)}</nav>
     ${!shown.items.length ? emptyState(tab === 'tin' ? { iconName: 'tag', title: t('person.noListings'), text: t(stores.length ? 'person.noListingsStore' : 'person.noListingsText') } : { iconName: 'file-text', title: t('feed.empty'), text: t('person.noPosts') })
-      : tab === 'tin' ? html`<div class="row-list">${listings.items.map((l) => listingRow(l, { seller: false }))}</div>` : html`<div class="person-posts">${posts.items.map((x) => postCard(x, { showFollow: false }))}</div>`}
+      : tab === 'tin' ? html`<div class="row-list">${listings.items.map(listingRow)}</div>` : html`<div class="person-posts">${posts.items.map((x) => postCard(x, { showFollow: false }))}</div>`}
     ${shown.hasMore && html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(path, { tab, page: pageOf(tab) + 1 })}">${t('list.more')}</a>`}`;
   return {
     title: p.displayName, nav: 'explore',

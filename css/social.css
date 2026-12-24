@@ -1,13 +1,12 @@
 /* Khám phá, bài viết, bình luận, hồ sơ công khai.
    Bài cộng đồng lấy chữ làm chính; tin rao vặt có ảnh tràn mép thẻ. */
-.feed, .person-posts, .post-page, .demo-line, .now, .active-chips { max-width: 640px; margin-inline: auto; }
-.demo-line.is-wide, .active-chips { max-width: none; }
-[data-results]:has(> .feed) > .active-chips { max-width: 640px; }
+.feed, .person-posts, .post-page, .explore-top > *, .demo-line, .now { max-width: 640px; margin-inline: auto; }
+[data-results]:has(> .feed) > .active-chips { max-width: 640px; margin-inline: auto; }
 
 /* Đầu trang: sóng gạch lát quảng trường Senado */
 .explore-top { position: relative; isolation: isolate; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 12px; }
 .explore-top::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: linear-gradient(100deg, rgb(6 104 72 / .95), rgb(8 124 112 / .72)), url(../assets/brand/song-senado.svg) 0 -6px, #0b7a68; }
-.explore-top .topbar { position: static; margin: 0; gap: 10px; height: 66px; padding: 0; background: none; }
+.explore-top .topbar { position: static; gap: 10px; height: 66px; padding: 0; background: none; }
 .explore-top .logo { width: 38px; height: 38px; }
 @media (max-width: 459px) { .explore-top .logo { display: none; } .explore-top .topbar-actions { gap: 6px; } }
 .explore-top .icon-btn { background: rgb(4 60 44 / .5); border-color: rgb(255 255 255 / .3); color: #fff; }
@@ -49,23 +48,23 @@
 .market-bar .filter-btn { flex: none; padding: 0 12px; }
 .market-bar .chips { flex: 1; min-width: 0; margin: 0; padding: 0 36px 0 0; }
 .market-bar .chip { min-height: 44px; }
-.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.feed .tile-grid { padding: 10px 0; }
-.tile { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
-.tile:active { background: #f0f8f5; }
-.tile-photo { position: relative; aspect-ratio: 1; }
-.tile-photo .is-tinted .icon { width: 42px; height: 42px; }
-.tile-photo .tag, .sale-photo .tag { position: absolute; left: 8px; bottom: 8px; font-size: 12px; }
-.tile-body { flex: 1; display: flex; flex-direction: column; padding: 8px 10px 9px; }
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
+.feed .tile-grid { padding: 18px 0; }
+.tile { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.tile-photo { position: relative; aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; }
+.tile-photo .photo-empty { font-size: 46px; padding-bottom: 14px; }
+.tile-photo .tag, .sale-photo .tag { position: absolute; left: 9px; bottom: 9px; font-size: 12.5px; }
+.tile-body { padding: 8px 2px 0; }
 .tile .price { font-size: 17px; }
-.tile .price.is-ask { font-size: 14px; line-height: 1.6; }
-.tile h2 { margin-bottom: 4px; font-size: 14px; font-weight: 500; line-height: 1.4; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.tile .meta-line { margin-top: auto; }
-/* Vùng bấm 44 px, hình tròn nhìn thấy nhỏ hơn để ít che ảnh. */
-.tile .fav { position: absolute; top: 2px; right: 2px; isolation: isolate; color: var(--text-soft); }
-.tile .fav::before { content: ''; position: absolute; z-index: -1; inset: 5px; border-radius: 50%; background: rgb(255 255 255 / .93); box-shadow: 0 1px 4px rgb(16 51 74 / .22); }
-.tile .fav .icon { width: 18px; height: 18px; }
-.tile .fav[aria-pressed='true'] { color: var(--bad); }
+.tile h2 { font-size: 14px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tile-seller { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; color: var(--text-2); font-size: 12px; }
+.tile-seller .ellipsis { flex-basis: 100%; color: var(--text-2); }
+.tile-seller .verified .icon { width: 14px; height: 14px; }
+.tile .fav { position: absolute; top: 6px; right: 6px; border-radius: 50%; background: var(--glass); color: #fff; }
+.tile .fav[aria-pressed='true'] { color: #ff8f97; }
+.no-photo-note { position: absolute; right: 0; bottom: 10px; left: 0; color: var(--text-2); font-size: 12px; text-align: center; }
+.is-off .no-photo-note { display: none; }
+.is-off .photo img { filter: grayscale(1) brightness(.6); }
 
 /* Người */
 .person-avatar { position: relative; overflow: hidden; width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #234a63; color: #d5ecff; font-weight: 700; font-size: 17px; }
@@ -126,7 +125,8 @@
 .post-page .sale { margin-top: 4px; padding-top: 0; }
 .post-listing { display: block; }
 .sale-photo { position: relative; display: block; aspect-ratio: 4 / 3; }
-.sale-photo.no-photo { aspect-ratio: 3 / 1; }
+.sale-photo .photo-empty { font-size: 64px; }
+.sale-photo.no-photo { aspect-ratio: 5 / 2; }
 .sale-body { display: block; padding: 12px 14px 0; }
 .sale .price { font-size: 23px; line-height: 1.25; }
 .sale .price small { font-size: 14px; }
@@ -141,12 +141,11 @@
 .sale-seller h2 { font-size: 14px; }
 .sale .post-actions { margin: 4px 14px 0; padding-bottom: 2px; }
 .feed-more { max-width: 640px; margin-inline: auto; display: flex; }
-.tile-grid ~ .feed-more { max-width: none; }
 .feed-end { padding: 26px 0 20px; text-align: center; color: var(--text-2); font-size: 13.5px; }
 .feed-end a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
 @media (max-width: 379px) { .explore-top .logo { display: none; } }
 @media (max-width: 359px) { .feed-tabs a { font-size: 13px; padding: 0 3px; } .composer-sell { padding: 0 11px; } .post-actions { gap: 14px; } }
-@media (min-width: 700px) { .tile-grid.is-market { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+@media (min-width: 700px) { .tile-grid.is-market { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Bình luận */
 .comments-title { font-size: 16px; margin: 20px 0 10px; }
@@ -216,7 +215,7 @@
 .gate-later { display: block; min-height: 46px; margin: 6px auto 0; padding: 0 20px; }
 
 /* Hộp thư và cuộc trò chuyện */
-.action-bar .btn-chat { flex-grow: 3; }
+.btn-chat { flex: 1.5 !important; }
 .chat-row h3 { display: flex; align-items: baseline; gap: 10px; }
 .chat-row h3 a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-row time { flex: none; color: var(--text-2); font-size: 12px; font-weight: 400; }

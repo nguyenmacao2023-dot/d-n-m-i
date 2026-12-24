@@ -13,7 +13,7 @@ import { getCategory } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
-import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, fewListings, nearCategories, photo } from '../ui/components.js';
+import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, photo } from '../ui/components.js';
 
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching', 'free'];
@@ -27,7 +27,6 @@ export function toSearch(category, query) {
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: areaOf(query) };
 }
 
-export const FEW = 5; // từ đây trở xuống thì mời đăng thêm ngay dưới danh sách
 const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label') };
 /** Các bộ lọc đang bật, mỗi cái một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
 export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
@@ -59,10 +58,10 @@ async function listing(category, path, query) {
   const filtered = Object.keys(query).some((k) => query[k] && !['page', 'category', 'searching', 'sort'].includes(k));
   if (!total) {
     return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
-          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>${nearCategories(category)}` });
+          action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(path)}">${t('filter.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}</div>` });
   }
   return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
-    <div class="row-list">${items.map((l) => listingRow(l))}${total <= FEW && fewListings(category, !filtered && !area && total)}</div>
+    <div class="row-list">${items.map((l) => listingRow(l))}</div>
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}`;
 }
 

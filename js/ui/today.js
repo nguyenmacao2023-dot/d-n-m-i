@@ -54,14 +54,12 @@ function lunarCard(day) {
 }
 
 const unreadWarning = (data) => data?.unread?.length > 0 && html`<p class="cal-note">${icon('info')}<span>${t('weather.unread', { list: data.unread.map((k) => t(`weather.warn.${k}`)).join(', ') })}</span></p>`;
+const warningBar = ({ data, old }) => html`${unreadWarning(data)}${warnings({ data, old })}`;
 const warnings = ({ data, old }) => (data?.warnings.length ? html`<a class="today-warn" href="#/thoi-tiet">${icon('alert')}<span><b>${t('weather.warning')}: ${data.warnings.map(warningName).join('; ')}</b>${old && html`<small>${t('weather.oldAt', { time: weatherTime(data.observedAt) })}</small>`}</span>${icon('chevron-right')}</a>` : '');
-
-/** Cảnh báo thời tiết đứng ngay dưới ô tìm, vì dải thời tiết nằm thấp hơn trong trang. */
-export const warningSlot = () => html`<div class="today-alert" data-warnings role="status">${warnings(getWeather())}</div>`;
 
 export const todayCards = () => { const state = getWeather(); return html`<section class="today" data-today-cards aria-label="${t('today.label')}">
   <div class="today-card is-weather" data-state="${state.status}" data-old="${String(state.old)}"><div data-weather>${weatherBody(state)}</div><button class="today-refresh" data-weather-refresh aria-label="${t('weather.refresh')}">${icon('refresh-cw')}</button></div>
-  ${lunarCard(todayInMacao())}<div class="today-ahead" data-ahead>${nextBar()}</div><div class="today-unread" data-warnings-unread>${unreadWarning(state.data)}</div></section>`; };
+  ${lunarCard(todayInMacao())}<div class="today-ahead" data-ahead>${nextBar()}</div><div class="today-alert" data-warnings role="status">${warningBar(state)}</div></section>`; };
 
 /** Một dòng cho ngày mai và lối vào dự báo 7 ngày. */
 export const span = ({ low: min, high: max }) => `${Math.round(min)}–${Math.round(max)}°C`;
@@ -73,7 +71,6 @@ function nextBar() {
 }
 
 let box = null;
-let alertBox = null;
 const set = (el, content) => { const next = String(content); if (el.dataset.html !== next) { el.innerHTML = next; el.dataset.html = next; } };
 function paint() {
   if (!box?.isConnected) return;
@@ -83,8 +80,7 @@ function paint() {
   card.dataset.old = state.old;
   box.querySelector('[data-weather-refresh]').disabled = state.status === 'loading' || state.status === 'updating';
   set(box.querySelector('[data-weather]'), weatherBody(state));
-  set(alertBox, warnings(state));
-  set(box.querySelector('[data-warnings-unread]'), unreadWarning(state.data) || '');
+  set(box.querySelector('[data-warnings]'), warningBar(state));
   set(box.querySelector('[data-ahead]'), nextBar());
   const day = todayInMacao(); // sang ngày mới theo giờ Macao thì đổi thẻ lịch
   const lunar = box.querySelector('[data-lunar]');
@@ -94,7 +90,6 @@ export async function askWeather() { const { key, error } = await refreshWeather
 
 export function mountToday(root) {
   box = root.querySelector('[data-today-cards]');
-  alertBox = root.querySelector('[data-warnings]');
   box.querySelector('[data-weather-refresh]').addEventListener('click', askWeather);
   checkWeather();
   paint();

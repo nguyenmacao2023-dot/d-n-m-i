@@ -1,25 +1,25 @@
 /* Thẻ thời tiết và lịch âm trên trang chủ, trang thời tiết, trang lịch */
-.today { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
-.today-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 9px 12px 6px; }
-.today-card.is-lunar { border-left: 1px solid var(--line); }
-.today-card.is-lunar:active, .today-card:has(.today-link:active), .today-next:active { background: #f0f8f5; }
+.today { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.today-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 9px 12px 5px; border: 1px solid #cfe3f1; border-radius: 20px; background: linear-gradient(160deg, #eaf5fd, #fff 75%); box-shadow: var(--shadow); }
+.today-card.is-lunar { border-color: var(--accent-line); background: linear-gradient(160deg, #d9f2e4, #f3fbf6 75%); }
+.today-card.is-lunar:active, .today-card:has(.today-link:active) { background: #f0f8f5; }
 .today-card > [data-weather], .today-link { display: flex; flex: 1; flex-direction: column; }
-.today-link::after { content: ''; position: absolute; inset: 0; }
+.today-link::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
 .today-link:focus-visible { outline: none; }
-.today-link:focus-visible::after, .today :is(.is-lunar, .today-next):focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 18px; }
+.today-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
 .today-head { display: flex; align-items: center; gap: 8px; }
 .wx-art, .moon-art { flex: none; width: 44px; height: 44px; }
 .today-main { min-width: 0; }
-.today-card :is(.wx-art, .moon-art) { width: 36px; height: 36px; margin-left: -2px; }
+.today-card :is(.wx-art, .moon-art) { width: 42px; height: 42px; margin-left: -3px; }
 .today-label { display: block; color: var(--text-2); font-size: 11.5px; letter-spacing: -.01em; line-height: 1.25; }
-.today-big { display: block; font-size: 20px; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.is-lunar .today-big { color: var(--accent); font-size: 16.5px; }
-.today-text { margin-top: 3px; font-size: 12.5px; font-weight: 500; line-height: 1.35; }
-.today-facts { display: flex; flex-wrap: wrap; gap: 0 10px; color: var(--text-2); font-size: 12px; line-height: 1.35; }
+.today-big { display: block; font-size: 23px; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.is-lunar .today-big { color: var(--accent); font-size: 18px; }
+.today-text { margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; }
+.today-facts { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 1px; color: var(--text-2); font-size: 12px; }
 .today-facts > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .today-facts .icon { width: 14px; height: 14px; color: #1b5fb0; }
-.today-foot { display: flex; align-items: center; gap: 5px; min-height: 20px; margin-top: auto; padding-top: 1px; color: var(--text-2); font-size: 11.5px; line-height: 1.3; }
-.is-weather .today-foot, .is-weather[data-state=none] .today-text { padding-right: 30px; }
+.today-foot { display: flex; align-items: center; gap: 5px; min-height: 28px; margin-top: auto; padding-top: 2px; color: var(--text-2); font-size: 11.5px; line-height: 1.3; }
+.is-weather .today-foot { padding-right: 30px; }
 .is-lunar .today-foot { color: var(--accent); font-weight: 600; }
 .today-foot > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .today-foot .icon { width: 15px; height: 15px; }
@@ -28,13 +28,11 @@
 .is-weather[data-state=loading] .today-refresh .icon, .is-weather[data-state=updating] .today-refresh .icon { animation: rate-spin 1s linear infinite; }
 .is-weather[data-old=true] .wx-art, .is-weather[data-state=none] .wx-art, .is-weather[data-state=loading] .wx-art, .wx-now.is-old .wx-art, .wx-now.is-empty .wx-art { filter: grayscale(1); opacity: .6; }
 .is-weather[data-old=true] .today-foot, .wx-now.is-old .wx-time { color: #8f4a00; font-weight: 600; }
-.today-ahead, .today-unread { grid-column: 1 / -1; }
-.today-unread:not(:empty) { padding: 0 8px 10px; border-top: 1px solid var(--line); }
-.today-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-height: 44px; padding: 5px 12px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 13px; line-height: 1.4; }
+.today-alert, .today-ahead { grid-column: 1 / -1; }
+.today-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-height: 44px; padding: 5px 10px; border: 1px solid #cfe3f1; border-radius: 16px; background: var(--surface); font-size: 13px; line-height: 1.4; }
 .today-next small { color: #8f4a00; }
 .today-more { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 600; white-space: nowrap; }
 .today-more .icon { width: 15px; height: 15px; }
-.today-alert { margin-top: 10px; }
 .today-alert:empty { display: none; }
 .today-warn, .wx-warn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f0b9b5; border-radius: 16px; background: #fdecea; color: #8c1d18; font-size: 13.5px; line-height: 1.4; }
 .today-warn > span { flex: 1; min-width: 0; }
@@ -141,15 +139,27 @@ i.is-macao { background: #cf2b37; } i.is-chinese { background: #d98a00; } i.is-v
 .ev-main > small { color: var(--text-2); font-size: 12px; }
 .cal-about { max-width: 640px; margin: 16px auto 0; color: var(--text-2); font-size: 12.5px; line-height: 1.55; }
 .cal-about a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-/* Điện thoại: ẩn năm âm lịch cho gọn; trang Lịch vẫn ghi đủ */
-@media (max-width: 479px) { .is-lunar .today-big + .today-label { display: none; } }
-@media (max-width: 379px) { .today-next { font-size: 12.5px; letter-spacing: -.01em; } .today-card { padding-inline: 10px; } .today-card :is(.wx-art, .moon-art) { width: 32px; height: 32px; } .today-head { gap: 5px; } .is-lunar .today-big { font-size: 15.5px; } }
+/* Điện thoại: thêm dòng "Ngày mai" mà bốn mục chính vẫn nằm trong màn hình đầu, nên khu này thu gọn khoảng trống. */
+@media (max-width: 479px) {
+  .today { row-gap: 6px; margin-top: 8px; }
+  .banners, .rates, .main-grid { margin-top: 9px; }
+  .banner { height: 124px; }
+  .rates { padding-block: 10px; }
+  .today-card { padding-block: 7px 3px; }
+  .today-text { margin-top: 2px; }
+  .today-facts { line-height: 1.3; }
+  .today-foot { min-height: 20px; }
+  .today-next { position: relative; min-height: 34px; padding-block: 3px; }
+  .today-next::after { content: ''; position: absolute; inset: -5px 0; } /* vùng chạm đủ 44px */
+}
+@media (max-width: 379px) { .today { column-gap: 8px; } .today-next { font-size: 12.5px; letter-spacing: -.01em; } .today-card { padding-inline: 10px; } .today-card :is(.wx-art, .moon-art) { width: 36px; height: 36px; } .today-head { gap: 5px; } .is-lunar .today-big { font-size: 17px; } }
+@media (max-width: 339px) { .today { grid-template-columns: 1fr; } }
 @media (min-width: 700px) {
-  .today-card { padding: 13px 18px 9px; }
-  .today-card :is(.wx-art, .moon-art) { width: 54px; height: 54px; }
-  .today-big { font-size: 26px; } .is-lunar .today-big { font-size: 22px; }
-  .today-text { font-size: 14.5px; } .today-facts { font-size: 13.5px; } .today-foot, .today-label { font-size: 13px; }
-  .today-next { padding-inline: 18px; }
+  .today { gap: 14px; }
+  .today-card { padding: 16px 18px 10px; }
+  .today-card :is(.wx-art, .moon-art) { width: 62px; height: 62px; }
+  .today-big { font-size: 30px; } .is-lunar .today-big { font-size: 24px; }
+  .today-text { font-size: 15px; } .today-facts { font-size: 13.5px; } .today-foot, .today-label { font-size: 13px; }
   .cal-both { grid-template-columns: 1.2fr 1fr; }
   .day { min-height: 64px; }
 }
