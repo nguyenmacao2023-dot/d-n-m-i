@@ -169,11 +169,13 @@ export const notFound = (title = t('error.notFound'), text = t('error.notFoundTe
 /** Chợ hoặc danh mục chưa có tin: mời đăng, chỉ cách đăng, gợi ý nơi khác. Không bịa số lượng hay tin mẫu. */
 const RELATED = { 'viec-lam': ['#/co-quan', 'landmark', 'empty.agencies'], 'giay-to-dich-vu': ['#/co-quan', 'landmark', 'empty.agencies'], 'suc-khoe': ['#/co-quan', 'landmark', 'empty.agencies'], 'tin-tuc-luat': ['#/phap-luat', 'scale', 'empty.law'] };
 const SUGGEST = ['viec-lam', 'tim-tro', 'am-thuc', 'thanh-ly'];
-export function firstListing(category = null) {
+/** seek: khối dành cho người đang đi tìm (seekBox trong ui/mine.js). */
+export function firstListing(category = null, seek = '') {
   const related = RELATED[category?.slug];
   return html`<div class="state first-listing">${icon(category ? categoryIcon(category.slug) : 'tag')}<h2>${category ? t('empty.category', { name: category.name }) : t('home.first')}</h2><p>${t('empty.text')}</p>
     <a class="btn btn-primary" href="#/dang-tin${category ? `?category=${category.slug}` : ''}">${icon('plus')}${t('empty.post')}</a>
     <ol class="first-steps">${[1, 2, 3].map((n) => html`<li>${t(`empty.step${n}`)}</li>`)}</ol>
+    ${seek}
     ${related && html`<a class="first-related" href="${related[0]}">${icon(related[1])}<span><small>${t('empty.related')}</small>${t(related[2])}</span>${icon('chevron-right')}</a>`}
     <p class="first-more">${t(category ? 'empty.others' : 'empty.start')}</p>
     <div class="chips chips-wrap">${SUGGEST.filter((slug) => slug !== category?.slug).map((slug) => html`<a class="chip" href="${category ? `#/danh-muc/${slug}` : `#/dang-tin?category=${slug}`}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</div>

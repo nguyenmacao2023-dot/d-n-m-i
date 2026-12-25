@@ -1,0 +1,176 @@
+// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi) và trang mời bạn bè (#/moi-ban-be).
+// Tờ rơi vẽ ngay trên máy, không gửi gì đi đâu. Trong ảnh không có số điện thoại, tên địa điểm hay vị trí ghim của tin.
+import { t, term } from '../core/i18n.js';
+import { html } from '../core/html.js';
+import { qrPath } from '../core/qr.js';
+import { areaName } from '../core/config.js';
+import { getCategory, isWanted } from '../data/categories.js';
+import { getListing, getStore } from '../services/marketplace.js';
+import { installState } from '../services/install.js';
+import { shareUrl } from '../ui/actions.js';
+import { plainPrice } from '../ui/advert.js';
+import { icon } from '../ui/icons.js';
+import { topBar, notFound } from '../ui/components.js';
+
+const [W, H, PAD] = [1080, 1350, 50];
+const FONT = "'Be Vietnam Pro', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif";
+const appUrl = () => location.origin + location.pathname;
+
+/* Mỗi loại trả về { title, price, facts, text, photo, mark, url, scan } hoặc null khi không ai khác xem được. */
+const SOURCES = {
+  async tin(id) {
+    const l = await getListing(id);
+    if (!l || l.status !== 'published' || l.isHidden) return null;
+    const c = getCategory(l.category);
+    const kind = c.fields.find((f) => f.chips)?.key;
+    return { title: l.title, price: plainPrice(l), facts: [isWanted(l) && term(l.attributes[c.variant.key]), kind && l.attributes[kind] && term(l.attributes[kind]), l.area && areaName(l.area)], text: l.description, photo: l.images[0], mark: c.icon, url: shareUrl(`#/tin/${id}`), scan: t('flyer.scan'), back: `#/tin/${id}` };
+  },
+  async 'cua-hang'(id) {
+    const s = await getStore(id);
+    return s && !s.isHidden ? { title: s.name, facts: [s.storeType && term(s.storeType), s.address || (s.area && areaName(s.area))], text: s.description, photo: s.cover || s.logo, mark: '🛍️', url: shareUrl(`#/cua-hang/${id}`), scan: t('flyer.scanStore'), back: `#/cua-hang/${id}` } : null;
+  },
+  'ung-dung': async () => ({ title: 'Chợ Việt Macao', facts: [], text: t('flyer.appLine'), url: appUrl(), scan: t('flyer.scanApp'), back: '#/moi-ban-be' }),
+};
+
+/** Ngắt dòng cho vừa bề ngang; chữ Hán và từ quá dài thì ngắt giữa chừng. Quá số dòng thì dòng cuối có dấu ba chấm. */
+export function wrap(text, width, lines, measure) {
+  const parts = String(text ?? '').replace(/\s+/g, ' ').trim().match(/[\p{sc=Han}，。、：；！？]|[^\s\p{sc=Han}，。、：；！？]+\s*|\s+/gu) ?? [];
+  const out = [''];
+  for (let part of parts) {
+    if (out.at(-1) && measure((out.at(-1) + part).trimEnd()) > width) out.push('');
+    while (measure(part.trimEnd()) > width) { let n = 1; const all = [...part]; while (n < all.length && measure(all.slice(0, n + 1).join('')) <= width) n += 1; out[out.length - 1] = all.slice(0, n).join(''); out.push(''); part = all.slice(n).join(''); }
+    out[out.length - 1] += part;
+  }
+  const all = out.map((x) => x.trimEnd()).filter(Boolean);
+  if (all.length <= lines) return all;
+  let last = all[lines - 1];
+  while (last && measure(`${last}…`) > width) last = [...last].slice(0, -1).join('');
+  return [...all.slice(0, lines - 1), `${last.trimEnd()}…`];
+}
+
+const loadBitmap = async (src) => { const r = await fetch(src); if (!r.ok) throw new Error(`HTTP ${r.status}`); return createImageBitmap(await r.blob()); };
+// Hình vẽ SVG phải ghi rõ bề ngang, bề cao, không thì Firefox không vẽ vào ảnh.
+const loadDrawing = async (src, w, h) => {
+  const r = await fetch(src);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const image = new Image();
+  image.src = `data:image/svg+xml,${encodeURIComponent((await r.text()).replace('<svg ', `<svg width="${w}" height="${h}" `))}`;
+  await image.decode();
+  return image;
+};
+
+async function draw(o) {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [W, H];
+  const c = canvas.getContext('2d');
+  const words = [o.title, o.price, o.text, o.scan, ...o.facts].filter(Boolean).join(' ');
+  // Phông chia nhiều tệp theo bộ chữ: phải nạp đúng những chữ sẽ vẽ, không thì chữ có dấu hiện bằng phông khác.
+  await Promise.all([400, 500, 700].map((w) => document.fonts.load(`${w} 40px 'Be Vietnam Pro'`, `Chợ Việt Macao ${words}`).catch(() => {})));
+  const [photo, logo] = await Promise.all([o.photo ? loadBitmap(o.photo).catch((error) => { console.warn(error); return null; }) : null, loadDrawing('assets/brand/icon.svg', 80, 80).catch(() => null)]);
+  const font = (weight, size) => { c.font = `${weight} ${size}px ${FONT}`; };
+  const split = (text, width, lines) => wrap(text, width, lines, (x) => c.measureText(x).width);
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#08764d'; c.fillRect(0, 0, W, 124);
+  if (logo) c.drawImage(logo, PAD, 22, 80, 80);
+  font(700, 46); c.fillStyle = '#fff'; c.fillText('Chợ Việt', PAD + 100, 78);
+  const at = PAD + 100 + c.measureText('Chợ Việt ').width;
+  c.fillStyle = '#ffc93c'; c.fillText('Macao', at, 78);
+
+  // Soạn phần chữ trước để biết còn bao nhiêu chỗ cho ảnh.
+  const rows = [];
+  const add = (weight, size, color, lines, gap = 0) => lines.forEach((text, i) => rows.push({ weight, size, color, text, step: Math.round(size * 1.28) + (i ? 0 : gap) }));
+  const inner = W - PAD * 2;
+  font(700, 58); add(700, 58, '#13233a', split(o.title, inner, 3));
+  if (o.price) { font(700, 56); add(700, 56, '#c81e2b', split(o.price, inner, 1), 12); }
+  const facts = o.facts.filter(Boolean).join(' · ');
+  if (facts) { font(500, 40); add(500, 40, '#33445b', split(facts, inner, 2), 14); }
+  const bottom = H - 340; // từ đây xuống là mã QR
+  const tall = () => rows.reduce((n, r) => n + r.step, 0) + 60;
+  // Phần hình cao ít nhất 380 điểm; còn dư mới thêm dòng mô tả.
+  font(400, 37); add(400, 37, '#33445b', split(o.text, inner, Math.max(1, Math.min(photo ? 3 : 6, Math.floor((bottom - 124 - 396 - tall()) / 47)))), 16);
+  let y = 124;
+  const h = bottom - 124 - tall();
+  if (!photo) {
+    const sky = await loadDrawing('assets/brand/sky-macao.svg', W, h).catch(() => null);
+    c.fillStyle = '#e0f4ea'; c.fillRect(0, y, W, h);
+    if (sky) c.drawImage(sky, 0, y, W, h);
+    if (o.mark) { c.save(); c.font = '230px sans-serif'; c.textAlign = 'center'; c.fillText(o.mark, W / 2, y + h / 2 + 82); c.restore(); }
+    y += h;
+  } else {
+    const scale = Math.max(W / photo.width, h / photo.height);
+    c.save(); c.beginPath(); c.rect(0, y, W, h); c.clip();
+    c.drawImage(photo, (W - photo.width * scale) / 2, y + (h - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
+    c.restore();
+    photo.close();
+    y += h;
+  }
+  y += 20;
+  for (const r of rows) { font(r.weight, r.size); y += r.step; c.fillStyle = r.color; c.fillText(r.text, PAD, y); }
+
+  c.fillStyle = '#e0f4ea'; c.fillRect(0, H - 320, W, 320);
+  const qr = qrPath(o.url);
+  const side = 270;
+  c.fillStyle = '#fff'; c.fillRect(PAD, H - 295, side, side);
+  // Mỗi ô phải là số điểm ảnh nguyên, không thì mép ô bị nhòe và máy khó đọc.
+  const cell = Math.floor(side / qr.size);
+  const edge = Math.floor((side - cell * qr.size) / 2);
+  c.save(); c.translate(PAD + edge, H - 295 + edge); c.scale(cell, cell); c.fillStyle = '#000'; c.fill(new Path2D(qr.d)); c.restore();
+  const left = PAD + side + 40;
+  font(700, 42); c.fillStyle = '#08764d';
+  const scan = split(o.scan, W - left - PAD, 3);
+  y = H - 160 - (scan.length * 54 + 40) / 2;
+  for (const line of scan) { y += 54; c.fillText(line, left, y - 8); }
+  font(500, 28); c.fillStyle = '#33445b'; c.fillText(new URL(o.url).host, left, y + 40);
+  const blob = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', 0.92); });
+  if (!blob) throw new Error('toBlob');
+  return { blob, noPhoto: Boolean(o.photo) && !photo };
+}
+
+let last = '';
+export async function flyerPage({ kind, id }) {
+  const o = Object.hasOwn(SOURCES, kind) ? await SOURCES[kind](id) : null;
+  if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t('flyer.gone'))}` };
+  return {
+    title: t('flyer.title'), nav: null,
+    body: html`${topBar({ title: t('flyer.title'), back: o.back })}<div class="flyer"><div class="flyer-box card" data-flyer role="status">${t('flyer.making')}</div>
+      <div class="btn-row" data-flyer-do hidden><a class="btn btn-primary" data-save>${icon('download')}${t('flyer.save')}</a><button class="btn btn-quiet" data-send hidden>${icon('share-2')}${t('flyer.send')}</button></div>
+      <p class="muted small" data-flyer-note>${t('flyer.hint')}</p>
+      <button class="btn btn-quiet btn-block" data-action="copy" data-text="${o.url}">${icon('copy')}${t('share.copy')}</button></div>`,
+    async mount(root) {
+      const box = root.querySelector('[data-flyer]');
+      try {
+        const { blob, noPhoto } = await draw(o);
+        if (!box.isConnected) return;
+        URL.revokeObjectURL(last);
+        last = URL.createObjectURL(blob);
+        const file = new File([blob], 'cho-viet-macao.jpg', { type: 'image/jpeg' });
+        box.innerHTML = String(html`<img src="${last}" width="${W}" height="${H}" alt="${`${t('flyer.title')}: ${o.title}`}">`);
+        const save = root.querySelector('[data-save]');
+        Object.assign(save, { href: last, download: file.name });
+        const send = root.querySelector('[data-send]');
+        send.hidden = !navigator.canShare?.({ files: [file] });
+        send.addEventListener('click', () => navigator.share({ files: [file], text: o.url }).catch(() => {}));
+        root.querySelector('[data-flyer-do]').hidden = false;
+        if (noPhoto) root.querySelector('[data-flyer-note]').prepend(`${t('flyer.noPhoto')} `);
+      } catch (error) {
+        console.error(error);
+        if (box.isConnected) box.textContent = t('flyer.failed');
+      }
+    },
+  };
+}
+
+export async function invitePage() {
+  const url = appUrl();
+  const { size, d } = qrPath(url);
+  return {
+    title: t('invite.title'), nav: 'profile',
+    body: html`${topBar({ title: t('invite.title'), back: '#/tai-khoan' })}<div class="flyer"><section class="card invite">
+        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${t('invite.qr')}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}"/></svg>
+        <p>${t('invite.text')}</p><p class="share-url">${url}</p>
+        <div class="btn-row"><button class="btn btn-primary" data-action="copy" data-text="${`${t('invite.message')} ${url}`}">${icon('copy')}${t('invite.copy')}</button>${navigator.share && html`<button class="btn btn-quiet" data-action="share" data-path="#/">${icon('share-2')}${t('action.share')}</button>`}</div></section>
+      <nav class="card menu-list" aria-label="${t('invite.title')}"><a href="#/to-roi/ung-dung/moi">${icon('qr-code')}<span>${t('invite.flyer')}</span>${icon('chevron-right')}</a>
+        ${installState() !== 'done' && html`<button data-action="install">${icon('smartphone')}<span>${t('install.title')}<small>${t('install.text')}</small></span>${icon('chevron-right')}</button>`}</nav></div>`,
+  };
+}

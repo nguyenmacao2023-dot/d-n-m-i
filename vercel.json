@@ -12,8 +12,12 @@
       "destination": "/api/page?kind=sitemap"
     },
     {
-      "source": "/:kind(tin|cua-hang|bai|dia-diem|co-quan|su-kien)/:id",
+      "source": "/:kind(tin|cua-hang|bai|dia-diem|co-quan|su-kien|danh-muc|phap-luat)/:id",
       "destination": "/api/page?kind=:kind&id=:id"
+    },
+    {
+      "source": "/:id(phap-luat|co-quan|dia-diem|su-kien|cua-hang|ban-do|xe-buyt|ty-gia|tinh-luong|chia-tien|giay-to|so-gui-tien|cau-noi|lich|thoi-tiet)",
+      "destination": "/api/page?kind=trang&id=:id"
     }
   ],
   "headers": [

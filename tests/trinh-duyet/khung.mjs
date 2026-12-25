@@ -43,7 +43,16 @@ export async function loadApp(root) {
   globalThis.document ??= { documentElement: {} };
   await (await import(at('js/core/i18n.js'))).loadLanguage?.();
   const { CATEGORIES } = await import(at('js/data/categories.js'));
-  return { root, words, categories: Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.name])) };
+  const { default: page, KINDS, PAGES } = await import(at('api/page.mjs'));
+  /** Địa chỉ thật như trên Vercel (/tin/<mã>, /ty-gia): trả trang do api/page.mjs dựng, không đọc database nào. */
+  const pageOf = async (path) => {
+    const [, first, second, more] = path.split('/');
+    if (more || !(second ? KINDS : PAGES).includes(first)) return null;
+    const out = { setHeader() {}, end(body) { this.body = body; } };
+    await page({ method: 'GET', url: path, headers: { host: 'localhost' } }, out);
+    return out.body;
+  };
+  return { root, words, pageOf, categories: Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.name])) };
 }
 
 const sortKeys = (x) => (Array.isArray(x) ? x.map(sortKeys) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sortKeys(x[k])])) : x); // thứ tự khóa không phải là khác nhau
@@ -84,6 +93,8 @@ export function createTest({ browser, app, origin }) {
         if (url.origin === base) {
           if (url.pathname.startsWith('/api/')) { const body = apiAnswer(url.href); if (body) await route.fulfill({ json: body }); else { problems.push(`Gọi ${url.pathname} mà bộ giả chưa có`); await route.fulfill({ status: 501 }); } return; }
           const file = fileOf(app.root, url.pathname);
+          const built = !file && await app.pageOf(url.pathname);
+          if (built) { await route.fulfill({ contentType: TYPES['.html'], body: built }); return; }
           if (!file) problems.push(`Thiếu tệp ${url.pathname}`);
           if (host) await route.fulfill(file ? { path: file, contentType: TYPES[extname(file)] } : { status: 404 }); else await route.continue();
           return;

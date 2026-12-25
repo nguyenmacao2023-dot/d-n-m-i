@@ -6,7 +6,7 @@ import { FILE, shareData, write } from '../tools/chia-se.mjs';
 import { PROJECTS } from '../js/core/config.js';
 
 process.env.VERCEL_ENV = 'production'; // các bài dưới đây chạy như trên website chính thức; môi trường khác nằm ở moi-truong.test.mjs
-const { default: handler, fill, KINDS } = await import('../api/page.mjs');
+const { default: handler, fill, KINDS, PAGES } = await import('../api/page.mjs');
 const [SUPABASE_URL] = PROJECTS.live;
 
 const root = new URL('../', import.meta.url);
@@ -27,7 +27,44 @@ const meta = (body, name) => new RegExp(`<meta (?:property|name)="${name}" conte
 test('dữ liệu chia sẻ khớp với trang Địa điểm và Cơ quan', async () => assert.equal(readFileSync(FILE, 'utf8'), write(await shareData())));
 test('ảnh trong dữ liệu chia sẻ đều có thật', () => { for (const kind of Object.values(JSON.parse(readFileSync(FILE, 'utf8')))) for (const [id, [, , image]] of Object.entries(kind)) if (image) assert.ok(existsSync(new URL(image, root)), id); });
 test('cùng dự án và khóa công khai với ứng dụng', () => { const s = read('api/page.mjs'); for (const [url, key] of Object.values(PROJECTS)) { assert.ok(s.includes(`['${url}', '${key}']`)); assert.ok(key.startsWith('sb_publishable_')); } });
-test('vercel.json, boot.js và nút chia sẻ cùng một danh sách trang', () => { const list = KINDS.slice().sort().join(); for (const [f, re] of [['vercel.json', /:kind\(([a-z|-]+)\)/], ['js/boot.js', /\\\/\(([a-z|-]+)\)/], ['js/ui/actions.js', /\(\?:(tin\|[a-z|-]+)\)/]]) assert.equal(re.exec(read(f))[1].split('|').sort().join(), list, f); });
+test('vercel.json, boot.js và nút chia sẻ cùng một danh sách trang', () => {
+  const list = KINDS.slice().sort().join();
+  const names = (f, ...all) => all.flatMap((re) => re.exec(read(f))[1].split('|')).sort().join();
+  assert.equal(names('vercel.json', /:kind\(([a-z|-]+)\)/), list);
+  assert.equal(names('js/boot.js', /\\\/\(([a-z|-]+)\)/), list);
+  assert.equal(names('js/ui/actions.js', /\(\?:(tin\|[a-z|-]+)\)/, /\(\?:(danh-muc\|[a-z|-]+)\)/), list);
+});
+test('trang có địa chỉ một phần: vercel.json, boot.js, nút chia sẻ và sơ đồ trang cùng một danh sách, và trang nào cũng mở được trong ứng dụng', async () => {
+  const list = PAGES.slice().sort().join();
+  for (const [f, re] of [['vercel.json', /"\/:id\(([a-z|-]+)\)"/], ['js/boot.js', /\?\? \/\^\\\/\(([a-z|-]+)\)/], ['js/ui/actions.js', /\(\?:(phap-luat\|co-quan[a-z|-]+)\)/]]) assert.equal(re.exec(read(f))[1].split('|').sort().join(), list, f);
+  const main = read('js/main.js');
+  for (const id of PAGES) assert.ok(main.includes(`route('/${id}',`), id);
+  for (const id of ['danh-muc', 'phap-luat']) assert.ok(main.includes(`route('/${id}/:`), id);
+  const map = (await call('/sitemap.xml')).body;
+  for (const path of [...PAGES, 'danh-muc/tim-tro', 'phap-luat/phep-nam-thai-san']) assert.ok(map.includes(`<loc>https://d-n-m-i-tau.vercel.app/${path}</loc>`), path);
+});
+test('danh mục và công cụ: tên riêng, địa chỉ chuẩn, tên các tin mới nhất; không đọc được tin thì trang vẫn đủ tên', async () => {
+  const r = await call('/api/page?kind=danh-muc&id=tim-tro', () => [{ id: ID, title: 'Phòng <b>đẹp</b>' }]);
+  assert.match(meta(r.body, 'og:title'), /^Thuê phòng trọ ở Macao/);
+  assert.equal(meta(r.body, 'og:url'), 'https://d-n-m-i-tau.vercel.app/danh-muc/tim-tro');
+  assert.ok(r.body.includes(`<li><a href="/tin/${ID}">Phòng &lt;b&gt;đẹp&lt;/b&gt;</a></li>`));
+  assert.match(r.asked[0], /category_id=eq\.tim-tro&status=eq\.published&is_hidden=eq\.false&select=id,title&/);
+  const quiet = console.error; console.error = () => {};
+  const lost = await call('/api/page?kind=danh-muc&id=tim-tro', () => new Error('mất mạng')); console.error = quiet;
+  assert.deepEqual([lost.statusCode, meta(lost.body, 'og:title')], [200, meta(r.body, 'og:title')]);
+  for (const path of ['/ty-gia', '/api/page?kind=trang&id=ty-gia']) { const page = await call(path); assert.deepEqual([page.statusCode, meta(page.body, 'og:url'), page.asked.length], [200, 'https://d-n-m-i-tau.vercel.app/ty-gia', 0], path); }
+  for (const path of ['/api/page?kind=trang&id=khong-co', '/api/page?kind=danh-muc&id=constructor', '/phap-luat/khong-co']) assert.deepEqual([(await call(path)).statusCode, meta((await call(path)).body, 'robots')], [404, 'noindex'], path);
+});
+test('bài pháp luật: đủ phần thay đổi, ai cần biết, việc cần làm và ngày đối chiếu cho nơi không chạy JavaScript; trang chung nối tới từng bài', async () => {
+  const { ALL } = await import('../js/data/law.js');
+  const a = ALL[0];
+  const r = await call(`/phap-luat/${a.id}`);
+  assert.equal(r.statusCode, 200);
+  const text = /<noscript>([^]*?)<\/noscript>/.exec(r.body)[1];
+  for (const part of [a.text.vi.title, a.text.vi.who, ...a.text.vi.todo, 'không phải tư vấn pháp lý']) assert.ok(text.includes(part.replace(/"/g, '&quot;')), part);
+  const all = (await call('/phap-luat')).body;
+  for (const { id } of ALL) assert.ok(all.includes(`href="/phap-luat/${id}"`), id);
+});
 
 test('tin: tên, giá, ảnh riêng; chỉ hỏi tin đang đăng và không ẩn', async () => {
   const r = await call(`/api/page?kind=tin&id=${ID}`, () => [{ title: 'Phòng trọ', description: 'Gần chợ', price: 3500, currency: 'MOP', area: 'taipa', listing_images: [{ storage_path: 'u/2.jpg', sort_order: 1 }, { storage_path: 'u/1.jpg', sort_order: 0 }] }]);

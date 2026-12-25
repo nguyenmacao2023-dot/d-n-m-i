@@ -11,6 +11,7 @@ import { passwordErrors } from '../services/rules.js';
 import { countMessages } from '../services/chat.js';
 import { pushState, canInvite, pushShowsText } from '../services/push.js';
 import { callSetting } from '../services/calls.js';
+import { installState } from '../services/install.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
@@ -24,9 +25,9 @@ import { noteBox } from '../ui/mine.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tim-kiem-da-luu', 'bookmark', t('saved.title')], ['#/da-xem', 'history', t('seen.title')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
-  ['#/thong-bao', 'bell', t('nav.notifications')], ['#/tai-khoan/cai-dat', 'settings', t('account.settings')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')],
+  ['#/thong-bao', 'bell', t('nav.notifications')], ['#/moi-ban-be', 'user-plus', t('invite.title')], ['#/tai-khoan/cai-dat', 'settings', t('account.settings')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')],
 ];
-const OPEN = MENU.filter(([href]) => ['#/tim-kiem-da-luu', '#/da-xem', '#/tai-khoan/cai-dat', '#/tai-khoan/tro-giup'].includes(href)); // khách chưa đăng nhập cũng dùng được
+const OPEN = MENU.filter(([href]) => ['#/tim-kiem-da-luu', '#/da-xem', '#/moi-ban-be', '#/tai-khoan/cai-dat', '#/tai-khoan/tro-giup'].includes(href)); // khách chưa đăng nhập cũng dùng được
 const menu = (unread, items = MENU, chats = 0) => html`<nav class="menu-list card" aria-label="${t('nav.account')}">${items.map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${href === '#/thong-bao' && unread > 0 && html`<b class="badge">${unread}</b>`}${href === '#/tai-khoan/tin-nhan' && chats > 0 && html`<b class="badge">${chats}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
 export async function profilePage() {
@@ -118,6 +119,7 @@ export async function settingsPage() {
       ${calls !== null && html`<button data-action="calls" role="switch" aria-checked="${String(calls)}">${icon('phone')}<span>${t('call.setting')}</span><b class="switch-state">${t(calls ? 'settings.on' : 'settings.off')}</b>${icon('chevron-right')}</button>`}
       ${me && html`<button data-action="privacy" role="switch" aria-checked="${String(me.isPublic)}">${icon(me.isPublic ? 'globe' : 'lock')}<span>${t('settings.publicProfile')}</span><b class="switch-state">${me.isPublic ? t('settings.on') : t('settings.off')}</b>${icon('chevron-right')}</button>
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}
+      ${installState() !== 'done' && html`<button data-action="install">${icon('smartphone')}<span>${t('install.title')}</span>${icon('chevron-right')}</button>`}
       <a href="#/gioi-thieu">${icon('info')}<span>${t('settings.intro')}</span>${icon('chevron-right')}</a>
       <a href="${PRIVACY_URL}">${icon('shield-check')}<span>${t('privacy.title')}</span>${icon('chevron-right')}</a>
       ${(isDemo || canTryDemo) && html`<button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>`}
