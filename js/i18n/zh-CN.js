@@ -147,7 +147,7 @@ export default {
   'source.bad': '只接受以 https:// 开头的 Facebook 链接',
   'quick.sentAt': '提交时间：{time}（澳门时间）',
   'quick.postedAt': '原帖发布时间：{time}',
-  'quick.drafted': 'Claude 已写好草稿。',
+  'quick.drafted': 'AI 已写好草稿。',
   'quick.noPhone': '没有电话号码',
   'quick.phoneHint': '截图中已有号码可以留空。',
   'quick.preview': '预览帖子',

@@ -1,13 +1,14 @@
 // Viết bài từ một tin đăng nhanh: chọn danh mục, điền trường, viết tiêu đề và mô tả, cảnh báo. Một lần gửi nhiều bài thì tách thành nhiều tin chờ.
 // Hai cách gọi: {mine: true} do người gửi, ngay sau khi gửi (viết ngầm, lưu vào tin chờ của chính họ); {id} do quản trị viên khi mở tin chưa viết.
-// Secret cần đặt: ANTHROPIC_API_KEY. Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
+// AI là DeepSeek, gọi qua cổng tương thích Anthropic nên vẫn dùng SDK đó.
+// Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: VIET_TIN_MODEL (phải đọc được ảnh, vd deepseek-flash), VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange } from "./tach.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const KEY = Deno.env.get("ANTHROPIC_API_KEY");
-const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
+const KEY = Deno.env.get("DEEPSEEK_API_KEY");
+const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "deepseek-flash";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const DAILY = Number(Deno.env.get("VIET_TIN_DAILY") ?? 50);
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
@@ -76,6 +77,22 @@ async function table(method: string, query: string, body?: unknown) {
 type Post = { id: string; body: string; images: string[]; shots: string[]; created_at: string };
 type Category = { slug: string };
 
+/** Ép giá trị về đúng mẫu: thiếu thì để rỗng, lạ thì bỏ. Không có tiêu đề hay danh mục đúng thì coi như hỏng. */
+// deno-lint-ignore no-explicit-any
+function fit(value: any, schema: any): any {
+  if (schema.type === "object") return Object.fromEntries(Object.entries(schema.properties).map(([k, s]) => [k, fit(value?.[k], s)]));
+  if (schema.type === "array") return Array.isArray(value) ? value.filter((v) => v !== null && (schema.items.type !== "object" || typeof v === "object")).map((v) => fit(v, schema.items)) : [];
+  if (schema.type === "integer") return Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0;
+  const text = typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+  return schema.enum && !schema.enum.includes(text) ? null : text;
+}
+// deno-lint-ignore no-explicit-any
+function clean(post: any, schema: any) {
+  const out = fit(post, schema);
+  if (!out.category || !out.title) return null;
+  return { ...out, verdict: out.verdict ?? "ask", currency: out.currency ?? "MOP", area: out.area ?? "" };
+}
+
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
 async function write(post: Post, categories: Category[]) {
   const image = (src: string) => {
@@ -87,17 +104,21 @@ async function write(post: Post, categories: Category[]) {
     ...(post.shots ?? []).flatMap((src: string, i: number) => [{ type: "text", text: `Ảnh chụp màn hình số ${i}:` }, image(src)]),
   ];
   const one = schemaFor(categories.map((c) => c.slug));
-  const client = new Anthropic({ apiKey: KEY, timeout: 120000, maxRetries: 1 });
-  const reply = await client.beta.messages.create({
+  const client = new Anthropic({ apiKey: KEY, baseURL: "https://api.deepseek.com/anthropic", timeout: 120000, maxRetries: 1 });
+  const reply = await client.messages.create({
     model: MODEL, max_tokens: 16000, system: SYSTEM,
-    // Haiku chưa có chuyển mô hình dự phòng phía máy chủ.
-    ...(MODEL.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
-    output_config: { effort: "medium", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["posts"], properties: { posts: { type: "array", items: one } } } } },
+    // DeepSeek không nhận json_schema: ép gọi một công cụ. Ép công cụ chỉ chạy khi tắt chế độ suy nghĩ.
+    thinking: { type: "disabled" },
+    tools: [{ name: "luu_tin", description: "Lưu các bài đã viết", input_schema: { type: "object", additionalProperties: false, required: ["posts"], properties: { posts: { type: "array", items: one } } } }],
+    tool_choice: { type: "tool", name: "luu_tin" },
     messages: [{ role: "user", content: [...images, { type: "text", text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` }] }],
   });
-  const text = reply.content.find((b: { type: string }) => b.type === "text");
-  if (reply.stop_reason !== "end_turn" || text?.type !== "text") return null;
-  return arrange(JSON.parse(text.text).posts, (post.shots ?? []).length);
+  const call = reply.content.find((b: { type: string }) => b.type === "tool_use");
+  if (reply.stop_reason !== "tool_use" || !Array.isArray(call?.input?.posts)) return null;
+  // Công cụ không bảo đảm AI theo đúng mẫu, nên tự chuẩn lại trước khi lưu.
+  const posts = call.input.posts.map((p: unknown) => clean(p, one));
+  if (posts.some((p: unknown) => !p)) return null;
+  return arrange(posts, (post.shots ?? []).length);
 }
 
 /** Viết ngầm sau khi đã trả lời người gửi. Hỏng thì tin vẫn nằm chờ, quản trị viên mở ra là viết lại. */

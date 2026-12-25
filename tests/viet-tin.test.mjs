@@ -7,11 +7,11 @@ import { arrange } from '../supabase/functions/viet-tin/tach.js';
 const ai = { posts: [], calls: 0 };
 globalThis.fakeAi = ai;
 registerHooks({ resolve: (spec, context, next) => (spec === 'npm:@anthropic-ai/sdk'
-  ? { shortCircuit: true, url: 'data:text/javascript,export default class A { static APIError = class extends Error {}; beta = { messages: { create: async () => { globalThis.fakeAi.calls++; return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ posts: globalThis.fakeAi.posts }) }] }; } } }; }' }
+  ? { shortCircuit: true, url: 'data:text/javascript,export default class A { static APIError = class extends Error {}; constructor(o) { globalThis.fakeAi.client = o; } messages = { create: async (req) => { globalThis.fakeAi.calls++; globalThis.fakeAi.request = req; return { stop_reason: "tool_use", content: [{ type: "tool_use", name: "luu_tin", input: { posts: globalThis.fakeAi.posts } }] }; } }; }' }
   : next(spec, context)) });
 
 let handler; let waiting = [];
-const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', ANTHROPIC_API_KEY: 'k', VIET_TIN_DAILY: '2' };
+const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', DEEPSEEK_API_KEY: 'k', VIET_TIN_DAILY: '2' };
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (f) => { handler = f; } };
 globalThis.EdgeRuntime = { waitUntil: (p) => waiting.push(p) };
 await import('../supabase/functions/viet-tin/index.ts');
@@ -40,7 +40,7 @@ const call = async (input, token = 'u1') => {
 const row = (id, over) => ({ id, user_id: 'u1', body: '', images: [], shots: [shot, shot], created_at: new Date().toISOString(), draft: null, ai_tried_at: null, ...over });
 
 test('gửi xong: viết và lưu vào đúng tin của người gửi, gọi lại không tốn thêm', async () => {
-  db = [row('a'), row('b', { user_id: 'u2' })]; ai.calls = 0; ai.posts = [{ title: 'Một', shots: [0], crops: [] }];
+  db = [row('a'), row('b', { user_id: 'u2' })]; ai.calls = 0; ai.posts = [{ title: 'Một', category: 'thanh-ly', shots: [0], crops: [] }];
   assert.equal(await call({ mine: true }), 202);
   assert.deepEqual([db[0].draft.title, db[1].draft, ai.calls], ['Một', null, 1]);
   assert.equal(await call({ mine: true }), 202);
@@ -48,7 +48,7 @@ test('gửi xong: viết và lưu vào đúng tin của người gửi, gọi l�
 });
 
 test('nhiều bài thì tách, khung cắt đánh số lại theo ảnh của từng bài', async () => {
-  db = [row('a')]; ai.posts = [{ title: 'A', shots: [0], crops: [] }, { title: 'B', shots: [1], crops: [{ shot: 1 }] }];
+  db = [row('a')]; ai.posts = [{ title: 'A', category: 'thanh-ly', shots: [0], crops: [] }, { title: 'B', category: 'thanh-ly', shots: [1], crops: [{ shot: 1 }] }];
   await call({ mine: true });
   assert.deepEqual(split.p_parts.map((p) => [p.draft.title, p.shots, p.draft.crops.map((c) => c.shot)]), [['A', [0], []], ['B', [1], [0]]]);
 });
@@ -64,4 +64,18 @@ test('bài không chỉ ra ảnh thì không tách, nhắc người duyệt', ()
   const out = arrange([{ title: 'A', shots: [] }, { title: 'B', shots: [] }], 0);
   assert.equal(out.parts, undefined);
   assert.match(out.one.warnings[0], /2 bài/);
+});
+
+test('gọi DeepSeek đúng cổng, ép công cụ, và chuẩn lại câu trả lời lệch mẫu', async () => {
+  db = [row('a')]; ai.posts = [{ title: 'Một', category: 'thanh-ly', price: 1800, verdict: 'chắc ổn', warnings: 'x' }];
+  await call({ mine: true });
+  assert.equal(ai.client.baseURL, 'https://api.deepseek.com/anthropic');
+  assert.deepEqual([ai.request.model, ai.request.thinking.type, ai.request.tool_choice.name], ['deepseek-flash', 'disabled', 'luu_tin']);
+  assert.deepEqual([db[0].draft.price, db[0].draft.verdict, db[0].draft.warnings, db[0].draft.description], ['1800', 'ask', [], '']);
+});
+
+test('AI trả sai danh mục thì không lưu', async () => {
+  db = [row('a')]; ai.posts = [{ title: 'Một', category: 'bịa' }];
+  await call({ mine: true });
+  assert.equal(db[0].draft, null);
 });

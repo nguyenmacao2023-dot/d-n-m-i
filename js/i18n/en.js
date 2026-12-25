@@ -147,7 +147,7 @@ export default {
   'source.bad': 'Only Facebook links starting with https://',
   'quick.sentAt': 'Sent: {time} (Macao time)',
   'quick.postedAt': 'Original post: {time}',
-  'quick.drafted': 'Draft ready from Claude.',
+  'quick.drafted': 'Draft ready from AI.',
   'quick.noPhone': 'No phone number',
   'quick.phoneHint': 'Can be left blank if the screenshot shows the number.',
   'quick.preview': 'Preview',

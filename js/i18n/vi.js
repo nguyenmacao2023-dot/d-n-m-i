@@ -147,7 +147,7 @@ export default {
   'source.bad': 'Chỉ nhận link Facebook bắt đầu bằng https://',
   'quick.sentAt': 'Gửi lúc: {time} (giờ Macao)',
   'quick.postedAt': 'Bài gốc đăng: {time}',
-  'quick.drafted': 'Claude đã viết sẵn.',
+  'quick.drafted': 'AI đã viết sẵn.',
   'quick.noPhone': 'Chưa có số điện thoại',
   'quick.phoneHint': 'Đã chụp màn hình có số thì có thể để trống.',
   'quick.preview': 'Xem trước tin',
