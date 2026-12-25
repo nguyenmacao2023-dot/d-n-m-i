@@ -17,20 +17,30 @@ export function stopSpeaking() {
   synth?.cancel();
 }
 
+/** Đọc một đoạn; `code` là mã giọng (mặc định theo ngôn ngữ ứng dụng). Trả về false nếu máy không đọc được. */
+export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false } = {}) {
+  stopSpeaking();
+  if (!canSpeak()) return false;
+  const voices = synth.getVoices();
+  const norm = (v) => v.lang.replace('_', '-').toLowerCase();
+  // Tiếng Quảng Đông (zh-HK) phải đúng giọng đó; các tiếng khác đúng ngôn ngữ là được.
+  const voice = voices.find((v) => norm(v) === code.toLowerCase()) ?? (code === 'zh-HK' ? voices.find((v) => norm(v).startsWith('yue')) : voices.find((v) => norm(v).startsWith(code.slice(0, 2))));
+  // Danh sách giọng có khi chưa nạp xong (rỗng): cứ để máy tự chọn theo lang.
+  if (voices.length && !voice) { if (!quiet) toast(t('sen.noVoice'), 'error'); return false; }
+  const say = new SpeechSynthesisUtterance(text);
+  Object.assign(say, { lang: code, rate: 0.9, ...(voice && { voice }) });
+  say.onend = say.onerror = () => onEnd?.();
+  synth.speak(say);
+  return true;
+}
+export const isSpeaking = () => Boolean(synth?.speaking);
+
 /** Bấm lần nữa vào nút đang đọc thì dừng. */
 export function speak(button, text) {
   const again = reading === button;
   stopSpeaking();
   if (again) return;
-  const want = VOICE[lang] ?? 'vi-VN';
-  const voices = synth.getVoices();
-  const voice = voices.find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(want.slice(0, 2)));
-  // Danh sách giọng có khi chưa nạp xong (rỗng): cứ để máy tự chọn theo lang.
-  if (voices.length && !voice) return toast(t('sen.noVoice'), 'error');
-  const say = new SpeechSynthesisUtterance(text);
-  Object.assign(say, { lang: want, rate: 0.9, ...(voice && { voice }) });
-  say.onend = say.onerror = () => { if (reading === button) { paint(button, false); reading = null; } };
+  if (!speakText(text, { onEnd: () => { if (reading === button) { paint(button, false); reading = null; } } })) return;
   reading = button;
   paint(button, true);
-  synth.speak(say);
 }

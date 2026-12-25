@@ -56,6 +56,22 @@ export default [
     x.same(got, { refused: 'NotAllowedError', empty: 'TypeError' }, 'Lỗi');
     x.same((await asked(page, 'awake')).map((m) => m.on), [true, false], 'Giữ sáng rồi thôi');
   }],
+  ['app Android: câu tiếng Quảng đọc bằng giọng của máy, bấm câu khác thì dừng câu trước; không mời nói bằng micro', async (x) => {
+    const page = await inApp(x, '#/cau-noi');
+    await x.until(async () => (await asked(page, 'voices')).length === 1, 'Hỏi máy có giọng nào');
+    x.same(await page.locator('#main [data-say]:visible').count(), 0, 'Chưa biết có giọng thì chưa hiện nút');
+    await page.evaluate(() => window.ChoViet.onmessage({ data: JSON.stringify({ voices: ['vi-VN', 'yue-HK'] }) }));
+    await page.locator('#main [data-say]:visible').nth(1).waitFor();
+    await page.locator('#main [data-say]:visible').first().click();
+    const [first] = await asked(page, 'speak');
+    x.same([first.lang, first.rate, first.text === await page.locator('#main .phrase b').first().textContent()], ['yue-HK', 0.85, true], 'Câu nhờ máy đọc');
+    x.same(await page.evaluate(() => speechSynthesis.speaking), true, 'Đang đọc');
+    await page.locator('#main [data-say]:visible').nth(1).click();
+    x.ok((await asked(page, 'hush')).length > 0, 'Dừng câu trước');
+    const second = (await asked(page, 'speak'))[1];
+    await page.evaluate((id) => window.ChoViet.onmessage({ data: JSON.stringify({ said: id, ok: true }) }), second.say);
+    x.same(await page.evaluate(() => [speechSynthesis.speaking, typeof SpeechRecognition, typeof webkitSpeechRecognition]), [false, 'undefined', 'undefined'], 'Đọc xong');
+  }],
   ['app Android: bật thông báo thì nói rõ bản app này chưa có, không bảo mở bằng Chrome', async (x) => {
     const page = await inApp(x, '#/tai-khoan/cai-dat', { user: WHO.lan, before: { content: `delete window.PushManager; delete window.Notification;\n${PHONE}\n${BRIDGE}` } });
     await page.locator('#main [data-action=push]').first().click();

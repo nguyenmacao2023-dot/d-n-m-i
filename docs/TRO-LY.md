@@ -1,9 +1,16 @@
 # Trợ lý Sen
 
-| Phần | Trạng thái |
-| --- | --- |
-| Hướng dẫn soạn sẵn và nút **Nghe Sen đọc** | Chạy trên máy người dùng, không tốn tiền |
-| Trò chuyện (AI) | **Chưa bật trên web chính** (`LIVE_READY.sen` trong `js/core/config.js`) |
+Sen là chú mèo nhỏ nổi trên màn hình (`js/ui/cat.js` vẽ, `js/ui/buddy.js` điều khiển). Kéo đi được và nhớ chỗ; nép sang mép khi đang gõ; ẩn ở bản đồ, trang có thanh hành động, ô soạn tin.
+
+| Lựa chọn | Mã | Trạng thái |
+| --- | --- | --- |
+| **Hỗ trợ**: hướng dẫn soạn sẵn, nút đọc | `js/pages/guide.js`, `js/ui/speak.js` | Chạy trên máy, không tốn tiền |
+| **Nói chuyện**: gõ, bấm để nói, nghe liên tục "Sen ơi" | `js/ui/sen-talk.js`, `js/ui/sen-chat.js` | **Chưa bật trên web chính** (`LIVE_READY.sen`): hiện lời "sắp trò chuyện được" |
+| **Chơi**: cho ăn, vuốt ve, ném len, đố tiếng Quảng | `js/ui/sen-play.js` | Chạy trên máy |
+| **Cho nghỉ** | `js/ui/buddy.js` | Chạy trên máy |
+
+Phần nói dùng nhận giọng nói của trình duyệt; máy không có thì nút micro ẩn đi. Chưa thử trên điện thoại thật.
+Nghe liên tục chỉ chạy khi ứng dụng đang mở trên màn hình.
 
 ## Bật trò chuyện trên web chính
 
@@ -23,3 +30,7 @@ Model mặc định `claude-haiku-5-5`, đổi bằng secret `SEN_MODEL`.
 1. Thêm một dòng vào `js/data/guide.js` và các khóa `guide.<mã>.*` trong ba tệp `js/i18n`.
 2. Chạy `node tools/sen-kien-thuc.mjs`.
 3. Cài lại hàm `sen` để phần trò chuyện biết việc mới.
+
+## Sen dẫn từng bước
+
+Mỗi việc trong `js/data/tours.js` là một chuỗi bước: số câu hướng dẫn và nút cần khoanh trên trang. Đổi giao diện (đổi nút, đổi trang) thì sửa bộ chọn ở đó; bài thử `32-dan-duong` sẽ báo khi vòng sáng không còn khớp.

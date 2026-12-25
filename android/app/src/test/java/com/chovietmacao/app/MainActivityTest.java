@@ -12,6 +12,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Looper;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebResourceRequest;
@@ -21,11 +24,16 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowTextToSpeech;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Mã Android thật chạy trên máy tính, WebView là bản giả: thử phần của app, không thử trang web. */
 @RunWith(RobolectricTestRunner.class)
@@ -91,6 +99,10 @@ public class MainActivityTest {
         var client = shadowOf(web(a)).getWebViewClient();
         client.onReceivedError(web(a), request(HOME + "x.png", false), null);
         assertEquals(View.GONE, a.findViewById(R.id.offline).getVisibility());
+        client.onReceivedError(web(a), request(HOME + "js/boot.js", false), null); // trang về được một nửa
+        assertEquals(View.VISIBLE, a.findViewById(R.id.offline).getVisibility());
+        a.findViewById(R.id.retry).performClick();
+        assertEquals(View.GONE, a.findViewById(R.id.offline).getVisibility());
         client.onReceivedError(web(a), request(HOME, true), null);
         client.onPageCommitVisible(web(a), HOME); // trang báo lỗi của WebView không được che mất màn hình của app
         assertEquals(View.VISIBLE, a.findViewById(R.id.offline).getVisibility());
@@ -99,6 +111,39 @@ public class MainActivityTest {
         client.onPageCommitVisible(web(a), HOME);
         assertEquals(View.GONE, a.findViewById(R.id.offline).getVisibility());
         assertEquals(View.GONE, a.findViewById(R.id.opening).getVisibility());
+    }
+    @Test public void readsAloud() {
+        ShadowTextToSpeech.addVoice(new Voice("yue-hk-x-jar-local", new Locale("yue", "HK"), Voice.QUALITY_NORMAL, Voice.LATENCY_NORMAL, false, Set.of()));
+        ShadowTextToSpeech.addVoice(new Voice("thieu", Locale.FRANCE, Voice.QUALITY_NORMAL, Voice.LATENCY_NORMAL, false, Set.of(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)));
+        Speech speech = new Speech(RuntimeEnvironment.getApplication());
+        List<Object> got = new ArrayList<>();
+        speech.languages((all) -> got.addAll(all));
+        speech.say("1", "bỏ", "yue-HK", 1, got::add);
+        speech.stop(); // dừng khi bộ đọc còn đang khởi động: câu đó không được đọc nữa
+        speech.say("2", "你好", "yue-HK", 0.85f, got::add);
+        ShadowTextToSpeech engine = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance());
+        engine.getOnInitListener().onInit(TextToSpeech.SUCCESS);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(List.of("yue-HK", false, true), got);
+        assertEquals(List.of("你好"), engine.getSpokenTextList());
+        speech.close();
+        assertTrue(engine.isShutdown());
+    }
+    @Test public void phoneWithoutVoicesSaysSo() {
+        Speech speech = new Speech(RuntimeEnvironment.getApplication());
+        List<Object> got = new ArrayList<>();
+        speech.languages((all) -> got.add(all.size()));
+        speech.say("1", "a", "vi-VN", 1, got::add);
+        shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).getOnInitListener().onInit(TextToSpeech.ERROR);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(List.of(0, false), got);
+    }
+    @Test public void readsVoiceCodesOfEveryMaker() {
+        assertEquals("vi-VN", Speech.tag(new Locale("vie", "VNM")));
+        assertEquals("vi-VN", Speech.tag(new Locale("vi", "VN")));
+        assertEquals("zh-HK", Speech.tag(new Locale("zho", "HKG")));
+        assertEquals("yue-HK", Speech.tag(new Locale("yue", "HK")));
+        assertEquals("en", Speech.tag(Locale.ENGLISH));
     }
     @Test public void picksOnlyWhatOtherAppsGive() {
         MainActivity a = Robolectric.setupActivity(MainActivity.class);

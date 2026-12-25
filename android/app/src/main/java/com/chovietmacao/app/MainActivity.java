@@ -69,7 +69,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** Cả app là một cửa sổ mở web của chợ, cộng những việc trang web trong app không tự làm được: chọn ảnh, micro, vị trí, chia sẻ, lưu ảnh, mở ứng dụng khác, đăng nhập Google. */
+/** Cả app là một cửa sổ mở web của chợ, cộng những việc trang web trong app không tự làm được: chọn ảnh, micro, vị trí, chia sẻ, lưu ảnh, đọc thành tiếng, mở ứng dụng khác, đăng nhập Google. */
 public final class MainActivity extends ComponentActivity {
     private static final String HOME = BuildConfig.HOME;
     private static final String ORIGIN = HOME.substring(0, HOME.length() - 1);
@@ -80,6 +80,7 @@ public final class MainActivity extends ComponentActivity {
     private View offline;
     private WebView web;
     private boolean isFailed;
+    private Speech speech;
 
     private ValueCallback<Uri[]> choosing;
     private File photo;
@@ -117,6 +118,7 @@ public final class MainActivity extends ComponentActivity {
             @Override public void handleOnBackPressed() { if (!isFailed && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
         });
 
+        speech = new Speech(this);
         openWeb();
         String asked = Links.fromOutside(getIntent().getDataString(), HOME, getPackageName());
         String before = saved == null ? null : Links.fromOutside(saved.getString("url"), HOME, getPackageName());
@@ -144,7 +146,13 @@ public final class MainActivity extends ComponentActivity {
         out.putString("url", web.getUrl());
     }
     @Override
+    protected void onStop() {
+        super.onStop();
+        speech.stop();
+    }
+    @Override
     protected void onDestroy() {
+        speech.close();
         page.removeAllViews();
         web.destroy();
         super.onDestroy();
@@ -218,13 +226,14 @@ public final class MainActivity extends ComponentActivity {
             if (r.isForMainFrame()) return route(url);
             return !url.startsWith("https://"); // bản đồ OpenStreetMap nhúng trong trang
         }
-        @Override public void onPageStarted(WebView view, String url, Bitmap icon) { isFailed = false; }
+        @Override public void onPageStarted(WebView view, String url, Bitmap icon) { isFailed = false; speech.stop(); }
         @Override public void onPageCommitVisible(WebView view, String url) {
             if (isFailed) return;
             opening.setVisibility(View.GONE);
             offline.setVisibility(View.GONE);
         }
-        @Override public void onReceivedError(WebView view, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) fail(); }
+        /** Mạng chập chờn: trang về được mà tệp khởi động rơi mất thì màn hình trống mãi, cũng phải báo. Các tệp sau đó do chính tệp này lo. */
+        @Override public void onReceivedError(WebView view, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame() || r.getUrl().toString().equals(HOME + "js/boot.js")) fail(); }
         @Override public void onReceivedHttpError(WebView view, WebResourceRequest r, WebResourceResponse e) { if (r.isForMainFrame() && e.getStatusCode() >= 500) fail(); }
         @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError e) {
             handler.cancel(); // không bao giờ bỏ qua chứng chỉ sai
@@ -339,6 +348,14 @@ public final class MainActivity extends ComponentActivity {
                 case "copy": getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", m.getString("text"))); ok = true; break;
                 case "share": startActivity(Files.share(this, m.optString("title"), m.optString("text"), items(m.optJSONArray("files")))); ok = true; break;
                 case "save": keep(items(new JSONArray().put(m.getJSONObject("file"))).get(0)); ok = true; break;
+                case "voices": speech.languages((all) -> reply.postMessage("{\"voices\":" + new JSONArray(all) + "}")); ok = true; break;
+                case "speak": {
+                    String said = String.valueOf(m.getInt("say"));
+                    speech.say(said, m.getString("text"), m.getString("lang"), (float) m.optDouble("rate", 1), (done) -> reply.postMessage("{\"said\":" + said + ",\"ok\":" + done + "}"));
+                    ok = true;
+                    break;
+                }
+                case "hush": speech.stop(); ok = true; break;
                 default: Log.w("ChoViet", "Việc lạ");
             }
         } catch (JSONException | IOException | IllegalArgumentException | ActivityNotFoundException e) { Log.w("ChoViet", "Chưa làm được việc trang nhờ", e); }

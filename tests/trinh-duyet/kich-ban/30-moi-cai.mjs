@@ -55,7 +55,7 @@ export default [
     await offer(page);
     await x.go(page, '#/kham-pha');
     await x.go(page, '#/');
-    x.same(await page.locator(BAR).count(), 1, 'Trình duyệt lại mời nghĩa là đã gỡ');
+    await x.until(async () => await page.locator(BAR).count() === 1, 'Trình duyệt lại mời nghĩa là đã gỡ: phải mời lại');
     await tap(page);
     await x.toast(page, x.t('install.done'));
     const other = await x.open('#/', { agent: ANDROID });

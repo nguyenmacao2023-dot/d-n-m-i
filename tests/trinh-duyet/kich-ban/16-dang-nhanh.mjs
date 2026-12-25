@@ -1,4 +1,4 @@
-// Đăng nhanh: khách gửi không cần tài khoản, quản trị viên duyệt rồi tin mới lên.
+// Đăng nhanh: khách đăng nhập một chạm rồi gửi, quản trị viên duyệt rồi tin mới lên.
 import { WHO } from '../may-chu-gia.mjs';
 
 export default [
@@ -8,6 +8,7 @@ export default [
     await guest.fill('[data-quick] [name=phone]', '6612 3456');
     await guest.click('[data-quick] [type=submit]');
     await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
+    x.ok(x.s.quick[0].user_id, 'Khách chưa được đăng nhập nhanh trước khi gửi');
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
     for (const [name, want] of [['category', 'thanh-ly'], ['title', 'Thanh lý nồi cơm điện còn mới'], ['condition', 'Như mới'], ['price', '100'], ['area', 'taipa'], ['phone', '66123456']]) x.same(await page.inputValue(`[data-post] [name=${name}]`), want, `Ô ${name} điền sẵn`);

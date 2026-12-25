@@ -1,4 +1,5 @@
 // Đăng tin (#/dang-tin) và sửa tin (#/tin/:id/sua).
+import { askButtons } from './quick.js';
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
@@ -11,14 +12,14 @@ import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate, openLogin } from '../ui/auth.js';
-import { quickCard, typePicker, justPosted } from '../ui/post-types.js';
+import { quickCard, typePicker, justPosted, toTell } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite } from '../services/quick.js';
-import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
+import { listQuick, deleteQuick, handOver, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite } from '../services/quick.js';
+import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { listingPreview } from './listing.js';
 import { mountGallery } from '../ui/viewer.js';
@@ -91,9 +92,11 @@ async function listingForm({ title, user: author, listing = null, values: v, res
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}
       ${!listing && !quick && html`${quickCard()}${typePicker(selected?.slug)}`}
       ${!author && html`<p class="notice">${icon('info')}<span>${t('post.guestFirst')}</span></p>`}<form class="form card" novalidate data-post>
-      ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
+      ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}${askButtons(quick.ai.askMessage, quick.user_id)}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t(listing ? 'draft.editRestored' : 'draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
       ${copied && notice(copied)}
+      ${quick?.user_id && quick.user_id !== author.id && hasFeature('chuyenTin') && html`<div class="field"><label class="check anon-box"><input type="checkbox" name="handover" ${quick.seller ? '' : 'checked'}><span>${t('quick.handover')}</span></label>
+        <small>${t('quick.handoverHint')} <a class="text-link" href="#/nguoi-dung/${quick.user_id}">${t('chat.viewProfile')}</a></small></div>`}
       ${!listing && !quick && !isDemo && hasFeature('anDanh') && html`<div class="field" data-anon><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${v.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.listingHint')}</small></div>`}
       ${listing?.isAnon && notice(t('anon.editing'))}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
@@ -470,7 +473,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick && form.elements.handover?.checked) await handOver(id, quick.id).then((done) => { if (!done) throw new Error(t('quick.handoverFailed')); }).catch((error) => toast(error.message, 'error')); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
           if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;
@@ -515,7 +518,8 @@ export async function postPage(_, query) {
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = quick.draft ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
-      ai.warnings = [...duplicateWarnings(quick, rows), ...ai.warnings];
+      if (ai.split) return { title, nav: 'post', body: html`${topBar({ title, back: '#/duyet-tin' })}<p class="notice">${t('quick.split', { n: ai.split })}</p><a class="btn btn-primary btn-block" href="#/duyet-tin">${t('quick.review')}</a>` };
+      ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
       // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
       const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length && ai.verdict !== 'not_listing';

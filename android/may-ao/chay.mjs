@@ -62,18 +62,21 @@ process.on('uncaughtException', (error) => {
 });
 
 // Tiến trình riêng: các lệnh adb ở đây làm đứng tiến trình này, máy chủ nằm chung sẽ không trả lời kịp.
-const web = spawn(process.execPath, [fileURLToPath(new URL('web.mjs', import.meta.url)), ROOT, '8123'], { stdio: 'inherit' });
-process.on('exit', () => web.kill());
-await until(() => fetch('http://127.0.0.1:8123/').then((r) => r.ok, () => false), 'Máy chủ trang thử');
+let web;
+const serve = async () => { web = spawn(process.execPath, [fileURLToPath(new URL('web.mjs', import.meta.url)), ROOT, '8123'], { stdio: 'inherit' }); await until(() => fetch('http://127.0.0.1:8123/').then((r) => r.ok, () => false), 'Máy chủ trang thử'); };
+process.on('exit', () => web?.kill());
+await serve();
 
 const app = await loadApp(ROOT);
 const server = seed(app.categories);
-const drawn = (page) => page.waitForFunction(() => { const m = document.getElementById('main'); return m && m.innerText.trim().length > 5 && !m.querySelector('.sk') && document.querySelector('#nav a'); });
+const drawn = (page) => page.waitForFunction(() => { const m = document.getElementById('main'); return m && m.innerText.trim().length > 5 && !m.querySelector('.sk') && document.querySelector('#nav a'); }, null, { polling: 300, timeout: 40000 }).catch(async (error) => { throw new Error(`${error.message} Còn chờ: ${await page.evaluate(() => document.querySelector('#main .sk')?.parentElement.outerHTML.slice(0, 300) ?? document.readyState).catch((e) => e.message)}`); });
 const go = async (page, hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await wait(400); await drawn(page); };
 /** Nút giả nằm đè lên trang, để chạm bằng tay thật vào một địa chỉ bất kỳ. */
 const tapLink = async (page, attrs) => {
   await page.evaluate((a) => { document.getElementById('thu')?.remove(); const x = document.createElement('a'); Object.entries({ id: 'thu', style: 'position:fixed;inset:30% 20%;z-index:2147483647;background:#c00', ...a }).forEach(([k, v]) => x.setAttribute(k, v)); document.body.append(x); }, attrs);
-  await tap(page.locator('#thu'));
+  await wait(500); // không dùng locator: sau một liên kết mà app chặn lại, Playwright cứ tưởng trang còn đang chuyển
+  sh(`input tap ${sh('wm size').match(/(\d+)x(\d+)/).slice(1).map((n) => Math.round(n / 2)).join(' ')}`);
+  await wait(500);
   await page.evaluate(() => document.getElementById('thu')?.remove()).catch(() => {});
 };
 
@@ -92,6 +95,7 @@ context.setDefaultTimeout(20000);
 await until(() => page.url().startsWith('http'), 'Trang trong app').catch(async (error) => { throw new Error(`${error.message}, đang ở ${page.url()} | ${await page.evaluate(() => `${location.href} ${document.readyState} ${document.body?.innerText.slice(0, 200)}`).catch((e) => e.message)}`); });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
+await context.addInitScript(() => { URL.parse ??= (...a) => { try { return new URL(...a); } catch { return null; } }; }); // đoạn giả WebSocket của Playwright cần, WebView cũ chưa có
 await context.route(/supabase\.co/, (r) => server.handle(r));
 await context.routeWebSocket(/supabase\.co/, (ws) => server.socket(ws));
 const restart = async (values) => { await page.evaluate((v) => { for (const [k, x] of Object.entries(v)) localStorage.setItem(`ctm17:${k}`, JSON.stringify(x)); }, values); await page.reload(); await drawn(page); };
@@ -155,7 +159,7 @@ await step('Bàn phím hiện lên không che ô đang viết', async () => {
   const before = await page.evaluate(() => innerHeight);
   await tap(box);
   await until(() => /mInputShown=true/.test(sh('dumpsys input_method | grep -m1 mInputShown')), 'Bàn phím');
-  await wait(1200);
+  await wait(3000);
   shot('6-ban-phim');
   const [after, bottom] = await box.evaluate((x) => [innerHeight, x.getBoundingClientRect().top]);
   sh('input keyevent 4');
@@ -177,6 +181,13 @@ await step('Vị trí: từ chối thì trang nhận lỗi, app không hỏng', 
   shot('8-hoi-vi-tri');
   await press(/permission_deny_button/, 'Nút từ chối');
   same(await until(() => page.evaluate(() => window.geo), 'Kết quả'), 'lỗi 1', 'Vị trí');
+});
+await step('Đọc thành tiếng bằng giọng của máy', async () => {
+  const voices = await until(() => page.evaluate(() => { const v = speechSynthesis.getVoices().map((x) => x.lang); return v.length ? v : null; }), 'Danh sách giọng');
+  const lang = voices.find((v) => v.startsWith('en')) ?? voices[0];
+  await page.evaluate((code) => { window.said = null; const s = new SpeechSynthesisUtterance('Hello Macao'); Object.assign(s, { lang: code, onend: () => { window.said = 'xong'; }, onerror: () => { window.said = 'lỗi'; } }); speechSynthesis.speak(s); }, lang);
+  same(await until(() => page.evaluate(() => window.said), 'Đọc xong'), 'xong', `Giọng ${lang}`);
+  return `${voices.length} giọng, thử ${lang}`;
 });
 await step('Bấm số điện thoại thì mở ứng dụng gọi, có sẵn số', async () => {
   await tapLink(page, { href: 'tel:+85366666666' });
@@ -219,6 +230,7 @@ await step('Xoay ngang rồi dọc: chữ đang viết còn nguyên', async () =
   await page.locator('#main textarea').first().fill('Giữ nguyên');
   sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');
   await until(() => page.evaluate(() => innerWidth > innerHeight), 'Xoay ngang');
+  await wait(3000);
   shot('11-xoay-ngang');
   sh('settings put system user_rotation 0');
   await until(() => page.evaluate(() => innerWidth < innerHeight), 'Xoay dọc');
@@ -226,11 +238,11 @@ await step('Xoay ngang rồi dọc: chữ đang viết còn nguyên', async () =
 });
 await step('Không có lỗi JavaScript nào', async () => same(errors, [], 'Lỗi'));
 await step('Mất mạng: hiện màn hình của app, có mạng lại bấm Thử lại là vào', async () => {
-  adb('reverse', '--remove', 'tcp:8123');
+  web.kill();
   await page.evaluate(() => { setTimeout(() => location.reload(), 50); });
   await until(() => /id\/retry/.test(screen()), 'Màn hình mất mạng');
   shot('12-mat-mang');
-  adb('reverse', 'tcp:8123', 'tcp:8123');
+  await serve();
   await press(/id\/retry/, 'Nút Thử lại');
   await until(() => page.evaluate(() => document.querySelector('#nav a') && location.host).catch(() => ''), 'Vào lại');
   await wait(1500);

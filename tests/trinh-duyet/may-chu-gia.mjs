@@ -422,6 +422,8 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    if (path === '/functions/v1/viet-tin' && body?.mine) return { status: 202, json: { queued: 1 } };
+    if (path === '/functions/v1/viet-tin' && state.split) return { json: { split: state.split } };
     if (path === '/functions/v1/viet-tin') if (quick.some((r) => r.body.startsWith('Hỏi'))) return { json: { verdict: 'not_listing', ask_message: '', category: 'cho-viet', title: 'Hỏi thẻ xanh', description: 'Câu hỏi.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [], crops: [] } };
     if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', posted_at: '3 phút', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
@@ -501,11 +503,19 @@ export function createServer({ categories = {} } = {}) {
   }
 
   // Đăng nhanh (supabase/proposals/quick_posts.sql).
+  // Web chính vẫn nhận khách; bản thử nghiệm đăng nhập trước khi gửi (bài 16 kiểm user_id).
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
   Object.assign(RPC, {
-    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
+    submit_quick_post: (a, me) => { quick.push({ user_id: me?.id ?? me, id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
     admin_quick_posts: () => quick,
+    hand_over_listing: ({ p_listing, p_quick }, me) => {
+      const from = quick.find((r) => r.id === p_quick); const l = db.listings.find((x) => x.id === p_listing);
+      const admin = me?.id ?? me;
+      if (!from?.user_id || from.user_id === admin || l?.owner_id !== admin) return false;
+      l.owner_id = from.user_id; delete l.category_data.proxy; delete l.category_data.seller;
+      return true;
+    },
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
   });
 

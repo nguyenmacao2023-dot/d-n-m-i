@@ -1,4 +1,4 @@
-// Chạy trước mọi mã của trang, chỉ trong app Android. Bù những việc WebView thiếu so với Chrome: chia sẻ, chép, tải ảnh do trang tự tạo, giữ sáng màn hình.
+// Chạy trước mọi mã của trang, chỉ trong app Android. Bù những việc WebView thiếu so với Chrome: chia sẻ, chép, tải ảnh do trang tự tạo, giữ sáng màn hình, đọc thành tiếng.
 // Trang không cần biết mình đang ở trong app: các hàm giữ đúng tên và cách dùng của trình duyệt.
 (() => {
   if (window !== window.top) return;
@@ -9,7 +9,13 @@
 
   let last = 0;
   const waiting = new Map();
-  app.onmessage = ({ data }) => { const { id, ok } = JSON.parse(data); waiting.get(id)?.(ok); waiting.delete(id); };
+  app.onmessage = ({ data }) => {
+    const { id, ok, voices, said } = JSON.parse(data);
+    if (voices) synth.fill(voices);
+    if (said) finish(said, ok);
+    waiting.get(id)?.(ok);
+    waiting.delete(id);
+  };
   const tell = (message) => app.postMessage(JSON.stringify(message));
   const ask = (message) => new Promise((done, fail) => {
     const id = ++last;
@@ -55,6 +61,32 @@
   if (!navigator.wakeLock) {
     put(navigator, 'wakeLock', { request: async () => { await ask({ k: 'awake', on: true }); const lock = { released: false, type: 'screen', addEventListener() {}, removeEventListener() {}, async release() { if (lock.released) return; lock.released = true; tell({ k: 'awake', on: false }); } }; return lock; } });
   }
+
+  // Đọc thành tiếng: WebView có sẵn tên hàm nhưng không kêu, nên nhờ giọng của máy. Đổi giọng nói thành chữ thì WebView không làm được: bỏ hẳn để trang không mời dùng.
+  const reading = new Map();
+  const tellSay = (say, type) => { const event = new Event(type); say[`on${type}`]?.(event); say.dispatchEvent(event); };
+  function finish(id, ok) { const say = reading.get(id); if (reading.delete(id)) tellSay(say, ok ? 'end' : 'error'); }
+  class Utterance extends EventTarget {
+    constructor(text = '') { super(); Object.assign(this, { text: String(text), lang: '', voice: null, rate: 1, pitch: 1, volume: 1, onstart: null, onend: null, onerror: null }); }
+  }
+  class Synth extends EventTarget {
+    #voices = null;
+    paused = false;
+    pending = false;
+    onvoiceschanged = null;
+    get speaking() { return reading.size > 0; }
+    getVoices() { if (!this.#voices) { this.#voices = []; tell({ k: 'voices' }); } return [...this.#voices]; }
+    fill(langs) { this.#voices = langs.map((code) => ({ lang: code, name: code, voiceURI: code, localService: true, default: false })); tellSay(this, 'voiceschanged'); }
+    speak(say) { const id = ++last; reading.set(id, say); tell({ k: 'speak', say: id, text: say.text, lang: say.voice?.lang || say.lang || document.documentElement.lang || 'vi-VN', rate: say.rate }); }
+    cancel() { const all = [...reading.values()]; reading.clear(); tell({ k: 'hush' }); setTimeout(() => all.forEach((say) => tellSay(say, 'error'))); }
+    pause() {}
+    resume() {}
+  }
+  const synth = new Synth();
+  put(globalThis, 'speechSynthesis', synth);
+  put(globalThis, 'SpeechSynthesisUtterance', Utterance);
+  put(globalThis, 'SpeechRecognition', undefined);
+  put(globalThis, 'webkitSpeechRecognition', undefined);
 
   // Thanh trạng thái theo màu của trang (core/theme.js đổi thẻ này theo buổi).
   document.addEventListener('DOMContentLoaded', () => {

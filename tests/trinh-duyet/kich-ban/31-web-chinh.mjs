@@ -22,7 +22,7 @@ async function openOff(x, options) {
 }
 
 export default [
-  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách gửi tin nhanh không cần tài khoản, không câu nào hứa có AI`, async (x) => {
+  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách đăng nhập một chạm rồi gửi tin nhanh, không câu nào hứa có AI`, async (x) => {
     const page = await x.open('#/', { host: LIVE, store: { mode } });
     x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
     for (const hash of ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
@@ -33,6 +33,7 @@ export default [
     await page.click('[data-quick] [type=submit]');
     await page.locator('#main [role=status]').getByText(x.t('quick.done')).waitFor();
     x.same(x.s.quick.map((r) => [r.body, r.phone]), [['Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '66123456']], 'Tin máy chủ nhận');
+    x.ok(x.s.quick[0].user_id, 'Tin gửi lên phải có người gửi');
     clean(x);
   }]),
   ['web chính: quản trị viên thấy tin chờ, máy đoán bằng quy tắc, đăng xong thì rời hàng chờ', async (x) => {
