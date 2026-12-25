@@ -331,7 +331,7 @@
 .spread { margin-top: 12px; padding: 14px; }
 .spread h2 { font-size: 15px; }
 .spread p { margin-top: 4px; color: var(--text-soft); }
-.spread .btn-row { margin-top: 10px; }
+.spread .btn-row { flex-wrap: wrap; margin-top: 10px; }
 .spread .btn { min-height: 44px; }
 .flyer { display: grid; gap: 12px; max-width: 460px; margin: 0 auto; }
 .flyer-box { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; color: var(--text-2); }
