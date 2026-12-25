@@ -1,4 +1,4 @@
-# Chợ Tốt Macao V17
+# Chợ Việt Macao V17
 
 Nền tảng cộng đồng và chợ cho người Việt tại Macao. Web mobile-first, viết bằng HTML, CSS và JavaScript thuần (ES modules), không cần bước build.
 

@@ -104,7 +104,7 @@ export async function homePage() {
           <div class="topbar-actions"><button class="lang-btn" data-action="lang" aria-label="${now.short}: ${t('lang.current', { name: now.name })}">${icon('globe')}${now.short}${icon('chevron-down')}</button>
             ${bellButton()}</div></div>
         <p class="slogan">${t('home.slogan')}</p></header>
-      <h1 class="sr-only">Chợ Tốt Macao</h1>
+      <h1 class="sr-only">Chợ Việt Macao</h1>
       ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
       ${todayCards()}
       ${banners()}
@@ -121,7 +121,7 @@ export async function homePage() {
       ${laterBox('news')}
       ${!quiet && html`${discoverBlock()}${promo('post', '#/dang-tin')}`}
       ${sampleNotice()}
-      <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Tốt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
+      <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Việt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
     mount(root) {
       mountToday(root);
       mountRates(root);

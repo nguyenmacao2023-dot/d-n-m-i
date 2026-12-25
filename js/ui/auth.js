@@ -67,7 +67,7 @@ export function openGate(message, after = null, back = undefined) {
 
 const FIELD_OF = { username_taken: 'username', username_invalid: 'username', password_short: 'password', password_long: 'password', password_weak: 'password', recovery_wrong: 'code' };
 const SOCIAL = { google: 'Google', facebook: 'Facebook' };
-// Facebook ra mắt cùng app Chợ Tốt Macao: trên web, người dùng phải gõ lại mật khẩu Facebook vì trang web không tự mở được app Facebook. Mở lại thì xóa khỏi đây.
+// Facebook ra mắt cùng app Chợ Việt Macao: trên web, người dùng phải gõ lại mật khẩu Facebook vì trang web không tự mở được app Facebook. Mở lại thì xóa khỏi đây.
 const WITH_APP = new Set(['facebook']);
 // Trình duyệt nằm trong ứng dụng khác (WeChat, Zalo, Facebook...). Google không cho đăng nhập ở đây, nên nhắc mở bằng trình duyệt thật.
 const inAppBrowser = /MicroMessenger|Zalo|FBAN|FBAV|Instagram|\bLine\//i.test(navigator.userAgent);

@@ -26,7 +26,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (e) => e.waitUntil((async () => {
-  const { title = 'Chợ Tốt Macao', body = '', url = '#/', tag = 'ctm', quiet = false, isCall = false, lang = 'vi' } = e.data?.json() ?? {};
+  const { title = 'Chợ Việt Macao', body = '', url = '#/', tag = 'ctm', quiet = false, isCall = false, lang = 'vi' } = e.data?.json() ?? {};
   // Đang mở đúng cuộc trò chuyện đó thì tin đã hiện trên màn hình.
   if (!mustShow && (await Promise.all((await pages()).filter((p) => p.visibilityState === 'visible').map(placeOf))).includes(url)) return;
   // Có người gọi: trang nào đang mở trên màn hình cũng tự hiện cuộc gọi rồi.
