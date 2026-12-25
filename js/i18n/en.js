@@ -34,7 +34,7 @@ export default {
   'quick.verdict.not_listing': 'Not a listing. Do not post it.',
   'quick.verdict.reject': 'Do not post. See the reasons below.',
   'quick.askThem': 'Draft message to the poster:',
-  'quick.aiFailed': 'AI could not write it; showing the original.',
+  'quick.aiFailed': 'No AI yet: a simple bot guessed from the text. Check carefully.',
   'quick.original': 'Show original',
   'quick.shot': 'Screenshot of your post',
   'quick.shotAdd': 'Choose screenshot',

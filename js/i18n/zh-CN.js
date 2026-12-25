@@ -34,7 +34,7 @@ export default {
   'quick.verdict.not_listing': '这不是分类信息，请勿发布到市场。',
   'quick.verdict.reject': '不建议发布，原因见下。',
   'quick.askThem': '可发给发帖人的询问信息：',
-  'quick.aiFailed': 'AI 未能撰写，现显示原文。',
+  'quick.aiFailed': 'AI 未启用：以下由简易机器人根据文字推测，请仔细检查。',
   'quick.original': '查看原文',
   'quick.shot': '你自己帖子的截图',
   'quick.shotAdd': '选择截图',

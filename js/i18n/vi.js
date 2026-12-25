@@ -34,7 +34,7 @@ export default {
   'quick.verdict.not_listing': 'Không phải tin rao. Đừng đăng vào chợ.',
   'quick.verdict.reject': 'Không nên đăng. Xem lý do bên dưới.',
   'quick.askThem': 'Tin nhắn soạn sẵn để hỏi người đăng:',
-  'quick.aiFailed': 'AI chưa viết được, đang dùng bài gốc.',
+  'quick.aiFailed': 'Chưa có AI: bot đơn giản đoán từ phần chữ, hãy kiểm tra kỹ.',
   'quick.original': 'Xem bài gốc',
   'quick.shot': 'Ảnh chụp màn hình bài đăng của bạn',
   'quick.shotAdd': 'Chọn ảnh chụp màn hình',
