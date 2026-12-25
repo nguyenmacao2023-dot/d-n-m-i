@@ -33,7 +33,8 @@
       <li><b>Cuộc gọi thoại:</b> tiếng nói được mã hóa, đi thẳng giữa hai máy và không được ghi âm. Khi hai mạng không cho nối thẳng, tiếng nói đã mã hóa có thể đi qua máy chủ trung chuyển của Cloudflare. Chúng tôi lưu ai gọi ai, lúc nào và bao lâu. Để nối máy, hai bên nhận được địa chỉ mạng của nhau; địa chỉ này bị xóa khỏi máy chủ khi cuộc gọi kết thúc.</li>
       <li><b>Địa chỉ mạng:</b> được băm rồi dùng để chặn việc thử mật khẩu hoặc đăng ký hàng loạt. Nhà cung cấp máy chủ cũng giữ nhật ký kỹ thuật theo chính sách của họ.</li>
       <li><b>Thông báo trên máy:</b> chỉ khi bạn bật. Ứng dụng lưu địa chỉ nhận thông báo của trình duyệt và ngôn ngữ trên máy đó. Tắt, đăng xuất hoặc xóa tài khoản thì ngừng nhận.</li>
-      <li><b>Trên máy của bạn:</b> phiên đăng nhập, bản nháp, tin nhắn chưa gửi, ngôn ngữ và khu vực. Ngoài ra còn tin vừa xem, tìm kiếm đã lưu, số liệu bạn nhập khi chia tiền phòng và so chỗ gửi tiền, hạn giấy tờ bạn tự ghi. Bốn loại sau này ứng dụng không lưu trên máy chủ; xóa tài khoản thì xóa khỏi máy đang dùng.</li>
+      <li><b>Trên máy của bạn:</b> phiên đăng nhập, bản nháp, tin nhắn chưa gửi, ngôn ngữ và khu vực. Ngoài ra còn tin vừa xem, tìm kiếm đã lưu, số liệu bạn nhập khi chia tiền phòng và so chỗ gửi tiền, hạn giấy tờ bạn tự ghi, ghi chú riêng bạn viết cho từng tin. Các loại sau này ứng dụng không lưu trên máy chủ, trừ tìm kiếm có bật chuông (xem mục dưới); xóa tài khoản thì xóa khỏi máy đang dùng.</li>
+      <li><b>Báo khi có tin mới:</b> chỉ khi bạn bật chuông cho một tìm kiếm đã lưu. Khi đó từ khóa và bộ lọc của tìm kiếm ấy được lưu vào tài khoản để máy chủ so với tin mới; chỉ bạn đọc được. Tắt chuông, bỏ tìm kiếm hoặc xóa tài khoản thì bị xóa.</li>
       <li><b>Đăng nhập nhanh:</b> máy chủ tạo một tài khoản với tên đăng nhập và mật khẩu ngẫu nhiên. Khóa này chỉ cất trên máy bạn, vẫn còn sau khi đăng xuất để bạn vào lại, và mất khi xóa dữ liệu trình duyệt. Ai dùng chung máy đều bấm vào được tài khoản đó.</li>
     </ul>
     <h2>Ai xem được</h2>
@@ -87,7 +88,8 @@
       <li><b>语音通话：</b>通话内容经过加密，在两台设备之间直接传输，不会录音。若双方网络不允许直接连接，加密后的通话内容可能经由 Cloudflare 的中转服务器传输。我们会保存通话双方、时间和时长。为接通电话，双方设备会获知对方的网络地址；通话结束后，该地址会从服务器删除。</li>
       <li><b>网络地址：</b>经哈希处理后用于阻止批量猜测密码或批量注册。服务器供应商也会按其政策保留技术日志。</li>
       <li><b>设备通知：</b>仅在您开启后。应用会保存浏览器的通知接收地址和该设备的语言。关闭通知、退出登录或删除账号后即停止接收。</li>
-      <li><b>您的设备上：</b>登录状态、草稿、未发送的消息、语言和区域设置；另有最近浏览、已保存的搜索、您在分摊房费和比较汇款时填写的数字，以及您自行记录的证件到期日。后四类不会保存到服务器；注销账号时会从当前设备删除。</li>
+      <li><b>您的设备上：</b>登录状态、草稿、未发送的消息、语言和区域设置；另有最近浏览、已保存的搜索、您在分摊房费和比较汇款时填写的数字、您自行记录的证件到期日，以及您为各条信息写的私人备注。后面这些不会保存到服务器（已开启提醒的搜索除外，见下一条）；注销账号时会从当前设备删除。</li>
+      <li><b>新信息提醒：</b>仅在您为某条已保存的搜索开启提醒时使用。该搜索的关键词和筛选条件会保存到您的账号，由服务器与新信息比对，只有您能读取。关闭提醒、删除该搜索或注销账号后即删除。</li>
       <li><b>快速登录：</b>服务器创建一个用户名和密码均为随机生成的账号。登录凭据只保存在您的设备上，退出登录后仍保留以便再次进入，清除浏览器数据后即丢失。共用本设备的人都可以进入该账号。</li>
     </ul>
     <h2>谁可以看到</h2>
@@ -141,7 +143,8 @@
       <li><b>Voice calls:</b> speech is encrypted, travels directly between the two devices and is not recorded. When the two networks do not allow a direct connection, the encrypted speech may pass through a Cloudflare relay server. We keep who called whom, when and for how long. To connect, each device learns the other’s network address, which is deleted from our server when the call ends.</li>
       <li><b>Network address:</b> hashed, then used to stop bulk password guessing and sign-ups. The hosting providers also keep technical logs under their own policies.</li>
       <li><b>Device notifications:</b> only if you turn them on. The app stores your browser's notification address and the language on that device. Turning them off, logging out or deleting your account stops them.</li>
-      <li><b>On your device:</b> your login, drafts, unsent messages, language and area. Also recently viewed listings, saved searches, the numbers you enter when splitting rent or comparing remittance, and the document expiry dates you write down. The app does not store these last four on its servers; deleting your account removes them from the device you are using.</li>
+      <li><b>On your device:</b> your login, drafts, unsent messages, language and area. Also recently viewed listings, saved searches, the numbers you enter when splitting rent or comparing remittance, the document expiry dates you write down, and the private notes you write on listings. The app does not store these on its servers, except searches with alerts on (see below); deleting your account removes them from the device you are using.</li>
+      <li><b>New listing alerts:</b> only when you turn on the bell for a saved search. The keywords and filters of that search are then kept in your account so the server can compare them with new listings; only you can read them. They are deleted when you turn the bell off, remove the search or delete your account.</li>
       <li><b>Quick sign-in:</b> the server creates an account with a random username and password. The key is kept only on your device, stays after you sign out so you can get back in, and is lost when you clear browser data. Anyone sharing the device can get into that account.</li>
     </ul>
     <h2>Who can see it</h2>

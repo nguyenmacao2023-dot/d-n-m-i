@@ -2,7 +2,7 @@
 import { t } from '../../core/i18n.js';
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } from '../../data/categories.js';
 import { AREAS, CONFIG, areasNamed } from '../../core/config.js';
-import { fold, macaoToday } from '../../core/format.js';
+import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { marked } from '../ranking.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
@@ -16,8 +16,6 @@ import { listingPhoto, storeWithPhotos, dropFiles, personPhoto } from './files.j
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
 export const isId = (id) => /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i.test(id ?? '');
-/** Các từ cần tìm, đã bỏ dấu. Chỉ giữ chữ và số nên đưa thẳng vào bộ lọc được. */
-export const wordsOf = (q) => fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
 
 /* Những gì người đang đăng nhập đã lưu hoặc theo dõi, đọc một lần rồi giữ trong lúc mở trang. */
 let mine = {};
@@ -292,7 +290,7 @@ export async function deleteListing(id) {
 }
 
 /* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */
-const LISTING_NOTICES = ['listing_expiring', 'listing_expired', 'listing_new']; // mở thẳng tin
+const LISTING_NOTICES = ['listing_expiring', 'listing_expired', 'listing_new', 'listing_match']; // mở thẳng tin
 const FIXED_LINKS = { store_verified: '#/tai-khoan/cua-hang', merchant_request: '#/quan-tri?tab=don-xin', merchant_approved: '#/tai-khoan/cua-hang', merchant_rejected: '#/xin-lam-thuong-gia' };
 const shorten = (text) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
 export async function listNotifications() {

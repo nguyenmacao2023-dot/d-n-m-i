@@ -1,4 +1,4 @@
-// Những gì giữ riêng trên máy này: tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền. Không gửi đi đâu.
+// Những gì giữ riêng trên máy này (riêng tìm kiếm có bật chuông thì có thêm một bản trong tài khoản, xem services/searches.js): tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền. Không gửi đi đâu.
 // Tách theo người đăng nhập, để hai người dùng chung một máy không thấy của nhau.
 import { readStore, writeStore } from './storage.js';
 import { getUser } from '../services/session.js';
@@ -24,6 +24,11 @@ export function toggleSearch(hash) {
   if (on && all.length >= LIMIT.searches) return 'full';
   const next = on ? [{ hash, at: new Date().toISOString() }, ...all] : all.filter((s) => s.hash !== hash);
   return !writeStore(keyOf('searches'), next) ? 'failed' : on ? 'saved' : 'removed';
+}
+/** Thêm các tìm kiếm đã bật chuông ở máy khác. Không cắt bớt cho đủ mười: cái nào còn reo thì phải nhìn thấy để tắt được. */
+export function adoptSearches(rows) {
+  const more = rows.filter((r) => !isSaved(r.hash));
+  if (more.length) writeStore(keyOf('searches'), [...more, ...savedSearches()]);
 }
 export function openedSearch(hash) {
   if (isSaved(hash)) writeStore(keyOf('searches'), savedSearches().map((s) => (s.hash === hash ? { hash, at: new Date().toISOString() } : s)));

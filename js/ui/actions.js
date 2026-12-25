@@ -7,7 +7,8 @@ import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '.
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
-import { toggleSearch, clearSeen, MAX_SEARCHES } from '../core/mine.js';
+import { toggleSearch, isSaved, clearSeen, MAX_SEARCHES } from '../core/mine.js';
+import { toldSearches, setTold } from '../services/searches.js';
 import { saveSearchButton } from './mine.js';
 import { openLogin, openGate, quickLogin } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
@@ -259,17 +260,35 @@ const handlers = {
   },
   'copy-listing-now': (el) => { clearDraft('listing'); closeSheet(); navigate(`#/dang-tin?tu=${el.dataset.id}`); },
   /* Tìm kiếm đã lưu và tin vừa xem (core/mine.js) */
-  'save-search': (el) => {
-    const result = toggleSearch(el.dataset.id);
+  'save-search': async (el) => {
+    const { id } = el.dataset;
+    const told = isSaved(id) && await toldSearches();
+    if (told && told.has(id)) await setTold(id, false); // bỏ lưu là thôi reo; chưa tắt được ở máy chủ thì chưa bỏ
+    const result = toggleSearch(id);
     if (result === 'full' || result === 'failed') { toast(t(`saved.${result}`, { n: MAX_SEARCHES }), 'error'); return; }
     const next = document.createElement('template');
-    next.innerHTML = String(saveSearchButton(el.dataset.id));
+    next.innerHTML = String(saveSearchButton(id));
     const button = next.content.firstElementChild;
     el.replaceWith(button);
     button.focus({ preventScroll: true });
     toast(t(result === 'saved' ? 'saved.done' : 'saved.removed'));
+    if (result === 'saved' && await toldSearches() && button.isConnected) {
+      openSheet(t('saved.tellQ'), html`<p class="sheet-text">${t('saved.tellText')}</p>
+        <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('gate.later')}</button><button class="btn btn-primary" data-action="tell-search" data-id="${id}" data-to="on">${icon('bell')}${t('saved.tellYes')}</button></div>`);
+    }
   },
-  'drop-search': (el) => { toggleSearch(el.dataset.id); toast(t('saved.removed')); refresh(); },
+  'drop-search': async (el) => { const { id } = el.dataset; if ((await toldSearches())?.has(id)) await setTold(id, false); toggleSearch(id); toast(t('saved.removed')); refresh(); },
+  /* Chuông của một tìm kiếm. Lần đầu bật mà máy này chưa hỏi quyền thông báo thì hỏi ngay lúc bấm, vì Safari chỉ cho hỏi trong lúc bấm. */
+  'tell-search': async (el) => {
+    const { id, to } = el.dataset;
+    const on = to === 'on';
+    const asked = on && neverAsked() ? enablePush().then(() => true, () => false) : null;
+    if (on) { const { searchRule } = await import('../pages/browse.js'); await setTold(id, true, await searchRule(id)); } else await setTold(id, false);
+    closeSheet();
+    const push = on && (await asked || await pushState() === 'on');
+    toast(t(!on ? 'saved.tellOff' : push ? 'saved.tellOn' : 'saved.tellOnApp'));
+    refresh();
+  },
   'clear-seen': () => { clearSeen(); toast(t('seen.cleared')); refresh(); },
   renew: async (el) => { await renewListing(el.dataset.id); closeSheet(); toast(t('listing.renewed')); refresh(); },
   'set-status': async (el) => { await setListingStatus(el.dataset.id, el.dataset.to); closeSheet(); toast(t(`listing.now.${el.dataset.to}`)); refresh(); },
