@@ -113,7 +113,7 @@ export default [
     await shows(x, page, [TRO.tren, TRO.duoi], 'Bỏ máy giặt, còn Wifi');
     await drop('Wifi').click();
     await page.waitForFunction(() => !location.hash.includes('amenities'));
-    x.same(await page.locator('.active-chips').count(), 0, 'Vẫn còn nút bỏ lọc');
+    await page.waitForFunction(() => !document.querySelector('.active-chips')); // địa chỉ đổi trước, trang vẽ lại ngay sau đó
     await filter(page, { amenities: ['Wifi', 'Bếp'] });
     await shows(x, page, [], 'Không tin nào có đủ');
     for (const [value, want] of [['Wifi', [TRO.tren, TRO.duoi]], [',Wifi,,Wifi, ', [TRO.tren, TRO.duoi]], ['Hồ bơi', []]]) { await x.go(page, `#/danh-muc/tim-tro?amenities=${encodeURIComponent(value)}`); await shows(x, page, want, `amenities=${value}`); }
