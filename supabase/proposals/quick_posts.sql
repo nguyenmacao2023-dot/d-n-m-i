@@ -42,6 +42,6 @@ begin
   delete from public.quick_posts where id = p_id;
 end $$;
 
-revoke execute on function public.submit_quick_post(text, text, text[]), public.admin_quick_posts(), public.delete_quick_post(uuid) from public;
+revoke execute on function public.submit_quick_post(text, text, text[]), public.admin_quick_posts(), public.delete_quick_post(uuid) from public, anon;
 grant execute on function public.submit_quick_post(text, text, text[]) to anon, authenticated;
 grant execute on function public.admin_quick_posts(), public.delete_quick_post(uuid) to authenticated;

@@ -397,6 +397,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    if (path === '/functions/v1/viet-tin') return { json: { category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'] } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
       return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: body.username })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };

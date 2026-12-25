@@ -10,10 +10,8 @@ export default [
     await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
-    await page.locator('[data-post] [name=category]').selectOption('thanh-ly');
-    x.same(await page.inputValue('[data-post] [name=phone]'), '66123456', 'Số điện thoại điền sẵn');
-    await page.locator('[data-post] [name=condition]').selectOption({ index: 1 });
-    await page.fill('[data-post] [name=price]', '100');
+    for (const [name, want] of [['category', 'thanh-ly'], ['title', 'Thanh lý nồi cơm điện còn mới'], ['condition', 'Như mới'], ['price', '100'], ['area', 'taipa'], ['phone', '66123456']]) x.same(await page.inputValue(`[data-post] [name=${name}]`), want, `Ô ${name} điền sẵn`);
+    x.ok((await page.locator('[data-post] .notice-warn').first().innerText()).includes('Chưa ghi dung tích nồi'), 'Không hiện cảnh báo của AI');
     await page.click('[data-post] [type=submit]');
     await x.until(() => x.s.quick.length === 0, 'Tin chờ chưa được gỡ sau khi đăng');
   }],

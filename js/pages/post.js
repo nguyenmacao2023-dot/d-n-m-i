@@ -14,7 +14,7 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick } from '../services/quick.js';
+import { listQuick, deleteQuick, draftQuick } from '../services/quick.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
@@ -59,6 +59,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}<form class="form card" novalidate data-post>
+      ${quick && html`<div class="notice notice-warn"><div><b>${t(quick.ai ? 'quick.aiCheck' : 'quick.aiFailed')}</b>${quick.ai?.warnings.map((w) => html`<p>• ${w}</p>`)}<details><summary>${t('quick.original')}</summary><p>${quick.body}</p></details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
@@ -330,7 +331,11 @@ export async function postPage(_, query) {
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.
   if (query.nhanh) {
     const quick = (await listQuick()).find((r) => r.id === query.nhanh);
-    if (quick) return listingForm({ title, user, quick, values: { draftId: quick.id, title: quick.body.split('\n')[0].slice(0, 120), description: quick.body, phone: quick.phone } });
+    if (quick) {
+      // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
+      const ai = await draftQuick(quick.id).catch((error) => { console.warn(error); return null; });
+      return listingForm({ title, user, quick: { ...quick, ai }, values: { title: quick.body.split('\n')[0].slice(0, 120), description: quick.body, ...ai?.values, draftId: quick.id, phone: quick.phone } });
+    }
   }
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
   const typed = draft && (draft.title || draft.description || draft.price || draft.phone || cleanPlace(draft.place));
