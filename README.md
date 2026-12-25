@@ -32,13 +32,13 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `css` | `base` (màu, cỡ), `components`, `pages`, `social` (Khám phá), `rates` (tỷ giá), `home` (trang chủ, Tất cả chức năng, thanh dưới), `discover` (Khám phá Macao), `map` ([Bản đồ Macao](docs/BAN-DO.md)), `fonts` |
 | `api`, `tools`, `assets/data` | Hàm đọc thời tiết và tin gov.mo, công cụ tạo dữ liệu xe buýt. Xem [docs/KHAM-PHA-MACAO.md](docs/KHAM-PHA-MACAO.md), [docs/LICH-THOI-TIET.md](docs/LICH-THOI-TIET.md) |
 | `supabase/schema.sql` | Schema gốc của phần chợ |
-| `js/core/mine.js`, `js/core/pay.js`, `js/data/phrases.js` | Tin đã xem, tìm kiếm đã lưu, tính lương, chia tiền phòng, câu tiếng Quảng Đông. Xem [docs/CONG-CU.md](docs/CONG-CU.md) |
+| `js/core/mine.js`, `js/core/pay.js`, `js/data/phrases.js` | Tin đã xem, tìm kiếm đã lưu, ghi chú riêng, tính lương, chia tiền phòng, câu tiếng Quảng Đông. Xem [docs/CONG-CU.md](docs/CONG-CU.md) |
 | `supabase/migrations` | Phần cộng đồng và tin đăng, chạy sau `schema.sql`. Đã áp dụng vào dự án CHỢ MACAO, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
 | `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |
 | `supabase/functions/push`, `sw.js` | Gửi và nhận thông báo đẩy, xem mục Thông báo đẩy trong [docs/KE-HOACH.md](docs/KE-HOACH.md) |
 | `supabase/functions/turn` | Edge Function cấp mã dùng tạm cho máy chủ trung chuyển cuộc gọi, xem [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
 | `supabase/rollback` | Bản hoàn tác của phần đề xuất địa điểm và gọi thoại, xem [docs/BAN-DO.md](docs/BAN-DO.md), [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
-| `supabase/proposals` | `audit_fixes.sql`: chặn việc làm tắc gọi thoại, cửa hàng bị ẩn không nhận thêm tin. ĐÃ áp dụng vào CHỢ MACAO và staging ngày 24/12/2026 (`v17_audit_fixes`), không chạy lại. `security_fixes.sql`: đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. `block_scope.sql`, `room_location.sql`, `account_subfolders.patch`: CHƯA áp dụng ở đâu, chờ duyệt, xem [docs/BAO-MAT.md](docs/BAO-MAT.md) |
+| `supabase/proposals` | `audit_fixes.sql`: chặn việc làm tắc gọi thoại, cửa hàng bị ẩn không nhận thêm tin. ĐÃ áp dụng vào CHỢ MACAO và staging ngày 24/12/2026 (`v17_audit_fixes`), không chạy lại. `security_fixes.sql`: đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. `block_scope.sql`: đã chạy trên staging và Production ngày 25/12/2026 (`v17_block_scope`), không chạy lại. `search_words.sql`, `saved_searches.sql`, `room_location.sql`, `account_subfolders.patch`: CHƯA áp dụng ở đâu, chờ duyệt, xem [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) và xem [docs/BAO-MAT.md](docs/BAO-MAT.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |
 
 Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh mục: chỉ sửa `js/data/categories.js`, form đăng tin, bộ lọc và trang chi tiết tự cập nhật.

@@ -53,7 +53,6 @@ export default [
   ['ghi chú riêng: viết, sửa, xóa; hiện ở tin đã lưu và bảng so; không gửi lên máy chủ; người khác dùng chung máy không thấy', async (x) => {
     x.s.db.favorites.push({ user_id: WHO.quan, listing_id: TIN.nha, created_at: new Date().toISOString() });
     const page = await x.open(`#/tin/${TIN.nha}`, { user: WHO.quan });
-    const before = x.s.log.filter((r) => r.method !== 'GET').length;
     const write = async (text) => { await main(page, '[data-action=note]').click(); await page.locator('dialog[open] textarea').fill(text); await page.locator('dialog[open] [data-note-form] .btn').click(); };
     await write('Đã gọi, hẹn <b>6 giờ</b>');
     await x.toast(page, x.t('note.saved'));
@@ -66,7 +65,8 @@ export default [
     x.same(await page.locator('#main .note-text').count(), 0, 'Đã xóa');
     await write('Giữ lại');
     await main(page, '.note-text').waitFor();
-    x.same(x.s.log.filter((r) => r.method !== 'GET').length, before, 'Ghi chú không được gọi máy chủ');
+    const sent = JSON.stringify([x.s.log, x.s.db]);
+    x.ok(!sent.includes('Giữ lại') && !sent.includes('6 giờ') && !sent.includes(encodeURIComponent('Giữ lại')), 'Ghi chú không được rời khỏi máy');
     x.same(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ctm17:notes:'))), [`ctm17:notes:${WHO.quan}`], 'Tách theo người');
     const own = await x.open(`#/tin/${TIN.nha}`, { user: x.s.db.listings.find((l) => l.id === TIN.nha).owner_id });
     x.same(await own.locator('#main .for-me').count(), 0, 'Tin của mình thì không có');

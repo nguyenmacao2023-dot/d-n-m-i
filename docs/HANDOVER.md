@@ -3,9 +3,9 @@
 ## Đang ở đâu
 
 - Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
-- Production: `main` đang ở `2d018ca` từ ngày 25/12/2026 (chỉ thêm lời hỏi mới khi chặn so với `7a831ed`), gồm tên mới Chợ Việt Macao (`65a242e`) và các tính năng cùng ngày; chủ dự án đã duyệt; Vercel báo dựng xong. Quay lại bản ngay trước: trong Vercel chọn bản dựng của `65a242e` (đã có tên mới). Không cần đổi database khi quay lại.
-- Edge Function `push` trên Production: phiên bản 6, ngày 25/12/2026, ghim theo commit `7a831ed` (chỉ đổi tên web trong thông báo thử). Quay lại: triển khai lại với commit `15d5c0a`, giữ `verify_jwt` tắt. Staging chưa cập nhật. Hàm `account` không đổi.
-- Edge Function và cấu hình Vercel: **không đổi gì**.
+- Production: `main` đang ở `2eb55d1` từ ngày 25/12/2026 (hai đợt lớn đầu, Đăng nhập nhanh, sửa gọi thoại). Quay lại bản ngay trước: trong Vercel dùng *Instant Rollback*. Không cần đổi database khi quay lại.
+- Edge Function `push` trên Production: phiên bản 6, ngày 25/12/2026, ghim theo commit `7a831ed` (chỉ đổi tên web trong thông báo thử). Quay lại: triển khai lại với commit `15d5c0a`, giữ `verify_jwt` tắt. Staging chưa cập nhật. Hàm `account` không đổi. Hàm `turn` đã cài, chưa có khóa Cloudflare.
+- Đợt lớn thứ ba đang chờ duyệt. Thứ tự: (1) triển khai Edge Function `push` bản mới; (2) chạy `search_words.sql` và `saved_searches.sql` trên staging, thử, rồi trên Production; (3) đưa mã lên `main`, trong đó `vercel.json` chuyển các hàm `api/` sang Hồng Kông; (4) chạy `room_location.sql` sau cùng, khi bản mới đã lên. Bỏ qua (1), (2), (4) thì mã vẫn chạy, chỉ là không có chuông báo tin mới và không tìm được theo nghề, hãng, tuyến.
 - Database staging và Production: đã chạy `supabase/proposals/security_fixes.sql` ngày 24/12/2026 (`v17_security_fixes`). Bản Preview dùng database này. Hoàn tác: `security_fixes_rollback.sql`.
 - Đọc theo thứ tự: [AUDIT_REPORT.md](AUDIT_REPORT.md) (tìm thấy gì), [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md) (đã sửa gì, thử ra sao), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (còn gì, cần ai quyết).
 
@@ -13,7 +13,7 @@
 
 1. Đẩy nhánh `preview-ui` lên GitHub. Không có quyền `git push` thì kéo thả các tệp đã đổi vào trang *Upload files* của nhánh `preview-ui` (tối đa 100 tệp mỗi lần). Vercel tự dựng bản Preview.
 2. Mở Preview, thử theo danh sách dưới đây bằng điện thoại thật.
-3. Ổn rồi mới gộp vào `main`. Bản mới **không cần** chạy SQL nào trước: mã chạy được với database hiện tại.
+3. Ổn rồi mới gộp vào `main`. Mã của đợt ba chạy được với database hiện tại. Riêng Đăng nhanh (chỉ có trên `preview-ui`) cần `v17_quick_posts` trên Production trước.
 
 Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển khai trước; hoặc `git revert` các commit mới.
 
@@ -35,6 +35,9 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Gọi thoại, máy kia xoay ngang | Bấm được Nghe và Từ chối |
 | Gọi thoại giữa hai máy cùng Wi-Fi, rồi giữa hai mạng 4G | Nghe được nhau; không nối được thì cả hai máy ghi lý do và mã lỗi |
 | Đang gọi trên Android, bấm Loa ngoài | Tiếng chuyển sang loa trong, bấm lần nữa thì về loa ngoài |
+| Lưu một tìm kiếm Tìm trọ, bật chuông (sau khi đã chạy SQL); máy khác đăng tin hợp | Trong vòng 10 phút, từ 8:00 tới 22:50, máy đã bật chuông có thông báo; bấm vào mở đúng tin |
+| Mở một tin, bấm "So sánh với tin khác" | Chọn 2 tới 3 tin cùng loại, bảng ghi chỗ khác nhau trước |
+| Mở `#/kham-pha`, xem tin cơ quan Macao | Có tin; không có thì hiện liên kết tới trang chính thức |
 | Trang Thời tiết | Có cảnh báo thì hiện cảnh báo; không đọc được thì nói là chưa đọc được |
 
 ## Khi sửa tiếp
