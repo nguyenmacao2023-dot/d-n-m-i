@@ -54,3 +54,10 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 - Thêm hoặc bỏ `import` ở đầu tệp trong `js/`: chạy `node tools/tai-truoc.mjs` để cập nhật danh sách tải trước trong `index.html`.
 - Chữ giao diện phải có ở cả ba tệp `js/i18n/`.
 - Tính năng dùng dữ liệu phải làm ở cả `js/services/live/` và `js/services/demo/`.
+
+## Đợt "Macao về đêm" (25/12/2026)
+
+- Chỉ trên `preview-ui`. `main` và Production không đổi. Không có SQL, không đổi database hay cấu hình.
+- Tệp chính: `js/core/theme.js`, `css/modes.css`, `css/night.css`, `js/data/night-places.js`, `js/services/night.js`, `js/pages/night.js`, `js/ui/suggest.js`, `css/night-section.css`.
+- Hoàn tác: `git revert` các commit sau `b3e9c5d` (commit gộp dùng `-m 1`).
+- Cần chủ dự án quyết: xem mục "Macao về đêm" trong [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

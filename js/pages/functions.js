@@ -8,7 +8,8 @@ import { listStores } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
-import { topBar, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
+import { todayCards, mountToday } from '../ui/today.js';
+import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
 // Mỗi danh mục nằm trong đúng một nhóm; kiểm thử đếm đủ 16.
 export const GROUPS = [
@@ -22,6 +23,39 @@ const tile = ({ href, action }, mark, label, note = '') => {
   return action ? html`<button class="func" data-action="${action}">${body}</button>` : html`<a class="func" href="${href}">${body}</a>`;
 };
 const group = (title, items) => html`<section class="func-group card"><h2>${title}</h2><div class="func-grid">${items}</div></section>`;
+
+/* Lối vào Bản đồ Macao. Chỉ là một liên kết có ảnh nhẹ; bản đồ thật tải khi mở #/ban-do. */
+export const mapPromo = () => html`<a class="map-promo" href="#/ban-do"><img src="assets/brand/banner-map.svg" alt="" decoding="async"><span class="map-promo-pin">${icon('map-pin')}</span><span class="map-promo-text"><b>${t('vm.title')}</b><span>${t('vm.promo.text')}</span><i>${t('vm.promo.go')}${icon('arrow-right')}</i></span></a>`;
+
+const exploreTiles = () => [
+  tile({ href: '#/co-quan' }, badge('landmark', 'blue'), t('gov.short')),
+  tile({ href: '#/su-kien' }, badge('calendar', 'red'), t('evt.short')),
+  tile({ href: '#/xe-buyt' }, badge('bus', 'green'), t('dc.bus.title')),
+  tile({ href: '#/dia-diem' }, badge('map-pin', 'orange'), t('dc.places.title')),
+  tile({ href: '#/ban-do' }, badge('map-pin', 'red'), t('vm.title')),
+  tile({ href: '#/macao-ve-dem' }, badge('martini', 'purple'), t('nv.title')),
+  tile({ href: '#/goc-anh' }, badge('camera', 'pink'), t('snap.short')),
+  tile({ href: '#/phap-luat' }, badge('scale', 'blue'), t('law.short'))];
+const toolTiles = () => [
+  tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
+  tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
+  tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
+  tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
+  tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
+  tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
+  tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
+  tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
+
+/** Trang "Sống ở Macao": thời tiết, lịch, tỷ giá, bản đồ và mọi công cụ hằng ngày ở một chỗ. */
+export async function livingPage() {
+  return {
+    title: t('nav.living'), nav: 'living',
+    body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.living')}</h1><div class="topbar-actions">${bellButton()}</div></header>
+      ${todayCards()}${ratesCard()}${mapPromo()}
+      <div class="func-groups">${group(t('home.explore'), exploreTiles())}${group(t('all.tools'), toolTiles())}</div>`,
+    mount(root) { mountToday(root); mountRates(root); },
+  };
+}
 
 export async function functionsPage() {
   const user = getUser();
@@ -37,23 +71,8 @@ export async function functionsPage() {
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
     tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title'))])}
-      ${group(t('home.explore'), [
-    tile({ href: '#/co-quan' }, badge('landmark', 'blue'), t('gov.short')),
-    tile({ href: '#/su-kien' }, badge('calendar', 'red'), t('evt.short')),
-    tile({ href: '#/xe-buyt' }, badge('bus', 'green'), t('dc.bus.title')),
-    tile({ href: '#/dia-diem' }, badge('map-pin', 'orange'), t('dc.places.title')),
-    tile({ href: '#/ban-do' }, badge('map-pin', 'red'), t('vm.title')),
-    tile({ href: '#/goc-anh' }, badge('camera', 'pink'), t('snap.short')),
-    tile({ href: '#/phap-luat' }, badge('scale', 'blue'), t('law.short'))])}
-      ${group(t('all.tools'), [
-    tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
-    tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
-    tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
-    tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
-    tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
-    tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
-    tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
-    tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
+      ${group(t('home.explore'), exploreTiles())}
+      ${group(t('all.tools'), [...toolTiles(),
     tile({ href: '#/kham-pha?tab=mua-ban&map=1' }, badge('map-pin', 'red'), t('filter.map')),
     tile({ action: 'area' }, badge('navigation', 'blue'), t('field.area'), area ? areaName(area) : t('area.all')),
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}
@@ -82,7 +101,7 @@ export async function storesPage() {
   const area = getArea();
   const stores = (await listStores()).filter((s) => !area || s.area === area);
   return {
-    title: t('stores.title'), nav: 'explore',
+    title: t('stores.title'), nav: 'home',
     body: html`${topBar({ title: t('stores.title'), actions: menuButton() })}<h2 class="sr-only">${t('stores.title')}</h2>
       ${stores.length ? html`<p class="result-count" role="status">${area ? `${t('stores.count', { n: stores.length })} · ${areaName(area)}` : t('stores.count', { n: stores.length })}</p><div class="row-list">${stores.map(storeRow)}</div>`
         : emptyState({ iconName: 'store', title: t('stores.none'), text: area ? t('filter.viewingArea', { area: areaName(area) }) : t('stores.noneText'), action: area ? html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` : html`<a class="btn btn-primary" href="#/xin-lam-thuong-gia">${t('banner.shop.go')}</a>` })}`,

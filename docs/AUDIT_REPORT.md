@@ -176,3 +176,12 @@ Một agent điều phối sửa lần lượt trên `preview-ui`, mỗi lỗi c
 7. Chạy lại toàn bộ kiểm thử, xem ảnh chụp điện thoại và máy tính, đọc lại toàn bộ thay đổi.
 
 Không làm trong lượt này nếu chưa được duyệt riêng: mọi thay đổi database, Edge Function, cấu hình Vercel, và các mục ghi "cần chủ dự án".
+
+## Audit trước đợt "Macao về đêm" (25/12/2026)
+
+- Nền: `preview-ui` tại `b3e9c5d`; trước khi sửa, 243 bài đơn vị và 292 bài trình duyệt đều đạt (đo ở `f0532f5`).
+- Đã có và được dùng lại: lịch sự kiện (`api/events.mjs`), 49 địa điểm du lịch, bản đồ Leaflet, chỉ đường, ba ngôn ngữ.
+- Chưa có: dữ liệu quán ăn, bar, biểu diễn; giao diện theo giờ.
+- Không cần bảng mới: dữ liệu biên tập nằm trong tệp. Không đụng database.
+- Bản phác thảo dùng làm chuẩn: các ảnh "Đêm Macao" chủ dự án đã đồng ý trong phiên làm việc (không có tệp nào khác được tải lên).
+- Nghiên cứu dữ liệu: [NGUON-DU-LIEU.md](NGUON-DU-LIEU.md).

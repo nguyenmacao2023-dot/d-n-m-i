@@ -10,12 +10,15 @@ import { searchListings, listStores, listListings } from '../services/marketplac
 import { listFeed } from '../services/social.js';
 import { TOPICS } from '../services/rules.js';
 import { getArea } from '../ui/actions.js';
+import { suggestions, mountSuggestions } from '../ui/suggest.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { todayCards, mountToday } from '../ui/today.js';
 import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, badge, categoryIcon, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
 import { discoverBlock, mountDiscover } from '../ui/discover.js';
-import { shopCard } from './functions.js';
+import { shopCard, mapPromo } from './functions.js';
+import { getMode } from '../core/mode.js';
+import { modeSwitch } from '../ui/mode-switch.js';
 import { searchName, countNew } from './browse.js';
 import { savedSearches, seenIds } from '../core/mine.js';
 import { paperNotice } from '../ui/papers.js';
@@ -23,6 +26,13 @@ import { searchText, fillNew } from '../ui/mine.js';
 
 const LATEST = 5;
 const FEATURED = 6;
+// Kiểu cơ bản: tám ô lớn, rồi tới tin mới. Những phần còn lại nằm ở "Sống ở Macao", "Cộng đồng" và "Tất cả".
+const TILES = [['#/danh-muc/viec-lam', 'briefcase-business', 'main.jobs', 'green'], ['#/danh-muc/tim-tro', 'house', 'main.rooms', 'blue'], ['#/danh-muc/am-thuc', 'utensils', 'main.food', 'orange'], ['#/danh-muc/thanh-ly', 'recycle', 'main.used', 'purple'],
+  ['#/danh-muc/cho-viet', 'shopping-bag', 'tile.viet', 'red'], ['#/danh-muc/giay-to-dich-vu', 'file-text', 'tile.services', 'blue'], ['#/danh-muc/gui-do', 'package', 'tile.send', 'gold'], ['#/danh-muc', 'layout-grid', 'tile.all', 'slate']];
+const nightLink = () => html`<a class="all-link" href="#/macao-ve-dem"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.title')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>`;
+const basicTiles = () => html`<nav class="basic-grid card" aria-label="${t('home.main')}">${TILES.map(([href, i, key, tone]) => html`<a href="${href}">${badge(i, tone)}<b>${t(key)}</b></a>`)}</nav>
+  <a class="all-link today-jump" href="#/song-o-macao"><span class="all-icon">${icon('calendar')}</span><span><b>${t('home.today')}</b><small>${t('home.todayNote')}</small></span>${icon('chevron-right')}</a>`;
+
 export const MAIN = [['viec-lam', 'jobs'], ['tim-tro', 'rooms'], ['am-thuc', 'food'], ['thanh-ly', 'used']];
 
 const BANNERS = [
@@ -44,9 +54,6 @@ function mountBanners(root) {
   track.addEventListener('scroll', number, { passive: true });
   root.querySelectorAll('.banners [data-step]').forEach((b) => b.addEventListener('click', () => track.scrollTo({ left: ((index() + Number(b.dataset.step) + BANNERS.length) % BANNERS.length) * track.clientWidth, behavior: 'smooth' })));
 }
-
-/* Lối vào Bản đồ Macao. Chỉ là một liên kết có ảnh nhẹ; bản đồ thật tải khi mở #/ban-do. */
-const mapPromo = () => html`<a class="map-promo" href="#/ban-do"><img src="assets/brand/banner-map.svg" alt="" decoding="async"><span class="map-promo-pin">${icon('map-pin')}</span><span class="map-promo-text"><b>${t('vm.title')}</b><span>${t('vm.promo.text')}</span><i>${t('vm.promo.go')}${icon('arrow-right')}</i></span></a>`;
 
 const promo = (key, href) => html`<a class="promo is-${key}" href="${href}"><img src="assets/brand/banner-${key}.svg" alt="" loading="lazy" decoding="async"><span class="banner-text"><b>${t(`promo.${key}.title`)}</b><span>${t(`promo.${key}.text`)}</span><i>${t(`promo.${key}.go`)}${icon('arrow-right')}</i></span></a>`;
 
@@ -106,24 +113,35 @@ export async function homePage() {
   // Chợ còn ít tin thì đưa Khám phá Macao lên trên. Nhớ theo lần xem trước để trang không xô lệch khi tin tải xong.
   const quiet = readStore('quiet', true);
   const searches = savedSearches().slice(0, HOME_SEARCHES);
+  const full = getMode() === 'advanced';
+  const bar = html`<div class="home-bar"><a class="brand" href="#/">${logo()}<b>${wordmark()}</b></a>
+    <div class="topbar-actions"><button class="lang-btn" data-action="lang" aria-label="${now.short}: ${t('lang.current', { name: now.name })}">${icon('globe')}${now.short}${icon('chevron-down')}</button>
+      ${bellButton()}</div></div>`;
+  const top = full
+    ? html`<header class="home-top hero"><img class="hero-photo" src="assets/photos/macao/dd-studio-city.webp" alt="">${bar}
+        <p class="hero-title">${t('hero.title')}</p><p class="slogan">${t('home.slogan')}</p>
+        <a class="hero-credit" href="https://commons.wikimedia.org/wiki/File:Studio_City_15-10-2024(1).jpg" rel="noopener" target="_blank">LN9267 · CC BY-SA 4.0</a></header>`
+    : html`<header class="home-top">${bar}</header>`;
+  const search = searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } });
+  const foot = html`${sampleNotice()}
+      <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Việt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`;
   return {
     title: CONFIG.appName, nav: 'home',
-    body: html`
-      <header class="home-top"><img class="home-sky" src="assets/brand/sky-macao.svg" alt="">
-        <div class="home-bar"><a class="brand" href="#/">${logo()}<b>${wordmark()}</b></a>
-          <div class="topbar-actions"><button class="lang-btn" data-action="lang" aria-label="${now.short}: ${t('lang.current', { name: now.name })}">${icon('globe')}${now.short}${icon('chevron-down')}</button>
-            ${bellButton()}</div></div>
-        <p class="slogan">${t('home.slogan')}</p></header>
+    body: full ? html`
+      ${top}
       <h1 class="sr-only">Chợ Việt Macao</h1>
-      ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
+      ${search}
+      ${modeSwitch()}
       ${paperNotice()}
+      <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b></a>`)}</nav>
+      <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>
+      ${otherCategories()}
+      ${suggestions()}
+      ${nightLink()}
       ${todayCards()}
       ${banners()}
       ${mapPromo()}
       ${ratesCard()}
-      <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b></a>`)}</nav>
-      <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>
-      ${otherCategories()}
       ${quiet && discoverBlock()}
       ${searchBlock(searches)}
       <div data-listings>${listings ?? waiting()}</div>
@@ -133,15 +151,27 @@ export async function homePage() {
       ${laterBox('shops')}
       ${laterBox('news')}
       ${!quiet && html`${discoverBlock()}${promo('post', '#/dang-tin')}`}
-      ${sampleNotice()}
-      <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Việt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
+      ${foot}` : html`
+      ${top}
+      <h1 class="sr-only">Chợ Việt Macao</h1>
+      ${search}
+      ${modeSwitch()}
+      ${paperNotice()}
+      ${basicTiles()}
+      ${suggestions()}
+      ${nightLink()}
+      <div data-listings>${listings ?? waiting()}</div>
+      ${foot}`,
     mount(root) {
-      mountToday(root);
-      mountRates(root);
-      mountBanners(root);
-      mountLater(root);
-      mountDiscover(root);
-      if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);
+      mountSuggestions(root);
+      if (full) {
+        mountToday(root);
+        mountRates(root);
+        mountBanners(root);
+        mountLater(root);
+        mountDiscover(root);
+        if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);
+      }
       if (listings) return;
       const box = root.querySelector('[data-listings]');
       const fill = (content) => { if (box.isConnected) box.innerHTML = String(content); };
