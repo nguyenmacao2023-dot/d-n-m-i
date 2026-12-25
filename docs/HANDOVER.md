@@ -33,6 +33,8 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Tắt mạng rồi bấm Tải thêm | Danh sách còn nguyên, có lời báo |
 | Bản đồ, bấm "Gần tôi" rồi từ chối | Lời báo hiện trên bản đồ |
 | Gọi thoại, máy kia xoay ngang | Bấm được Nghe và Từ chối |
+| Gọi thoại giữa hai máy cùng Wi-Fi, rồi giữa hai mạng 4G | Nghe được nhau; không nối được thì cả hai máy ghi lý do và mã lỗi |
+| Đang gọi trên Android, bấm Loa ngoài | Tiếng chuyển sang loa trong, bấm lần nữa thì về loa ngoài |
 | Trang Thời tiết | Có cảnh báo thì hiện cảnh báo; không đọc được thì nói là chưa đọc được |
 
 ## Khi sửa tiếp

@@ -30,7 +30,7 @@
       <li><b>Số điện thoại và liên kết liên hệ:</b> chỉ khi bạn tự nhập vào tin hoặc cửa hàng.</li>
       <li><b>Vị trí:</b> chỉ khi bạn bấm “Tôi đang ở cửa hàng, lấy vị trí này” hoặc tự nhập vị trí lúc tạo cửa hàng. Vị trí đó trở thành địa chỉ công khai của cửa hàng. Khi đăng tin, vị trí chỉ được lấy khi bạn bấm “Vị trí hiện tại”, chọn trên bản đồ hoặc dán liên kết, và ai xem tin cũng thấy. Trong tin nhắn, vị trí chỉ được gửi khi bạn bấm “Gửi vị trí này”, một lần cho mỗi lần bấm, không theo dõi liên tục.</li>
       <li><b>Micro:</b> chỉ khi bạn bấm nút ghi tin thoại, gọi hoặc nghe cuộc gọi. Hủy hoặc rời trang thì đoạn ghi bị bỏ, không gửi đi.</li>
-      <li><b>Cuộc gọi thoại:</b> tiếng nói được mã hóa, đi giữa hai máy và không được ghi âm. Chúng tôi lưu ai gọi ai, lúc nào và bao lâu. Để nối máy, hai bên nhận được địa chỉ mạng của nhau; địa chỉ này bị xóa khỏi máy chủ khi cuộc gọi kết thúc.</li>
+      <li><b>Cuộc gọi thoại:</b> tiếng nói được mã hóa, đi thẳng giữa hai máy và không được ghi âm. Khi hai mạng không cho nối thẳng, tiếng nói đã mã hóa có thể đi qua máy chủ trung chuyển của Cloudflare. Chúng tôi lưu ai gọi ai, lúc nào và bao lâu. Để nối máy, hai bên nhận được địa chỉ mạng của nhau; địa chỉ này bị xóa khỏi máy chủ khi cuộc gọi kết thúc.</li>
       <li><b>Địa chỉ mạng:</b> được băm rồi dùng để chặn việc thử mật khẩu hoặc đăng ký hàng loạt. Nhà cung cấp máy chủ cũng giữ nhật ký kỹ thuật theo chính sách của họ.</li>
       <li><b>Thông báo trên máy:</b> chỉ khi bạn bật. Ứng dụng lưu địa chỉ nhận thông báo của trình duyệt và ngôn ngữ trên máy đó. Tắt, đăng xuất hoặc xóa tài khoản thì ngừng nhận.</li>
       <li><b>Trên máy của bạn:</b> phiên đăng nhập, bản nháp, tin nhắn chưa gửi, ngôn ngữ và khu vực. Ngoài ra còn tin vừa xem, tìm kiếm đã lưu, số liệu bạn nhập khi chia tiền phòng và so chỗ gửi tiền, hạn giấy tờ bạn tự ghi. Bốn loại sau này ứng dụng không lưu trên máy chủ; xóa tài khoản thì xóa khỏi máy đang dùng.</li>
@@ -50,7 +50,7 @@
       <li><b>Google, Apple, Mozilla hoặc Microsoft:</b> khi bạn bật thông báo, dịch vụ của trình duyệt chuyển thông báo tới máy. Nội dung được mã hóa nên họ không đọc được, nhưng tên người gửi và đoạn đầu tin nhắn có thể hiện trên màn hình khóa của bạn.</li>
       <li><b>Google, Facebook:</b> chỉ khi bạn chọn đăng nhập bằng họ.</li>
       <li><b>OpenFreeMap</b> và <b>OpenStreetMap</b> vẽ bản đồ, <b>ExchangeRate-API</b> cung cấp tỷ giá. Các dịch vụ này thấy địa chỉ mạng của bạn như mọi trang web bạn mở.</li>
-      <li><b>Cloudflare</b> giúp hai máy tìm đường nối khi gọi thoại. Dịch vụ này thấy địa chỉ mạng của bạn, không nhận tiếng nói.</li>
+      <li><b>Cloudflare</b> giúp hai máy tìm đường nối khi gọi thoại. Dịch vụ này thấy địa chỉ mạng của bạn. Khi phải trung chuyển, nó chuyển tiếng nói đã mã hóa và không nghe được nội dung.</li>
       <li><b>Dịch tin nhắn:</b> chỉ khi bạn bấm “Dịch” dưới một tin, bằng bộ dịch có sẵn của trình duyệt, chạy ngay trên máy. Ứng dụng không gửi nội dung tin tới dịch vụ dịch nào và không lưu bản dịch. Lần đầu, trình duyệt có thể tải gói ngôn ngữ từ nhà cung cấp của trình duyệt.</li>
       <li>Bấm vào liên kết Google Maps, Zalo, WhatsApp, Messenger, TikTok hoặc website thì áp dụng chính sách của họ.</li>
     </ul>
@@ -84,7 +84,7 @@
       <li><b>电话号码和联系链接：</b>仅在您自行填写到信息或店铺时保存。</li>
       <li><b>位置：</b>仅在您创建店铺时点击“我正在店铺，使用当前位置”或自行填写位置时保存，并会成为店铺的公开地址。发布信息时，仅在您点击“当前位置”、在地图上选择或粘贴链接后才会添加位置，所有看到该信息的人都能看到。聊天中的位置仅在您点击“发送此位置”时发送一次，不会持续追踪。</li>
       <li><b>麦克风：</b>仅在您点击录音按钮、拨打或接听通话时使用。取消录音或离开页面后，录音会被丢弃，不会发送。</li>
-      <li><b>语音通话：</b>通话内容经过加密，在两台设备之间传输，不会录音。我们会保存通话双方、时间和时长。为接通电话，双方设备会获知对方的网络地址；通话结束后，该地址会从服务器删除。</li>
+      <li><b>语音通话：</b>通话内容经过加密，在两台设备之间直接传输，不会录音。若双方网络不允许直接连接，加密后的通话内容可能经由 Cloudflare 的中转服务器传输。我们会保存通话双方、时间和时长。为接通电话，双方设备会获知对方的网络地址；通话结束后，该地址会从服务器删除。</li>
       <li><b>网络地址：</b>经哈希处理后用于阻止批量猜测密码或批量注册。服务器供应商也会按其政策保留技术日志。</li>
       <li><b>设备通知：</b>仅在您开启后。应用会保存浏览器的通知接收地址和该设备的语言。关闭通知、退出登录或删除账号后即停止接收。</li>
       <li><b>您的设备上：</b>登录状态、草稿、未发送的消息、语言和区域设置；另有最近浏览、已保存的搜索、您在分摊房费和比较汇款时填写的数字，以及您自行记录的证件到期日。后四类不会保存到服务器；注销账号时会从当前设备删除。</li>
@@ -104,7 +104,7 @@
       <li><b>Google、Apple、Mozilla 或 Microsoft：</b>开启通知后，由浏览器的服务将通知转发到您的设备。内容已加密，他们无法读取，但发送者名称和消息开头可能会显示在您的锁屏上。</li>
       <li><b>Google、Facebook：</b>仅在您选择使用其登录时。</li>
       <li><b>OpenFreeMap</b> 和 <b>OpenStreetMap</b> 显示地图，<b>ExchangeRate-API</b> 提供汇率。与您打开的任何网站一样，它们能看到您的网络地址。</li>
-      <li><b>Cloudflare</b> 在语音通话时帮助两台设备建立连接。它能看到您的网络地址，但不会收到通话内容。</li>
+      <li><b>Cloudflare</b> 在语音通话时帮助两台设备建立连接。它能看到您的网络地址。需要中转时，它只转发加密后的通话内容，无法听到通话。</li>
       <li><b>翻译消息：</b>仅在您点按消息下方的“翻译”时，由浏览器自带的翻译功能在本机完成。本应用不会将消息内容发送给任何翻译服务，也不会保存译文。首次使用时，浏览器可能会从其供应商处下载语言包。</li>
       <li>点击 Google 地图、Zalo、WhatsApp、Messenger、TikTok 或网站链接后，适用对方的政策。</li>
     </ul>
@@ -138,7 +138,7 @@
       <li><b>Phone numbers and contact links:</b> only if you enter them in a listing or shop.</li>
       <li><b>Location:</b> only if you tap “I am at the shop, use this location” or enter a location while creating a shop. It becomes the shop’s public address. In a listing, a location is added only when you tap “Current location”, choose on the map or paste a link, and anyone who sees the listing can see it. In chat, a location is sent only when you tap “Send this location”, once per tap, with no ongoing tracking.</li>
       <li><b>Microphone:</b> only when you tap the voice message button, or make or answer a call. If you cancel or leave the page, the recording is discarded and not sent.</li>
-      <li><b>Voice calls:</b> speech is encrypted, travels between the two devices and is not recorded. We keep who called whom, when and for how long. To connect, each device learns the other’s network address, which is deleted from our server when the call ends.</li>
+      <li><b>Voice calls:</b> speech is encrypted, travels directly between the two devices and is not recorded. When the two networks do not allow a direct connection, the encrypted speech may pass through a Cloudflare relay server. We keep who called whom, when and for how long. To connect, each device learns the other’s network address, which is deleted from our server when the call ends.</li>
       <li><b>Network address:</b> hashed, then used to stop bulk password guessing and sign-ups. The hosting providers also keep technical logs under their own policies.</li>
       <li><b>Device notifications:</b> only if you turn them on. The app stores your browser's notification address and the language on that device. Turning them off, logging out or deleting your account stops them.</li>
       <li><b>On your device:</b> your login, drafts, unsent messages, language and area. Also recently viewed listings, saved searches, the numbers you enter when splitting rent or comparing remittance, and the document expiry dates you write down. The app does not store these last four on its servers; deleting your account removes them from the device you are using.</li>
@@ -158,7 +158,7 @@
       <li><b>Google, Apple, Mozilla or Microsoft:</b> if you turn on notifications, your browser's service passes them to your device. The content is encrypted so they cannot read it, but the sender's name and the start of the message may show on your lock screen.</li>
       <li><b>Google and Facebook:</b> only if you choose to log in with them.</li>
       <li><b>OpenFreeMap</b> and <b>OpenStreetMap</b> draw maps, and <b>ExchangeRate-API</b> provides rates. Like any website you open, they can see your network address.</li>
-      <li><b>Cloudflare</b> helps the two devices find a way to connect during voice calls. It sees your network address but does not receive your speech.</li>
+      <li><b>Cloudflare</b> helps the two devices find a way to connect during voice calls. It sees your network address. When a relay is needed, it passes on the encrypted speech and cannot listen to it.</li>
       <li><b>Message translation:</b> only when you tap “Translate” under a message, using the browser’s built-in translator on your device. The app sends message text to no translation service and does not store translations. The first time, the browser may download a language pack from its own provider.</li>
       <li>Links to Google Maps, Zalo, WhatsApp, Messenger, TikTok or a website follow those services’ own policies.</li>
     </ul>

@@ -16,6 +16,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 6 | 4-2 phần 2: tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng | Phải thêm các trường này vào `search_text` (hàm `private.stamp_listing`) và tính lại tin cũ. SQL chưa viết | Cần viết | Trả lại hàm cũ |
 | 7 | 9-2: chỉ mục cho sắp theo giá và theo lượt lưu | Chưa gấp: chỉ thấy chậm khi có nhiều nghìn tin | `explain analyze` trên staging | `drop index` |
 | 8 | 3-8 phần còn lại, 3-10, số bình luận trên thẻ vẫn tính câu trả lời của bình luận bị ẩn | Trường hợp hiếm. SQL chưa viết | Cần viết | |
+| 9 | Gọi thoại: triển khai Edge Function `turn` và đặt khóa `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Chưa có thì hai máy ở mạng chặn nối thẳng (4G, VPN) không gọi được. Chủ dự án phải có tài khoản Cloudflare | Gọi giữa hai mạng 4G khác nhau | Xóa khóa hoặc xóa hàm, ứng dụng quay về nối thẳng |
 
 ## 2. Cần chủ dự án quyết định
 
@@ -49,11 +50,12 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | | Số tin trọ trên bản đồ gộp cả tin cho thuê và tin cần thuê | Giống tin việc làm (gộp tuyển người và tìm việc); trong danh sách có nhãn và bộ lọc |
 | | Nháp khi sửa tin không giữ ảnh vừa thêm hoặc vừa đổi thứ tự | Trang nói rõ điều này khi mở lại |
 | | Trang Tính lương không ghi hệ số làm thêm theo luật, người dùng tự nhập theo hợp đồng | Chưa mở được văn bản Luật 7/2008 để kiểm. Xem [CONG-CU.md](CONG-CU.md) |
+| | Đang gọi mà đổi từ Wi-Fi sang 4G thì cuộc gọi dừng sau 15 giây, phải gọi lại | Muốn tự nối tiếp phải gửi lời mời lần hai, cần đổi database |
 | 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |
 
 ## 4. Luồng chưa có bài thử giao diện (10-4)
 
-Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google và Facebook, thao tác quản trị, xác minh và xóa cửa hàng, thông báo đẩy, nói chuyện trong cuộc gọi, ảnh và ghi âm trong chat. Phần quyền của các luồng này có bài thử SQL; phần màn hình thì phải thử tay.
+Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google và Facebook, thao tác quản trị, xác minh và xóa cửa hàng, thông báo đẩy, ảnh và ghi âm trong chat. Phần quyền của các luồng này có bài thử SQL; phần màn hình thì phải thử tay.
 
 ## 5. Chưa kiểm tra được
 
