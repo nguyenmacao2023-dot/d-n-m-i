@@ -7,6 +7,7 @@ import { refresh } from '../core/router.js';
 import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
+import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
@@ -86,6 +87,7 @@ export async function reviewQuickPage() {
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
       ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
       ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
+      ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>

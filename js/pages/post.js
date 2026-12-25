@@ -19,7 +19,7 @@ import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite } from '../services/quick.js';
-import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
+import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { listingPreview } from './listing.js';
 import { mountGallery } from '../ui/viewer.js';
@@ -516,7 +516,7 @@ export async function postPage(_, query) {
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = quick.draft ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
-      ai.warnings = [...duplicateWarnings(quick, rows), ...ai.warnings];
+      ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
       // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
       const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length && ai.verdict !== 'not_listing';
