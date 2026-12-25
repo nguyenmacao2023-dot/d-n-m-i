@@ -2,7 +2,7 @@
 import * as api from './supabase.js';
 import { CATEGORIES } from '../data/categories.js';
 
-export const sendQuick = ({ body, phone, images }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images }, { timeout: 60000 });
+export const sendQuick = ({ body, phone, images, shots }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots }, { timeout: 60000 });
 export const listQuick = () => api.rpc('admin_quick_posts', {});
 export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 
@@ -19,5 +19,23 @@ export async function draftQuick(id) {
     else if (f.type !== 'select' || f.options.includes(value)) attributes[key] = value;
   }
   const { category, title, description, price, currency, area } = ai;
-  return { values: { category, title: title.slice(0, 120), description: description.slice(0, 3000), price, currency, area, attributes }, warnings: ai.warnings };
+  return { values: { category, title: title.slice(0, 120), description: description.slice(0, 3000), price, currency, area, attributes }, warnings: ai.warnings, crops: ai.crops ?? [] };
+}
+
+/** Cắt phần ảnh chụp đồ, phòng ra khỏi ảnh màn hình theo khung (điểm ảnh) AI chỉ. Khung quá nhỏ hoặc sai thì bỏ. */
+export async function cropShots(shots, crops) {
+  const out = [];
+  for (const { shot, x1, y1, x2, y2 } of crops) {
+    if (!shots[shot]) continue;
+    const img = new Image();
+    img.src = shots[shot];
+    await img.decode();
+    const [left, top] = [Math.max(0, x1), Math.max(0, y1)];
+    const [w, h] = [Math.min(img.width, x2) - left, Math.min(img.height, y2) - top];
+    if (w < 80 || h < 80) continue;
+    const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    canvas.getContext('2d').drawImage(img, left, top, w, h, 0, 0, w, h);
+    out.push(canvas.toDataURL('image/jpeg', 0.82));
+  }
+  return out;
 }

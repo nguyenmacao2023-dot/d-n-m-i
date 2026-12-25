@@ -14,7 +14,7 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick, draftQuick } from '../services/quick.js';
+import { listQuick, deleteQuick, draftQuick, cropShots } from '../services/quick.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
@@ -62,7 +62,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}<form class="form card" novalidate data-post>
-      ${quick && html`<div class="notice notice-warn"><div><b>${t(quick.ai ? 'quick.aiCheck' : 'quick.aiFailed')}</b>${quick.ai?.warnings.map((w) => html`<p>• ${w}</p>`)}<details><summary>${t('quick.original')}</summary><p>${quick.body}</p></details></div></div>`}
+      ${quick && html`<div class="notice notice-warn"><div><b>${t(quick.ai ? 'quick.aiCheck' : 'quick.aiFailed')}</b>${quick.ai?.warnings.map((w) => html`<p>• ${w}</p>`)}<details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
@@ -337,7 +337,8 @@ export async function postPage(_, query) {
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = await draftQuick(quick.id).catch((error) => { console.warn(error); return null; });
-      return listingForm({ title, user, quick: { ...quick, ai }, values: { title: quick.body.split('\n')[0].slice(0, 120), description: quick.body, ...ai?.values, draftId: quick.id, phone: quick.phone } });
+      const cut = await cropShots(quick.shots ?? [], ai?.crops ?? []).catch((error) => { console.warn(error); return []; });
+      return listingForm({ title, user, quick: { ...quick, ai, images: [...quick.images, ...cut].slice(0, LIMITS.listingImages) }, values: { title: quick.body.split('\n')[0].slice(0, 120), description: quick.body, ...ai?.values, draftId: quick.id, phone: quick.phone } });
     }
   }
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
