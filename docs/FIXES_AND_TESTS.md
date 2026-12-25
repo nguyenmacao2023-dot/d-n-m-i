@@ -82,8 +82,10 @@ Không cần SQL. Kiểm thử: logic 205/205, trình duyệt 238/238. Trong 7 b
 
 ## Chặn: không bình luận, không theo dõi (25/12/2026)
 
-Chủ dự án quyết định. `supabase/proposals/block_scope.sql` đã thu gọn đúng theo quyết định (bỏ phần chặn lượt thích), chạy trên staging (`v17_block_scope`), chưa chạy trên Production. Lời hỏi trước khi chặn nói rõ hậu quả mới; lời này chỉ được lên `main` khi Production đã có bản vá.
+Chủ dự án quyết định. `supabase/proposals/block_scope.sql` đã thu gọn đúng theo quyết định (bỏ phần chặn lượt thích), chạy trên staging rồi Production cùng ngày (`v17_block_scope`). Lời hỏi trước khi chặn nói rõ hậu quả mới, đã lên `main` (`2d018ca`).
 
-Kiểm thử: SQL 14/14, hoàn tác trả lại cấu trúc y như trước; logic 205/205; trình duyệt 241/241, trong đó `18-chan.mjs` 3 bài. Trên staging mới kiểm bằng câu lệnh chỉ đọc: ba trigger đang bật, mã hai hàm khớp với tệp.
+Mới có trên `preview-ui`: nút Chặn ở bình luận và trang cá nhân (`js/ui/social.js`, `js/pages/person.js`); chặn xong thì ứng dụng đọc lại danh sách theo dõi, trước đó nút vẫn ghi "Đang theo dõi" cho tới khi tải lại trang (`setBlocked` trong `js/services/live/social.js`).
+
+Kiểm thử: SQL 14/14, hoàn tác trả lại cấu trúc y như trước; logic 205/205; trình duyệt 241/241 lúc lên `main`; 245/245 sau khi thêm nút chặn và gộp Đăng nhanh, trong đó `18-chan.mjs` 6 bài. Trên staging và Production mới kiểm bằng câu lệnh chỉ đọc: ba trigger đang bật, mã hai hàm khớp với tệp.
 
 `chay.mjs` tự chạy 3 bài cùng lúc. Máy 4 nhân thì đừng chạy quá hai tiến trình, nếu không các bài đi qua mọi trang sẽ quá 45 giây.

@@ -8,7 +8,7 @@ import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts } from '../core/draft.js';
 import { openLogin, openGate } from './auth.js';
-import { startConversation, startDirectConversation, respondRequest, blockUser, unblockUser, clearOutbox, readReportedChat } from '../services/chat.js';
+import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
@@ -17,7 +17,7 @@ import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
-import { deletePost, deleteComment, toggleLike, toggleFollowUser, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
+import { deletePost, deleteComment, toggleLike, toggleFollowUser, setBlocked, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { toggleFavorite, dropFavorites, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
@@ -168,8 +168,8 @@ const handlers = {
     ${d.blocked ? html`<button data-action="unblock" data-id="${d.other}">${icon('check')}<span>${t('chat.unblock')}</span></button>` : html`<button data-action="ask-block" data-id="${d.other}" data-name="${d.name}">${icon('lock')}<span>${t('chat.block')}</span></button>`}</div>`),
   'message-menu': ({ dataset: d }) => openSheet(t('chat.message'), html`<div class="menu-list">${d.text && html`<button data-action="copy" data-text="${d.text}">${icon('copy')}<span>${t('action.copy')}</span></button>`}<button data-action="report" data-type="message" data-id="${d.id}">${icon('flag')}<span>${t('chat.reportMessage')}</span></button></div>`),
   'ask-block': ({ dataset: d }) => openSheet(t('chat.blockQ', { name: d.name }), html`<p class="sheet-text">${t('chat.blockText')}</p><div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="block" data-id="${d.id}">${t('chat.block')}</button></div>`),
-  block: async (el) => { await blockUser(el.dataset.id); closeSheet(); toast(t('chat.blocked')); refresh(); },
-  unblock: async (el) => { await unblockUser(el.dataset.id); closeSheet(); toast(t('chat.unblocked')); refresh(); },
+  block: async (el) => { await setBlocked(el.dataset.id, true); closeSheet(); toast(t('chat.blocked')); refresh(); },
+  unblock: async (el) => { await setBlocked(el.dataset.id, false); closeSheet(); toast(t('chat.unblocked')); refresh(); },
   'admin-chat': async (el) => {
     const [items, { messageBody, mountVoice }] = await Promise.all([readReportedChat(el.dataset.id), import('./chat-tools.js')]);
     items.forEach((m) => { m.extra = messageBody({ ...m, body: '' }); });

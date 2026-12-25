@@ -9,12 +9,14 @@ import { formatOf, score, mix, hasWhole } from '../ranking.js';
 import { fold } from '../../core/format.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
-import { searchListings, getListing, mySet, toggleLink, isId, wordsOf, selectWholeFirst } from './marketplace.js';
+import { searchListings, getListing, mySet, forgetMine, toggleLink, isId, wordsOf, selectWholeFirst } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
 const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,avatar_url,is_public),post_media(storage_path,sort_order)';
 const COMMENT = 'id,post_id,parent_id,author_id,content,status,created_at,author:public_authors!post_comments_author_id_fkey(id,display_name,avatar_url,is_public)';
 const followSet = () => mySet('user_follows', 'following_id', 'follower_id');
+/** Những người mình đã chặn. Không đọc được thì coi như chưa chặn ai: trang vẫn mở, chặn lại lần nữa không sao. */
+const blockSet = () => mySet('user_blocks', 'blocked_id', 'blocker_id').catch((error) => { console.error(error); return new Set(); });
 
 /* Người dùng */
 const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_name ?? t('member'), avatar: personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
@@ -22,11 +24,19 @@ const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_n
 export async function getPerson(id) {
   if (!isId(id)) return null;
   const isMe = getUser()?.id === id;
-  const [[p], [name], follows] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,avatar_url,bio,is_public,follower_count,following_count,created_at']]),
-    api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
+  const [[p], [name], follows, blocks] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,avatar_url,bio,is_public,follower_count,following_count,created_at']]),
+    api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet(), blockSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
   const isFollowed = follows.has(id);
-  if (p) return { id, displayName: p.display_name, avatar: personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count };
-  return name ? { id, displayName: name.display_name, role: name.role, isPublic: false, isMe, isFollowed } : null;
+  const mark = { canBlock: Boolean(getUser()) && !isMe, isBlocked: blocks.has(id) };
+  if (p) return { id, displayName: p.display_name, avatar: personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count, ...mark };
+  return name ? { id, displayName: name.display_name, role: name.role, isPublic: false, isMe, isFollowed, ...mark } : null;
+}
+/** Chặn hoặc bỏ chặn. Luôn gửi lên máy chủ, không dựa vào danh sách đang nhớ: có thể vừa chặn ở máy khác. */
+export async function setBlocked(id, on) {
+  const me = requireUser();
+  if (on) await api.insert('user_blocks', { blocker_id: me.id, blocked_id: id }, { ignoreDuplicates: true });
+  else await api.remove('user_blocks', [['blocker_id', `eq.${me.id}`], ['blocked_id', `eq.${id}`]], 'blocked_id');
+  forgetMine('user_blocks', 'user_follows');
 }
 export async function toggleFollowUser(id, on) {
   const me = requireUser();
@@ -174,8 +184,8 @@ async function postIdOf(id) {
 export async function listComments(postId) {
   const id = await postIdOf(postId);
   if (!id) return [];
-  const [rows, follows] = await Promise.all([api.select('post_comments', [['select', COMMENT], ['post_id', `eq.${id}`], ['order', 'created_at.asc'], ['limit', 1000]]), followSet()]);
-  const all = rows.map((c) => toComment(c, follows));
+  const [rows, follows, blocks] = await Promise.all([api.select('post_comments', [['select', COMMENT], ['post_id', `eq.${id}`], ['order', 'created_at.asc'], ['limit', 1000]]), followSet(), blockSet()]);
+  const all = rows.map((c) => ({ ...toComment(c, follows), canBlock: Boolean(getUser()) && c.author_id !== getUser().id, isBlocked: blocks.has(c.author_id) }));
   return all.filter((c) => !c.parentId).map((c) => ({ ...c, replies: all.filter((r) => r.parentId === c.id && r.status === 'published') }))
     .filter((c) => c.status === 'published' || c.replies.length);
 }

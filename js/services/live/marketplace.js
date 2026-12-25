@@ -29,6 +29,8 @@ export function mySet(table, column, owner = 'user_id') {
   mine[table] ??= load().catch((error) => { delete mine[table]; throw error; });
   return mine[table];
 }
+/** Máy chủ vừa tự đổi các bảng này (chặn thì bỏ theo dõi): lần sau đọc lại. */
+export const forgetMine = (...tables) => tables.forEach((name) => { delete mine[name]; });
 /** Bật hoặc tắt một liên kết (thích, theo dõi). on để trống thì đảo trạng thái. */
 export async function toggleLink(table, column, id, on, owner = 'user_id') {
   const me = requireUser();

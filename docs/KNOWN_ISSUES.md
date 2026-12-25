@@ -4,7 +4,7 @@ Các lỗi trong [AUDIT_REPORT.md](AUDIT_REPORT.md) chưa sửa, và lý do. Ph�
 
 ## 1. Cần duyệt riêng vì đụng tới database hoặc Edge Function
 
-Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Bước 5 đã chạy trên staging ngày 25/12/2026. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
+Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Bước 5 đã chạy trên staging và Production ngày 25/12/2026. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
 
 | Thứ tự | Việc | Tác động | Kiểm thử | Hoàn tác |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 2 | Triển khai lại Edge Function `account`: `account_subfolders.patch` (xóa tài khoản không còn kẹt), cùng 8-5 (máy chủ bận mà báo "sai mật khẩu") và 8-6 (giới hạn số lần thử theo dải IPv6) | Ba lỗi đều nhỏ. Mã cho 8-5 và 8-6 chưa viết | Thử tay trên staging: tạo mã khôi phục, xóa tài khoản thử | Triển khai lại bản cũ |
 | 3 | `supabase/proposals/room_location.sql`: máy chủ tự làm tròn ghim "Gần đúng" của tin trọ | Hiện chỉ trình duyệt làm tròn. Tin cũ có ghim chính xác mà chỉ sửa tên địa điểm thì mất ghim, vì ứng dụng chưa hỏi xác nhận trong trường hợp đó: nên sửa giao diện cùng lúc | `room_location_test.sql`: 14/14 | `room_location_rollback.sql` |
 | 4 | 8-2: đổi mật khẩu xong thì máy cũ thôi nhận thông báo đẩy | Cần thêm hàm giữ lại máy đang dùng, rồi mới gọi từ giao diện. SQL chưa viết | Cần viết | Xóa hàm |
-| 5 | `supabase/proposals/block_scope.sql`: hai người đã chặn nhau thì không theo dõi, không bình luận bài của nhau; chặn là tự bỏ theo dõi. Chủ dự án quyết định ngày 25/12/2026. **Đã chạy trên staging** cùng ngày (`v17_block_scope`), **chưa chạy trên Production** | Lượt thích, theo dõi cửa hàng và bình luận cũ không đổi. Phải chạy trên Production trước hoặc cùng lúc với bản có lời hỏi mới khi chặn (`chat.blockText`) | `block_scope_test.sql`: 14/14; `18-chan.mjs`: 3/3 | `block_scope_rollback.sql`, không trả lại lượt theo dõi đã bỏ |
+| 5 | `supabase/proposals/block_scope.sql`: hai người đã chặn nhau thì không theo dõi, không bình luận bài của nhau; chặn là tự bỏ theo dõi. Chủ dự án quyết định ngày 25/12/2026. **Đã chạy trên staging và Production** cùng ngày (`v17_block_scope`), không chạy lại | Lượt thích, theo dõi cửa hàng và bình luận cũ không đổi. | `block_scope_test.sql`: 14/14; `18-chan.mjs`: 6/6 | `block_scope_rollback.sql`, không trả lại lượt theo dõi đã bỏ |
 | 6 | 4-2 phần 2: tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng | Phải thêm các trường này vào `search_text` (hàm `private.stamp_listing`) và tính lại tin cũ. SQL chưa viết | Cần viết | Trả lại hàm cũ |
 | 7 | 9-2: chỉ mục cho sắp theo giá và theo lượt lưu | Chưa gấp: chỉ thấy chậm khi có nhiều nghìn tin | `explain analyze` trên staging | `drop index` |
 | 8 | 3-8 phần còn lại, 3-10, số bình luận trên thẻ vẫn tính câu trả lời của bình luận bị ẩn | Trường hợp hiếm. SQL chưa viết | Cần viết | |
@@ -23,7 +23,6 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | --- | --- | --- |
 | | Tin tuyển người quá hạn nộp: chỉ ghi "Quá hạn nộp" (đang làm) hay ẩn luôn? | Giữ như đang làm |
 | | Người bị chặn có còn thích bài được không? Thích bài không làm điện thoại reo | Hiện vẫn được |
-| | Hiện chỉ chặn được từ màn hình chat. Thêm nút Chặn ở trang cá nhân và ở bình luận? | Nên có |
 | | Cho chủ bài sửa bài cộng đồng bị ẩn không? Hiện không, vì database từ chối | Tùy bạn |
 | | Chủ bài có được xóa bình luận của người khác dưới bài mình không? | Tùy bạn |
 | | Thêm loại tin "Cần thuê"; xếp lại tùy ý thứ tự ảnh (đã chọn được ảnh bìa); nháp cho form sửa tin | Tính năng mới, xếp sau |
