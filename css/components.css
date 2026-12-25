@@ -337,3 +337,6 @@ fieldset.field.checks .check span { min-height: 44px; display: inline-flex; alig
 .ai-help { display: grid; gap: 6px; }
 .ai-help small { color: var(--text-2); font-size: 13px; }
 .ai-help .notice > div { white-space: pre-line; }
+
+.quick-group { margin: 20px 0 0; font-size: 16px; }
+.ask-row { flex-wrap: wrap; margin: 6px 0; }

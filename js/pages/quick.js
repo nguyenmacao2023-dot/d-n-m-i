@@ -2,14 +2,23 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo } from '../core/config.js';
-import { timeAgo } from '../core/format.js';
+import { timeAgo, waNumber } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { getUser, loadProfile } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { icon } from '../ui/icons.js';
 import { topBar, notice, emptyState } from '../ui/components.js';
+
+/** Câu hỏi lại người đăng đã soạn sẵn: chép, hoặc mở WhatsApp nếu biết số. Người duyệt tự bấm gửi. */
+export function askButtons(message, phone) {
+  if (!message) return '';
+  const number = waNumber(phone ?? '');
+  return html`<div class="btn-row ask-row"><button type="button" class="btn btn-small btn-quiet" data-action="copy" data-text="${message}">${icon('copy')}${t('quick.askCopy')}</button>
+    ${number.length >= 10 && html`<a class="btn btn-small btn-quiet" href="https://wa.me/${number}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">${icon('whatsapp')}${t('quick.askWhatsapp')}</a>`}</div>`;
+}
 
 export async function quickPage(_, query) {
   const title = t('quick.title');
@@ -65,18 +74,34 @@ export async function reviewQuickPage() {
   if (getUser() && getUser().role !== 'admin') await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const rows = await listQuick();
-  return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
+  const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
       ${!r.draft && html`<p class="notice"><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
+      ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>
+        ${askButtons(readQuickDraft(r.draft).askMessage, r.phone || readQuickDraft(r.draft).phone)}`}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>
-        <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`)
+        <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`;
+  // Chia theo việc người duyệt phải làm: đăng được, phải hỏi, chờ bot, nên bỏ.
+  const groupOf = (r) => { if (!r.draft) return 'waiting'; const { verdict } = readQuickDraft(r.draft); return verdict === 'ready' || verdict === 'ask' ? verdict : 'skip'; };
+  const groups = ['ready', 'ask', 'waiting', 'skip'].map((key) => ({ key, list: rows.filter((r) => groupOf(r) === key) })).filter((g) => g.list.length);
+  return page(rows.length ? groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
+      ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)
     : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
   (root) => root.addEventListener('click', async (e) => {
+    const all = e.target.closest('[data-drop-all]');
+    if (all && !all.disabled) {
+      const ids = [...all.parentElement.querySelectorAll('[data-drop]')].map((x) => x.dataset.drop);
+      if (!confirm(t('quick.dropAllAsk', { n: ids.length }))) return;
+      all.disabled = true;
+      try { for (const id of ids) await deleteQuick(id); } catch (error) { toast(error.message, 'error'); }
+      refresh();
+      return;
+    }
     const b = e.target.closest('[data-drop]');
     if (!b || b.disabled) return;
     b.disabled = true;
