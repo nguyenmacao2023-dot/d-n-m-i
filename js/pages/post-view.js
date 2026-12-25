@@ -8,6 +8,7 @@ import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin, openGate } from '../ui/auth.js';
 import { getPost, listComments, addComment, createPost, updatePost } from '../services/social.js';
 import { validatePost, TOPICS, VISIBILITY, LIMITS } from '../services/rules.js';
+import { paintAnonAuthor } from '../services/admin.js';
 import { isDemo } from '../core/config.js';
 import { readDraft, writeDraft, clearDraft, recallDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
@@ -28,14 +29,17 @@ export async function postPageView({ id }) {
     title: t('post.by', { name: post.author.name }), nav: 'explore',
     body: html`${topBar({ title: t('post.title'), back: '#/kham-pha' })}
       <div class="post-page">${postCard(post, { full: true })}
+        ${post.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
         <section aria-label="${t('comment.comments')}"><h2 class="comments-title">${noun} (${shown})</h2>
           ${!comments ? html`<p class="muted" role="alert">${t('comment.failed')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></p>` : comments.length ? html`<ul class="comments">${comments.map(commentThread)}</ul>` : html`<p class="muted">${asking ? t('question.none') : t('comment.none')}</p>`}</section></div>
       <div class="comment-bar">${getUser() ? html`<form data-comment-form>
           <p class="replying" hidden><span></span><button type="button" class="post-more" data-cancel-reply aria-label="${t('comment.cancelReply')}">${icon('x')}</button></p>
           <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="${asking ? t('comment.writeAnswer') : t('comment.writePlaceholder')}" aria-label="${t('comment.write')}"></textarea>
-          <button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div></form>`
+          <button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div>
+          ${!isDemo && html`<label class="check anon-box anon-check"><input type="checkbox" name="anonymous" ${anonOn.has(id) ? 'checked' : ''}><span>${t('anon.comment')}</span></label>`}</form>`
         : html`<button class="btn btn-primary btn-block" data-action="gate" data-text="${t('comment.login')}">${t('comment.login')}</button>`}</div>`,
     mount(root) {
+      paintAnonAuthor(root.querySelector('[data-anon-who]'), 'post', id, t('anon.who'));
       const form = root.querySelector('[data-comment-form]');
       const { query } = parseHash();
       if (query.viet) replaceRoute(`#/bai/${id}`); // chỉ tự mở bàn phím một lần
@@ -44,6 +48,7 @@ export async function postPageView({ id }) {
       const banner = form.querySelector('.replying');
       let parentId = null;
       const setReply = (parent, name) => { parentId = parent; replying = parent && { post: id, visit: visit(), parent, name }; banner.hidden = !parent; banner.firstElementChild.textContent = parent ? t('comment.replyingTo', { name }) : ''; };
+      form.elements.anonymous?.addEventListener('change', (e) => { if (e.target.checked) anonOn.add(id); else anonOn.delete(id); });
       const grow = () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 130)}px`; };
       input.addEventListener('input', grow);
       root.querySelectorAll('[data-reply]').forEach((b) => b.addEventListener('click', () => { setReply(b.dataset.reply, b.dataset.name); input.focus(); }));
@@ -57,7 +62,7 @@ export async function postPageView({ id }) {
         if (sending) return;
         sending = true;
         try {
-          const c = await addComment({ postId: id, parentId, content: input.value, clientId });
+          const c = await addComment({ postId: id, parentId, content: input.value, clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
           clientId = crypto.randomUUID();
           setReply(null);
           input.value = '';
@@ -71,6 +76,9 @@ export async function postPageView({ id }) {
   };
 }
 
+/** Những bài đang chọn bình luận ẩn danh: trang vẽ lại thì lựa chọn vẫn còn, để câu sau không lỡ hiện tên. */
+const anonOn = new Set();
+
 const choices = (name, options, value) => html`<div class="checks" role="radiogroup">${Object.entries(options).map(([k, label]) => html`<label class="check"><input type="radio" name="${name}" value="${k}" ${k === value ? 'checked' : ''}><span>${label}</span></label>`)}</div>`;
 
 const posted = new Set(); // mã những bài đã đăng xong trong lần mở trang này
@@ -83,9 +91,11 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
       ${!post && html`<nav class="feed-tabs two" aria-label="${t('post.kind')}"><a aria-current="true"><span>${t('post.community')}</span></a><a data-replace href="#/dang-tin"><span>${t('listing.kind')}</span></a></nav>`}
       <form class="form card compose" novalidate>
         <label class="field" data-field="content"><span class="sr-only">${t('post.content')}</span><textarea name="content" rows="6" maxlength="${LIMITS.post}" placeholder="${t('post.placeholder')}">${post?.content ?? draft?.content ?? ''}</textarea><small class="counter"></small><em class="error"></em></label>
-        ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}${photoPicker()}
+        ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}<div data-media ${post?.isAnon ? 'hidden' : ''}>${photoPicker()}</div>
+        ${!post && !isDemo && html`<div class="field"><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${draft?.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.hint')}</small></div>`}
+        ${post?.isAnon && html`<p class="notice">${t('anon.editing')}</p>`}
         <fieldset class="group"><legend>${t('post.kind')}</legend>${choices('topic', TOPICS, post?.topic ?? draft?.topic ?? 'share')}</fieldset>
-        <fieldset class="group"><legend>${t('post.whoSees')}</legend>${choices('visibility', VISIBILITY, post?.visibility ?? draft?.visibility ?? 'public')}</fieldset>
+        <fieldset class="group" data-who ${post?.isAnon ? 'hidden' : ''}><legend>${t('post.whoSees')}</legend>${choices('visibility', VISIBILITY, post?.visibility ?? draft?.visibility ?? 'public')}</fieldset>
         ${isDemo && notice(t('post.demo'))}
         <button class="btn btn-primary btn-block" type="submit">${post ? t('post.saveChanges') : t('post.publish')}</button></form>`,
     mount(root) {
@@ -96,11 +106,16 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
       const setError = (text = '') => { form.querySelector('.error').textContent = text; setInvalid(input, Boolean(text)); };
       input.addEventListener('input', () => { count(); setError(); });
       const media = mountPhotos(form, post?.media ?? draft?.images ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
+      // Ẩn danh thì chỉ có chữ và ai cũng xem được.
+      const secret = () => Boolean(form.elements.anonymous?.checked);
+      const paintAnon = () => { if (post) return; form.querySelector('[data-media]').hidden = secret(); form.querySelector('[data-who]').hidden = secret(); };
+      form.elements.anonymous?.addEventListener('change', paintAnon);
+      paintAnon();
       let draftId = draft?.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: gửi lại sau khi tải lại trang không sinh bài thứ hai
       let isSent = draft?.isSent ?? false; // đã bấm gửi mà chưa rõ tới nơi hay chưa
       if (wasSent) { clearDraft('post'); toast(t('draft.wasSent')); }
       let saved = false;
-      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (!userId) writeGuestDraft('post', { content, topic, visibility, draftId }); else if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility, draftId, isSent }); } };
+      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (!userId) writeGuestDraft('post', { content, topic, visibility, draftId, anonymous: secret() }); else if (content || readDraft('post', userId)) writeDraft('post', userId, { anonymous: secret(), content, topic, visibility, draftId, isSent }); } };
       form.addEventListener('input', keepDraft);
       const send = () => { if (form.isConnected) form.requestSubmit(); };
       form.addEventListener('submit', async (e) => {
@@ -108,10 +123,11 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
         if (button.disabled) return;
         if (posted.has(draftId)) draftId = crypto.randomUUID(); // bài mang mã này đã đăng xong: đây là bài mới, không ghi đè bài đó
         const { content, topic, visibility } = Object.fromEntries(new FormData(form));
-        const value = { content, topic, visibility, media: [...media], draftId };
+        const anonymous = secret();
+        const value = { content, topic, visibility: anonymous ? 'public' : visibility, media: anonymous ? [] : [...media], draftId, anonymous };
         const errors = validatePost(value);
         if (Object.keys(errors).length) { setError(Object.values(errors)[0]); input.focus(); return; }
-        if (!getUser() && !post) { writeGuestDraft('post', { content, topic, visibility, draftId, images: [...media] }); openGate(t('post.gate'), send, '#/viet-bai'); return; }
+        if (!getUser() && !post) { writeGuestDraft('post', { content, topic, visibility, draftId, anonymous, images: [...media] }); openGate(t('post.gate'), send, '#/viet-bai'); return; }
         button.disabled = true;
         isSent = true;
         keepDraft();

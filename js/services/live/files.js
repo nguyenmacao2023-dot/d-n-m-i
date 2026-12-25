@@ -71,13 +71,13 @@ function toBlob(dataUrl) {
 }
 
 /** Tải các ảnh mới lên rồi gọi store(paths). Lưu thất bại hẳn thì xóa ảnh vừa tải; mất mạng thì giữ để thử lại. */
-export async function storeWithPhotos(bucket, images, store) {
+export async function storeWithPhotos(bucket, images, store, folder = null) {
   const me = requireUser();
   const fresh = images.filter((src) => src.startsWith('data:'));
   try {
     for (const src of fresh) {
-      if (uploaded.has(src)) continue;
-      const path = `${me.id}/${crypto.randomUUID()}.jpg`;
+      if (uploaded.get(src)?.startsWith(`${folder ?? me.id}/`)) continue;
+      const path = `${folder ?? me.id}/${crypto.randomUUID()}.jpg`;
       await api.uploadFile(bucket, path, toBlob(src)).catch((error) => { throw error.code === '403' ? new api.ApiError(t('image.quota'), error) : error; });
       uploaded.set(src, path);
     }

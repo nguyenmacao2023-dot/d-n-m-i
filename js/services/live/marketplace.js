@@ -31,6 +31,15 @@ export function mySet(table, column, owner = 'user_id') {
 /** Máy chủ vừa tự đổi các bảng này (chặn thì bỏ theo dõi): lần sau đọc lại. */
 export const forgetMine = (...tables) => tables.forEach((name) => { delete mine[name]; });
 /** Bật hoặc tắt một liên kết (thích, theo dõi). on để trống thì đảo trạng thái. */
+/** Tài khoản chung đứng tên mọi tin, bài và bình luận ẩn danh. Người thật chỉ database biết. */
+export const ANON = '00000000-0000-4000-8000-00000000a0a0';
+/** Mã những thứ ẩn danh của chính mình. Không đọc được thì coi như không có: trang vẫn mở. */
+export async function myAnon() {
+  if (!getUser()) return new Set();
+  try { return new Set((await api.rpc('my_anon')).map((r) => r.id)); } catch (error) { console.warn(error); return new Set(); }
+}
+/** Lọc "của mình": cột chủ là mình, hoặc là thứ ẩn danh mình đã đăng. */
+export const ownedBy = (column, id, anon) => `(${column}.eq.${id}${anon.size ? `,id.in.(${[...anon].join(',')})` : ''})`;
 export async function toggleLink(table, column, id, on, owner = 'user_id') {
   const me = requireUser();
   const set = await mySet(table, column, owner);
@@ -55,13 +64,15 @@ function toStore(r, followed) {
     contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }) };
 }
 async function toListings(rows) {
-  const [favorites, followed] = await Promise.all([mySet('favorites', 'listing_id'), mySet('store_follows', 'store_id')]);
+  const [favorites, followed, anon] = await Promise.all([mySet('favorites', 'listing_id'), mySet('store_follows', 'store_id'), rows.some((r) => r.owner_id === ANON) ? myAnon() : new Set()]);
   return rows.map((r) => {
     const store = r.stores ? toStore(r.stores, followed) : null;
-    return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
+    const isAnon = r.owner_id === ANON;
+    // Tin ẩn danh của chính mình thì coi như của mình: sửa, xóa, gia hạn được.
+    return { id: r.id, isAnon, ownerId: isAnon && anon.has(r.id) ? getUser().id : r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
       area: r.area ?? store?.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
       publishedAt: r.published_at ?? r.created_at, expiresAt: r.expires_at, attributes: cleanAttributes(r.category_id, r.category_data), place: cleanPlace(r.category_data?.place), seller: cleanSeller(r.category_data?.seller), source: cleanSource(r.category_data?.source), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
-      store, sellerName: (!store && r.category_data?.proxy && cleanSeller(r.category_data.seller)) || (store?.name ?? r.owner?.display_name ?? t('member')), proxyBy: !store && r.category_data?.proxy && cleanSeller(r.category_data.seller) ? r.owner?.display_name ?? t('member') : '', sellerIsPublic: !r.category_data?.proxy && Boolean(r.owner?.is_public), sellerAvatar: store || r.category_data?.proxy ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
+      store, sellerName: isAnon ? t('anon.name') : (!store && r.category_data?.proxy && cleanSeller(r.category_data.seller)) || (store?.name ?? r.owner?.display_name ?? t('member')), proxyBy: !store && r.category_data?.proxy && cleanSeller(r.category_data.seller) ? r.owner?.display_name ?? t('member') : '', sellerIsPublic: !isAnon && !r.category_data?.proxy && Boolean(r.owner?.is_public), sellerAvatar: store || r.category_data?.proxy ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
 }
 
@@ -250,7 +261,7 @@ export async function listFollowedStores() {
 }
 export async function listMyListings() {
   const me = requireUser();
-  return toListings(await api.select('listings', [['select', LISTING], ['owner_id', `eq.${me.id}`], ['order', 'created_at.desc'], ['limit', ALL]]));
+  return toListings(await api.select('listings', [['select', LISTING], ['or', ownedBy('owner_id', me.id, await myAnon())], ['order', 'created_at.desc'], ['limit', ALL]]));
 }
 export async function getProfileStats() {
   const me = requireUser();
@@ -265,16 +276,19 @@ const pathsOf = async (id) => (await api.select('listing_images', [['select', 's
 export async function saveListing(input, id = null) {
   const me = requireUser();
   // Sửa tin đã xóa ở máy khác: hàm của database sẽ tạo lại tin, nên phải hỏi trước.
-  const [old] = id ? await api.select('listings', [['select', 'category_data,listing_images(storage_path)'], ['id', `eq.${id}`], ['owner_id', `eq.${me.id}`]]) : [];
+  const [old] = id ? await api.select('listings', [['select', 'owner_id,category_data,listing_images(storage_path)'], ['id', `eq.${id}`], ['or', ownedBy('owner_id', me.id, await myAnon())]]) : [];
   if (id && !old) throw new Error(t('error.listingGone'));
   assertValid(validateListing(input, { isNew: !id, old: old?.category_data }));
   const { category, attributes, place, seller, proxy, source, ...fields } = listingFields(input);
   const target = id ?? input.draftId ?? crypto.randomUUID();
   const before = old?.listing_images.map((r) => r.storage_path) ?? [];
+  // Tin ẩn danh: ảnh nằm ở thư mục chung, không mang tên người bán, liên kết hay cửa hàng.
+  const anon = id ? old.owner_id === ANON : Boolean(input.anonymous);
+  const data = { ...attributes, ...(place && { place }), ...(!anon && seller && { seller }), ...(!anon && proxy && { proxy }), ...(!anon && source && { source }) };
   await storeWithPhotos('listing-images', input.images ?? [], async (paths) => {
-    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: { ...attributes, ...(place && { place }), ...(seller && { seller }), ...(proxy && { proxy }), ...(source && { source }) } }, p_images: paths });
+    await api.rpc(anon ? 'save_anon_listing' : 'save_listing', { p_id: target, p_data: { ...fields, store_id: anon ? null : input.storeId || null, category_id: category, category_data: data }, p_images: paths });
     await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
-  });
+  }, anon ? ANON : null);
   return target;
 }
 async function change(id, values) { requireUser(); if (!await api.update('listings', [['id', `eq.${id}`]], values)) throw new Error(t('error.ownListingOnly')); }

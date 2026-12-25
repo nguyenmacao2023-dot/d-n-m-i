@@ -317,6 +317,18 @@ export function createServer({ categories = {} } = {}) {
       (p_images ?? []).forEach((path, i) => db.post_media.push({ post_id: p_id, storage_path: path, sort_order: i }));
       return null;
     },
+    my_anon: (_, me) => [...(db.anon ?? new Map())].filter(([, u]) => u === me).map(([id]) => ({ id })),
+    save_anon_post({ p_id, p_topic, p_content }, me) { if (!p_content?.trim()) throw new DbError('23514'); addPost({ id: p_id, author_id: '00000000-0000-4000-8000-00000000a0a0', topic: p_topic, content: p_content.trim() }); (db.anon ??= new Map()).set(p_id, me); return null; },
+    add_anon_comment({ p_post, p_parent, p_content, p_client }, me) { const id = randomUUID(); db.post_comments.push({ id, post_id: p_post, author_id: '00000000-0000-4000-8000-00000000a0a0', parent_id: p_parent, content: p_content, status: 'published', client_id: p_client, created_at: now(), edited_at: null }); db.posts.find((p) => p.id === p_post).comment_count += 1; (db.anon ??= new Map()).set(id, me); return id; },
+    save_anon_listing({ p_id, p_data: d, p_images }, me) {
+      const anon = '00000000-0000-4000-8000-00000000a0a0';
+      if (['gui-tien', 'viec-lam'].includes(d.category_id) || d.store_id) throw new DbError('23514');
+      if ((p_images ?? []).some((p) => !p.startsWith(`${anon}/`))) throw new DbError('23514');
+      (db.anon ??= new Map()).set(p_id, me);
+      addListing({ id: p_id, owner_id: anon, category_id: d.category_id, title: d.title, description: d.description, price: d.price, currency: d.currency, area: d.area, category_data: d.category_data, phone: d.phone, images: p_images });
+      return null;
+    },
+    admin_anon_author: ({ p_id }) => accounts.get(db.anon?.get(p_id))?.username ?? null,
     delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me); if (!c) throw new DbError('42501'); if (c.status === 'published') db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
     save_store({ p_id, p_data }, me) {
       if (!['merchant', 'admin'].includes(roleOf(me))) throw new DbError('42501');

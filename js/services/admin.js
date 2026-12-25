@@ -5,6 +5,14 @@ import { photosOfPeople } from './live/files.js';
 export const listReports = async (open) => (await api.rpc('admin_reports', { p_open: open })).map((r) => ({
   id: r.id, targetType: r.target_type, targetId: r.target_id, reason: r.reason, details: r.details ?? '', status: r.status, createdAt: r.created_at, reporterName: r.reporter_name ?? '', ownerId: r.owner_id, ownerName: r.owner_name ?? '',
   content: r.content, isHidden: r.is_hidden, link: r.target_type === 'place' && r.content !== null ? `#/ban-do/${r.target_id}` : r.owner_id === null ? null : r.listing_id ? `#/tin/${r.listing_id}` : r.post_id ? `#/bai/${r.post_id}` : r.target_type === 'profile' ? `#/nguoi-dung/${r.target_id}` : r.target_type === 'store' ? `#/cua-hang/${r.target_id}` : null }));
+/** Tên người thật đằng sau một tin hoặc bài ẩn danh. Database chỉ trả lời quản trị viên. */
+export const anonAuthor = (kind, id) => api.rpc('admin_anon_author', { p_kind: kind, p_id: id });
+/** Điền dòng "Người đăng thật" cho quản trị viên; người khác không có ô này nên không hỏi gì. */
+export async function paintAnonAuthor(box, kind, id, label) {
+  if (!box) return;
+  const name = await anonAuthor(kind, id).catch((error) => { console.warn(error); return null; });
+  if (name && box.isConnected) { box.textContent = `${label}: ${name}`; box.hidden = false; }
+}
 export const reviewReport = (id, status) => api.rpc('review_report', { p_report: id, p_status: status });
 export const hideContent = (type, id, hidden) => api.rpc('moderate_content', { p_type: type, p_id: id, p_hidden: hidden });
 export const setStoreVerified = (id, verified) => api.rpc('set_store_verified', { p_store: id, p_verified: verified });

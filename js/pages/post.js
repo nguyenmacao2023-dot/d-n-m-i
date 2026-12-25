@@ -63,7 +63,7 @@ const moreFields = (c, v = {}, isNew = true) => html`${splitFields(c, isNew).mor
 function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
     .map((f) => [f.key, f.type === 'checks' ? l.attributes[f.key] : f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
-  return { proxy: Boolean(l.proxyBy), category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
+  return { anonymous: Boolean(l.isAnon), proxy: Boolean(l.proxyBy), category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
 /** Tin sẽ trông thế nào sau khi đăng, dựng từ đúng những gì đang có trong form. */
@@ -72,6 +72,8 @@ function preview(input, images, by) {
     sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' });
 }
 
+/** Hai danh mục liên quan tới tiền và việc làm phải đứng tên thật, để người khác đỡ bị lừa. */
+const NO_ANON = ['gui-tien', 'viec-lam'];
 const GUEST = { id: 'khach', displayName: '' }; // khách viết trước, bấm Đăng tin mới cần tài khoản
 const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
 async function listingForm({ title, user: author, listing = null, values: v, restored = false, wasSent = false, quick = null, copied = '', base = '' }) {
@@ -90,6 +92,8 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t(listing ? 'draft.editRestored' : 'draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
       ${copied && notice(copied)}
+      ${!listing && !quick && !isDemo && html`<div class="field" data-anon><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${v.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.listingHint')}</small></div>`}
+      ${listing?.isAnon && notice(t('anon.editing'))}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
@@ -243,7 +247,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         const data = Object.fromEntries(entries);
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
         const { category, title: name, description, area, place, phone, seller, source, price = '', currency, storeId = '' } = data;
-        return { seller, proxy: Boolean(v.proxy), source, category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
+        return { anonymous: listing ? Boolean(listing.isAnon) : Boolean(data.anonymous) && !NO_ANON.includes(category), seller, proxy: Boolean(v.proxy), source, category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -365,6 +369,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         draftId = crypto.randomUUID();
         isSent = false;
         paintStore(); // ô số điện thoại có thể đang ẩn theo cửa hàng đã chọn trước đó
+        form.dispatchEvent(new Event('change'));
         paintPrice();
         saved = false;
       });
@@ -374,6 +379,18 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       const storeOf = () => stores.find((s) => s.id === form.elements.storeId?.value);
       const paintStore = () => { const usesStore = Boolean(storeOf()?.contacts.phone); form.querySelector('[data-field=phone]').hidden = usesStore; form.querySelector('[data-store-phone]').hidden = !usesStore; };
       form.elements.storeId?.addEventListener('change', () => { paintStore(); if (storeOf()?.area) form.elements.area.value = storeOf().area; });
+      // Ẩn danh: chỉ ở danh mục cho phép, không đăng dưới tên cửa hàng, không ghi tên người bán hay liên kết.
+      const paintAnon = () => {
+        const box = form.querySelector('[data-anon]');
+        const allowed = !NO_ANON.includes(form.elements.category.value) && !form.elements.storeId?.value;
+        if (box) box.hidden = !allowed;
+        const on = listing ? Boolean(listing.isAnon) : allowed && Boolean(form.elements.anonymous?.checked);
+        for (const name of ['seller', 'source']) form.querySelector(`[data-field=${name}]`).hidden = on;
+        const store = form.querySelector('[data-field=storeId]');
+        if (store) store.hidden = on;
+      };
+      form.addEventListener('change', paintAnon);
+      paintAnon();
       paintStore();
       const start = JSON.stringify(read());
       if (!listing && !form.elements.area.value && storeOf()?.area) form.elements.area.value = storeOf().area;

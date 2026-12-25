@@ -1,4 +1,5 @@
 import { t, term } from '../core/i18n.js';
+import { paintAnonAuthor } from '../services/admin.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { areaName, shortAreaName, isDemo } from '../core/config.js';
@@ -95,7 +96,7 @@ export async function listingPage({ id }) {
   const s = l.store;
   const mine = l.ownerId === getUser()?.id;
   const { commentCount } = l.commentCount === undefined ? await getPost(`tin-${l.id}`) : l;
-  const person = !l.proxyBy && (l.sellerIsPublic || mine);
+  const person = !l.proxyBy && !l.isAnon && (l.sellerIsPublic || mine);
   const isGift = isFree(l) && l.available; // đã tặng rồi thì chỉ còn nút chat thường
   const tags = category.fields.filter((f) => f.list).flatMap((f) => l.attributes[f.key] ?? []);
   const spot = spotOf(l);
@@ -122,6 +123,7 @@ export async function listingPage({ id }) {
         ${s ? storeCard(s) : html`<section class="card store-card ad-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
         ${toolLink(l)}
         <p class="detail-desc">${l.description}</p>
+        ${l.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
         ${l.seller && !l.proxyBy && html`<p>${t('source.seller')}: <b>${l.seller}</b></p>`}
         ${l.source && html`<p><a class="btn btn-quiet" href="${l.source}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('source.open')}</a></p>`}
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
@@ -136,8 +138,8 @@ export async function listingPage({ id }) {
       </div>
       <div class="action-bar ad-bar">
         ${mine ? html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`
-    : html`${!l.proxyBy && html`<button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" aria-label="${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'm-chat')}${chatText}</button>`}
-        <a class="btn ${l.proxyBy ? 'btn-primary' : 'btn-quiet'}" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}" aria-label="${t('contact.title')}">${icon('m-phone')}${t('contact.call')}</a>`}
+    : html`${!l.proxyBy && !l.isAnon && html`<button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" aria-label="${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'm-chat')}${chatText}</button>`}
+        <a class="btn ${l.proxyBy || l.isAnon ? 'btn-primary' : 'btn-quiet'}" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}" aria-label="${t('contact.title')}">${icon('m-phone')}${t('contact.call')}</a>`}
         ${spot ? html`<button class="btn btn-quiet" type="button" data-route>${icon('m-map')}${t('listing.route')}</button>` : s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}" aria-label="${t('store.location')}">${icon('m-map')}${t('listing.route')}</button>`}
       </div>
     </article>`,
@@ -162,6 +164,7 @@ export async function listingPage({ id }) {
       track.addEventListener('scroll', mark, { passive: true });
       thumbs.forEach((b) => b.addEventListener('click', () => track.scrollTo({ left: Number(b.dataset.thumb) * track.clientWidth, behavior: 'smooth' })));
       if (spot) root.querySelectorAll('[data-route]').forEach((b) => b.addEventListener('click', () => openDirections(spot)));
+      paintAnonAuthor(root.querySelector('[data-anon-who]'), 'listing', l.id, t('anon.who'));
       // Nút Theo dõi người đăng cần hồ sơ công khai của họ nên tải sau.
       const followBox = root.querySelector('[data-follow-seller]');
       if (followBox && l.sellerIsPublic && !mine) getPerson(l.ownerId).then((p) => { if (p && followBox.isConnected && !p.isBlocked) followBox.innerHTML = String(followAuthor({ kind: 'user', id: p.id, isFollowed: p.isFollowed, canFollow: true })); }, () => {});
