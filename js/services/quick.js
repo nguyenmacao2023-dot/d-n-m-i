@@ -19,7 +19,8 @@ export async function draftQuick(id) {
     else if (f.type !== 'select' || f.options.includes(value)) attributes[key] = value;
   }
   const { category, title, description, price, currency, area } = ai;
-  return { values: { category, title: title.slice(0, 120), description: description.slice(0, 3000), price, currency, area, attributes }, warnings: ai.warnings, crops: ai.crops ?? [] };
+  // Không phải tin rao thì không chọn sẵn danh mục, để không lỡ tay đăng vào chợ.
+  return { verdict: ai.verdict, askMessage: ai.ask_message, values: { category: ai.verdict === 'not_listing' ? '' : category, title: title.slice(0, 120), description: description.slice(0, 3000), price, currency, area, attributes }, warnings: ai.warnings, crops: ai.crops ?? [] };
 }
 
 /** Cắt phần ảnh chụp đồ, phòng ra khỏi ảnh màn hình theo khung (điểm ảnh) AI chỉ. Khung quá nhỏ hoặc sai thì bỏ. */

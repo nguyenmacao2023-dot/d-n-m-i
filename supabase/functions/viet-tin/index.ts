@@ -9,7 +9,15 @@ const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 
-const SYSTEM = `Bạn biên tập tin rao cho web cộng đồng người Việt tại Macao. Từ tin gốc và ảnh, hãy:
+const SYSTEM = `Bạn biên tập tin rao cho web cộng đồng người Việt tại Macao. Người duyệt không có nhiều thời gian, hãy xét kỹ giúp họ.
+Trước hết chọn verdict:
+- "ready": tin rao rõ ý, đủ để đăng.
+- "ask": là tin rao nhưng phải hỏi lại mới đăng được (không rõ bán, cho, cho thuê hay tìm; thiếu giá, nơi, liên hệ; chỉ có ảnh).
+- "not_listing": không phải tin rao (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
+- "reject": không nên đăng (nghi lừa đảo, hàng giả, hàng cấm, đổi hoặc chuyển tiền chui, mua bán giấy tờ hay chỉ tiêu lao động, nội dung người lớn, cờ bạc, bôi nhọ hay đăng thông tin riêng của người khác). Nêu lý do trong warnings.
+Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người tìm phòng, tìm việc (đừng viết thành cho thuê, tuyển người); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
+ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
+Sau đó, từ tin gốc và ảnh, hãy:
 1. Chọn đúng một danh mục trong danh sách được cấp.
 2. Điền các trường của danh mục đó. Trường có lựa chọn thì chỉ dùng đúng nguyên văn một lựa chọn; trường chọn nhiều thì cách nhau bằng dấu phẩy.
 3. Viết tiêu đề ngắn (5 đến 120 ký tự) và mô tả tiếng Việt có dấu, rõ ràng, chia dòng dễ đọc.
@@ -24,8 +32,9 @@ const str = { type: "string" };
 const int = { type: "integer" };
 const schemaFor = (slugs: string[]) => ({
   type: "object", additionalProperties: false,
-  required: ["category", "title", "description", "price", "currency", "area", "attributes", "warnings", "crops"],
+  required: ["verdict", "ask_message", "category", "title", "description", "price", "currency", "area", "attributes", "warnings", "crops"],
   properties: {
+    verdict: { type: "string", enum: ["ready", "ask", "not_listing", "reject"] }, ask_message: str,
     category: { type: "string", enum: slugs }, title: str, description: str,
     price: { type: "string", description: "Chỉ con số, rỗng nếu tin không nói" },
     currency: { type: "string", enum: ["MOP", "HKD", "CNY", "USD", "VND"] },

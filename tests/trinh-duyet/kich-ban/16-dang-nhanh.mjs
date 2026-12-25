@@ -28,4 +28,10 @@ export default [
     await page.locator('[data-post] [data-previews] img').waitFor();
     x.same(await page.locator('[data-post] [data-previews] img').evaluate((i) => [i.naturalWidth, i.naturalHeight]), [200, 200], 'Cỡ ảnh đã cắt');
   }],
+  ['bài không phải tin rao: báo rõ và không chọn sẵn danh mục', async (x) => {
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'Hỏi về thẻ xanh sắp hết hạn', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString() });
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    x.ok((await page.locator('[data-post] .notice-warn').first().innerText()).includes('Không phải tin rao'), 'Không báo bài không phải tin rao');
+    x.same(await page.inputValue('[data-post] [name=category]'), '', 'Danh mục phải để trống');
+  }],
 ];
