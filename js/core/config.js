@@ -30,8 +30,9 @@ export function databaseFor(host, projects = PROJECTS) {
 }
 export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = databaseFor(globalThis.location?.hostname);
 
-// Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Một số mạng còn cần máy chủ trung chuyển (TURN), hiện chưa có; xem docs/GOI-THOAI.md.
-export const ICE_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+// Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.
+// Máy chủ trung chuyển (TURN) cần mã dùng tạm nên do Edge Function "turn" cấp, không ghi ở đây; xem docs/GOI-THOAI.md.
+export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
 
 // Trang tĩnh, đọc được cả khi không chạy JavaScript. Mỗi ngôn ngữ một mục trong trang.
 export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;

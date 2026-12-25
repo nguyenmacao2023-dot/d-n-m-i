@@ -174,6 +174,7 @@ export function createServer({ categories = {} } = {}) {
     return rest.id;
   }
   const addStore = (s) => { const row = { id: randomUUID(), store_type: 'Quán ăn', description: '', logo_url: null, cover_url: null, area: 'taipa', address: 'Rua do Cunha 1', latitude: null, longitude: null, opening_hours: {}, is_verified: false, follower_count: 0, phone: '+853 6300 0000', whatsapp: null, zalo_url: null, messenger_url: null, facebook_url: null, tiktok_url: null, website_url: null, is_hidden: false, created_at: now(), ...s }; db.stores.push(row); return row.id; };
+  const calls = []; // cuộc gọi thật giữa hai người trong bài thử: { id, conversation_id, from, to, offer, answer, status }
   const rings = []; // cuộc gọi đang đổ chuông tới người mở ứng dụng: { id, conversation_id, offer }
   const addPost = (p) => { const row = { id: randomUUID(), post_type: 'community', topic: 'share', content: '', listing_id: null, visibility: 'public', status: 'published', like_count: 0, comment_count: 0, created_at: now(), edited_at: null, ...p }; db.posts.push(row); return row.id; };
 
@@ -265,8 +266,8 @@ export function createServer({ categories = {} } = {}) {
   /* ---- Trò chuyện (supabase/migrations/20261224020000_v17_message_requests.sql) ---- */
   const pairOf = (a, b) => db.pairs.find((p) => [p.a, p.b].includes(a) && [p.a, p.b].includes(b));
   const otherOf = (c, me) => (c.buyer_id === me ? c.seller_id : c.buyer_id);
-  function ping(user, event, conversation) {
-    for (const s of sockets) if (s.user === user) s.ws.send(JSON.stringify({ topic: `realtime:user:${user}`, event: 'broadcast', ref: null, payload: { type: 'broadcast', event, payload: { conversation_id: conversation } } }));
+  function ping(user, event, conversation, call) {
+    for (const s of sockets) if (s.user === user) s.ws.send(JSON.stringify({ topic: `realtime:user:${user}`, event: 'broadcast', ref: null, payload: { type: 'broadcast', event, payload: { conversation_id: conversation, ...(call && { call_id: call }) } } }));
   }
   function talkFor(cid, me) { const c = db.conversations.find((x) => x.id === cid); if (!inTalk(c, me)) throw new DbError('42501', 'Bạn không ở trong cuộc trò chuyện này'); return c; }
   function conversationRow(c, me) {
@@ -375,7 +376,12 @@ export function createServer({ categories = {} } = {}) {
     respond_chat_request({ p_conversation, p_accept }, me) { const c = talkFor(p_conversation, me); const other = otherOf(c, me); const p = pairOf(me, other); if (!p || p.requester === me) throw new DbError('42501'); if (p.status === 'accepted') { if (p_accept) return null; throw new DbError('22023'); } p.status = p_accept ? 'accepted' : 'declined'; if (p_accept) ping(other, 'message', c.id); ping(me, 'read', c.id); return null; },
     mark_conversation_read({ p_conversation }, me) { const c = talkFor(p_conversation, me); const other = otherOf(c, me); const p = pairOf(me, other); if (p?.requester === other && p.status !== 'accepted') return null; const fresh = db.messages.filter((m) => m.conversation_id === c.id && m.sender_id === other && !m.read_at); fresh.forEach((m) => { m.read_at = now(); }); if (fresh.length) { ping(other, 'read', c.id); ping(me, 'read', c.id); } return null; },
     unread_messages: (_, me) => db.messages.filter((m) => { const c = db.conversations.find((x) => x.id === m.conversation_id); const p = pairOf(me, m.sender_id); return inTalk(c, me) && m.sender_id !== me && !m.read_at && !(p?.requester === m.sender_id && p.status === 'declined') && !db.user_blocks.some((b) => b.blocker_id === me && b.blocked_id === m.sender_id); }).length,
-    accepts_calls: (_, me) => accounts.get(me).acceptsCalls, set_accepts_calls: ({ p_on }, me) => { accounts.get(me).acceptsCalls = p_on; return null; }, incoming_call: () => rings, call_state: ({ p_id }) => rings.filter((r) => r.id === p_id).map(() => ({ status: 'ringing', answer: null })),
+    accepts_calls: (_, me) => accounts.get(me).acceptsCalls, set_accepts_calls: ({ p_on }, me) => { accounts.get(me).acceptsCalls = p_on; return null; }, 
+    incoming_call: (_, me) => [...rings, ...calls.filter((k) => k.to === me && k.status === 'ringing')].map(({ id, conversation_id, offer }) => ({ id, conversation_id, offer })),
+    call_state: ({ p_id }, me) => { const k = calls.find((x) => x.id === p_id); return k ? [{ status: k.status, answer: k.from === me ? k.answer : null }] : rings.filter((r) => r.id === p_id).map(() => ({ status: 'ringing', answer: null })); },
+    start_call: ({ p_id, p_conversation, p_offer }, me) => { const to = otherOf(talkFor(p_conversation, me), me); calls.push({ id: p_id, conversation_id: p_conversation, from: me, to, offer: state.sdp(p_offer), answer: null, status: 'ringing' }); ping(to, 'call', p_conversation, p_id); return 'ringing'; },
+    answer_call: ({ p_id, p_answer }, me) => { const k = calls.find((x) => x.id === p_id && x.to === me && x.status === 'ringing'); if (!k) return false; k.status = 'active'; k.answer = state.sdp(p_answer); ping(k.from, 'call', k.conversation_id, p_id); return true; },
+    end_call: ({ p_id }, me) => { const k = calls.find((x) => x.id === p_id && [x.from, x.to].includes(me)); if (k && k.status !== 'ended') { k.status = 'ended'; ping(k.from === me ? k.to : k.from, 'call', k.conversation_id, p_id); } return null; },
     my_places: (_, me) => db.places.filter((p) => p.user_id === me).map(({ id: x, name, kind, status, reply, created_at }) => ({ id: x, name, kind, status, reply, created_at })),
     admin_reports: ({ p_open }) => db.reports.filter((r) => ['open', 'reviewing'].includes(r.status) === p_open).map((r) => ({ ...r, reporter_name: profile(r.reporter_id).display_name, owner_id: null, owner_name: null, content: null, is_hidden: null, post_id: null, listing_id: null })),
     admin_members: ({ p_query }) => db.profiles.filter((p) => fold(p.display_name).includes(fold(p_query))).map((p) => ({ id: p.id, display_name: p.display_name, username: accounts.get(p.id).username, role: roleOf(p.id), created_at: p.created_at })),
@@ -400,6 +406,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
       return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: body.username })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
@@ -456,7 +463,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { live: true };
+  const state = { live: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };
@@ -475,7 +482,7 @@ export function createServer({ categories = {} } = {}) {
 
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, accounts, unsupported, log, rings, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),

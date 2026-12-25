@@ -36,6 +36,7 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `supabase/migrations` | Phần cộng đồng và tin đăng, chạy sau `schema.sql`. Đã áp dụng vào dự án CHỢ MACAO, xem [docs/SUPABASE-CONG-DONG.md](docs/SUPABASE-CONG-DONG.md) |
 | `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |
 | `supabase/functions/push`, `sw.js` | Gửi và nhận thông báo đẩy, xem mục Thông báo đẩy trong [docs/KE-HOACH.md](docs/KE-HOACH.md) |
+| `supabase/functions/turn` | Edge Function cấp mã dùng tạm cho máy chủ trung chuyển cuộc gọi, xem [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
 | `supabase/rollback` | Bản hoàn tác của phần đề xuất địa điểm và gọi thoại, xem [docs/BAN-DO.md](docs/BAN-DO.md), [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
 | `supabase/proposals` | `audit_fixes.sql`: chặn việc làm tắc gọi thoại, cửa hàng bị ẩn không nhận thêm tin. ĐÃ áp dụng vào CHỢ MACAO và staging ngày 24/12/2026 (`v17_audit_fixes`), không chạy lại. `security_fixes.sql`: đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. `block_scope.sql`, `room_location.sql`, `account_subfolders.patch`: CHƯA áp dụng ở đâu, chờ duyệt, xem [docs/BAO-MAT.md](docs/BAO-MAT.md) |
 | `supabase/tests` | Kiểm thử quyền trên Postgres tạm: `bash supabase/tests/run_local.sh` |

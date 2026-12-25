@@ -123,3 +123,21 @@ Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm �
 Lỗi tự gây ra và đã sửa trước khi đẩy: mở tin trọ cũ rồi lưu lại thì dữ liệu bị thêm "Cho thuê" (năm bài thử cũ bắt được).
 
 Kiểm thử trên nhánh này: logic 220/220, trình duyệt 269/269. Cú pháp tìm đúng dấu đã hỏi thử database staging thật, chỉ đọc. Chưa thử: điện thoại thật, đưa tệp lịch vào lịch của iPhone và Android.
+
+## Sửa gọi thoại (25/12/2026)
+
+Làm trên nhánh `claude/goi-thoai`, tách từ `main` (`158b451`), không kèm Đăng nhanh. Không cần SQL. Chi tiết: [GOI-THOAI.md](GOI-THOAI.md).
+
+**Nguyên nhân.** Nhật ký Production ngày 25/12, 12:03 tới 12:05 giờ quốc tế: bốn cuộc gọi giữa hai điện thoại Android, chuông và nút Nghe đều chạy, nhưng sau khi nghe thì hai máy không nối được với nhau và dừng sau 6 tới 14 giây. Một máy dùng mạng CTM ở Macao, máy kia ra Internet qua một địa chỉ ở Nhật (giống đang bật VPN). Hai mạng như vậy thường không cho nối thẳng, và ứng dụng chưa có máy chủ trung chuyển.
+
+| Việc | Tệp chính |
+| --- | --- |
+| Dùng được máy chủ trung chuyển (Cloudflare) khi đã đặt khóa; chưa có thì vẫn gọi thẳng như cũ | `supabase/functions/turn`, `js/services/calls.js` |
+| Lời mời kết nối không còn bị gửi đi khi chưa tìm ra địa chỉ ngoài Internet (trước đây cắt ở 2,5 giây) | `js/core/call.js`, `js/ui/call.js` |
+| Không nối được thì cả hai máy thấy lý do, mã lỗi và nút Gọi lại; trước đây lời báo tự tắt sau 2,8 giây | `js/ui/call.js` |
+| Nút Loa ngoài | `js/core/call.js`, `js/ui/call.js`, `css/call.css` |
+| Trang Quyền riêng tư nói về máy chủ trung chuyển, ba ngôn ngữ | `quyen-rieng-tu.html` |
+
+Đã gọi thật giữa hai trang Chromium: mạng cho nối thẳng thì có tiếng; bỏ hết đường nối thẳng thì hỏng đúng như trên; thêm máy chủ trung chuyển (coturn chạy trong máy thử) thì nối được sau 0,3 giây.
+
+Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài mới). Chưa thử: Cloudflare thật (chưa có khóa), 4G thật, nút Loa ngoài trên điện thoại thật (mới dựa vào mã nguồn Chromium và thiết bị giả).
