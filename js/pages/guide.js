@@ -6,6 +6,7 @@ import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { topBar } from '../ui/components.js';
 import { TOPICS, LABELS } from '../data/guide.js';
+import { speak, speakButton, stopSpeaking } from '../ui/speak.js';
 
 const go = ({ id, href }) => {
   const label = () => html`${t(`guide.${id}.go`)}${icon('arrow-right')}`;
@@ -13,11 +14,11 @@ const go = ({ id, href }) => {
   return href && html`<a class="btn btn-primary btn-block" href="${href}">${label()}</a>`;
 };
 
-export function topicList(open = '') {
+export function topicList(open = '', search = true) {
   const names = Object.fromEntries(Object.entries(LABELS).map(([name, key]) => [name, t(key)]));
   const topics = TOPICS.filter((x) => !x.feature || hasFeature(x.feature));
-  return html`<div data-guide><input class="guide-search" type="search" autocomplete="off" aria-label="${t('guide.search')}" placeholder="${t('guide.search')}">
-    <div class="faq card guide">${topics.map((x) => html`<details name="guide" data-topic="${x.id}" ${x.id === open ? 'open' : ''}><summary>${t(`guide.${x.id}.q`)}${icon('chevron-right')}</summary><ol>${Array.from({ length: x.steps }, (_, i) => html`<li>${t(`guide.${x.id}.${i + 1}`, names)}</li>`)}</ol>${go(x)}</details>`)}</div>
+  return html`<div data-guide>${search && html`<input class="guide-search" type="search" autocomplete="off" aria-label="${t('guide.search')}" placeholder="${t('guide.search')}">`}
+    <div class="faq card guide">${topics.map((x) => html`<details name="guide" data-topic="${x.id}" ${x.id === open ? 'open' : ''}><summary>${t(`guide.${x.id}.q`)}${icon('chevron-right')}</summary><ol>${Array.from({ length: x.steps }, (_, i) => html`<li>${t(`guide.${x.id}.${i + 1}`, names)}</li>`)}</ol>${speakButton()}${go(x)}</details>`)}</div>
     <p class="guide-none" role="status" hidden>${t('guide.none')}</p></div>`;
 }
 
@@ -25,7 +26,12 @@ export function topicList(open = '') {
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
 export function mountGuide(root) {
   const box = root.querySelector('[data-guide]');
-  box.querySelector('.guide-search').addEventListener('input', (e) => {
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speak]');
+    if (b) speak(b, [...b.closest('details').querySelectorAll('summary, li')].map((x) => x.textContent).join('. '));
+  });
+  box.addEventListener('toggle', stopSpeaking, true); // đổi sang việc khác thì thôi đọc
+  box.querySelector('.guide-search')?.addEventListener('input', (e) => {
     const words = plain(e.target.value).split(/\s+/).filter(Boolean);
     let found = 0;
     box.querySelectorAll('[data-topic]').forEach((d) => {

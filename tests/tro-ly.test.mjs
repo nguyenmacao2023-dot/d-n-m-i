@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TOPICS, LABELS } from '../js/data/guide.js';
+import { file, OUT } from '../tools/sen-kien-thuc.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const routes = [...read('js/main.js').matchAll(/^route\('([^']+)'/gm)].map((m) => new RegExp(`^${m[1].replace(/:\w+/g, '[^/]+')}$`));
@@ -21,4 +22,8 @@ test('các bước và tên nút có đủ trong ba ngôn ngữ', () => {
       for (const key of keys) assert.ok(has(key), `${lang}: ${key}`);
     }
   }
+});
+
+test('kiến thức trên máy chủ khớp với hướng dẫn trong ứng dụng', () => {
+  assert.equal(readFileSync(OUT, 'utf8'), file(), 'chạy: node tools/sen-kien-thuc.mjs');
 });

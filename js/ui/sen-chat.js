@@ -1,0 +1,58 @@
+// Ô trò chuyện với Sen. Câu trả lời do AI trên máy chủ viết (supabase/functions/sen); cuộc trò chuyện chỉ giữ trên trang đang mở, không lưu.
+import { t, lang } from '../core/i18n.js';
+import { html } from '../core/html.js';
+import { isDemo, hasFeature } from '../core/config.js';
+import { getUser } from '../services/session.js';
+import { askSen } from '../services/supabase.js';
+import { TOPICS } from '../data/guide.js';
+import { speak, speakButton } from './speak.js';
+
+export const chatOn = () => !isDemo && hasFeature('sen');
+let history = []; // { role, content, topic }
+let owner = null; // cuộc trò chuyện của ai: đổi tài khoản thì xóa
+
+const link = (id) => {
+  const topic = TOPICS.find((x) => x.id === id && x.href?.startsWith('#/') && (!x.feature || hasFeature(x.feature)));
+  return topic && html`<a class="btn btn-primary sen-go" href="${topic.href}">${t(`guide.${topic.id}.go`)}</a>`;
+};
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${link(m.topic)}${speakButton()}</div>`);
+
+export function chatBox() {
+  if (!chatOn()) return false;
+  if (owner !== (getUser()?.id ?? null)) { history = []; owner = getUser()?.id ?? null; }
+  if (!getUser()) return html`<div class="sen-chat"><p>${t('sen.signIn')}</p><button type="button" class="btn btn-primary btn-block" data-action="quick-login">${t('fast.button')}</button></div>`;
+  return html`<div class="sen-chat"><div class="sen-log" role="log" aria-live="polite">${history.map(bubble)}</div>
+    <form class="sen-form" novalidate><input name="q" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="${t('sen.ask')}" placeholder="${t('sen.ask')}"><button class="btn btn-primary">${t('sen.send')}</button></form>
+    <p class="muted small">${t('sen.note')}</p></div>`;
+}
+
+export function mountChat(root) {
+  const form = root.querySelector('.sen-form');
+  if (!form) return;
+  const log = root.querySelector('.sen-log');
+  const add = (content) => { log.insertAdjacentHTML('beforeend', String(content)); log.lastElementChild.scrollIntoView({ block: 'nearest' }); return log.lastElementChild; };
+  log.addEventListener('click', (e) => { const b = e.target.closest('[data-speak]'); if (b) speak(b, b.parentElement.querySelector('[data-said]').textContent); });
+  let busy = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = form.elements.q;
+    const text = input.value.trim();
+    if (!text || busy) return;
+    busy = true;
+    input.value = '';
+    add(bubble({ role: 'user', content: text }));
+    const wait = add(html`<div class="sen-bot" role="status">${t('sen.thinking')}</div>`);
+    try {
+      const sent = [...history, { role: 'user', content: text }].slice(-7).map(({ role, content }) => ({ role, content }));
+      const { reply, topic } = await askSen({ messages: sent, lang });
+      history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
+      wait.remove();
+      add(bubble(history.at(-1)));
+    } catch (error) {
+      wait.textContent = t(error.status === 429 ? 'sen.limit' : [404, 503].includes(error.status) ? 'sen.notReady' : 'sen.error');
+      if (!input.value) input.value = text; // giữ câu hỏi để gửi lại
+    } finally {
+      busy = false;
+    }
+  });
+}
