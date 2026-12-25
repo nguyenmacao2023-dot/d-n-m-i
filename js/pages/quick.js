@@ -2,9 +2,9 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
-import { timeAgo, waNumber } from '../core/format.js';
+import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
-import { getUser, loadProfile } from '../services/session.js';
+import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { toast } from '../ui/overlay.js';
@@ -12,20 +12,22 @@ import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
 import { topBar, notice, emptyState } from '../ui/components.js';
 
-/** Câu hỏi lại người đăng đã soạn sẵn: chép, hoặc mở WhatsApp nếu biết số. Người duyệt tự bấm gửi. */
-export function askButtons(message, phone) {
-  if (!message) return '';
-  const number = waNumber(phone ?? '');
-  return html`<div class="btn-row ask-row"><button type="button" class="btn btn-small btn-quiet" data-action="copy" data-text="${message}">${icon('copy')}${t('quick.askCopy')}</button>
-    ${number.length >= 10 && html`<a class="btn btn-small btn-quiet" href="https://wa.me/${number}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">${icon('whatsapp')}${t('quick.askWhatsapp')}</a>`}</div>`;
+/** Hỏi lại người gửi: nhắn trong web (câu soạn sẵn nằm trong ô nhập, người duyệt tự bấm gửi), hoặc chép để dán nơi khác. */
+export function askButtons(message, userId) {
+  const chat = userId && userId !== getUser()?.id;
+  if (!chat && !message) return '';
+  return html`<div class="btn-row ask-row">${chat && html`<button type="button" class="btn btn-small btn-quiet" data-action="chat" data-user="${userId}" data-text="${message ?? ''}">${icon('message-circle')}${t('quick.askChat')}</button>`}
+    ${message && html`<button type="button" class="btn btn-small btn-quiet" data-action="copy" data-text="${message}">${icon('copy')}${t('quick.askCopy')}</button>`}</div>`;
 }
 
 export async function quickPage(_, query) {
   const title = t('quick.title');
+  const account = hasFeature('nhanhTaiKhoan');
+  const guest = !isDemo && account && !getUser();
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
-      <p class="notice">${t('quick.intro')}</p>
+      <p class="notice">${t(account ? 'quick.intro' : 'quick.introOpen')}</p>
       ${!isDemo && hasFeature('vietTin') && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
       <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
@@ -35,7 +37,8 @@ export async function quickPage(_, query) {
       <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"><small>${t('quick.phoneHint')}</small></label>
       <em class="error" role="alert"></em>
       ${isDemo && notice(t('form.preview'))}
-      <button class="btn btn-primary btn-block" type="submit">${t('quick.send')}</button></form>`,
+      <button class="btn btn-primary btn-block" type="submit">${t(guest ? 'quick.sendGuest' : 'quick.send')}</button>
+      ${guest && html`<p class="muted small quick-note">${t('fast.note')}</p><button type="button" class="text-btn" data-action="login">${t('fast.haveAccount')}</button>`}</form>`,
     mount(root) {
       const form = root.querySelector('[data-quick]');
       // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
@@ -60,6 +63,7 @@ export async function quickPage(_, query) {
         if (isDemo) { error.textContent = t('form.preview'); return; }
         button.disabled = true;
         try {
+          if (account && !getUser()) await quickSignIn();
           await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
           form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
         } catch (failed) { error.textContent = failed.message; button.disabled = false; }
@@ -80,8 +84,8 @@ export async function reviewQuickPage() {
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
-      ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>
-        ${askButtons(readQuickDraft(r.draft).askMessage, r.phone || readQuickDraft(r.draft).phone)}`}
+      ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
+      ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>
