@@ -68,7 +68,9 @@ function valuesOf(l, contacts) {
 
 /** Tin sẽ trông thế nào sau khi đăng, dựng từ đúng những gì đang có trong form. */
 function preview(input, images, by) {
-  return listingPreview({ ...input, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
+  // Ô chọn nhiều mà chưa chọn gì thì không hiện thành dòng trống; tin thật cũng bỏ ô đó khi lưu.
+  const attributes = Object.fromEntries(Object.entries(input.attributes ?? {}).filter(([, v]) => !Array.isArray(v) || v.length));
+  return listingPreview({ ...input, attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
     sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' });
 }
 
@@ -463,7 +465,8 @@ export async function postPage(_, query) {
       const ai = quick.draft ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
       ai.warnings = [...duplicateWarnings(quick, rows), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
-      const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length;
+      // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
+      const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length && ai.verdict !== 'not_listing';
       const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : ai.crops;
       const cut = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
       return listingForm({ title, user, quick: { ...quick, ai, images: [...await labelPhotos(quick.images.length ? quick.images : cut, ai.items ?? [], ai.values.currency).catch(() => (quick.images.length ? quick.images : cut)), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' } });
