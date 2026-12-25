@@ -140,4 +140,4 @@ Làm trên nhánh `claude/goi-thoai`, tách từ `main` (`158b451`), không kèm
 
 Đã gọi thật giữa hai trang Chromium: mạng cho nối thẳng thì có tiếng; bỏ hết đường nối thẳng thì hỏng đúng như trên; thêm máy chủ trung chuyển (coturn chạy trong máy thử) thì nối được sau 0,3 giây.
 
-Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài mới). Gộp vào `preview-ui` cùng Đăng nhanh và Đăng nhập nhanh: logic 227/227, trình duyệt 284/284. Chưa thử: Cloudflare thật (chưa có khóa), 4G thật, nút Loa ngoài trên điện thoại thật (mới dựa vào mã nguồn Chromium và thiết bị giả).
+Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài mới). Gộp vào `preview-ui` cùng Đăng nhanh và Đăng nhập nhanh: logic 227/227, trình duyệt 284/284. Bản đã lên `main` (`2eb55d1`, gộp cùng Đăng nhập nhanh): logic 227/227, trình duyệt 279/279. Chưa thử: Cloudflare thật (chưa có khóa), 4G thật, nút Loa ngoài trên điện thoại thật (mới dựa vào mã nguồn Chromium và thiết bị giả).

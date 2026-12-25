@@ -16,7 +16,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 6 | 4-2 phần 2: tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng | Phải thêm các trường này vào `search_text` (hàm `private.stamp_listing`) và tính lại tin cũ. SQL chưa viết | Cần viết | Trả lại hàm cũ |
 | 7 | 9-2: chỉ mục cho sắp theo giá và theo lượt lưu | Chưa gấp: chỉ thấy chậm khi có nhiều nghìn tin | `explain analyze` trên staging | `drop index` |
 | 8 | 3-8 phần còn lại, 3-10, số bình luận trên thẻ vẫn tính câu trả lời của bình luận bị ẩn | Trường hợp hiếm. SQL chưa viết | Cần viết | |
-| 9 | Gọi thoại: triển khai Edge Function `turn` và đặt khóa `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Chưa có thì hai máy ở mạng chặn nối thẳng (4G, VPN) không gọi được. Chủ dự án phải có tài khoản Cloudflare | Gọi giữa hai mạng 4G khác nhau | Xóa khóa hoặc xóa hàm, ứng dụng quay về nối thẳng |
+| 9 | Gọi thoại: đặt khóa cho Edge Function `turn` (hàm đã cài trên Production ngày 25/12/2026): `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Chưa có thì hai máy ở mạng chặn nối thẳng (4G, VPN) không gọi được. Chủ dự án phải có tài khoản Cloudflare | Gọi giữa hai mạng 4G khác nhau | Xóa khóa hoặc xóa hàm, ứng dụng quay về nối thẳng |
 
 ## 2. Cần chủ dự án quyết định
 
