@@ -1,4 +1,5 @@
 import { t, lang, LANGS } from '../core/i18n.js';
+import { modeSwitch } from '../ui/mode-switch.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { shrinkImage } from '../ui/image.js';
@@ -14,7 +15,7 @@ import { callSetting } from '../services/calls.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
-import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
+import { canTryDemo, ENVIRONMENT, isDemo, isPrototype, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
 import { goBack, buildHash, pageNumber } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
@@ -108,6 +109,7 @@ export async function settingsPage() {
   const user = getUser();
   const [me, push, calls, showText] = await Promise.all([user && getPerson(user.id), pushState(), callSetting(), pushShowsText()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
+    <div class="card mode-row"><b>${t('mode.label')}</b><p class="muted">${t('mode.hint')}</p>${modeSwitch()}</div>
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>
@@ -121,7 +123,7 @@ export async function settingsPage() {
       <a href="#/tai-khoan/bao-cao">${icon('flag')}<span>${t('report.sent')}</span>${icon('chevron-right')}</a>`}
       <a href="#/gioi-thieu">${icon('info')}<span>${t('settings.intro')}</span>${icon('chevron-right')}</a>
       <a href="${PRIVACY_URL}">${icon('shield-check')}<span>${t('privacy.title')}</span>${icon('chevron-right')}</a>
-      ${(isDemo || canTryDemo) && html`<button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>`}
+      ${(isDemo || canTryDemo) && !isPrototype && html`<button data-action="${isDemo ? 'exit-demo' : 'enter-demo'}">${icon('store')}<span>${t(isDemo ? 'demo.exit' : 'demo.enter')}</span>${icon('chevron-right')}</button>`}
       <button data-action="ask-reset">${icon('trash-2')}<span>${t('settings.reset')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/xoa-tai-khoan">${icon('user-x')}<span>${t('delete.title')}</span>${icon('chevron-right')}</a>`}</div>
     ${isDemo && html`<p class="muted small">${t('settings.later')}</p>`}

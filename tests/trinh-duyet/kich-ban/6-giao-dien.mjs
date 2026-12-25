@@ -92,7 +92,7 @@ export default [
     await x.ready(page);
     x.same(await page.evaluate(() => document.documentElement.lang), lang, 'Thuộc tính lang');
     const nav = await page.locator('#nav').innerText();
-    for (const key of ['nav.home', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
+    for (const key of ['nav.market', 'nav.living', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
     await x.go(page, `#/tin/${TIN.nha}`);
     x.ok((await page.locator('#main').innerText()).includes(x.t('chat.startPoster', {}, lang)), 'Trang tin chưa dịch');
   }]),

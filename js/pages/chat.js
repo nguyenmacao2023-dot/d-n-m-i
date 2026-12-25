@@ -1,4 +1,5 @@
 // Hộp thư (#/tai-khoan/tin-nhan) và một cuộc trò chuyện (#/tro-chuyen/:id).
+import { demoInbox, demoThread } from './chat-demo.js';
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { isDemo } from '../core/config.js';
@@ -21,13 +22,11 @@ import { callSetting } from '../services/calls.js';
 import { getListing } from '../services/marketplace.js';
 import { questionsFor } from '../data/ask.js';
 
-const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noDemo'), text: t('chat.noDemoText'), action: html`<button class="btn btn-primary" data-action="exit-demo">${t('demo.exit')}</button>` });
-
 /* Hai ngăn: trò chuyện, và yêu cầu của người chưa được chấp nhận (?muc=yeu-cau). */
 export async function inboxPage(params, query = {}) {
   const title = t('account.messages');
   const page = (content, mount) => ({ title, nav: 'messages', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
-  if (isDemo) return page(noDemo());
+  if (isDemo) return page(demoInbox());
   if (!getUser()) return page(guestState(t('messages.guest')));
   const showRequests = query.muc === 'yeu-cau';
   let [items, invite] = await Promise.all([listConversations(), canInvite()]);
@@ -112,7 +111,7 @@ const bar = (c) => ({
 
 export async function threadPage({ id }, { soan = '' } = {}) {
   const page = (title, content, mount, extra = '') => ({ title, nav: 'messages', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
-  if (isDemo) return page(t('account.messages'), noDemo());
+  if (isDemo) return demoThread(id);
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
   const [c, setting, first] = await Promise.all([getConversation(id), callSetting(), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);
   if (!c) return page(t('account.messages'), notFound(t('chat.notFound'), t('chat.notFoundText')));

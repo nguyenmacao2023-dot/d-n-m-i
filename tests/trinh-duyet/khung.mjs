@@ -71,12 +71,13 @@ export function createTest({ browser, app, origin }) {
     same(got, want, message) { const [a, b] = [got, want].map((x) => JSON.stringify(sortKeys(x))); if (a !== b) throw new Failure(`${message}: cần ${b}, nhận được ${a}`); },
     /** Đợi tới khi điều kiện đúng (dữ liệu trên máy chủ giả đổi sau khi mạng chạy xong). */
     async until(check, message, ms = 6000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Failure(`${message} (đợi ${ms} ms)`); await new Promise((r) => { setTimeout(r, 40); }); } },
+    // Phần lớn bài thử dựa vào trang chủ đầy đủ (kiểu Nâng cao). Kiểu Cơ bản, mặc định của ứng dụng, có bài riêng ở kich-ban/23-hai-kieu.mjs.
     async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null } = {}) {
       const context = await browser.newContext({ viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
       context.setDefaultTimeout(8000);
       const base = host ? `https://${host}` : origin;
-      const values = { lang, quiet: Date.now(), ...(user && { auth: s.storedSession(user) }), ...store };
+      const values = { lang, quiet: Date.now(), mode: 'advanced', ...(user && { auth: s.storedSession(user) }), ...store };
       // Mỗi khung chỉ ghi một lần, để tải lại trang vẫn giữ những gì ứng dụng tự ghi (hoặc tự xóa).
       await context.addInitScript(([list, mark]) => { if (!location.protocol.startsWith('http') || localStorage.getItem(mark)) return; localStorage.setItem(mark, '1'); for (const [k, v] of Object.entries(list)) localStorage.setItem(`ctm17:${k}`, JSON.stringify(v)); }, [values, `thu:${nextUser += 1}`]);
       await context.route('**/*', async (route) => {

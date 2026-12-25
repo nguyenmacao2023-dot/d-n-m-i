@@ -2,8 +2,9 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
-import { CONFIG, ENVIRONMENT, isDemo } from './core/config.js';
+import { CONFIG, ENVIRONMENT, isDemo, isPrototype } from './core/config.js';
 import { writeStore } from './core/storage.js';
+import { applyMode } from './core/mode.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
 import { initActions, getArea } from './ui/actions.js';
@@ -17,7 +18,7 @@ import { initRealtime, onPing } from './services/realtime.js';
 import { initPush } from './services/push.js';
 import { openGate } from './ui/auth.js';
 import { homePage } from './pages/home.js';
-import { functionsPage, storesPage, ratesPage } from './pages/functions.js';
+import { functionsPage, livingPage, storesPage, ratesPage } from './pages/functions.js';
 import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
 
@@ -45,6 +46,7 @@ route('/bai/:id', later('./pages/post-view.js', 'postPageView'));
 route('/bai/:id/sua', later('./pages/post-view.js', 'editPage'));
 route('/nguoi-dung/:id', later('./pages/person.js', 'personPage'));
 route('/danh-muc', functionsPage);
+route('/song-o-macao', livingPage);
 route('/danh-muc/:slug', categoryPage);
 route('/ty-gia', ratesPage);
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
@@ -104,17 +106,25 @@ route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
+applyMode();
 if (!document.documentElement.dataset.shared) document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
-const NAV = [['home', '#/', 'house', t('nav.home')], ['explore', '#/kham-pha', 'compass', t('nav.explore')], ['post', '#/dang-tin', 'plus', t('nav.post')], ['messages', '#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
+const NAV = [['home', '#/', 'shopping-bag', t('nav.market')], ['living', '#/song-o-macao', 'bus', t('nav.living')], ['explore', '#/kham-pha?tab=cong-dong', 'users', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
+// Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
+const LIVING = /^#\/(song-o-macao|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
+// Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
+const FAB = ['home', 'living', 'explore', 'profile'];
 
 let unread = 0;
 let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
-function paintNav(active) {
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}`);
+function paintNav(current) {
+  const active = current && LIVING.test(hashNow()) ? 'living' : current;
+  const fab = FAB.includes(active);
+  document.body.classList.toggle('has-fab', fab);
+  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post">${icon('plus')}${t('nav.post')}</a>`}`);
   paintBells();
 }
 // Số thông báo chưa đọc trên các nút chuông của trang đang mở.
@@ -240,7 +250,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   const shot = isRefresh || samePage ? null : recallShot(hash, who());
   const again = samePage;
   if (shot) { paint(shot.view, shot.body, { hash, path, content: shot.content, samePage: false, scrollTo }); samePage = true; }
-  else if (!samePage) { const tab = NAV.find((x) => x[1] === `#${path}`); if (tab) paintNav(tab[0]); }
+  else if (!samePage) { const tab = NAV.find((x) => x[1].split('?')[0] === `#${path}`); if (tab) paintNav(tab[0]); }
   const slow = setTimeout(() => { if (mine !== run) return; if (!samePage) paintSkeleton(path); else if (again) main.setAttribute('aria-busy', 'true'); }, samePage ? 150 : 90); // trang đang xem thì chỉ làm mờ danh sách
   let view;
   const wasIn = Boolean(getUser());
@@ -309,7 +319,7 @@ document.addEventListener('submit', (e) => {
 
 if (!isDemo && !ENVIRONMENT) document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar" role="alert"><span>${t('error.noDatabase')}</span><a class="text-btn" href="https://d-n-m-i-tau.vercel.app/">${t('env.official')}</a></aside>`));
 if (isDemo) {
-  document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar"><span>${t('demo.bar')}</span><button class="text-btn" data-action="exit-demo">${t('demo.exit')}</button></aside>`));
+  document.body.insertAdjacentHTML('afterbegin', String(html`<aside class="demo-bar"><span>${t('demo.bar')}</span>${!isPrototype && html`<button class="text-btn" data-action="exit-demo">${t('demo.exit')}</button>`}</aside>`));
 }
 // Phiên hết hạn hoặc đăng xuất ở tab khác: vẽ lại trang như khách. Đang viết dở thì để yên, bấm gửi sẽ được mời đăng nhập lại.
 onSessionChange((user, elsewhere) => { if (!user || elsewhere) closeSheet(); if ((!user || elsewhere) && run) refresh(); });

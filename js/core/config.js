@@ -38,7 +38,10 @@ export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun
 export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;
 
 // Chế độ xem thử: toàn bộ là dữ liệu mẫu, chỉ lưu trên máy, không bao giờ trộn với dữ liệu thật.
-export const isDemo = readStore('demo', false) === true;
+// Bản bấm thử giao diện (nhánh dem-macao): địa chỉ này không nối database nào, nên luôn chạy bằng dữ liệu mẫu.
+export const PROTOTYPE_HOST = 'd-n-m-i-git-dem-macao-nguyenmacao.vercel.app';
+export const isPrototype = globalThis.location?.hostname === PROTOTYPE_HOST;
+export const isDemo = isPrototype || readStore('demo', false) === true;
 // Nút vào xem thử chỉ có ở máy lập trình và bản Preview; người dùng thật không bị dẫn vào chợ mẫu.
 export const canTryDemo = !isDemo && ENVIRONMENT === 'staging';
 

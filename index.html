@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org; media-src 'self' blob: https://*.supabase.co; style-src 'self' 'unsafe-inline'; connect-src 'self' https://open.er-api.com https://tiles.openfreemap.org https://*.supabase.co wss://*.supabase.co; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <meta name="theme-color" content="#4aa8e8">
+  <meta name="theme-color" content="#0a1020">
   <meta name="description" content="Chợ Việt Macao: tìm món ăn, nhà ở, việc làm và dịch vụ trong cộng đồng Việt tại Macao.">
   <title>Chợ Việt Macao</title>
   <link rel="canonical" href="https://d-n-m-i-tau.vercel.app/">
@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="css/discover.css">
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/call.css">
+  <link rel="stylesheet" href="css/night.css">
   <!-- Các tệp cần ngay khi mở, tải cùng lúc cho nhanh. Danh sách do `node tools/tai-truoc.mjs` viết; thiếu dòng chỉ làm chậm, không gây lỗi. -->
   <link rel="modulepreload" href="js/core/amount.js">
   <link rel="modulepreload" href="js/core/config.js">
@@ -44,6 +45,7 @@
   <link rel="modulepreload" href="js/core/i18n.js">
   <link rel="modulepreload" href="js/core/lunar.js">
   <link rel="modulepreload" href="js/core/mine.js">
+  <link rel="modulepreload" href="js/core/mode.js">
   <link rel="modulepreload" href="js/core/papers.js">
   <link rel="modulepreload" href="js/core/router.js">
   <link rel="modulepreload" href="js/core/storage.js">
@@ -84,6 +86,7 @@
   <link rel="modulepreload" href="js/ui/keyboard.js">
   <link rel="modulepreload" href="js/ui/lunar-text.js">
   <link rel="modulepreload" href="js/ui/mine.js">
+  <link rel="modulepreload" href="js/ui/mode-switch.js">
   <link rel="modulepreload" href="js/ui/overlay.js">
   <link rel="modulepreload" href="js/ui/papers.js">
   <link rel="modulepreload" href="js/ui/rates.js">
