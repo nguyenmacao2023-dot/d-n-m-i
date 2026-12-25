@@ -90,7 +90,7 @@ Kiểm thử: SQL 14/14, hoàn tác trả lại cấu trúc y như trước; log
 
 ## Đợt lớn: tìm lại tin và công cụ (25/12/2026)
 
-Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm Đăng nhanh. Không cần SQL. Chi tiết và các quy tắc: [CONG-CU.md](CONG-CU.md).
+Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm Đăng nhanh. Đã lên `main` ngày 25/12/2026 cùng đợt thứ hai. Không cần SQL. Chi tiết và các quy tắc: [CONG-CU.md](CONG-CU.md).
 
 | Việc | Tệp chính |
 | --- | --- |
@@ -107,7 +107,7 @@ Kiểm thử trên nhánh này: logic 211/211, trình duyệt 259/259 (14 bài m
 
 ## Đợt lớn thứ hai (25/12/2026)
 
-Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm Đăng nhanh. Không cần SQL. Quy tắc cần giữ: [CONG-CU.md](CONG-CU.md).
+Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm Đăng nhanh. Đã lên `main` ngày 25/12/2026 (`158b451`). Không cần SQL. Quy tắc cần giữ: [CONG-CU.md](CONG-CU.md).
 
 | Việc | Tệp chính |
 | --- | --- |
