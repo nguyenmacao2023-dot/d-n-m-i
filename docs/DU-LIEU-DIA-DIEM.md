@@ -75,7 +75,7 @@ Không truy cập được từ môi trường làm việc:
 1. Tìm theo từng khu và từng nhóm, ghi 743 mục kèm liên kết.
 2. So tên (Trung, Anh, Bồ) với Overture và OpenStreetMap để lấy tọa độ. Lệch xa hoặc khớp nhầm chi nhánh thì bỏ tọa độ, giữ nơi đó ở dạng chưa có ghim.
 3. Bỏ tọa độ giả: nhiều địa chỉ khác nhau cùng trỏ về một điểm (Overture đặt tạm giữa đường).
-4. Loại 80 mục đã có sẵn trong ứng dụng, 28 mục trùng nhau và 40 mục không có nguồn nào ngoài trí nhớ. Sự kiện chuyển sang lịch sự kiện, sòng bài riêng lẻ không đưa vào.
+4. Từ 743 mục, loại 77 mục đã có sẵn trong ứng dụng, 40 mục không có nguồn nào ngoài trí nhớ, 21 mục là sự kiện (thuộc lịch sự kiện) và 10 mục không hợp với ứng dụng, trong đó có sòng bài riêng lẻ. Thêm 79 nơi lấy thẳng từ OpenStreetMap, rồi gộp 28 mục trùng. Còn lại 646 nơi.
 
 Không có trường nào được đoán: giờ mở cửa, giá, số điện thoại, đánh giá và ảnh của 646 nơi này đều để trống và giao diện ghi "Chưa có thông tin". Câu giới thiệu chỉ ghép từ loại, món, khu và giải thưởng đã có nguồn.
 
