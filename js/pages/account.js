@@ -1,4 +1,5 @@
 import { t, lang, LANGS } from '../core/i18n.js';
+import { modeSwitch } from '../ui/mode-switch.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { shrinkImage } from '../ui/image.js';
@@ -109,6 +110,7 @@ export async function settingsPage() {
   const user = getUser();
   const [me, push, calls, showText] = await Promise.all([user && getPerson(user.id), pushState(), callSetting(), pushShowsText()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
+    <div class="card mode-row"><b>${t('mode.label')}</b><p class="muted">${t('mode.hint')}</p>${modeSwitch()}</div>
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>

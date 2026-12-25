@@ -85,7 +85,7 @@ export async function feedPage(_, query) {
   const searching = query.searching || query.q;
   const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query)]);
   return {
-    title: t('nav.explore'), nav: 'explore',
+    title: t('nav.explore'), nav: market ? 'home' : 'explore',
     body: html`
       <div class="explore-top"><header class="topbar">${logo()}
         <div class="explore-title"><h1>${t('nav.explore')}</h1><p data-clocks>${clocks()}</p></div>
