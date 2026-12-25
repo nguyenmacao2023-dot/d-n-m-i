@@ -35,4 +35,14 @@ export default [
       x.same([made.owner_id, Boolean(made.category_data.proxy)], keep ? [WHO.lan, false] : [WHO.sep, true], 'Sai chủ tin');
     }
   }],
+  ['gửi xong thì nhờ AI viết ngay; AI tách nhiều bài thì về danh sách chờ', async (x) => {
+    const guest = await x.open('#/dang-nhanh');
+    await guest.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
+    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    await guest.click('[data-quick] [type=submit]');
+    await x.until(() => x.s.log.some((r) => r.path === '/functions/v1/viet-tin'), 'Gửi xong không gọi AI');
+    x.s.state.split = 2;
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.getByText(x.t('quick.split', { n: 2 })).waitFor();
+  }],
 ];

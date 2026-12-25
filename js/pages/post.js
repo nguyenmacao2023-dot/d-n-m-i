@@ -518,6 +518,7 @@ export async function postPage(_, query) {
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = quick.draft ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
+      if (ai.split) return { title, nav: 'post', body: html`${topBar({ title, back: '#/duyet-tin' })}<p class="notice">${t('quick.split', { n: ai.split })}</p><a class="btn btn-primary btn-block" href="#/duyet-tin">${t('quick.review')}</a>` };
       ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
       // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.

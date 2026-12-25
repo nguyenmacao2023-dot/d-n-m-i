@@ -6,7 +6,7 @@ import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
-import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
+import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
@@ -66,6 +66,7 @@ export async function quickPage(_, query) {
         try {
           if (account && !getUser()) await quickSignIn();
           await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
+          writeMine();
           form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
         } catch (failed) { error.textContent = failed.message; button.disabled = false; }
       });

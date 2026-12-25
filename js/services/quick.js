@@ -62,10 +62,14 @@ export async function helpWrite(typed) {
   }
 }
 
+/** Vừa gửi xong thì nhờ AI viết luôn (máy chủ viết ngầm). Không được thì thôi: quản trị viên mở tin là viết. */
+export const writeMine = () => { if (hasFeature('vietTin')) api.writePost({ mine: true, categories: categoryList() }).catch(() => {}); };
+
 /** Nhờ AI viết ngay (cần khóa API trên máy chủ). */
 export async function draftQuick(id) {
   if (!hasFeature('vietTin')) throw new api.ApiError('', { status: 404 });
-  return readQuickDraft(await api.writePost({ id, categories: categoryList() }));
+  const done = await api.writePost({ id, categories: categoryList() });
+  return done.split ? { split: done.split } : readQuickDraft(done);
 }
 
 /** Cắt phần ảnh chụp đồ, phòng ra khỏi ảnh màn hình theo khung (điểm ảnh) AI chỉ. Khung quá nhỏ hoặc sai thì bỏ. */
