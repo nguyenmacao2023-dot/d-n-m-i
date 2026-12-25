@@ -52,6 +52,7 @@ export default {
   'quick.phoneHint': 'Đã chụp màn hình có số thì có thể để trống.',
   'quick.preview': 'Xem trước tin',
   'quick.swipe': 'Vuốt ngang để xem {n} ảnh',
+  'quick.postedUnknown': 'Không rõ giờ bài gốc',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Không cần tài khoản. Tin được duyệt rồi mới hiện lên web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

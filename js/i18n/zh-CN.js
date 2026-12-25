@@ -52,6 +52,7 @@ export default {
   'quick.phoneHint': '截图中已有号码可以留空。',
   'quick.preview': '预览帖子',
   'quick.swipe': '左右滑动查看 {n} 张照片',
+  'quick.postedUnknown': '原帖时间不明',
   'quick.title': '快速发布',
   'quick.intro': '无需账号。信息经审核后才会显示。联系电话会提供给看信息的人。',
   'quick.body': '信息内容',

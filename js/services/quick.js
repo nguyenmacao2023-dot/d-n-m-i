@@ -29,8 +29,11 @@ export function readQuickDraft(ai) {
   const items = (ai.items ?? []).map((i) => ({ name: text(i.name).trim().slice(0, 80), price: text(i.price).replace(/\D/g, ''), unit: text(i.unit).trim().slice(0, 12), photo: Number(i.photo) || 0 })).filter((i) => i.name).slice(0, 20);
   // Bảng giá do web tự xếp, mỗi món một dòng. Nhiều món thì không chọn một giá chung.
   const table = items.length > 1 ? `\n\nBẢNG GIÁ\n${items.map((i) => `• ${i.name}: ${i.price ? money(i, currency) : 'hỏi giá'}`).join('\n')}` : '';
+  // Ghi giờ bài gốc ngay trong tin, để người xem biết tin còn mới hay đã cũ.
+  const posted = text(ai.posted_at).trim();
+  const when = posted ? `\n\n🕒 Bài gốc đăng: ${posted}` : '';
   // Không phải tin rao thì không chọn sẵn danh mục, để không lỡ tay đăng vào chợ.
-  const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000),
+  const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000 - when.length) + when,
     price: items.length > 1 ? '' : text(ai.price).replace(/\D/g, ''), currency, area: text(ai.area), attributes };
   return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], postedAt: text(ai.posted_at) };
 }

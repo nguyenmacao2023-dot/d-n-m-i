@@ -78,15 +78,16 @@ export default [
   }],
   ['bản viết sẵn: hiện ở danh sách chờ và điền thẳng vào form', async (x) => {
     x.s.quick.push({ id: crypto.randomUUID(), body: 'nội dung gốc', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString(),
-      draft: { verdict: 'ready', category: 'thanh-ly', title: 'Bán vali cỡ lớn', description: 'Vali còn tốt.', price: '200', currency: 'MOP', warnings: ['Xem lại khu vực'] } });
+      draft: { verdict: 'ready', posted_at: 'khoảng 20:51 ngày 25/12/2026', category: 'thanh-ly', title: 'Bán vali cỡ lớn', description: 'Vali còn tốt.', price: '200', currency: 'MOP', warnings: ['Xem lại khu vực'] } });
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
     x.ok((await page.locator('#main').innerText()).includes('Claude đã viết sẵn'), 'Danh sách không báo đã viết sẵn');
+    x.ok((await page.locator('#main').innerText()).includes('20:51 ngày 25/12/2026'), 'Danh sách không ghi giờ bài gốc');
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
     await page.locator('[data-post] [name=title]').waitFor();
     x.same(await page.inputValue('[data-post] [name=title]'), 'Bán vali cỡ lớn', 'Không điền bản viết sẵn');
     x.same(await page.inputValue('[data-post] [name=price]'), '200', 'Không điền giá');
     await page.click('[data-see]');
     const seen = await page.locator('[data-preview]').innerText();
-    x.ok(seen.includes('Bán vali cỡ lớn') && seen.includes('200') && seen.includes('Vali còn tốt.'), 'Xem trước thiếu nội dung');
+    x.ok(seen.includes('Bán vali cỡ lớn') && seen.includes('200') && seen.includes('Vali còn tốt.') && seen.includes('Bài gốc đăng: khoảng 20:51'), 'Xem trước thiếu nội dung');
   }],
 ];
