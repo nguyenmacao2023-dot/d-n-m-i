@@ -20,7 +20,7 @@ import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, 
 import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { facts } from './listing.js';
-import { topBar, guestState, notice, categoryNotes, notFound, priceText } from '../ui/components.js';
+import { topBar, guestState, notice, categoryNotes, notFound, priceText, photo } from '../ui/components.js';
 
 const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const options = (list, value) => list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`);
@@ -65,7 +65,7 @@ function preview(input, images) {
   const category = getCategory(input.category);
   const l = { ...input, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString() };
   return html`<article class="detail" data-preview>
-    ${images.length > 0 && html`<div class="gallery"><div class="gallery-track" tabindex="0">${images.map((src) => html`<div class="gallery-item"><img src="${src}" alt=""></div>`)}</div></div><p class="muted small">${t('form.photos', { n: images.length })}</p>`}
+    ${images.length > 0 && html`<div class="gallery"><div class="gallery-track" tabindex="0">${images.map((src) => html`<div class="gallery-item">${photo(src, '')}</div>`)}</div></div>${images.length > 1 && html`<p class="muted small">${t('quick.swipe', { n: images.length })}</p>`}`}
     <div class="detail-main">
       <div class="detail-title"><h1>${input.title}</h1></div>
       <div class="detail-price">${category && priceText(l)}</div>
