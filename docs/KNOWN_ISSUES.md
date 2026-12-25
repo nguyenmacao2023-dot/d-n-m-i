@@ -45,6 +45,9 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
 | | Báo tin mới theo tìm kiếm: chưa thử thông báo thật trên điện thoại; so theo trọn từ, nên gõ thiếu dấu hay thiếu chữ có thể không reo dù danh sách vẫn có tin | Cần hai tài khoản và một tin thật để thử |
+| | Tờ rơi ghi giá, ảnh lúc làm; sửa tin sau đó thì phải làm lại. Mã QR vẫn mở đúng tin | Trang tin luôn hiện giá mới |
+| | Bài rao và tờ rơi chép nguyên phần mô tả: người bán tự gõ số điện thoại vào đó thì số vẫn hiện | Trang ghi rõ điều này ngay dưới bài và ảnh |
+| | Bài rao dán ở nơi khác không tự đổi khi tin đã bán | Người bấm liên kết thấy lời báo tin có thể đã hết hạn hoặc bị ẩn, kèm nút Xem tin khác |
 | | Ghi chú riêng của tin chỉ nằm trên máy, đổi máy thì không theo sang | Muốn theo sang thì phải lưu lên database, cần duyệt riêng |
 | | 91 câu tiếng Quảng Đông mới đối chiếu phiên âm bằng máy, chưa có người nói tiếng Quảng Đông duyệt; nút nghe chưa thử trên điện thoại thật | Nên nhờ một người đọc lại, trước hết là nhóm Khám bệnh và Khi gặp chuyện |
 | | Nhắc hạn giấy tờ chỉ hiện khi mở ứng dụng; đổi máy thì không theo sang | Có nút đưa vào lịch của máy. Muốn tự gửi thông báo thì phải lưu lên database, cần duyệt riêng. Tệp lịch chưa thử trên iPhone và Android thật |

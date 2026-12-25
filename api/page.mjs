@@ -1,7 +1,8 @@
 // Hàm nhỏ chạy trên Vercel: cho mỗi tin, cửa hàng, địa điểm, bài, sự kiện, cơ quan một địa chỉ thật (ví dụ /tin/<mã>) có tên, mô tả và ảnh riêng.
 // Facebook, Zalo và máy tìm kiếm không đọc phần sau dấu # nên #/tin/<mã> luôn hiện ra trang chủ. Hàm này trả về đúng index.html, chỉ thay các thẻ mô tả;
 // js/boot.js đổi địa chỉ về #/tin/<mã> ngay khi mở nên ứng dụng và mọi liên kết cũ chạy y như trước.
-//   /api/page?kind=tin&id=…     trang có thẻ mô tả      /api/page?kind=sitemap     sơ đồ trang
+// Danh mục, bài pháp luật và các trang công cụ cũng có địa chỉ thật (/danh-muc/tim-tro, /phap-luat/<mã>, /ty-gia) để Google tìm thấy.
+//   /api/page?kind=tin&id=…     trang có thẻ mô tả      /api/page?kind=trang&id=ty-gia     trang không có mã riêng      /api/page?kind=sitemap     sơ đồ trang
 // Chỉ đọc dữ liệu công khai bằng khóa publishable (quyền của khách, theo RLS). Không dùng khóa bí mật, không nhận dữ liệu người dùng.
 import { readFile } from 'node:fs/promises';
 
@@ -17,7 +18,8 @@ const COVER = 'assets/brand/chia-se.jpg';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const AREAS = { peninsula: 'Bán đảo Macao', taipa: 'Taipa', cotai: 'Cotai', coloane: 'Coloane' };
-export const KINDS = ['tin', 'cua-hang', 'bai', 'dia-diem', 'co-quan', 'su-kien'];
+export const KINDS = ['tin', 'cua-hang', 'bai', 'dia-diem', 'co-quan', 'su-kien', 'danh-muc', 'phap-luat'];
+export const PAGES = ['phap-luat', 'co-quan', 'dia-diem', 'su-kien', 'cua-hang', 'ban-do', 'xe-buyt', 'ty-gia', 'tinh-luong', 'chia-tien', 'giay-to', 'so-gui-tien', 'cau-noi', 'lich', 'thoi-tiet']; // địa chỉ một phần, tên và mô tả nằm ở tools/chia-se.mjs
 
 const file = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -33,7 +35,7 @@ const picture = (path) => (path && !path.split('/').includes('..') ? `${SUPABASE
 const FREE = ['cho-viet', 'am-thuc', 'sua-chuyen-nha', 'gui-do', 'thanh-ly', 've-may-bay', 'lam-dep', 'cong-nghe', 'thuoc-my-pham', 'rao-vat', 'suc-khoe', 'giay-to-dich-vu']; // bằng FREE_CATEGORIES trong js/data/categories.js
 const money = (l) => (FREE.includes(l.category_id) && (l.price === 0 || (l.price === null && l.adType === 'Cho tặng')) ? 'Miễn phí' : l.price > 0 ? `${new Intl.NumberFormat('vi-VN').format(l.price)} ${l.currency}${['giờ', 'ngày', 'tuần', 'tháng'].includes(l.payPer) ? ` / ${l.payPer}` : ''}` : '');
 
-/* Mỗi loại trả về { title, text, image } hoặc null khi không có, đã ẩn hoặc không công khai. */
+/* Mỗi loại trả về { title, text, image, more, links } hoặc null khi không có, đã ẩn hoặc không công khai. more: các đoạn sau, links: [địa chỉ, tên], cho nơi đọc trang mà không chạy JavaScript. */
 const READ = {
   async tin(id) {
     if (!UUID.test(id)) return null;
@@ -55,6 +57,18 @@ const READ = {
   },
   'dia-diem': (id) => fromFile('dia-diem', id),
   'co-quan': (id) => fromFile('co-quan', id),
+  'phap-luat': (id) => fromFile('phap-luat', id),
+  async 'danh-muc'(id) {
+    const page = await fromFile('danh-muc', id);
+    if (!page) return null;
+    // Tên các tin mới nhất chỉ là phần thêm: không đọc được thì trang vẫn có tên và mô tả.
+    const list = !SUPABASE_URL ? [] : await rows(`listings?category_id=eq.${id}&status=eq.published&is_hidden=eq.false&select=id,title&order=published_at.desc&limit=30`).catch((error) => { console.error('danh-muc', error.message); return []; });
+    return { ...page, links: list.map((l) => [`/tin/${l.id}`, l.title]) };
+  },
+  async trang(id) {
+    const page = await fromFile('trang', id);
+    return page && { ...page, links: ['phap-luat', 'co-quan', 'dia-diem'].includes(id) ? Object.entries(stored[id]).map(([key, [title]]) => [`/${id}/${key}`, title]) : [] };
+  },
   // Danh sách sự kiện đọc từ trang của Cục Du lịch, chỉ hỏi bản đã có sẵn ở Vercel; chậm thì dùng thẻ chung, không bắt người xem chờ.
   async 'su-kien'(id, site) {
     const response = await fetch(`${site}/api/events`, { signal: AbortSignal.timeout(3000) });
@@ -68,7 +82,7 @@ let stored;
 async function fromFile(kind, id) {
   stored ??= JSON.parse(await file('assets/data/chia-se.json'));
   const row = Object.hasOwn(stored[kind], id) ? stored[kind][id] : null;
-  return row && { title: row[0], text: row[1], image: row[2] };
+  return row && { title: row[0], text: row[1], image: row[2], more: row[3] };
 }
 
 const swap = (page, pattern, line) => page.replace(pattern, () => line); // hàm thay thế: chữ người dùng có "$&" vẫn giữ nguyên
@@ -85,7 +99,7 @@ export function fill(page, { site, path, found, isSure }) {
   let out = page.replace(/\s*<title>[^<]*<\/title>/, '').replace(/\s*<meta name="description"[^>]*>/, '').replace(/\s*<link rel="canonical"[^>]*>/, '').replace(/\s*<meta (property="og:|name="twitter:)[^>]*>/g, '');
   out = swap(out, '<meta charset="utf-8">', `<meta charset="utf-8">\n  ${tags}`); // trước mọi địa chỉ tương đối, để <base> có tác dụng
   // Đọc được cả khi không chạy JavaScript.
-  if (found) out = swap(out, /<noscript>[^]*?<\/noscript>/, `<noscript><h1>${esc(found.title)}</h1><p>${esc(short(found.text, 600))}</p><p>Hãy bật JavaScript để dùng ${NAME}.</p></noscript>`);
+  if (found) out = swap(out, /<noscript>[^]*?<\/noscript>/, `<noscript><h1>${esc(found.title)}</h1><p>${esc(short(found.text, 600))}</p>${(found.more ?? []).map((x) => `<p>${esc(x)}</p>`).join('')}${found.links?.length ? `<ul>${found.links.map(([path, name]) => `<li><a href="${esc(path)}">${esc(name)}</a></li>`).join('')}</ul>` : ''}<p>Hãy bật JavaScript để dùng ${NAME}.</p></noscript>`);
   return out;
 }
 
@@ -96,7 +110,7 @@ export async function sitemap(site) {
     rows('listings?status=eq.published&is_hidden=eq.false&select=id,published_at&order=published_at.desc&limit=5000'),
     rows('stores?is_hidden=eq.false&select=id&limit=2000'),
   ]);
-  const all = [['/'], ['/quyen-rieng-tu.html'], ...listings.map((l) => [`/tin/${l.id}`, l.published_at?.slice(0, 10)]), ...stores.map((s) => [`/cua-hang/${s.id}`]), ...list('dia-diem'), ...list('co-quan')];
+  const all = [['/'], ['/quyen-rieng-tu.html'], ...listings.map((l) => [`/tin/${l.id}`, l.published_at?.slice(0, 10)]), ...stores.map((s) => [`/cua-hang/${s.id}`]), ...PAGES.map((id) => [`/${id}`]), ...list('danh-muc'), ...list('phap-luat'), ...list('dia-diem'), ...list('co-quan')];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map(([path, day]) => `<url><loc>${esc(site + path)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
 }
 
@@ -115,18 +129,19 @@ export default async function handler(request, response) {
   // Tùy cách Vercel chuyển tiếp, mã nằm ở tham số hoặc còn nguyên trên đường dẫn: đọc được cả hai.
   const url = new URL(request.url, 'http://x');
   const [, first = '', second = ''] = url.pathname.split('/');
-  const kind = request.query?.kind ?? url.searchParams.get('kind') ?? (first === 'sitemap.xml' ? 'sitemap' : first);
-  const id = String(request.query?.id ?? url.searchParams.get('id') ?? second);
+  const alone = !second && PAGES.includes(first);
+  const kind = request.query?.kind ?? url.searchParams.get('kind') ?? (first === 'sitemap.xml' ? 'sitemap' : alone ? 'trang' : first);
+  const id = String(request.query?.id ?? url.searchParams.get('id') ?? (alone ? first : second));
   const site = siteOf(request);
   if (kind === 'sitemap') {
     // Không đọc được database thì báo lỗi: sơ đồ thiếu hết tin mà trả 200 sẽ được lưu đệm và máy tìm kiếm tưởng tin đã bị gỡ.
     try { end(200, 'application/xml; charset=utf-8', await sitemap(site), 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'); } catch (error) { console.error('sitemap', error.message); end(503, 'text/plain', '', 'no-store'); }
     return;
   }
-  if (!KINDS.includes(kind) || !SLUG.test(id)) { response.setHeader('Location', '/'); end(302, 'text/plain', '', 'no-store'); return; }
+  if (!(KINDS.includes(kind) || kind === 'trang') || !SLUG.test(id)) { response.setHeader('Location', '/'); end(302, 'text/plain', '', 'no-store'); return; }
   let found = null;
   let isSure = true;
   try { found = await READ[kind](id, site); } catch (error) { isSure = false; console.error('page', kind, error.message); } // không đọc được thì vẫn mở ứng dụng, chỉ thiếu thẻ riêng
   if (kind === 'su-kien' && !found) isSure = false; // danh sách chỉ có tháng này và tháng sau
-  end(!found && isSure ? 404 : 200, 'text/html; charset=utf-8', fill(await file('index.html'), { site, path: `/${kind}/${id}`, found, isSure }), found ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store');
+  end(!found && isSure ? 404 : 200, 'text/html; charset=utf-8', fill(await file('index.html'), { site, path: kind === 'trang' ? `/${id}` : `/${kind}/${id}`, found, isSure }), found ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store');
 }

@@ -72,6 +72,8 @@ route('/co-quan/:id', later('./pages/agencies.js', 'agencyPage'));
 route('/phap-luat', later('./pages/law.js', 'lawPage'));
 route('/phap-luat/:id', later('./pages/law.js', 'lawArticlePage'));
 route('/da-xem', later('./pages/saved.js', 'seenPage'));
+route('/to-roi/:kind/:id', later('./pages/flyer.js', 'flyerPage'));
+route('/moi-ban-be', later('./pages/flyer.js', 'invitePage'));
 route('/so-sanh', later('./pages/compare.js', 'comparePage'));
 route('/tim-kiem-da-luu', later('./pages/saved.js', 'searchesPage'));
 route('/tin/:id', later('./pages/listing.js', 'listingPage'));

@@ -3,18 +3,20 @@
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, CURRENCIES, areaName } from '../core/config.js';
+import { AREAS, CURRENCIES, areaName, isDemo } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
 import { newVisit } from '../core/fresh.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, wordsOf } from '../core/format.js';
 import { isDay } from '../services/rules.js';
 import { getCategory, picks } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
-import { saveSearchButton } from '../ui/mine.js';
+import { saveSearchButton, seekBox } from '../ui/mine.js';
+import { toldSearches } from '../services/searches.js';
+import { getUser } from '../services/session.js';
 import { openedSearch } from '../core/mine.js';
 import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, photo } from '../ui/components.js';
 
@@ -95,8 +97,10 @@ async function listing(category, path, query) {
   const area = areaOf(query);
   const filtered = Object.keys(query).some((k) => query[k] && !['page', 'category', 'searching', 'sort'].includes(k));
   if (!total) {
-    return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
-          action: html`${clearOrMove(filtered && buildHash(path), area)}${saveSearchButton(searchHash(category, query), true)}` });
+    const hash = (!query.q?.trim() || wordsOf(query.q).length > 0) && searchHash(category, query); // chỉ toàn dấu câu thì không bao giờ có tin, đừng mời chờ
+    const seek = hash && seekBox(hash, category, { told: await toldSearches(), isGuest: !isDemo && !getUser() });
+    return !filtered && !area ? firstListing(category, seek) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
+          action: html`${clearOrMove(filtered && buildHash(path), area)}${seek}` });
   }
   return html`<div class="result-head"><p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>${saveSearchButton(searchHash(category, query))}</div>
     <div class="row-list">${items.map((l) => listingRow(l))}</div>

@@ -6,7 +6,7 @@ import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
 import { writeDraft, clearDraft, recallDraft, readDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
-import { getCategory, isAsked } from '../data/categories.js';
+import { getCategory, isAsked, wantedOf } from '../data/categories.js';
 import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
@@ -397,7 +397,7 @@ export async function postPage(_, query) {
   if (source) return listingForm({ title, user, ...source });
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
   const typed = draft && (draft.title || draft.description || draft.price || draft.phone || cleanPlace(draft.place));
-  return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed), wasSent });
+  return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed), wasSent });
 }
 
 export async function editListingPage({ id }) {

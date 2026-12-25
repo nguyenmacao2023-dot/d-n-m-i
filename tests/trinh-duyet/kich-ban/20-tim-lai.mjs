@@ -8,7 +8,7 @@ const room = (x, title, more = {}) => x.s.addListing({ owner_id: WHO.minh, categ
 export default [
   ['trang Cá nhân: khách chỉ thấy mục dùng được khi chưa đăng nhập; đăng nhập rồi thấy đủ', async (x) => {
     const links = (page) => page.locator(`#main nav.menu-list[aria-label="${x.t('nav.account')}"] a`).evaluateAll((l) => l.map((a) => a.getAttribute('href')));
-    const open = ['#/tim-kiem-da-luu', '#/da-xem', '#/tai-khoan/cai-dat', '#/tai-khoan/tro-giup'];
+    const open = ['#/tim-kiem-da-luu', '#/da-xem', '#/moi-ban-be', '#/tai-khoan/cai-dat', '#/tai-khoan/tro-giup'];
     const guest = await x.open('#/tai-khoan');
     x.same(await links(guest), open, 'Khách');
     const mine = await links(await x.open('#/tai-khoan', { user: WHO.lan }));

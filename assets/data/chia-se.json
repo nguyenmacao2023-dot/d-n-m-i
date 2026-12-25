@@ -1,4 +1,496 @@
 {
+ "trang": {
+  "phap-luat": [
+   "Pháp luật và thủ tục cho người Việt ở Macao",
+   "Bài tóm tắt tiếng Việt về lao động, cư trú, giấy tờ, thuế, giao thông ở Macao và quy định của Việt Nam, kèm liên kết tới trang chính thức. Không phải tư vấn pháp lý.",
+   null
+  ],
+  "co-quan": [
+   "Cơ quan và dịch vụ công ở Macao",
+   "Địa chỉ, tên tiếng Trung và việc làm được ở từng cơ quan, bệnh viện, trung tâm y tế của Macao, viết bằng tiếng Việt.",
+   null
+  ],
+  "dia-diem": [
+   "Địa điểm tham quan ở Macao",
+   "Di sản, bảo tàng, công viên và khu vui chơi ở Macao, giới thiệu bằng tiếng Việt, có bản đồ.",
+   null
+  ],
+  "su-kien": [
+   "Sự kiện ở Macao tháng này",
+   "Lễ hội, biểu diễn, triển lãm ở Macao trong tháng này và tháng sau, lấy từ trang của Cục Du lịch Macao.",
+   null
+  ],
+  "cua-hang": [
+   "Cửa hàng của người Việt ở Macao",
+   "Quán ăn và cửa hàng của người Việt ở Macao: giờ mở cửa, địa chỉ, món và hàng đang bán.",
+   null
+  ],
+  "ban-do": [
+   "Bản đồ Macao tiếng Việt",
+   "Quán Việt, cơ quan, bệnh viện, điểm tham quan và phòng trọ trên một bản đồ Macao.",
+   null
+  ],
+  "xe-buyt": [
+   "Xe buýt Macao bằng tiếng Việt",
+   "Tra tuyến và trạm xe buýt Macao, tên trạm kèm tiếng Trung để đối chiếu ngoài đường.",
+   null
+  ],
+  "ty-gia": [
+   "Tỷ giá MOP, HKD, CNY, USD sang VND",
+   "Đổi nhanh tiền Macao, Hồng Kông, nhân dân tệ, đô la sang tiền Việt. Tỷ giá tham khảo, có thể khác nơi đổi tiền.",
+   null
+  ],
+  "tinh-luong": [
+   "Tính lương ở Macao, đổi ra tiền Việt",
+   "Đổi lương giờ, ngày, tuần, tháng qua lại và xem bằng bao nhiêu tiền Việt.",
+   null
+  ],
+  "chia-tien": [
+   "Chia tiền phòng, điện nước khi ở ghép",
+   "Chia tiền nhà và tiền điện nước cho từng người, tính được theo số ngày ở, rồi gửi kết quả cho cả phòng.",
+   null
+  ],
+  "giay-to": [
+   "Nhắc hạn giấy tờ khi sống ở Macao",
+   "Ghi ngày hết hạn hộ chiếu, thẻ lao động, hợp đồng nhà. Mở ứng dụng là thấy giấy nào sắp hết hạn, và đưa được vào lịch của máy để máy nhắc.",
+   null
+  ],
+  "so-gui-tien": [
+   "So sánh chỗ gửi tiền về Việt Nam",
+   "Nhập phí và tỷ giá của từng nơi để biết người nhà nhận được bao nhiêu.",
+   null
+  ],
+  "cau-noi": [
+   "Câu tiếng Quảng Đông thường dùng ở Macao",
+   "Câu nói khi mua bán, đi làm, thuê nhà, đi lại, khám bệnh và khi gặp chuyện, có chữ Hán và phiên âm.",
+   null
+  ],
+  "lich": [
+   "Lịch âm Việt Nam và ngày lễ Macao",
+   "Xem ngày âm lịch, ngày lễ của Việt Nam và Macao trên cùng một tờ lịch.",
+   null
+  ],
+  "thoi-tiet": [
+   "Thời tiết Macao và dự báo 7 ngày",
+   "Nhiệt độ, độ ẩm, gió và dự báo bảy ngày ở Macao bằng tiếng Việt.",
+   null
+  ]
+ },
+ "danh-muc": {
+  "cho-viet": [
+   "Chợ Việt ở Macao: thực phẩm, đồ gia dụng, quần áo",
+   "Người Việt ở Macao bán thực phẩm, đồ gia dụng, quần áo và hàng khác. Xem giá, khu vực rồi nhắn trực tiếp cho người bán.",
+   null
+  ],
+  "tin-tuc-luat": [
+   "Tin tức và luật cho người Việt ở Macao",
+   "Tin cộng đồng, lao động, cư trú và đời sống do người Việt ở Macao đăng, có ghi nguồn.",
+   null
+  ],
+  "am-thuc": [
+   "Món Việt ở Macao: phở, bún, cơm, bánh mì, chè",
+   "Quán Việt và người nấu món Việt ở Macao, Taipa, Cotai, Coloane. Xem món còn bán, giá và nhắn đặt trực tiếp.",
+   null
+  ],
+  "tim-tro": [
+   "Thuê phòng trọ ở Macao: phòng riêng, ở ghép, giường tầng",
+   "Phòng trọ cho người Việt ở Macao, Taipa, Cotai và Coloane. Xem giá, tiền cọc, điện nước, ngày vào ở rồi nhắn cho chủ nhà. Đăng được cả tin cần thuê.",
+   null
+  ],
+  "viec-lam": [
+   "Việc làm ở Macao cho người Việt",
+   "Tin tuyển người và tìm việc ở Macao: phục vụ, bếp, trông trẻ, dọn dẹp, bán hàng. Xem lương, giờ làm, ăn ở rồi nhắn trực tiếp.",
+   null
+  ],
+  "sua-chuyen-nha": [
+   "Sửa nhà, chuyển nhà ở Macao",
+   "Người Việt nhận chuyển nhà, sửa điện nước và sửa chữa chung ở Macao. Xem phạm vi công việc, giá và nhắn trực tiếp.",
+   null
+  ],
+  "gui-do": [
+   "Gửi đồ Việt Nam – Macao",
+   "Người nhận gửi đồ hai chiều Việt Nam và Macao. Xem chiều gửi, giá và nhắn hỏi trước khi gửi.",
+   null
+  ],
+  "thanh-ly": [
+   "Thanh lý đồ cũ ở Macao",
+   "Đồ cũ người Việt ở Macao bán lại hoặc cho tặng. Xem ảnh, tình trạng, lý do thanh lý và giá.",
+   null
+  ],
+  "ve-may-bay": [
+   "Vé máy bay Macao – Việt Nam",
+   "Tin về vé máy bay do người Việt ở Macao đăng: tuyến bay, ngày đi, hãng hoặc đơn vị bán vé. Chợ không đặt vé, hãy hỏi trực tiếp người đăng.",
+   null
+  ],
+  "lam-dep": [
+   "Làm đẹp ở Macao: nail, tóc, da, trang điểm",
+   "Người Việt nhận làm nail, tóc, chăm sóc da và trang điểm ở Macao. Xem dịch vụ, giá rồi nhắn hỏi trực tiếp.",
+   null
+  ],
+  "cong-nghe": [
+   "Điện thoại, máy tính, phụ kiện ở Macao",
+   "Người Việt ở Macao mua bán điện thoại, máy tính, phụ kiện và nhận sửa chữa. Xem tình trạng máy và giá.",
+   null
+  ],
+  "thuoc-my-pham": [
+   "Thuốc và mỹ phẩm Việt ở Macao",
+   "Mỹ phẩm, đồ chăm sóc cá nhân và sản phẩm nhà thuốc do người Việt ở Macao đăng, có lưu ý an toàn khi mua.",
+   null
+  ],
+  "gui-tien": [
+   "Gửi tiền từ Macao về Việt Nam",
+   "Tin của đơn vị chuyển tiền, có ghi thông tin giấy phép để bạn tự kiểm tra. Chợ không chuyển tiền và không giữ tiền. Có sổ so sánh phí và tỷ giá giữa các nơi gửi.",
+   null
+  ],
+  "rao-vat": [
+   "Rao vặt người Việt ở Macao",
+   "Cần tìm, cho tặng, sự kiện và các tin rao khác của người Việt ở Macao.",
+   null
+  ],
+  "suc-khoe": [
+   "Sức khỏe cho người Việt ở Macao",
+   "Phòng khám, nha khoa và dịch vụ sức khỏe do người Việt ở Macao đăng. Có sẵn danh sách bệnh viện, trung tâm y tế công ở Macao.",
+   null
+  ],
+  "giay-to-dich-vu": [
+   "Giấy tờ và dịch vụ cho người Việt ở Macao",
+   "Người nhận dịch thuật, làm giấy tờ và phiên dịch ở Macao. Có sẵn địa chỉ các cơ quan làm thủ tục.",
+   null
+  ]
+ },
+ "phap-luat": {
+  "phep-nam-thai-san": [
+   "Nghỉ thai sản 90 ngày, phép năm tăng theo thâm niên từ 1/1/2027",
+   "Luật số 9/2026 sửa Luật Quan hệ lao động (số 7/2008). Nghỉ thai sản tăng từ 70 lên 90 ngày, áp dụng từ 28/7/2026. Từ 1/1/2027, cứ thêm 2 năm làm việc được thêm 1 ngày phép năm, từ 6 lên tối đa 12 ngày: đủ 1 đến 2 năm 6 ngày, trên 2 đến 4 năm 7, trên 4 đến 6 năm 8, trên 6 đến 8 năm 9, trên 8 đến 10 năm 10, trên 10 đến 12 năm 11, trên 12 năm 12 ngày.",
+   null,
+   [
+    "Ai cần biết: Cả người lao động địa phương và người lao động nước ngoài (thẻ xanh). Hợp đồng ký trước 2027 cũng được tính, thâm niên tính liên tục từ ngày vào làm.",
+    "Tính số ngày phép của mình bằng công cụ của Cục Lao động (DSAL), có trên trang DSAL và ứng dụng Macao One Account; chỉ cần nhập ngày vào làm.",
+    "Trao đổi với chủ về lịch nghỉ; chủ không được cho nghỉ ít hơn mức luật định.",
+    "Cần hỏi thêm: gọi DSAL 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "visa-giay-phep-nhap-canh": [
+   "Người Việt sang Macao làm việc: cần visa và “Entry Permit” trước khi vào",
+   "Công dân Việt Nam thuộc nhóm phải có visa trước khi đến Macao. Khi xin phép lưu trú để làm việc lần mới, cần có cả visa và giấy phép nhập cảnh (Entry Permit) do Cảnh sát An ninh Công cộng (CPSP) cấp.",
+   null,
+   [
+    "Ai cần biết: Người Việt xin làm việc mới, kể cả người đang ở Macao vừa nghỉ việc. Lao động phổ thông và người giúp việc phải có Entry Permit và vào từ bên ngoài Macao.",
+    "Đợi có đủ visa và Entry Permit rồi mới đi. Có Entry Permit vẫn có thể bị từ chối nhập cảnh nếu vi phạm điều kiện khác.",
+    "Đổi hộ chiếu sau khi có Entry Permit thì phải báo CPSP cập nhật trước khi sang, nếu không sẽ chỉ được vào như khách du lịch.",
+    "Hỏi CPSP: 2872 5488 (24 giờ).",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "gia-han-the-lao-dong": [
+   "Gia hạn thẻ lao động nước ngoài (thẻ xanh): làm trong 60 ngày trước khi hết hạn",
+   "Sau khi giấy phép thuê lao động được gia hạn, phải gia hạn thẻ trong vòng 60 ngày trước ngày thẻ hết hạn. Hồ sơ do chủ, công ty môi giới có giấy phép được chủ ủy quyền, hoặc người đại diện hợp pháp nộp.",
+   null,
+   [
+    "Ai cần biết: Người đang giữ thẻ lao động nước ngoài và chủ của họ.",
+    "Xem ngày hết hạn trên thẻ và nhắc chủ nộp sớm.",
+    "Cửa tự động ngừng dùng được 7 ngày trước khi thẻ hết hạn, và dùng lại được từ ngày sau khi thẻ được gia hạn.",
+    "Đổi hộ chiếu mới thì phải cập nhật thông tin để tiếp tục dùng cửa tự động.",
+    "Hỏi CPSP: 2872 5488.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "nghi-viec-6-thang": [
+   "Nghỉ việc xong có bị “cấm 6 tháng” không?",
+   "Theo Luật 21/2009 (sửa bởi Luật 4/2013), người bị hủy phép lưu trú lao động sẽ không được cấp phép mới trong 6 tháng. Có các trường hợp được miễn, ví dụ hợp đồng hết hạn, hai bên thỏa thuận chấm dứt, chủ cho nghỉ, hoặc người lao động nghỉ vì có lý do chính đáng.",
+   null,
+   [
+    "Ai cần biết: Người lao động nước ngoài muốn đổi chủ hoặc quay lại làm việc.",
+    "Thỏa thuận chấm dứt thì cần tờ khai có chữ ký, ghi rõ lý do.",
+    "Chủ cho nghỉ thì giữ giấy tờ chứng minh, ví dụ giấy của DSAL.",
+    "Sau khi thẻ bị hủy vẫn xem được tình trạng của mình trong Macao One Account, mục dịch vụ cho lao động nước ngoài.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "qua-han-luu-tru": [
+   "Ở quá hạn bị phạt bao nhiêu?",
+   "Luật 16/2021: phạt 500–800 MOP cho mỗi ngày quá hạn, tổng không quá 15.000 MOP, nộp trong 10 ngày làm việc. Quá hạn không quá 30 ngày, nộp phạt ngay khi tự trình báo hoặc khi bị phát hiện, và chưa từng bị phạt lỗi này trong một năm qua thì có thể được hợp thức hóa. Nếu không, bị trục xuất và cấm nhập cảnh.",
+   null,
+   [
+    "Ai cần biết: Mọi người không cư trú còn ở Macao sau ngày được phép.",
+    "Xem ngày được ở trên tờ giấy phép lưu trú nhận lúc nhập cảnh, giữ cẩn thận.",
+    "Lỡ quá hạn thì trình báo sớm, đừng đợi bị kiểm tra.",
+    "CPSP: 2872 5488 (24 giờ).",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "gia-han-luu-tru": [
+   "Xin ở thêm khi sắp hết hạn lưu trú",
+   "Người không cư trú có lý do chính đáng (ví dụ bất khả kháng, nhân đạo) có thể xin gia hạn phép ở lại, cộng dồn tối đa 90 ngày. Trường hợp đặc biệt có thủ tục gia hạn ngoại lệ riêng.",
+   null,
+   [
+    "Ai cần biết: Người đang ở Macao còn hạn, giấy tờ còn hiệu lực và cần ở thêm.",
+    "Nộp trước ngày hết hạn 5 ngày, kèm giấy tờ chứng minh lý do; nộp trễ có thể bị từ chối.",
+    "Nơi nộp: tòa nhà Xuất nhập cảnh của CPSP ở Pac On, Taipa. Có thể đặt hẹn trên mạng.",
+    "Hỏi: 2872 5488 hoặc sminfo@fsm.gov.mo.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "ly-lich-tu-phap": [
+   "Khi nào người Việt phải nộp phiếu lý lịch tư pháp số 2?",
+   "Người Việt xin phép lưu trú để làm việc lần đầu, hoặc xin lại sau một thời gian, phải nộp phiếu lý lịch tư pháp do cơ quan Việt Nam cấp. Riêng người giúp việc: nộp bản gốc phiếu số 2, và được miễn nếu xin lại đúng loại phép đó trong vòng 6 tháng kể từ ngày phép cũ bị hủy.",
+   null,
+   [
+    "Ai cần biết: Người Việt xin làm việc ở Macao và người thuê.",
+    "Đếm từ ngày hủy phép cũ: quá 6 tháng thì phải nộp lại.",
+    "Xem ngày hủy phép trong Macao One Account hoặc hệ thống trực tuyến cho lao động nước ngoài.",
+    "Hỏi CPSP về thời hạn và cách chứng thực phiếu trước khi xin ở Việt Nam: 2872 5488.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "luong-toi-thieu": [
+   "Lương tối thiểu 7.280 MOP mỗi tháng từ 1/1/2026",
+   "Luật 14/2025 nâng lương tối thiểu lên 7.280 MOP mỗi tháng, 1.680 MOP mỗi tuần, 280 MOP mỗi ngày hoặc 35 MOP mỗi giờ. Trả theo sản phẩm hoặc hoa hồng thì bình quân không dưới 35 MOP mỗi giờ.",
+   null,
+   [
+    "Ai cần biết: Người lao động mọi ngành. Không áp dụng cho người giúp việc nhà và người lao động khuyết tật.",
+    "So với lương cơ bản trong hợp đồng và phiếu lương. Tiền làm thêm giờ, làm đêm, theo ca, lương tháng 13 và tiền nhà ở không được tính vào mức này.",
+    "Thấy thấp hơn thì hỏi DSAL: 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "qua-cua-khau-mong-mat": [
+   "Lao động nước ngoài được qua cửa khẩu bằng quét mống mắt",
+   "Từ 11/6/2026, lao động nước ngoài và sinh viên không cư trú đủ điều kiện được dùng cửa tự động quét mống mắt ở các cửa khẩu như Quan Áp, cầu Hồng Kông – Chu Hải – Macao, các bến phà và sân bay.",
+   null,
+   [
+    "Ai cần biết: Người đã đăng ký cửa tự động của Macao.",
+    "Từ 18 tuổi: đăng ký ngay tại cửa quét mống mắt có chức năng đăng ký, khoảng 25 giây.",
+    "Dưới 18 tuổi: đến quầy cảnh sát cùng cha mẹ hoặc người giám hộ, mang giấy tờ chứng minh quan hệ.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "le-phi-bang-lai": [
+   "Phí gia hạn bằng lái giảm một nửa từ 1/1/2027",
+   "Phí gia hạn, đổi hoặc ghi chú bằng lái Macao giảm từ 400 còn 200 MOP. Phí cấp giấy phép lái xe quốc tế giảm từ 300 còn 100 MOP. Gia hạn bằng lái và cấp giấy phép quốc tế còn thêm thuế tem 10%.",
+   null,
+   [
+    "Ai cần biết: Người có bằng lái Macao hoặc giấy phép lái xe đặc biệt.",
+    "Gia hạn từ 1/1/2027 thì trả mức phí mới. Bằng hết hạn trước ngày đó thì gia hạn đúng hạn, đừng đợi.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "canh-giac-lua-dao": [
+   "Cảnh sát Tư pháp nhắc lao động nước ngoài: đừng cho mượn, cho thuê hay bán tài khoản ngân hàng",
+   "Cảnh sát Tư pháp (PJ) nhắc người lao động nước ngoài cẩn thận với tin tuyển dụng “lương cao, việc nhẹ”, kết bạn qua mạng rồi nhắc đến tiền, và việc cho người khác dùng tài khoản ngân hàng để chuyển tiền. PJ cũng cảnh báo tin nhắn iMessage giả danh SF Express (順豐) đòi cập nhật địa chỉ và số thẻ.",
+   null,
+   [
+    "Ai cần biết: Mọi người, nhất là người mới sang. Tiếp tay chuyển tiền lừa đảo có thể phải chịu trách nhiệm hình sự.",
+    "Không bấm liên kết trong tin nhắn lạ, không nhập số thẻ hay mã xác nhận.",
+    "Nghi ngờ: gọi đường dây chống lừa đảo 8800 7777.",
+    "Khẩn cấp hoặc đã mất tiền: gọi 993.",
+    "PJ có tờ rơi phòng chống tội phạm bằng tiếng Việt.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "kiem-tra-lao-dong-trai-phep": [
+   "Tháng 11/2026: kiểm tra 316 nơi, bắt giữ 101 người nghi làm việc trái phép",
+   "Số liệu của Cảnh sát An ninh Công cộng và Cục Lao động. Nơi kiểm tra gồm công trường, nhà ở, cửa hàng và cơ sở công nghiệp.",
+   null,
+   [
+    "Ai cần biết: Người làm việc khi chưa có phép, và người thuê họ.",
+    "Chỉ bắt đầu làm khi đã có phép lưu trú để làm việc.",
+    "Luôn mang theo thẻ lao động nước ngoài; có thể mở thông tin lưu trú trong Macao One Account khi cảnh sát kiểm tra.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "lam-7-nam-co-the-cu-tru": [
+   "Làm ở Macao đủ 7 năm có được thẻ cư dân không?",
+   "Không. Người giữ thẻ lao động nước ngoài được coi là “lưu trú”, không phải “cư trú”. Vì vậy làm đủ 7 năm cũng không được cấp thẻ căn cước cư dân Macao.",
+   null,
+   [
+    "Ai cần biết: Người giữ thẻ lao động nước ngoài.",
+    "Cẩn thận với người hứa “lo thẻ cư dân sau 7 năm” để lấy tiền.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "thue-luong-2026": [
+   "Thuế lương năm 2026: trừ 30%, miễn 144.000 MOP một năm",
+   "Người làm việc ở Macao phải tính thuế lương, không phân biệt loại thẻ. Năm 2026, thu nhập được trừ 30%, sau đó miễn thuế đến 144.000 MOP một năm (198.000 MOP với người trên 65 tuổi hoặc khuyết tật từ 60%). Chủ khấu trừ phần thuế phải nộp và nộp cho Cục Tài chính vào tháng 1, 4, 7, 10. Khoản hoàn thuế 60% chỉ dành cho người có thẻ cư dân Macao.",
+   null,
+   [
+    "Ai cần biết: Mọi người đi làm ở Macao, gồm cả người giữ thẻ xanh.",
+    "Tính thử bằng công cụ mô phỏng trên trang Cục Tài chính (DSF).",
+    "Nếu bị trừ lương với lý do “thuế”, hỏi chủ cách tính và giữ phiếu lương.",
+    "Cần hỏi thêm: gọi DSF 2833 6366.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "phi-tuyen-dung-chu-tra": [
+   "Phí tuyển lao động nước ngoài 200 MOP mỗi tháng do chủ trả",
+   "Chủ phải nộp cho Quỹ An sinh Xã hội 200 MOP mỗi tháng cho mỗi người lao động nước ngoài. Một số ngành chế biến, sản xuất chỉ nộp 100 MOP; thuê người giúp việc nhà thì được miễn. Khoản này do chủ trả toàn bộ.",
+   null,
+   [
+    "Ai cần biết: Người giữ thẻ xanh và chủ thuê.",
+    "Xem phiếu lương; nếu khoản này bị trừ vào lương của bạn, hãy hỏi lại chủ.",
+    "Không giải quyết được thì liên hệ Cục Lao động (DSAL) 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "lai-xe-bang-nuoc-ngoai": [
+   "Có bằng lái Việt Nam, muốn lái xe ở Macao: thi giấy phép lái xe đặc biệt",
+   "Người có bằng lái nước ngoài còn hạn có thể đăng ký thi giấy phép lái xe đặc biệt tại Cục Giao thông (DSAT). Người không có thẻ cư dân Macao chỉ đăng ký được ô tô hạng nhẹ, mô tô hạng nặng và hạng nhẹ, và phải cùng loại với bằng đang có.",
+   null,
+   [
+    "Ai cần biết: Người Việt đang ở Macao hợp pháp và có bằng lái Việt Nam.",
+    "Chuẩn bị đơn mẫu số 1, giấy khám sức khỏe lái xe, bản sao giấy tờ lưu trú hợp pháp, 4 ảnh 1,5 inch nền trắng, bản sao và bản chính bằng lái.",
+    "Bằng không bằng tiếng Trung, Bồ, Anh hoặc Pháp thì kèm bản dịch sang tiếng Trung hoặc Bồ.",
+    "Nộp tại DSAT, Estrada de D. Maria II số 33, thứ Hai đến thứ Sáu 9:00–18:00. Chưa có giấy phép thì không lái xe.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-khieu-nai-cong-ty-dua-di": [
+   "Khiếu nại công ty đưa đi làm nước ngoài: thời hạn và nơi nhận đơn",
+   "Người đi làm ở nước ngoài theo hợp đồng được khiếu nại quyết định, việc làm của công ty Việt Nam đưa mình đi. Lần đầu: gửi người đại diện theo pháp luật của công ty trong 90 ngày kể từ khi biết sự việc; công ty phải báo thụ lý trong 7 ngày làm việc và giải quyết trong 30 ngày (việc phức tạp 45 ngày). Không đồng ý hoặc quá hạn không được giải quyết: trong 30 ngày, khiếu nại lần hai tới Cục trưởng Cục Quản lý lao động ngoài nước (Bộ Nội vụ), hoặc khởi kiện ra tòa.",
+   null,
+   [
+    "Ai cần biết: Người Việt đang ở Macao theo hợp đồng qua công ty Việt Nam. Nghị định này nói về công ty đưa đi, không phải về chủ thuê ở Macao.",
+    "Viết đơn có ngày tháng, họ tên, địa chỉ, số căn cước, tên công ty, nội dung, lý do, yêu cầu và chữ ký; kèm giấy tờ liên quan.",
+    "Gửi trực tiếp hoặc qua bưu điện, giữ lại biên nhận và bản sao.",
+    "Nhờ người khác nộp thay thì cần giấy ủy quyền có công chứng hoặc chứng thực.",
+    "Khiếu nại không làm dừng thời hiệu khởi kiện, nên đừng chờ quá lâu.",
+    "Đối chiếu với trang chính thức ngày 24/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-luat-di-lam-nuoc-ngoai-2027": [
+   "Luật mới về đi làm việc ở nước ngoài, áp dụng từ 1/3/2027",
+   "Quốc hội thông qua ngày 24/8/2026, có hiệu lực từ 1/3/2027. Thời gian chờ xuất cảnh tối đa 180 ngày; quá hạn thì công ty phải hoàn tiền dịch vụ và bồi thường. Công ty phải tự tuyển chọn, chỉ được thu tiền đào tạo sau khi đã chọn và ký hợp đồng. Hợp đồng tự ký được đăng ký ở cơ quan lao động cấp tỉnh thay vì cấp xã.",
+   null,
+   [
+    "Ai cần biết: Người sắp đi làm ở nước ngoài qua công ty, hoặc tự ký hợp đồng với chủ.",
+    "Đi trước 1/3/2027: theo quy định cũ.",
+    "Hỏi rõ thời gian chờ và ghi vào hợp đồng trước khi đóng tiền.",
+    "Hợp đồng đã được xác nhận trước đó thì tiếp tục thực hiện, không phải đăng ký lại.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-cap-ho-chieu-trong-nuoc": [
+   "Làm hộ chiếu khi về Việt Nam: 8 ngày làm việc, lệ phí hết giảm từ 1/1/2027",
+   "Nộp ở phòng Quản lý xuất nhập cảnh Công an tỉnh hoặc trên Cổng dịch vụ công quốc gia. Có kết quả trong 8 ngày làm việc kể từ khi hồ sơ đủ và đã nộp lệ phí. Đến hết 31/12/2026: 100.000 đồng, làm lại do hỏng hoặc mất 200.000 đồng. Sau đó: 200.000 đồng và 400.000 đồng.",
+   null,
+   [
+    "Ai cần biết: Người Việt về nước cần làm mới, đổi hoặc làm lại hộ chiếu.",
+    "Chuẩn bị tờ khai TK01 (dưới 14 tuổi dùng TK01a), ảnh 4×6 nền trắng chụp trong 6 tháng và hộ chiếu cũ nếu còn hạn.",
+    "Giấy tờ nào đã có trong cơ sở dữ liệu thì không phải nộp lại.",
+    "Nếu mất hộ chiếu còn hạn, kèm đơn báo mất.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-le-phi-lanh-su": [
+   "Lệ phí làm hộ chiếu tại cơ quan đại diện Việt Nam ở nước ngoài",
+   "Từ 1/11/2026: cấp hộ chiếu mới 70 USD, hộ chiếu theo thủ tục rút gọn 35 USD, cấp lại do hỏng hoặc mất 150 USD, giấy xác nhận 20 USD, xác minh giấy tờ 50 USD.",
+   null,
+   [
+    "Ai cần biết: Người Việt ở Macao làm giấy tờ tại đại sứ quán hoặc tổng lãnh sự quán.",
+    "Hỏi cơ quan đại diện về cách nộp, loại tiền nhận và lịch làm việc trước khi đi.",
+    "Người gặp hoàn cảnh đặc biệt khó khăn hoặc rủi ro có thể được miễn; hãy hỏi khi nộp.",
+    "Không trả thêm tiền “làm nhanh” cho người trung gian.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-luat-xuat-nhap-canh-2026": [
+   "Xuất nhập cảnh từ 1/7/2026: hộ chiếu rút gọn chỉ dùng một lần, có hộ chiếu mới thì hộ chiếu cũ bị hủy",
+   "Hộ chiếu cấp theo thủ tục rút gọn có hạn tối đa 12 tháng, không gia hạn và chỉ dùng cho một lần xuất cảnh hoặc nhập cảnh. Khi được cấp hộ chiếu mới, hộ chiếu cũ còn hạn bị hủy. Hộ chiếu ghi sai thông tin sẽ bị thu hồi. Làm thủ tục bằng thẻ căn cước, thẻ căn cước công dân hoặc căn cước điện tử; không còn dùng chứng minh nhân dân.",
+   null,
+   [
+    "Ai cần biết: Mọi công dân Việt Nam dùng hộ chiếu, nhất là người mất hộ chiếu ở nước ngoài phải xin hộ chiếu rút gọn để về nước.",
+    "Đừng dùng hộ chiếu rút gọn cho chuyến đi nhiều chặng: nó hết giá trị sau một lần qua cửa khẩu.",
+    "Có hộ chiếu mới thì hỏi Cảnh sát An ninh Công cộng Macao (CPSP) cách cập nhật giấy phép lưu trú.",
+    "Kiểm tra kỹ thông tin in trên hộ chiếu ngay khi nhận.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-bao-mat-ho-chieu": [
+   "Mất hộ chiếu khi đang ở Việt Nam: báo trong 2 ngày làm việc",
+   "Nộp đơn báo mất (mẫu TK05) cho Công an cấp xã, qua Cổng dịch vụ công quốc gia hoặc bưu chính. Không mất lệ phí, giải quyết trong 1 ngày làm việc. Báo muộn vì lý do bất khả kháng thì ghi rõ lý do trong đơn.",
+   null,
+   [
+    "Ai cần biết: Người Việt bị mất hộ chiếu phổ thông trong lúc ở Việt Nam. Mất ở Macao thì hỏi cơ quan đại diện Việt Nam và cảnh sát Macao.",
+    "Báo mất trong 2 ngày làm việc kể từ khi phát hiện.",
+    "Giữ giấy tiếp nhận để làm lại hộ chiếu.",
+    "Chụp sẵn trang thông tin hộ chiếu và cất riêng.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-ly-lich-tu-phap": [
+   "Phiếu lý lịch tư pháp Việt Nam: xin qua VNeID, bản điện tử có giá trị như bản giấy",
+   "Từ 1/7/2026, xin trực tuyến là cách mặc định, qua VNeID hoặc Cổng dịch vụ công quốc gia, không phụ thuộc nơi cư trú. Thời hạn 5 ngày làm việc, trường hợp phải xác minh thì tối đa 15 ngày. Bản điện tử và bản giấy có giá trị pháp lý như nhau.",
+   null,
+   [
+    "Ai cần biết: Người cần chứng minh không có tiền án để xin việc hoặc làm giấy tờ, kể cả người đang ở nước ngoài.",
+    "Hỏi nơi nhận ở Macao xem họ nhận bản điện tử hay cần bản giấy có dịch và chứng nhận.",
+    "Người ở nước ngoài gửi qua bưu chính thì gửi tới nơi cư trú trước khi xuất cảnh, chữ ký phải được chứng thực.",
+    "Nhờ người ngoài cha mẹ, vợ chồng, con làm thay thì giấy ủy quyền phải được công chứng hoặc chứng thực.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-can-cuoc-o-nuoc-ngoai": [
+   "Làm thẻ căn cước khi đang sống ở nước ngoài",
+   "Theo trả lời của Bộ Công an cuối năm 2025, việc thu nhận hồ sơ căn cước chưa làm ở nước ngoài. Người Việt sống ở nước ngoài cần về nước và đến cơ quan công an nơi cư trú để làm.",
+   null,
+   [
+    "Ai cần biết: Người Việt ở Macao chưa có thẻ căn cước hoặc thẻ đã hết hạn.",
+    "Sắp xếp làm trong lần về nước gần nhất.",
+    "Trước khi về, hỏi công an nơi cư trú xem cần mang giấy tờ gì và quy định có thay đổi không.",
+    "Không đưa tiền cho người hứa “làm căn cước tại Macao”.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-o-lai-trai-phep": [
+   "Ở lại nước ngoài trái phép sau khi hết hợp đồng: phạt 80 đến 100 triệu đồng",
+   "Nghị định 283/2026 (Điều 53) phạt 80 đến 100 triệu đồng người ở lại nước ngoài trái phép sau khi hết hợp đồng lao động. Người bị đe dọa hoặc ép buộc phải ở lại thì không bị phạt theo điều này. Đây là mức phạt của Việt Nam, chưa tính chế tài của Macao.",
+   null,
+   [
+    "Ai cần biết: Người Việt đi làm theo hợp đồng đã hết hạn mà vẫn ở lại không có giấy phép.",
+    "Trước khi hết hợp đồng, xem lại hạn lưu trú và lịch về hoặc lịch xin việc mới đúng quy định.",
+    "Nếu bị giữ giấy tờ hoặc ép ở lại, báo ngay cảnh sát Macao: 999.",
+    "Đã quá hạn thì nên hỏi cơ quan chức năng hoặc luật sư sớm, đừng nghe người môi giới.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-hop-dong-tu-ky": [
+   "Tự ký hợp đồng với chủ nước ngoài: khi nào phải đăng ký",
+   "Nếu ký hợp đồng TRƯỚC khi rời Việt Nam mà không có xác nhận đăng ký của Ủy ban nhân dân cấp xã, có thể bị phạt 5 đến 10 triệu đồng. Nếu ký hợp đồng hợp pháp SAU khi đã ra nước ngoài thì không bị phạt theo điều này, nhưng vẫn cần đăng ký hợp đồng trực tuyến theo Luật số 69/2020.",
+   null,
+   [
+    "Ai cần biết: Người tự tìm việc ở Macao, không đi qua công ty đưa lao động.",
+    "Chưa đi: đăng ký hợp đồng ở xã, phường nơi cư trú trước khi xuất cảnh.",
+    "Đã ở Macao: đăng ký trực tuyến để được hỗ trợ khi có tranh chấp.",
+    "Giữ bản hợp đồng và giấy xác nhận.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-cong-ty-moi-gioi-khong-duoc": [
+   "Công ty đưa lao động và môi giới: những khoản không được thu",
+   "Nghị định 283/2026 phạt công ty thu tiền tuyển chọn hoặc thu tiền trái luật (50 đến 70 triệu đồng cho mỗi người lao động, tối đa 200 triệu), và thu tiền dịch vụ sai quy định (80 đến 100 triệu). Cá nhân không có giấy phép mà quảng cáo, tuyển người, thu tiền đi nước ngoài bị phạt 80 đến 100 triệu đồng và phải trả lại tiền kèm lãi.",
+   null,
+   [
+    "Ai cần biết: Người đang tìm đường đi làm qua công ty hoặc người quen giới thiệu.",
+    "Hỏi công ty có giấy phép đưa lao động đi nước ngoài không, và kiểm tra lại với cơ quan lao động.",
+    "Chỉ trả tiền khi có hợp đồng và phiếu thu ghi rõ khoản thu.",
+    "Giữ tin nhắn, biên lai để tố cáo và đòi lại tiền.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vn-bhxh-lam-viec-nuoc-ngoai": [
+   "Bảo hiểm xã hội Việt Nam khi đi làm nước ngoài theo hợp đồng",
+   "Luật Bảo hiểm xã hội 2024 quy định người đi làm ở nước ngoài theo hợp đồng thuộc diện đóng bắt buộc, mức 22% tiền lương làm căn cứ đóng. Có thể đóng 3, 6, 12 tháng một lần hoặc đóng trước một lần. Gia hạn hợp đồng thì đóng tiếp hoặc truy đóng sau khi về nước. Về nước tham gia lại bảo hiểm y tế trong 30 ngày thì thời gian tham gia được tính liên tục.",
+   null,
+   [
+    "Ai cần biết: Người đi làm theo Luật Người lao động Việt Nam đi làm việc ở nước ngoài theo hợp đồng.",
+    "Hỏi công ty đưa đi hoặc cơ quan bảo hiểm xã hội nơi cư trú xem mình có thuộc diện này không.",
+    "Giữ hợp đồng và chứng từ đóng tiền.",
+    "Khi về nước, làm lại bảo hiểm y tế trong 30 ngày.",
+    "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ]
+ },
  "dia-diem": {
   "tan-tich-thanh-phaolo": [
    "Di tích Thánh Phaolô",

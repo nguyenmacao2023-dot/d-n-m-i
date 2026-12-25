@@ -142,6 +142,13 @@ export const getCategory = (slug) => bySlug.get(slug) ?? null;
 /** Hai nhãn tình trạng [còn, hết] của một tin; tin tìm việc có nhãn khác tin tuyển người, đồ cho không thì tặng chứ không bán. */
 export const availabilityOf = (l) => { const c = getCategory(l.category); if (c?.gift && isFree(l)) return c.gift; return isWanted(l) ? c.variant.availability : c?.availability ?? null; };
 /** Tin của người đang cần: tìm việc, cần thuê phòng. */
+/** Giá trị điền sẵn cho tin "đi tìm": cần thuê, tìm việc, cần tìm. null khi danh mục không có loại tin này. */
+export function wantedOf(slug) {
+  const c = getCategory(slug);
+  if (c?.variant) return { [c.variant.key]: c.variant.value };
+  const f = c?.fields.find((x) => x.options?.includes('Cần tìm'));
+  return f ? { [f.key]: 'Cần tìm' } : null;
+}
 export const isWanted = (l) => { const v = getCategory(l.category)?.variant; return Boolean(v) && l.attributes?.[v.key] === v.value; };
 /** Giá tính theo giờ, ngày, tuần hay tháng; '' khi tin không ghi. Chỉ nhận lựa chọn có trong form, vì dữ liệu có thể được ghi thẳng qua API. */
 export const unitOf = (l) => { const f = getCategory(l.category)?.fields.find((x) => x.isUnit); const unit = f && l.attributes?.[f.key]; return f?.options.includes(unit) ? unit : l.priceUnit ?? ''; };
