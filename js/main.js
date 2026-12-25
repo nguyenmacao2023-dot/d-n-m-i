@@ -8,7 +8,6 @@ import { applyMode } from './core/mode.js';
 import { watchTheme } from './core/theme.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
-import { initBuddy } from './ui/buddy.js';
 import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
@@ -336,7 +335,6 @@ if (isDemo) {
 // Phiên hết hạn hoặc đăng xuất ở tab khác: vẽ lại trang như khách. Đang viết dở thì để yên, bấm gửi sẽ được mời đăng nhập lại.
 onSessionChange((user, elsewhere) => { if (!user || elsewhere) closeSheet(); if ((!user || elsewhere) && run) refresh(); });
 initOverlay();
-initBuddy();
 initActions();
 initKeyboard();
 // Quay về từ Google hoặc Facebook.
