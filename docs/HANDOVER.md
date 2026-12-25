@@ -3,7 +3,7 @@
 ## Đang ở đâu
 
 - Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
-- **Trợ lý Sen (26/12/2026):** chuyển từ hình nổi ở góc vào thanh đầu trang, cạnh chuông (`buddyButton` trong `js/ui/buddy.js`, gắn sẵn trong `topBar`, `pageHead` và đầu trang Chợ kiểu Nâng cao), vì hình nổi che nút và ô nhập. Trang mới dùng các thanh đó thì tự có Sen. Bài thử: `kich-ban/32-sen.mjs`.
+- **Trợ lý Sen (26/12/2026):** là chú mèo nổi trên màn hình, kéo đi được (chủ app chọn, thay nút trên thanh đầu trang). Chi tiết ở `docs/TRO-LY.md`. Bài thử: `kich-ban/32-sen.mjs`, `32-tro-ly.mjs`.
 - **Production, bật Đăng tin nhanh (sáng 26/12/2026 giờ Macao):** chủ dự án đã đồng ý. Đã chạy migration `v17_quick_posts` trên Production: bảng `quick_posts` và năm hàm, viết gọn từ bảy tệp `supabase/proposals/quick_posts*.sql`; hàm, ràng buộc, cột và quyền đã so khớp với staging. Không sửa bảng hay hàm cũ nào. Staging có thêm `v17_quick_posts_limit` (ngưng nhận khi ảnh chờ duyệt quá 150 MB).
   - Web chính **chưa có AI** viết sẵn tin chờ: hàm `viet-tin` chưa cài, lịch tự viết mỗi giờ chỉ chạy cho staging. Vì vậy `vietTin: false`: trang gửi không hứa có AI, trang duyệt đoán bằng quy tắc (`js/services/quick-rules.js`).
   - Tắt gấp: đổi `dangNhanh` thành `false` rồi đẩy mã, database để nguyên. Gỡ hẳn: tắt trước, rồi chạy `quick_posts_rollback.sql` (mất các tin đang chờ; tin đã duyệt còn nguyên).

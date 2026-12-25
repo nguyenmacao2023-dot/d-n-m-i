@@ -1,66 +1,115 @@
-// Trợ lý Sen nằm trong thanh đầu trang: không đè lên nút, chữ hay ô nhập nào, tên trang vẫn đọc được, bấm là hỏi được.
+// Chú mèo Sen nổi trên màn hình: không đè nút quan trọng, kéo được, nhớ chỗ, né khi gõ, bốn lựa chọn và các trò chơi.
 import { WHO, TIN } from '../may-chu-gia.mjs';
 
-const MAIN = ['#/', '#/song-o-macao', '#/kham-pha', '#/tai-khoan', '#/tai-khoan/tin-nhan'];
-const REST = ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem', '#/dang-nhanh', '#/ty-gia', '#/xe-buyt', '#/xe-buyt/tuyen/26A', '#/thong-bao', '#/da-xem', '#/danh-muc', '#/cua-hang', '#/phap-luat', '#/quan-tri', '#/duyet-tin', '#/danh-muc/viec-lam', '#/danh-muc/sua-chuyen-nha', '#/danh-muc/thuoc-my-pham', '#/macao-ve-dem', '#/co-quan', '#/tai-khoan/cai-dat', '#/tro-ly'];
-const HIDDEN = ['#/ban-do'];
-
-/** Chỗ sai của Sen trên trang đang mở; trang đúng thì trả về mảng rỗng. */
+const MAIN = ['#/', '#/song-o-macao', '#/kham-pha', '#/tai-khoan', '#/danh-muc/viec-lam', '#/ty-gia'];
+/** Chỗ sai của Sen: ra ngoài màn hình, hoặc đè thanh dưới, nút Đăng. */
 const faults = () => {
-  const all = [...document.querySelectorAll('.buddy')].filter((b) => b.getClientRects().length);
-  if (all.length !== 1) return [`thấy ${all.length} hình Sen`];
-  const [sen] = all; const bad = [];
-  const head = sen.closest('.topbar, .page-head, .market-head');
-  if (!head) return ['Sen không nằm trong thanh đầu trang'];
-  for (let e = sen; e && e !== head; e = e.parentElement) if (['fixed', 'absolute'].includes(getComputedStyle(e).position)) bad.push('Sen bị cho nổi lên');
-  const a = sen.getBoundingClientRect();
-  if (a.width < 42 || a.height < 42) bad.push(`nhỏ quá: ${a.width}×${a.height}`);
-  if (a.left < 0 || a.right > innerWidth) bad.push('ra ngoài màn hình');
-  const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
-  const others = [...document.querySelectorAll('#main a, #main button, #main input, #main textarea, #main select')].filter((e) => e !== sen && e.getClientRects().length).map((e) => [e, e.getBoundingClientRect()]);
-  head.querySelectorAll('h1, .market-brand b, .market-brand small').forEach((e) => { if (!e.matches('.sr-only')) others.push([e, text(e)]); });
-  for (const [e, b] of others) if (a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) bad.push(`đè lên ${e.getAttribute('aria-label') || e.name || e.textContent.trim().slice(0, 30) || e.className}`);
-  const h1 = head.querySelector('h1');
-  if (h1 && (h1.scrollWidth > h1.clientWidth + 1 || h1.scrollHeight > h1.clientHeight + 6)) bad.push(`tên trang bị cắt: ${h1.textContent}`);
-  const lines = h1 && Math.round(text(h1).height / parseFloat(getComputedStyle(h1).lineHeight));
-  if (h1 && lines > (head.matches('.page-head') ? 1 : 2)) bad.push(`tên trang xuống ${lines} dòng: ${h1.textContent}`);
-  if (document.documentElement.scrollWidth > innerWidth) bad.push('trang bị tràn ngang');
+  const pet = [...document.querySelectorAll('.sen-pet')].filter((e) => e.getClientRects().length);
+  if (pet.length !== 1) return [`thấy ${pet.length} con mèo`];
+  const a = pet[0].getBoundingClientRect(), bad = [];
+  if (a.left < 0 || a.right > innerWidth + 0.5 || a.top < 0 || a.bottom > innerHeight) bad.push('ra ngoài màn hình');
+  for (const e of document.querySelectorAll('.bottom-nav, .has-fab .nav-post > span')) {
+    const b = e.getBoundingClientRect();
+    if (b.width && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) bad.push(`đè lên ${e.className || 'nút Đăng'}`);
+  }
   return bad;
 };
+const menu = async (page, id) => { await page.click('.sen-pet'); await page.click(`.sen-menu [data-sen=${id}]`); };
+const box = (page) => page.locator('.sen-pet').boundingBox();
+async function drag(page, x, y) {
+  const r = await box(page);
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 6 });
+  await page.mouse.up();
+}
 
 export default [
-  ...['basic', 'advanced'].flatMap((mode) => [320, 360, 390].map((width) => [`Sen không che gì (${mode}, ${width} px): mọi trang, ba ngôn ngữ`, async (x) => {
+  ...[320, 390].map((width) => [`mèo nằm trong màn hình, không đè thanh dưới và nút Đăng (${width} px)`, async (x) => {
     const bad = [];
-    await Promise.all(['vi', 'en', 'zh-CN'].map(async (lang) => {
-      const page = await x.open('#/', { user: WHO.sep, lang, width, height: 740, store: { mode, theme: lang === 'en' ? 'dark' : 'light' } });
-      for (const hash of [...MAIN, ...REST]) {
+    for (const lang of ['vi', 'zh-CN']) {
+      const page = await x.open('#/', { user: WHO.sep, lang, width, height: 700 });
+      for (const hash of MAIN) {
         await x.go(page, hash);
-        await page.locator('#main .buddy').first().waitFor({ state: 'attached' });
         for (const wrong of await page.evaluate(faults)) bad.push(`${lang} ${hash}: ${wrong}`);
       }
-      for (const hash of HIDDEN) { await x.go(page, hash); x.same(await page.locator('.buddy:visible').count(), 0, `${hash}: bản đồ không có Sen`); }
-    }));
+    }
     x.same(bad, [], 'Chỗ sai');
-  }])),
-  ['bấm Sen ở trang chính, trang con và khi đã cuộn: mở bảng hỏi, đóng lại vẫn ở trang cũ, chữ đang viết còn nguyên', async (x) => {
-    const page = await x.open('#/', { user: WHO.lan });
-    const sheet = page.locator('dialog[open].is-buddy, dialog[open] .buddy-hello').first();
-    await page.locator('.buddy').click();
-    await sheet.waitFor();
-    await page.keyboard.press('Escape');
-    await x.until(async () => await page.locator('dialog[open]').count() === 0, 'Bảng của Sen phải đóng được');
-    await x.go(page, '#/dang-tin');
-    await page.fill('#main [name=description]', 'Cho thuê phòng gần chợ Đỏ');
-    await page.evaluate(() => scrollTo(0, 500));
-    x.ok(await page.evaluate(() => { const b = document.querySelector('.buddy').getBoundingClientRect(); return scrollY > 200 && b.top >= 0 && b.bottom < 70; }), 'Trang con cuộn xuống vẫn phải thấy Sen ở thanh trên');
-    await page.locator('.buddy').click();
-    await sheet.waitFor();
-    await page.keyboard.press('Escape');
-    x.same([await page.evaluate(() => location.hash), await page.inputValue('#main [name=description]')], ['#/dang-tin', 'Cho thuê phòng gần chợ Đỏ'], 'Trang và chữ đang viết');
-  }],
-  ['trang có thanh hành động hoặc ô soạn tin: không có Sen như trước', async (x) => {
+  }]),
+  ['bản đồ và trang có thanh hành động: không có mèo', async (x) => {
     const page = await x.open(`#/tin/${TIN.nha}`, { user: WHO.lan });
     await page.locator('#main .action-bar').waitFor();
-    x.same(await page.locator('.buddy:visible').count(), 0, 'Trang chi tiết tin');
+    x.same(await page.locator('.sen-pet:visible').count(), 0, 'Trang chi tiết tin');
+    await x.go(page, '#/ban-do');
+    x.same(await page.locator('.sen-pet:visible').count(), 0, 'Bản đồ');
+  }],
+  ['bấm mèo hiện bốn lựa chọn, Escape đóng; kéo đi thì nhớ chỗ, không bật bảng', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep });
+    await page.click('.sen-pet');
+    x.same(await page.locator('.sen-menu button:visible').count(), 4, 'Số lựa chọn');
+    await page.keyboard.press('Escape');
+    x.same(await page.locator('.sen-menu:visible').count(), 0, 'Không đóng được');
+    await drag(page, 40, 300);
+    x.same(await page.locator('.sen-menu:visible').count(), 0, 'Kéo mà lại mở bảng chọn');
+    const at = await box(page);
+    x.ok(at.x < 20 && at.y > 200 && at.y < 360, `Sau khi thả: ${JSON.stringify(at)}`);
+    await page.reload();
+    await page.locator('.sen-pet').waitFor();
+    const again = await box(page);
+    x.ok(Math.abs(again.y - at.y) < 3 && again.x < 20, `Không nhớ chỗ: ${JSON.stringify(again)}`);
+    await menu(page, 'rest');
+    await x.until(async () => (await box(page)).x < -10, 'Ngồi bên trái thì phải nép sang trái');
+    await page.locator('.sen-pet').click({ position: { x: 60, y: 30 } });
+    await drag(page, 380, 790);
+    x.same(await page.evaluate(faults), [], 'Thả xuống đáy bên phải');
+  }],
+  ['đang gõ thì mèo nép sang mép, không che ô nhập', async (x) => {
+    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    await page.locator('#main [name=description]').fill('Cho thuê phòng');
+    const clear = () => { const a = document.querySelector('.sen-pet').getBoundingClientRect(); const b = document.activeElement.getBoundingClientRect(); return a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom; };
+    await x.until(() => page.evaluate(clear), 'Mèo còn đè ô đang gõ');
+    x.ok((await box(page)).x > 340, 'Mèo chưa nép ra mép');
+  }],
+  ['cho nghỉ: nhớ cả sau khi tải lại, chạm vào thì dậy', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep });
+    await menu(page, 'rest');
+    await page.locator('.sen.is-resting').waitFor({ state: 'attached' });
+    await page.reload();
+    await page.locator('.sen.is-resting').waitFor({ state: 'attached' });
+    await page.locator('.sen-pet').click({ position: { x: 10, y: 30 } });
+    await x.until(async () => await page.locator('.sen.is-resting').count() === 0, 'Chạm mà không dậy');
+    x.same(await page.locator('.sen-menu:visible').count(), 0, 'Chạm để đánh thức không mở bảng chọn');
+  }],
+  ['hỗ trợ: mở hướng dẫn và đi tới đúng trang', async (x) => {
+    const page = await x.open('#/');
+    await menu(page, 'help');
+    await page.click('#sheet [data-topic=bus] summary');
+    await page.click('#sheet [data-topic=bus] a.btn');
+    await page.waitForFunction(() => location.hash === '#/xe-buyt');
+  }],
+  ['chơi: cho ăn đủ ba con, ném len, đố tiếng Quảng', async (x) => {
+    const page = await x.open('#/');
+    await menu(page, 'play');
+    await page.locator('#sheet [data-game]').first().waitFor();
+    x.same(await page.locator('#sheet [data-game]').count(), 4, 'Số trò');
+    await page.click('#sheet [data-game=feed]');
+    for (let i = 0; i < 3; i++) await page.locator('#sheet .sen-fish').first().click();
+    await page.getByText('Sen no rồi').waitFor();
+    await page.click('#sheet [data-back]');
+    await page.click('#sheet [data-game=pet]');
+    await page.click('#sheet .sen-actor');
+    await page.getByText('thích quá').waitFor();
+    await page.click('#sheet [data-back]');
+    await page.click('#sheet [data-game=yarn]');
+    await page.locator('#sheet .sen-room').click({ position: { x: 300, y: 200 } });
+    await page.getByText('Sen mang về rồi').waitFor();
+    await page.click('#sheet [data-back]');
+    await page.click('#sheet [data-game=quiz]');
+    await page.click('#sheet .sen-option[data-ok="0"] >> nth=0');
+    await page.getByText('Chưa đúng').waitFor();
+    await page.click('#sheet .sen-option[data-ok="1"]');
+    await page.getByText('Đúng rồi').waitFor();
+    await page.click('#sheet [data-next]');
+    x.same(await page.locator('#sheet .sen-option:not([disabled])').count(), 3, 'Câu mới');
   }],
 ];

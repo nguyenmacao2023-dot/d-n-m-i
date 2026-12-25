@@ -340,32 +340,55 @@
 .invite .btn-row { width: 100%; }
 .flyer .menu-list { margin-top: 0; }
 .flyer .menu-list small { display: block; color: var(--text-2); font-weight: 400; font-size: 13px; }
-/* Trợ lý Sen nằm trong thanh đầu trang, cạnh chuông: không nổi trên nội dung nên không che nút hay ô nhập. Trang có thanh hành động, ô soạn tin, bản đồ thì không hiện. */
-.buddy { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0; border: 0; border-radius: 21px; background: none; color: var(--accent); font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; }
-.buddy svg { flex: none; width: 42px; height: 42px; border-radius: 50%; }
-.buddy span { display: none; }
-.page-head .buddy { padding-right: 13px; border: 1px solid var(--line); background: var(--surface); }
-.page-head .buddy svg { width: 40px; height: 40px; }
-.page-head .buddy span { display: inline; }
-.page-head-actions:has(> :nth-child(3)) .buddy { padding: 0; border: 0; background: none; }
-.page-head-actions:has(> :nth-child(3)) .buddy span { display: none; }
-.page-head-actions:has(> :nth-child(3)) .buddy svg { width: 42px; height: 42px; }
-/* Máy hẹp: không đủ chỗ cho chữ thì chỉ còn hình, để tên trang vẫn nằm một dòng. */
-@media (max-width: 379px) { .page-head .buddy { gap: 5px; padding-right: 10px; font-size: 13px; } :root:not([data-mode='advanced']) .page-head:has(.buddy) h1 { font-size: 21px; white-space: nowrap; } :root:not([data-mode='advanced']) .page-head:has(.page-head-actions > :nth-child(3)) h1 { font-size: 20px; } }
-@media (max-width: 339px) { .page-head .buddy { padding: 0; border: 0; background: none; } .page-head .buddy svg { width: 42px; height: 42px; } .page-head .buddy span { display: none; } }
-@media (max-width: 379px) { [data-mode='advanced'] .page-head .buddy { padding: 0; border: 0; background: none; } [data-mode='advanced'] .page-head .buddy svg { width: 42px; height: 42px; } [data-mode='advanced'] .page-head .buddy span { display: none; } }
-/* Thanh có thêm nút khác cạnh Sen: tên trang dài thì xuống hai dòng chứ không bị cắt. */
-@media (max-width: 520px) {
-  .topbar:has(.buddy + *) .topbar-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.2; white-space: normal; }
-  .topbar:has(.buddy + * + *) { gap: 4px; } .topbar:has(.buddy + * + *) .topbar-actions { gap: 2px; } .topbar:has(.buddy + * + *) .topbar-title { font-size: 16px; }
-}
-@media (max-width: 359px) { .topbar:has(.buddy + * + *) .topbar-title { font-size: 14.5px; } }
-.bare .buddy, .has-action-bar .buddy, body:has(.comment-bar, .vm-stage) .buddy { display: none; }
+/* Trợ lý Sen: chú mèo nhỏ nổi trên màn hình. Ẩn ở nơi sẽ che nút: thanh hành động, ô soạn tin, bản đồ. */
+.sen-pet { position: fixed; z-index: 19; right: max(6px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 30px); width: 72px; height: 72px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .3s; }
+.has-fab .sen-pet { bottom: calc(var(--nav-h) + var(--safe-b) + 76px); }
+.sen-art { display: block; pointer-events: none; }
+.sen-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bare .sen, .has-action-bar .sen, body:has(.comment-bar, .vm-stage) .sen { display: none; }
+.sen.is-stroll .sen-pet { transform: translateX(-26px); transition-duration: 1.1s; }
+/* Nghỉ hoặc đang gõ: nép nửa người ra mép. */
+.sen.is-resting .sen-pet, .sen.is-tucked .sen-pet { transform: translateX(calc(48% - min(48%, var(--safe-x)))); }
+.sen.is-resting .sen-pet.is-left, .sen.is-tucked .sen-pet.is-left { transform: translateX(calc(min(48%, var(--safe-x)) - 48%)); }
+.sen.is-stroll .sen-pet.is-left { transform: translateX(26px); }
+.sen.is-tucked .sen-pet { top: 76px !important; bottom: auto !important; width: 56px; height: 56px; }
+.sen-mic { position: fixed; z-index: 20; right: calc(var(--safe-x) + 58px); bottom: calc(var(--nav-h) + var(--safe-b) + 80px); width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; background: #d92d36; font-size: 19px; cursor: pointer; box-shadow: 0 0 0 4px rgb(229 72 77 / .3); }
+.sen-mic[hidden], .sen-bubble[hidden], .sen-shade[hidden], .sen-menu[hidden] { display: none; }
+.sen-bubble { position: fixed; z-index: 21; max-width: min(290px, calc(100vw - 20px)); max-height: 45dvh; overflow-y: auto; padding: 10px 14px; border: 2px solid #f8a94a; border-radius: 18px; background: var(--surface); color: var(--text); font-size: 16px; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .2); }
+.sen-bubble p { margin: 0; }
+.sen-bubble .btn { display: inline-flex; margin: 8px 8px 0 0; }
+.sen-said { white-space: pre-line; }
+.sen-shade { position: fixed; z-index: 22; inset: 0; background: rgb(6 24 40 / .38); }
+.sen-menu { position: fixed; z-index: 23; display: flex; flex-direction: column; gap: 10px; padding: 6px; align-items: flex-end; max-height: 80dvh; overflow-y: auto; }
+.sen-menu button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 18px 6px 8px; border: 0; border-radius: 28px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .25); cursor: pointer; }
+.sen-menu i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); font-style: normal; font-size: 20px; }
+/* Trong bảng trượt */
+.sen-stage { width: 130px; margin: 0 auto 6px; }
+.sen-stage svg, .sen-face svg, .sen-actor svg { display: block; width: 100%; height: auto; }
+.sen-soon, .sen-state, .sen-hint { margin: 8px 0; text-align: center; font-size: 17px; font-weight: 600; }
+.sen-bigmic { display: block; width: 84px; height: 84px; margin: 4px auto 0; border: 0; border-radius: 50%; background: var(--accent); font-size: 36px; box-shadow: 0 0 0 9px var(--accent-soft); cursor: pointer; }
+.sen-bigmic[aria-pressed='true'] { background: #d92d36; box-shadow: 0 0 0 11px rgb(229 72 77 / .25); }
+.sen-game { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; text-align: left; cursor: pointer; }
+.sen-game i { font-style: normal; font-size: 32px; }
+.sen-game b, .sen-game small { display: block; }
+.sen-game small { color: var(--text-2); font-size: 14px; }
+.sen-room { position: relative; height: 270px; overflow: hidden; border-radius: 20px; background: linear-gradient(#cfeaff 0 68%, #f0d9b5 68%); touch-action: none; }
+.sen-actor { position: absolute; left: calc(50% - 90px); bottom: 24px; width: 180px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .8s linear; }
+.sen-yarn { position: absolute; left: calc(50% - 22px); bottom: 14px; font-size: 40px; line-height: 1; transition: transform .5s ease-out; pointer-events: none; }
+.sen-plate { display: flex; justify-content: center; gap: 14px; margin-bottom: 10px; }
+.sen-fish { min-width: 64px; min-height: 60px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); font-size: 34px; cursor: grab; touch-action: none; }
+.sen-card { padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); text-align: center; }
+.sen-card b { display: block; font-size: 34px; }
+.sen-card span { display: block; margin-bottom: 8px; color: var(--text-2); }
+.sen-option { margin-top: 10px; white-space: normal; }
+.sen-option.is-right { border: 2px solid var(--accent); background: var(--accent-soft); }
+.sen-option.is-wrong { border: 2px solid #d92d36; }
+body:not(.bare, .has-action-bar) #main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 112px); }
 .home-foot { padding-bottom: 76px; }
 .guide-search { width: 100%; min-height: 54px; margin-bottom: 12px; padding: 0 16px; border: 2px solid var(--accent-line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
 .guide-none { font-size: 17px; }
 .buddy-hello { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 17px; }
-.buddy-hello svg { flex: none; width: 56px; height: 56px; }
+.sen-face { flex: none; width: 76px; }
 .guide-open { margin-bottom: 14px; min-height: 58px; font-size: 17px; }
 .guide-intro { font-size: 17px; margin: 0 0 12px; }
 .guide summary { min-height: 64px; font-size: 18px; }
@@ -385,3 +408,6 @@
 .sen-form input { flex: 1; min-width: 0; min-height: 54px; padding: 0 16px; border: 2px solid var(--accent-line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
 .sen-form .btn { min-height: 54px; }
 .guide .sen-speak { display: flex; }
+/* Lời nói không có nút bấm thì để ngón tay đi xuyên qua, khỏi vướng trang bên dưới. */
+.sen-bubble { pointer-events: none; }
+.sen-bubble:has(a, button) { pointer-events: auto; }

@@ -15,18 +15,32 @@ const link = (id) => {
   const topic = TOPICS.find((x) => x.id === id && x.href?.startsWith('#/') && (!x.feature || hasFeature(x.feature)));
   return topic && html`<a class="btn btn-primary sen-go" href="${topic.href}">${t(`guide.${topic.id}.go`)}</a>`;
 };
+export const errorKey = (error) => (error.status === 429 ? 'sen.limit' : [404, 503].includes(error.status) ? 'sen.notReady' : 'sen.error');
+function forUser() {
+  if (owner !== (getUser()?.id ?? null)) { history = []; owner = getUser()?.id ?? null; }
+}
+/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
+export async function askQuestion(text) {
+  forUser();
+  const sent = [...history, { role: 'user', content: text }].slice(-7).map(({ role, content }) => ({ role, content }));
+  const { reply, topic } = await askSen({ messages: sent, lang });
+  history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
+  return history.at(-1);
+}
+export const openLink = (id) => link(id);
 const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${link(m.topic)}${speakButton()}</div>`);
 
 export function chatBox() {
   if (!chatOn()) return false;
-  if (owner !== (getUser()?.id ?? null)) { history = []; owner = getUser()?.id ?? null; }
+  forUser();
   if (!getUser()) return html`<div class="sen-chat"><p>${t('sen.signIn')}</p><button type="button" class="btn btn-primary btn-block" data-action="quick-login">${t('fast.button')}</button></div>`;
   return html`<div class="sen-chat"><div class="sen-log" role="log" aria-live="polite">${history.map(bubble)}</div>
     <form class="sen-form" novalidate><input name="q" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="${t('sen.ask')}" placeholder="${t('sen.ask')}"><button class="btn btn-primary">${t('sen.send')}</button></form>
     <p class="muted small">${t('sen.note')}</p></div>`;
 }
 
-export function mountChat(root) {
+/** `onState` báo 'thinking' | 'idle'; `onReply` nhận ô câu trả lời mới. */
+export function mountChat(root, { onState, onReply } = {}) {
   const form = root.querySelector('.sen-form');
   if (!form) return;
   const log = root.querySelector('.sen-log');
@@ -42,17 +56,17 @@ export function mountChat(root) {
     input.value = '';
     add(bubble({ role: 'user', content: text }));
     const wait = add(html`<div class="sen-bot" role="status">${t('sen.thinking')}</div>`);
+    onState?.('thinking');
     try {
-      const sent = [...history, { role: 'user', content: text }].slice(-7).map(({ role, content }) => ({ role, content }));
-      const { reply, topic } = await askSen({ messages: sent, lang });
-      history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
+      const answer = await askQuestion(text);
       wait.remove();
-      add(bubble(history.at(-1)));
+      onReply?.(add(bubble(answer)));
     } catch (error) {
-      wait.textContent = t(error.status === 429 ? 'sen.limit' : [404, 503].includes(error.status) ? 'sen.notReady' : 'sen.error');
+      wait.textContent = t(errorKey(error));
       if (!input.value) input.value = text; // giữ câu hỏi để gửi lại
     } finally {
       busy = false;
+      onState?.('idle');
     }
   });
 }

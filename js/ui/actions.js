@@ -19,7 +19,6 @@ import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
-import { buddyActions } from './buddy.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
@@ -272,7 +271,7 @@ const handlers = {
   },
   /* Bài soạn sẵn để dán vào nhóm Facebook, Zalo. */
   advert: async (el) => { const l = await getListing(el.dataset.id); if (!l) throw new Error(t('error.notFound')); const { openAdvert } = await import('./advert.js'); openAdvert(l, shareUrl(`#/tin/${l.id}`)); },
-  ...installActions, ...buddyActions,
+  ...installActions,
   'manage-listing': (el) => openManage(el.dataset.id),
   /* Đăng tin mới giống tin cũ. Đang có nháp khác thì hỏi trước, vì mỗi người chỉ có một nháp. */
   'copy-listing': ({ dataset: d }) => {
