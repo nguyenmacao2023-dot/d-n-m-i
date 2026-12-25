@@ -6,7 +6,7 @@ import { icon } from '../ui/icons.js';
 import { CONFIG, areaName, isDemo, PRIVACY_URL } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { CATEGORIES, getCategory } from '../data/categories.js';
-import { searchListings, listStores } from '../services/marketplace.js';
+import { searchListings, listStores, listListings } from '../services/marketplace.js';
 import { listFeed } from '../services/social.js';
 import { TOPICS } from '../services/rules.js';
 import { getArea } from '../ui/actions.js';
@@ -16,6 +16,9 @@ import { todayCards, mountToday } from '../ui/today.js';
 import { logo, wordmark, searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, badge, categoryIcon, categoryBadge, bellButton, laterBox, fillLater } from '../ui/components.js';
 import { discoverBlock, mountDiscover } from '../ui/discover.js';
 import { shopCard } from './functions.js';
+import { searchName, countNew } from './browse.js';
+import { savedSearches, seenIds } from '../core/mine.js';
+import { searchText, fillNew } from '../ui/mine.js';
 
 const LATEST = 5;
 const FEATURED = 6;
@@ -55,11 +58,16 @@ const otherCategories = () => html`<nav class="cat-strip" aria-label="${t('categ
 
 /* Phần tải sau: hỏng thì để nguyên như đang có, không có dữ liệu thì không hiện gì. */
 const LATER = {
+  seen: [() => listListings(seenIds().slice(0, 8)), (items) => items.length > 0 && html`<section class="block">${head('history', t('seen.title'), '#/da-xem', 'is-green')}<div class="feature-strip">${items.map(featuredCard)}</div></section>`],
   talks: [() => listFeed({ tab: 'community', pageSize: 5 }), ({ items }) => items.length > 0 && html`<section class="block">${head('messages-square', t('home.community'), '#/kham-pha?tab=cong-dong', 'is-green')}<div class="talk-strip">${items.map(talkCard)}</div></section>`],
   shops: [() => listStores({ limit: 8 }), (stores) => stores.length > 0 && html`<section class="block">${head('store', t('home.shops'), '#/cua-hang', 'is-red')}<div class="shop-strip">${stores.map(shopCard)}</div></section>`],
   news: [() => searchListings({ category: 'tin-tuc-luat', pageSize: 3 }), ({ items }) => items.length > 0 && html`<section class="block">${head('newspaper', getCategory('tin-tuc-luat').name, '#/danh-muc/tin-tuc-luat', 'is-blue')}<div class="row-list">${items.map(listingRow)}</div></section>`],
 };
 const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]) => { const box = root.querySelector(`[data-later=${name}]`); load().then((data) => fillLater(box, view(data)), () => {}); });
+
+/* Tìm kiếm đã lưu: tên có sẵn trên máy nên hiện ngay, số tin mới điền sau. */
+const HOME_SEARCHES = 4;
+const searchBlock = (all) => all.length > 0 && html`<section class="block" data-searches>${head('bookmark', t('saved.title'), '#/tim-kiem-da-luu', 'is-blue')}<div class="search-strip">${all.map((s) => html`<a class="card" href="${s.hash}">${searchText(searchName(s.hash))}<i class="badge" data-new hidden></i></a>`)}</div></section>`;
 
 /* Tin nổi bật và tin mới nhất */
 async function loadListings() {
@@ -96,6 +104,7 @@ export async function homePage() {
   const now = LANGS.find((l) => l.id === lang);
   // Chợ còn ít tin thì đưa Khám phá Macao lên trên. Nhớ theo lần xem trước để trang không xô lệch khi tin tải xong.
   const quiet = readStore('quiet', true);
+  const searches = savedSearches().slice(0, HOME_SEARCHES);
   return {
     title: CONFIG.appName, nav: 'home',
     body: html`
@@ -114,7 +123,9 @@ export async function homePage() {
       <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>
       ${otherCategories()}
       ${quiet && discoverBlock()}
+      ${searchBlock(searches)}
       <div data-listings>${listings ?? waiting()}</div>
+      ${laterBox('seen')}
       ${laterBox('talks')}
       ${promo('community', '#/kham-pha?tab=cong-dong')}
       ${laterBox('shops')}
@@ -128,6 +139,7 @@ export async function homePage() {
       mountBanners(root);
       mountLater(root);
       mountDiscover(root);
+      if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);
       if (listings) return;
       const box = root.querySelector('[data-listings]');
       const fill = (content) => { if (box.isConnected) box.innerHTML = String(content); };

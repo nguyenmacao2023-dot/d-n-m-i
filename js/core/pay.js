@@ -1,0 +1,35 @@
+// Quy đổi lương và chia tiền phòng. Chỉ tính toán, không đọc ghi dữ liệu, không chứa chữ hiển thị.
+
+/** Lương tối thiểu MOP từ 1/1/2026 (Luật 14/2025). Nguồn và ngày kiểm: bài 'luong-toi-thieu' trong data/law.js; đổi luật thì sửa cả hai, kiểm thử so hai nơi với nhau. */
+export const MIN_WAGE = { 'giờ': 35, 'ngày': 280, 'tuần': 1680, 'tháng': 7280 };
+export const PERS = Object.keys(MIN_WAGE);
+export const WEEKS = 52 / 12; // số tuần trung bình của một tháng
+
+/** Đổi một mức lương ra bốn cách tính, theo giờ làm mỗi ngày và ngày làm mỗi tuần. Đây là phép chia đều, không phải công thức trong luật. */
+export function convertPay({ amount, per, hours, days }) {
+  const week = hours * days;
+  const hour = amount / { 'giờ': 1, 'ngày': hours, 'tuần': week, 'tháng': week * WEEKS }[per];
+  return { 'giờ': hour, 'ngày': hour * hours, 'tuần': hour * week, 'tháng': hour * week * WEEKS, [per]: amount };
+}
+/** Thiếu bao nhiêu so với lương tối thiểu của đúng cách trả đó; 0 là không thấp hơn. */
+export const belowMinimum = (amount, per) => Math.max(0, MIN_WAGE[per] - amount);
+
+const STEP = 10; // chia tới 0,1 MOP: đồng xu nhỏ nhất là 10 avos
+/** Chia một khoản theo trọng số sao cho cộng lại đúng bằng khoản đó. Phần lẻ dồn cho người có số dư lớn nhất. */
+export function share(total, weights) {
+  const all = weights.reduce((a, b) => a + b, 0);
+  if (!(all > 0)) return weights.map(() => 0);
+  const units = Math.round(total * STEP);
+  const exact = weights.map((w) => (units * w) / all);
+  const out = exact.map(Math.floor);
+  const order = exact.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const left = units - out.reduce((a, b) => a + b, 0); // luôn nhỏ hơn số người
+  order.slice(0, left).forEach(([, i]) => { out[i] += 1; });
+  return out.map((x) => x / STEP);
+}
+/** Tiền phòng chia đều theo đầu người; điện, nước và các khoản dùng chung chia theo số ngày ở. */
+export function splitBill({ rent = 0, bills = 0 }, days) {
+  const rents = share(rent, days.map(() => 1));
+  const shared = share(bills, days);
+  return days.map((_, i) => ({ rent: rents[i], bills: shared[i], total: Math.round((rents[i] + shared[i]) * STEP) / STEP }));
+}

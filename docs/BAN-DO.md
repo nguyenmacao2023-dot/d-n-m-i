@@ -76,6 +76,8 @@ Nhóm (`lop`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) v
 
 MapLibre vẽ nền pastel từ dữ liệu của OpenFreeMap (miễn phí, không cần khóa) bên dưới Leaflet. Máy không có WebGL2, OpenFreeMap hỏng trước khi hiện được gì, hoặc quá 9 giây chưa hiện: tự về ảnh nền OpenStreetMap. Khung đặt ghim trong form luôn dùng ảnh OpenStreetMap vì có tên tòa nhà. Bắt buộc giữ dòng ghi nguồn ở góc bản đồ.
 
+`assets/vendor/maplibre/leaflet-maplibre-gl.js` có **một dòng do dự án thêm** (trong `_transitionEnd`): lớp nền đã gỡ thì không vẽ tiếp. Thiếu dòng này, đổi cỡ màn hình rồi rời bản đồ ngay sẽ báo lỗi `getZoom`. Nâng cấp thư viện thì chép lại; bài thử "đổi cỡ màn hình rồi rời bản đồ ngay" trong `10-ban-do.mjs` canh việc này.
+
 ## Vì sao chọn Leaflet làm bộ máy chính
 
 Bảng này so các lựa chọn lúc đầu; nay MapLibre chỉ được thêm để vẽ nền.

@@ -13,7 +13,9 @@ import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { logo, menuButton, bellButton, searchBar, emptyState, avatar, firstListing } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
-import { toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote } from './browse.js';
+import { toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
+import { saveSearchButton } from '../ui/mine.js';
+import { openedSearch } from '../core/mine.js';
 
 const PATH = '/kham-pha';
 const TABS = [['danh-cho-ban', 'for-you', t('feed.forYou')], ['moi-nhat', 'latest', t('feed.latest')], ['cong-dong', 'community', t('feed.community')], ['mua-ban', 'market', t('feed.market')]];
@@ -23,9 +25,9 @@ const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort
 const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KEYS.some((k) => query[k]) ? TABS[3] : TABS[0]);
 
 function emptyFeed(tab, query, category) {
-  if (query.q) return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
-  if (tab === 'market' && !activeFilters(category, query, true) && !getArea()) return firstListing(category);
-  if (tab === 'market') return emptyState({ title: t('filter.noMatch'), text: t('filter.tryOther'), action: clearOrMove((activeFilters(category, query, true) || category || query.khu) && '#/kham-pha?tab=mua-ban', query.khu || getArea()) });
+  if (query.q && tab !== 'market') return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
+  if (tab === 'market' && !query.q && !activeFilters(category, query, true) && !getArea()) return firstListing(category);
+  if (tab === 'market') return emptyState({ title: t(query.q ? 'feed.noMatch' : 'filter.noMatch'), text: query.q ? t('feed.noMatchText', { q: query.q }) : t('filter.tryOther'), action: html`${clearOrMove((query.q || activeFilters(category, query, true) || category || query.khu) && '#/kham-pha?tab=mua-ban', query.khu || getArea())}${saveSearchButton(searchHash(category, query), true)}` });
   return emptyState({ iconName: 'message-circle', title: t('feed.empty'), text: t('feed.emptyText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
 }
 
@@ -37,7 +39,8 @@ async function results(query) {
   const { items, total, hasMore } = await listFeed({ tab, q: query.q, page: query.page, pageSize: market ? 12 : 8, listing });
   const chips = tab !== 'community' && filterChips(category, PATH, { ...query, tab: currentTab(query)[0] }, { market, cls: market ? 'is-wide' : '' });
   if (!total) return html`${chips}${emptyFeed(tab, query, category)}`;
-  return html`${chips}${(query.q || market) && html`<p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>`}
+  const hash = market && searchHash(category, query);
+  return html`${chips}${(query.q || market) && html`<div class="result-head"><p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>${hash && saveSearchButton(hash)}</div>`}
     ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(items)}
     ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.more')}</a>`
       : cappedNote({ items, total, hasMore }) || html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
@@ -94,6 +97,7 @@ export async function feedPage(_, query) {
       ${market && categoryRail(await listCategories(), category, query)}
       <div data-results>${list}</div>`,
     mount(root) {
+      if (market) openedSearch(searchHash(category, parseHash().query));
       mountSearch(root, PATH, results);
       root.querySelector('[data-open-filters]')?.addEventListener('click', () => filterSheet(category, PATH, { ...parseHash().query, tab: 'mua-ban' }));
       const active = root.querySelector('.market-bar [aria-current]');

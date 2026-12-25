@@ -202,6 +202,7 @@
 		},
 		_transitionEnd: function(e) {
 			L.Util.requestAnimFrame(function() {
+				if (!this._map) return; // Chợ Việt Macao thêm: lớp nền đã gỡ trước khung hình này. Nâng cấp thư viện thì giữ dòng này.
 				var zoom = this._map.getZoom();
 				var center = this._map.getCenter();
 				var offset = this._map.latLngToContainerPoint(this._map.getBounds().getNorthWest());

@@ -22,15 +22,16 @@ import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, 
 import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
 
 const MENU = [
-  ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
+  ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tim-kiem-da-luu', 'bookmark', t('saved.title')], ['#/da-xem', 'history', t('seen.title')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
   ['#/thong-bao', 'bell', t('nav.notifications')], ['#/tai-khoan/cai-dat', 'settings', t('account.settings')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')],
 ];
+const OPEN = MENU.filter(([href]) => ['#/tim-kiem-da-luu', '#/da-xem', '#/tai-khoan/cai-dat', '#/tai-khoan/tro-giup'].includes(href)); // khách chưa đăng nhập cũng dùng được
 const menu = (unread, items = MENU, chats = 0) => html`<nav class="menu-list card" aria-label="${t('nav.account')}">${items.map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${href === '#/thong-bao' && unread > 0 && html`<b class="badge">${unread}</b>`}${href === '#/tai-khoan/tin-nhan' && chats > 0 && html`<b class="badge">${chats}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
 export async function profilePage() {
   const user = getUser();
   const bar = html`<header class="topbar"><h1 class="topbar-title start">${t('nav.account')}</h1><div class="topbar-actions">${bellButton()}<a class="icon-btn" href="#/tai-khoan/cai-dat" aria-label="${t('settings.title')}">${icon('settings')}</a></div></header>`;
-  if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, MENU.slice(4))}` };
+  if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, OPEN)}` };
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
     // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
     !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? listRequests().then((x) => x.length, () => 0) : 0]);

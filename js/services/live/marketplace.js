@@ -152,6 +152,7 @@ export async function searchListings(o = {}) {
   if (o.storeId) add('store_id', `eq.${o.storeId}`);
   if (o.ownerId) { add('owner_id', `eq.${o.ownerId}`); add('store_id', 'is.null'); }
   if (o.excludeId) add('id', `neq.${o.excludeId}`);
+  if (o.since) add('published_at', `gt.${o.since}`);
   if (o.area) add('area', `eq.${o.area}`);
   if (o.featured) add('is_featured', 'is.true');
   // Danh mục không có khái niệm còn/hết (tin tức, rao vặt) thì không tính là "còn hàng".
@@ -199,6 +200,8 @@ export async function countAdsByArea(slugs) {
   return out;
 }
 
+/** Các tin theo mã, đúng thứ tự đã cho. Tin đã ẩn, đã bán hoặc đã xóa thì bỏ qua. */
+export const listListings = (ids) => listingsById(ids.filter(isId).slice(0, 90));
 async function listingsById(ids) {
   if (!ids.length) return [];
   const items = await toListings(await api.select('listings', [['select', LISTING], ['id', inList(ids)], ['status', 'eq.published'], ['is_hidden', 'eq.false']]));

@@ -44,7 +44,9 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 7-9 | Tham số lạ đi vòng qua bộ đệm của `/api/news`, `/api/events` | Nghi vấn, cần đo trên Vercel |
 | 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
-| | Bản đồ: một lần thấy lỗi `getZoom` trong console khi máy thử quá tải | Nghi vấn: vào ra trang bản đồ 34 lần với CPU chậm 4 lần không lặp lại |
+| | Tìm kiếm đã lưu chỉ đếm tin mới khi mở ứng dụng, chưa gửi thông báo; đổi máy thì không theo sang | Muốn có thì phải lưu lên database và thêm phần gửi, cần duyệt riêng |
+| | 91 câu tiếng Quảng Đông mới đối chiếu phiên âm bằng máy, chưa có người nói tiếng Quảng Đông duyệt; nút nghe chưa thử trên điện thoại thật | Nên nhờ một người đọc lại, trước hết là nhóm Khám bệnh và Khi gặp chuyện |
+| | Trang Tính lương không ghi hệ số làm thêm theo luật, người dùng tự nhập theo hợp đồng | Chưa mở được văn bản Luật 7/2008 để kiểm. Xem [CONG-CU.md](CONG-CU.md) |
 | 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |
 
 ## 4. Luồng chưa có bài thử giao diện (10-4)

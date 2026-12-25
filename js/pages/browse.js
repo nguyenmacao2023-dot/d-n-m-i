@@ -14,6 +14,8 @@ import { getCategory, picks } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
+import { saveSearchButton } from '../ui/mine.js';
+import { openedSearch } from '../core/mine.js';
 import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, photo } from '../ui/components.js';
 
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
@@ -29,24 +31,49 @@ export function toSearch(category, query) {
 }
 
 const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label') };
-/** Các bộ lọc đang bật, mỗi cái một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
-export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
-  const area = areaOf(query);
-  const without = (keys) => buildHash(path, { ...query, page: '', ...Object.fromEntries(keys.map((k) => [k, ''])) });
-  const chip = (label, keys, href = without(keys)) => html`<a class="chip" data-replace href="${href}" aria-label="${t('filter.remove', { name: label })}">${label}${icon('x')}</a>`;
+/** Các bộ lọc đang bật: [tên, khóa trên địa chỉ, địa chỉ khi bỏ nó nếu không phải chỉ xóa khóa]. */
+function filtersOn(category, path, query) {
   const [min, max] = [readPrice(query.min).text, readPrice(query.max).text];
   const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
   const fields = category?.fields.filter((f) => f.filter && query[f.key]) ?? [];
-  const on = !market ? [] : [
+  return [
     ...Object.keys(FILTER_LABELS).filter((k) => query[k]).map((k) => [k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k], [k]]),
     ...(price ? [[price, ['min', 'max', 'currency']]] : []),
     ...fields.flatMap((f) => (f.type === 'checks' ? picks(query[f.key]).map((v, _, all) => [term(v), [f.key], buildHash(path, { ...query, page: '', [f.key]: all.filter((o) => o !== v).join(',') })]) : [[f.type === 'date' ? (isDay(query[f.key]) ? t('filter.moveBy', { date: formatDate(query[f.key]) }) : query[f.key]) : f.isUnit ? t('filter.per', { unit: term(query[f.key]) }) : term(query[f.key]), [f.key]]])),
   ];
+}
+/** Mỗi bộ lọc đang bật một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
+export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
+  const area = areaOf(query);
+  const without = (keys) => buildHash(path, { ...query, page: '', ...Object.fromEntries(keys.map((k) => [k, ''])) });
+  const chip = (label, keys, href = without(keys)) => html`<a class="chip" data-replace href="${href}" aria-label="${t('filter.remove', { name: label })}">${label}${icon('x')}</a>`;
+  const on = market ? filtersOn(category, path, query) : [];
   if (!on.length && !area) return '';
   return html`<div class="chips active-chips ${cls}" role="group" aria-label="${t('filter.active')}">
     ${area && query.khu === area ? chip(t('filter.inArea', { area: areaName(area) }), ['khu']) : area && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
     ${on.map(([label, keys, href]) => chip(label, keys, href))}
     ${on.length > 1 && html`<a class="text-btn" data-replace href="${without(on.flatMap(([, keys]) => keys))}">${t('filter.clear')}</a>`}</div>`;
+}
+
+/* Tìm kiếm đã lưu */
+/** Địa chỉ chuẩn của những gì đang lọc: cùng bộ lọc thì cùng địa chỉ, dù mở từ danh mục hay từ tab Mua bán. '' khi chưa lọc gì. */
+export function searchHash(category, query) {
+  const area = areaOf(query);
+  const { attributes, ...o } = toSearch(category, query);
+  const on = { q: o.q?.trim(), ...Object.fromEntries(['open', 'available', 'map', 'free', 'min', 'max'].map((k) => [k, o[k]])), ...((o.min || o.max) && { currency: o.currency ?? 'MOP' }), ...attributes, khu: area };
+  if (!category && !Object.values(on).some(Boolean)) return '';
+  return buildHash(category ? `/danh-muc/${category.slug}` : '/kham-pha', { ...(!category && { tab: 'mua-ban' }), ...on });
+}
+const readSearch = (hash) => { const { path, query } = parseHash(hash); return { path, query, category: getCategory(path.split('/')[2]) }; };
+/** Tên của một tìm kiếm theo ngôn ngữ đang dùng: danh mục, từ khóa, từng bộ lọc rồi khu vực. */
+export function searchName(hash) {
+  const { path, query, category } = readSearch(hash);
+  return [category?.name ?? t('feed.market'), query.q && `“${query.q}”`, ...filtersOn(category, path, query).map(([label]) => label), query.khu && areaName(query.khu)].filter(Boolean);
+}
+/** Số tin đăng từ lần cuối mở tìm kiếm này. */
+export async function countNew({ hash, at }) {
+  const { query, category } = readSearch(hash);
+  return (await searchListings({ ...toSearch(category, query), page: 1, pageSize: 1, since: at })).total;
 }
 
 /** Không có tin phù hợp: bỏ bộ lọc nếu đang lọc, đổi khu vực nếu đang xem một khu. */
@@ -64,9 +91,9 @@ async function listing(category, path, query) {
   const filtered = Object.keys(query).some((k) => query[k] && !['page', 'category', 'searching', 'sort'].includes(k));
   if (!total) {
     return !filtered && !area ? firstListing(category) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
-          action: clearOrMove(filtered && buildHash(path), area) });
+          action: html`${clearOrMove(filtered && buildHash(path), area)}${saveSearchButton(searchHash(category, query), true)}` });
   }
-  return html`<p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>
+  return html`<div class="result-head"><p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>${saveSearchButton(searchHash(category, query))}</div>
     <div class="row-list">${items.map((l) => listingRow(l))}</div>
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}${cappedNote({ items, total, hasMore })}`;
 }
@@ -161,6 +188,7 @@ function mountBrowse(root, category, path) {
     replaceRoute(buildHash(path, { ...parseHash().query, sort: e.target.value, page: '' }));
     refresh();
   });
+  openedSearch(searchHash(category, parseHash().query));
   mountSearch(root, path, (query) => results(category, path, query));
 }
 

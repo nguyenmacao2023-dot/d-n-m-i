@@ -3,6 +3,6 @@ import { isDemo } from '../core/config.js';
 const source = await import(isDemo ? './demo/marketplace.js' : './live/marketplace.js');
 export const {
   listCategories, searchListings, getListing, getListingContacts, listStores, getStore, listMyStores, saveStore, deleteStore, toggleFavorite, toggleFollow,
-  listFavorites, dropFavorites, listFollowedStores, listMyListings, getProfileStats, saveListing, setListingStatus, renewListing, setListingAvailable, deleteListing,
+  listListings, listFavorites, dropFavorites, listFollowedStores, listMyListings, getProfileStats, saveListing, setListingStatus, renewListing, setListingAvailable, deleteListing,
   countAdsByArea, listNotifications, markNotificationsRead, countUnread,
 } = source;

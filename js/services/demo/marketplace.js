@@ -51,6 +51,7 @@ export async function searchListings(o = {}) {
     if (o.storeId && l.storeId !== o.storeId) return false;
     if (o.ownerId && (l.store || l.ownerId !== o.ownerId)) return false;
     if (o.excludeId && l.id === o.excludeId) return false;
+    if (o.since && Date.parse(l.publishedAt) <= Date.parse(o.since)) return false;
     if (o.area && l.area !== o.area) return false;
     if (o.featured && !l.featured) return false;
     // Danh mục không có khái niệm còn/hết (tin tức, rao vặt) thì không tính là "còn hàng".
@@ -122,6 +123,7 @@ export async function toggleFollow(storeId, on) {
   return getStore(storeId);
 }
 
+export async function listListings(ids) { const all = allListings(); return ids.map((id) => all.find((l) => l.id === id)).filter(Boolean); }
 export async function listFavorites(page = 1) {
   requireUser();
   const all = allListings();
