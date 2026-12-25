@@ -24,7 +24,7 @@ const top = () => /ResumedActivity:? ?=?.*? (\S+\/\S+)/.exec(sh('dumpsys activit
 const inApp = () => top().startsWith(APP);
 async function until(check, what, ms = 30000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Error(`${what} (đợi ${ms / 1000} giây)`); await wait(400); } }
 const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: cần ${JSON.stringify(want)}, nhận được ${JSON.stringify(got)}`); };
-const screen = () => sh('uiautomator dump /sdcard/man-hinh.xml >/dev/null 2>&1; cat /sdcard/man-hinh.xml');
+const screen = () => sh('rm -f /sdcard/man-hinh.xml; uiautomator dump /sdcard/man-hinh.xml >/dev/null 2>&1; cat /sdcard/man-hinh.xml 2>/dev/null');
 /** Chạm vào nút của máy (không phải của trang) theo mã hoặc chữ. */
 async function press(pattern, what) {
   const [, x1, y1, x2, y2] = await until(() => screen().split('<node').find((n) => pattern.test(n))?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/), what);
@@ -154,17 +154,24 @@ await step('Đăng nhanh: bấm chọn ảnh thì mở bảng chọn; hủy thì
   same(await page.locator('#main textarea').first().inputValue(), 'Bán xe đạp, còn mới', 'Chữ đang viết');
   return where;
 });
-await step('Bàn phím hiện lên không che ô đang viết', async () => {
+await step('Bàn phím hiện lên không che ô đang viết, 5 lần liền', async () => {
   const box = page.locator('#main textarea').first();
-  const before = await page.evaluate(() => innerHeight);
-  await tap(box);
-  await until(() => /mInputShown=true/.test(sh('dumpsys input_method | grep -m1 mInputShown')), 'Bàn phím');
-  await wait(3000);
-  shot('6-ban-phim');
-  const [after, bottom] = await box.evaluate((x) => [innerHeight, x.getBoundingClientRect().top]);
-  sh('input keyevent 4');
-  if (!(after < before && bottom >= 0 && bottom < after)) throw new Error(`Khung ${before} → ${after}, ô viết ở ${bottom}`);
-  return { before, after };
+  const tall = await until(() => page.evaluate(() => (innerHeight > 600 ? innerHeight : 0)), 'Khung khi chưa có bàn phím');
+  const took = [];
+  for (let i = 1; i <= 5; i++) {
+    const from = Date.now();
+    await tap(box);
+    await until(() => page.evaluate((h) => innerHeight < h - 100, tall), `Bàn phím lần ${i} (các lần trước: ${took.join(', ')} ms; máy báo ${sh('dumpsys input_method | grep -m1 mInputShown')})`, 12000);
+    took.push(Date.now() - from);
+    await wait(1000);
+    if (i === 1) { await wait(2000); shot('6-ban-phim'); }
+    const [height, y] = await box.evaluate((x) => [innerHeight, x.getBoundingClientRect().top]);
+    if (!(y >= 0 && y < height)) throw new Error(`Lần ${i}: ô viết ở ${y}, khung còn ${height}`);
+    sh('input keyevent 4');
+    await until(() => page.evaluate((h) => innerHeight === h, tall), `Bàn phím ẩn lần ${i}`, 12000);
+    await wait(500);
+  }
+  return took;
 });
 await step('Micro: chỉ hỏi khi cần, cho phép thì ghi được', async () => {
   await page.evaluate(() => { window.mic = null; navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { window.mic = `được ${s.getAudioTracks().length}`; s.getTracks().forEach((x) => x.stop()); }, (e) => { window.mic = e.name; }); });
@@ -245,8 +252,7 @@ await step('Mất mạng: hiện màn hình của app, có mạng lại bấm Th
   await serve();
   await press(/id\/retry/, 'Nút Thử lại');
   await until(() => page.evaluate(() => document.querySelector('#nav a') && location.host).catch(() => ''), 'Vào lại');
-  await wait(1500);
-  same(/id\/retry/.test(screen()), false, 'Màn hình mất mạng phải ẩn');
+  await until(() => { const now = screen(); return now.includes('android.webkit.WebView') && !/id\/retry/.test(now); }, 'Màn hình mất mạng phải ẩn');
   shot('13-vao-lai');
 });
 await device.close();
