@@ -141,7 +141,7 @@ export default [
     await list.locator('#main [data-results] article').first().waitFor();
     x.same(await list.locator(`#main [data-results] a[href="#/tin/${TIN.nha}"]`).count(), 0, 'Lọc Cần thuê mà ra tin cho thuê');
     const card = (await list.locator('#main [data-results] article').filter({ has: list.locator(`a[href="#/tin/${id}"]`) }).first().innerText()).replace(/\s+/g, ' ');
-    x.ok(['Cần thuê', 'Phòng riêng', '2 người ở', '3,000 MOP'].every((part) => has(card, part)), `Thẻ tin: ${card}`);
+    x.ok(['Cần thuê', 'Phòng riêng', '2 người ở', '3.000 MOP'].every((part) => has(card, part)), `Thẻ tin: ${card}`);
     await x.go(list, `#/danh-muc/tim-tro?roomKind=${encodeURIComponent('Cho thuê')}`);
     await list.locator(`#main [data-results] a[href="#/tin/${TIN.nha}"]`).first().waitFor(); // tin cũ không ghi loại vẫn là cho thuê
     x.same(await list.locator(`#main [data-results] a[href="#/tin/${id}"]`).count(), 0, 'Lọc Cho thuê mà ra tin cần thuê');
@@ -223,7 +223,7 @@ export default [
     await asks.locator('button').first().click(); // bấm hai lần không lặp chữ
     await asks.locator('button').nth(1).click();
     x.same([await input.inputValue(), x.s.db.messages.length], [`${first} ${second}`, 0], 'Chỉ điền, không tự gửi');
-    await page.locator('[data-chat-form] [data-write] button').click();
+    await page.locator('[data-chat-form] [data-write] button.send').click();
     await asks.waitFor({ state: 'hidden' });
     await x.until(() => x.s.db.messages.length === 1, 'Chưa gửi được');
     const lan = await x.open(`#/tro-chuyen/${x.s.db.conversations[0].id}`, { user: WHO.lan });

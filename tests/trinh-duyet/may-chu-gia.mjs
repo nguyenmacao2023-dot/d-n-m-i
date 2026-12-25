@@ -317,6 +317,18 @@ export function createServer({ categories = {} } = {}) {
       (p_images ?? []).forEach((path, i) => db.post_media.push({ post_id: p_id, storage_path: path, sort_order: i }));
       return null;
     },
+    my_anon: (_, me) => [...(db.anon ?? new Map())].filter(([, u]) => u === me).map(([id]) => ({ id })),
+    save_anon_post({ p_id, p_topic, p_content }, me) { if (!p_content?.trim()) throw new DbError('23514'); addPost({ id: p_id, author_id: '00000000-0000-4000-8000-00000000a0a0', topic: p_topic, content: p_content.trim() }); (db.anon ??= new Map()).set(p_id, me); return null; },
+    add_anon_comment({ p_post, p_parent, p_content, p_client }, me) { const id = randomUUID(); db.post_comments.push({ id, post_id: p_post, author_id: '00000000-0000-4000-8000-00000000a0a0', parent_id: p_parent, content: p_content, status: 'published', client_id: p_client, created_at: now(), edited_at: null }); db.posts.find((p) => p.id === p_post).comment_count += 1; (db.anon ??= new Map()).set(id, me); return id; },
+    save_anon_listing({ p_id, p_data: d, p_images }, me) {
+      const anon = '00000000-0000-4000-8000-00000000a0a0';
+      if (['gui-tien', 'viec-lam'].includes(d.category_id) || d.store_id) throw new DbError('23514');
+      if ((p_images ?? []).some((p) => !p.startsWith(`${anon}/`))) throw new DbError('23514');
+      (db.anon ??= new Map()).set(p_id, me);
+      addListing({ id: p_id, owner_id: anon, category_id: d.category_id, title: d.title, description: d.description, price: d.price, currency: d.currency, area: d.area, category_data: d.category_data, phone: d.phone, images: p_images });
+      return null;
+    },
+    admin_anon_author: ({ p_id }) => accounts.get(db.anon?.get(p_id))?.username ?? null,
     delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me); if (!c) throw new DbError('42501'); if (c.status === 'published') db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
     save_store({ p_id, p_data }, me) {
       if (!['merchant', 'admin'].includes(roleOf(me))) throw new DbError('42501');
@@ -410,6 +422,9 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    if (path === '/functions/v1/viet-tin') if (quick.some((r) => r.body.startsWith('Hỏi'))) return { json: { verdict: 'not_listing', ask_message: '', category: 'cho-viet', title: 'Hỏi thẻ xanh', description: 'Câu hỏi.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [], crops: [] } };
+    if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', posted_at: '3 phút', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
+    if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
@@ -484,9 +499,18 @@ export function createServer({ categories = {} } = {}) {
     ws.onClose(() => { sockets.delete(s); });
   }
 
+  // Đăng nhanh (supabase/proposals/quick_posts.sql).
+  PUBLIC_RPC.add('submit_quick_post');
+  const quick = [];
+  Object.assign(RPC, {
+    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
+    admin_quick_posts: () => quick,
+    delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
+  });
+
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),

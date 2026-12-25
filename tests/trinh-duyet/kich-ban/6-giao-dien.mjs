@@ -4,16 +4,17 @@ import { sideways, nameless, contrast, smallInputs, underNotch } from '../do-tra
 import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
-const SAMPLES = { '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
-  '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE };
-const MORE = ['/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', `/tin/${TIN.pho}`, '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
+const SAMPLES = {
+  '/macao-theo-gio/:buoi': '#/macao-theo-gio/chieu', '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
+  '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}` };
+const MORE = ['/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
 function hashes(x, chat) {
   const list = [...readFileSync(join(x.app.root, 'js/main.js'), 'utf8').matchAll(/^route\('([^']+)'/gm)].map((m) => m[1]);
   x.ok(list.length > 30, 'Không đọc được danh sách đường dẫn trong js/main.js');
   return [...list, ...MORE].map((path) => {
     const sample = path === '/tro-chuyen/:id' ? chat : SAMPLES[path];
     if (path.includes(':') && !sample) throw new Error(`Trang mới ${path}: hãy thêm mẫu vào SAMPLES trong kich-ban/6-giao-dien.mjs`);
-    return `#${path.replace(/:\w+/, sample)}`;
+    return `#${path.replace(/:\w+(\/:\w+)*/, sample)}`;
   });
 }
 /** Mỗi màn hình có đủ thứ để vẽ: tin nhắn dài, yêu cầu đang chờ, thông báo, tin đã lưu. */
@@ -83,6 +84,11 @@ export default [
     await tour(x, page, hashes(x, chat), async () => { const r = await page.evaluate(contrast); checked += r.checked; return r.low; });
     x.ok(checked > 800, `Chỉ đo được ${checked} đoạn chữ, phép đo có vấn đề`);
   }],
+  ...['night', 'evening'].map((time) => [`nền tối (${time}): chữ đạt tương phản ở mọi trang, kiểu Cơ bản và Nâng cao`, async (x) => {
+    const chat = furnish(x);
+    const page = await x.open('#/', { user: WHO.lan, store: { theme: 'dark', mode: time === 'night' ? 'advanced' : 'basic' } });
+    await tour(x, page, hashes(x, chat), async () => { await page.waitForFunction(() => !document.querySelector('#main[aria-busy=true], #main [data-results][aria-busy=true]')); /* đang tải lại thì danh sách mờ đi */ await page.evaluate((v) => { document.documentElement.dataset.time = v; }, time); return (await page.evaluate(contrast)).low; });
+  }]),
   ...['zh-CN', 'en'].map((lang) => [`đổi ngôn ngữ sang ${lang}: giao diện đổi, tải lại vẫn giữ, không sót tiếng Việt ở thanh dưới`, async (x) => {
     const page = await x.open('#/tai-khoan/cai-dat');
     await page.locator('#main [data-action=lang]').click();
@@ -92,9 +98,9 @@ export default [
     await x.ready(page);
     x.same(await page.evaluate(() => document.documentElement.lang), lang, 'Thuộc tính lang');
     const nav = await page.locator('#nav').innerText();
-    for (const key of ['nav.home', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
+    for (const key of ['nav.market', 'nav.livingShort', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
     await x.go(page, `#/tin/${TIN.nha}`);
-    x.ok((await page.locator('#main').innerText()).includes(x.t('chat.startPoster', {}, lang)), 'Trang tin chưa dịch');
+    x.ok((await page.locator('#main .btn-chat').getAttribute('aria-label')).includes(x.t('chat.startPoster', {}, lang)) && (await page.locator('#main').innerText()).includes(x.t('report.listing', {}, lang)), 'Trang tin chưa dịch');
   }]),
   ['ba từ điển cùng số khóa, không dùng tham số lạ', async (x) => { // thiếu khóa thì ứng dụng lặng lẽ dùng tiếng Việt, nhìn màn hình khó thấy
     const params = (text) => [...new Set([...text.matchAll(/\{(\w+)/g)].map((m) => m[1]))];

@@ -31,11 +31,20 @@ export async function startDirectConversation(userId) {
   requireUser();
   try { return await api.rpc('start_direct_conversation', { p_user: userId }); } catch (error) { throw error.code === '22023' ? new Error(t('chat.error.self')) : shut(error); } // khách đăng nhập xong mới biết là mình
 }
+/** Tin cuối là cuộc gọi hoặc tin thoại: đọc thêm số giây để ghi "Cuộc gọi nhỡ" hoặc độ dài. Hỏng thì chỉ thiếu chi tiết này. */
+async function lastLengths(items) {
+  const some = items.filter((c) => ['call', 'voice'].includes(c.lastKind)).slice(0, 50);
+  if (!some.length) return new Map();
+  const rows = await api.select('messages', [['select', 'conversation_id,media_seconds,created_at'], ['conversation_id', `in.(${some.map((c) => c.id).join(',')})`], ['media_kind', 'in.(call,voice)'], ['order', 'created_at.desc'], ['limit', 200]]).catch(() => []);
+  const found = new Map();
+  for (const r of rows) if (!found.has(r.conversation_id) && some.some((c) => c.id === r.conversation_id && Date.parse(c.lastAt) === Date.parse(r.created_at))) found.set(r.conversation_id, r.media_seconds ?? 0);
+  return found;
+}
 export async function listConversations() {
   requireUser();
   const items = (await api.rpc('my_conversations', {})).map(toConversation);
-  const photoOf = await photosOfPeople(items.map((c) => c.otherId));
-  return items.map((c) => ({ ...c, otherAvatar: photoOf(c.otherId) }));
+  const [photoOf, lengthOf] = await Promise.all([photosOfPeople(items.map((c) => c.otherId)), lastLengths(items)]);
+  return items.map((c) => ({ ...c, otherAvatar: photoOf(c.otherId), lastSeconds: lengthOf.get(c.id) ?? null }));
 }
 export async function getConversation(id) {
   requireUser();

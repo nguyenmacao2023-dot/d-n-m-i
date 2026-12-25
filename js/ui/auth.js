@@ -2,6 +2,7 @@
 import { t } from '../core/i18n.js';
 import { canTryDemo, isDemo, PRIVACY_URL } from '../core/config.js';
 import { html, setInvalid } from '../core/html.js';
+import { inAppBrowser } from '../core/device.js';
 import { refresh } from '../core/router.js';
 import { icon, googleIcon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
@@ -92,8 +93,6 @@ const FIELD_OF = { username_taken: 'username', username_invalid: 'username', pas
 const SOCIAL = { google: 'Google', facebook: 'Facebook' };
 // Facebook ra mắt cùng app Chợ Việt Macao: trên web, người dùng phải gõ lại mật khẩu Facebook vì trang web không tự mở được app Facebook. Mở lại thì xóa khỏi đây.
 const WITH_APP = new Set(['facebook']);
-// Trình duyệt nằm trong ứng dụng khác (WeChat, Zalo, Facebook...). Google không cho đăng nhập ở đây, nên nhắc mở bằng trình duyệt thật.
-const inAppBrowser = /MicroMessenger|Zalo|FBAN|FBAV|Instagram|\bLine\//i.test(navigator.userAgent);
 
 /** after: việc người dùng đang làm dở trước khi bị mời đăng nhập, chạy tiếp sau khi vào được. */
 export function openLogin(message = t('login.default'), after = null, { mode: firstMode = 'in', back } = {}) {

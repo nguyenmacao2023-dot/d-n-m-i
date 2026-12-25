@@ -4,7 +4,7 @@ import { TIN, WHO } from '../may-chu-gia.mjs';
 
 const main = (page, sel) => page.locator(`#main ${sel}`).first();
 const box = (page) => page.locator('[data-chat-form] [name=body]');
-async function say(page, text) { await box(page).fill(text); await page.locator('[data-chat-form] [data-write] button').click(); }
+async function say(page, text) { await box(page).fill(text); await page.locator('[data-chat-form] [data-write] button.send').click(); }
 const bubble = (page, text) => page.locator('[data-chat] li').filter({ hasText: text });
 /** Hai người đã chấp nhận nhau, có sẵn một tin mỗi bên. */
 function openTalk(x) {
@@ -114,7 +114,7 @@ export default [
   }],
   ['nút trong ô soạn tin có tên đúng việc', async (x) => {
     const page = await x.open(`#/tro-chuyen/${openTalk(x)}`, { user: WHO.minh });
-    const name = await page.locator('[data-chat-form] [data-write] button').getAttribute('aria-label');
+    const name = await page.locator('[data-chat-form] [data-write] button.send').getAttribute('aria-label');
     x.ok(name !== x.t('comment.send'), `Nút gửi tin nhắn đọc là "${name}"`);
   }],
   ['video gửi đi không còn tọa độ nơi quay', async (x) => {
@@ -123,7 +123,7 @@ export default [
     const file = new URL('../../mau/video-co-vi-tri.mp4', import.meta.url);
     await page.locator('[data-chat-form] [data-video]').setInputFiles(fileURLToPath(file));
     await page.locator('[data-picked] video').waitFor();
-    await page.locator('[data-chat-form] [data-write] button').click();
+    await page.locator('[data-chat-form] [data-write] button.send').click();
     await x.until(() => page.evaluate(() => window.sent.length), 'Video chưa được tải lên');
     const sent = Buffer.from((await page.evaluate(() => window.sent))[0]);
     x.same(sent.length, readFileSync(file).length, 'Độ dài tệp');

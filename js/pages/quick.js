@@ -1,0 +1,85 @@
+// Đăng nhanh (#/dang-nhanh) cho người gửi, và danh sách chờ duyệt (#/duyet-tin) cho quản trị viên.
+import { t } from '../core/i18n.js';
+import { html } from '../core/html.js';
+import { isDemo } from '../core/config.js';
+import { timeAgo } from '../core/format.js';
+import { refresh } from '../core/router.js';
+import { getUser, loadProfile } from '../services/session.js';
+import { cleanSeller, cleanSource } from '../services/rules.js';
+import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
+import { toast } from '../ui/overlay.js';
+import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { topBar, notice, emptyState } from '../ui/components.js';
+
+export async function quickPage(_, query) {
+  const title = t('quick.title');
+  return {
+    title, nav: 'post',
+    body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
+      <p class="notice">${t('quick.intro')}</p>
+      ${!isDemo && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
+      <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
+      <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
+      <div class="field" data-photos><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>
+      <label class="field"><span>${t('source.sellerField')}</span><input name="seller" maxlength="60"></label>
+      <label class="field"><span>${t('source.link')}</span><input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..."><small>${t('source.hint')}</small></label>
+      <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"><small>${t('quick.phoneHint')}</small></label>
+      <em class="error" role="alert"></em>
+      ${isDemo && notice(t('form.preview'))}
+      <button class="btn btn-primary btn-block" type="submit">${t('quick.send')}</button></form>`,
+    mount(root) {
+      const form = root.querySelector('[data-quick]');
+      // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
+      if (query.cach === 'chu') requestAnimationFrame(() => form.elements.body.focus({ preventScroll: true })); // sau khi khung trang đặt con trỏ xong
+      if (query.cach === 'anh' && navigator.userActivation?.isActive) form.querySelector('[data-shots] input[type=file]').click();
+      const button = form.querySelector('[type=submit]');
+      const error = form.querySelector('[role=alert]');
+      const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });
+      // Ảnh màn hình giữ cỡ lớn hơn để chữ còn đọc được, và không quá cỡ AI nhận (để khung cắt khớp điểm ảnh).
+      const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 6, maxSide: 1560, button });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (button.disabled) return;
+        const body = form.elements.body.value.trim();
+        const phone = form.elements.phone.value.replace(/[ .-]/g, '');
+        error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : !(!phone && shots.length) && !/^\+?\d{8,19}$/.test(phone) ? t('quick.badPhone') : '';
+        const seller = cleanSeller(form.elements.seller.value);
+        const typed = form.elements.source.value.trim();
+        const source = cleanSource(typed);
+        if (!error.textContent && typed && !source) error.textContent = t('source.bad');
+        if (error.textContent) return;
+        if (isDemo) { error.textContent = t('form.preview'); return; }
+        button.disabled = true;
+        try {
+          await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
+          form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
+        } catch (failed) { error.textContent = failed.message; button.disabled = false; }
+      });
+    },
+  };
+}
+
+export async function reviewQuickPage() {
+  const title = t('quick.review');
+  const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/quan-tri' })}${content}`, mount });
+  if (getUser() && getUser().role !== 'admin') await loadProfile();
+  if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
+  const rows = await listQuick();
+  return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
+      <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
+      ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
+      ${!r.draft && html`<p class="notice"><span>${t('quick.waiting')}</span></p>`}
+      ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
+      ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
+      <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
+      <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
+      <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>
+        <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`)
+    : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
+  (root) => root.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-drop]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    try { await deleteQuick(b.dataset.drop); refresh(); } catch (error) { toast(error.message, 'error'); b.disabled = false; }
+  }));
+}

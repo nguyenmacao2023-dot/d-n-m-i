@@ -107,7 +107,7 @@ export default [
     x.same(await page.locator('#main [data-action=retry]').count(), 0, 'Trang lỗi thay cho cửa hàng');
   }],
   ['Menu ở trang Cộng đồng mở "Tất cả tin rao vặt": bảng tự đóng (2-5)', async (x) => {
-    const page = await x.open('#/kham-pha');
+    const page = await x.open('#/kham-pha?tab=mua-ban&category=thanh-ly');
     await main(page, '[data-action=menu]').click();
     await page.locator('#sheet a[href="#/kham-pha?tab=mua-ban"]').click();
     await page.waitForFunction(() => location.hash === '#/kham-pha?tab=mua-ban' && !document.getElementById('sheet').open);
@@ -152,13 +152,14 @@ export default [
     await minh.locator('#sheet form .btn-primary').click();
     await x.until(() => x.s.db.reports.some((r) => r.details === 'Đã lấy cọc rồi khóa máy'), 'Báo cáo không tới máy chủ');
   }],
-  ['vẽ lại trang chủ sau khi theo dõi: các dải ngang giữ nguyên chỗ (2-12)', async (x) => {
+  ['vẽ lại trang chủ: các dải ngang giữ nguyên chỗ (2-12)', async (x) => {
+    for (let n = 0; n < 6; n += 1) x.s.addStore({ id: `00000000-0000-4000-8000-0000000007${10 + n}`, owner: WHO.lan, name: `Quán số ${n}` });
     const page = await x.open('#/', { user: WHO.minh });
     await page.locator('#main .shop-strip').waitFor();
-    await page.evaluate(() => { document.querySelector('#main .cat-strip').scrollLeft = 200; });
+    await page.evaluate(() => { document.querySelector('#main .shop-strip').scrollLeft = 120; });
     await page.evaluate(() => import('/js/core/router.js').then((m) => m.refresh()));
     await page.waitForTimeout(400);
-    x.same(await page.evaluate(() => Math.round(document.querySelector('#main .cat-strip').scrollLeft)), 200, 'Chỗ của dải danh mục');
+    x.same(await page.evaluate(() => Math.round(document.querySelector('#main .shop-strip').scrollLeft)), 120, 'Chỗ của dải cửa hàng');
   }],
   ['đang gõ tìm thì trang vẽ lại: giữ đủ chữ, địa chỉ và kết quả khớp nhau (4-3)', async (x) => {
     const page = await x.open('#/danh-muc/thanh-ly?searching=1');

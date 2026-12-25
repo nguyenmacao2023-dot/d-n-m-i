@@ -86,7 +86,7 @@ export function underNotch(safe) {
   const strip = (e) => { for (let up = e.parentElement; up; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowX) && up.scrollWidth > up.clientWidth + 1) return true; return false; };
   const out = new Set();
   for (const e of document.querySelectorAll('a, button, input, select, textarea, h1, h2, h3, p, span, b, dt, dd, small')) {
-    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('.sr-only, .status-line, .count')) continue; // .status-line lùi trái 11px nhưng phần đó đã cắt bỏ; .count là số nhỏ cố ý thò ra 4px ở góc nút chuông
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('.sr-only, .status-line, .count, .gallery-item')) continue; // .gallery-item là ảnh tràn viền; .status-line lùi trái 11px nhưng phần đó đã cắt bỏ; .count là số nhỏ cố ý thò ra 4px ở góc nút chuông
     if (!e.matches('a, button, input, select, textarea') && ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
     const r = e.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || (r.left >= safe - 1 && r.right <= innerWidth - safe + 1) || strip(e)) continue;

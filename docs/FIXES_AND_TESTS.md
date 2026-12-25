@@ -90,7 +90,7 @@ Kiểm thử: SQL 14/14, hoàn tác trả lại cấu trúc y như trước; log
 
 ## Đợt lớn: tìm lại tin và công cụ (25/12/2026)
 
-Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm Đăng nhanh. Không cần SQL. Chi tiết và các quy tắc: [CONG-CU.md](CONG-CU.md).
+Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm Đăng nhanh. Đã lên `main` ngày 25/12/2026 cùng đợt thứ hai. Không cần SQL. Chi tiết và các quy tắc: [CONG-CU.md](CONG-CU.md).
 
 | Việc | Tệp chính |
 | --- | --- |
@@ -101,13 +101,13 @@ Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm �
 | Tính lương, chia tiền phòng, câu tiếng Quảng Đông | `js/pages/pay.js`, `split.js`, `phrases.js` |
 | Lỗi cũ: đổi cỡ màn hình rồi rời bản đồ ngay thì báo lỗi `getZoom`. Dựng lại được 3/3 lần, sửa xong đạt 3/3 | `assets/vendor/maplibre/leaflet-maplibre-gl.js` |
 
-Kiểm thử trên nhánh này: logic 211/211, trình duyệt 259/259 (14 bài mới, thêm 1 bài cho lỗi bản đồ).
+Kiểm thử trên nhánh này: logic 211/211, trình duyệt 259/259 (14 bài mới, thêm 1 bài cho lỗi bản đồ). Sau khi gộp vào `preview-ui` cùng Đăng nhanh: logic 211/211, trình duyệt 263/263.
 
 `chay.mjs` tự chạy 3 bài cùng lúc. Máy 4 nhân thì đừng chạy quá hai tiến trình, nếu không các bài đi qua mọi trang sẽ quá 45 giây.
 
 ## Đợt lớn thứ hai (25/12/2026)
 
-Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm Đăng nhanh. Không cần SQL. Quy tắc cần giữ: [CONG-CU.md](CONG-CU.md).
+Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm Đăng nhanh. Đã lên `main` ngày 25/12/2026 (`158b451`). Không cần SQL. Quy tắc cần giữ: [CONG-CU.md](CONG-CU.md).
 
 | Việc | Tệp chính |
 | --- | --- |
@@ -122,7 +122,7 @@ Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm �
 
 Lỗi tự gây ra và đã sửa trước khi đẩy: mở tin trọ cũ rồi lưu lại thì dữ liệu bị thêm "Cho thuê" (năm bài thử cũ bắt được).
 
-Kiểm thử trên nhánh này: logic 220/220, trình duyệt 269/269. Cú pháp tìm đúng dấu đã hỏi thử database staging thật, chỉ đọc. Chưa thử: điện thoại thật, đưa tệp lịch vào lịch của iPhone và Android.
+Kiểm thử trên nhánh này: logic 220/220, trình duyệt 269/269. Gộp vào `preview-ui` cùng Đăng nhanh: logic 220/220, trình duyệt 274/274. Cú pháp tìm đúng dấu đã hỏi thử database staging thật, chỉ đọc. Chưa thử: điện thoại thật, đưa tệp lịch vào lịch của iPhone và Android.
 
 ## Sửa gọi thoại (25/12/2026)
 
@@ -140,11 +140,11 @@ Làm trên nhánh `claude/goi-thoai`, tách từ `main` (`158b451`), không kèm
 
 Đã gọi thật giữa hai trang Chromium: mạng cho nối thẳng thì có tiếng; bỏ hết đường nối thẳng thì hỏng đúng như trên; thêm máy chủ trung chuyển (coturn chạy trong máy thử) thì nối được sau 0,3 giây.
 
-Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài mới). Chưa thử: Cloudflare thật (chưa có khóa), 4G thật, nút Loa ngoài trên điện thoại thật (mới dựa vào mã nguồn Chromium và thiết bị giả).
+Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài mới). Gộp vào `preview-ui` cùng Đăng nhanh và Đăng nhập nhanh: logic 227/227, trình duyệt 284/284. Bản đã lên `main` (`2eb55d1`, gộp cùng Đăng nhập nhanh): logic 227/227, trình duyệt 279/279. Chưa thử: Cloudflare thật (chưa có khóa), 4G thật, nút Loa ngoài trên điện thoại thật (mới dựa vào mã nguồn Chromium và thiết bị giả).
 
 ## Đợt lớn thứ ba (25/12/2026)
 
-Làm trên nhánh `claude/dot-lon-3`, tách từ `main` (`2eb55d1`), không kèm Đăng nhanh. Mã chạy được với database hiện tại. Ba tệp SQL và bản mới của Edge Function `push` **chưa chạy ở đâu**, thứ tự ghi ở [HANDOVER.md](HANDOVER.md).
+Làm trên nhánh `claude/dot-lon-3`, tách từ `main` (`2eb55d1`), không kèm Đăng nhanh. Đã lên web chính ngày 25/12/2026 (`94a09a8`) cùng ba tệp SQL (staging rồi Production) và Edge Function `push` phiên bản 7, xem [HANDOVER.md](HANDOVER.md).
 
 | Việc | Tệp chính |
 | --- | --- |
@@ -156,8 +156,38 @@ Làm trên nhánh `claude/dot-lon-3`, tách từ `main` (`2eb55d1`), không kèm
 | Tin trọ cũ có ghim: đổi tên địa điểm cũng hỏi xác nhận, để `room_location.sql` không làm mất ghim | `js/pages/post.js` |
 | Trang Quyền riêng tư nói về chuông báo tin và ghi chú, ba ngôn ngữ | `quyen-rieng-tu.html` |
 
-Kiểm thử trên nhánh này: logic 234/234, trình duyệt 286/286 (7 bài mới), SQL đạt hết (báo tin mới 40/40, từ khóa tìm kiếm 7/7, vị trí phòng trọ 14/14, cùng mọi bài cũ khi áp cả ba tệp).
+Kiểm thử trên nhánh này: logic 234/234, trình duyệt 286/286 (7 bài mới), SQL đạt hết (báo tin mới 40/40, từ khóa tìm kiếm 7/7, vị trí phòng trọ 14/14, cùng mọi bài cũ khi áp cả ba tệp). Gộp vào `preview-ui` (cùng Đăng nhanh và phần bot dự phòng của phiên làm việc khác): logic 239/239, trình duyệt 291/291.
+
+Bài thử "lọc nhiều tiện nghi" (`9-cho-moi`) thỉnh thoảng hỏng từ trước đợt này (2 trên 8 lần với mã cũ) vì đo trước khi trang vẽ lại; đã sửa bài thử, chạy lại 8/8.
 
 Đo trên Postgres tạm: 10.000 tìm kiếm so với 20 tin mới mất 8,4 giây, nên mỗi lượt chỉ làm tối đa 3.000 tìm kiếm; lượt không có tin mới mất 4 ms.
 
-Chưa thử: thông báo thật trên điện thoại cho loại tin mới này; máy chủ Hồng Kông có đọc được `www.gov.mo` hay không (chỉ biết sau khi lên web chính).
+Chưa thử: thông báo thật trên điện thoại cho loại tin mới này; Sau khi lên web chính: máy chủ Hồng Kông vẫn bị `www.gov.mo` trả `HTTP 405`, xem [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## Đợt lớn thứ tư (25/12/2026)
+
+Làm trên nhánh `claude/dot-lon-4`, tách từ `main` (`94a09a8`), không kèm Đăng nhanh. Không đổi database, không đổi Edge Function. Chưa lên web chính, đang chờ chủ dự án duyệt.
+
+| Việc | Tệp chính |
+| --- | --- |
+| Danh mục trống hoặc tìm không ra tin: một nút bật chuông báo tin mới (khách thì đăng nhập xong là bật luôn), một nút đăng tin cần thuê, tìm việc, cần tìm với ô đã điền sẵn | `js/ui/mine.js`, `js/pages/browse.js`, `js/pages/post.js`, `js/ui/actions.js` |
+| Bài rao soạn sẵn để dán vào nhóm Facebook, Zalo; không lấy số điện thoại ở phần liên hệ, tên địa điểm hay ghim | `js/ui/advert.js`, `js/pages/listing.js` |
+| Tờ rơi có mã QR cho tin, cửa hàng, ứng dụng; vẽ ngay trên máy, không gửi đi đâu | `js/core/qr.js`, `js/pages/flyer.js` |
+| Trang Mời bạn bè, nút cài lên màn hình chính | `js/pages/flyer.js`, `js/services/install.js`, `js/pages/account.js` |
+| Địa chỉ thật cho danh mục, bài pháp luật và mười lăm trang công cụ, xem [CHIA-SE.md](CHIA-SE.md) | `api/page.mjs`, `vercel.json`, `js/boot.js`, `tools/chia-se.mjs` |
+
+Lỗi tự tìm ra khi kiểm thử và đã sửa trước khi giao: nút "Tờ rơi có mã QR" tràn khỏi màn hình 320px khi tin có chữ dài; khách mất nút Lưu tìm kiếm khi không có tin; vài mô tả cho Google nói quá thứ trang có.
+
+Mã QR: 216 mã đủ mười cỡ, từ 1 tới 213 byte, có cả tiếng Việt và tiếng Trung, đọc lại đúng hết bằng bộ đọc jsQR; năm ảnh chụp màn hình tờ rơi cũng đọc ra đúng địa chỉ. `tests/dot-bon.test.mjs` giữ dấu vân tay của sáu mã đã đọc được.
+
+Kiểm thử trên nhánh này: logic 240/240, trình duyệt 294/294 (8 bài mới trong `24-rao-tin.mjs`). Sau khi gộp vào `preview-ui` (có Đăng nhanh): logic 249/249, trình duyệt 300/300.
+
+Chưa thử: quét tờ rơi bằng camera điện thoại thật; cài lên màn hình chính trên máy thật; Facebook, Zalo và Google đọc các địa chỉ mới (Preview đòi đăng nhập Vercel nên chỉ thử được khi đã lên web chính).
+
+## Đợt "Macao về đêm" trên `preview-ui` (25/12/2026), chưa lên `main`
+
+- Giao diện theo giờ Macao: sáng từ 5 giờ, chiều 12 giờ, tối 17 giờ, đêm 21 giờ (`PERIODS` trong `js/core/theme.js`). Tự đổi không tải lại. Cài đặt có Tự động, Sáng, Tối.
+- Hai kiểu Cơ bản và Nâng cao (xem [GIAO-DIEN-DEM.md](GIAO-DIEN-DEM.md)).
+- Trang `#/macao-ve-dem`, chi tiết, bản đồ riêng; ba gợi ý kéo ngang theo giờ ở trang chủ. Băng chuyền cũ giữ nguyên.
+- Thử: số bài và kết quả ghi trong mô tả commit. Chạy lại bằng `node --test tests/*.test.mjs` và `node tests/trinh-duyet/chay.mjs` (database giả).
+- Chưa thử: thiết bị thật, nền bản đồ thật (bộ thử chặn mạng), tin nhắn và gọi thoại thật trên staging.

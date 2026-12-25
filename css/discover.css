@@ -1,13 +1,6 @@
 /* Khám phá Macao: khu bốn thẻ trên trang chủ và các trang xe buýt, địa điểm, góc ảnh, pháp luật */
 .dc { margin-top: 22px; padding: 13px 12px 14px; border: 1px solid #0d5f42; border-radius: 22px; background: linear-gradient(150deg, #0b4d36, #062c20); color: #fff; --text-2: #c2dacf; --accent: #6fe0ac; box-shadow: var(--shadow); }
 .dc.is-page { margin-top: 8px; }
-.dc-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 10px; margin-bottom: 10px; }
-.dc-head h2 { font-size: 17px; line-height: 1.3; }
-.dc-head p { grid-column: 1 / -1; margin-top: 2px; color: var(--text-2); font-size: 12.5px; }
-.dc-head > a { display: inline-flex; align-items: center; min-height: 40px; color: var(--accent); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.dc-head > a .icon { width: 17px; }
-.dc-pin { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #0d6446; color: #ffd772; }
-.dc-pin .icon { width: 20px; height: 20px; }
 .dc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .dc-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; border: 1px solid #2c8f68; border-radius: 17px; background: #08372a; overflow: hidden; }
 .dc-card:active { border-color: var(--accent); }
@@ -123,6 +116,8 @@
 .dir [data-dir-out] > *, .dir .bus-hint { margin: 0; }
 .dir .chips { margin: 0; padding-inline: 0; }
 .dir .chip[aria-current] .icon { color: inherit; }
+.dir-starts .chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent, #fff); }
+.dir-starts .chip[aria-pressed='true'] .icon { color: inherit; }
 .dir-start { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
 .dir-start .icon { flex: none; width: 18px; height: 18px; color: var(--accent); }
 .dir-list { display: grid; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; }
@@ -132,8 +127,42 @@
 .dir-list b, .dir-trips b { font-weight: 600; }
 .dir-list small, .dir-trips small { color: var(--text-2); font-size: 12px; }
 .dir-trips { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.dir-trips li { display: flex; align-items: flex-start; gap: 11px; padding: 10px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
-.dir-trips li > span { display: grid; gap: 3px; min-width: 0; font-size: 14px; line-height: 1.45; }
+.dir-trips li { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.dir-trips li.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.dir-trips li button { display: flex; align-items: flex-start; gap: 11px; width: 100%; padding: 10px; border: 0; background: none; color: inherit; text-align: left; }
+.dir-nos { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.dir-nos .icon { width: 14px; height: 14px; color: var(--text-2); transform: rotate(90deg); }
+.dir-nos .is-2 { background: #b4531b; color: #fff; }
+.dir-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0 10px 6px; }
+.dir-idle { display: inline-flex; align-items: center; gap: 4px; }
+.dir-idle .icon { width: 14px; height: 14px; }
+.dir-legs { display: grid; gap: 3px; min-width: 0; font-size: 14px; line-height: 1.45; }
+/* Bản đồ đường đi trong bảng Chỉ đường và bảng xem một điểm */
+.vm-mapbox.dir-map { height: clamp(230px, 38dvh, 340px); border-radius: 15px; }
+.vm-mapbox.dir-map.is-big { height: min(66dvh, 640px); }
+.dir-size { position: absolute; z-index: 1; top: 10px; left: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 13px; background: var(--surface); color: var(--accent); box-shadow: 0 2px 8px rgb(16 51 74 / .25); }
+.dir-size .icon { width: 19px; height: 19px; }
+.rm-from { border: 5px solid #1f6fe0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .45); }
+.rm-stop { display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #0b7a4c; color: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .4); }
+.rm-stop .icon { width: 14px; height: 14px; }
+.dir-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14.5px; }
+.dir-sum b { font-size: 21px; }
+.dir-sum span { color: var(--text-2); }
+.dir-steps { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.dir-steps summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 13px; font-size: 14.5px; font-weight: 700; cursor: pointer; list-style: none; }
+.dir-steps summary::-webkit-details-marker { display: none; }
+.dir-steps summary .icon { width: 18px; height: 18px; color: var(--text-2); transition: transform .15s; }
+.dir-steps[open] summary .icon { transform: rotate(180deg); }
+.dir-steps ol { margin: 0; padding: 0 13px 8px; list-style: none; }
+.dir-steps li { display: grid; grid-template-columns: 26px 1fr auto; align-items: start; gap: 9px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.dir-steps li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.dir-steps li b { color: var(--text-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.dir-turn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.dir-turn .icon { width: 15px; height: 15px; }
+.dir-turn.is-left .icon { transform: rotate(-90deg); }
+.dir-turn.is-right .icon { transform: rotate(90deg); }
+.dir-turn.is-back .icon { transform: rotate(180deg); }
+.dir-apps .btn { min-width: 0; }
 .bus-to { display: flex; align-items: center; gap: 9px; height: 50px; margin-bottom: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
 .bus-to:focus-within { border-color: var(--accent); }
 .bus-to .icon { flex: none; color: var(--accent); }

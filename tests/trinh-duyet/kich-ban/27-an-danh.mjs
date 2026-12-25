@@ -1,0 +1,44 @@
+// Đăng bài và bình luận ẩn danh.
+import { WHO } from '../may-chu-gia.mjs';
+
+export default [
+  ['bài ẩn danh: gửi qua hàm riêng, không hiện tên, không kèm ảnh', async (x) => {
+    const page = await x.open('#/viet-bai', { user: WHO.sep });
+    await page.locator('form.compose [name=content]').fill('Cho mình hỏi chuyện hơi riêng một chút ạ');
+    await page.locator('form.compose [name=anonymous]').check();
+    x.ok(await page.locator('[data-media]').isHidden(), 'Vẫn cho thêm ảnh khi ẩn danh');
+    await page.click('form.compose [type=submit]');
+    await page.locator('[data-comment-form]').waitFor();
+    const text = await page.locator('#main').innerText();
+    x.ok(text.includes('Người dùng ẩn danh'), 'Không ghi là ẩn danh: ' + text.slice(0, 200));
+    x.same(await page.locator('.post-page a[href="#/nguoi-dung/00000000-0000-4000-8000-00000000a0a0"]').count(), 0, 'Vẫn dẫn tới hồ sơ chung');
+
+    await page.locator('[data-comment-form] [name=anonymous]').check();
+    await page.locator('[data-comment-form] [name=content]').fill('mình bổ sung thêm');
+    await page.click('[data-comment-form] .send');
+    await page.locator('[data-comment]').first().waitFor();
+    x.ok((await page.locator('[data-comment]').first().innerText()).includes('Người dùng ẩn danh'), 'Bình luận vẫn hiện tên');
+    x.ok(await page.locator('[data-comment-form] [name=anonymous]').isChecked(), 'Gửi xong thì mất lựa chọn ẩn danh');
+  }],
+  ['tin ẩn danh: không tên, không chat, Việc làm và Gửi tiền không cho ẩn danh', async (x) => {
+    const page = await x.open('#/dang-tin?category=thanh-ly', { user: WHO.sep });
+    await page.locator('form [name=title]').fill('Bàn học cũ còn tốt');
+    await page.locator('form [name=description]').fill('Bàn gỗ dùng một năm, cần thanh lý');
+    await page.locator('form [name=phone]').fill('66123456');
+    await page.locator('form [name=price]').fill('100');
+    for (const slug of ['viec-lam', 'gui-tien']) {
+      await page.locator('form [name=category]').selectOption(slug);
+      x.ok(await page.locator('[data-anon]').isHidden(), `${slug} vẫn cho ẩn danh`);
+    }
+    await page.locator('form [name=category]').selectOption('thanh-ly');
+    await page.locator('form [name=anonymous]').check();
+    await page.locator('form [name=price]').fill('100');
+    await page.locator('[data-post] [name=condition]').selectOption({ index: 1 });
+    await page.click('[data-post] [type=submit]');
+    await page.locator('.ad-bar').waitFor();
+    const text = await page.locator('#main').innerText();
+    x.ok(text.includes('Người dùng ẩn danh'), 'Không ghi là ẩn danh: ' + text.slice(0, 300));
+    x.same(await page.locator('.ad-bar [data-action=chat]').count(), 0, 'Tin ẩn danh vẫn có nút chat');
+    x.same(await page.locator('.ad-seller a[href^="#/nguoi-dung/"]').count(), 0, 'Vẫn dẫn tới hồ sơ người bán');
+  }],
+];

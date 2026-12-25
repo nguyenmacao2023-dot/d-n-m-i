@@ -30,7 +30,7 @@ export default [
     const { data } = await send(x, page);
     x.same([data.price, data.category_data], [9500, { ...FIELDS, ...more, jobKind: 'Tuyển người', permit: 'Có hỗ trợ', deadline: day(30) }], 'Dữ liệu gửi lên');
     const text = await mainText(page);
-    for (const part of ['9,500', 'Phụ bếp', '10:00 – 20:00', 'Chủ nhật', 'Bao ăn ở', 'Biết nấu món Việt', 'Có hỗ trợ', readable(day(30)), 'Đang tuyển', 'Tuyển người']) x.ok(has(text, part), `Trang tin không hiện ${part}`);
+    for (const part of ['9.500', 'Phụ bếp', '10:00 – 20:00', 'Chủ nhật', 'Bao ăn ở', 'Biết nấu món Việt', 'Có hỗ trợ', readable(day(30)), 'Đang tuyển', 'Tuyển người']) x.ok(has(text, part), `Trang tin không hiện ${part}`);
   }],
   ['thiếu loại tin khi đăng mới: chặn, không gửi', async (x) => {
     const page = await x.open('#/dang-tin', { user: WHO.minh });

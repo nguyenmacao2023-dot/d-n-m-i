@@ -1,6 +1,7 @@
 // Màn hình gọi thoại và kết nối giữa hai máy. Tiếng nói đi thẳng từ máy này sang máy kia (WebRTC, luôn mã hóa), hoặc qua máy chủ trung chuyển khi hai mạng không cho nối thẳng; không đi qua và không được lưu ở máy chủ của chợ.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { isApple } from '../core/device.js';
 import { pathsOf, hasRelay, isReadyToSend, speakerRoutes } from '../core/call.js';
 import { icon } from './icons.js';
 import { avatar } from './components.js';
@@ -58,15 +59,17 @@ function hush() { clearInterval(ringing); ringing = 0; if (navigator.userActivat
 
 /* ---- Giao diện ---- */
 const LABEL = { asking: 'call.asking', ringing: 'call.ringing', incoming: 'call.incoming', connecting: 'call.connecting' };
-const status = (c) => (c.phase === 'over' ? c.note : c.phase === 'live' ? (c.lostAt ? t('call.reconnecting') : clock((Date.now() - c.since) / 1000)) : t(c.phase === 'asking' && c.stream ? 'call.connecting' : LABEL[c.phase]));
+const status = (c) => (c.phase === 'over' ? c.note : c.phase === 'live' ? (c.lostAt ? t('call.reconnecting') : clock((Date.now() - c.since) / 1000).padStart(5, '0')) : t(c.phase === 'asking' && c.stream ? 'call.connecting' : LABEL[c.phase]));
 const round = (name, label, text, cls = '', attrs = '') => html`<div class="call-key"><button type="button" class="${cls}" data-call="${name}" aria-label="${label}" ${attrs}>${icon(text)}</button><span aria-hidden="true">${label}</span></div>`;
 /** Điện thoại luôn có nút này. Trình duyệt không cho đổi loa thì bấm vào nói rõ lý do; máy tính thì ẩn vì chọn loa ở hệ điều hành. */
 const isPhone = matchMedia('(pointer: coarse)');
-const speakerKey = (c) => (c.routes ? round('speaker', t('call.speaker'), 'volume-2', c.isLoud ? 'is-on' : '', html`aria-pressed="${String(Boolean(c.isLoud))}"`) : isPhone.matches && round('speaker', t('call.speaker'), 'volume-2', '', c.stream ? '' : html`disabled`));
+const speakerKey = (c) => (c.routes ? round('speaker', t('call.speaker'), 'm-spk', c.isLoud ? 'is-on' : '', html`aria-pressed="${String(Boolean(c.isLoud))}"`) : isPhone.matches && round('speaker', t('call.speaker'), 'm-spk', '', c.stream ? '' : html`disabled`));
 function draw() {
   if (!box) {
     box = document.createElement('dialog');
     box.className = 'call';
+    box.tabIndex = -1;
+    box.autofocus = true; // mở ra không chọn sẵn nút nào
     box.setAttribute('aria-labelledby', 'callName');
     box.addEventListener('cancel', (e) => { e.preventDefault(); if (now?.phase === 'over') clear(now); else if (now && now.phase !== 'incoming') shrink(); }); // phím Esc không được làm mất cuộc gọi
     box.addEventListener('close', () => { if (now && !now.isSmall) draw(); }); // trình duyệt vẫn đóng khi bấm Esc nhiều lần: mở lại để còn nghe hoặc từ chối được
@@ -80,18 +83,18 @@ function draw() {
   }
   if (!now) { if (box.open) box.close(); box.innerHTML = ''; mini.hidden = true; return; }
   const c = now;
-  const keys = c.phase === 'over' ? (c.canRetry ? html`${round('close', t('action.close'), 'x')}${round('again', t('call.again'), 'phone', 'is-accept')}` : '') : c.phase === 'incoming'
-    ? html`${round('decline', t('call.decline'), 'phone', 'is-end')}${round('accept', t('call.accept'), 'phone', 'is-accept', c.isBusy ? html`disabled` : '')}`
-    : html`${c.noMic ? round('mic', t('call.micRetry'), 'mic-off', 'is-on') : round('mute', t(c.muted ? 'call.unmute' : 'call.mute'), c.muted ? 'mic-off' : 'mic', c.muted ? 'is-on' : '', html`aria-pressed="${String(Boolean(c.muted))}"`)}${speakerKey(c)}${round('end', t('call.end'), 'phone', 'is-end')}${round('shrink', t('call.shrink'), 'chevron-down')}`;
+  const keys = c.phase === 'over' ? (c.canRetry ? html`${round('close', t('action.close'), 'x')}${round('again', t('call.again'), 'm-phone', 'is-accept')}` : '') : c.phase === 'incoming'
+    ? html`${round('decline', t('call.decline'), 'm-end', 'is-end')}${round('accept', t('call.accept'), 'm-phone', 'is-accept', c.isBusy ? html`disabled` : '')}`
+    : html`${c.noMic ? round('mic', t('call.micRetry'), 'mic-off', 'is-on') : round('mute', t(c.muted ? 'call.unmute' : 'call.mute'), c.muted ? 'm-mic' : 'm-micoff', c.muted ? 'is-on' : '', html`aria-pressed="${String(Boolean(c.muted))}"`)}${speakerKey(c)}${round('end', t('call.end'), 'm-end', 'is-end')}`;
   const focus = box.contains(document.activeElement) && document.activeElement.dataset?.call;
   box.dataset.phase = c.phase;
-  box.innerHTML = String(html`<div class="call-inner"><div class="call-who">${avatar(c.name, 'is-large', c.photo)}<h2 id="callName">${c.name}</h2><p data-status role="status">${status(c)}</p>
+  box.innerHTML = String(html`<div class="call-inner"><div class="call-top">${c.phase !== 'over' && html`<button type="button" data-call="shrink">${icon('chevron-down')}${t('call.shrink')}</button>`}${c.phase !== 'over' && html`<p>${t('call.keepOpen')}</p>`}</div>
+    <div class="call-who"><span class="call-face">${avatar(c.name, 'is-large', c.photo)}</span><h2 id="callName">${c.name}</h2><p data-status role="status">${status(c)}</p><p class="call-kind">${t('call.voice')}</p>${c.phase === 'live' && html`<i class="call-wave" aria-hidden="true"></i>`}
     ${c.phase === 'live' && c.isSilent && html`<button type="button" class="btn btn-small btn-quiet" data-call="listen">${t('call.listen')}</button>`}
     ${c.noMic && c.phase !== 'over' && html`<p role="alert">${t('call.micLost')}</p>`}
-    ${['ringing', 'connecting', 'live'].includes(c.phase) && html`<p class="call-tip">${t('call.keepOpen')}</p>`}
     ${c.phase === 'over' && c.code && html`<p class="call-tip">${t('call.code', { code: c.code })}</p>`}</div><div class="call-keys">${keys}</div></div>`);
   mini.hidden = !c.isSmall;
-  if (c.isSmall) { if (box.open) box.close(); tick(); } else if (!box.open) box.showModal(); // nằm trên bảng đang mở chứ không đóng bảng đó: người dùng có thể đang viết dở hoặc đang xem mã khôi phục
+  if (c.isSmall) { if (box.open) box.close(); tick(); } else if (!box.open) { box.showModal(); box.focus({ preventScroll: true }); } // nằm trên bảng đang mở chứ không đóng bảng đó: người dùng có thể đang viết dở hoặc đang xem mã khôi phục
   if (focus) box.querySelector(`[data-call="${focus}"]`)?.focus();
 }
 /* Đồng hồ: chỉ thay chữ, không vẽ lại nút đang bấm. */
@@ -163,7 +166,6 @@ async function findSpeaker(c) {
   }
   draw();
 }
-const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function connect(c, servers) {
   const pc = new RTCPeerConnection({ iceServers: servers });
   c.pc = pc;

@@ -1,7 +1,7 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { formatDate, formatNumber, timeAgo, macaoToday } from '../core/format.js';
+import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
 import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
@@ -56,7 +56,7 @@ export function priceText(l) {
   if (!getCategory(l.category)?.hasPrice) return '';
   if (isFree(l)) return html`<span class="price is-free">${t('free.label')}</span>`;
   if (!l.price) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : isWanted(l) ? 'room.openBudget' : 'listing.askPrice')}</span>`;
-  return html`<span class="price">${formatNumber(l.price)} <small>${l.currency}${unitOf(l) && ` / ${term(unitOf(l))}`}</small></span>`;
+  return html`<span class="price">${formatPrice(l.price)} ${l.currency}${unitOf(l) && html`<small> / ${term(unitOf(l))}</small>`}</span>`;
 }
 
 export function availabilityTag(l) {
@@ -169,11 +169,13 @@ export const notFound = (title = t('error.notFound'), text = t('error.notFoundTe
 /** Chợ hoặc danh mục chưa có tin: mời đăng, chỉ cách đăng, gợi ý nơi khác. Không bịa số lượng hay tin mẫu. */
 const RELATED = { 'viec-lam': ['#/co-quan', 'landmark', 'empty.agencies'], 'giay-to-dich-vu': ['#/co-quan', 'landmark', 'empty.agencies'], 'suc-khoe': ['#/co-quan', 'landmark', 'empty.agencies'], 'tin-tuc-luat': ['#/phap-luat', 'scale', 'empty.law'] };
 const SUGGEST = ['viec-lam', 'tim-tro', 'am-thuc', 'thanh-ly'];
-export function firstListing(category = null) {
+/** seek: khối dành cho người đang đi tìm (seekBox trong ui/mine.js). */
+export function firstListing(category = null, seek = '') {
   const related = RELATED[category?.slug];
   return html`<div class="state first-listing">${icon(category ? categoryIcon(category.slug) : 'tag')}<h2>${category ? t('empty.category', { name: category.name }) : t('home.first')}</h2><p>${t('empty.text')}</p>
     <a class="btn btn-primary" href="#/dang-tin${category ? `?category=${category.slug}` : ''}">${icon('plus')}${t('empty.post')}</a>
     <ol class="first-steps">${[1, 2, 3].map((n) => html`<li>${t(`empty.step${n}`)}</li>`)}</ol>
+    ${seek}
     ${related && html`<a class="first-related" href="${related[0]}">${icon(related[1])}<span><small>${t('empty.related')}</small>${t(related[2])}</span>${icon('chevron-right')}</a>`}
     <p class="first-more">${t(category ? 'empty.others' : 'empty.start')}</p>
     <div class="chips chips-wrap">${SUGGEST.filter((slug) => slug !== category?.slug).map((slug) => html`<a class="chip" href="${category ? `#/danh-muc/${slug}` : `#/dang-tin?category=${slug}`}">${icon(categoryIcon(slug))}${getCategory(slug).name}</a>`)}</div>
@@ -199,7 +201,7 @@ export function skeleton(path = '') {
 }
 
 /** Nút chuông; số chưa đọc do main.js điền. */
-export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
+export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('m-bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
 /** Phần nội dung phụ tải sau khi trang đã hiện. */
 export const laterBox = (name) => html`<div data-later="${name}"></div>`;
 /** box: ô lấy lúc trang vừa mở. Trang đã đổi thì ô không còn, dữ liệu về muộn không được vẽ vào trang mới. */

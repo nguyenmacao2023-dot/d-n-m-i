@@ -4,20 +4,20 @@ Các lỗi trong [AUDIT_REPORT.md](AUDIT_REPORT.md) chưa sửa, và lý do. Ph�
 
 ## 1. Cần duyệt riêng vì đụng tới database hoặc Edge Function
 
-Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Bước 5 đã chạy trên staging và Production ngày 25/12/2026. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
+Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Các bước 3, 5, 6 và 6b đã chạy trên staging và Production ngày 25/12/2026. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
 
 | Thứ tự | Việc | Tác động | Kiểm thử | Hoàn tác |
 | --- | --- | --- | --- | --- |
 | 1 | `supabase/proposals/security_fixes.sql`: giới hạn độ dài thật cho tiêu đề, tên, số điện thoại, đường dẫn ảnh (**8-1**); chặn bơm số lượt lưu và theo dõi; chặn theo dõi rồi bỏ liên tục | Người dùng bình thường không thấy gì khác. Đếm dòng cũ vượt mức trước khi chạy, câu lệnh đếm nằm ở mục 3 của tệp | `security_fixes_test.sql`: 14 câu hỏng khi chưa vá, 21/21 đạt khi đã vá | `security_fixes_rollback.sql` |
 | 2 | Triển khai lại Edge Function `account`: `account_subfolders.patch` (xóa tài khoản không còn kẹt), cùng 8-5 (máy chủ bận mà báo "sai mật khẩu") và 8-6 (giới hạn số lần thử theo dải IPv6) | Ba lỗi đều nhỏ. Mã cho 8-5 và 8-6 chưa viết | Thử tay trên staging: tạo mã khôi phục, xóa tài khoản thử | Triển khai lại bản cũ |
-| 3 | `supabase/proposals/room_location.sql`: máy chủ tự làm tròn ghim "Gần đúng" của tin trọ | Hiện chỉ trình duyệt làm tròn. Phần giao diện đi kèm đã xong ở đợt lớn thứ ba (đổi tên địa điểm của tin cũ có ghim thì hỏi xác nhận), nên chạy SQL này sau khi mã đợt ba đã lên web chính. Người còn mở bản cũ mà đổi tên địa điểm thì mất ghim, tên vẫn còn | `room_location_test.sql`: 14/14 | `room_location_rollback.sql` |
+| 3 | `supabase/proposals/room_location.sql`: máy chủ tự làm tròn ghim "Gần đúng" của tin trọ. **Đã chạy trên staging và Production** ngày 25/12/2026 (`v17_room_location`), không chạy lại | Đổi tên địa điểm của tin cũ có ghim chính xác thì ứng dụng hỏi xác nhận. Người còn mở bản cũ của ứng dụng mà đổi tên thì mất ghim, tên vẫn còn | `room_location_test.sql`: 14/14 | `room_location_rollback.sql` |
 | 4 | 8-2: đổi mật khẩu xong thì máy cũ thôi nhận thông báo đẩy | Cần thêm hàm giữ lại máy đang dùng, rồi mới gọi từ giao diện. SQL chưa viết | Cần viết | Xóa hàm |
 | 5 | `supabase/proposals/block_scope.sql`: hai người đã chặn nhau thì không theo dõi, không bình luận bài của nhau; chặn là tự bỏ theo dõi. Chủ dự án quyết định ngày 25/12/2026. **Đã chạy trên staging và Production** cùng ngày (`v17_block_scope`), không chạy lại | Lượt thích, theo dõi cửa hàng và bình luận cũ không đổi. | `block_scope_test.sql`: 14/14; `18-chan.mjs`: 6/6 | `block_scope_rollback.sql`, không trả lại lượt theo dõi đã bỏ |
-| 6 | `supabase/proposals/search_words.sql` (4-2 phần 2): tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng, tên địa điểm | Thêm các trường này vào `search_text` và tính lại tin cũ. Không cần đổi mã ứng dụng | `search_words_test.sql`: 7/7 | `search_words_rollback.sql` |
-| 6b | `supabase/proposals/saved_searches.sql`: báo khi có tin mới hợp với tìm kiếm đã lưu | Thêm một bảng, một loại thông báo và một việc chạy mỗi 10 phút từ 8:00 tới 22:50. **Triển khai Edge Function `push` trước**, rồi mới chạy SQL. Chưa chạy thì chuông không hiện, các phần khác không đổi | `saved_searches_test.sql`: 40/40; 3.000 tìm kiếm mỗi lượt là mức trên | `saved_searches_rollback.sql` (loại thông báo mới còn lại trong kiểu dữ liệu, không ảnh hưởng gì) |
+| 6 | `supabase/proposals/search_words.sql` (4-2 phần 2): tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng, tên địa điểm. **Đã chạy trên staging và Production** ngày 25/12/2026 (`v17_search_words`), không chạy lại | Không cần đổi mã ứng dụng | `search_words_test.sql`: 7/7 | `search_words_rollback.sql` |
+| 6b | `supabase/proposals/saved_searches.sql`: báo khi có tin mới hợp với tìm kiếm đã lưu. **Đã chạy trên staging và Production** ngày 25/12/2026 (`v17_saved_searches`), không chạy lại | Một bảng, một loại thông báo và một việc chạy mỗi 10 phút từ 8:00 tới 22:50 | `saved_searches_test.sql`: 40/40; 3.000 tìm kiếm mỗi lượt là mức trên | `saved_searches_rollback.sql` (loại thông báo mới còn lại trong kiểu dữ liệu, không ảnh hưởng gì) |
 | 7 | 9-2: chỉ mục cho sắp theo giá và theo lượt lưu | Chưa gấp: chỉ thấy chậm khi có nhiều nghìn tin | `explain analyze` trên staging | `drop index` |
 | 8 | 3-8 phần còn lại, 3-10, số bình luận trên thẻ vẫn tính câu trả lời của bình luận bị ẩn | Trường hợp hiếm. SQL chưa viết | Cần viết | |
-| 9 | Gọi thoại: triển khai Edge Function `turn` và đặt khóa `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Chưa có thì hai máy ở mạng chặn nối thẳng (4G, VPN) không gọi được. Chủ dự án phải có tài khoản Cloudflare | Gọi giữa hai mạng 4G khác nhau | Xóa khóa hoặc xóa hàm, ứng dụng quay về nối thẳng |
+| 9 | Gọi thoại: đặt khóa cho Edge Function `turn` (hàm đã cài trên Production ngày 25/12/2026): `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Chưa có thì hai máy ở mạng chặn nối thẳng (4G, VPN) không gọi được. Chủ dự án phải có tài khoản Cloudflare | Gọi giữa hai mạng 4G khác nhau | Xóa khóa hoặc xóa hàm, ứng dụng quay về nối thẳng |
 
 ## 2. Cần chủ dự án quyết định
 
@@ -41,10 +41,13 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 7-5 | Đồng hồ máy chậm trên 15 phút: thời tiết, tin tức báo lỗi | Hiếm |
 | 7-7, 7-8 | Tai thỏ khi xoay ngang và ô nhập dưới 16px đã sửa ngày 25/12/2026, mới đo trên Chromium giả lập | Cần xem lại trên iPhone thật |
 | | Bài `thue-luong-2026` từ 1/1/2027 tự ghi "Số liệu năm cũ"; bài cho năm 2027 chưa có | Cần có quy định năm 2027 để viết |
-| | Tin của các cơ quan trên `www.gov.mo` không đọc được từ máy chủ Vercel (đo ngày 25/12/2026: `/api/news?topic=law` và `bus` trả lỗi 502, `/api/events` thiếu phần gov.mo). Đợt ba chuyển máy chủ sang Hồng Kông, ghi lý do vào trường `why` và thêm lối mở trang chính thức | Chỉ biết chuyển vùng có đủ hay không sau khi lên web chính: mở `/api/news?topic=law`, đọc `why` |
+| | Tin của các cơ quan trên `www.gov.mo` không đọc được: cả năm trang (CPSP, DSAL, DSI, PJ, DSAT) trả `HTTP 405` cho máy chủ Vercel, dù đã chuyển sang Hồng Kông (đo ngày 25/12/2026, trường `why` của `/api/news?topic=law`). `/api/events` cũng thiếu phần gov.mo | Trang mở được bằng trình duyệt thường mà từ chối máy chủ thì nhiều khả năng là lớp chặn máy tự động. Không tìm cách lách. Hướng đúng: dùng nguồn cấp tin chính thức (RSS của Cục Thông tin, GCS) hoặc xin phép; chưa kiểm được địa chỉ RSS vì mạng của phiên làm việc không tới được. Trong lúc đó khung tin hiện liên kết tới trang chính thức |
 | 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
-| | Báo tin mới theo tìm kiếm: chưa thử thông báo thật trên điện thoại; so theo trọn từ, nên gõ thiếu dấu hay thiếu chữ có thể không reo dù danh sách vẫn có tin | Cần chạy SQL (mục 6b) rồi thử trên máy thật |
+| | Báo tin mới theo tìm kiếm: chưa thử thông báo thật trên điện thoại; so theo trọn từ, nên gõ thiếu dấu hay thiếu chữ có thể không reo dù danh sách vẫn có tin | Cần hai tài khoản và một tin thật để thử |
+| | Tờ rơi ghi giá, ảnh lúc làm; sửa tin sau đó thì phải làm lại. Mã QR vẫn mở đúng tin | Trang tin luôn hiện giá mới |
+| | Bài rao và tờ rơi chép nguyên phần mô tả: người bán tự gõ số điện thoại vào đó thì số vẫn hiện | Trang ghi rõ điều này ngay dưới bài và ảnh |
+| | Bài rao dán ở nơi khác không tự đổi khi tin đã bán | Người bấm liên kết thấy lời báo tin có thể đã hết hạn hoặc bị ẩn, kèm nút Xem tin khác |
 | | Ghi chú riêng của tin chỉ nằm trên máy, đổi máy thì không theo sang | Muốn theo sang thì phải lưu lên database, cần duyệt riêng |
 | | 91 câu tiếng Quảng Đông mới đối chiếu phiên âm bằng máy, chưa có người nói tiếng Quảng Đông duyệt; nút nghe chưa thử trên điện thoại thật | Nên nhờ một người đọc lại, trước hết là nhóm Khám bệnh và Khi gặp chuyện |
 | | Nhắc hạn giấy tờ chỉ hiện khi mở ứng dụng; đổi máy thì không theo sang | Có nút đưa vào lịch của máy. Muốn tự gửi thông báo thì phải lưu lên database, cần duyệt riêng. Tệp lịch chưa thử trên iPhone và Android thật |
@@ -60,6 +63,46 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 
 ## 5. Chưa kiểm tra được
 
-- **Bản Preview và Production đang chạy.** Máy làm việc không mở được địa chỉ Vercel và Supabase.
+- **Production với dữ liệu thật.** Máy làm việc mở được trang (đã so 50 tệp với `158b451`, khớp hết) nhưng không nối tới database Production. Bản Preview đòi đăng nhập Vercel.
 - **Máy thật**: iPhone, Android, Safari, Firefox. Bộ thử chỉ chạy Chromium trên máy tính, với cỡ màn hình điện thoại.
 - **Cấu hình Supabase và Vercel**: khóa, nhà cung cấp đăng nhập, sao lưu, giới hạn.
+
+## Macao về đêm (25/12/2026)
+
+- Toàn bộ 43 địa điểm mới **chưa xác minh**; cần mở trang chính thức để đối chiếu trước khi lên Production.
+- Cần soát riêng: Vida Rica Bar (có nguồn ghi đã đổi tên "Ory"), PREM1ER (không thấy bằng chứng năm 2026), Changing of the Guard (khó chắc còn diễn), A Lorcha (nguồn lệch ngày nghỉ).
+- 4 nơi chưa có tọa độ nên không ghim; một số ghim chỉ tới tòa nhà.
+- Chưa có ảnh, đánh giá, lọc theo giá và theo đánh giá: không có nguồn được phép dùng. Lọc theo ngày sự kiện nằm ở trang Sự kiện.
+- "Đang mở" chỉ là theo lịch công bố, không phải trạng thái thực; giờ ngày lễ chưa kiểm.
+- Gợi ý theo giờ chưa xét mùa du lịch.
+
+## Danh mục địa điểm và giao diện theo phác thảo (25/12/2026)
+
+- Trong 646 nơi mới, 552 nơi cần xác minh thêm, 3 nơi chưa có tọa độ và 13 nơi mới biết tới con phố hoặc khu. Danh sách, mức ưu tiên và nguồn cần: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md).
+- Không nơi nào trong danh mục có giờ mở cửa, giá, điện thoại hay ảnh, vì chưa có nguồn được phép dùng.
+- Khách đăng nhập bằng Google hoặc Facebook giữa lúc đăng tin thì phải chọn lại ảnh.
+- `#/de-xuat-dia-diem` vẫn đòi đăng nhập trước khi điền.
+- Trên máy yếu, kiểu Nâng cao dùng nhiều lớp mờ nên có thể cuộn chậm. Chưa đo trên điện thoại thật.
+
+## Chỉ đường trong ứng dụng (25/12/2026)
+
+- Chưa đi thử ngoài phố. Đường lấy từ OpenStreetMap nên có thể thiếu lối mới mở hoặc đường tạm đóng.
+- Không dùng được khi mất mạng nếu máy chưa từng mở bảng Chỉ đường.
+- Người dùng báo nút Google Maps "không hoạt động" trên điện thoại. Liên kết đúng và mở được trên Chromium; chưa tái hiện được lỗi trên máy thật nên chưa rõ nguyên nhân.
+
+## Mời cài ứng dụng (25/12/2026)
+
+Mã: `js/services/install.js`, `js/ui/install-bar.js`, `js/core/device.js`. Bài thử: `tests/trinh-duyet/kich-ban/30-moi-cai.mjs`.
+
+- Dải mời chỉ ở đầu trang Chợ, trên điện thoại và máy tính bảng. Người vào thẳng một tin từ liên kết chia sẻ chưa thấy cho tới khi sang trang Chợ.
+- Mở từ biểu tượng ngoài màn hình chính (`navigator.standalone` trên iPhone, `display-mode: standalone` trên máy khác) thì không mời.
+- iPhone tách bộ nhớ của Safari và của ứng dụng đã cài: đã cài mà vẫn vào bằng Safari thì còn thấy dải mời, trừ khi đã bấm "Mình đã cài xong" (thôi hẳn) hoặc ✕ (nghỉ 7 ngày). Trang web không có cách nào hỏi iPhone xem đã cài chưa.
+- Chrome trên Android chỉ cho trang hỏi cài sau khi người dùng đã chạm vào trang và xem khoảng 30 giây. Bấm "Cài" sớm hơn thì hiện ba bước làm tay; đang đọc mà Chrome cho phép thì nút "Cài ngay" hiện thêm.
+- Cài từ bản Preview thì biểu tượng mở bản Preview, không phải bản chính thức.
+- Chưa thử trên iPhone và Android thật; bài thử giả lập hai cách nhận biết và lời mời của Chrome.
+
+## Đăng tin nhanh, ẩn danh, AI viết giúp trên web chính (25/12/2026)
+
+- Đang ẩn trên web chính vì database Production chưa có bảng và hàm; xem `LIVE_READY` trong `js/core/config.js` và mục Production trong [HANDOVER.md](HANDOVER.md). Cần chủ dự án duyệt riêng việc chạy SQL.
+- `anonymous_posts.sql` sửa các hàm và chính sách đang dùng (bình luận, lượt thích, báo cáo, tin đăng) và chưa có tệp hoàn tác: phải viết tệp hoàn tác và thử trên staging trước.
+- Bảng `private.anon_authors` (giữ người đăng thật) chưa bật RLS. Quyền của `anon` và `authenticated` đã bị thu hồi và lược đồ `private` không mở ra API, nhưng nên bật thêm: `alter table private.anon_authors enable row level security;`

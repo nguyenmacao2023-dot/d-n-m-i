@@ -1,4 +1,5 @@
 // Hộp thư (#/tai-khoan/tin-nhan) và một cuộc trò chuyện (#/tro-chuyen/:id).
+import { demoInbox, demoThread } from './chat-demo.js';
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { isDemo } from '../core/config.js';
@@ -7,7 +8,10 @@ import { icon } from '../ui/icons.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate } from '../ui/auth.js';
 import { toast } from '../ui/overlay.js';
-import { topBar, guestState, emptyState, notFound, photo, avatar, pushInvite } from '../ui/components.js';
+import { topBar, guestState, emptyState, notFound, photo, avatar, pushInvite, bellButton, priceText } from '../ui/components.js';
+import { pageHead } from '../ui/sketch.js';
+import { getMode } from '../core/mode.js';
+import { photosOfPeople } from '../services/live/files.js';
 import { canInvite } from '../services/push.js';
 import { shrinkImage } from '../ui/image.js';
 import { withoutPlace } from '../core/video.js';
@@ -21,32 +25,31 @@ import { callSetting } from '../services/calls.js';
 import { getListing } from '../services/marketplace.js';
 import { questionsFor } from '../data/ask.js';
 
-const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noDemo'), text: t('chat.noDemoText'), action: html`<button class="btn btn-primary" data-action="exit-demo">${t('demo.exit')}</button>` });
-
 /* Hai ngăn: trò chuyện, và yêu cầu của người chưa được chấp nhận (?muc=yeu-cau). */
 export async function inboxPage(params, query = {}) {
   const title = t('account.messages');
-  const page = (content, mount) => ({ title, nav: 'messages', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
-  if (isDemo) return page(noDemo());
-  if (!getUser()) return page(guestState(t('messages.guest')));
   const showRequests = query.muc === 'yeu-cau';
+  const page = (content, mount) => ({ title: showRequests ? t('chat.requests') : title, nav: 'messages', body: html`<div class="inbox">${showRequests ? topBar({ title: t('chat.requests'), back: '#/tai-khoan/tin-nhan' }) : pageHead(title, bellButton())}${content}</div>`, mount });
+  if (isDemo) return page(demoInbox());
+  if (!getUser()) return page(guestState(t('messages.guest')));
   let [items, invite] = await Promise.all([listConversations(), canInvite()]);
   const view = (q = '') => {
     const asks = items.filter((c) => c.state === 'request');
     const talks = items.filter((c) => c.state !== 'request');
     const words = fold(q.trim());
     const shown = words ? talks.filter((c) => fold(`${c.otherName} ${c.title} ${c.lastBody}`).includes(words)) : talks;
-    return { tabs: html`<a href="#/tai-khoan/tin-nhan" data-replace ${!showRequests && raw('aria-current="page"')}><span>${t('account.messages')}</span></a><a href="#/tai-khoan/tin-nhan?muc=yeu-cau" data-replace ${showRequests && raw('aria-current="page"')}><span>${t('chat.requests')}${asks.length > 0 && html`<b class="badge" aria-label="${t('chat.requestsN', { n: asks.length })}">${asks.length}</b>`}</span></a>`,
-      list: showRequests ? requestList(asks) : words && !shown.length ? html`<p class="muted chat-none">${t('chat.noMatch', { q: q.trim() })}</p>` : inboxList(shown), canSearch: !showRequests && talks.length > 3 };
+    return { asks: !showRequests && (asks.length > 0 || talks.length > 0) && html`<a class="tl-row inbox-asks" href="#/tai-khoan/tin-nhan?muc=yeu-cau">${icon('m-people')}<span>${t('chat.requests')}</span>${asks.length > 0 && html`<b aria-label="${t('chat.requestsN', { n: asks.length })}">${asks.length}</b>`}${icon('chevron-right')}</a>`,
+      rings: !showRequests && talks.length > 0 && html`<nav class="rings" aria-label="${t('chat.quick')}">${talks.slice(0, 5).map((c) => html`<a href="#/tro-chuyen/${c.id}"><span class="ring">${avatar(c.otherName, '', c.otherAvatar)}</span><b>${c.otherName}</b></a>`)}</nav>`,
+      list: showRequests ? requestList(asks) : words && !shown.length ? html`<p class="muted chat-none">${t('chat.noMatch', { q: q.trim() })}</p>` : inboxList(shown), canSearch: !showRequests && talks.length > 0 };
   };
   const first = view();
-  return page(html`<h2 class="sr-only">${t('chat.conversation')}</h2><nav class="feed-tabs two inbox-tabs" aria-label="${title}" data-tabs>${first.tabs}</nav>${pushInvite(invite)}
-    ${first.canSearch && html`<label class="bus-to inbox-find">${icon('search')}<input type="search" data-find placeholder="${t('chat.find')}" aria-label="${t('chat.find')}" autocomplete="off"></label>`}<div data-inbox>${first.list}</div>`, (root) => {
+  return page(html`<h2 class="sr-only">${t(showRequests ? 'chat.requests' : 'chat.conversation')}</h2>${getMode() === 'advanced' && html`<div data-rings>${first.rings}</div>`}
+    ${first.canSearch && html`<label class="inbox-find">${icon('m-search')}<input type="search" data-find placeholder="${t('chat.find')}" aria-label="${t('chat.find')}" autocomplete="off"></label>`}<div data-asks-row>${first.asks}</div>${pushInvite(invite)}<div data-inbox>${first.list}</div>`, (root) => {
     const el = root.querySelector('[data-inbox]');
     const find = root.querySelector('[data-find]');
     let ticks = 0;
     let asked = 0; // câu trả lời cũ về muộn không được đè lên câu mới
-    const paint = () => { const v = view(find?.value); root.querySelector('[data-tabs]').innerHTML = String(v.tabs); el.innerHTML = String(v.list); };
+    const paint = () => { const v = view(find?.value); const put = (box, content) => { if (box && box.innerHTML !== String(content || '')) box.innerHTML = String(content || ''); }; put(root.querySelector('[data-asks-row]'), v.asks); put(root.querySelector('[data-rings]'), v.rings); el.innerHTML = String(v.list); };
     find?.addEventListener('input', paint);
     if (find) paint(); // quay lại hộp thư: ô tìm đã trống thì danh sách cũng phải đủ
     const stop = () => { offPing(); clearInterval(timer); };
@@ -55,30 +58,38 @@ export async function inboxPage(params, query = {}) {
     const timer = setInterval(() => { ticks += 1; if (document.visibilityState === 'visible' && (!isLive() || ticks % 6 === 0)) pull(); }, 10000);
   });
 }
-const lastText = (c) => c.lastBody || t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace', call: 'call.voice' }[c.lastKind] ?? 'chat.photo');
-const inboxList = (items) => html`${items.length ? html`<div class="row-list">${items.map((c) => html`<article class="store-row chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName, '', c.otherAvatar)}
-      <div class="store-row-body"><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
-        ${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-last"><span>${c.lastMine && `${t('chat.you')}: `}${lastText(c)}</span>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</p>${c.state === 'waiting' && html`<p class="chat-wait">${icon('clock')}${t('chat.waiting')}</p>`}</div></article>`)}</div>`
+const isMissed = (c) => c.lastKind === 'call' && !c.lastMine && c.lastSeconds === 0;
+const lastText = (c) => c.lastBody || (isMissed(c) ? t('call.missed') : `${t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace', call: 'call.voice' }[c.lastKind] ?? 'chat.photo')}${c.lastSeconds > 0 ? ` · ${clock(c.lastSeconds)}` : ''}`);
+const inboxList = (items) => html`${items.length ? html`<div class="chat-rows">${items.map((c) => html`<article class="chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName, '', c.otherAvatar)}
+      <div><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
+        <p class="chat-last ${isMissed(c) ? 'is-missed' : ''}">${c.lastMine && `${t('chat.you')}: `}${lastText(c)}</p>${c.title && html`<p class="chat-about">${c.title}</p>`}${c.state === 'waiting' && html`<p class="chat-wait">${icon('clock')}${t('chat.waiting')}</p>`}</div>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</article>`)}</div>`
     : emptyState({ iconName: 'message-circle', title: t('chat.none'), text: t('chat.noneText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` })}`;
 const answerButtons = (c) => html`<button class="btn btn-small btn-primary" data-action="chat-accept" data-id="${c.id}">${t('chat.accept')}</button><button class="btn btn-small btn-quiet" data-action="chat-decline" data-id="${c.id}">${t('chat.decline')}</button><button class="btn btn-small btn-quiet is-danger" data-action="ask-block" data-id="${c.otherId}" data-name="${c.otherName}">${t('chat.blockShort')}</button>`;
-const requestList = (items) => (items.length ? html`<p class="muted small chat-req-note">${t('chat.requestsNote')}</p><div class="row-list">${items.map((c) => html`<article class="store-row chat-row chat-req">${avatar(c.otherName, '', c.otherAvatar)}
-      <div class="store-row-body"><h3><a href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-ask">${lastText(c)}</p>
+const requestList = (items) => (items.length ? html`<p class="muted small chat-req-note">${t('chat.requestsNote')}</p><div class="chat-rows">${items.map((c) => html`<article class="chat-row chat-req">${avatar(c.otherName, '', c.otherAvatar)}
+      <div><h3><a href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>${c.title && html`<p class="chat-about">${c.title}</p>`}<p class="chat-ask">${lastText(c)}</p>
         <div class="btn-row">${answerButtons(c)}</div></div></article>`)}</div>` : emptyState({ iconName: 'message-circle', title: t('chat.noRequests'), text: t('chat.noRequestsText') }));
 
 const dayOf = (iso) => formatDate(iso);
+const GAP = 3600000;
 const productCard = (c) => {
-  const inside = html`${photo(c.image, '')}<span><b>${c.title}</b><small>${t(c.listingId ? 'chat.viewListing' : 'chat.listingGone')}</small></span>`;
-  return c.listingId ? html`<a class="chat-product" href="#/tin/${c.listingId}">${inside}${icon('chevron-right')}</a>` : html`<div class="chat-product">${inside}</div>`;
+  const inside = html`${photo(c.image, '')}<span><b>${c.title}</b><small data-price>${!c.listingId && t('chat.listingGone')}</small></span>`;
+  return c.listingId ? html`<a class="chat-product" href="#/tin/${c.listingId}">${inside}<i>${t('chat.viewShort')}${icon('chevron-right')}</i></a>` : html`<div class="chat-product">${inside}</div>`;
 };
 /** Mỗi dòng là [khóa, html]; khóa để giữ nguyên phần tử cũ khi có tin mới, video và tin thoại đang phát không bị ngắt. */
 function bubbles(rows, waiting) {
   let day = '';
+  let before = 0;
   const lastMine = rows.filter((m) => m.isMine).pop();
   const lines = [];
   for (const m of rows) {
-    if (dayOf(m.createdAt) !== day) { day = dayOf(m.createdAt); lines.push([`day-${day}`, html`<li class="chat-day">${day}</li>`]); }
+    const at = Date.parse(m.createdAt);
+    const time = clockIn('Asia/Macau', new Date(m.createdAt));
+    // Mốc giờ chỉ hiện khi sang ngày mới hoặc nghỉ hơn một giờ; giờ của từng tin hiện khi chạm vào tin.
+    if (dayOf(m.createdAt) !== day) { day = dayOf(m.createdAt); lines.push([`day-${day}`, html`<li class="chat-day">${day} · ${time}</li>`]); } else if (at - before > GAP) lines.push([`at-${m.id}`, html`<li class="chat-day">${time}</li>`]);
+    before = at;
+    const state = m === lastMine && !waiting.length && t(m.isRead ? 'chat.seen' : 'chat.sent');
     lines.push([m.id, html`<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${messageBody(m)}${translationSlot(m)}
-      <div class="${canTranslate(m) ? 'bubble-foot' : ''}"><small>${clockIn('Asia/Macau', new Date(m.createdAt))}${m === lastMine && !waiting.length && ` · ${t(m.isRead ? 'chat.seen' : 'chat.sent')}`}</small>${translateButton(m)}</div>
+      <div class="bubble-foot">${state && html`<small>${state}</small>`}<small class="bubble-time">${time}</small>${translateButton(m)}</div>
       ${!m.isMine && html`<button class="bubble-more" data-action="message-menu" data-id="${m.id}" data-text="${m.body}" aria-label="${t('chat.messageMenu')}">${icon('ellipsis')}</button>`}</li>`]);
   }
   for (const m of waiting) {
@@ -97,10 +108,10 @@ const fileTool = (name, label, attrs) => html`<label class="chat-tool" title="${
 const composer = (c) => html`<form data-chat-form>
   ${mode(c) === 'first' && html`<p class="chat-first" data-first role="status">${firstNote(c)}</p>`}
   <div class="chat-asks" data-asks role="group" aria-label="${t('ask.title')}" hidden></div><div class="chat-picked" data-picked></div><div class="chat-rec" data-rec hidden></div>
-  <div data-write><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('chat.send')}">${icon('send')}</button></div>
-  <div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}
-    ${mode(c) === 'open' && html`${fileTool('image-plus', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
-    ${c.isFull && html`${fileTool('video', t('chat.addVideo', { mb: VIDEO_MB, s: VIDEO_SECONDS }), `data-video accept="${VIDEO_TYPES.join()}"`)}${tool('mic', t('chat.addVoice'), 'data-mic')}${tool('map-pin', t('chat.sendPlace'), 'data-pick-place')}`}`}</div>
+  <div class="chat-write" data-write>${mode(c) === 'open' ? html`${tool('m-plus', t('chat.more'), 'data-more aria-expanded="false"')}${fileTool('m-cam', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}` : tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}
+    <textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea>${mode(c) === 'open' && c.isFull && tool('m-mic', t('chat.addVoice'), 'data-mic')}<button class="send" aria-label="${t('chat.send')}">${icon('m-send')}</button></div>
+  ${mode(c) === 'open' && html`<div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools hidden>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
+    ${c.isFull && html`${fileTool('video', t('chat.addVideo', { mb: VIDEO_MB, s: VIDEO_SECONDS }), `data-video accept="${VIDEO_TYPES.join()}"`)}${tool('map-pin', t('chat.sendPlace'), 'data-pick-place')}`}</div>`}
   <div class="emoji-panel" data-emoji-panel hidden></div></form>`;
 const bar = (c) => ({
   blocked: () => html`<div class="chat-blocked"><span>${t('chat.youBlocked', { name: c.otherName })}</span><button class="btn btn-small btn-quiet" data-action="unblock" data-id="${c.otherId}">${t('chat.unblock')}</button></div>`,
@@ -111,17 +122,20 @@ const bar = (c) => ({
 }[mode(c)]?.() ?? composer(c));
 
 export async function threadPage({ id }, { soan = '' } = {}) {
-  const page = (title, content, mount, extra = '') => ({ title, nav: 'messages', atEnd: Boolean(mount), body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan', actions: extra })}${content}`, mount });
-  if (isDemo) return page(t('account.messages'), noDemo());
+  const page = (title, content) => ({ title, nav: 'messages', body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan' })}${content}` });
+  if (isDemo) return demoThread(id);
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
   const [c, setting, first] = await Promise.all([getConversation(id), callSetting(), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);
   if (!c) return page(t('account.messages'), notFound(t('chat.notFound'), t('chat.notFoundText')));
-  const menu = html`${setting !== null && html`<button class="icon-btn call-btn" data-action="call" data-id="${c.id}" aria-label="${t('call.start', { name: c.otherName })}" title="${t('call.title')}" ${mode(c) !== 'open' && raw('hidden')}>${icon('phone')}</button>`}<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
-  return page(c.otherName, html`${c.title && productCard(c)}
+  const photoOf = await photosOfPeople([c.otherId]).catch(() => () => null);
+  const menu = html`${setting !== null && html`<button class="icon-btn call-btn" data-action="call" data-id="${c.id}" aria-label="${t('call.start', { name: c.otherName })}" title="${t('call.title')}" ${mode(c) !== 'open' && raw('hidden')}>${icon('m-phone')}</button>`}<button class="icon-btn" data-action="chat-menu" data-id="${c.id}" data-other="${c.otherId}" data-name="${c.otherName}" data-blocked="${c.isBlocked ? '1' : ''}" aria-label="${t('menu.options')}">${icon('ellipsis')}</button>`;
+  const head = html`<header class="chat-head"><button class="chat-back" data-action="back" data-fallback="#/tai-khoan/tin-nhan" aria-label="${t('action.back')}">${icon('m-back')}</button>
+    <a class="chat-who" href="#/nguoi-dung/${c.otherId}">${avatar(c.otherName, '', photoOf(c.otherId))}<span><h1>${c.otherName}</h1><small>${t('chat.profile')}</small></span></a>${menu}</header>`;
+  return { title: c.otherName, nav: 'messages', atEnd: true, body: html`<div class="thread">${head}${c.title && productCard(c)}
     <button class="btn btn-small btn-quiet chat-older" data-older hidden>${t('chat.older')}</button>
     <div role="log" aria-label="${t('account.messages')}"><ul class="chat-list" data-chat></ul></div>
-    <div class="comment-bar" data-bar>${bar(c)}</div>`,
-  (root) => mountThread(root, c, first, soan.trim().slice(0, MESSAGE_LIMIT)), menu);
+    <div class="comment-bar" data-bar>${bar(c)}</div></div>`,
+  mount: (root) => mountThread(root, c, first, soan.trim().slice(0, MESSAGE_LIMIT)) };
 }
 
 function mountThread(root, start, first, draft) {
@@ -217,6 +231,7 @@ function mountThread(root, start, first, draft) {
   function drop(id) { discardMessage(c.id, waiting.find((m) => m.clientId === id)); waiting = waiting.filter((m) => m.clientId !== id); }
 
   list.addEventListener('click', (e) => {
+    if (!e.target.closest('button, a, video')) e.target.closest('.bubble')?.classList.toggle('is-open'); // chạm vào tin: hiện giờ gửi
     const again = e.target.closest('[data-retry]')?.dataset.retry;
     const forget = e.target.closest('[data-forget]')?.dataset.forget;
     const halt = e.target.closest('[data-stop]')?.dataset.stop;
@@ -293,6 +308,7 @@ function mountThread(root, start, first, draft) {
     /* Emoji */
     const panel = el('emoji-panel');
     const showEmoji = (on) => { if (panel.hidden === !on) return; if (on && !panel.firstChild) panel.innerHTML = String(emojiPanel()); panel.hidden = !on; el('emoji-toggle').setAttribute('aria-expanded', String(on)); };
+    el('more')?.addEventListener('click', () => { const on = el('tools').hidden; const stick = nearEnd(); el('tools').hidden = !on; el('more').setAttribute('aria-expanded', String(on)); if (!on) showEmoji(false); if (stick) toEnd(); });
     el('emoji-toggle').addEventListener('click', () => { const on = panel.hidden; if (on) input.blur(); showEmoji(on); });
     panel.addEventListener('click', (e) => {
       const emoji = e.target.closest('[data-emoji]')?.dataset.emoji;
@@ -303,7 +319,7 @@ function mountThread(root, start, first, draft) {
 
     /* Tin thoại: bấm micro để ghi, dừng để nghe lại rồi mới gửi, hủy thì không giữ lại gì. */
     const box = el('rec');
-    const showRec = (content) => { box.hidden = !content; el('write').hidden = Boolean(content); el('tools').hidden = Boolean(content); box.innerHTML = content ? String(content) : ''; };
+    const showRec = (content) => { box.hidden = !content; el('write').hidden = Boolean(content); if (content) { el('tools').hidden = true; el('more')?.setAttribute('aria-expanded', 'false'); } box.innerHTML = content ? String(content) : ''; };
     let voice = null;
     el('mic')?.addEventListener('click', async (e) => {
       const button = e.currentTarget;
@@ -317,7 +333,7 @@ function mountThread(root, start, first, draft) {
             if (!list.isConnected) return;
             if (!blob.size) { showRec(null); toast(t('chat.micFailed'), 'error'); return; }
             voice = holdMedia('voice', blob, seconds);
-            showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button>${messageBody({ media: voice.media })}<button type="button" class="send" data-rec-send aria-label="${t('chat.send')}">${icon('send')}</button>`);
+            showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button>${messageBody({ media: voice.media })}<button type="button" class="send" data-rec-send aria-label="${t('chat.send')}">${icon('m-send')}</button>`);
           },
         });
         if (!list.isConnected || !form.isConnected) { next.cancel(); return; } // đã rời trang trong lúc hỏi quyền
@@ -388,7 +404,13 @@ function mountThread(root, start, first, draft) {
     const input = form?.elements.body;
     if (input && !input.value) { input.value = draft; input.dispatchEvent(new Event('input')); }
   }
-  if (c.listingId && !c.isSeller && !rows.some((m) => m.isMine) && ['first', 'open'].includes(mode(c))) getListing(c.listingId).then((l) => { if (l && list.isConnected) { asks = questionsFor(l); drawAsks(); } }).catch(() => {});
+  // Đọc tin đăng để hiện giá ở dải trên cùng, và câu hỏi soạn sẵn khi người mua chưa nhắn gì.
+  if (c.listingId) getListing(c.listingId).then((l) => {
+    if (!l || !list.isConnected) return;
+    const price = root.querySelector('.chat-product [data-price]');
+    if (price) price.innerHTML = String(priceText(l));
+    if (!c.isSeller && !rows.some((m) => m.isMine) && ['first', 'open'].includes(mode(c))) { asks = questionsFor(l); drawAsks(); }
+  }).catch(() => {});
   paint(true);
   seen();
   if (navigator.onLine) waiting.filter((m) => !m.refused).forEach((m) => deliver(c.id, m));

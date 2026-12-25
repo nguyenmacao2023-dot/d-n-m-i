@@ -12,6 +12,7 @@ async function open(x, category, values = {}, user = WHO.minh) {
   const page = await x.open('#/dang-tin', { user });
   const f = page.locator('form[data-post]');
   await f.locator('[name=category]').selectOption(category);
+  await x.more(f);
   for (const [name, value] of Object.entries({ title: `Tin thử ${category}`, description: 'Mô tả đủ dài để đăng được.', phone: '+853 6200 2222', ...values })) {
     const el = f.locator(`[name=${name}]`);
     if (await el.evaluate((e) => e.tagName === 'SELECT')) await el.selectOption(value); else await el.fill(value);
@@ -129,6 +130,7 @@ export default [
     page.context().on('request', (r) => asked.push(decodeURIComponent(r.url())));
     await page.context().grantPermissions(['geolocation']);
     await page.context().setGeolocation({ latitude: 22.20561, longitude: 113.54789, accuracy: 12 });
+    await main(page, '[data-more]').click();
     await main(page, '[data-pick-place]').click();
     await page.locator('#sheet [data-here]').click();
     await page.locator('#sheet .leaflet-container .vm-pin').waitFor();
@@ -149,6 +151,7 @@ export default [
     const [form, f] = await open(x, 'viec-lam', { jobKind: 'Tuyển người', jobType: 'Toàn thời gian', deadline: day(-1) });
     await f.locator('[type=submit]').click();
     await form.locator('[data-field=deadline] .error').filter({ hasText: x.t('error.pastDay') }).waitFor();
+    await x.more(f);
     await f.locator('[name=deadline]').fill(day(0));
     await send(form, f);
     const [old] = byTitle(x, 'Việc quá hạn');
@@ -169,15 +172,15 @@ export default [
   }],
   ['chữ đúng việc: phòng trọ chat với người đăng; đồ đã tặng ghi Đã tặng, không mời nhận nữa (6-8)', async (x) => {
     const page = await x.open(`#/tin/${TIN.nha}`);
-    x.ok((await main(page, '.btn-chat').innerText()).includes(x.t('chat.startPoster')), 'Nút chat ở tin trọ');
+    x.ok((await main(page, '.btn-chat').getAttribute('aria-label')).includes(x.t('chat.startPoster')), 'Nút chat ở tin trọ');
     const gift = x.s.addListing({ owner_id: WHO.lan, category_id: 'thanh-ly', title: 'Tặng bàn học', description: 'Bàn học còn tốt, ai cần tới lấy', price: 0, category_data: { condition: 'Đã qua sử dụng' } });
     await x.go(page, `#/tin/${gift}`);
-    x.ok((await main(page, '.btn-chat').innerText()).includes(x.t('free.want')), 'Còn đồ thì mời nhận');
+    x.ok((await main(page, '.btn-chat').getAttribute('aria-label')).includes(x.t('free.want')), 'Còn đồ thì mời nhận');
     x.s.db.listings.find((l) => l.id === gift).is_available = false;
     await page.reload();
     await x.ready(page);
     const text = await page.locator('#main').innerText();
-    x.same([text.includes('Đã tặng'), text.includes('Đã bán'), (await main(page, '.btn-chat').innerText()).trim()], [true, false, x.t('chat.start')], 'Đồ đã tặng');
+    x.same([text.includes('Đã tặng'), text.includes('Đã bán'), (await main(page, '.btn-chat').getAttribute('aria-label')).trim()], [true, false, x.t('chat.start')], 'Đồ đã tặng');
   }],
   ['bài cộng đồng bị ẩn: chủ bài được báo, không còn mục Sửa (3-2)', async (x) => {
     Object.assign(x.s.db.posts.find((p) => p.id === POST.hoi), { status: 'hidden' });
@@ -282,6 +285,7 @@ export default [
     await x.go(page, '#/dang-tin');
     await page.waitForTimeout(300);
     x.same(asked.filter((p) => /map-view|leaflet|maplibre/.test(p)), [], 'Tệp bản đồ khi mới mở form');
+    await x.more(page.locator('form[data-post]'));
     await page.locator('[data-pick-map]').click();
     await page.locator('[data-pinbox] .leaflet-container').waitFor();
   }],

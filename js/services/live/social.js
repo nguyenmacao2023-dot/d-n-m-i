@@ -8,7 +8,7 @@ import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
-import { searchListings, getListing, mySet, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
+import { searchListings, getListing, ANON, myAnon, ownedBy, mySet, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
 import { wordsOf } from '../../core/format.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -19,10 +19,10 @@ const followSet = () => mySet('user_follows', 'following_id', 'follower_id');
 const blockSet = () => mySet('user_blocks', 'blocked_id', 'blocker_id').catch((error) => { console.error(error); return new Set(); });
 
 /* Người dùng */
-const personAuthor = (id, p, follows) => ({ kind: 'user', id, name: p?.display_name ?? t('member'), avatar: personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
+const personAuthor = (id, p, follows) => (id === ANON ? { kind: 'user', id, name: t('anon.name'), avatar: null, href: null, isMe: false, isFollowed: false, canFollow: false, isAnon: true } : { kind: 'user', id, name: p?.display_name ?? t('member'), avatar: personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
 
 export async function getPerson(id) {
-  if (!isId(id)) return null;
+  if (!isId(id) || id === ANON) return null;
   const isMe = getUser()?.id === id;
   const [[p], [name], follows, blocks] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,avatar_url,bio,is_public,follower_count,following_count,created_at']]),
     api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet(), blockSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
@@ -71,16 +71,16 @@ export async function updateMyProfile({ displayName, bio, avatar }) {
 /* Bài viết */
 async function toPosts(rows) {
   const paths = rows.flatMap((r) => r.post_media.map((m) => m.storage_path));
-  const [likes, follows, url] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths)]);
+  const [likes, follows, url, anon] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths), myAnon()]);
   return rows.map((r) => ({ id: r.id, type: 'community', photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, content: r.content, visibility: r.visibility, status: r.status,
     media: r.post_media.sort((a, b) => a.sort_order - b.sort_order).map((m) => url(m.storage_path)).filter(Boolean), createdAt: r.created_at, editedAt: r.edited_at,
-    isMine: r.author_id === getUser()?.id, isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));
+    isAnon: r.author_id === ANON, isMine: r.author_id === getUser()?.id || anon.has(r.id), isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));
 }
 async function listingPosts(items) {
   const follows = await followSet();
   return items.map((l) => ({ id: LISTING_PREFIX + l.id, type: 'listing', listing: l, createdAt: l.publishedAt, visibility: 'public', status: 'published', content: l.description, media: [],
     author: l.store ? { kind: 'store', id: l.store.id, name: l.store.name, avatar: l.store.logo, isVerified: l.store.isVerified, href: `#/cua-hang/${l.store.id}`, isFollowed: l.store.isFollowed, canFollow: true, isMe: false }
-      : { ...personAuthor(l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows), avatar: l.sellerAvatar },
+      : { ...personAuthor(l.isAnon ? ANON : l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows), avatar: l.sellerAvatar },
     isMine: l.ownerId === getUser()?.id, isLiked: l.isFavorited, likeCount: l.favoriteCount, commentCount: l.commentCount }));
 }
 export async function getPost(id) {
@@ -116,8 +116,9 @@ const WINDOW = 60; // "Dành cho bạn" xếp hạng trong số bài và tin m�
 export async function listFeed(o = {}) {
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? 8), 500);
   const limit = o.tab === 'for-you' ? Math.max(WINDOW, end) : end;
+  const follows = o.followed ? [...await followSet()].slice(0, 200) : null; // chỉ bài của người mình theo dõi
   const [posts, listings] = await Promise.all([
-    o.tab === 'market' ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit }),
+    o.tab === 'market' || (follows && !follows.length) ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit, extra: [['topic', o.topics && `in.(${o.topics.join(',')})`], ['author_id', follows && `in.(${follows.join(',')})`]] }),
     o.tab === 'community' ? { items: [], total: 0 } : searchListings({ ...o.listing, q: o.q, ownerId: o.authorId, page: 1, pageSize: limit })]);
   const market = await listingPosts(listings.items);
   let items = [...posts.items, ...market];
@@ -138,11 +139,13 @@ export async function listFeed(o = {}) {
 export async function listMyPosts() {
   const me = requireUser();
   // Gồm cả bài bị quản trị viên ẩn, để chủ bài biết và xóa được.
-  return toPosts(await api.select('posts', [['select', POST], ['author_id', `eq.${me.id}`], ['post_type', 'eq.community'], ['order', 'created_at.desc'], ['limit', 200]]));
+  return toPosts(await api.select('posts', [['select', POST], ['or', ownedBy('author_id', me.id, await myAnon())], ['post_type', 'eq.community'], ['order', 'created_at.desc'], ['limit', 200]]));
 }
 
 async function savePost(id, input) {
   assertValid(validatePost(input));
+  // Ẩn danh chỉ có chữ: đường dẫn ảnh tải lên mang mã tài khoản, sẽ lộ người đăng.
+  if (input.anonymous) { await api.rpc('save_anon_post', { p_id: id, p_topic: input.topic, p_content: input.content }); return; }
   const mediaOf = async () => (await api.select('post_media', [['select', 'storage_path'], ['post_id', `eq.${id}`]])).map((m) => m.storage_path);
   const before = await mediaOf();
   await storeWithPhotos('post-images', input.media, async (paths) => {
@@ -157,8 +160,9 @@ export async function createPost(input) {
   return { id };
 }
 export async function updatePost(id, input) {
-  if (!(await getPost(id))?.isMine) throw new Error(t('error.ownPostOnly'));
-  await savePost(id, input);
+  const post = await getPost(id);
+  if (!post?.isMine) throw new Error(t('error.ownPostOnly'));
+  await savePost(id, { ...input, anonymous: post.isAnon });
 }
 export async function deletePost(id) {
   requireUser();
@@ -174,7 +178,7 @@ export async function toggleLike(id, on) {
 }
 
 /* Bình luận: hai tầng. Trả lời một câu trả lời sẽ nằm chung dưới bình luận gốc. */
-const toComment = (c, follows) => ({ id: c.id, postId: c.post_id, parentId: c.parent_id, content: c.content, status: c.status, createdAt: c.created_at, author: personAuthor(c.author_id, c.author, follows), isMine: c.author_id === getUser()?.id });
+const toComment = (c, follows, anon) => ({ id: c.id, postId: c.post_id, parentId: c.parent_id, content: c.content, status: c.status, createdAt: c.created_at, author: personAuthor(c.author_id, c.author, follows), isMine: c.author_id === getUser()?.id || Boolean(anon?.has(c.id)) });
 // Tin đăng có một dòng tương ứng trong bảng bài viết; bình luận gắn vào dòng đó.
 async function postIdOf(id) {
   if (!id.startsWith(LISTING_PREFIX)) return isId(id) ? id : null;
@@ -184,13 +188,13 @@ async function postIdOf(id) {
 export async function listComments(postId) {
   const id = await postIdOf(postId);
   if (!id) return [];
-  const [rows, follows, blocks] = await Promise.all([api.select('post_comments', [['select', COMMENT], ['post_id', `eq.${id}`], ['order', 'created_at.asc'], ['limit', 1000]]), followSet(), blockSet()]);
-  const all = rows.map((c) => ({ ...toComment(c, follows), canBlock: Boolean(getUser()) && c.author_id !== getUser().id, isBlocked: blocks.has(c.author_id) }));
+  const [rows, follows, blocks, anon] = await Promise.all([api.select('post_comments', [['select', COMMENT], ['post_id', `eq.${id}`], ['order', 'created_at.asc'], ['limit', 1000]]), followSet(), blockSet(), myAnon()]);
+  const all = rows.map((c) => ({ ...toComment(c, follows, anon), canBlock: Boolean(getUser()) && c.author_id !== getUser().id && c.author_id !== ANON, isBlocked: blocks.has(c.author_id) }));
   return all.filter((c) => !c.parentId).map((c) => ({ ...c, replies: all.filter((r) => r.parentId === c.id && r.status === 'published') }))
     .filter((c) => c.status === 'published' || c.replies.length);
 }
 /** clientId: mã của lần viết này, để gửi lại sau khi mất mạng không tạo bình luận trùng. */
-export async function addComment({ postId, parentId = null, content, clientId = crypto.randomUUID() }) {
+export async function addComment({ postId, parentId = null, content, clientId = crypto.randomUUID(), anonymous = false }) {
   const me = requireUser();
   const text = content.trim();
   if (!text) throw new Error(t('error.emptyComment'));
@@ -198,6 +202,7 @@ export async function addComment({ postId, parentId = null, content, clientId = 
   const id = await postIdOf(postId);
   if (!id) throw new Error(t('error.postGone'));
   try {
+    if (anonymous) return { id: await api.rpc('add_anon_comment', { p_post: id, p_parent: parentId, p_content: text, p_client: clientId }) };
     return await api.insert('post_comments', { post_id: id, author_id: me.id, parent_id: parentId, content: text, client_id: clientId }, { returning: 'id' });
   } catch (error) {
     if (error.code === '23505') { // lần gửi trước đã tới nơi dù máy này báo lỗi

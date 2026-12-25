@@ -58,6 +58,7 @@ export default [
     x.same(await who.minh.evaluate(() => window.servers.flat().flatMap((s) => s.urls)), ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'], 'Chưa có khóa thì chỉ hỏi địa chỉ');
     await key(who.lan, 'end').click();
     await who.minh.locator('dialog.call').getByText(x.t('call.over')).waitFor();
+    await x.until(() => x.s.talks.every((k) => k.status === 'ended'), 'Máy chủ không nhận được lệnh kết thúc'); // máy kia dừng trước, nhờ đường nối thẳng giữa hai máy
     x.same(x.s.talks.map((k) => k.status), ['ended'], 'Máy chủ');
   }],
   ['có máy chủ trung chuyển: cả hai máy đều dùng, xin một lần cho nhiều cuộc', async (x) => {

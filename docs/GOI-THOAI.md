@@ -29,7 +29,7 @@ Cloudflare Realtime TURN miễn phí 1.000 GB đầu mỗi tháng, sau đó 0,05
 
 1. Đăng nhập dash.cloudflare.com → Realtime → TURN Server → tạo một khóa. Chép Key ID và Secret; Secret chỉ hiện một lần.
 2. Supabase, dự án CHỢ MACAO → Edge Functions → Secrets: thêm `TURN_KEY_ID` và `TURN_KEY_API_TOKEN`. Không gửi hai giá trị này qua chat, không ghi vào mã nguồn.
-3. Triển khai `supabase/functions/turn` với `verify_jwt = false` (hàm tự kiểm tra phiên đăng nhập). Không cần đổi database.
+3. Hàm `supabase/functions/turn` đã cài trên CHỢ MACAO ngày 25/12/2026, staging chưa có. Cài lại thì giữ `verify_jwt = false` (hàm tự kiểm tra phiên đăng nhập). Không cần đổi database.
 4. Kiểm tra: gọi giữa hai máy dùng 4G khác nhau hoặc một máy bật VPN.
 
 Giới hạn trong hàm: 20 lần xin mã mỗi người mỗi giờ, 1.000 lần mỗi ngày cho cả chợ, mã sống 4 giờ. Muốn tắt: xóa một trong hai bí mật, ứng dụng quay về nối thẳng.

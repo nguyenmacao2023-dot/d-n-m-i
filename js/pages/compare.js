@@ -62,7 +62,7 @@ async function picker(chosen) {
 
 export async function comparePage(_, { tin, chon } = {}) {
   const bar = topBar({ title: t('compare.title'), back: '#/tai-khoan/da-luu' });
-  const page = (body, more = {}) => ({ title: t('compare.title'), nav: 'explore', body: html`${bar}${body}`, ...more });
+  const page = (body, more = {}) => ({ title: t('compare.title'), nav: 'home', body: html`${bar}${body}`, ...more });
   const ids = idsOf(tin).slice(0, MAX_COMPARE);
   if (ids.length < 2) { const { body, mount } = await picker(ids[0] ?? chon); return page(body, { mount }); }
   const found = await listListings(ids);

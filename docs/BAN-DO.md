@@ -1,12 +1,13 @@
 # Bản đồ Macao
 
-Một bản đồ duy nhất ở `#/ban-do`, bảy nhóm bật/tắt được. Trang chi tiết là `#/ban-do/:id`. Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`. Địa chỉ cũ `#/ban-do-macao` và `?loai=` tự đổi sang địa chỉ mới.
+Một bản đồ duy nhất ở `#/ban-do`, mười hai nhóm bật/tắt được. Trang chi tiết là `#/ban-do/:id`. Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`. Địa chỉ cũ `#/ban-do-macao` và `?loai=` tự đổi sang địa chỉ mới.
 
 | Tệp | Việc |
 |---|---|
 | `js/pages/vn-map.js` | Trang bản đồ kèm danh sách, trang chi tiết |
 | `js/services/vn-map.js` | Gom dữ liệu, **quy tắc hiển thị và chia nhóm** (`allPlaces`, `isMappable`, `groupsOf`), lọc, tìm, gộp ghim |
 | `js/pages/suggest-place.js`, `js/services/places.js` | Gửi, theo dõi và duyệt đề xuất |
+| `js/services/noi.js`, `js/data/dia-diem.js` | Danh mục 646 địa điểm, xem [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md) |
 | `js/ui/map-view.js` | Nơi duy nhất chạm vào Leaflet, MapLibre và nền bản đồ |
 | `js/data/khu-vuc.js` | 25 khu: tên người Việt quen gọi, tên thật, đường bao |
 | `js/data/map-style.js` | Màu của nền pastel |
@@ -20,11 +21,13 @@ Mỗi nơi chỉ có một bản ghi ở nguồn của nó và mang danh sách `
 
 | Nhóm (`?lop=`) | Lấy từ đâu |
 |---|---|
-| Cộng đồng Việt (`viet`) | Cửa hàng loại "Nhà hàng Việt Nam" đã xác minh; đề xuất (`places`) đã duyệt; 11 cơ quan về giấy tờ, lao động, bệnh viện |
-| Du lịch (`du-lich`) | Điểm tham quan (`places.js`), công viên trong `gov-places.js` |
+| Cộng đồng Việt (`viet`) | Cửa hàng loại "Nhà hàng Việt Nam" đã xác minh; đề xuất (`places`) đã duyệt; 11 cơ quan về giấy tờ, lao động, bệnh viện; quán Việt trong danh mục |
+| Du lịch (`du-lich`) | Điểm tham quan (`places.js`), công viên trong `gov-places.js`; di tích, bảo tàng, chùa, nhà thờ, công viên, điểm ngắm cảnh, đường đi bộ trong danh mục |
+| Ăn uống (`an-uong`), Mua sắm (`mua-sam`), Khách sạn (`luu-tru`), Giải trí (`giai-tri`) | Danh mục và `night-places.js` |
+| Tàu, xe, cửa khẩu (`di-chuyen`) | Danh mục: ga LRT, bến xe, sân bay, cầu; cửa khẩu và bến tàu trong `gov-places.js` |
 | Cơ quan & y tế (`co-quan`) | Cơ quan, bệnh viện, trạm y tế trong `gov-places.js` có tọa độ |
 | Cửa hàng (`cua-hang`) | Quán và cửa hàng (`stores`) đã xác minh; đề xuất loại quán, chợ, cửa hàng đã "Đã kiểm tra thông tin" |
-| Dịch vụ (`dich-vu`) | Cửa hàng "Làm đẹp" đã xác minh; đề xuất loại dịch vụ đã kiểm tra; cửa khẩu, bến tàu |
+| Dịch vụ (`dich-vu`) | Cửa hàng "Làm đẹp" đã xác minh; đề xuất loại dịch vụ đã kiểm tra |
 | Nhà trọ (`nha-tro`), Việc làm (`viec-lam`) | Không có địa điểm. Chỉ có số tin đang đăng của từng khu vực |
 
 - Không bao giờ hiện: cửa hàng chưa xác minh hoặc đang ẩn, "Dịch vụ tại nhà", đề xuất chờ duyệt, bị từ chối hay đang ẩn (RLS chặn).
@@ -35,7 +38,9 @@ Mỗi nơi chỉ có một bản ghi ở nguồn của nó và mang danh sách `
 - Đây là điều kiện ở giao diện. Bảng `stores` vẫn cho đọc công khai cửa hàng chưa xác minh (trang cửa hàng cần), nên API không phải là nơi chặn.
 - Đổi địa chỉ, ghim hoặc loại hình chưa làm mất dấu xác minh; chỉ đổi tên mới mất. Muốn sửa phải đổi database.
 
-Nhãn không gộp chung: `owner` (cột `is_verified`, quản trị viên đã kiểm tra đúng chủ), `checked` (đã đối chiếu nguồn chính thức), `community` (cộng đồng đề xuất, chưa kiểm tra), `demo`.
+Nhãn không gộp chung: `owner` (cột `is_verified`, quản trị viên đã kiểm tra đúng chủ), `checked` (đã đối chiếu nguồn chính thức), `community` (cộng đồng đề xuất, chưa kiểm tra), `demo`. Danh mục có bốn nhãn riêng: `ok`, `ref`, `chua`, `dong`; nơi `dong` chỉ ra khi tìm đúng tên.
+
+Cùng một nơi có ở nhiều nguồn thì chỉ hiện một lần. Nơi chưa có tọa độ nằm trong danh sách, không có ghim. Nơi chỉ biết tới tòa nhà thì thẻ ghi rõ.
 
 ## Số tin theo khu vực
 
@@ -45,7 +50,7 @@ Vị trí gần đúng hay chính xác của tin trọ **chưa** lên bản đ�
 
 ## Nhớ lựa chọn
 
-Nhóm đang bật nằm trên địa chỉ (`?lop=viet,co-quan`, tắt hết là `khong`) và ở `ctm17:map-groups` trên máy. Thứ tự: địa chỉ, lựa chọn đã nhớ, rồi mặc định (Cộng đồng Việt, Cơ quan & y tế, Cửa hàng, Nhà trọ). Mở liên kết của người khác không đổi lựa chọn đã nhớ.
+Nhóm đang bật nằm trên địa chỉ (`?lop=viet,co-quan`, tắt hết là `khong`) và ở `ctm17:map-groups-2` trên máy. Thứ tự: địa chỉ, lựa chọn đã nhớ, rồi mặc định (tất cả, trừ Tàu xe, Dịch vụ và Việc làm). Mở liên kết của người khác không đổi lựa chọn đã nhớ.
 
 ## Vị trí của tin trọ
 
@@ -89,7 +94,7 @@ Bảng này so các lựa chọn lúc đầu; nay MapLibre chỉ được thêm 
 | Chi phí | không mất phí, không cam kết luôn chạy | tùy nơi cấp bản đồ | miễn phí 10.000 lượt mở mỗi tháng, sau đó 7 USD mỗi 1.000 lượt (đọc 24/12/2026) |
 | Hợp với dự án | có, OpenStreetMap đã dùng sẵn | cần WebGL | phải nới CSP cho mã của Google |
 
-Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác, không cần khóa. Khi đông người dùng, nên chuyển ảnh nền sang nhà cung cấp có cam kết dịch vụ: đổi `TILES` và `img-src` trong `index.html`.
+Chỉ đường vẽ ngay trong ứng dụng, xem [KHAM-PHA-MACAO.md](KHAM-PHA-MACAO.md#chỉ-đường); Google Maps chỉ là liên kết thêm, không cần khóa. Khi đông người dùng, nên chuyển ảnh nền sang nhà cung cấp có cam kết dịch vụ: đổi `TILES` và `img-src` trong `index.html`.
 
 ## Phần backend, đã áp dụng vào CHỢ MACAO và staging ngày 24/12/2026
 

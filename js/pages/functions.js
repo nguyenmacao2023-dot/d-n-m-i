@@ -8,7 +8,11 @@ import { listStores } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
-import { topBar, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
+import { cityCard, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
+import { gemGrid, pageHead } from '../ui/sketch.js';
+import { getMode } from '../core/mode.js';
+import { clockIn } from '../core/format.js';
+import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
 // Mỗi danh mục nằm trong đúng một nhóm; kiểm thử đếm đủ 16.
 export const GROUPS = [
@@ -23,6 +27,53 @@ const tile = ({ href, action }, mark, label, note = '') => {
 };
 const group = (title, items) => html`<section class="func-group card"><h2>${title}</h2><div class="func-grid">${items}</div></section>`;
 
+const exploreTiles = () => [
+  tile({ href: '#/co-quan' }, badge('landmark', 'blue'), t('gov.short')),
+  tile({ href: '#/su-kien' }, badge('calendar', 'red'), t('evt.short')),
+  tile({ href: '#/xe-buyt' }, badge('bus', 'green'), t('dc.bus.title')),
+  tile({ href: '#/dia-diem' }, badge('map-pin', 'orange'), t('dc.places.title')),
+  tile({ href: '#/ban-do' }, badge('map-pin', 'red'), t('vm.title')),
+  tile({ href: '#/macao-ve-dem' }, badge('martini', 'purple'), t('nv.title')),
+  tile({ href: '#/goc-anh' }, badge('camera', 'pink'), t('snap.short')),
+  tile({ href: '#/phap-luat' }, badge('scale', 'blue'), t('law.short'))];
+const toolTiles = () => [
+  tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
+  tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
+  tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
+  tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
+  tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
+  tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
+  tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
+  tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
+
+/* Mười hai ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. */
+const LIVING = [
+  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y']]],
+  ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
+  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
+];
+const LINES = [['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
+const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
+const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
+
+/** Trang "Sống ở Macao": hôm nay, rồi mọi công cụ và thông tin hằng ngày. */
+export async function livingPage() {
+  const full = getMode() === 'advanced';
+  return {
+    title: t('nav.living'), nav: 'living',
+    body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
+      ${full ? cityCard() : todayRow('#/thoi-tiet')}${weatherAlert()}
+      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2>${gemGrid(items.map(([href, name, key, tone]) => [href, name, t(key), tone]), t(title))}</section>`)}
+      <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
+      <p class="living-clock" data-clocks>${clocks()}</p></div>`,
+    mount(root) {
+      mountTodayLine(root);
+      const clock = root.querySelector('[data-clocks]');
+      const timer = setInterval(() => { if (clock.isConnected) clock.innerHTML = String(clocks()); else clearInterval(timer); }, 15000);
+    },
+  };
+}
+
 export async function functionsPage() {
   const user = getUser();
   const canSell = isDemo || ['merchant', 'admin'].includes(user?.role);
@@ -35,24 +86,10 @@ export async function functionsPage() {
     tile({ href: '#/kham-pha?tab=cong-dong' }, badge('messages-square', 'green'), t('all.posts')),
     tile({ href: '#/viet-bai' }, badge('pencil', 'blue'), t('post.write')),
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
-    tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings'))])}
-      ${group(t('home.explore'), [
-    tile({ href: '#/co-quan' }, badge('landmark', 'blue'), t('gov.short')),
-    tile({ href: '#/su-kien' }, badge('calendar', 'red'), t('evt.short')),
-    tile({ href: '#/xe-buyt' }, badge('bus', 'green'), t('dc.bus.title')),
-    tile({ href: '#/dia-diem' }, badge('map-pin', 'orange'), t('dc.places.title')),
-    tile({ href: '#/ban-do' }, badge('map-pin', 'red'), t('vm.title')),
-    tile({ href: '#/goc-anh' }, badge('camera', 'pink'), t('snap.short')),
-    tile({ href: '#/phap-luat' }, badge('scale', 'blue'), t('law.short'))])}
-      ${group(t('all.tools'), [
-    tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
-    tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
-    tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
-    tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
-    tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
-    tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
-    tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
-    tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
+    tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
+    tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title'))])}
+      ${group(t('home.explore'), exploreTiles())}
+      ${group(t('all.tools'), [...toolTiles(),
     tile({ href: '#/kham-pha?tab=mua-ban&map=1' }, badge('map-pin', 'red'), t('filter.map')),
     tile({ action: 'area' }, badge('navigation', 'blue'), t('field.area'), area ? areaName(area) : t('area.all')),
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}
@@ -81,7 +118,7 @@ export async function storesPage() {
   const area = getArea();
   const stores = (await listStores()).filter((s) => !area || s.area === area);
   return {
-    title: t('stores.title'), nav: 'explore',
+    title: t('stores.title'), nav: 'home',
     body: html`${topBar({ title: t('stores.title'), actions: menuButton() })}<h2 class="sr-only">${t('stores.title')}</h2>
       ${stores.length ? html`<p class="result-count" role="status">${area ? `${t('stores.count', { n: stores.length })} · ${areaName(area)}` : t('stores.count', { n: stores.length })}</p><div class="row-list">${stores.map(storeRow)}</div>`
         : emptyState({ iconName: 'store', title: t('stores.none'), text: area ? t('filter.viewingArea', { area: areaName(area) }) : t('stores.noneText'), action: area ? html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` : html`<a class="btn btn-primary" href="#/xin-lam-thuong-gia">${t('banner.shop.go')}</a>` })}`,

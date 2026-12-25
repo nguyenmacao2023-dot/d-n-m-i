@@ -1,0 +1,20 @@
+/* Bố cục chung của hai kiểu Cơ bản và Nâng cao, và sắc độ theo buổi trên nền sáng. Màu nền tối ở night.css. */
+:root[data-time='afternoon'] { --bg: #f7f3ec; --surface-2: #faf6ef; --line: #e6ddcd; }
+.theme-fade body, .theme-fade body * { transition: background-color 1.2s, color 1.2s, border-color 1.2s !important; }
+
+/* Nút Đăng tin nổi trên thanh dưới */
+.bottom-nav a.nav-post { position: absolute; right: max(14px, var(--safe-x)); bottom: calc(100% + 12px); flex-direction: row; gap: 6px; min-height: 50px; padding: 0 20px 0 16px; border-radius: 25px; background: var(--cta); color: var(--on-cta); font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / .28); }
+.bottom-nav a.nav-post .icon { width: 22px; height: 22px; }
+.has-fab #main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
+.has-fab .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
+
+/* Công tắc Cơ bản / Nâng cao */
+.mode-switch { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 10px auto 0; padding: 4px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface-2); }
+.mode-switch button { flex: 1 1 auto; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 22px; color: var(--text-2); font-weight: 600; font-size: 13.5px; }
+.mode-switch button[aria-pressed=true] { background: var(--cta); color: var(--on-cta); }
+.mode-row { margin-bottom: 12px; padding: 14px; text-align: center; }
+.mode-row p { margin-top: 4px; font-size: 13px; }
+
+/* Trang chủ kiểu Cơ bản */
+
+[data-mode='advanced'] :is(.topbar-title, .block-head h2, .func-group h2, .sub-title) { font-family: 'Playfair Display', 'Be Vietnam Pro', serif; }

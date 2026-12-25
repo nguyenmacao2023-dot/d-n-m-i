@@ -72,20 +72,20 @@ export default [
     }
     x.same(x.s.log.filter((r) => ['POST', 'PATCH', 'DELETE'].includes(r.method) && !/rpc\/listing_contact|auth\/v1/.test(r.path)).map((r) => r.path), [], 'Khách không được gửi yêu cầu ghi');
   }],
-  ['bấm Đăng tin và Tin nhắn ở thanh dưới: mời đăng nhập rồi đi tiếp', async (x) => {
+  ['bấm Tin nhắn ở thanh dưới: mời đăng nhập rồi đi tiếp; bấm Đăng tin thì mở biểu mẫu ngay', async (x) => {
     const page = await x.open('#/');
-    for (const href of ['#/tai-khoan/tin-nhan', '#/dang-tin']) {
-      await page.locator(`a[href="${href}"]:visible`).first().click();
-      await gateOpen(page);
-      if (href !== '#/dang-tin') await page.keyboard.press('Escape');
-    }
+    await page.locator('a[href="#/dang-tin"]:visible').first().click();
+    await page.locator('form[data-post]').waitFor();
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Đăng tin không hỏi tài khoản trước');
+    await x.go(page, '#/');
+    await page.locator('a[href="#/tai-khoan/tin-nhan"]:visible').first().click();
+    await gateOpen(page);
     if (await page.locator('#sheet [data-gate=in]').count()) await page.locator('#sheet [data-gate=in]').click();
     const form = page.locator('form[data-auth=in]');
     await form.locator('[name=username]').fill('minh_mua');
     await form.locator('[name=password]').fill('mat-khau-minh_mua');
     await form.locator('[name=password]').press('Enter');
-    await page.waitForFunction(() => location.hash === '#/dang-tin');
-    await page.locator('form[data-post]').waitFor();
+    await page.waitForFunction(() => location.hash === '#/tai-khoan/tin-nhan');
   }],
   ['tin đã bán, đã hết hạn, mã sai: không lộ nội dung, có trang báo', async (x) => {
     const page = await x.open('#/');

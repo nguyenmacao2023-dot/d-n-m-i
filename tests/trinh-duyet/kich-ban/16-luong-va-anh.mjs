@@ -38,14 +38,14 @@ export default [
   ['tin việc cũ chưa ghi đơn vị: vẫn hiện, sửa không bị đòi, chọn thêm thì lưu', async (x) => {
     const old = x.s.addListing({ owner_id: WHO.lan, category_id: 'viec-lam', title: 'Việc đăng từ trước', price: 9000, category_data: JOB });
     const page = await x.open(`#/tin/${old}`, { user: WHO.lan });
-    x.same(await price(page), '9,000 MOP', 'Lương của tin cũ');
+    x.same(await price(page), '9.000 MOP', 'Lương của tin cũ');
     let form = await openEdit(page, old);
     x.same(await form.locator('[name=payPer]').inputValue(), '', 'Tin cũ không được tự đoán đơn vị');
     x.same((await send(x, page)).data.category_data, JOB, 'Lưu lại tin cũ');
     form = await openEdit(page, old);
     await put(form, 'payPer', 'tháng');
     await send(x, page);
-    x.same([await price(page), row(x, old).category_data.payPer], ['9,000 MOP / tháng', 'tháng'], 'Sau khi chọn');
+    x.same([await price(page), row(x, old).category_data.payPer], ['9.000 MOP / tháng', 'tháng'], 'Sau khi chọn');
   }],
   ['tin trọ chọn sẵn theo tháng, đổi được; đổi danh mục qua lại không mang đơn vị sai sang', async (x) => {
     const page = await x.open('#/dang-tin', { user: WHO.minh });
@@ -79,8 +79,8 @@ export default [
     x.s.db.listing_images = x.s.db.listing_images.filter((i) => i.listing_id !== TIN.xe);
     photos(x, 'listing_images', 'listing-images', 'listing_id', TIN.xe, 3);
     const page = await x.open(`#/tin/${TIN.xe}`);
-    await main(page, '[data-step="1"]').click();
-    await page.waitForFunction(() => document.querySelector('#main .gallery-count').textContent === '2/3');
+    await main(page, '[data-thumb="1"]').click();
+    await page.waitForFunction(() => document.querySelector('#main [data-photo-count]').textContent === '2 / 3');
     await page.locator('#main .gallery-item').nth(1).click();
     await viewer(page).waitFor();
     x.same(await count(page), '2/3', 'Mở đúng ảnh vừa chạm');

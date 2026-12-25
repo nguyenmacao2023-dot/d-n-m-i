@@ -58,6 +58,7 @@ const placeSources = () => sources([['OpenStreetMap', 'https://www.openstreetmap
 
 export async function placePage({ id }) {
   const p = getPlace(id);
+  if (!p) { const listed = await (await import('./noi.js')).listedPage(id); if (listed) return listed; }
   if (!p) return { title: t('dc.places.title'), nav: 'home', body: html`${topBar({ title: t('dc.places.title'), back: '#/dia-diem' })}${notFound(t('place.none'), t('place.noneText'))}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {

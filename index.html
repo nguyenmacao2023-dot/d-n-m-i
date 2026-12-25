@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org; media-src 'self' blob: https://*.supabase.co; style-src 'self' 'unsafe-inline'; connect-src 'self' https://open.er-api.com https://tiles.openfreemap.org https://*.supabase.co wss://*.supabase.co; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <meta name="theme-color" content="#4aa8e8">
+  <meta name="theme-color" content="#eff6f8">
   <meta name="description" content="Chợ Việt Macao: tìm món ăn, nhà ở, việc làm và dịch vụ trong cộng đồng Việt tại Macao.">
   <title>Chợ Việt Macao</title>
   <link rel="canonical" href="https://d-n-m-i-tau.vercel.app/">
@@ -32,10 +32,15 @@
   <link rel="stylesheet" href="css/today.css">
   <link rel="stylesheet" href="css/discover.css">
   <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/night-section.css">
   <link rel="stylesheet" href="css/call.css">
+  <link rel="stylesheet" href="css/modes.css">
+  <link rel="stylesheet" href="css/night.css">
+  <link rel="stylesheet" href="css/mau.css">
   <!-- Các tệp cần ngay khi mở, tải cùng lúc cho nhanh. Danh sách do `node tools/tai-truoc.mjs` viết; thiếu dòng chỉ làm chậm, không gây lỗi. -->
   <link rel="modulepreload" href="js/core/amount.js">
   <link rel="modulepreload" href="js/core/config.js">
+  <link rel="modulepreload" href="js/core/device.js">
   <link rel="modulepreload" href="js/core/draft.js">
   <link rel="modulepreload" href="js/core/format.js">
   <link rel="modulepreload" href="js/core/fresh.js">
@@ -44,12 +49,18 @@
   <link rel="modulepreload" href="js/core/i18n.js">
   <link rel="modulepreload" href="js/core/lunar.js">
   <link rel="modulepreload" href="js/core/mine.js">
+  <link rel="modulepreload" href="js/core/mode.js">
   <link rel="modulepreload" href="js/core/papers.js">
   <link rel="modulepreload" href="js/core/router.js">
   <link rel="modulepreload" href="js/core/storage.js">
+  <link rel="modulepreload" href="js/core/theme.js">
   <link rel="modulepreload" href="js/data/categories.js">
+  <link rel="modulepreload" href="js/data/civic-photos.js">
   <link rel="modulepreload" href="js/data/demo-user.js">
   <link rel="modulepreload" href="js/data/holidays.js">
+  <link rel="modulepreload" href="js/data/place-more.js">
+  <link rel="modulepreload" href="js/data/place-photos.js">
+  <link rel="modulepreload" href="js/data/places.js">
   <link rel="modulepreload" href="js/i18n/vi.js">
   <link rel="modulepreload" href="js/main.js">
   <link rel="modulepreload" href="js/pages/browse.js">
@@ -59,12 +70,12 @@
   <link rel="modulepreload" href="js/services/admin.js">
   <link rel="modulepreload" href="js/services/calls.js">
   <link rel="modulepreload" href="js/services/chat.js">
+  <link rel="modulepreload" href="js/services/install.js">
   <link rel="modulepreload" href="js/services/live/files.js">
   <link rel="modulepreload" href="js/services/live/marketplace.js">
   <link rel="modulepreload" href="js/services/live/social.js">
   <link rel="modulepreload" href="js/services/marketplace.js">
   <link rel="modulepreload" href="js/services/merchant.js">
-  <link rel="modulepreload" href="js/services/news.js">
   <link rel="modulepreload" href="js/services/push.js">
   <link rel="modulepreload" href="js/services/ranking.js">
   <link rel="modulepreload" href="js/services/rates.js">
@@ -80,21 +91,24 @@
   <link rel="modulepreload" href="js/ui/auth.js">
   <link rel="modulepreload" href="js/ui/buddy.js">
   <link rel="modulepreload" href="js/ui/components.js">
-  <link rel="modulepreload" href="js/ui/discover.js">
+  <link rel="modulepreload" href="js/ui/day-banner.js">
   <link rel="modulepreload" href="js/ui/icons.js">
+  <link rel="modulepreload" href="js/ui/install-bar.js">
   <link rel="modulepreload" href="js/ui/keyboard.js">
   <link rel="modulepreload" href="js/ui/lunar-text.js">
   <link rel="modulepreload" href="js/ui/mine.js">
   <link rel="modulepreload" href="js/ui/overlay.js">
   <link rel="modulepreload" href="js/ui/papers.js">
+  <link rel="modulepreload" href="js/ui/post-types.js">
   <link rel="modulepreload" href="js/ui/rates.js">
+  <link rel="modulepreload" href="js/ui/sketch.js">
   <link rel="modulepreload" href="js/ui/social.js">
+  <link rel="modulepreload" href="js/ui/today-line.js">
   <link rel="modulepreload" href="js/ui/today.js">
   <link rel="modulepreload" href="js/ui/viewer.js">
-  <link rel="modulepreload" href="js/ui/weather-art.js">
 </head>
 <body>
-  <main id="main" tabindex="-1"><noscript>Hãy bật JavaScript để dùng Chợ Việt Macao.</noscript></main>
+  <main id="main" tabindex="-1"><noscript><h1>Chợ Việt Macao</h1><p>Hãy bật JavaScript để dùng Chợ Việt Macao.</p><ul><li><a href="/danh-muc/viec-lam">Việc làm ở Macao</a></li><li><a href="/danh-muc/tim-tro">Phòng trọ ở Macao</a></li><li><a href="/danh-muc/am-thuc">Món Việt ở Macao</a></li><li><a href="/danh-muc/thanh-ly">Đồ thanh lý ở Macao</a></li><li><a href="/phap-luat">Pháp luật và thủ tục</a></li><li><a href="/ty-gia">Tỷ giá</a></li><li><a href="/xe-buyt">Xe buýt Macao</a></li></ul></noscript></main>
   <nav id="nav" class="bottom-nav" aria-label="Điều hướng chính"></nav>
   <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

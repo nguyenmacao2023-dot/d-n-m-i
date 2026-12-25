@@ -23,7 +23,7 @@ export async function searchesPage() {
   const invite = told?.size > 0 && await canInvite();
   const foot = told ? t('saved.whereTold', { n: MAX_SEARCHES }) : t('saved.onlyHere', { n: MAX_SEARCHES });
   return {
-    title: t('saved.title'), nav: 'explore',
+    title: t('saved.title'), nav: 'home',
     body: html`${topBar({ title: t('saved.title') })}${pushInvite(invite, t('saved.inviteTitle'))}${!all.length ? emptyState({ iconName: 'bookmark', title: t('saved.none'), text: t('saved.noneText'), action: explore(t('account.exploreListings')) })
       : html`<ul class="saved-list">${all.map((s) => { const name = searchName(s.hash); return html`<li class="card"><a href="${s.hash}"><span>${searchText(name)}</span><i class="badge" data-new hidden></i>${icon('chevron-right')}</a>
           <button class="icon-btn" data-action="drop-search" data-id="${s.hash}" aria-label="${t('saved.dropName', { name: name.join(', ') })}">${icon('trash-2')}</button>${told && bell(s.hash, name.join(', '), told.has(s.hash))}</li>`; })}</ul>${note(foot)}
@@ -35,7 +35,7 @@ export async function searchesPage() {
 export async function seenPage() {
   const items = await listListings(seenIds());
   return {
-    title: t('seen.title'), nav: 'explore',
+    title: t('seen.title'), nav: 'home',
     body: html`${topBar({ title: t('seen.title'), actions: items.length > 0 && html`<button class="text-btn" data-action="clear-seen">${t('seen.clear')}</button>` })}
       ${items.length ? html`${items.length > 1 && html`<a class="text-btn to-compare" href="#/so-sanh">${icon('arrow-left-right')}${t('compare.open')}</a>`}<div class="row-list">${items.map((l) => html`<div class="noted">${listingRow(l)}${noteBox(l.id, { empty: false })}</div>`)}</div>${note(t('seen.onlyHere'))}` : emptyState({ iconName: 'history', title: t('seen.none'), text: t('seen.noneText'), action: explore(t('account.exploreListings')) })}`,
   };

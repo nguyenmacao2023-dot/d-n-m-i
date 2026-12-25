@@ -95,6 +95,20 @@ export function timetable(route) {
   });
 }
 
+/* Khoảng giờ chạy của tuyến, gộp mọi kỳ, tính bằng phút. Chuyến qua nửa đêm có giờ cuối lớn hơn 24 giờ. */
+const spans = (route) => route.times.filter(([, start, end]) => start && end).map(([, start, end]) => { const a = late(start); const b = late(end); return [a, b < a ? b + 1440 : b]; });
+/** Tuyến có chạy vào giờ này ('HH:MM', giờ Macao) ở ít nhất một kỳ không. Nguồn không ghi giờ thì coi như có. */
+export function runsAt(route, clock) {
+  const list = spans(route);
+  const now = late(clock);
+  return !list.length || list.some(([a, b]) => [now, now + 1440].some((m) => m >= a && m <= b));
+}
+/* Hai tuyến có cùng chạy ít nhất một giờ không: tuyến đêm không nối được với tuyến ngày. */
+function meet(one, two) {
+  const a = spans(one);
+  const b = spans(two);
+  return !a.length || !b.length || a.some(([x, y]) => b.some(([p, q]) => [-1440, 0, 1440].some((day) => Math.min(y, q + day) - Math.max(x, p + day) >= 60)));
+}
 /** Thay đổi đang có hiệu lực cho một tuyến (today: YYYY-MM-DD ở Macao). */
 export const changesFor = (id, today) => CHANGES.filter((c) => c.routes.includes(id) && (!c.until || today <= c.until)).map((c) => ({ ...c, text: pick3(c.text) }));
 /** Tiêu đề thông báo có nhắc đúng số tuyến này không; bỏ qua số chỉ ngày, giờ, số lượng. */
@@ -102,20 +116,52 @@ export const mentions = (title, id) => new RegExp(`(^|[^0-9A-Za-z])${id}(?![0-9A
 
 const WALK = 550; // đi bộ tối đa tới trạm, mét đường chim bay
 const NEAR = 12;
-/** Tuyến đi thẳng, không chuyển xe: từ các trạm quanh điểm đi tới các trạm quanh điểm đến, đúng chiều. Chỉ dựa vào thứ tự trạm, không tính giờ. */
-export function directRoutes(bus, from, to, count = 5) {
+/* Tuyến đang chạy trước, rồi mới tới ít phải đi bộ và ít trạm. idle: có chặng ngoài giờ chạy. */
+const byHours = (trips, clock) => trips.map((x) => ({ ...x, idle: Boolean(clock) && ![x.route, x.next?.route].filter(Boolean).every((one) => runsAt(one, clock)) })).sort((a, b) => a.idle - b.idle || a.cost - b.cost);
+/** Tuyến đi thẳng, không chuyển xe: từ các trạm quanh điểm đi tới các trạm quanh điểm đến, đúng chiều, theo thứ tự trạm. clock ('HH:MM'): tuyến đang chạy lúc đó xếp trước. */
+export function directRoutes(bus, from, to, count = 5, clock = '') {
   const around = (p) => nearest(bus, p, NEAR).filter((x) => x.far <= WALK);
   const goals = new Map(around(to).map((x) => [x.stop, x.far]));
   const best = new Map();
   around(from).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => {
     route.dirs[dir].stops.forEach((s, i) => {
       if (i <= seq || !goals.has(s)) return;
-      const trip = { route, dir, bay, on: stop, off: s, walkOn: far, walkOff: goals.get(s), stops: i - seq };
+      const trip = { route, dir, bay, seq, on: stop, off: s, walkOn: far, walkOff: goals.get(s), stops: i - seq };
       trip.cost = trip.walkOn + trip.walkOff + trip.stops * 90; // đi bộ là phần mệt nhất; mỗi trạm ngồi xe tính như 90 m đi bộ
       if (!(best.get(route.id)?.cost <= trip.cost)) best.set(route.id, trip);
     });
   }));
-  return [...best.values()].sort((a, b) => a.cost - b.cost).slice(0, count);
+  return byHours([...best.values()], clock).slice(0, count);
+}
+const CHANGE = 150; // đi bộ tối đa giữa hai trạm khi đổi xe, mét
+/** Đi hai tuyến, đổi xe một lần: dùng khi không có tuyến đi thẳng. Mỗi cặp tuyến chỉ giữ cách ít phải đi bộ và ít trạm nhất. */
+export function transferRoutes(bus, from, to, count = 3, clock = '') {
+  const around = (p) => nearest(bus, p, NEAR).filter((x) => x.far <= WALK);
+  // Chặng hai: từ mỗi trạm, những tuyến còn đi tới trạm gần nơi đến.
+  const onward = new Map();
+  around(to).forEach(({ stop: off, far }) => off.routes.forEach(({ route, dir, seq }) => {
+    route.dirs[dir].stops.slice(0, seq).forEach((s, i) => {
+      if (!onward.has(s)) onward.set(s, new Map());
+      const cost = (seq - i) * 90 + far;
+      if (!(onward.get(s).get(route.id)?.cost <= cost)) onward.get(s).set(route.id, { route, dir, seq: i, on: s, off, stops: seq - i, walkOff: far, cost });
+    });
+  }));
+  const near = new Map(); // trạm đổi xe: chính nó, hoặc trạm bên kia đường
+  const changes = (s) => { if (!near.has(s)) near.set(s, [...onward.keys()].map((x) => [x, metres(s, x)]).filter(([, m]) => m <= CHANGE)); return near.get(s); };
+  const known = new Map();
+  const meets = (a, b) => { const key = `${a.id}>${b.id}`; if (!known.has(key)) known.set(key, meet(a, b)); return known.get(key); };
+  const best = new Map();
+  around(from).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => route.dirs[dir].stops.forEach((s, i) => {
+    if (i <= seq) return;
+    changes(s).forEach(([x, m]) => onward.get(x).forEach((next) => {
+      if (next.route === route || !meets(route, next.route)) return;
+      const cost = far + (i - seq) * 90 + 600 + m * 2 + next.cost;
+      const key = `${route.id}>${next.route.id}`;
+      if (!(best.get(key)?.cost <= cost)) best.set(key, { route, dir, bay, seq, on: stop, off: s, stops: i - seq, walkOn: far, walkChange: m, next, walkOff: next.walkOff, cost });
+    }));
+  })));
+  const list = byHours([...best.values()], clock);
+  return list.filter((x, i) => list.findIndex((y) => y.route === x.route) === i).slice(0, count); // tuyến đầu khác nhau, để có lựa chọn thật
 }
 /** Cách Macao quá xa thì không coi là đang ở Macao. */
 export const inMacao = ({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng) && lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605;

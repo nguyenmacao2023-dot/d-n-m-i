@@ -19,9 +19,9 @@ const names = (page) => page.locator('#main [data-card] .vm-name').allInnerTexts
 const count = async (page) => Number((await main(page, '[data-count]').innerText()).match(/\d+/)[0]);
 const onMap = async (page, name) => { await search(page, name); return (await names(page)).includes(name); };
 const group = (page, id) => page.locator(`#main [data-group=${id}]`);
-const only = async (page, ...ids) => { for (const g of ['viet', 'du-lich', 'co-quan', 'cua-hang', 'dich-vu', 'nha-tro', 'viec-lam']) if ((await group(page, g).getAttribute('aria-checked') === 'true') !== ids.includes(g)) await group(page, g).click(); };
+const only = async (page, ...ids) => { for (const g of ['viet', 'du-lich', 'an-uong', 'mua-sam', 'luu-tru', 'giai-tri', 'di-chuyen', 'co-quan', 'cua-hang', 'dich-vu', 'nha-tro', 'viec-lam']) if ((await group(page, g).getAttribute('aria-checked') === 'true') !== ids.includes(g)) await group(page, g).click(); };
 const lit = (page) => page.locator('#main [data-group][aria-checked=true]').evaluateAll((all) => all.map((x) => x.dataset.group).join());
-const ALL = '#/ban-do?lop=viet,du-lich,co-quan,cua-hang,dich-vu,nha-tro,viec-lam';
+const ALL = '#/ban-do?lop=viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,di-chuyen,co-quan,cua-hang,dich-vu,nha-tro,viec-lam';
 const hash = (page) => page.evaluate(() => decodeURIComponent(location.hash));
 const place = (page) => page.locator('form[data-post] [data-field=place]');
 const mode = (page, m) => place(page).locator(`[data-mode=${m}]`).click();
@@ -82,10 +82,14 @@ export default [
   ['bật, tắt từng nhóm, bật hết, tắt hết; tải lại và lần sau vẫn nhớ; liên kết có nhóm thì theo liên kết', async (x) => {
     fill(x);
     const page = await x.open('#/ban-do');
-    x.same(await lit(page), 'viet,co-quan,cua-hang,nha-tro', 'Mặc định');
+    x.same(await lit(page), 'viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,co-quan,cua-hang,nha-tro', 'Mặc định');
     const start = await count(page);
-    await group(page, 'du-lich').click();
-    x.ok(await count(page) > start, 'Bật Du lịch mà không thêm nơi nào');
+    for (const g of ['an-uong', 'mua-sam', 'luu-tru', 'giai-tri']) await group(page, g).click();
+    const few = await count(page);
+    x.ok(few < start, 'Tắt bốn nhóm mà không bớt nơi nào');
+    await group(page, 'di-chuyen').click();
+    x.ok(await count(page) > few, 'Bật Tàu, xe mà không thêm nơi nào');
+    await group(page, 'di-chuyen').click();
     await group(page, 'co-quan').click();
     x.same(await lit(page), 'viet,du-lich,cua-hang,nha-tro', 'Sau khi đổi');
     const mid = await count(page);
@@ -96,14 +100,14 @@ export default [
     await main(page, '[data-panel]').click();
     await main(page, '[data-none]').click();
     x.same([await lit(page), await page.locator('#main [data-pin], #main .vm-many, #main [data-ad]').count()].join(), ',0', 'Tắt hết');
-    x.ok((await mainText(page)).includes(x.t('vm.allOff')) && (await main(page, '[data-on]').innerText()) === x.t('vm.onCount', { n: 0, all: 7 }), 'Không nói là đang tắt hết');
+    x.ok((await mainText(page)).includes(x.t('vm.allOff')) && (await main(page, '[data-on]').innerText()) === x.t('vm.onCount', { n: 0, all: 12 }), 'Không nói là đang tắt hết');
     await page.reload(); await x.ready(page); x.same(await lit(page), '', 'Tắt hết rồi tải lại');
     await main(page, '[data-panel]').click(); await page.locator('#main .vm-all [data-all]').click();
-    x.same((await lit(page)).split(',').length, 7, 'Bật hết'); x.ok(await count(page) > 120, 'Bật hết mà thiếu nơi');
+    x.same((await lit(page)).split(',').length, 12, 'Bật hết'); x.ok(await count(page) > 700, 'Bật hết mà thiếu nơi');
     await x.go(page, '#/ban-do?lop=du-lich'); x.same(await lit(page), 'du-lich', 'Theo liên kết');
-    await x.go(page, '#/ban-do'); x.same((await lit(page)).split(',').length, 7, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
-    await x.go(page, '#/ban-do?lop=la,%3Cb%3E'); x.same((await lit(page)).split(',').length, 7, 'Nhóm lạ trên địa chỉ');
-    await page.evaluate(() => localStorage.setItem('ctm17:map-groups', '{"a":1}')); await x.go(page, '#/'); await x.go(page, '#/ban-do'); x.same(await lit(page), 'viet,co-quan,cua-hang,nha-tro', 'Lựa chọn lưu bị hỏng');
+    await x.go(page, '#/ban-do'); x.same((await lit(page)).split(',').length, 12, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
+    await x.go(page, '#/ban-do?lop=la,%3Cb%3E'); x.same((await lit(page)).split(',').length, 12, 'Nhóm lạ trên địa chỉ');
+    await page.evaluate(() => localStorage.setItem('ctm17:map-groups-2', '{"a":1}')); await x.go(page, '#/'); await x.go(page, '#/ban-do'); x.same(await lit(page), 'viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,co-quan,cua-hang,nha-tro', 'Lựa chọn lưu bị hỏng');
   }],
   ['tìm kiếm: trong nhóm đang bật; có ở nhóm đang tắt thì nói ra; khu vực kết hợp được', async (x) => {
     const page = await x.open('#/ban-do?lop=viet');
@@ -127,7 +131,7 @@ export default [
     const quick = page.getByRole('navigation', { name: x.t('vm.quick') }).getByRole('link');
     x.same(await quick.count(), 11, 'Số lối mở nhanh');
     const list = (await quick.allInnerTexts()).map((s) => s.trim());
-    await only(page, 'viet'); x.same(await count(page), 16, 'Chỉ Cộng đồng Việt, chưa có cửa hàng nào: 11 nơi và 5 nơi mẫu của bản Preview');
+    await only(page, 'viet'); x.same(await count(page), 32, 'Chỉ Cộng đồng Việt, chưa có cửa hàng nào: 11 nơi, 16 quán Việt còn mở trong danh mục và 5 nơi mẫu của bản Preview');
     await only(page, 'co-quan'); for (const name of list) x.ok(await onMap(page, name), `Cơ quan & y tế thiếu ${name}`);
     await quick.first().click(); await x.ready(page);
     x.ok((await hash(page)).startsWith('#/co-quan/'), 'Mở nhanh không tới trang cơ quan');
@@ -306,6 +310,7 @@ export default [
   ['ghim cho đồ bán rồi đổi sang Tìm trọ: ghim không tự theo', async (x) => {
     const page = await x.open('#/dang-tin', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly');
+    await x.more(form);
     x.ok(!await place(page).locator('[data-place-mode]').isVisible(), 'Đồ bán không cần chọn mức');
     await form.locator('[name=place]').fill('22.20561, 113.54789'); await form.locator('[name=place]').blur();
     await form.locator('[name=category]').selectOption('tim-tro');

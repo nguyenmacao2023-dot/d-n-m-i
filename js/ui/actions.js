@@ -1,4 +1,6 @@
 // Mọi nút dùng chung khai báo data-action="..." và được xử lý tại đây.
+import { setThemeChoice } from '../core/theme.js';
+import { setMode } from '../core/mode.js';
 import { t, lang, LANGS, setLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
@@ -7,7 +9,7 @@ import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '.
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
-import { toggleSearch, isSaved, clearSeen, noteOf, writeNote, NOTE_LENGTH, MAX_NOTES, MAX_SEARCHES } from '../core/mine.js';
+import { toggleSearch, isSaved, savedSearches, clearSeen, noteOf, writeNote, NOTE_LENGTH, MAX_NOTES, MAX_SEARCHES } from '../core/mine.js';
 import { toldSearches, setTold } from '../services/searches.js';
 import { saveSearchButton, noteInner } from './mine.js';
 import { openLogin, openGate, quickLogin } from './auth.js';
@@ -16,6 +18,7 @@ import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
+import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
@@ -24,9 +27,10 @@ import { deletePost, deleteComment, toggleLike, toggleFollowUser, setBlocked, se
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { toggleFavorite, dropFavorites, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
-/** Địa chỉ để gửi cho người khác. Trên Vercel, sáu loại trang có địa chỉ riêng kèm tên và ảnh (api/page.mjs); nơi khác, hoặc trang khác, dùng địa chỉ có dấu #. */
+/** Địa chỉ để gửi cho người khác. Trên Vercel, các trang dưới đây có địa chỉ riêng kèm tên và ảnh (api/page.mjs); nơi khác, hoặc trang khác, dùng địa chỉ có dấu #.
+    Danh mục và công cụ đang lọc hoặc đang điền số thì phần sau dấu ? là thứ người gửi muốn cho xem, nên giữ nguyên địa chỉ có dấu #. */
 export function shareUrl(hash, { origin, hostname, pathname } = location) {
-  const page = /\.vercel\.app$/.test(hostname) && /^#(\/(?:tin|cua-hang|bai|dia-diem|co-quan|su-kien)\/[a-z0-9-]+)(?:\?|$)/i.exec(hash);
+  const page = /\.vercel\.app$/.test(hostname) && (/^#(\/(?:tin|cua-hang|bai|dia-diem|co-quan|su-kien)\/[a-z0-9-]+)(?:\?|$)/i.exec(hash) ?? /^#(\/(?:danh-muc|phap-luat)\/[a-z0-9-]+)$/i.exec(hash) ?? /^#(\/(?:phap-luat|co-quan|dia-diem|su-kien|cua-hang|ban-do|xe-buyt|ty-gia|tinh-luong|chia-tien|giay-to|so-gui-tien|cau-noi|lich|thoi-tiet))$/i.exec(hash));
   return page ? origin + page[1] : `${origin}${pathname}${hash}`;
 }
 
@@ -59,6 +63,18 @@ function openLocation(store) {
     <a class="btn btn-primary" href="${directionsUrl(store)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></div>`);
 }
 
+/* Bật chuông của một tìm kiếm. Hỏi quyền thông báo trước mọi việc khác, vì Safari chỉ cho hỏi trong lúc bấm. */
+async function tellOn(id) {
+  const asked = neverAsked() ? enablePush().then(() => true, () => false) : null;
+  const { searchRule } = await import('../pages/browse.js');
+  await setTold(id, true, await searchRule(id));
+  if (!isSaved(id)) toggleSearch(id); // tắt chuông rồi vẫn còn trong danh sách đã lưu
+  closeSheet();
+  const push = await asked || await pushState() === 'on';
+  toast(t(push ? 'saved.tellOn' : 'saved.tellOnApp'));
+  refresh();
+}
+
 // Trong dòng tin chỉ đổi nút tại chỗ: tải lại sẽ xếp hạng lại và làm bài viết nhảy vị trí.
 function afterFollow(action, id, isFollowed) {
   closeSheet();
@@ -89,6 +105,7 @@ async function openManage(id) {
   const status = (to, i, label) => html`<button data-action="set-status" data-id="${id}" data-to="${to}">${icon(i)}<span>${label}</span></button>`;
   openSheet(t('listing.manage'), html`<p class="sheet-text"><b>${l.title}</b></p><div class="menu-list">
     <a href="#/tin/${id}/sua">${icon('pencil')}<span>${t('listing.edit')}</span></a>
+    ${l.status === 'published' && !l.isHidden && html`<button data-action="advert" data-id="${id}">${icon('megaphone')}<span>${t('ad.copy')}</span></button><a href="#/to-roi/tin/${id}">${icon('qr-code')}<span>${t('flyer.title')}</span></a>`}
     <button data-action="copy-listing" data-id="${id}">${icon('copy')}<span>${t('copyAd.menu')}</span></button>
     ${l.status === 'published' && labels && html`<button data-action="set-available" data-id="${id}" data-to="${l.available ? '' : '1'}">${icon('tag')}<span>${t('listing.markAs', { status: labels[l.available ? 1 : 0] })}</span></button>`}
     ${l.status === 'published' ? html`${status('sold', 'check', t(isFree(l) ? 'free.markGiven' : 'listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && !l.isHidden && status('published', 'refresh-cw', t('listing.republish'))}
@@ -148,6 +165,8 @@ const handlers = {
   lang: () => openSheet(t('lang.choose'), html`<div class="option-list">${LANGS.map((l) => html`
     <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === lang)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === lang && icon('check')}</button>`)}</div>
     <p class="muted small">${t('lang.note')}</p>`),
+  mode: async (el) => { setMode(el.dataset.id); await refresh(); },
+  theme: async (el) => { setThemeChoice(el.dataset.id); await refresh(); },
   'set-lang': (el) => { setLang(el.dataset.id); closeSheet(); },
   'set-area': (el) => {
     writeStore('area', el.dataset.id);
@@ -250,6 +269,9 @@ const handlers = {
       <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener noreferrer">${icon('facebook')}<span>${t('share.facebook')}</span>${icon('external-link')}</a></nav>
       <p class="muted small">${t('share.zalo')}</p>`);
   },
+  /* Bài soạn sẵn để dán vào nhóm Facebook, Zalo. */
+  advert: async (el) => { const l = await getListing(el.dataset.id); if (!l) throw new Error(t('error.notFound')); const { openAdvert } = await import('./advert.js'); openAdvert(l, shareUrl(`#/tin/${l.id}`)); },
+  ...installActions,
   'manage-listing': (el) => openManage(el.dataset.id),
   /* Đăng tin mới giống tin cũ. Đang có nháp khác thì hỏi trước, vì mỗi người chỉ có một nháp. */
   'copy-listing': ({ dataset: d }) => {
@@ -280,14 +302,17 @@ const handlers = {
   'drop-search': async (el) => { const { id } = el.dataset; if ((await toldSearches())?.has(id)) await setTold(id, false); toggleSearch(id); toast(t('saved.removed')); refresh(); },
   /* Chuông của một tìm kiếm. Lần đầu bật mà máy này chưa hỏi quyền thông báo thì hỏi ngay lúc bấm, vì Safari chỉ cho hỏi trong lúc bấm. */
   'tell-search': async (el) => {
-    const { id, to } = el.dataset;
-    const on = to === 'on';
-    const asked = on && neverAsked() ? enablePush().then(() => true, () => false) : null;
-    if (on) { const { searchRule } = await import('../pages/browse.js'); await setTold(id, true, await searchRule(id)); } else await setTold(id, false);
+    if (el.dataset.to === 'on') { await tellOn(el.dataset.id); return; }
+    await setTold(el.dataset.id, false);
     closeSheet();
-    const push = on && (await asked || await pushState() === 'on');
-    toast(t(!on ? 'saved.tellOff' : push ? 'saved.tellOn' : 'saved.tellOnApp'));
+    toast(t('saved.tellOff'));
     refresh();
+  },
+  /* Chưa có tin nào: lưu tìm kiếm và bật chuông trong một lần bấm. Khách thì được mời đăng nhập rồi làm tiếp. */
+  watch: async ({ dataset: { id } }) => {
+    requireUser();
+    if (!isSaved(id) && savedSearches().length >= MAX_SEARCHES) throw new Error(t('saved.full', { n: MAX_SEARCHES }));
+    await tellOn(id);
   },
   note: (el) => {
     const { id } = el.dataset;
@@ -360,7 +385,7 @@ export function initActions() {
       await handlers[el.dataset.action](el);
     } catch (error) {
       // Đăng nhập xong thì làm tiếp đúng việc vừa bấm. on: đặt hẳn "đã thích / đã theo dõi" thay vì đảo trạng thái.
-      if (error instanceof AuthRequiredError) openGate(t(el.dataset.action !== 'chat' ? 'login.social' : el.dataset.user ? 'chat.gatePerson' : 'chat.gate'), async () => {
+      if (error instanceof AuthRequiredError) openGate(t(el.dataset.action === 'watch' ? 'seek.gate' : el.dataset.action !== 'chat' ? 'login.social' : el.dataset.user ? 'chat.gatePerson' : 'chat.gate'), async () => {
         try { await handlers[el.dataset.action]({ dataset: { ...el.dataset, on: true } }); } catch (again) { toast(again.message, 'error'); }
       });
       else toast(error.message || t('error.generic'), 'error');

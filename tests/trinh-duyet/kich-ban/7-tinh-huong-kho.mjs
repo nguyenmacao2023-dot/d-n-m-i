@@ -103,7 +103,7 @@ export default [
     const page = await x.open(`#/tro-chuyen/${c}`, { user: WHO.minh });
     const cut = x.s.fail(/rpc\/send_message/, 'cut-before', 99);
     await page.locator('[data-chat-form] [name=body]').fill('Gửi lúc mất mạng');
-    await page.locator('[data-chat-form] [data-write] button').click();
+    await page.locator('[data-chat-form] [data-write] button.send').click();
     await page.locator('[data-chat] [data-retry]').waitFor();
     cut.left = 0;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -124,7 +124,7 @@ export default [
     await x.go(page, '#/thoi-tiet');
     await page.locator('[data-alerts] h3').filter({ hasText: '8' }).waitFor();
     await x.go(page, '#/');
-    await page.locator('[data-warnings] .today-warn').waitFor();
+    await page.locator('[data-today-line=alert] .today-warn').waitFor();
     const other = await x.open('#/lich', { store: { alerts: { warnings: [], unread: [], readAt: Date.parse(readAt) } } });
     await other.context().route('**/api/weather', (route) => route.fulfill({ status: 502, json: {} }));
     await x.go(other, '#/thoi-tiet');

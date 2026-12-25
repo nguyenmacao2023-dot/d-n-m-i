@@ -7,10 +7,16 @@ if (location.hostname !== 'd-n-m-i-tau.vercel.app') {
   document.head.append(rule);
 }
 
+// Lời mời cài của Chrome có thể tới trước khi ứng dụng tải xong: giữ lại cho services/install.js.
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); globalThis.installOffer = e; }, { once: true });
+
+// Tô đúng buổi ngay từ đầu để không chớp nền sáng lúc đêm. Lỗi ở đây thì giữ giao diện sáng.
+try { (await import('./core/theme.js')).applyTheme(); } catch (error) { console.error(error); }
+
 // Nạp ngôn ngữ trước, rồi mới nạp ứng dụng: mọi module phía sau gọi t() được ngay từ lúc khởi tạo.
-// Mở từ liên kết chia sẻ (/tin/<mã>, xem api/page.mjs): đổi về địa chỉ trong ứng dụng trước khi mọi thứ khác chạy.
-const shared = !location.hash && /^\/(tin|cua-hang|bai|dia-diem|co-quan|su-kien)\/([a-z0-9-]+)\/?$/i.exec(location.pathname);
-if (shared) { history.replaceState(null, '', `/#/${shared[1]}/${shared[2]}`); document.documentElement.dataset.shared = '1'; }
+// Mở từ liên kết chia sẻ hoặc từ Google (/tin/<mã>, /ty-gia, xem api/page.mjs): đổi về địa chỉ trong ứng dụng trước khi mọi thứ khác chạy.
+const shared = !location.hash && (/^\/(tin|cua-hang|bai|dia-diem|co-quan|su-kien|danh-muc|phap-luat)\/([a-z0-9-]+)\/?$/i.exec(location.pathname) ?? /^\/(phap-luat|co-quan|dia-diem|su-kien|cua-hang|ban-do|xe-buyt|ty-gia|tinh-luong|chia-tien|giay-to|so-gui-tien|cau-noi|lich|thoi-tiet)\/?$/i.exec(location.pathname));
+if (shared) { history.replaceState(null, '', `/#/${shared.slice(1).join('/')}`); document.documentElement.dataset.shared = '1'; }
 
 // Ảnh lớn nhất của trang chủ: gọi ngay, không chờ mã chạy xong mới biết là cần.
 if (/^(#\/(\?|$)|$)/.test(location.hash)) new Image().src = 'assets/brand/sky-macao.svg';

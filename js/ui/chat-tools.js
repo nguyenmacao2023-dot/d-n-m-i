@@ -13,13 +13,14 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 
 /* ---- Nội dung một tin ---- */
 const video = (m) => (m.url ? html`<div class="bubble-video"><video src="${m.url}" controls preload="none" playsinline aria-label="${t('chat.video')}"></video><span class="media-time">${icon('video')}${clock(m.seconds)}</span></div>` : html`<p class="media-off">${t('chat.mediaFail')}</p>`);
-const voice = (m) => (m.url ? html`<div class="voice" data-voice="${m.url}" data-seconds="${m.seconds}"><button type="button" class="voice-play" data-voice-play aria-label="${t('chat.playVoice', { time: clock(m.seconds) })}">${icon('play')}</button><progress max="100" value="0" aria-hidden="true"></progress><time>${clock(m.seconds)}</time></div>` : html`<p class="media-off">${t('chat.mediaFail')}</p>`);
+const voice = (m) => (m.url ? html`<div class="voice" data-voice="${m.url}" data-seconds="${m.seconds}"><button type="button" class="voice-play" data-voice-play aria-label="${t('chat.playVoice', { time: clock(m.seconds) })}">${icon('m-play')}</button><progress max="100" value="0" aria-hidden="true"></progress><time>${clock(m.seconds)}</time></div>` : html`<p class="media-off">${t('chat.mediaFail')}</p>`);
 const point = (p) => (Number.isFinite(p.lat) ? `${p.lat},${p.lng}` : [p.name, p.address].filter(Boolean).join(', '));
 export const mapUrl = (p) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point(p))}`;
 const routeTo = (p) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(point(p))}`;
 const place = (p) => html`<div class="bubble-place"><span class="place-pin">${icon('map-pin')}</span><span><b>${p.name}</b><small>${p.address || (Number.isFinite(p.lat) && `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`)}</small></span>
   <span class="place-go"><a href="${mapUrl(p)}" target="_blank" rel="noopener noreferrer">${icon('map-pin')}${t('chat.openMap')}</a><a href="${routeTo(p)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></span></div>`;
-const call = (m) => html`<div class="bubble-call ${!m.call.seconds && !m.isMine ? 'is-missed' : ''}">${icon('phone')}<span><b>${t(m.call.seconds ? 'call.voice' : m.isMine ? 'call.sentNoAnswer' : 'call.missed')}</b>${m.call.seconds > 0 && html`<small>${clock(m.call.seconds)}</small>`}</span></div>`;
+const lasted = (s) => (s < 60 ? t('call.lastedS', { s }) : t('call.lasted', { m: Math.floor(s / 60), s: s % 60 }));
+const call = (m) => html`<div class="bubble-call ${!m.call.seconds && !m.isMine ? 'is-missed' : ''}">${icon('m-phone')}<span><b>${t(m.call.seconds ? 'call.voice' : m.isMine ? 'call.sentNoAnswer' : 'call.missed')}</b>${m.call.seconds > 0 && html`<small>${lasted(m.call.seconds)}</small>`}</span></div>`;
 export const messageBody = (m) => html`${m.call && call(m)}${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.media && (m.media.kind === 'video' ? video(m.media) : voice(m.media))}${m.place && place(m.place)}${m.body && html`<p>${m.body}</p>`}`;
 
 /** Nghe tin thoại trong một vùng. Mỗi lúc chỉ phát một tin. Trả về hàm dừng. */
@@ -31,7 +32,7 @@ export function mountVoice(root) {
     const total = Number(box.dataset.seconds) || 1;
     const on = !audio.paused && !audio.ended;
     const b = box.querySelector('[data-voice-play]');
-    b.innerHTML = String(icon(on ? 'pause' : 'play'));
+    b.innerHTML = String(icon(on ? 'pause' : 'm-play'));
     b.setAttribute('aria-label', on ? t('chat.pauseVoice') : t('chat.playVoice', { time: clock(total) }));
     box.querySelector('progress').value = Math.min(100, (audio.currentTime / total) * 100);
     box.querySelector('time').textContent = clock(audio.currentTime > 0 && !audio.ended ? audio.currentTime : total);

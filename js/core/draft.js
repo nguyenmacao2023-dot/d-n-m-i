@@ -16,6 +16,15 @@ export function writeDraft(key, userId, values) {
 }
 export const clearDraft = (key) => writeStore(`draft:${key}`, null);
 export function clearDrafts() { ['listing', 'listing-edit', 'post', 'store'].forEach(clearDraft); writeStore(LEFT, true); }
+/* Khách viết trước, đăng nhập sau: giữ trong phiên của thẻ này (sessionStorage), đóng thẻ là hết, nên máy dùng chung không để lại số điện thoại. */
+const GUEST = 'ctm17:guest-draft:';
+export function writeGuestDraft(key, values) {
+  const { images, ...rest } = values;
+  // Ảnh có thể quá chỗ chứa: khi đó giữ phần chữ.
+  for (const x of images?.length ? [values, rest] : [rest]) { try { sessionStorage.setItem(GUEST + key, JSON.stringify(x)); return; } catch { /* thử bản không ảnh */ } }
+}
+export function readGuestDraft(key) { try { return JSON.parse(sessionStorage.getItem(GUEST + key)); } catch { return null; } }
+export function clearGuestDraft(key) { try { sessionStorage.removeItem(GUEST + key); } catch { /* không có gì để xóa */ } }
 /** Nháp đã bấm gửi (isSent) mà chưa rõ kết quả thì hỏi xem đã tới nơi chưa. Tới rồi thì bỏ nháp: gửi lại dưới mã cũ sẽ đè lên bài đã đăng và làm mất ảnh của nó.
     find(mã) trả về bài đã lưu hoặc null; isSame(bài, nháp): vẫn là nội dung đó. Khác nội dung thì giữ chữ và dùng mã mới. */
 export async function recallDraft(key, userId, find, isSame) {

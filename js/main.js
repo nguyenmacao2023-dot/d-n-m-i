@@ -2,8 +2,10 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
-import { CONFIG, ENVIRONMENT, isDemo } from './core/config.js';
+import { CONFIG, ENVIRONMENT, isDemo, hasFeature } from './core/config.js';
 import { writeStore } from './core/storage.js';
+import { applyMode } from './core/mode.js';
+import { watchTheme } from './core/theme.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
 import { initBuddy } from './ui/buddy.js';
@@ -16,9 +18,10 @@ import { countUnread } from './services/marketplace.js';
 import { countMessages, onRead, resendAll } from './services/chat.js';
 import { initRealtime, onPing } from './services/realtime.js';
 import { initPush } from './services/push.js';
+import { startInstall } from './ui/install-bar.js';
 import { openGate } from './ui/auth.js';
 import { homePage } from './pages/home.js';
-import { functionsPage, storesPage, ratesPage } from './pages/functions.js';
+import { functionsPage, livingPage, storesPage, ratesPage } from './pages/functions.js';
 import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
 
@@ -46,6 +49,7 @@ route('/bai/:id', later('./pages/post-view.js', 'postPageView'));
 route('/bai/:id/sua', later('./pages/post-view.js', 'editPage'));
 route('/nguoi-dung/:id', later('./pages/person.js', 'personPage'));
 route('/danh-muc', functionsPage);
+route('/song-o-macao', livingPage);
 route('/danh-muc/:slug', categoryPage);
 route('/ty-gia', ratesPage);
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
@@ -62,6 +66,10 @@ route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
 route('/de-xuat-dia-diem', later('./pages/suggest-place.js', 'suggestPlacePage'));
+route('/macao-theo-gio/:buoi', later('./pages/buoi.js', 'dayPage'));
+route('/macao-ve-dem', later('./pages/night.js', 'nightPage'));
+route('/macao-ve-dem/ban-do', later('./pages/night.js', 'nightMapPage'));
+route('/macao-ve-dem/:id', later('./pages/night.js', 'nightPlacePage'));
 route('/ban-do', later('./pages/vn-map.js', 'mapPage'));
 route('/ban-do-macao', later('./pages/vn-map.js', 'mapPage')); // địa chỉ cũ ở bản Preview
 route('/ban-do/:id', later('./pages/vn-map.js', 'mapPlacePage'));
@@ -73,6 +81,8 @@ route('/co-quan/:id', later('./pages/agencies.js', 'agencyPage'));
 route('/phap-luat', later('./pages/law.js', 'lawPage'));
 route('/phap-luat/:id', later('./pages/law.js', 'lawArticlePage'));
 route('/da-xem', later('./pages/saved.js', 'seenPage'));
+route('/to-roi/:kind/:id', later('./pages/flyer.js', 'flyerPage'));
+route('/moi-ban-be', later('./pages/flyer.js', 'invitePage'));
 route('/so-sanh', later('./pages/compare.js', 'comparePage'));
 route('/tim-kiem-da-luu', later('./pages/saved.js', 'searchesPage'));
 route('/tin/:id', later('./pages/listing.js', 'listingPage'));
@@ -101,20 +111,31 @@ route('/tai-khoan/ho-so', later('./pages/account.js', 'editProfilePage'));
 route('/mat-khau-moi', later('./pages/account.js', 'passwordPage'));
 route('/ma-khoi-phuc', later('./pages/account.js', 'recoveryPage'));
 route('/xoa-tai-khoan', later('./pages/delete-account.js', 'deleteAccountPage'));
+route('/dang-nhanh', hasFeature('dangNhanh') ? later('./pages/quick.js', 'quickPage') : later('./pages/post.js', 'postPage'));
+route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
+applyMode();
+watchTheme();
 if (!document.documentElement.dataset.shared) document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
-const NAV = [['home', '#/', 'house', t('nav.home')], ['explore', '#/kham-pha', 'compass', t('nav.explore')], ['post', '#/dang-tin', 'plus', t('nav.post')], ['messages', '#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
+const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
+// Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
+const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
+// Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
+const FAB = ['home', 'living', 'explore', 'profile'];
 
 let unread = 0;
 let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
-function paintNav(active) {
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}`);
+function paintNav(current) {
+  const active = current && LIVING.test(hashNow()) ? 'living' : current;
+  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|dia-diem|viet-bai|de-xuat-dia-diem)(?![a-z-])/.test(hashNow()); // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  document.body.classList.toggle('has-fab', fab);
+  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
   paintBells();
 }
 // Số thông báo chưa đọc trên các nút chuông của trang đang mở.
@@ -206,6 +227,7 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   document.body.classList.toggle('bare', Boolean(view.bare));
   document.body.classList.toggle('has-action-bar', Boolean(main.querySelector('.action-bar')));
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
+  if (!main.querySelector('.qp')) document.body.classList.remove('fab-away'); // rời trang Chợ thì nút Đăng nổi phải trở lại, không chờ bộ theo dõi báo
   view.mount?.(main);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
   const search = finding === null ? null : main.querySelector('[data-search] input');
@@ -221,7 +243,7 @@ function paintSkeleton(path) {
   shown = null;
   shownPath = null; // trang cũ không còn trên màn hình: bấm Quay lại phải vẽ lại từ bản giữ sẵn
   main.innerHTML = String(skeleton(path));
-  document.body.classList.remove('bare', 'has-action-bar', 'has-comment-bar');
+  document.body.classList.remove('bare', 'has-action-bar', 'has-comment-bar', 'fab-away');
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -240,7 +262,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   const shot = isRefresh || samePage ? null : recallShot(hash, who());
   const again = samePage;
   if (shot) { paint(shot.view, shot.body, { hash, path, content: shot.content, samePage: false, scrollTo }); samePage = true; }
-  else if (!samePage) { const tab = NAV.find((x) => x[1] === `#${path}`); if (tab) paintNav(tab[0]); }
+  else if (!samePage) { const tab = NAV.find((x) => x[1].split('?')[0] === `#${path}`); if (tab) paintNav(tab[0]); }
   const slow = setTimeout(() => { if (mine !== run) return; if (!samePage) paintSkeleton(path); else if (again) main.setAttribute('aria-busy', 'true'); }, samePage ? 150 : 90); // trang đang xem thì chỉ làm mờ danh sách
   let view;
   const wasIn = Boolean(getUser());
@@ -292,8 +314,8 @@ document.addEventListener('click', (e) => {
   replaceRoute(link.getAttribute('href'));
   refresh();
 });
-// Khách bấm Đăng tin, Viết bài hoặc Tin nhắn: hỏi ngay trên trang đang xem, "Để sau" thì không mất chỗ. Đăng nhập xong mới đi tiếp.
-const NEEDS_ACCOUNT = [['#/dang-tin', 'listing.guest'], ['#/viet-bai', 'post.guest'], ['#/tai-khoan/tin-nhan', 'messages.guest']];
+// Khách bấm Tin nhắn: hỏi ngay trên trang đang xem, "Để sau" thì không mất chỗ. Đăng nhập xong mới đi tiếp.
+const NEEDS_ACCOUNT = [['#/tai-khoan/tin-nhan', 'messages.guest']]; // Đăng tin và Viết bài mở biểu mẫu ngay, bấm gửi mới hỏi tài khoản (pages/post.js, post-view.js)
 document.addEventListener('click', (e) => {
   const href = e.target.closest('a[href^="#/"]')?.getAttribute('href');
   const gate = !isDemo && !getUser() && href && NEEDS_ACCOUNT.find(([path]) => href.split('?')[0] === path);
@@ -324,6 +346,7 @@ if (oauth) {
   toast(oauth.error ?? t('auth.signedIn'), oauth.error ? 'error' : 'ok');
 }
 // Bấm liên kết trong email (xác nhận tài khoản, đặt lại mật khẩu) thì quay về đây kèm phiên đăng nhập.
+startInstall(); // trước mọi việc phải đợi: trình duyệt chỉ báo cho cài một lần
 const isEmailLink = /^#(access_token|error)=/.test(location.hash);
 if (isEmailLink && isDemo) { writeStore('demo', false); location.reload(); await new Promise(() => {}); }
 // Đang ở tài khoản khác hay chưa đăng nhập thì đều phải hỏi. Đóng bảng bằng cách nào khác nút đồng ý cũng là không đổi.

@@ -26,7 +26,7 @@ export default [
     x.same(sent, { roomType: 'Giường tầng dưới', deposit: '1 tháng tiền phòng', utilities: 'Chia đều mỗi người', utilitiesNote: 'Khoảng 150 MOP', moveIn: day(12), people: 4, amenities: ['Bếp', 'Wifi', 'Điều hòa'].sort(), size: 15, terms: 'Không nuôi thú', payPer: 'tháng' }, 'category_data');
     x.same([data.price, data.currency, data.area, data.category_id], [2100, 'MOP', 'taipa', 'tim-tro'], 'Giá, khu vực, danh mục');
     const text = await mainText(page);
-    for (const [what, part] of Object.entries({ 'loại giường': 'Giường tầng dưới', giá: '2,100', cọc: '1 tháng tiền phòng', 'điện nước': 'Chia đều mỗi người', 'ghi chú điện nước': 'Khoảng 150 MOP', 'ngày vào ở': readable(day(12)), 'khu vực': 'Taipa', 'tiện nghi': 'Điều hòa', 'diện tích': '15 m²' })) x.ok(has(text, part), `Trang tin không hiện ${what} (${part})`);
+    for (const [what, part] of Object.entries({ 'loại giường': 'Giường tầng dưới', giá: '2.100', cọc: '1 tháng tiền phòng', 'điện nước': 'Chia đều mỗi người', 'ghi chú điện nước': 'Khoảng 150 MOP', 'ngày vào ở': readable(day(12)), 'khu vực': 'Taipa', 'tiện nghi': 'Điều hòa', 'diện tích': '15 m²' })) x.ok(has(text, part), `Trang tin không hiện ${what} (${part})`);
     await x.go(page, '#/danh-muc/tim-tro');
     x.ok(has(await cardText(page, key), 'Giường tầng dưới'), 'Thẻ trong danh sách không ghi loại giường');
   }],
@@ -220,7 +220,8 @@ export default [
     const key = await page.evaluate(() => location.hash.slice(6));
     for (const [q, want] of [[{ roomType: 'Giường tầng dưới' }, true], [{ roomType: 'Giường tầng trên' }, false], [{ amenities: 'Wifi' }, true], [{ amenities: 'Thang máy' }, false], [{ moveIn: day(12) }, true], [{ moveIn: day(11) }, false], [{ utilities: 'Chia đều mỗi người' }, true], [{ q: 'giuong tang duoi' }, true], [{ q: 'giuong tang tren' }, false]]) {
       await x.go(page, `#/danh-muc/tim-tro?${new URLSearchParams(q)}`);
-      x.same(await page.locator(`#main [data-results] a[href="#/tin/${key}"]`).count() > 0, want, `Xem thử, ${JSON.stringify(q)}: tin vừa đăng có hiện`);
+      // Máy bận thì danh sách của câu lọc trước còn đó thêm một chút: đợi tới khi đúng, quá 6 giây là sai.
+      await x.until(async () => (await page.locator(`#main [data-results] a[href="#/tin/${key}"]`).count() > 0) === want, `Xem thử, ${JSON.stringify(q)}: tin vừa đăng ${want ? 'phải' : 'không được'} hiện`);
     }
   }],
 ];

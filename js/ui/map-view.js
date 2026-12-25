@@ -12,7 +12,7 @@ const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank
 const PASTEL = `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ${OSM}`;
 const MACAO = [[22.108, 113.528], [22.218, 113.598]];
 const START = [[22.1815, 113.5295], [22.2165, 113.5615]]; // lúc mở: bán đảo, vừa đủ to để đọc tên khu
-const LIMIT = [[22.04, 113.44], [22.28, 113.68]];
+export const LIMIT = [[22.04, 113.44], [22.28, 113.68]];
 const CLOSE = 17; // từ mức này không gộp ghim nữa
 const NAMES = 13; // từ mức này hiện tên từng khu; xa hơn chỉ hiện bốn khu vực lớn
 const PINS = 15; // từ mức này hiện ghim thay cho tên khu
@@ -25,7 +25,7 @@ const addStyle = (href) => new Promise((done, fail) => {
   document.head.prepend(link); // đứng trước CSS của ứng dụng để ứng dụng chỉnh lại được
 });
 let ready = null;
-function loadLeaflet() {
+export function loadLeaflet() {
   ready ??= Promise.all([
     import('../../assets/vendor/leaflet/leaflet.js').then(() => globalThis.leaflet ?? globalThis.L),
     addStyle('assets/vendor/leaflet/leaflet.css'),
@@ -47,6 +47,43 @@ function loadPastel() {
   return pastel;
 }
 
+/** Nền bản đồ, chỉ một lớp tại một thời điểm. images: dùng ảnh OpenStreetMap (lúc đặt ghim, vì có số nhà và tên tòa nhà), còn lại dùng nền pastel. */
+export function groundOf(L, map, { images = false, isLive, onTiles }) {
+  let ground = null;
+  let good = false;
+  let giveUp;
+  const shown = () => { if (!good) { good = true; clearTimeout(giveUp); onTiles(true); } };
+  const clear = () => { clearTimeout(giveUp); const old = ground; ground = null; good = false; old?.remove(); }; // gỡ nền cũ trước: lúc gỡ, MapLibre cũng báo mất WebGL
+  const useImages = () => {
+    if (!isLive()) return;
+    clear();
+    ground = L.tileLayer(TILES, { maxZoom: 19, attribution: OSM }).addTo(map);
+    ground.on('tileload', shown);
+    ground.on('tileerror', () => { if (!good) onTiles(false); });
+  };
+  const usePastel = async () => {
+    const make = await loadPastel();
+    if (!isLive()) return;
+    if (!make) { useImages(); return; }
+    try {
+      clear();
+      const mine = make().addTo(map);
+      ground = mine;
+      map.attributionControl.addAttribution(PASTEL);
+      mine.on('remove', () => map.attributionControl.removeAttribution(PASTEL));
+      const gl = mine.getMaplibreMap();
+      const drop = () => { if (!good && ground === mine) useImages(); };
+      gl.on('sourcedata', (e) => { if (ground === mine && e.tile?.state === 'loaded') shown(); });
+      gl.on('error', drop); // hỏng trước khi hiện được gì mới đổi nền; về sau thiếu vài mảnh thì thôi
+      gl.getCanvas().addEventListener('webglcontextlost', () => { if (ground === mine) useImages(); });
+      giveUp = setTimeout(drop, WAIT);
+    } catch (error) { console.warn('Không vẽ được nền pastel', error); useImages(); }
+  };
+  const start = () => { if (images) useImages(); else usePastel(); };
+  start();
+  return { retry() { clear(); start(); } };
+}
+
 /** Tải sẵn thư viện bản đồ trong lúc chờ dữ liệu. Lỗi thì createMap sẽ tải lại và báo. */
 export const preloadMap = () => { loadLeaflet().catch(() => {}); loadPastel(); };
 let live = null; // mỗi lúc chỉ có một bản đồ
@@ -65,38 +102,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const fitTo = (bounds, more = {}) => { const { top, bottom, left } = room(); map.fitBounds(bounds, { paddingTopLeft: [10 + left, 10 + top], paddingBottomRight: [10, 10 + bottom], animate: !calm, ...more }); };
   fitTo(onZone ? START : MACAO, { animate: false, maxZoom: 14.25 });
 
-  /* Nền: chỉ một lớp tại một thời điểm. Lúc đặt ghim dùng ảnh OpenStreetMap vì có số nhà và tên tòa nhà. */
-  let ground = null;
-  let good = false;
-  let giveUp;
-  const shown = () => { if (!good) { good = true; clearTimeout(giveUp); onTiles(true); } };
-  const clear = () => { clearTimeout(giveUp); const old = ground; ground = null; good = false; old?.remove(); }; // gỡ nền cũ trước: lúc gỡ, MapLibre cũng báo mất WebGL
-  const useImages = () => {
-    if (live !== map) return;
-    clear();
-    ground = L.tileLayer(TILES, { maxZoom: 19, attribution: OSM }).addTo(map);
-    ground.on('tileload', shown);
-    ground.on('tileerror', () => { if (!good) onTiles(false); });
-  };
-  const usePastel = async () => {
-    const make = await loadPastel();
-    if (live !== map) return;
-    if (!make) { useImages(); return; }
-    try {
-      clear();
-      const mine = make().addTo(map);
-      ground = mine;
-      map.attributionControl.addAttribution(PASTEL);
-      mine.on('remove', () => map.attributionControl.removeAttribution(PASTEL));
-      const gl = mine.getMaplibreMap();
-      const drop = () => { if (!good && ground === mine) useImages(); };
-      gl.on('sourcedata', (e) => { if (ground === mine && e.tile?.state === 'loaded') shown(); });
-      gl.on('error', drop); // hỏng trước khi hiện được gì mới đổi nền; về sau thiếu vài mảnh thì thôi
-      gl.getCanvas().addEventListener('webglcontextlost', () => { if (ground === mine) useImages(); });
-      giveUp = setTimeout(drop, WAIT);
-    } catch (error) { console.warn('Không vẽ được nền pastel', error); useImages(); }
-  };
-  if (onSpot) useImages(); else usePastel();
+  const ground = groundOf(L, map, { images: Boolean(onSpot), isLive: () => live === map, onTiles });
 
   const zones = L.layerGroup().addTo(map);
   const names = L.layerGroup().addTo(map);
@@ -233,6 +239,6 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: 16 });
     },
     resize() { map.invalidateSize({ animate: false }); },
-    retry() { clear(); if (onSpot) useImages(); else usePastel(); },
+    retry: ground.retry,
   };
 }

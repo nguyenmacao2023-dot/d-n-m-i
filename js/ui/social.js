@@ -26,9 +26,9 @@ function actions(p) {
   const isListing = p.type === 'listing';
   const verb = formatOf(p) === 'question' ? t('comment.answer') : t('comment.label');
   return html`<footer class="post-actions">
-    <button data-action="${isListing ? 'favorite' : 'like'}" data-id="${isListing ? p.listing.id : p.id}" aria-pressed="${String(p.isLiked)}">${icon('heart')}<span>${t('post.like')}</span><b data-count>${p.likeCount || ''}</b></button>
-    <a href="#/bai/${p.id}?viet=1">${icon('message-circle')}<span>${verb}</span><b>${p.commentCount || ''}</b></a>
-    <button class="post-share" data-action="share" data-path="${isListing ? `#/tin/${p.listing.id}` : `#/bai/${p.id}`}" aria-label="${t('action.share')}">${icon('share-2')}</button>
+    <button data-action="${isListing ? 'favorite' : 'like'}" data-id="${isListing ? p.listing.id : p.id}" aria-pressed="${String(p.isLiked)}">${icon('m-heart')}<span>${t('post.like')}</span><b data-count>${p.likeCount || ''}</b></button>
+    <a href="#/bai/${p.id}?viet=1">${icon('m-chat')}<span>${verb}</span><b>${p.commentCount || ''}</b></a>
+    <button class="post-share" data-action="share" data-path="${isListing ? `#/tin/${p.listing.id}` : `#/bai/${p.id}`}" aria-label="${t('action.share')}">${icon('m-share')}</button>
   </footer>`;
 }
 
@@ -56,17 +56,17 @@ const answerPreview = (p) => (p.answer
   ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
   : html`<a class="answer is-empty" href="#/bai/${p.id}?viet=1">${t('question.none')}${icon('chevron-right')}</a>`);
 
-function communityPost(p, { full, showFollow }) {
-  return html`<article class="post is-${formatOf(p)}" data-post="${p.id}" data-type="community">
+function communityPost(p, { full, showFollow, showAnswer }) {
+  return html`<article class="post is-${formatOf(p)} ${p.media.length ? 'has-photo' : ''}" data-post="${p.id}" data-type="community">
     <header class="post-head">${avatar(p.author.name, '', p.author.avatar)}
       <div class="post-author"><h2>${authorLink(p.author)}</h2>
-        <p><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time><span class="post-kind">${TOPICS[p.topic]}</span>${p.editedAt && html`<span>${t('post.edited')}</span>`}
+        <p><span class="post-kind">${TOPICS[p.topic]}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time>${p.editedAt && html`<span>${t('post.edited')}</span>`}
           ${p.visibility !== 'public' && html`<span title="${VISIBILITY[p.visibility]}">${icon(p.visibility === 'private' ? 'lock' : 'users')}<span class="sr-only">${VISIBILITY[p.visibility]}</span></span>`}</p></div>
       ${showFollow && followAuthor(p.author)}${moreButton(p)}</header>
     ${p.isMine && p.status === 'hidden' && html`<p class="notice">${icon('info')}<span>${t('post.state.hidden')}</span></p>`}
     ${postText(p, full)}
     ${media(p, full)}
-    ${!full && 'answer' in p && answerPreview(p)}
+    ${!full && showAnswer && 'answer' in p && answerPreview(p)}
     ${actions(p)}
   </article>`;
 }
@@ -100,10 +100,10 @@ export function saleTile(p) {
 }
 
 /** Bài viết hoặc tin rao vặt đầy đủ. full: hiện trọn nội dung; showFollow: tắt ở trang hồ sơ. */
-export const postCard = (p, { full = false, showFollow = true } = {}) => (p.type === 'listing' ? listingPost(p, { full }) : communityPost(p, { full, showFollow }));
+export const postCard = (p, { full = false, showFollow = true, showAnswer = true } = {}) => (p.type === 'listing' ? listingPost(p, { full }) : communityPost(p, { full, showFollow, showAnswer }));
 
 /** Dòng tin: một tin rao vặt lẻ thì hiện lớn, nhiều tin liền nhau thì gom thành lưới. */
-export function feedList(items) {
+export function feedList(items, options) {
   const blocks = [];
   for (const p of items) {
     const last = blocks.at(-1);
@@ -111,7 +111,7 @@ export function feedList(items) {
     else blocks.push(p.type === 'listing' ? [p] : p);
   }
   return html`<div class="feed">${blocks.map((b) => {
-    if (!Array.isArray(b)) return postCard(b);
+    if (!Array.isArray(b)) return postCard(b, options);
     const lead = b.length % 2 ? postCard(b[0]) : '';
     const rest = lead ? b.slice(1) : b;
     return html`${lead}${rest.length > 0 && html`<div class="tile-grid">${rest.map(saleTile)}</div>`}`;

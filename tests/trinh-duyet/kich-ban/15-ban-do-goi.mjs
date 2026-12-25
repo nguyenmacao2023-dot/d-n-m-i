@@ -68,7 +68,7 @@ export default [
     }
   }],
   ['cửa khẩu ngoài bốn khu vực không ghi "Toàn Macao"; thẻ đọc đủ thông tin cho trình đọc màn hình (5-6, 10-6)', async (x) => {
-    const page = await x.open('#/ban-do?lop=dich-vu,co-quan&q=hoanh%20cam');
+    const page = await x.open('#/ban-do?lop=di-chuyen,co-quan&q=hoanh%20cam');
     const card = main(page, '[data-card]');
     x.ok(!(await card.innerText()).includes(x.t('area.all')), 'Thẻ ghi Toàn Macao');
     const button = card.locator('[data-pick]');

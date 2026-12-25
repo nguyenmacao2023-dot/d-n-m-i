@@ -8,8 +8,9 @@ const FACE = html`<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
 
 let last = ''; // việc vừa xem: bấm đi trang khác rồi mở lại vẫn thấy các bước
 async function ask() {
-  const { topicList } = await import('../pages/guide.js');
-  const el = openSheet(t('buddy.title'), html`<div class="buddy-hello">${FACE}<p>${t('buddy.hello')}</p></div>${topicList(last)}`, 'is-buddy');
+  const { topicList, mountGuide } = await import('../pages/guide.js');
+  const el = openSheet(t('buddy.title'), html`<div class="buddy-hello">${FACE}<p>${t('buddy.hello')}</p></div>${topicList(last)}<a class="btn btn-quiet btn-block guide-more" href="#/tai-khoan/tro-giup">${t('guide.more')}</a>`, 'is-buddy');
+  mountGuide(el);
   el.querySelectorAll('[data-topic]').forEach((d) => d.addEventListener('toggle', () => { if (d.open) last = d.dataset.topic; }));
 }
 

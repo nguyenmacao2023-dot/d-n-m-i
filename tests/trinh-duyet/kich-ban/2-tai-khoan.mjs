@@ -69,7 +69,7 @@ export default [
     await x.go(page, '#/tai-khoan/da-luu');
     await main(page, '[data-action=login]').waitFor();
   }],
-  ['đang viết tin mà phiên bị hủy: chữ còn nguyên, đăng nhập lại rồi gửi được', async (x) => {
+  ['đang viết tin mà phiên bị hủy: đăng nhập lại là tin được gửi tiếp, không phải viết lại', async (x) => {
     x.allow(/40[01]|supabase/);
     const page = await x.open('#/dang-tin', { user: WHO.minh });
     const f = page.locator('[data-post]');
@@ -81,8 +81,6 @@ export default [
     x.s.revoke(WHO.minh);
     await f.locator('[type=submit]').click();
     await signInSheet(page);
-    x.same(await f.locator('[name=title]').inputValue(), 'Tìm bạn học tiếng Bồ', 'Tiêu đề đang viết');
-    await f.locator('[type=submit]').click();
     await x.until(() => x.s.db.listings.some((l) => l.title === 'Tìm bạn học tiếng Bồ'), 'Đăng nhập lại rồi vẫn không đăng được');
   }],
   ['hồ sơ công khai và riêng tư: người lạ thấy gì', async (x) => {

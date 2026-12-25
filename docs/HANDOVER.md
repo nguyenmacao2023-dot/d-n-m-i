@@ -3,9 +3,17 @@
 ## Đang ở đâu
 
 - Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
-- Production: `main` đang ở `2eb55d1` từ ngày 25/12/2026 (hai đợt lớn đầu, Đăng nhập nhanh, sửa gọi thoại). Quay lại bản ngay trước: trong Vercel dùng *Instant Rollback*. Không cần đổi database khi quay lại.
-- Edge Function `push` trên Production: phiên bản 6, ngày 25/12/2026, ghim theo commit `7a831ed` (chỉ đổi tên web trong thông báo thử). Quay lại: triển khai lại với commit `15d5c0a`, giữ `verify_jwt` tắt. Staging chưa cập nhật. Hàm `account` không đổi. Hàm `turn` đã cài, chưa có khóa Cloudflare.
-- Đợt lớn thứ ba đang chờ duyệt. Thứ tự: (1) triển khai Edge Function `push` bản mới; (2) chạy `search_words.sql` và `saved_searches.sql` trên staging, thử, rồi trên Production; (3) đưa mã lên `main`, trong đó `vercel.json` chuyển các hàm `api/` sang Hồng Kông; (4) chạy `room_location.sql` sau cùng, khi bản mới đã lên. Bỏ qua (1), (2), (4) thì mã vẫn chạy, chỉ là không có chuông báo tin mới và không tìm được theo nghề, hãng, tuyến.
+- **Production, đợt lớn thứ năm (đêm 25/12/2026):** chủ dự án yêu cầu "Đẩy hết lên web chính", nên `main` được đưa lên bằng `preview-ui` (nối tiếp `94a09a8`, không sửa lịch sử). Chỉ là mã trang web: **không** chạy SQL, không cài Edge Function trên Production.
+  - Ba phần cần database mà Production chưa có thì ẩn riêng trên web chính, bật bằng `LIVE_READY` trong `js/core/config.js`: `dangNhanh` (6 tệp `quick_posts*.sql`, chạy theo thứ tự quick_posts, shots, source, draft, phone, split; hàm `viet-tin`), `anDanh` (`anonymous_posts.sql`), `vietGiup` (`ai_help.sql`, hàm `viet-giup`). Preview vẫn có đủ. Bài thử: `kich-ban/31-web-chinh.mjs`.
+  - Thứ tự khi bật: chủ dự án duyệt, chạy SQL trên Production, kiểm, rồi mới đổi cờ thành `true` và đẩy mã.
+  - Quay lại bản trước: trong Vercel chọn bản dựng của `94a09a8`; không phải đổi gì ở database.
+- Bản trước đó: `main` ở `94a09a8` từ ngày 25/12/2026: đợt lớn thứ ba, xem [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md). Chủ dự án đã duyệt; Vercel báo dựng xong; các tệp trên web chính giống hệt commit. **Không** gồm Đăng nhanh: phần đó chỉ có trên `preview-ui` và cần `v17_quick_posts` trên database Production. Quay lại bản ngay trước: trong Vercel chọn bản dựng của `2eb55d1`, không cần đổi database (riêng chủ tin trọ cũ có ghim mà đổi tên địa điểm thì sẽ mất ghim).
+- Đợt lớn thứ tư đã có trên `preview-ui`, chưa lên `main`: báo khi có tin cho danh mục trống, bài rao soạn sẵn, tờ rơi có mã QR, mời bạn bè, địa chỉ thật cho danh mục, luật, công cụ. Chỉ là mã trang web và `api/page.mjs`: không cần chạy SQL hay triển khai Edge Function. Bản cho `main` là nhánh `claude/dot-lon-4` (không kèm Đăng nhanh).
+- Các bản trước trong ngày 25/12/2026: `2eb55d1` (sửa gọi thoại, Loa ngoài, Đăng nhập nhanh), `158b451` (hai đợt lớn đầu).
+- Edge Function `push` trên Production: phiên bản 7, ngày 25/12/2026, ghim theo commit `94a09a8` (thêm loại thông báo `listing_match`). Quay lại: triển khai lại với commit `7a831ed`, giữ `verify_jwt` tắt. Staging vẫn là bản cũ. Hàm `account` không đổi.
+- Edge Function `turn` trên Production: phiên bản 1, ngày 25/12/2026, `verify_jwt` tắt vì hàm tự kiểm tra phiên. Chưa đặt khóa nên trả danh sách rỗng, xem [GOI-THOAI.md](GOI-THOAI.md). Staging chưa có hàm này.
+- Database staging và Production: đã chạy `v17_search_words`, `v17_saved_searches`, `v17_room_location` ngày 25/12/2026, không chạy lại. Đã so từng hàm với tệp trong `supabase/proposals`: giống hệt. Hoàn tác từng phần bằng tệp `*_rollback.sql` cùng tên.
+- `vercel.json` đặt các hàm `api/` ở Hồng Kông (`hkg1`); đã kiểm trên web chính.
 - Database staging và Production: đã chạy `supabase/proposals/security_fixes.sql` ngày 24/12/2026 (`v17_security_fixes`). Bản Preview dùng database này. Hoàn tác: `security_fixes_rollback.sql`.
 - Đọc theo thứ tự: [AUDIT_REPORT.md](AUDIT_REPORT.md) (tìm thấy gì), [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md) (đã sửa gì, thử ra sao), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (còn gì, cần ai quyết).
 
@@ -35,9 +43,13 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Gọi thoại, máy kia xoay ngang | Bấm được Nghe và Từ chối |
 | Gọi thoại giữa hai máy cùng Wi-Fi, rồi giữa hai mạng 4G | Nghe được nhau; không nối được thì cả hai máy ghi lý do và mã lỗi |
 | Đang gọi trên Android, bấm Loa ngoài | Tiếng chuyển sang loa trong, bấm lần nữa thì về loa ngoài |
-| Lưu một tìm kiếm Tìm trọ, bật chuông (sau khi đã chạy SQL); máy khác đăng tin hợp | Trong vòng 10 phút, từ 8:00 tới 22:50, máy đã bật chuông có thông báo; bấm vào mở đúng tin |
+| Lưu một tìm kiếm Tìm trọ, bật chuông; máy khác đăng tin hợp | Trong vòng 10 phút, từ 8:00 tới 22:50, máy đã bật chuông có thông báo; bấm vào mở đúng tin |
 | Mở một tin, bấm "So sánh với tin khác" | Chọn 2 tới 3 tin cùng loại, bảng ghi chỗ khác nhau trước |
 | Mở `#/kham-pha`, xem tin cơ quan Macao | Có tin; không có thì hiện liên kết tới trang chính thức |
+| Mở một danh mục chưa có tin, bấm "Báo khi có tin mới" | Khách được mời đăng nhập, xong là chuông bật; trang Tìm kiếm đã lưu có mục đó |
+| Mở tin của mình, bấm "Chép bài rao" rồi dán vào Facebook | Đủ tên, giá, khu vực, liên kết; không có số điện thoại của phần liên hệ |
+| Mở "Tờ rơi có mã QR", quét bằng máy khác | Mở đúng tin; lưu ảnh và gửi qua Zalo được |
+| Đầu trang Chợ (điện thoại, máy tính bảng) và Cá nhân, Mời bạn bè | Android hỏi cài, hoặc chỉ ba bước khi Chrome chưa cho hỏi; iPhone chỉ ba bước; trong Facebook, WeChat, Zalo chỉ cách mở ra trình duyệt. Mở từ biểu tượng ngoài màn hình chính thì không mời |
 | Trang Thời tiết | Có cảnh báo thì hiện cảnh báo; không đọc được thì nói là chưa đọc được |
 
 ## Khi sửa tiếp
@@ -46,3 +58,18 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 - Thêm hoặc bỏ `import` ở đầu tệp trong `js/`: chạy `node tools/tai-truoc.mjs` để cập nhật danh sách tải trước trong `index.html`.
 - Chữ giao diện phải có ở cả ba tệp `js/i18n/`.
 - Tính năng dùng dữ liệu phải làm ở cả `js/services/live/` và `js/services/demo/`.
+
+## Đợt "Macao về đêm" (25/12/2026)
+
+- Chỉ trên `preview-ui`. `main` và Production không đổi. Không có SQL, không đổi database hay cấu hình.
+- Tệp chính: `js/core/theme.js`, `css/modes.css`, `css/night.css`, `js/data/night-places.js`, `js/services/night.js`, `js/pages/night.js`, `css/night-section.css`.
+- Hoàn tác: `git revert` các commit sau `b3e9c5d` (commit gộp dùng `-m 1`).
+- Cần chủ dự án quyết: xem mục "Macao về đêm" trong [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## Đợt "Bám sát phác thảo" (25/12/2026)
+
+- Chỉ trên `preview-ui`. `main` và Production không đổi. Không có SQL, không đổi database hay cấu hình.
+- Dựng lại trang Chợ, trang tin, Sống ở Macao, Cộng đồng, Tôi, Hộp thư, trò chuyện, cuộc gọi: `css/mau.css`, `js/ui/sketch.js`, `js/ui/day-banner.js`, `js/ui/today-line.js`. Xem [GIAO-DIEN-DEM.md](GIAO-DIEN-DEM.md).
+- Đăng tin: khách viết trước, đăng nhập sau (`js/pages/post.js`, `js/ui/post-types.js`, `js/core/draft.js`).
+- Bản đồ và danh mục 646 nơi: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md), [BAN-DO.md](BAN-DO.md).
+- Hoàn tác: `git revert` các commit sau `eec84c4`.

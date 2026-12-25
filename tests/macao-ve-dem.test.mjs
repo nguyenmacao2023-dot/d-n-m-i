@@ -1,0 +1,41 @@
+// Dữ liệu và bộ lọc của "Macao về đêm". Chạy: node --test tests/macao-ve-dem.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NIGHT, SHARED } from '../js/data/night-places.js';
+import { PLACES } from '../js/data/places.js';
+import { cleanSchedule } from '../js/core/hours.js';
+import { allNight, filterNight, stateOf, closureOf, CAT_IDS, HOURS_TTL } from '../js/services/night.js';
+
+test('mỗi nơi một mã, có nhóm hợp lệ, có nguồn và ngày tra cứu', () => {
+  const ids = allNight().map((v) => v.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const v of NIGHT) {
+    assert.ok(v.cats.length && v.cats.every((c) => CAT_IDS.includes(c)), v.id);
+    assert.ok(v.sources.length && v.sources.every((s) => /^https?:\/\//.test(s.url)), `${v.id}: thiếu nguồn`);
+    assert.match(v.checked, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(v.about.length, 3);
+    assert.ok(!('rating' in v), `${v.id}: không được tự đặt đánh giá`);
+    if (v.hours) assert.ok(cleanSchedule(v.hours), `${v.id}: giờ sai dạng`);
+    if (v.lat) assert.ok(v.lat > 22.1 && v.lat < 22.22 && v.lng > 113.52 && v.lng < 113.6, `${v.id}: tọa độ ngoài Macao`);
+  }
+  for (const id of Object.keys(SHARED)) assert.ok(PLACES.some((p) => p.id === id), id);
+});
+
+const bar = { id: 'x', hours: Array.from({ length: 7 }, () => [['18:00', '02:00']]), checked: '2026-12-25' };
+const at = (s) => Date.parse(`${s}+08:00`);
+test('trạng thái giờ: qua nửa đêm, giờ cũ, không có giờ, thông báo đóng', () => {
+  assert.equal(stateOf(bar, at('2026-12-26T01:00:00')), 'open');
+  assert.equal(stateOf(bar, at('2026-12-26T12:00:00')), 'shut');
+  assert.equal(stateOf(bar, at('2026-12-25T00:00:00') + (HOURS_TTL + 1) * 86400000), 'stale');
+  assert.equal(stateOf({ ...bar, hours: null }), 'unknown');
+  assert.equal(stateOf({ ...bar, id: 'thap-eiffel-macao' }, at('2026-12-28T20:00:00')), 'closed');
+  assert.equal(closureOf('thap-eiffel-macao', at('2027-01-02T10:00:00')), null);
+});
+test('tìm không dấu theo tên, lọc theo nhóm và khu; nơi nhiều nhóm chỉ hiện một lần', () => {
+  const all = allNight();
+  assert.ok(filterNight(all, { q: 'lord stow' }).some((v) => v.id === 'lord-stows-bakery-coloane'));
+  assert.ok(filterNight(all, { nhom: 'bar', khu: 'cotai' }).every((v) => v.cats.includes('bar') && v.area === 'cotai'));
+  const family = filterNight(all, { nhom: 'gia-dinh' });
+  assert.ok(family.length && family.every((v) => v.cats.includes('gia-dinh')));
+  assert.equal(filterNight(all, {}).length, all.length);
+});
