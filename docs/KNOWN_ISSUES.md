@@ -78,7 +78,7 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 
 ## Danh mục địa điểm và giao diện theo phác thảo (25/12/2026)
 
-- Trong 646 nơi mới, 551 nơi cần xác minh thêm, 4 nơi chưa có tọa độ và 13 nơi mới biết tới con phố hoặc khu. Danh sách, mức ưu tiên và nguồn cần: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md).
+- Trong 646 nơi mới, 552 nơi cần xác minh thêm, 3 nơi chưa có tọa độ và 13 nơi mới biết tới con phố hoặc khu. Danh sách, mức ưu tiên và nguồn cần: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md).
 - Không nơi nào trong danh mục có giờ mở cửa, giá, điện thoại hay ảnh, vì chưa có nguồn được phép dùng.
 - Khách đăng nhập bằng Google hoặc Facebook giữa lúc đăng tin thì phải chọn lại ảnh.
 - `#/de-xuat-dia-diem` vẫn đòi đăng nhập trước khi điền.

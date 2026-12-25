@@ -4,15 +4,15 @@ Tra cứu ngày 25/12/2026. Dữ liệu nằm ở `js/data/dia-diem.js` (ứng d
 
 ## Có gì
 
-- **646 nơi mới**, thêm vào 49 điểm tham quan (`js/data/places.js`), 43 nơi về đêm (`js/data/night-places.js`) và khoảng 80 cơ quan đã có từ trước. Tổng cộng bản đồ chung có 812 bản ghi, 804 bản ghi có tọa độ.
-- Trong 646 nơi mới: **642 nơi có tọa độ**: 548 nơi tới đúng chỗ, 81 nơi chỉ tới tòa nhà (nhà hàng nằm trong khách sạn), 13 nơi chỉ tới con phố hoặc khu. Hai mức sau được ghi rõ ở bản đồ và trang chi tiết. 4 nơi chưa có tọa độ nên **không có ghim**.
+- **646 nơi mới**, thêm vào 49 điểm tham quan (`js/data/places.js`), 43 nơi về đêm (`js/data/night-places.js`) và khoảng 80 cơ quan đã có từ trước. Tổng cộng bản đồ chung có 812 bản ghi, 805 bản ghi có tọa độ.
+- Trong 646 nơi mới: **643 nơi có tọa độ**: 548 nơi tới đúng chỗ, 82 nơi chỉ tới tòa nhà (nhà hàng nằm trong khách sạn), 13 nơi chỉ tới con phố hoặc khu. Hai mức sau được ghi rõ ở bản đồ và trang chi tiết. 3 nơi chưa có tọa độ nên **không có ghim**.
 - Mỗi nơi một mã cố định, một bản ghi, nhiều loại. Bản đồ chung, "Macao về đêm", "Macao theo buổi" và trang chi tiết cùng đọc một bản ghi đó.
 
 | Trạng thái | Số nơi | Nghĩa là gì |
 |---|---|---|
 | Đã xác minh | 80 | Tên và vị trí khớp ở hai bộ dữ liệu độc lập (Overture Maps và OpenStreetMap, lệch dưới 150 m), **và** có trang của cơ quan, MGTO, Michelin hoặc chủ địa điểm nhắc tới |
-| Có nguồn, cần xác minh thêm | 551 | Có ít nhất một nguồn nhưng chưa đủ điều kiện trên |
-| Chưa xác minh | 1 | Nguồn yếu và chưa rõ vị trí |
+| Có nguồn, cần xác minh thêm | 552 | Có ít nhất một nguồn nhưng chưa đủ điều kiện trên |
+| Chưa xác minh | 0 | Nguồn yếu và chưa rõ vị trí |
 | Đã đóng cửa, tạm đóng hoặc chưa mở | 14 | Có nguồn nói đã đóng hoặc chưa mở. Không hiện trên bản đồ, chỉ ra khi tìm đúng tên |
 
 "Đã xác minh" **không** có nghĩa là đã đến tận nơi hay đã mở trang gốc. Xem phần Giới hạn.
@@ -86,13 +86,12 @@ Không có trường nào được đoán: giờ mở cửa, giá, số điện 
 
 ## Còn thiếu
 
-**Chưa có tọa độ (4 nơi)**
+**Chưa có tọa độ (3 nơi)**
 
 | Ưu tiên | Nơi | Loại | Khu | Vì sao chưa có | Nguồn cần để hoàn tất |
 |---|---|---|---|---|---|
 | Cao | Pho Hanoi Macau | Quán Việt | Bán đảo | Đã mở bài của Macao News: có tên quán (mở 8/2025) nhưng không ghi địa chỉ, chỉ dẫn tới Instagram @phohanoimacau | Hỏi quán qua Instagram |
 | Cao | Pho Tik · 伙牛越南料理 | Quán Việt | Taipa | Chỉ biết có chi nhánh ở làng Taipa; mọi nguồn khác chỉ ghi quán ở Rua do Bispo Medeiros | Bài của macaulifestyle.com (trang trả lỗi 404 khi mở), hoặc hỏi quán |
-| Vừa | 海越越式美食 | Quán Việt | Bán đảo | Có bốn bản ghi tên gần giống ở bốn địa chỉ; OpenRice ghi chi nhánh này đã dời | Hỏi quán hoặc trang OpenRice |
 | Thấp | South Shore Waterfront Green Promenade – Phase 2, Zone 3 (Zone B) · 南岸海濱綠廊二期三區 | Công viên | Bán đảo | Đang xây, chưa mở; chưa có bản đồ chính thức | IAM |
 
 **Mới tới con phố hoặc khu (13 nơi)**, cần số nhà hoặc tọa độ chính xác
@@ -118,7 +117,7 @@ Không có trường nào được đoán: giờ mở cửa, giá, số điện 
 | Ưu tiên | Nhóm | Thiếu gì | Nguồn cần |
 |---|---|---|---|
 | Cao | Khu nghỉ dưỡng, trung tâm thương mại, nơi biểu diễn | Giờ mở cửa, ảnh được phép dùng | Trang chủ từng nơi; xin phép dùng ảnh |
-| Cao | Quán Việt | Mới có 18 quán, 3 quán chưa có vị trí và 2 quán có nguồn ghi đã đóng. Nhiều quán nhỏ chưa có trên dữ liệu mở | Chủ quán tự đăng, hoặc khách gửi qua "Đề xuất địa điểm" |
+| Cao | Quán Việt | Mới có 18 quán, 2 quán chưa có vị trí và 2 quán có nguồn ghi đã đóng. Nhiều quán nhỏ chưa có trên dữ liệu mở | Chủ quán tự đăng, hoặc khách gửi qua "Đề xuất địa điểm" |
 | Cao | Nhà hàng, quán địa phương | Quán đông khách trên 大众点评 và 小红书 chưa đối chiếu được | Người có tài khoản xem và gửi danh sách |
 | Vừa | Bar, câu lạc bộ đêm | Tình trạng còn mở hay đã đóng thay đổi nhanh | Gọi điện hoặc trang mạng xã hội của quán |
 | Vừa | Cửa khẩu, bến phà, bệnh viện, trạm y tế | Đã có ở mục Cơ quan, chưa ghép thêm giờ hoạt động | fsm.gov.mo, dsat.gov.mo, ssm.gov.mo |
