@@ -12,6 +12,8 @@ const CASES = [
   ['Nhận đổi tiền VN tỷ giá tốt, inbox', 'gui-tien', 'reject'],
   ['Tuyển phụ bếp làm ca tối ở Cotai', 'viec-lam', 'ready'],
   ['', '', 'ask'],
+  ['Ai bảo dùng Chan.el là phải tốn tiền triệu? Gom trọn combo 4 món: son 2 đầu, kem dưỡng, nước hoa. Chị em inbox ngay', 'thuoc-my-pham', 'ask'],
+  ['Thẻ xanh của em hết hạn. Quay lại nhập cảnh người ta có làm khó hay là không cho mình nhập cảnh không ạ', '', 'not_listing'],
 ];
 test('đoán danh mục và tình huống từ chữ trong bài', () => {
   for (const [body, category, verdict] of CASES) {

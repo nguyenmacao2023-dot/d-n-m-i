@@ -23,7 +23,7 @@ const CATEGORY = [
 const AREA = [['taipa', 'taipa|氹仔'], ['cotai', 'cotai|路氹'], ['coloane', 'coloane|路環'], ['peninsula', 'bán đảo|chợ đỏ|3 đèn|ba đèn|san ma lo|areia preta|hắc sa hoàn']];
 
 const SELL = words('bán|cho thuê|thanh lý|pass|nhượng|tuyển|nhận|còn|giá|inbox|ib|alo|alô|ship|đặt|order|combo|cho tặng|tặng|cần mua|tìm phòng|tìm việc');
-const ASK = /\?|(?<![\p{L}])(?:cho (?:e|em|mình) hỏi|cho hỏi|ai biết|hỏi mọi người|mn ơi cho|có sao không|được không)(?![\p{L}])/iu;
+const ASK = /\?|(?<![\p{L}])(?:cho (?:e|em|mình) hỏi|cho hỏi|ai biết|hỏi mọi người|mn ơi cho|có sao không|được không|không (?:ạ|mn|mọi người))(?![\p{L}])/iu;
 const PHONE = /(?<![\d])(?:\+?(?:853|852|84)[ .-]?)?(?:\d[ .-]?){7,10}\d(?![\d])/g;
 
 const RISKS = [
@@ -55,7 +55,7 @@ export function guessQuick(body) {
   const risks = RISKS.filter(([, re]) => re.test(text));
   const scored = CATEGORY.map(([slug, list]) => [slug, (clean.match(words(list)) ?? []).length]).sort((a, b) => b[1] - a[1]);
   const selling = (clean.match(SELL) ?? []).length > 0;
-  const question = ASK.test(clean) && !(selling && /giá|bán|cho thuê|tuyển|thanh lý/iu.test(clean));
+  const question = ASK.test(clean) && !(words('giá|bán|cho thuê|tuyển|thanh lý|inbox|ib|alo|alô|combo|order').test(clean));
   const category = question ? '' : scored[0][1] ? scored[0][0] : '';
   const { price, currency } = readPriceFrom(clean);
   const area = AREA.find(([, list]) => words(list).test(clean))?.[0] ?? '';
