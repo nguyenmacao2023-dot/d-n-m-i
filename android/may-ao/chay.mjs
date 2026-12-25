@@ -39,7 +39,7 @@ async function backToApp() {
   await wait(800);
 }
 const step = async (name, run) => {
-  try { const note = await run(); results.push({ name, ok: true, note }); console.log(`ĐẠT  ${name}${note ? `: ${JSON.stringify(note)}` : ''}`); } catch (error) {
+  try { const note = await Promise.race([run(), new Promise((_, stop) => { setTimeout(() => stop(new Error('Bước này quá 90 giây')), 90000).unref(); })]); results.push({ name, ok: true, note }); console.log(`ĐẠT  ${name}${note ? `: ${JSON.stringify(note)}` : ''}`); } catch (error) {
     results.push({ name, ok: false, note: error.message.slice(0, 500) });
     console.log(`HỎNG ${name}: ${error.message.slice(0, 500)}`);
     try { shot(`hong-${results.length}`); } catch { /* máy ảo đang bận */ }
