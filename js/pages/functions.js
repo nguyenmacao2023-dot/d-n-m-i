@@ -48,6 +48,8 @@ export async function functionsPage() {
     tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
     tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
     tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
+    tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
+    tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
     tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
     tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
     tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
@@ -86,5 +88,5 @@ export async function storesPage() {
 }
 
 export async function ratesPage() {
-  return { title: t('rates.short'), nav: 'home', body: html`${topBar({ title: t('rates.short') })}<div class="rates-page">${ratesCard()}</div>`, mount: (root) => mountRates(root, true) };
+  return { title: t('rates.short'), nav: 'home', body: html`${topBar({ title: t('rates.short') })}<div class="rates-page">${ratesCard()}<nav class="card menu-list"><a href="#/so-gui-tien">${icon('arrow-left-right')}<span>${t('remit.title')}</span>${icon('chevron-right')}</a></nav></div>`, mount: (root) => mountRates(root, true) };
 }

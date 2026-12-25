@@ -1,9 +1,9 @@
-// Những gì giữ riêng trên máy này: tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng. Không gửi đi đâu.
+// Những gì giữ riêng trên máy này: tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền. Không gửi đi đâu.
 // Tách theo người đăng nhập, để hai người dùng chung một máy không thấy của nhau.
 import { readStore, writeStore } from './storage.js';
 import { getUser } from '../services/session.js';
 
-const LIMIT = { seen: 30, searches: 10 };
+const LIMIT = { seen: 30, searches: 10, papers: 20 };
 const GUEST = 'khach';
 const keyOf = (name, userId = getUser()?.id ?? GUEST) => `${name}:${userId}`;
 const list = (name) => { const v = readStore(keyOf(name), []); return Array.isArray(v) ? v : []; };
@@ -33,5 +33,14 @@ export function openedSearch(hash) {
 export const readSplit = () => readStore(keyOf('split'), null);
 export const writeSplit = (value) => writeStore(keyOf('split'), value);
 
+/* So chỗ gửi tiền: lần sau chỉ sửa tỷ giá. */
+export const readRemit = () => readStore(keyOf('remit'), null);
+export const writeRemit = (value) => writeStore(keyOf('remit'), value);
+
+/* Hạn giấy tờ: { id, kind, date, name }, hạn gần nhất lên trước. Không hỏi và không giữ số giấy tờ. */
+export const MAX_PAPERS = LIMIT.papers;
+export const readPapers = () => list('papers').filter((p) => typeof p?.id === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.date) && !Number.isNaN(Date.parse(p.date))).map((p) => ({ id: p.id, kind: String(p.kind), date: p.date, name: String(p.name ?? '') })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+export const writePapers = (all) => writeStore(keyOf('papers'), all);
+
 /** Xóa tài khoản: không để lại gì của người đó trên máy. */
-export const clearMine = (userId) => ['seen', 'searches', 'split'].forEach((name) => writeStore(keyOf(name, userId), null));
+export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit'].forEach((name) => writeStore(keyOf(name, userId), null));

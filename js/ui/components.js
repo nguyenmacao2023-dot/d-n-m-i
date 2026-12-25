@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
-import { getCategory, availabilityOf, isFree, isOverdue, unitOf } from '../data/categories.js';
+import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
 // Ảnh lỗi hoặc thiếu: khung placeholder nằm sẵn phía sau, ảnh hỏng được gỡ đi (xem main.js).
@@ -55,7 +55,7 @@ export const searchBar = ({ value = '', placeholder = t('search.placeholder'), a
 export function priceText(l) {
   if (!getCategory(l.category)?.hasPrice) return '';
   if (isFree(l)) return html`<span class="price is-free">${t('free.label')}</span>`;
-  if (!l.price) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : 'listing.askPrice')}</span>`;
+  if (!l.price) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : isWanted(l) ? 'room.openBudget' : 'listing.askPrice')}</span>`;
   return html`<span class="price">${formatNumber(l.price)} <small>${l.currency}${unitOf(l) && ` / ${term(unitOf(l))}`}</small></span>`;
 }
 
@@ -97,7 +97,7 @@ export const moveInText = (day) => day && (day <= macaoToday() ? t('room.now') :
 // Việc làm và Tìm trọ: người xem so theo vài thông tin cố định, nên nêu thành nhãn thay cho đoạn mô tả.
 const FACTS = {
   'viec-lam': (a) => [['user', a.jobKind === 'Tìm việc' && t('job.seeker')], ['clock', term(a.jobType)], ['utensils', a.board && a.board !== 'Không bao' && term(a.board)]],
-  'tim-tro': (a) => [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]],
+  'tim-tro': (a) => (a.roomKind === 'Cần thuê' ? [['user', t('room.wanted')], ['house', term(a.roomType)], ['calendar', a.wantFrom && t('room.wantFrom', { date: formatDate(a.wantFrom) })], ['users', a.wantPeople && t('room.wantPeople', { n: formatNumber(a.wantPeople) })]] : [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]]),
 };
 function rowFacts(l) {
   const [first, ...rest] = FACTS[l.category](l.attributes);

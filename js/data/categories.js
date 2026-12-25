@@ -1,7 +1,7 @@
 // Nguồn duy nhất cho 16 danh mục: tên, icon, thứ tự, trường riêng, bộ lọc và nhãn tình trạng.
 // field.type: text | number | select | date | textarea | checks (chọn nhiều, lưu thành mảng). filter: hiện trong bộ lọc nâng cao.
 // isNewOnly: bắt buộc khi đăng mới, không bắt buộc khi sửa, để tin cũ chưa có trường này vẫn sửa được.
-// when: [khóa, giá trị] chỉ hỏi và lưu khi trường kia có giá trị đó. fallback: tin cũ thiếu trường được tính là giá trị này khi lọc.
+// when: [khóa, giá trị, giá trị ngầm] chỉ hỏi và lưu khi trường kia có giá trị đó; tin chưa ghi trường kia thì tính theo giá trị ngầm. fallback: tin cũ thiếu trường được tính là giá trị này khi lọc.
 // search: gõ tên lựa chọn vào ô tìm kiếm cũng ra tin. 'phrase': phải gõ đủ cả tên, vì chữ "bàn" không có nghĩa là "Bán thời gian". isFree: danh mục có ô "Cho miễn phí". noFree: giá 0 ở đây không có nghĩa là miễn phí.
 // covers: chọn giá trị này khi lọc thì tính cả các giá trị kia. isDeadline: ngày này qua rồi thì tin coi như đã quá hạn.
 // chips: các giá trị hiện thành chip ngay dưới banner của danh mục.
@@ -12,6 +12,8 @@ import { macaoToday, fold } from '../core/format.js';
 const CONDITION = { key: 'condition', label: 'Tình trạng sản phẩm', type: 'select', options: ['Mới', 'Như mới', 'Đã qua sử dụng'], required: true, filter: true };
 const PROVIDER = { key: 'provider', label: 'Đơn vị cung cấp', type: 'text' };
 const PER = { key: 'payPer', type: 'select', isUnit: true };
+const LET = ['roomKind', 'Cho thuê', 'Cho thuê']; // tin trọ đăng trước ngày 25/12/2026 không ghi loại tin, đều là cho thuê
+const WANT = ['roomKind', 'Cần thuê'];
 const GOODS = ['Còn hàng', 'Hết hàng'];
 const SERVICE = ['Đang nhận', 'Tạm ngưng'];
 
@@ -33,18 +35,22 @@ const DEFINITIONS = [
       { key: 'tags', label: 'Đặc điểm món', type: 'text', placeholder: 'Ví dụ: Không cay, Ăn sáng', hint: 'Cách nhau bằng dấu phẩy', list: true },
     ] },
   { slug: 'tim-tro', name: 'Tìm trọ', icon: '🏠', availability: ['Còn phòng', 'Đã thuê'], priceLabel: 'Giá thuê', noFree: true,
+    variant: { key: 'roomKind', value: 'Cần thuê', availability: ['Đang cần thuê', 'Đã thuê được'], priceLabel: 'Giá muốn thuê' },
     fields: [
+      { key: 'roomKind', label: 'Loại tin phòng trọ', type: 'select', options: ['Cho thuê', 'Cần thuê'], filter: true, fallback: 'Cho thuê', preset: 'Cho thuê' },
       { ...PER, label: 'Giá thuê tính theo', options: ['tháng', 'tuần', 'ngày'], preset: 'tháng' },
       // Giường tầng trên và dưới là hai lựa chọn riêng, nên không thể đăng "giường tầng" mà quên ghi tầng. 'Ở ghép' là giá trị cũ, hiện là "Thuê chung phòng".
       { key: 'roomType', label: 'Loại chỗ ở', type: 'select', options: ['Phòng riêng', 'Ở ghép', 'Giường tầng trên', 'Giường tầng dưới', 'Giường đơn', 'Căn hộ'], required: true, filter: true, chips: true, search: true },
-      { key: 'deposit', label: 'Tiền đặt cọc', type: 'text', placeholder: 'Ví dụ: 1 tháng tiền phòng', hint: 'Không cần cọc thì ghi: không cọc', isNewOnly: true },
-      { key: 'utilities', label: 'Tiền điện nước', type: 'select', options: ['Đã gồm trong giá', 'Chia đều mỗi người', 'Tính theo đồng hồ'], isNewOnly: true, filter: true, note: 'utilitiesNote' },
-      { key: 'utilitiesNote', label: 'Mức điện nước mỗi tháng', type: 'text', placeholder: 'Ví dụ: khoảng 200 MOP', isNote: true },
-      { key: 'moveIn', label: 'Ngày có thể vào ở', type: 'date', hint: 'Vào ở được ngay thì chọn hôm nay', isNewOnly: true, filter: true, filterLabel: 'Ngày bạn muốn vào ở' },
-      { key: 'people', label: 'Số người ở tối đa', type: 'number' },
-      { key: 'size', label: 'Diện tích', type: 'number', unit: 'm²' },
+      { key: 'deposit', label: 'Tiền đặt cọc', type: 'text', placeholder: 'Ví dụ: 1 tháng tiền phòng', hint: 'Không cần cọc thì ghi: không cọc', isNewOnly: true, when: LET },
+      { key: 'utilities', label: 'Tiền điện nước', type: 'select', options: ['Đã gồm trong giá', 'Chia đều mỗi người', 'Tính theo đồng hồ'], isNewOnly: true, filter: true, note: 'utilitiesNote', when: LET },
+      { key: 'utilitiesNote', label: 'Mức điện nước mỗi tháng', type: 'text', placeholder: 'Ví dụ: khoảng 200 MOP', isNote: true, when: LET },
+      { key: 'moveIn', label: 'Ngày có thể vào ở', type: 'date', hint: 'Vào ở được ngay thì chọn hôm nay', isNewOnly: true, filter: true, filterLabel: 'Ngày bạn muốn vào ở', when: LET },
+      { key: 'wantFrom', label: 'Muốn vào ở từ ngày', type: 'date', when: WANT },
+      { key: 'wantPeople', label: 'Số người sẽ ở', type: 'number', when: WANT },
+      { key: 'people', label: 'Số người ở tối đa', type: 'number', when: LET },
+      { key: 'size', label: 'Diện tích', type: 'number', unit: 'm²', when: LET },
       { key: 'amenities', label: 'Tiện nghi', type: 'checks', options: ['Điều hòa', 'Wifi', 'Máy giặt', 'Bếp', 'Phòng tắm riêng', 'Thang máy'], filter: true },
-      { key: 'terms', label: 'Điều kiện thuê', type: 'text', placeholder: 'Ví dụ: thuê ít nhất 3 tháng, không hút thuốc' },
+      { key: 'terms', label: 'Điều kiện thuê', type: 'text', placeholder: 'Ví dụ: thuê ít nhất 3 tháng, không hút thuốc', when: LET },
     ] },
   { slug: 'viec-lam', name: 'Việc làm', icon: '💼', availability: ['Đang tuyển', 'Đã tuyển đủ'],
     priceLabel: 'Mức lương', noFree: true, variant: { key: 'jobKind', value: 'Tìm việc', availability: ['Đang tìm việc', 'Đã có việc'] },
@@ -128,13 +134,15 @@ const localizeField = (f) => ({ ...f, label: term(f.label), ...(f.filterLabel &&
 export const CATEGORIES = DEFINITIONS.map((c, i) => ({
   hasPrice: true, isActive: true, ...c, sortOrder: i + 1,
   nameVi: c.name, name: term(c.name), notice: term(c.notice), priceLabel: term(c.priceLabel ?? 'Giá'),
-  availability: c.availability?.map(term) ?? null, ...(c.gift && { gift: c.gift.map(term) }), ...(c.variant && { variant: { ...c.variant, availability: c.variant.availability.map(term) } }), fields: c.fields.map(localizeField),
+  availability: c.availability?.map(term) ?? null, ...(c.gift && { gift: c.gift.map(term) }), ...(c.variant && { variant: { ...c.variant, availability: c.variant.availability.map(term), ...(c.variant.priceLabel && { priceLabel: term(c.variant.priceLabel) }) } }), fields: c.fields.map(localizeField),
 }));
 const bySlug = new Map(CATEGORIES.map((c) => [c.slug, c]));
 export const getCategory = (slug) => bySlug.get(slug) ?? null;
 
 /** Hai nhãn tình trạng [còn, hết] của một tin; tin tìm việc có nhãn khác tin tuyển người, đồ cho không thì tặng chứ không bán. */
-export const availabilityOf = (l) => { const c = getCategory(l.category); if (c?.gift && isFree(l)) return c.gift; return c?.variant && l.attributes?.[c.variant.key] === c.variant.value ? c.variant.availability : c?.availability ?? null; };
+export const availabilityOf = (l) => { const c = getCategory(l.category); if (c?.gift && isFree(l)) return c.gift; return isWanted(l) ? c.variant.availability : c?.availability ?? null; };
+/** Tin của người đang cần: tìm việc, cần thuê phòng. */
+export const isWanted = (l) => { const v = getCategory(l.category)?.variant; return Boolean(v) && l.attributes?.[v.key] === v.value; };
 /** Giá tính theo giờ, ngày, tuần hay tháng; '' khi tin không ghi. Chỉ nhận lựa chọn có trong form, vì dữ liệu có thể được ghi thẳng qua API. */
 export const unitOf = (l) => { const f = getCategory(l.category)?.fields.find((x) => x.isUnit); const unit = f && l.attributes?.[f.key]; return f?.options.includes(unit) ? unit : l.priceUnit ?? ''; };
 /** Tin cho không: giá 0, hoặc tin rao vặt "Cho tặng" không ghi giá. */
@@ -147,7 +155,7 @@ export const fits = (f, value) => [value, ...(f.covers?.[value] ?? [])];
 /** Tin tuyển người đã quá hạn nộp, tính theo ngày ở Macao. */
 export const isOverdue = (l) => (getCategory(l.category)?.fields ?? []).some((f) => f.isDeadline && isAsked(f, l.attributes) && l.attributes[f.key] < macaoToday());
 /** Trường có được hỏi với các giá trị đang chọn không (xem when). */
-export const isAsked = (f, attributes) => !f.when || attributes?.[f.when[0]] === f.when[1];
+export const isAsked = (f, attributes) => !f.when || (attributes?.[f.when[0]] || f.when[2]) === f.when[1];
 const spaced = (text) => ` ${fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')} `;
 /** Lựa chọn khớp một chữ đang gõ: trả về [[khóa, [giá trị…]]]. word: chữ đang xét, words: cả câu, đều đã bỏ dấu. */
 export const matchOptions = (word, words = [word]) => CATEGORIES.flatMap((c) => c.fields.filter((f) => f.search)

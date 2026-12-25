@@ -25,8 +25,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | | Người bị chặn có còn thích bài được không? Thích bài không làm điện thoại reo | Hiện vẫn được |
 | | Cho chủ bài sửa bài cộng đồng bị ẩn không? Hiện không, vì database từ chối | Tùy bạn |
 | | Chủ bài có được xóa bình luận của người khác dưới bài mình không? | Tùy bạn |
-| | Thêm loại tin "Cần thuê"; xếp lại tùy ý thứ tự ảnh (đã chọn được ảnh bìa); nháp cho form sửa tin | Tính năng mới, xếp sau |
-| | Tìm ưu tiên đúng dấu ("bún" trước "bùn"); tìm chéo ngôn ngữ | Tính năng mới, xếp sau |
+| | Tìm chéo ngôn ngữ | Tính năng mới, xếp sau |
 | | Chạy bộ thử tự động mỗi lần đẩy mã (GitHub Actions) | Nên có |
 | | Đổi địa chỉ `#/…` thành địa chỉ thường để Google đọc được mọi trang | Thay đổi lớn, cần kế hoạch riêng |
 
@@ -36,7 +35,6 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | --- | --- | --- |
 | 3-7 | Ảnh thừa trong kho khi mất câu trả lời lúc tải ảnh | Cần biết mã lỗi thật của Supabase Storage |
 | 4-10 | Rất nhiều cửa hàng thì địa chỉ truy vấn dài | Nghi vấn, chưa gặp |
-| 5-8 | Form đề xuất địa điểm: nền bản đồ lỗi không có lời báo | Nhỏ; vẫn đặt ghim được |
 | 6-1 | Bỏ tọa độ khỏi video chỉ làm với MP4 và MOV, ở phần mô tả của tệp. Máy quay hành động và flycam ghi đường đi vào một rãnh dữ liệu riêng thì chưa bỏ | Hiếm khi gửi trong chat; muốn bỏ phải ghép lại tệp |
 | 7-5 | Đồng hồ máy chậm trên 15 phút: thời tiết, tin tức báo lỗi | Hiếm |
 | 7-7, 7-8 | Tai thỏ khi xoay ngang và ô nhập dưới 16px đã sửa ngày 25/12/2026, mới đo trên Chromium giả lập | Cần xem lại trên iPhone thật |
@@ -46,6 +44,9 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
 | | Tìm kiếm đã lưu chỉ đếm tin mới khi mở ứng dụng, chưa gửi thông báo; đổi máy thì không theo sang | Muốn có thì phải lưu lên database và thêm phần gửi, cần duyệt riêng |
 | | 91 câu tiếng Quảng Đông mới đối chiếu phiên âm bằng máy, chưa có người nói tiếng Quảng Đông duyệt; nút nghe chưa thử trên điện thoại thật | Nên nhờ một người đọc lại, trước hết là nhóm Khám bệnh và Khi gặp chuyện |
+| | Nhắc hạn giấy tờ chỉ hiện khi mở ứng dụng; đổi máy thì không theo sang | Có nút đưa vào lịch của máy. Muốn tự gửi thông báo thì phải lưu lên database, cần duyệt riêng. Tệp lịch chưa thử trên iPhone và Android thật |
+| | Số tin trọ trên bản đồ gộp cả tin cho thuê và tin cần thuê | Giống tin việc làm (gộp tuyển người và tìm việc); trong danh sách có nhãn và bộ lọc |
+| | Nháp khi sửa tin không giữ ảnh vừa thêm hoặc vừa đổi thứ tự | Trang nói rõ điều này khi mở lại |
 | | Trang Tính lương không ghi hệ số làm thêm theo luật, người dùng tự nhập theo hợp đồng | Chưa mở được văn bản Luật 7/2008 để kiểm. Xem [CONG-CU.md](CONG-CU.md) |
 | 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |
 

@@ -71,6 +71,7 @@ export function listingFields(input) {
     if (!isAsked(f, input.attributes) || (f.isUnit && !(price > 0))) continue;
     if (f.type === 'checks') { const picked = [].concat(input.attributes?.[f.key] ?? []).filter((v) => f.options.includes(v)); if (picked.length) attributes[f.key] = picked; continue; }
     const value = String(input.attributes?.[f.key] ?? '').trim();
+    if (f.preset && value === f.preset && value === f.fallback) continue; // giá trị ngầm không cần ghi: mở tin cũ rồi lưu lại thì dữ liệu không đổi
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
   return { category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
