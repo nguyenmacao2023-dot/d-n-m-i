@@ -24,7 +24,7 @@ test('website chính thức dùng dự án thật; Preview chính thức và má
   for (const host of [PREVIEW, 'localhost', '127.0.0.1', '[::1]']) assert.equal(databaseFor(host).url, STAGING, host);
 });
 test('tính năng chờ database: bản thử luôn có; web chính chỉ có khi được bật; tên lạ thì không', () => {
-  for (const name of ['dangNhanh', 'anDanh', 'vietGiup']) { assert.equal(hasFeature(name, 'staging'), true); assert.equal(typeof hasFeature(name, 'live'), 'boolean'); }
+  for (const name of ['dangNhanh', 'vietTin', 'anDanh', 'vietGiup']) { assert.equal(hasFeature(name, 'staging'), true); assert.equal(typeof hasFeature(name, 'live'), 'boolean'); }
   assert.equal(hasFeature('khong-co', 'live'), false);
 });
 test('tên máy lạ, giả mạo hoặc trống: không có database nào', () => { for (const host of DENIED) assert.deepEqual(databaseFor(host), { name: '', url: '', key: '' }, String(host)); assert.equal(SUPABASE_URL, ''); });

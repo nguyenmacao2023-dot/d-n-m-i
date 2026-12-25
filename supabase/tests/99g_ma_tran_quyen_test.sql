@@ -3,7 +3,7 @@
 reset role; truncate t.log; delete from private.throttle;
 
 -- ---- 1. Hàm
-select t.is('khách chỉ gọi được login_handle', (select array_agg(p.proname::text) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
+select t.is('khách chỉ gọi được login_handle, và submit_quick_post khi có Đăng nhanh', (select array_remove(array_agg(p.proname::text), 'submit_quick_post') from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
   and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')) = array['login_handle']);
 select t.is('thành viên không gọi được hàm của máy chủ', not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and (proname like 'account\_%' or proname in ('push_job', 'push_drop', 'push_vapid')) and has_function_privilege('authenticated', oid, 'execute')));
 select t.is('mọi hàm trong public và private đều khóa search_path', not exists (select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proconfig is distinct from array['search_path=""'] and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')));

@@ -43,8 +43,15 @@ for db in security_fixes block_scope; do echo "--- $db (đã áp dụng ngày 24
 db=da_co; fresh; for f in security_fixes block_scope; do sql -f "$here/proposals/$f.sql"; done; goc=da_co
 new='room_location search_words saved_searches'
 for db in $new; do echo "--- $db (đã áp dụng ngày 25/12/2026)"; try_one; done
+for f in $new; do db=da_co; sql -f "$here/proposals/$f.sql"; done; goc=da_co # đúng như Production trước khi có Đăng nhanh
+quick='quick_posts quick_posts_shots quick_posts_source quick_posts_draft quick_posts_phone quick_posts_split quick_posts_limit'
+echo '--- quick_posts (bảy tệp, thêm bảng và hàm mới)'; db=quick_posts; fresh; shape > "$dir/truoc"
+for f in $quick; do sql -1 -f "$here/proposals/$f.sql"; done
+check "$here/proposals/quick_posts_test.sql"
+sql -f "$here/proposals/quick_posts_rollback.sql"; shape > "$dir/sau"
+if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
-goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new; do sql -f "$here/proposals/$f.sql"; done
+goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
-for f in $new; do check "$here/proposals/${f}_test.sql"; done
+for f in $new quick_posts; do check "$here/proposals/${f}_test.sql"; done
 exit $bad

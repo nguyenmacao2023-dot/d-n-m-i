@@ -62,6 +62,7 @@ export async function helpWrite(typed) {
 
 /** Nhờ AI viết ngay (cần khóa API trên máy chủ). */
 export async function draftQuick(id) {
+  if (!hasFeature('vietTin')) throw new api.ApiError('', { status: 404 });
   return readQuickDraft(await api.writePost({ id, categories: categoryList() }));
 }
 

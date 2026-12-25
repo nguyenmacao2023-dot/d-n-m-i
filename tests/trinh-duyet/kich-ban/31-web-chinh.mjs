@@ -1,14 +1,63 @@
 // Bản trên web chính: phần nào database thật chưa có (LIVE_READY trong js/core/config.js) thì không hiện và không gọi tới. Mạng vẫn do bộ giả trả lời.
+import { readFile } from 'node:fs/promises';
 import { WHO, TIN } from '../may-chu-gia.mjs';
 import { LIVE } from '../khung.mjs';
 
-const MISSING = /quick_post|quick_draft|anon|ai_help|functions\/v1\/viet-/;
-const clean = (x) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => MISSING.test(r)), [], 'Lệnh mà database thật chưa có');
-const shown = (page) => page.evaluate(() => [document.querySelectorAll('#main .qk').length, document.querySelectorAll('#main a[href*="dang-nhanh"], #main a[href*="duyet-tin"]').length, document.querySelectorAll('#main [name=anonymous]').length]);
+const MISSING = /anon|ai_help|functions\/v1\/viet-/;
+const QUICK = /quick_post|quick_draft/;
+const clean = (x, not = MISSING) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => not.test(r)), [], 'Lệnh mà database thật chưa có');
+/** [thẻ Đăng tin nhanh, câu nói về AI, ô đăng ẩn danh]. */
+const shown = (page) => page.evaluate(() => [document.querySelectorAll('#main .qk').length, document.querySelectorAll('#main [data-ai]').length, document.querySelectorAll('#main [name=anonymous]').length]);
+
+/** Tắt Đăng tin nhanh như khi phải gỡ gấp: chỉ đổi một chữ trong config.js. */
+async function openOff(x, options) {
+  const page = await x.open('#/quyen', { host: LIVE, ...options });
+  const code = await readFile(new URL('../../../js/core/config.js', import.meta.url), 'utf8');
+  x.ok(code.includes('dangNhanh: true'), 'config.js phải đang bật dangNhanh');
+  await page.route('**/js/core/config.js*', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: code.replace('dangNhanh: true', 'dangNhanh: false') }));
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.reload();
+  await page.locator('#main .qp').waitFor();
+  return page;
+}
 
 export default [
-  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): chưa bật Đăng tin nhanh thì khối chọn loại tin nằm đúng chỗ đó, địa chỉ cũ mở biểu mẫu thường`, async (x) => {
+  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách gửi tin nhanh không cần tài khoản, không câu nào hứa có AI`, async (x) => {
     const page = await x.open('#/', { host: LIVE, store: { mode } });
+    x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
+    for (const hash of ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
+    await x.go(page, '#/dang-nhanh?cach=chu');
+    x.same(await shown(page), [0, 0, 0], 'Trang gửi tin nhanh');
+    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa');
+    await page.fill('[data-quick] [name=phone]', '6612 3456');
+    await page.click('[data-quick] [type=submit]');
+    await page.locator('#main [role=status]').getByText(x.t('quick.done')).waitFor();
+    x.same(x.s.quick.map((r) => [r.body, r.phone]), [['Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '66123456']], 'Tin máy chủ nhận');
+    clean(x);
+  }]),
+  ['web chính: quản trị viên thấy tin chờ, máy đoán bằng quy tắc, đăng xong thì rời hàng chờ', async (x) => {
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', phone: '66123456', images: [], shots: [], seller: '', source: '', created_at: new Date().toISOString() });
+    const page = await x.open('#/quan-tri', { host: LIVE, user: WHO.sep });
+    x.same(await page.locator('a[href="#/duyet-tin"] .badge').innerText(), '1', 'Số tin chờ');
+    await x.go(page, '#/duyet-tin');
+    x.same(await shown(page), [0, 0, 0], 'Trang duyệt không nói có AI viết sẵn');
+    await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
+    await page.locator('[data-post] .notice-warn').first().getByText(x.t('quick.aiFailed')).waitFor();
+    for (const [name, want] of [['category', 'thanh-ly'], ['price', '100'], ['area', 'taipa'], ['phone', '66123456']]) x.same(await page.inputValue(`[data-post] [name=${name}]`), want, `Ô ${name} đoán sẵn`);
+    if (await page.locator('[data-post] [name=condition]').count()) await page.selectOption('[data-post] [name=condition]', { index: 1 });
+    await page.click('[data-post] [type=submit]');
+    await x.until(() => x.s.quick.length === 0, 'Tin chờ chưa được gỡ sau khi đăng');
+    clean(x);
+  }],
+  ['web chính: thành viên và quản trị viên dùng các trang bình thường, không gọi phần database chưa có', async (x) => {
+    for (const user of [WHO.lan, WHO.sep]) {
+      const page = await x.open('#/', { host: LIVE, user });
+      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [0, 0], hash); }
+    }
+    clean(x);
+  }],
+  ['tắt Đăng tin nhanh: khối chọn loại tin lên thay đúng chỗ, địa chỉ cũ mở biểu mẫu thường', async (x) => {
+    const page = await openOff(x);
     x.same(await shown(page), [0, 0, 0], 'Trang Chợ');
     const [search, post, tiles, count] = await page.evaluate(() => [...['.searchbar', '.qp', '.gems'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top), document.querySelectorAll('#main .qp').length]);
     x.ok(count === 1 && search < post && post < tiles, `Khối đăng tin phải đứng ngay dưới ô tìm, một lần: ${[search, post, tiles, count]}`);
@@ -16,17 +65,10 @@ export default [
     await x.until(async () => !(await fab()), 'Khối đăng tin còn trên màn hình thì nút Đăng nổi phải ẩn');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await x.until(fab, 'Cuộn qua khối đăng tin thì nút Đăng nổi phải hiện lại');
-    for (const hash of ['#/dang-nhanh', '#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem', `#/tin/${TIN.nha}`, '#/kham-pha']) { await x.go(page, hash); x.same(await shown(page), [0, 0, 0], hash); }
+    for (const hash of ['#/dang-nhanh', '#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [0, 0, 0], hash); }
     await x.go(page, '#/dang-nhanh?cach=anh');
     await page.locator('#main form[data-post]').waitFor();
-    clean(x);
-  }]),
-  ['web chính: thành viên và quản trị viên dùng các trang bình thường, không gọi phần database chưa có', async (x) => {
-    for (const user of [WHO.lan, WHO.sep]) {
-      const page = await x.open('#/', { host: LIVE, user });
-      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same(await shown(page), [0, 0, 0], hash); }
-    }
-    clean(x);
+    clean(x, QUICK); clean(x);
   }],
   ['web chính: nút Viết giúp mình đoán bằng quy tắc có sẵn, không gọi máy chủ AI', async (x) => {
     const page = await x.open('#/dang-tin', { host: LIVE, user: WHO.lan });

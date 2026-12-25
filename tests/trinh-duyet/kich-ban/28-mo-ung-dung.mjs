@@ -32,6 +32,17 @@ export default [
     };
     while (jobs.length) await Promise.all(jobs.splice(0, 6).map(run));
   }],
+  ['bấm chọn buổi đúng lúc trang đổi cỡ (tin vừa tải xong, xoay máy): vẫn tới buổi vừa bấm, không trượt về chỗ cũ', async (x) => {
+    const page = await x.open('#/', { width: 390 });
+    for (const [n, key] of ['morning', 'night', 'afternoon', 'morning'].entries()) {
+      await page.evaluate((k) => {
+        document.querySelector(`[data-db=${k}]`).click();
+        document.querySelector('[data-day-banner]').style.width = `${document.querySelector('.db-track').clientWidth - 12}px`;
+      }, key);
+      await page.waitForTimeout(900);
+      x.same(await page.evaluate(() => document.querySelector('[data-day-banner]').dataset.shown), key, `Lần ${n + 1}`);
+    }
+  }],
   ['trang Đăng tin và trang của mọi loại đăng đều mở đầu bằng Đăng tin nhanh, trước cả biểu mẫu', async (x) => {
     const page = await x.open('#/');
     const types = await page.evaluate(async () => (await import('/js/ui/post-types.js')).POST_TYPES.map((p) => p.href));
