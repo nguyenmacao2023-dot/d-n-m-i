@@ -17,7 +17,7 @@ export const GROUP_IDS = GROUPS.map(([id]) => id);
 export const DEFAULT_GROUPS = ['viet', 'co-quan', 'cua-hang', 'nha-tro'];
 /** Nhóm tin đăng → danh mục. */
 export const AD_GROUPS = { 'nha-tro': 'tim-tro', 'viec-lam': 'viec-lam' };
-const KIND_ICON = { 'quan-an': 'utensils', 'cho-viet': 'shopping-bag', 'cua-hang': 'store', 'dich-vu': 'settings', 'cong-dong': 'users', 'tham-quan': 'camera', 'co-quan': 'landmark', 'y-te': 'heart-pulse', 'di-lai': 'bus', 'nha-tro': 'house', 'viec-lam': 'briefcase-business' };
+const KIND_ICON = { 'quan-an': 'utensils', 'cho-viet': 'shopping-bag', 'cua-hang': 'store', 'dich-vu': 'settings', 'cong-dong': 'users', 'tham-quan': 'camera', 'co-quan': 'landmark', 'y-te': 'heart-pulse', 'di-lai': 'bus', 'nha-tro': 'house', 'viec-lam': 'briefcase-business', an: 'utensils', vui: 'sparkles', bar: 'martini', club: 'music', 'du-lich': 'camera', 'gia-dinh': 'users', 'su-kien': 'ticket' };
 export const kindIcon = (kind) => KIND_ICON[kind] ?? 'map-pin';
 /** Người dùng thật không bao giờ thấy địa điểm mẫu. */
 export const showDemo = isDemo || canTryDemo;

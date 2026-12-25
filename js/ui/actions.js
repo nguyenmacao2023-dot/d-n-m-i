@@ -1,4 +1,5 @@
 // Mọi nút dùng chung khai báo data-action="..." và được xử lý tại đây.
+import { setThemeChoice } from '../core/theme.js';
 import { setMode } from '../core/mode.js';
 import { t, lang, LANGS, setLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
@@ -165,6 +166,7 @@ const handlers = {
     <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === lang)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === lang && icon('check')}</button>`)}</div>
     <p class="muted small">${t('lang.note')}</p>`),
   mode: async (el) => { setMode(el.dataset.id); await refresh(); },
+  theme: async (el) => { setThemeChoice(el.dataset.id); await refresh(); },
   'set-lang': (el) => { setLang(el.dataset.id); closeSheet(); },
   'set-area': (el) => {
     writeStore('area', el.dataset.id);

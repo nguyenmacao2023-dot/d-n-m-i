@@ -5,6 +5,7 @@ import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
 import { CONFIG, ENVIRONMENT, isDemo } from './core/config.js';
 import { writeStore } from './core/storage.js';
 import { applyMode } from './core/mode.js';
+import { watchTheme } from './core/theme.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
 import { initActions, getArea } from './ui/actions.js';
@@ -63,6 +64,9 @@ route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
 route('/de-xuat-dia-diem', later('./pages/suggest-place.js', 'suggestPlacePage'));
+route('/macao-ve-dem', later('./pages/night.js', 'nightPage'));
+route('/macao-ve-dem/ban-do', later('./pages/night.js', 'nightMapPage'));
+route('/macao-ve-dem/:id', later('./pages/night.js', 'nightPlacePage'));
 route('/ban-do', later('./pages/vn-map.js', 'mapPage'));
 route('/ban-do-macao', later('./pages/vn-map.js', 'mapPage')); // địa chỉ cũ ở bản Preview
 route('/ban-do/:id', later('./pages/vn-map.js', 'mapPlacePage'));
@@ -109,13 +113,14 @@ route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
+watchTheme();
 if (!document.documentElement.dataset.shared) document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
 const NAV = [['home', '#/', 'shopping-bag', t('nav.market')], ['living', '#/song-o-macao', 'bus', t('nav.living')], ['explore', '#/kham-pha?tab=cong-dong', 'users', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
 // Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
-const LIVING = /^#\/(song-o-macao|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
+const LIVING = /^#\/(song-o-macao|macao-ve-dem|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
 // Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
 const FAB = ['home', 'living', 'explore', 'profile'];
 
@@ -124,7 +129,7 @@ let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
-  const fab = FAB.includes(active);
+  const fab = FAB.includes(active) && !hashNow().startsWith('#/macao-ve-dem');
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post">${icon('plus')}${t('nav.post')}</a>`}`);
   paintBells();

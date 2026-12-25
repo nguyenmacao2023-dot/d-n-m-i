@@ -10,6 +10,7 @@ import { searchListings, listStores, listListings } from '../services/marketplac
 import { listFeed } from '../services/social.js';
 import { TOPICS } from '../services/rules.js';
 import { getArea } from '../ui/actions.js';
+import { suggestions, mountSuggestions } from '../ui/suggest.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { todayCards, mountToday } from '../ui/today.js';
@@ -28,6 +29,7 @@ const FEATURED = 6;
 // Kiểu cơ bản: tám ô lớn, rồi tới tin mới. Những phần còn lại nằm ở "Sống ở Macao", "Cộng đồng" và "Tất cả".
 const TILES = [['#/danh-muc/viec-lam', 'briefcase-business', 'main.jobs', 'green'], ['#/danh-muc/tim-tro', 'house', 'main.rooms', 'blue'], ['#/danh-muc/am-thuc', 'utensils', 'main.food', 'orange'], ['#/danh-muc/thanh-ly', 'recycle', 'main.used', 'purple'],
   ['#/danh-muc/cho-viet', 'shopping-bag', 'tile.viet', 'red'], ['#/danh-muc/giay-to-dich-vu', 'file-text', 'tile.services', 'blue'], ['#/danh-muc/gui-do', 'package', 'tile.send', 'gold'], ['#/danh-muc', 'layout-grid', 'tile.all', 'slate']];
+const nightLink = () => html`<a class="all-link" href="#/macao-ve-dem"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.title')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>`;
 const basicTiles = () => html`<nav class="basic-grid card" aria-label="${t('home.main')}">${TILES.map(([href, i, key, tone]) => html`<a href="${href}">${badge(i, tone)}<b>${t(key)}</b></a>`)}</nav>
   <a class="all-link today-jump" href="#/song-o-macao"><span class="all-icon">${icon('calendar')}</span><span><b>${t('home.today')}</b><small>${t('home.todayNote')}</small></span>${icon('chevron-right')}</a>`;
 
@@ -134,6 +136,8 @@ export async function homePage() {
       <nav class="main-grid" aria-label="${t('home.main')}">${MAIN.map(([slug, key]) => html`<a class="main-tile is-${key}" href="#/danh-muc/${slug}">${icon(categoryIcon(slug))}<b>${t(`main.${key}`)}</b></a>`)}</nav>
       <a class="all-link" href="#/danh-muc"><span class="all-icon">${icon('layout-grid')}</span><span><b>${t('all.title')}</b><small>${t('all.short')}</small></span>${icon('chevron-right')}</a>
       ${otherCategories()}
+      ${suggestions()}
+      ${nightLink()}
       ${todayCards()}
       ${banners()}
       ${mapPromo()}
@@ -154,9 +158,12 @@ export async function homePage() {
       ${modeSwitch()}
       ${paperNotice()}
       ${basicTiles()}
+      ${suggestions()}
+      ${nightLink()}
       <div data-listings>${listings ?? waiting()}</div>
       ${foot}`,
     mount(root) {
+      mountSuggestions(root);
       if (full) {
         mountToday(root);
         mountRates(root);

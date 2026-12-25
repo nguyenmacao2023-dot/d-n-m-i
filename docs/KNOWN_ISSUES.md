@@ -66,3 +66,13 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 - **Production với dữ liệu thật.** Máy làm việc mở được trang (đã so 50 tệp với `158b451`, khớp hết) nhưng không nối tới database Production. Bản Preview đòi đăng nhập Vercel.
 - **Máy thật**: iPhone, Android, Safari, Firefox. Bộ thử chỉ chạy Chromium trên máy tính, với cỡ màn hình điện thoại.
 - **Cấu hình Supabase và Vercel**: khóa, nhà cung cấp đăng nhập, sao lưu, giới hạn.
+
+## Macao về đêm (25/12/2026)
+
+- Toàn bộ 43 địa điểm mới **chưa xác minh**; cần mở trang chính thức để đối chiếu trước khi lên Production.
+- Cần soát riêng: Vida Rica Bar (có nguồn ghi đã đổi tên "Ory"), PREM1ER (không thấy bằng chứng năm 2026), Changing of the Guard (khó chắc còn diễn), A Lorcha (nguồn lệch ngày nghỉ).
+- 4 nơi chưa có tọa độ nên không ghim; một số ghim chỉ tới tòa nhà.
+- Chưa có ảnh, đánh giá, lọc theo giá và theo đánh giá: không có nguồn được phép dùng. Lọc theo ngày sự kiện nằm ở trang Sự kiện.
+- "Đang mở" chỉ là theo lịch công bố, không phải trạng thái thực; giờ ngày lễ chưa kiểm.
+- Gợi ý theo giờ chưa xét mùa du lịch.
+- Thanh dưới chưa làm kiểu bo tròn với nút Đăng ở giữa như phác thảo đầu (giữ năm mục có Tin nhắn).

@@ -86,7 +86,7 @@ export function createTest({ browser, app, origin }) {
       contexts.push(context);
       context.setDefaultTimeout(8000);
       const base = host ? `https://${host}` : origin;
-      const values = { lang, quiet: Date.now(), mode: 'advanced', ...(user && { auth: s.storedSession(user) }), ...store };
+      const values = { lang, quiet: Date.now(), mode: 'advanced', theme: 'light', ...(user && { auth: s.storedSession(user) }), ...store };
       // Mỗi khung chỉ ghi một lần, để tải lại trang vẫn giữ những gì ứng dụng tự ghi (hoặc tự xóa).
       await context.addInitScript(([list, mark]) => { if (!location.protocol.startsWith('http') || localStorage.getItem(mark)) return; localStorage.setItem(mark, '1'); for (const [k, v] of Object.entries(list)) localStorage.setItem(`ctm17:${k}`, JSON.stringify(v)); }, [values, `thu:${nextUser += 1}`]);
       await context.route('**/*', async (route) => {

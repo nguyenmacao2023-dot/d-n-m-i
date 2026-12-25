@@ -4,7 +4,7 @@ import { sideways, nameless, contrast, smallInputs, underNotch } from '../do-tra
 import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
-const SAMPLES = { '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
+const SAMPLES = { '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
   '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}` };
 const MORE = ['/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
 function hashes(x, chat) {
@@ -83,6 +83,11 @@ export default [
     await tour(x, page, hashes(x, chat), async () => { const r = await page.evaluate(contrast); checked += r.checked; return r.low; });
     x.ok(checked > 800, `Chỉ đo được ${checked} đoạn chữ, phép đo có vấn đề`);
   }],
+  ...['night', 'evening'].map((time) => [`nền tối (${time}): chữ đạt tương phản ở mọi trang, kiểu Cơ bản và Nâng cao`, async (x) => {
+    const chat = furnish(x);
+    const page = await x.open('#/', { user: WHO.lan, store: { theme: 'dark', mode: time === 'night' ? 'advanced' : 'basic' } });
+    await tour(x, page, hashes(x, chat), async () => { await page.evaluate((v) => { document.documentElement.dataset.time = v; }, time); return (await page.evaluate(contrast)).low; });
+  }]),
   ...['zh-CN', 'en'].map((lang) => [`đổi ngôn ngữ sang ${lang}: giao diện đổi, tải lại vẫn giữ, không sót tiếng Việt ở thanh dưới`, async (x) => {
     const page = await x.open('#/tai-khoan/cai-dat');
     await page.locator('#main [data-action=lang]').click();
