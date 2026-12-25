@@ -1,4 +1,4 @@
--- ĐỀ XUẤT, CHƯA ÁP DỤNG Ở ĐÂU. Máy chủ tự giữ mức vị trí của tin trọ, thay vì tin vào ứng dụng.
+-- ĐÃ ÁP DỤNG trên staging và Production ngày 25/12/2026 (v17_room_location), không chạy lại. Máy chủ tự giữ mức vị trí của tin trọ, thay vì tin vào ứng dụng.
 -- Vì sao: ứng dụng đã làm tròn vị trí trước khi gửi, nhưng bản ứng dụng cũ còn mở, hoặc người gọi thẳng API, vẫn ghi được điểm chính xác mà chủ tin chưa xác nhận.
 -- Với danh mục tim-tro, khi tạo tin hoặc đổi địa điểm:
 --   near = true   -> làm tròn về lưới 0,003 độ (lệch tối đa khoảng 230 m), bỏ liên kết

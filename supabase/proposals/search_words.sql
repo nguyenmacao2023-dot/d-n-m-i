@@ -1,4 +1,4 @@
--- ĐỀ XUẤT, CHƯA ÁP DỤNG Ở ĐÂU. Ô tìm kiếm tìm được cả chữ người đăng gõ ở các ô riêng: công việc, hãng, tuyến bay, đơn vị cung cấp, đặc điểm món, xuất xứ, phạm vi, lịch gửi, yêu cầu, và tên địa điểm.
+-- ĐÃ ÁP DỤNG trên staging và Production ngày 25/12/2026 (v17_search_words), không chạy lại. Ô tìm kiếm tìm được cả chữ người đăng gõ ở các ô riêng: công việc, hãng, tuyến bay, đơn vị cung cấp, đặc điểm món, xuất xứ, phạm vi, lịch gửi, yêu cầu, và tên địa điểm.
 -- Trước bản này gõ "phụ bếp" không ra tin ghi "phụ bếp" ở ô Công việc mà tên tin lại ghi khác. Các ô này vốn đã hiện công khai trên trang tin, nên không lộ thêm gì.
 -- Thay hàm private.stamp_listing (bản ở 20261223030000_v17_expiry.sql) và tính lại chữ tìm kiếm của tin đang có; giá, ngày đăng, hạn tin và nội dung giữ nguyên. Hoàn tác: search_words_rollback.sql.
 begin;

@@ -54,7 +54,7 @@ Người đọc bấm **Dịch** dưới một tin. Bản gốc luôn còn. Khô
 
 ## D. Báo tin mới theo bộ lọc
 
-**Đã làm ở đợt lớn thứ ba (25/12/2026), SQL chờ duyệt:** `supabase/proposals/saved_searches.sql`, `js/services/search-rule.js`, `js/services/searches.js`. Khác bản kế hoạch dưới đây: mỗi tìm kiếm báo nhiều nhất 3 tiếng một lần, chỉ từ 8:00 tới 22:50, và chạy theo giờ chứ không bằng trigger, để đăng tin không bị chậm.
+**Đã làm ở đợt lớn thứ ba, chạy trên web chính từ ngày 25/12/2026:** `supabase/proposals/saved_searches.sql`, `js/services/search-rule.js`, `js/services/searches.js`. Khác bản kế hoạch dưới đây: mỗi tìm kiếm báo nhiều nhất 3 tiếng một lần, chỉ từ 8:00 tới 22:50, và chạy theo giờ chứ không bằng trigger, để đăng tin không bị chậm.
 
 - Bảng `saved_searches` (người dùng, bộ lọc, bật báo hay không), RLS chỉ chủ đọc và ghi, tối đa 10 mục mỗi người.
 - Khi có tin mới lên chợ thì đối chiếu và tạo thông báo, gộp tối đa một lần mỗi ngày cho mỗi mục. Dùng lại đường thông báo của phần theo dõi.

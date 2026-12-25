@@ -144,7 +144,7 @@ Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài m�
 
 ## Đợt lớn thứ ba (25/12/2026)
 
-Làm trên nhánh `claude/dot-lon-3`, tách từ `main` (`2eb55d1`), không kèm Đăng nhanh. Mã chạy được với database hiện tại. Ba tệp SQL và bản mới của Edge Function `push` **chưa chạy ở đâu**, thứ tự ghi ở [HANDOVER.md](HANDOVER.md).
+Làm trên nhánh `claude/dot-lon-3`, tách từ `main` (`2eb55d1`), không kèm Đăng nhanh. Đã lên web chính ngày 25/12/2026 (`94a09a8`) cùng ba tệp SQL (staging rồi Production) và Edge Function `push` phiên bản 7, xem [HANDOVER.md](HANDOVER.md).
 
 | Việc | Tệp chính |
 | --- | --- |
@@ -162,4 +162,4 @@ Bài thử "lọc nhiều tiện nghi" (`9-cho-moi`) thỉnh thoảng hỏng t�
 
 Đo trên Postgres tạm: 10.000 tìm kiếm so với 20 tin mới mất 8,4 giây, nên mỗi lượt chỉ làm tối đa 3.000 tìm kiếm; lượt không có tin mới mất 4 ms.
 
-Chưa thử: thông báo thật trên điện thoại cho loại tin mới này; máy chủ Hồng Kông có đọc được `www.gov.mo` hay không (chỉ biết sau khi lên web chính).
+Chưa thử: thông báo thật trên điện thoại cho loại tin mới này; Sau khi lên web chính: máy chủ Hồng Kông vẫn bị `www.gov.mo` trả `HTTP 405`, xem [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
