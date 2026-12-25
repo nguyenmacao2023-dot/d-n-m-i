@@ -70,6 +70,7 @@ export default [
     const text = await box.inputValue();
     for (const part of [l.title, '3,200 MOP / tháng', 'Bán đảo Macao', 'Phòng riêng', l.description, `#/tin/${TIN.nha}`]) x.ok(text.includes(part), `Thiếu "${part}" trong:\n${text}`);
     x.ok(!/6200|Bí Mật/.test(text), `Lộ thông tin riêng:\n${text}`);
+    x.ok(has(await page.locator('dialog[open]').innerText(), 'trong phần mô tả thì vẫn hiện'), 'Phải nhắc xem lại phần mô tả');
     await box.fill(`Gấp!\n${text}`);
     await page.locator('dialog[open] [data-ad-copy]').click();
     await x.toast(page, x.t('ad.copied'));

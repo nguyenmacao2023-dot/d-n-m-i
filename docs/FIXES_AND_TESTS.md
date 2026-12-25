@@ -161,3 +161,23 @@ Kiểm thử trên nhánh này: logic 234/234, trình duyệt 286/286 (7 bài m�
 Đo trên Postgres tạm: 10.000 tìm kiếm so với 20 tin mới mất 8,4 giây, nên mỗi lượt chỉ làm tối đa 3.000 tìm kiếm; lượt không có tin mới mất 4 ms.
 
 Chưa thử: thông báo thật trên điện thoại cho loại tin mới này; Sau khi lên web chính: máy chủ Hồng Kông vẫn bị `www.gov.mo` trả `HTTP 405`, xem [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## Đợt lớn thứ tư (25/12/2026)
+
+Làm trên nhánh `claude/dot-lon-4`, tách từ `main` (`94a09a8`), không kèm Đăng nhanh. Không đổi database, không đổi Edge Function. Chưa lên web chính, đang chờ chủ dự án duyệt.
+
+| Việc | Tệp chính |
+| --- | --- |
+| Danh mục trống hoặc tìm không ra tin: một nút bật chuông báo tin mới (khách thì đăng nhập xong là bật luôn), một nút đăng tin cần thuê, tìm việc, cần tìm với ô đã điền sẵn | `js/ui/mine.js`, `js/pages/browse.js`, `js/pages/post.js`, `js/ui/actions.js` |
+| Bài rao soạn sẵn để dán vào nhóm Facebook, Zalo; không lấy số điện thoại ở phần liên hệ, tên địa điểm hay ghim | `js/ui/advert.js`, `js/pages/listing.js` |
+| Tờ rơi có mã QR cho tin, cửa hàng, ứng dụng; vẽ ngay trên máy, không gửi đi đâu | `js/core/qr.js`, `js/pages/flyer.js` |
+| Trang Mời bạn bè, nút cài lên màn hình chính | `js/pages/flyer.js`, `js/services/install.js`, `js/pages/account.js` |
+| Địa chỉ thật cho danh mục, bài pháp luật và mười lăm trang công cụ, xem [CHIA-SE.md](CHIA-SE.md) | `api/page.mjs`, `vercel.json`, `js/boot.js`, `tools/chia-se.mjs` |
+
+Lỗi tự tìm ra khi kiểm thử và đã sửa trước khi giao: nút "Tờ rơi có mã QR" tràn khỏi màn hình 320px khi tin có chữ dài; khách mất nút Lưu tìm kiếm khi không có tin; vài mô tả cho Google nói quá thứ trang có.
+
+Mã QR: 216 mã đủ mười cỡ, từ 1 tới 213 byte, có cả tiếng Việt và tiếng Trung, đọc lại đúng hết bằng bộ đọc jsQR; năm ảnh chụp màn hình tờ rơi cũng đọc ra đúng địa chỉ. `tests/dot-bon.test.mjs` giữ dấu vân tay của sáu mã đã đọc được.
+
+Kiểm thử trên nhánh này: logic 240/240, trình duyệt 294/294 (8 bài mới trong `24-rao-tin.mjs`).
+
+Chưa thử: quét tờ rơi bằng camera điện thoại thật; cài lên màn hình chính trên máy thật; Facebook, Zalo và Google đọc các địa chỉ mới (Preview đòi đăng nhập Vercel nên chỉ thử được khi đã lên web chính).

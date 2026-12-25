@@ -4,6 +4,7 @@
 
 - Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
 - Production: `main` đang ở `94a09a8` từ ngày 25/12/2026: đợt lớn thứ ba, xem [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md). Chủ dự án đã duyệt; Vercel báo dựng xong; các tệp trên web chính giống hệt commit. **Không** gồm Đăng nhanh: phần đó chỉ có trên `preview-ui` và cần `v17_quick_posts` trên database Production. Quay lại bản ngay trước: trong Vercel chọn bản dựng của `2eb55d1`, không cần đổi database (riêng chủ tin trọ cũ có ghim mà đổi tên địa điểm thì sẽ mất ghim).
+- Đợt lớn thứ tư đã có trên `preview-ui`, chưa lên `main`: báo khi có tin cho danh mục trống, bài rao soạn sẵn, tờ rơi có mã QR, mời bạn bè, địa chỉ thật cho danh mục, luật, công cụ. Chỉ là mã trang web và `api/page.mjs`: không cần chạy SQL hay triển khai Edge Function. Bản cho `main` là nhánh `claude/dot-lon-4` (không kèm Đăng nhanh).
 - Các bản trước trong ngày 25/12/2026: `2eb55d1` (sửa gọi thoại, Loa ngoài, Đăng nhập nhanh), `158b451` (hai đợt lớn đầu).
 - Edge Function `push` trên Production: phiên bản 7, ngày 25/12/2026, ghim theo commit `94a09a8` (thêm loại thông báo `listing_match`). Quay lại: triển khai lại với commit `7a831ed`, giữ `verify_jwt` tắt. Staging vẫn là bản cũ. Hàm `account` không đổi.
 - Edge Function `turn` trên Production: phiên bản 1, ngày 25/12/2026, `verify_jwt` tắt vì hàm tự kiểm tra phiên. Chưa đặt khóa nên trả danh sách rỗng, xem [GOI-THOAI.md](GOI-THOAI.md). Staging chưa có hàm này.
@@ -41,6 +42,10 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Lưu một tìm kiếm Tìm trọ, bật chuông; máy khác đăng tin hợp | Trong vòng 10 phút, từ 8:00 tới 22:50, máy đã bật chuông có thông báo; bấm vào mở đúng tin |
 | Mở một tin, bấm "So sánh với tin khác" | Chọn 2 tới 3 tin cùng loại, bảng ghi chỗ khác nhau trước |
 | Mở `#/kham-pha`, xem tin cơ quan Macao | Có tin; không có thì hiện liên kết tới trang chính thức |
+| Mở một danh mục chưa có tin, bấm "Báo khi có tin mới" | Khách được mời đăng nhập, xong là chuông bật; trang Tìm kiếm đã lưu có mục đó |
+| Mở tin của mình, bấm "Chép bài rao" rồi dán vào Facebook | Đủ tên, giá, khu vực, liên kết; không có số điện thoại của phần liên hệ |
+| Mở "Tờ rơi có mã QR", quét bằng máy khác | Mở đúng tin; lưu ảnh và gửi qua Zalo được |
+| Cá nhân, Mời bạn bè, "Cài lên màn hình chính" | Android hỏi cài; iPhone hiện hai bước làm tay |
 | Trang Thời tiết | Có cảnh báo thì hiện cảnh báo; không đọc được thì nói là chưa đọc được |
 
 ## Khi sửa tiếp
