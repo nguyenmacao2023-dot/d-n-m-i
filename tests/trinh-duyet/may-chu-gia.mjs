@@ -402,7 +402,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
-      return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: body.username })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
+      return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: 'Thành viên 4821' })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
     }
     if ((m = /^\/storage\/v1\/object\/public\/([\w-]+)\/(.+)$/.exec(path)) && method === 'GET') return { image: true };
     if ((m = /^\/storage\/v1\/object\/sign\/([\w-]+)$/.exec(path)) && method === 'POST') return { json: body.paths.map((p) => ({ path: p, signedURL: `/object/sign/${m[1]}/${p}?token=gia`, error: null })) };

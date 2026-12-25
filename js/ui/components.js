@@ -158,7 +158,7 @@ export function emptyState({ iconName = 'package-search', title, text, action = 
   return html`<div class="state">${icon(iconName)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
 }
 export const guestState = (text) => emptyState({ iconName: 'log-in', title: t('login.needed'), text,
-  action: html`<div class="btn-row"><button class="btn btn-primary" data-action="login">${t('login.title')}</button>${!isDemo && html`<button class="btn btn-quiet" data-action="login" data-start="up">${t('gate.signUp')}</button>`}</div>` });
+  action: html`${!isDemo && html`<button class="btn btn-primary" data-action="quick-login">${icon('log-in')}${t('fast.button')}</button><p class="muted small quick-note">${t('fast.note')}</p>`}<div class="btn-row"><button class="btn ${isDemo ? 'btn-primary' : 'btn-quiet'}" data-action="login">${t('login.title')}</button>${!isDemo && html`<button class="btn btn-quiet" data-action="login" data-start="up">${t('gate.signUp')}</button>`}</div>` });
 /** Địa chỉ này không được nối vào dữ liệu nào thì thử lại cũng vô ích, nên nói đúng lý do. */
 export const errorState = (error) => (error?.code === 'blocked' ? emptyState({ iconName: 'circle-alert', title: t('error.load'), text: t('error.noDatabase') }) : emptyState({ iconName: 'wifi-off', title: t('error.load'), text: t(error?.status >= 500 ? 'error.server' : 'error.loadText'),
   action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` }));
