@@ -134,6 +134,7 @@ export async function homePage() {
       ${laterBox('news')}
       ${!quiet && html`${discoverBlock()}${promo('post', '#/dang-tin')}`}
       ${sampleNotice()}
+      <a class="help-fab" href="#/tro-ly">${icon('circle-help')}<span>${t('guide.fab')}</span></a>
       <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Việt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p></footer>`,
     mount(root) {
       mountToday(root);

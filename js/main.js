@@ -94,6 +94,7 @@ route('/tai-khoan/bao-cao', later('./pages/account.js', 'reportsPage'));
 route('/tai-khoan/tin-nhan', later('./pages/chat.js', 'inboxPage'));
 route('/tro-chuyen/:id', later('./pages/chat.js', 'threadPage'));
 route('/tai-khoan/cai-dat', later('./pages/account.js', 'settingsPage'));
+route('/tro-ly', later('./pages/guide.js', 'guidePage'));
 route('/tai-khoan/tro-giup', later('./pages/account.js', 'helpPage'));
 route('/tai-khoan/ho-so', later('./pages/account.js', 'editProfilePage'));
 route('/mat-khau-moi', later('./pages/account.js', 'passwordPage'));

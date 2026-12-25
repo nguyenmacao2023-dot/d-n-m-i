@@ -206,5 +206,5 @@ const FAQ = [
   [t(isDemo ? 'faq.q5Demo' : 'faq.q5'), t(isDemo ? 'faq.a5Demo' : 'faq.a5')],
 ];
 export async function helpPage() {
-  return { title: t('account.help'), nav: 'profile', body: html`${topBar({ title: t('account.help'), back: '#/tai-khoan' })}<div class="faq card">${FAQ.map(([q, a]) => html`<details><summary>${q}${icon('chevron-right')}</summary><p>${a}</p></details>`)}</div>` };
+  return { title: t('account.help'), nav: 'profile', body: html`${topBar({ title: t('account.help'), back: '#/tai-khoan' })}<a class="btn btn-primary btn-block guide-open" href="#/tro-ly">${icon('circle-help')}${t('guide.ask')}</a><div class="faq card">${FAQ.map(([q, a]) => html`<details><summary>${q}${icon('chevron-right')}</summary><p>${a}</p></details>`)}</div>` };
 }

@@ -321,3 +321,15 @@
 .cmp [role=cell] small { display: block; color: var(--text-2); font-weight: 400; }
 .cmp-note { margin-top: 8px; }
 .cmp-note b { font-size: 14px; }
+
+/* Nút nổi "Cách dùng" ở trang chủ và trang Chỉ cách làm: chữ và nút to cho người lớn tuổi. */
+.help-fab { position: fixed; z-index: 19; right: max(14px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 34px); display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 20px; border-radius: 27px; background: var(--accent); color: var(--on-accent); border: 2px solid #fff; box-shadow: 0 6px 18px rgb(3 40 28 / .35); font-size: 17px; font-weight: 700; text-decoration: none; }
+.keyboard-open .help-fab { display: none; }
+.home-foot { padding-bottom: 76px; }
+.guide-open { margin-bottom: 14px; min-height: 58px; font-size: 17px; }
+.guide-intro { font-size: 17px; margin: 0 0 12px; }
+.guide summary { min-height: 64px; font-size: 18px; }
+.guide ol { margin: 0; padding: 0 18px 14px 40px; font-size: 17px; line-height: 1.55; }
+.guide li { margin-bottom: 8px; }
+.guide .btn { width: calc(100% - 28px); margin: 0 14px 16px; min-height: 54px; font-size: 16px; }
+.guide-more { margin-top: 14px; }
