@@ -15,4 +15,17 @@ export default [
     await page.click('[data-post] [type=submit]');
     await x.until(() => x.s.quick.length === 0, 'Tin chờ chưa được gỡ sau khi đăng');
   }],
+  ['chỉ gửi ảnh chụp màn hình: form duyệt có ảnh đã cắt, ảnh màn hình không thành ảnh tin', async (x) => {
+    const guest = await x.open('#/dang-nhanh');
+    const png = await guest.evaluate(() => Object.assign(document.createElement('canvas'), { width: 400, height: 800 }).toDataURL('image/png').split(',')[1]);
+    await guest.setInputFiles('[data-shots] input[type=file]', { name: 'man-hinh.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await guest.locator('[data-shots] [data-previews] img').waitFor();
+    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    await guest.click('[data-quick] [type=submit]');
+    await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
+    x.same([x.s.quick[0].body, x.s.quick[0].shots.length, x.s.quick[0].images.length], ['', 1, 0], 'Dữ liệu gửi lên');
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.locator('[data-post] [data-previews] img').waitFor();
+    x.same(await page.locator('[data-post] [data-previews] img').evaluate((i) => [i.naturalWidth, i.naturalHeight]), [200, 200], 'Cỡ ảnh đã cắt');
+  }],
 ];

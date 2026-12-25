@@ -400,7 +400,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
-    if (path === '/functions/v1/viet-tin') return { json: { category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'] } };
+    if (path === '/functions/v1/viet-tin') return { json: { category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
       return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: body.username })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
@@ -478,7 +478,7 @@ export function createServer({ categories = {} } = {}) {
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
   Object.assign(RPC, {
-    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, created_at: new Date().toISOString() }); return null; },
+    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], created_at: new Date().toISOString() }); return null; },
     admin_quick_posts: () => quick,
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
   });
