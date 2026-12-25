@@ -45,6 +45,8 @@ export default {
   'source.hint': '名称和链接将公开显示。仅限本人帖子或卖家已同意时填写。',
   'source.open': '查看 Facebook 原帖',
   'source.bad': '只接受以 https:// 开头的 Facebook 链接',
+  'quick.sentAt': '提交时间：{time}（澳门时间）',
+  'quick.postedAt': '原帖发布时间：{time}',
   'quick.title': '快速发布',
   'quick.intro': '无需账号。信息经审核后才会显示。联系电话会提供给看信息的人。',
   'quick.body': '信息内容',

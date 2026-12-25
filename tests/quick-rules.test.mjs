@@ -58,3 +58,14 @@ test('bài nhiều món nhiều giá: không tự chọn một giá, không báo
   assert.doesNotMatch(out.askMessage, /giá/);
   assert.equal(readPriceFrom('30 móp 1 cái').price, '30');
 });
+
+test('cảnh báo theo ngày giờ: tin theo ngày, tin để lâu, ngày đã qua', () => {
+  const sentAt = '2026-12-25T11:00:00Z';
+  const at = (days) => Date.parse(sentAt) + days * 86400000;
+  const warn = (body, days = 0) => guessQuick(body, { sentAt, now: at(days) }).warnings.join(' ');
+  assert.match(warn('Sáng mai có bánh chưng nóng'), /nên đăng ngay/);
+  assert.match(warn('Sáng mai có bánh chưng nóng', 2), /hết hạn/);
+  assert.match(warn('Tuyển người làm ngày 09 tháng 12'), /đã qua/);
+  assert.doesNotMatch(warn('Thẻ xanh hết hạn ngày 15 tháng 1'), /đã qua/);
+  assert.doesNotMatch(warn('Thanh lý vali giá 200 mop', 5), /ngày/);
+});

@@ -22,6 +22,7 @@ Ví dụ cách xét:
 - Ảnh ba chiếc vali, không có chữ -> ask, thanh-ly; hỏi bán hay cho, giá, tình trạng.
 - "Ai bảo dùng Chan.el là phải tốn tiền triệu? Combo 4 món, inbox ngay" -> reject hoặc ask, thuoc-my-pham; đây là tin rao chứ không phải câu hỏi; cảnh báo hàng giả, hàng mẫu.
 - "Thẻ xanh sắp hết hạn, về quê rồi quay lại có bị làm khó không ạ" -> not_listing.
+Ngày giờ: posted_at là thời điểm bài gốc được đăng, chép đúng chữ thấy trên ảnh màn hình (ví dụ "42 phút", "Ngày 09 tháng 12"), không thấy thì rỗng. So với lúc gửi tin được cho bên dưới: tin theo ngày (sáng mai, hôm nay, còn vài suất) hay nhắc một ngày đã qua mà có thể hết hạn thì ghi vào warnings; chắc chắn đã hết hạn thì verdict là "ask".
 ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
 Sau đó, từ tin gốc và ảnh, hãy:
 1. Chọn đúng một danh mục trong danh sách được cấp.
@@ -38,9 +39,9 @@ const str = { type: "string" };
 const int = { type: "integer" };
 const schemaFor = (slugs: string[]) => ({
   type: "object", additionalProperties: false,
-  required: ["verdict", "ask_message", "category", "title", "description", "price", "currency", "area", "attributes", "warnings", "crops"],
+  required: ["verdict", "ask_message", "posted_at", "category", "title", "description", "price", "currency", "area", "attributes", "warnings", "crops"],
   properties: {
-    verdict: { type: "string", enum: ["ready", "ask", "not_listing", "reject"] }, ask_message: str,
+    verdict: { type: "string", enum: ["ready", "ask", "not_listing", "reject"] }, ask_message: str, posted_at: str,
     category: { type: "string", enum: slugs }, title: str, description: str,
     price: { type: "string", description: "Chỉ con số, rỗng nếu tin không nói" },
     currency: { type: "string", enum: ["MOP", "HKD", "CNY", "USD", "VND"] },
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
       model: MODEL, max_tokens: 8000, system: SYSTEM,
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort: "medium", format: { type: "json_schema", schema: schemaFor(input.categories.map((c: { slug: string }) => c.slug)) } },
-      messages: [{ role: "user", content: [...images, { type: "text", text: `Danh mục và trường:\n${JSON.stringify(input.categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` }] }],
+      messages: [{ role: "user", content: [...images, { type: "text", text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(input.categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` }] }],
     });
     const text = reply.content.find((b) => b.type === "text");
     if (reply.stop_reason !== "end_turn" || text?.type !== "text") return answer(502, { code: "no_answer" });

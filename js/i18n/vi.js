@@ -45,6 +45,8 @@ export default {
   'source.hint': 'Tên và link sẽ hiện công khai. Chỉ điền khi là bài của bạn hoặc người bán đã đồng ý.',
   'source.open': 'Xem bài gốc trên Facebook',
   'source.bad': 'Chỉ nhận link Facebook bắt đầu bằng https://',
+  'quick.sentAt': 'Gửi lúc: {time} (giờ Macao)',
+  'quick.postedAt': 'Bài gốc đăng: {time}',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Không cần tài khoản. Tin được duyệt rồi mới hiện lên web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

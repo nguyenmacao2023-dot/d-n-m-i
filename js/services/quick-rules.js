@@ -55,7 +55,28 @@ export function readPriceFrom(text) {
 /** Số mức giá khác nhau được ghi trong bài: nhiều món thì không tự chọn một giá. */
 const priceCount = (text) => new Set((text.match(/(?<![\d.,])\d[\d.,]*\s*(?:k\s*)?(?:mop|móp|mốp|hkd|vnd|tệ|\$)/giu) ?? []).map((m) => m.replace(/\D/g, ''))).size;
 
-export function guessQuick(body) {
+const DAY = 86400000;
+const macaoDay = (ms) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Macau', day: '2-digit', month: '2-digit' }).format(ms);
+/** Cảnh báo theo ngày giờ: tin chỉ đúng trong ngày, hoặc nhắc một ngày đã qua. sentAt là lúc người ta gửi tin. */
+function timeWarnings(text, sentAt, now) {
+  const sent = Date.parse(sentAt);
+  if (!sent) return [];
+  const out = [];
+  const soon = /(?:sáng|trưa|chiều|tối|đêm|ngày) mai|hôm nay|(?:sáng|trưa|chiều|tối) nay|(?<![\p{L}])mai (?:có|tiếp|cần)/iu.exec(text)?.[0];
+  if (soon) {
+    out.push(`Tin theo ngày ("${soon.toLowerCase()}", gửi ngày ${macaoDay(sent)}): nên đăng ngay.`);
+    if (now - sent > DAY) out.push('Tin theo ngày đã gửi hơn 1 ngày: có thể đã hết hạn.');
+  }
+  const date = /(?:ngày|mùng)\s+(\d{1,2})\s*(?:tháng|\/)\s*(\d{1,2})/iu.exec(text);
+  if (date) {
+    const [day, month] = [Number(date[1]), Number(date[2])];
+    const past = (sent - Date.UTC(new Date(sent).getUTCFullYear(), month - 1, day)) / DAY;
+    if (month >= 1 && month <= 12 && past > 1 && past < 60) out.push(`Bài nhắc ngày ${day}/${month} đã qua: kiểm tra còn hiệu lực không.`);
+  }
+  return out;
+}
+
+export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   const text = String(body ?? '').normalize('NFC').trim();
   const clean = text.replace(PHONE, '').replace(/[ \t]{2,}/g, ' ').trim();
   const risks = RISKS.filter(([, re]) => re.test(text));
@@ -77,7 +98,7 @@ export function guessQuick(body) {
     if (!area) missing.push('khu vực');
     if (!category || (!selling && !price && !many && category !== 'viec-lam')) missing.push('bạn muốn bán, cho, cho thuê hay đang tìm');
   }
-  const warnings = risks.map(([, , note]) => note);
+  const warnings = [...risks.map(([, , note]) => note), ...timeWarnings(clean, sentAt, now)];
   if (!text) warnings.push('Bài chỉ có ảnh: bot đơn giản không đọc được chữ trong ảnh.');
   if (/(?:tìm|cần) (?:phòng|trọ|giường|việc)/iu.test(clean)) warnings.push('Người này đang TÌM, đừng đăng thành cho thuê hay tuyển người.');
   if (category === 'am-thuc' && words('còn').test(clean)) warnings.push('Đồ ăn còn vài suất: tin mau hết hạn.');

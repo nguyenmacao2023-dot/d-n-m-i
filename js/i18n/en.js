@@ -45,6 +45,8 @@ export default {
   'source.hint': 'The name and link will be public. Only fill in for your own post or with the seller’s consent.',
   'source.open': 'View the original Facebook post',
   'source.bad': 'Only Facebook links starting with https://',
+  'quick.sentAt': 'Sent: {time} (Macao time)',
+  'quick.postedAt': 'Original post: {time}',
   'quick.title': 'Quick post',
   'quick.intro': 'No account needed. Posts appear after review. People viewing the post can get your phone number to contact you.',
   'quick.body': 'Your post',

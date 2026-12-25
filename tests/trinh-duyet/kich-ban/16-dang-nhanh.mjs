@@ -58,4 +58,22 @@ export default [
     await page.click('.menu-list a[href="#/quan-tri"]');
     x.same(await page.locator('a[href="#/duyet-tin"] .badge').innerText(), '2', 'Sai số ở trang Quản trị');
   }],
+  ['chưa có AI: tự tách ảnh từ ảnh màn hình và ghi giờ gửi', async (x) => {
+    x.allow(/viet-tin|503|Failed to load/);
+    const page = await x.open('#/', { user: WHO.sep });
+    const shot = await page.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 720, height: 1400 });
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 1400);
+      for (let y = 300; y < 900; y += 8) for (let x2 = 0; x2 < 720; x2 += 8) { g.fillStyle = `hsl(${(x2 * 7 + y * 13) % 360} 60% ${30 + ((x2 + y) % 40)}%)`; g.fillRect(x2, y, 8, 8); }
+      return c.toDataURL('image/png');
+    });
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'Sáng mai có bánh chưng 30 mop', phone: '66123456', images: [], shots: [shot], created_at: new Date().toISOString() });
+    await page.route('**/functions/v1/viet-tin', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"code":"not_ready"}' }));
+    await page.evaluate((id) => { location.hash = `#/dang-tin?nhanh=${id}`; }, x.s.quick[0].id);
+    const note = page.locator('[data-post] .notice-warn').first();
+    await note.waitFor();
+    x.ok((await note.innerText()).includes('Gửi lúc'), 'Không ghi giờ gửi');
+    await x.until(async () => (await page.locator('[data-post] img[src^="data:image/jpeg"], [data-post] img[src^="blob:"]').count()) === 1, 'Không tách được ảnh');
+  }],
 ];
