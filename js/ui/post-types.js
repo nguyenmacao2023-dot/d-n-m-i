@@ -14,7 +14,7 @@ export const POST_TYPES = TYPES.map(([id, name, tone, category, href]) => ({ id,
 
 /** Đăng tin nhanh: gửi ảnh chụp hoặc dán bài có sẵn, không cần tài khoản. Đứng ngay đầu trang Chợ và đầu mọi trang đăng;
     thêm loại đăng mới vào TYPES thì trang của loại đó cũng phải mở đầu bằng thẻ này (tests/trinh-duyet/kich-ban/25-dang-tin-nhanh.mjs kiểm). Database chưa có phần này thì trả về false. */
-export const quickCard = () => hasFeature('dangNhanh') && html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t('qk.free')}</em></h2><p>${t('qk.text')}</p></div></div>
+export const quickCard = () => hasFeature('dangNhanh') && html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t(hasFeature('nhanhTaiKhoan') ? 'qk.free' : 'qk.freeOpen')}</em></h2><p>${t('qk.text')}</p></div></div>
   <div class="qk-go"><a class="btn btn-primary" href="#/dang-nhanh?cach=anh">${icon('image-plus')}${t('qk.shot')}</a><a class="btn btn-quiet" href="#/dang-nhanh?cach=chu">${icon('pencil')}${t('qk.paste')}</a></div></section>`;
 
 /** Khối ở trang Chợ. */

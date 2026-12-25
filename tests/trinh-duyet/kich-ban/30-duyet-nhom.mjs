@@ -1,0 +1,38 @@
+// Trang duyệt tin đăng nhanh: chia nhóm, nút hỏi lại người đăng.
+import { WHO } from '../may-chu-gia.mjs';
+
+const row = (body, draft) => ({ id: crypto.randomUUID(), body, phone: '66123456', user_id: WHO.lan, images: [], shots: [], created_at: new Date().toISOString(), draft });
+const draft = (verdict, ask_message = '') => ({ verdict, ask_message, category: 'thanh-ly', title: `Tin ${verdict}`, description: 'Mô tả.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [] });
+
+export default [
+  ['chia nhóm, nhắn người gửi trong web, bỏ cả nhóm không nên đăng', async (x) => {
+    x.s.quick.push(row('a', draft('reject')), row('b', draft('ask', 'Bạn bán giá bao nhiêu?')), row('c', draft('ready')), row('d', draft('not_listing')), row('e'));
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    await page.locator('[data-group]').first().waitFor();
+    x.same(await page.locator('[data-group]').evaluateAll((list) => list.map((g) => g.dataset.group)), ['ready', 'ask', 'waiting', 'skip'], 'Thứ tự nhóm');
+    x.same(await page.locator('[data-group=ask] [data-action=chat]').getAttribute('data-text'), 'Bạn bán giá bao nhiêu?', 'Câu soạn sẵn');
+    page.once('dialog', (d) => d.accept());
+    await page.click('[data-drop-all]');
+    await x.until(() => x.s.quick.length === 3, 'Chưa bỏ đúng hai tin');
+    await page.locator('[data-group=skip]').waitFor({ state: 'detached' });
+    await page.click('[data-group=ask] a[href^="#/dang-tin?nhanh="]');
+    await page.click('form [data-action=chat]');
+    await page.waitForFunction(() => location.hash.startsWith('#/tro-chuyen/'));
+    await page.locator('.chat-write textarea').waitFor();
+    x.same(await page.locator('.chat-write textarea').inputValue(), 'Bạn bán giá bao nhiêu?', 'Câu hỏi không nằm sẵn trong ô nhập');
+  }],
+  ['duyệt tin: đứng tên người gửi, bỏ chọn thì vẫn đăng hộ', async (x) => {
+    for (const keep of [true, false]) {
+      x.s.quick.push(row('nội dung', { ...draft('ready'), title: keep ? 'Bán quạt còn mới' : 'Bán ghế còn mới', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] }));
+      const page = await x.open(`#/dang-tin?nhanh=${x.s.quick.at(-1).id}`, { user: WHO.sep });
+      const box = page.locator('[data-post] [name=handover]');
+      await box.waitFor();
+      x.same(await box.isChecked(), true, 'Mặc định phải đứng tên người gửi');
+      if (!keep) await box.uncheck();
+      await page.click('[data-post] [type=submit]');
+      await x.until(() => x.s.quick.length === 0, 'Tin chờ chưa được gỡ');
+      const made = x.s.db.listings.find((l) => l.title === (keep ? 'Bán quạt còn mới' : 'Bán ghế còn mới'));
+      x.same([made.owner_id, Boolean(made.category_data.proxy)], keep ? [WHO.lan, false] : [WHO.sep, true], 'Sai chủ tin');
+    }
+  }],
+];

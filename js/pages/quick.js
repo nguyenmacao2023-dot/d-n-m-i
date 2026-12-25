@@ -4,19 +4,31 @@ import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
-import { getUser, loadProfile } from '../services/session.js';
+import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
+import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { icon } from '../ui/icons.js';
 import { topBar, notice, emptyState } from '../ui/components.js';
+
+/** Hỏi lại người gửi: nhắn trong web (câu soạn sẵn nằm trong ô nhập, người duyệt tự bấm gửi), hoặc chép để dán nơi khác. */
+export function askButtons(message, userId) {
+  const chat = userId && userId !== getUser()?.id;
+  if (!chat && !message) return '';
+  return html`<div class="btn-row ask-row">${chat && html`<button type="button" class="btn btn-small btn-quiet" data-action="chat" data-user="${userId}" data-text="${message ?? ''}">${icon('message-circle')}${t('quick.askChat')}</button>`}
+    ${message && html`<button type="button" class="btn btn-small btn-quiet" data-action="copy" data-text="${message}">${icon('copy')}${t('quick.askCopy')}</button>`}</div>`;
+}
 
 export async function quickPage(_, query) {
   const title = t('quick.title');
+  const account = hasFeature('nhanhTaiKhoan');
+  const guest = !isDemo && account && !getUser();
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
-      <p class="notice">${t('quick.intro')}</p>
+      <p class="notice">${t(account ? 'quick.intro' : 'quick.introOpen')}</p>
       ${!isDemo && hasFeature('vietTin') && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
       <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
@@ -26,7 +38,8 @@ export async function quickPage(_, query) {
       <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"><small>${t('quick.phoneHint')}</small></label>
       <em class="error" role="alert"></em>
       ${isDemo && notice(t('form.preview'))}
-      <button class="btn btn-primary btn-block" type="submit">${t('quick.send')}</button></form>`,
+      <button class="btn btn-primary btn-block" type="submit">${t(guest ? 'quick.sendGuest' : 'quick.send')}</button>
+      ${guest && html`<p class="muted small quick-note">${t('fast.note')}</p><button type="button" class="text-btn" data-action="login">${t('fast.haveAccount')}</button>`}</form>`,
     mount(root) {
       const form = root.querySelector('[data-quick]');
       // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
@@ -51,6 +64,7 @@ export async function quickPage(_, query) {
         if (isDemo) { error.textContent = t('form.preview'); return; }
         button.disabled = true;
         try {
+          if (account && !getUser()) await quickSignIn();
           await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
           form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
         } catch (failed) { error.textContent = failed.message; button.disabled = false; }
@@ -65,18 +79,35 @@ export async function reviewQuickPage() {
   if (getUser() && getUser().role !== 'admin') await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const rows = await listQuick();
-  return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
+  const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
+      ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
+      ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
+      ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>
-        <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`)
+        <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`;
+  // Chia theo việc người duyệt phải làm: đăng được, phải hỏi, chờ bot, nên bỏ.
+  const groupOf = (r) => { if (!r.draft) return 'waiting'; const { verdict } = readQuickDraft(r.draft); return verdict === 'ready' || verdict === 'ask' ? verdict : 'skip'; };
+  const groups = ['ready', 'ask', 'waiting', 'skip'].map((key) => ({ key, list: rows.filter((r) => groupOf(r) === key) })).filter((g) => g.list.length);
+  return page(rows.length ? groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
+      ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)
     : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
   (root) => root.addEventListener('click', async (e) => {
+    const all = e.target.closest('[data-drop-all]');
+    if (all && !all.disabled) {
+      const ids = [...all.parentElement.querySelectorAll('[data-drop]')].map((x) => x.dataset.drop);
+      if (!confirm(t('quick.dropAllAsk', { n: ids.length }))) return;
+      all.disabled = true;
+      try { for (const id of ids) await deleteQuick(id); } catch (error) { toast(error.message, 'error'); }
+      refresh();
+      return;
+    }
     const b = e.target.closest('[data-drop]');
     if (!b || b.disabled) return;
     b.disabled = true;

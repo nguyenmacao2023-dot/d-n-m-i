@@ -123,14 +123,29 @@ const alike = (a, b) => {
   const both = [...x].filter((s) => y.has(s)).length;
   return x.size >= 3 && y.size >= 3 && both / (x.size + y.size - both) >= 0.6;
 };
-/** Cảnh báo tin trùng với tin khác đang chờ duyệt. Chỉ gợi ý: một người bán nhiều món khác nhau là bình thường. */
+/** Cảnh báo tin trùng với tin khác đang chờ duyệt, so cả chữ gốc lẫn bản đã viết (tin gửi bằng ảnh chụp không có chữ gốc).
+    Chỉ gợi ý: một người bán nhiều món khác nhau là bình thường. */
 export function duplicateWarnings(post, others) {
-  const rest = others.filter((o) => o.id !== post.id);
-  const same = rest.filter((o) => alike(post.body, o.body));
+  const written = (r) => (r.draft ? `${r.draft.title ?? ''} ${r.draft.description ?? ''}` : '');
+  const phone = (r) => (r.phone || r.draft?.phone || '').replace(/\D/g, '');
+  const who = (r) => phone(r) || (r.seller || r.draft?.seller || '').trim().toLowerCase();
+  const same = others.filter((o) => o.id !== post.id && (alike(post.body, o.body) || alike(written(post), written(o))));
+  const me = who(post);
   const out = [];
-  if (same.some((o) => o.phone === post.phone)) out.push('Trùng nội dung với một tin đang chờ của cùng số điện thoại: chỉ nên đăng một tin.');
-  if (same.some((o) => o.phone !== post.phone)) out.push('Nội dung giống tin của số điện thoại khác: coi chừng chép bài để lừa.');
+  if (same.some((o) => me && who(o) === me)) out.push(`Trùng nội dung với một tin đang chờ của cùng ${phone(post) ? 'số điện thoại' : 'người bán'}: chỉ nên đăng một tin.`);
+  if (same.some((o) => me && who(o) && who(o) !== me)) out.push(`Nội dung giống tin của ${phone(post) ? 'số điện thoại khác' : 'người khác'}: coi chừng chép bài để lừa.`);
+  if (!out.length && same.length) out.push('Nội dung giống một tin khác đang chờ: kiểm tra có gửi hai lần không.');
   return out;
+}
+
+/** Bài gốc đăng lâu chưa, theo ngày bot đọc được (dd/mm/yyyy). Đồ ăn và việc làm hết hạn nhanh hơn. */
+export function ageWarnings(post, now = Date.now()) {
+  const date = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(post.draft?.posted_at ?? '');
+  if (!date) return [];
+  const today = Math.floor((now + 8 * 3600000) / DAY); // ngày theo giờ Macao
+  const age = today - Math.floor(Date.UTC(date[3], date[2] - 1, date[1]) / DAY);
+  const limit = ['am-thuc', 'viec-lam'].includes(post.draft.category) ? 2 : 14;
+  return age >= limit ? [`Bài gốc đã đăng ${age} ngày: hỏi lại còn hiệu lực không.`] : [];
 }
 
 /* Nút "Viết giúp mình" khi chưa có AI: người đăng hay gõ không dấu và ghi giá như nói ("1800 một tháng"). */

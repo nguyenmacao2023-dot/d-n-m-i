@@ -10,6 +10,8 @@ export const sendQuick = ({ body, phone, images, shots, seller, source }) => api
 export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts', {}) : []);
 // Chỉ lấy mã tin để đếm, không tải ảnh. Lỗi thì coi như 0 để trang vẫn mở.
 export const countQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id', {}).then((rows) => rows.length, () => 0) : 0);
+/** Cho tin vừa đăng đứng tên người gửi tin chờ. Trả về false nếu không chuyển. */
+export const handOver = (listing, quick) => api.rpc('hand_over_listing', { p_listing: listing, p_quick: quick });
 export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
