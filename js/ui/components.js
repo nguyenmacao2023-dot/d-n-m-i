@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
-import { getCategory, availabilityOf, isFree, isOverdue } from '../data/categories.js';
+import { getCategory, availabilityOf, isFree, isOverdue, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
 // Ảnh lỗi hoặc thiếu: khung placeholder nằm sẵn phía sau, ảnh hỏng được gỡ đi (xem main.js).
@@ -22,7 +22,7 @@ export const logo = () => html`<svg class="logo" viewBox="0 0 48 48" aria-hidden
   <path class="logo-petal is-mid" d="M17 25.500c-1.5 5.5.8 9.5 6 11.5-.2-5.5-2-9.5-6-11.500zM31 25.500c1.5 5.5-.8 9.5-6 11.5.2-5.5 2-9.5 6-11.500z"/>
   <path class="logo-petal is-low" d="M12.2 30.500c.8 4.5 4.5 7 9.8 6.8-2-4-5.3-6.5-9.8-6.800zM35.8 30.500c-.8 4.5-4.5 7-9.8 6.8 2-4 5.3-6.5 9.8-6.800z"/></svg>`;
 
-export const wordmark = () => html`Chợ Tốt <em>Macao</em>`;
+export const wordmark = () => html`Chợ Việt <em>Macao</em>`;
 
 // Biểu tượng nét và màu của từng danh mục; ảnh thay thế trong thẻ tin vẫn dùng hình ở data/categories.js.
 const LOOK = {
@@ -56,7 +56,7 @@ export function priceText(l) {
   if (!getCategory(l.category)?.hasPrice) return '';
   if (isFree(l)) return html`<span class="price is-free">${t('free.label')}</span>`;
   if (!l.price) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : 'listing.askPrice')}</span>`;
-  return html`<span class="price">${formatNumber(l.price)} <small>${l.currency}${l.priceUnit && ` / ${term(l.priceUnit)}`}</small></span>`;
+  return html`<span class="price">${formatNumber(l.price)} <small>${l.currency}${unitOf(l) && ` / ${term(unitOf(l))}`}</small></span>`;
 }
 
 export function availabilityTag(l) {
@@ -185,7 +185,7 @@ const CAUTION = ['gui-tien', 'thuoc-my-pham', 'viec-lam', 'tim-tro'];
 export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<p class="notice notice-warn">${icon('alert')}<span>${t(`caution.${category.slug}`)}</span></p>`}`;
 
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
-export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="open-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;
+export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="view-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;
 
 /** Mời bật thông báo đẩy. show: kết quả của canInvite(). */
 export const pushInvite = (show) => show && html`<aside class="push-invite card">${icon('bell')}<div><b>${t('push.inviteTitle')}</b><p>${t('push.inviteText')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="push-later">${t('gate.later')}</button><button class="btn btn-small btn-primary" data-action="push">${t('push.enable')}</button></div></div></aside>`;

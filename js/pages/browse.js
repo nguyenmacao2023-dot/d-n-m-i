@@ -10,7 +10,7 @@ import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core
 import { newVisit } from '../core/fresh.js';
 import { formatDate } from '../core/format.js';
 import { isDay } from '../services/rules.js';
-import { getCategory } from '../data/categories.js';
+import { getCategory, picks } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
@@ -24,7 +24,7 @@ const areaOf = (query) => (AREAS.some((a) => a.id === query.khu) ? query.khu : g
 
 export function toSearch(category, query) {
   const attributes = {};
-  category?.fields.filter((f) => f.filter).forEach((f) => { if (query[f.key]) attributes[f.key] = query[f.key]; });
+  category?.fields.filter((f) => f.filter).forEach((f) => { if (f.type === 'checks' ? picks(query[f.key]).length : query[f.key]) attributes[f.key] = query[f.key]; });
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: areaOf(query) };
 }
 
@@ -33,19 +33,19 @@ const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available')
 export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
   const area = areaOf(query);
   const without = (keys) => buildHash(path, { ...query, page: '', ...Object.fromEntries(keys.map((k) => [k, ''])) });
-  const chip = (label, keys) => html`<a class="chip" data-replace href="${without(keys)}" aria-label="${t('filter.remove', { name: label })}">${label}${icon('x')}</a>`;
+  const chip = (label, keys, href = without(keys)) => html`<a class="chip" data-replace href="${href}" aria-label="${t('filter.remove', { name: label })}">${label}${icon('x')}</a>`;
   const [min, max] = [readPrice(query.min).text, readPrice(query.max).text];
   const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
   const fields = category?.fields.filter((f) => f.filter && query[f.key]) ?? [];
   const on = !market ? [] : [
     ...Object.keys(FILTER_LABELS).filter((k) => query[k]).map((k) => [k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k], [k]]),
     ...(price ? [[price, ['min', 'max', 'currency']]] : []),
-    ...fields.map((f) => [f.type === 'date' ? (isDay(query[f.key]) ? t('filter.moveBy', { date: formatDate(query[f.key]) }) : query[f.key]) : term(query[f.key]), [f.key]]),
+    ...fields.flatMap((f) => (f.type === 'checks' ? picks(query[f.key]).map((v, _, all) => [term(v), [f.key], buildHash(path, { ...query, page: '', [f.key]: all.filter((o) => o !== v).join(',') })]) : [[f.type === 'date' ? (isDay(query[f.key]) ? t('filter.moveBy', { date: formatDate(query[f.key]) }) : query[f.key]) : f.isUnit ? t('filter.per', { unit: term(query[f.key]) }) : term(query[f.key]), [f.key]]])),
   ];
   if (!on.length && !area) return '';
   return html`<div class="chips active-chips ${cls}" role="group" aria-label="${t('filter.active')}">
     ${area && query.khu === area ? chip(t('filter.inArea', { area: areaName(area) }), ['khu']) : area && html`<button class="chip" data-action="area">${icon('map-pin')}${t('filter.inArea', { area: areaName(area) })}</button>`}
-    ${on.map(([label, keys]) => chip(label, keys))}
+    ${on.map(([label, keys, href]) => chip(label, keys, href))}
     ${on.length > 1 && html`<a class="text-btn" data-replace href="${without(on.flatMap(([, keys]) => keys))}">${t('filter.clear')}</a>`}</div>`;
 }
 
@@ -76,7 +76,7 @@ export function filterSheet(category, path, query) {
   const el = openSheet(t('filter.title'), html`<form class="form" data-filter-form>
     <fieldset class="checks"><legend>${t('filter.status')}</legend>
       ${(!category || category.availability) && check('available', category?.availability?.[0] ?? t('filter.available'))}${check('open', t('filter.open'))}${check('map', t('filter.map'))}${category?.hasPrice !== false && !category?.noFree && check('free', t('free.label'))}</fieldset>
-    ${category?.fields.filter((f) => f.filter).map((f) => (f.type === 'date' ? html`<label class="field"><span>${f.filterLabel}</span><input type="date" name="${f.key}" value="${isDay(query[f.key]) ? query[f.key] : ''}"></label>` : html`<label class="field"><span>${f.filterLabel ?? f.label}</span><select name="${f.key}"><option value="">${t('filter.all')}</option>${f.options.map((o) => html`<option value="${o}" ${query[f.key] === o ? 'selected' : ''}>${term(o)}</option>`)}</select></label>`))}
+    ${category?.fields.filter((f) => f.filter).map((f) => (f.type === 'checks' ? html`<fieldset class="checks"><legend>${f.filterLabel ?? f.label}</legend>${f.options.map((o) => html`<label class="check"><input type="checkbox" name="${f.key}" value="${o}" ${picks(query[f.key]).includes(o) ? 'checked' : ''}><span>${term(o)}</span></label>`)}</fieldset>` : f.type === 'date' ? html`<label class="field"><span>${f.filterLabel}</span><input type="date" name="${f.key}" value="${isDay(query[f.key]) ? query[f.key] : ''}"></label>` : html`<label class="field"><span>${f.filterLabel ?? f.label}</span><select name="${f.key}"><option value="">${t('filter.all')}</option>${f.options.map((o) => html`<option value="${o}" ${query[f.key] === o ? 'selected' : ''}>${term(o)}</option>`)}</select></label>`))}
     ${category?.hasPrice !== false && html`<div class="field-row three">
       <label class="field"><span>${t('filter.priceFrom')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="min" value="${readPrice(query.min).text}" aria-describedby="err-range range-hint"></label>
       <label class="field"><span>${t('filter.priceTo')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="max" value="${readPrice(query.max).text}" aria-describedby="err-range range-hint"></label>
@@ -108,6 +108,7 @@ export function filterSheet(category, path, query) {
     const wrong = checkRange();
     if (wrong) { wrong.focus(); return; }
     const values = Object.fromEntries(new FormData(form));
+    category?.fields.filter((f) => f.filter && f.type === 'checks').forEach((f) => { values[f.key] = new FormData(form).getAll(f.key).join(','); });
     // Trên URL giá là số thường (1500, 1234.56), không có dấu ngăn hàng nghìn.
     const [min, max] = [readPrice(values.min).value, readPrice(values.max).value];
     const [low, high] = min !== null && max !== null && min > max ? [max, min] : [min, max];
@@ -163,7 +164,8 @@ function mountBrowse(root, category, path) {
   mountSearch(root, path, (query) => results(category, path, query));
 }
 
-export const activeFilters = (category, q, withChips = false) => Number(Boolean(q.min || q.max)) + ['open', 'available', 'map', 'free', ...(category?.fields.filter((f) => f.filter && (withChips || !f.chips)).map((f) => f.key) ?? [])].filter((k) => q[k]).length;
+export const activeFilters = (category, q, withChips = false) => Number(Boolean(q.min || q.max)) + ['open', 'available', 'map', 'free'].filter((k) => q[k]).length
+  + (category?.fields.filter((f) => f.filter && (withChips || !f.chips)) ?? []).reduce((n, f) => n + (f.type === 'checks' ? picks(q[f.key]).length : Number(Boolean(q[f.key]))), 0);
 export const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}${t('filter.title')}${n > 0 && html`<b class="badge">${n}<span class="sr-only"> ${t('filter.on')}</span></b>`}</button>`;
 const sortSelect = (query) => html`<select data-sort aria-label="${t('filter.sort')}">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
 

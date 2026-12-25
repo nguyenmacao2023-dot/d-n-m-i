@@ -1,6 +1,6 @@
 # Đã sửa gì và thử ra sao (24/12/2026)
 
-Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Production, Edge Function và cấu hình không đổi; staging đã chạy `security_fixes.sql`.
+Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md](AUDIT_REPORT.md); việc còn lại ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Mã đã lên `main` (Production) ngày 24/12/2026; Edge Function và cấu hình không đổi; staging và Production đã chạy `security_fixes.sql`.
 
 ## Đã sửa
 
@@ -17,7 +17,7 @@ Sửa từ commit `489aefb` trên `preview-ui`. Mã lỗi theo [AUDIT_REPORT.md]
 | Chữ và nút | 2-2, 5-9, 6-8, 7-2, 7-3, 7-4, 7-6, 8-7, 10-1, 10-5, 10-7, 10-8 | WhatsApp đúng mã vùng; nghe được cuộc gọi khi xoay ngang; bài pháp luật ghi ngày cụ thể; bàn phím và trình đọc màn hình dùng được form | `js/core/format.js`, `css/call.css`, `js/data/law*.js`, `js/services/rates.js`, `js/core/html.js`, `api/page.mjs` |
 | Tốc độ | 9-1, 9-3, 10-2 | Bảng dưới | `js/services/live/marketplace.js`, `js/pages/post.js` |
 
-8-1 sửa bằng `supabase/proposals/security_fixes.sql`: đã chạy trên staging ngày 24/12/2026 (`v17_security_fixes`), CHƯA chạy ở Production. Trên staging mới kiểm bằng câu lệnh chỉ đọc (ràng buộc, chính sách, quyền, hàm đều đúng); phần thử hành vi chạy trên Postgres tạm.
+8-1 sửa bằng `supabase/proposals/security_fixes.sql`: đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Trên staging và Production mới kiểm bằng câu lệnh chỉ đọc (ràng buộc, chính sách, quyền, hàm đều đúng); phần thử hành vi chạy trên Postgres tạm.
 
 ## Đo trước và sau
 
@@ -56,3 +56,26 @@ Một agent chưa tham gia sửa đã đọc lại toàn bộ thay đổi và t�
 ## Chưa thử được
 
 Preview và Production đang chạy, staging, điện thoại thật, Safari, Firefox. Xem danh sách thử tay ở [HANDOVER.md](HANDOVER.md).
+
+## Thêm ngày 25/12/2026, đưa lên `main` cùng ngày
+
+| Mã | Việc | Tệp chính |
+| --- | --- | --- |
+| 6-4 | Lương và tiền thuê ghi tính theo giờ, ngày, tuần hay tháng. Đăng việc mới có ghi lương thì phải chọn; tin trọ chọn sẵn "tháng"; tin cũ vẫn hiện như trước. Lọc việc theo đơn vị lương | `js/data/categories.js`, `js/pages/post.js`, `js/services/rules.js`, `api/page.mjs` |
+| 2-4 | Chạm ảnh để xem trọn ảnh, dùng chung cho tin đăng, bài cộng đồng và chat | `js/ui/viewer.js`, `js/ui/overlay.js` |
+
+Đơn vị lưu ở `category_data.payPer`, **không cần SQL**: hàm `save_listing` không chuyển cột `price_unit`, nên không dùng cột đó.
+
+Kiểm thử: logic 204/204. Trình duyệt 231 bài: lần chạy đủ đạt 229, hai bài còn lại là bài cũ so khớp dữ liệu tin trọ, đã cập nhật theo trường mới và chạy lại đạt. Ảnh chụp ở 390 và 1280 px đã xem bằng mắt. Chưa thử trên điện thoại thật.
+
+### Đợt hai cùng ngày
+
+| Mã | Việc | Tệp chính |
+| --- | --- | --- |
+| | Chọn ảnh bìa khi đăng và sửa tin; ảnh bìa là ảnh đầu, lưu bằng thứ tự ảnh sẵn có | `js/ui/photos.js`, `css/social.css` |
+| | Lọc nhiều tiện nghi cùng lúc, tin phải có đủ. Địa chỉ có dạng `?amenities=Wifi,Bếp`; liên kết cũ một mục vẫn chạy | `js/pages/browse.js`, `js/data/categories.js`, `js/services/*/marketplace.js` |
+| 7-3 phần còn lại | Bài thuế 2026 có ngày hết (`until`): từ 1/1/2027 tự ghi "Số liệu năm cũ", có lời nhắc, xếp cuối | `js/data/law.js`, `js/pages/law.js` |
+| 7-7 | Xoay ngang: lề trang, thanh dưới, bản đồ tránh vùng tai thỏ. Đo mọi trang ở 844x390 và 932x430 | `css/base.css` (`--safe-x`), `css/map.css` |
+| 7-8 | Mọi ô nhập có chữ từ 16px, để iPhone không tự phóng to | `css/components.css`, `css/map.css`, `css/rates.css` |
+
+Không cần SQL. Kiểm thử: logic 205/205, trình duyệt 238/238. Trong 7 bài trình duyệt mới, 6 bài hỏng khi chạy trên mã trước đợt này; bài còn lại chỉ canh để bài viết và cửa hàng không có nút ảnh bìa. Vùng tai thỏ đo bằng giả lập của Chromium, chưa thử trên iPhone thật.

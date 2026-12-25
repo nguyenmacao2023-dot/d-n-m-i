@@ -74,3 +74,24 @@ export function contrast() {
   }
   return { low: [...low.values()], checked };
 }
+
+/** Ô nhập có chữ dưới 16px: iPhone tự phóng to cả trang khi chạm vào. */
+export function smallInputs() {
+  return [...document.querySelectorAll('input:not([type=checkbox], [type=radio], [type=file], [type=hidden], [type=range]), select, textarea')]
+    .filter((e) => e.checkVisibility() && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => `ô ${e.name || e.className || JSON.stringify(e.dataset)} chữ ${getComputedStyle(e).fontSize}`);
+}
+
+/** Điện thoại xoay ngang: nút và chữ nằm trong vùng tai thỏ hai bên. Dải cuộn ngang thì bỏ qua, vì cuộn là thấy. */
+export function underNotch(safe) {
+  const strip = (e) => { for (let up = e.parentElement; up; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowX) && up.scrollWidth > up.clientWidth + 1) return true; return false; };
+  const out = new Set();
+  for (const e of document.querySelectorAll('a, button, input, select, textarea, h1, h2, h3, p, span, b, dt, dd, small')) {
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('.sr-only, .status-line, .count')) continue; // .status-line lùi trái 11px nhưng phần đó đã cắt bỏ; .count là số nhỏ cố ý thò ra 4px ở góc nút chuông
+    if (!e.matches('a, button, input, select, textarea') && ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || (r.left >= safe - 1 && r.right <= innerWidth - safe + 1) || strip(e)) continue;
+    if (r.left >= safe - 1 && [...(function* () { for (let up = e.parentElement; up; up = up.parentElement) yield up; }())].some((up) => getComputedStyle(up).overflowX !== 'visible' && up.getBoundingClientRect().right <= innerWidth - safe + 1)) continue; // chữ dài đã cắt trong khung
+    out.add(`${e.tagName.toLowerCase()}.${e.className} "${(e.textContent || e.name || '').trim().slice(0, 24)}" từ ${Math.round(r.left)} tới ${Math.round(r.right)}`);
+  }
+  return [...out].slice(0, 4);
+}

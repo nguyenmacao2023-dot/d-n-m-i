@@ -24,8 +24,10 @@ export function toast(message, kind = 'ok') {
 }
 
 // Dùng <dialog> nên trình duyệt tự giữ tiêu điểm, đóng bằng Esc và chặn nền.
-export function openSheet(title, body) {
+/** kind: lớp css riêng của bảng này, ví dụ 'is-viewer'. */
+export function openSheet(title, body, kind = '') {
   const el = sheet();
+  el.className = `sheet ${kind}`.trim();
   el.innerHTML = String(html`<div class="sheet-inner">
     <div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="icon-btn" data-action="close-sheet" aria-label="${t('action.close')}">${icon('x')}</button></div>
     ${body}</div>`);

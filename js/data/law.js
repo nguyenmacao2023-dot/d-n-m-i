@@ -8,7 +8,7 @@ const pick = (o) => o[lang] ?? o.vi;
 
 /* country: 'mo' (mặc định) hoặc 'vn' (js/data/law-vn.js). topic: work | entry | papers | tax | traffic | scam
    kind: 'rule' (quy định, có ngày hiệu lực trong `from`), 'guide' (thủ tục đang áp dụng), 'notice' (thông báo).
-   from: các mốc hiệu lực [ngày, lời giải thích]. issued: ngày cơ quan đăng trang nguồn; null nếu trang nguồn không ghi. updated: ngày trang nguồn sửa lần cuối, nếu có ghi.
+   from: các mốc hiệu lực [ngày, lời giải thích]. until: ngày cuối của bài chỉ nói về một năm; qua ngày đó bài ghi là số liệu năm cũ và xếp cuối. issued: ngày cơ quan đăng trang nguồn; null nếu trang nguồn không ghi. updated: ngày trang nguồn sửa lần cuối, nếu có ghi.
    news: số tin trên gov.mo mà bài này đã tóm tắt, để nối tin trong danh sách với bài. */
 const ARTICLES = [
   { id: 'phep-nam-thai-san', topic: 'work', kind: 'rule', agency: 'DSAL', issued: '2026-11-29', checked: '2026-12-23', law: '9/2026',
@@ -91,7 +91,7 @@ const ARTICLES = [
       'zh-CN': { title: '在澳门工作满7年可以取得居民身份证吗？', change: '不可以。持“外地雇员身份认别证”者属于“逗留”而非“居留”，因此即使工作满7年，也不会获发澳门居民身份证。', who: '外地雇员身份认别证持有人。', todo: ['警惕声称“满7年可代办居民身份证”而收费的人。'] },
       en: { title: 'Do seven years of work lead to a resident ID card?', change: 'No. Holders of a Non-resident Worker’s Card are “staying” in Macao, not “residing”. Even after seven years of work, no Macao Resident Identity Card is issued.', who: 'Non-resident Worker’s Card holders.', todo: ['Be wary of anyone charging money for a “resident card after seven years”.'] },
     } },
-  { id: 'thue-luong-2026', topic: 'tax', kind: 'rule', agency: 'DSF', issued: null, checked: '2026-12-23', law: '13/2025', from: [['2026-01-01', { vi: 'Mức giảm trừ của năm 2026', 'zh-CN': '2026年度扣减额', en: 'Allowances for 2026' }]], news: [], sources: ['https://www.dsf.gov.mo/en/tax/tax_benefit', 'https://www.dsf.gov.mo/en/tax/tax_introduction/salaries_tax'],
+  { id: 'thue-luong-2026', topic: 'tax', kind: 'rule', agency: 'DSF', issued: null, checked: '2026-12-23', law: '13/2025', until: '2026-12-31', from: [['2026-01-01', { vi: 'Mức giảm trừ của năm 2026', 'zh-CN': '2026年度扣减额', en: 'Allowances for 2026' }]], news: [], sources: ['https://www.dsf.gov.mo/en/tax/tax_benefit', 'https://www.dsf.gov.mo/en/tax/tax_introduction/salaries_tax'],
     text: {
       vi: { title: 'Thuế lương năm 2026: trừ 30%, miễn 144.000 MOP một năm', change: 'Người làm việc ở Macao phải tính thuế lương, không phân biệt loại thẻ. Năm 2026, thu nhập được trừ 30%, sau đó miễn thuế đến 144.000 MOP một năm (198.000 MOP với người trên 65 tuổi hoặc khuyết tật từ 60%). Chủ khấu trừ phần thuế phải nộp và nộp cho Cục Tài chính vào tháng 1, 4, 7, 10. Khoản hoàn thuế 60% chỉ dành cho người có thẻ cư dân Macao.', who: 'Mọi người đi làm ở Macao, gồm cả người giữ thẻ xanh.', todo: ['Tính thử bằng công cụ mô phỏng trên trang Cục Tài chính (DSF).', 'Nếu bị trừ lương với lý do “thuế”, hỏi chủ cách tính và giữ phiếu lương.', 'Cần hỏi thêm: gọi DSF 2833 6366.'] },
       'zh-CN': { title: '2026年度职业税：扣减30%，年免税额144,000澳门元', change: '在澳门工作所得均须计算职业税，不论持何种证件。2026年度收益先扣减30%，免税额为全年144,000澳门元（65岁以上或伤残率达60%者为198,000澳门元）。雇主负责预扣税款，并于每年1月、4月、7月、10月交付财政局。60%的退税只适用于澳门居民身份证持有人。', who: '所有在澳门工作的人，包括外地雇员。', todo: ['使用财政局网页的职业税模拟计算器试算。', '如雇主以“税款”为由扣薪，请询问计算方法并保留粮单。', '查询：财政局 2833 6366。'] },
@@ -115,6 +115,7 @@ const ARTICLES = [
 export function statusOf(a, today) {
   if (a.kind === 'notice') return 'notice';
   if (!a.from.length) return 'guide';
+  if (a.until && today > a.until) return 'past';
   const on = a.from.filter(([day]) => day <= today).length;
   return on === 0 ? 'soon' : on < a.from.length ? 'partly' : 'active';
 }
@@ -125,7 +126,7 @@ const isNew = (a, today) => [a.issued, ...a.from.map(([day]) => day)].some((day)
 const view = (a) => ({ ...a, ...pick(a.text), from: a.from.map(([day, note]) => [day, pick(note)]) });
 /** Sắp có hiệu lực lên trước, rồi theo ngày đăng; thủ tục không ghi ngày xếp sau. newest: chỉ theo ngày đăng. */
 export const listArticles = (today, { country = '', newest = false } = {}) => EVERY.filter((a) => !country || a.country === country).map((a) => ({ ...view(a), status: statusOf(a, today), fresh: isNew(a, today) }))
-  .sort((a, b) => (!newest && ['soon', 'partly'].includes(b.status) - ['soon', 'partly'].includes(a.status)) || (b.issued ?? b.updated ?? '').localeCompare(a.issued ?? a.updated ?? ''));
+  .sort((a, b) => (a.status === 'past') - (b.status === 'past') || (!newest && ['soon', 'partly'].includes(b.status) - ['soon', 'partly'].includes(a.status)) || (b.issued ?? b.updated ?? '').localeCompare(a.issued ?? a.updated ?? ''));
 export const getArticle = (id, today) => listArticles(today).find((a) => a.id === id) ?? null;
 export const articleOfNews = (newsId, today) => listArticles(today).find((a) => a.news.includes(newsId)) ?? null;
 /** Bài tóm tắt của một văn bản Việt Nam theo số hiệu, ví dụ "451/2026/NĐ-CP". */

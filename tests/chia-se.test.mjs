@@ -39,7 +39,7 @@ test('tin: tên, giá, ảnh riêng; chỉ hỏi tin đang đăng và không ẩ
   assert.match(r.asked[0], /status=eq\.published&is_hidden=eq\.false/);
   assert.doesNotMatch(r.asked[0], /phone|zalo|owner_id/);
 });
-test('bài: chỉ hỏi bài công khai', async () => { const r = await call(`/api/page?kind=bai&id=${ID}`, () => [{ content: 'Xin chào', author: { display_name: 'Lan' } }]); assert.match(r.asked[0], /visibility=eq\.public/); assert.equal(meta(r.body, 'og:title'), 'Lan trên Chợ Tốt Macao'); });
+test('bài: chỉ hỏi bài công khai', async () => { const r = await call(`/api/page?kind=bai&id=${ID}`, () => [{ content: 'Xin chào', author: { display_name: 'Lan' } }]); assert.match(r.asked[0], /visibility=eq\.public/); assert.equal(meta(r.body, 'og:title'), 'Lan trên Chợ Việt Macao'); });
 test('chữ của người dùng không chen được mã vào trang', async () => {
   const bad = '"><script>alert(1)</script>$& $\'';
   const r = await call(`/api/page?kind=tin&id=${ID}`, () => [{ title: bad, description: bad, price: null, currency: 'MOP', area: 'x', listing_images: [] }]);

@@ -147,6 +147,12 @@ test('pháp luật: trạng thái theo ngày Macao, sắp có hiệu lực xếp
   assert.ok(['soon', 'partly'].includes(L.listArticles('2026-12-23')[0].status));
   assert.equal(L.getArticle('khong-co', '2026-12-23'), null);
 });
+test('pháp luật: bài chỉ nói về một năm hết hạn thì ghi số liệu năm cũ và xếp cuối; bài không giới hạn năm thì không đổi', () => {
+  const by = (day) => L.getArticle('thue-luong-2026', day).status;
+  assert.deepEqual(['2025-12-31', '2026-01-01', '2026-12-31', '2027-01-01', '2030-06-01'].map(by), ['soon', 'active', 'active', 'past', 'past']);
+  for (const newest of [false, true]) assert.equal(L.listArticles('2027-01-01', { newest }).at(-1).id, 'thue-luong-2026');
+  assert.deepEqual(L.listArticles('2027-01-01').filter((a) => a.status === 'past').map((a) => a.id), ['thue-luong-2026']);
+});
 test('pháp luật: mỗi bài đủ ba thứ tiếng, có nước áp dụng, ngày kiểm tra và nguồn chính phủ đúng nước đó', () => {
   const SITES = { mo: /^https:\/\/([a-z]+\.)*gov\.mo\//, vn: /^https:\/\/([a-z]+\.)*(chinhphu|baochinhphu|bocongan\.gov)\.vn\// };
   assert.equal(new Set(L.ALL.map((a) => a.id)).size, L.ALL.length);

@@ -23,7 +23,7 @@ export default [
     await newPost(x, page, 'tim-tro', { ...FULL, title: 'Chỗ ở gần Venetian', area: 'taipa' });
     const { data, id: key } = await send(x, page);
     const sent = { ...data.category_data, amenities: [...data.category_data.amenities ?? []].sort() };
-    x.same(sent, { roomType: 'Giường tầng dưới', deposit: '1 tháng tiền phòng', utilities: 'Chia đều mỗi người', utilitiesNote: 'Khoảng 150 MOP', moveIn: day(12), people: 4, amenities: ['Bếp', 'Wifi', 'Điều hòa'].sort(), size: 15, terms: 'Không nuôi thú' }, 'category_data');
+    x.same(sent, { roomType: 'Giường tầng dưới', deposit: '1 tháng tiền phòng', utilities: 'Chia đều mỗi người', utilitiesNote: 'Khoảng 150 MOP', moveIn: day(12), people: 4, amenities: ['Bếp', 'Wifi', 'Điều hòa'].sort(), size: 15, terms: 'Không nuôi thú', payPer: 'tháng' }, 'category_data');
     x.same([data.price, data.currency, data.area, data.category_id], [2100, 'MOP', 'taipa', 'tim-tro'], 'Giá, khu vực, danh mục');
     const text = await mainText(page);
     for (const [what, part] of Object.entries({ 'loại giường': 'Giường tầng dưới', giá: '2,100', cọc: '1 tháng tiền phòng', 'điện nước': 'Chia đều mỗi người', 'ghi chú điện nước': 'Khoảng 150 MOP', 'ngày vào ở': readable(day(12)), 'khu vực': 'Taipa', 'tiện nghi': 'Điều hòa', 'diện tích': '15 m²' })) x.ok(has(text, part), `Trang tin không hiện ${what} (${part})`);
@@ -45,7 +45,7 @@ export default [
       if (name !== 'moveIn') { await form.locator('[type=submit]').click(); x.ok(!(await wrongFields(form)).includes(name), `Ô ${name} đã điền mà vẫn báo lỗi`); }
     }
     const { data } = await send(x, page);
-    x.same(data.category_data, need, 'Chỉ lưu những gì đã điền');
+    x.same(data.category_data, { ...need, payPer: 'tháng' }, 'Chỉ lưu những gì đã điền, và đơn vị chọn sẵn');
   }],
   ['ô loại chỗ ở: đủ sáu lựa chọn, giường tầng luôn nói rõ tầng, nhãn mới cho giá trị cũ', async (x) => {
     const page = await x.open('#/dang-tin?category=tim-tro', { user: WHO.minh });
@@ -95,6 +95,30 @@ export default [
     await shows(x, page, [TRO.duoi], 'Tám điều kiện cùng lúc');
     await filter(page, { amenities: 'Bếp' });
     await shows(x, page, [], 'Đổi một điều kiện cho không khớp');
+  }],
+  ['lọc nhiều tiện nghi cùng lúc: tin phải có đủ; bỏ riêng từng mục; tải lại vẫn giữ; liên kết cũ một mục vẫn chạy', async (x) => {
+    rooms(x);
+    const page = await x.open('#/danh-muc/tim-tro');
+    const drop = (name) => page.locator('#main [data-results]').getByRole('link', { name: x.t('filter.remove', { name }) });
+    await filter(page, { amenities: ['Wifi', 'Máy giặt'] });
+    await shows(x, page, [TRO.duoi], 'Có cả Wifi và máy giặt');
+    x.same([(await queryOf(page)).amenities, (await page.locator('.filter-btn .badge').innerText()).trim().split(/\s/)[0]], ['Wifi,Máy giặt', '2'], 'Địa chỉ và số bộ lọc');
+    await page.reload();
+    await x.ready(page);
+    await shows(x, page, [TRO.duoi], 'Tải lại trang');
+    await main(page, '[data-open-filters]').click();
+    x.same(await page.locator('#sheet [name=amenities]:checked').evaluateAll((l) => l.map((e) => e.value).sort()), ['Máy giặt', 'Wifi'], 'Bảng Bộ lọc mở lại');
+    await page.keyboard.press('Escape');
+    await drop('Máy giặt').click();
+    await shows(x, page, [TRO.tren, TRO.duoi], 'Bỏ máy giặt, còn Wifi');
+    await drop('Wifi').click();
+    await page.waitForFunction(() => !location.hash.includes('amenities'));
+    x.same(await page.locator('.active-chips').count(), 0, 'Vẫn còn nút bỏ lọc');
+    await filter(page, { amenities: ['Wifi', 'Bếp'] });
+    await shows(x, page, [], 'Không tin nào có đủ');
+    for (const [value, want] of [['Wifi', [TRO.tren, TRO.duoi]], [',Wifi,,Wifi, ', [TRO.tren, TRO.duoi]], ['Hồ bơi', []]]) { await x.go(page, `#/danh-muc/tim-tro?amenities=${encodeURIComponent(value)}`); await shows(x, page, want, `amenities=${value}`); }
+    await x.go(page, '#/danh-muc/tim-tro?amenities=,');
+    await shows(x, page, [TIN.nha, ...Object.values(TRO)], 'Chỉ có dấu phẩy thì coi như không lọc');
   }],
   ['gõ tìm loại giường, có dấu hoặc không: ra đúng tin dù tiêu đề không ghi', async (x) => {
     rooms(x);

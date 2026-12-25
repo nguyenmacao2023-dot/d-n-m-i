@@ -35,12 +35,15 @@ const checks = (f, value) => html`<fieldset class="field checks" data-field="${f
 function categoryFields(c, v = {}, isNew = true) {
   if (!c) return '';
   const isGift = c.isFree && readPrice(v.price ?? '').value === 0;
+  const per = c.fields.find((f) => f.isUnit);
+  const unit = per?.options.includes(v.attributes?.[per.key]) ? v.attributes[per.key] : isNew ? per?.preset : '';
   return html`${categoryNotes(c)}${['gui-tien', 'thuoc-my-pham'].includes(c.slug) && notice(t(`post.rule.${c.slug}`))}
     ${c.isFree && html`<div class="field free-box"><label class="check"><input type="checkbox" name="free" value="1" ${isGift ? 'checked' : ''}><span>${icon('gift')}${t('free.give')}</span></label><small data-free-note ${isGift ? '' : 'hidden'}>${t('free.giveNote')}</small></div>`}
     ${c.hasPrice && html`<div class="field-row" data-price-row ${isGift ? 'hidden' : ''}>${field('price', c.priceLabel, html`<input name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="40" value="${v.price ?? ''}" aria-describedby="err-price price-read">`)}
       ${field('currency', t('field.currency'), html`<select name="currency">${options(CURRENCIES.map((x) => [x, x]), v.currency)}</select>`)}
+      ${per && field(per.key, per.label, control(per, unit))}
       <small id="price-read" role="status">${t('form.priceHint')}\n${t('rates.hint')}</small></div>`}
-    ${c.fields.map((f) => (f.type === 'checks' ? checks(f, v.attributes?.[f.key]) : field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f, v.attributes?.[f.key]), { ...f, required: f.required || (isNew && f.isNewOnly), hidden: !isAsked(f, v.attributes) })))}`;
+    ${c.fields.filter((f) => !f.isUnit).map((f) => (f.type === 'checks' ? checks(f, v.attributes?.[f.key]) : field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f, v.attributes?.[f.key]), { ...f, required: f.required || (isNew && f.isNewOnly), hidden: !isAsked(f, v.attributes) })))}`;
 }
 
 // Tin đã lưu -> giá trị điền sẵn trong form.
@@ -86,7 +89,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
       let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: lần gửi trước lỡ đã tới nơi thì gửi lại không sinh tin thứ hai
-      const images = mountPhotos(form, listing?.images ?? quick?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button });
+      const images = mountPhotos(form, listing?.images ?? quick?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button, cover: true });
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
       const placeField = form.querySelector('[data-field=place]');
       const { name: _, ...kept } = cleanPlace(v.place) ?? {};
@@ -211,12 +214,12 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       });
       // Nhắc lại đúng giá sẽ hiện trên tin để người đăng thấy ngay nếu số bị hiểu khác ý mình.
       const paintPrice = () => {
-        const { price: input, currency } = form.elements;
+        const { price: input, currency, payPer } = form.elements;
         if (!input) return;
         const { value, error } = readPrice(input.value);
         input.closest('.field').querySelector('.error').textContent = amountError(error);
         setInvalid(input, Boolean(error));
-        form.querySelector('#price-read').textContent = value === 0 ? t(getCategory(form.elements.category.value).noFree ? 'listing.askPrice' : 'free.label') : value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}` }) : `${error ? '' : `${t('form.priceHint')}\n`}${t('rates.hint')}`;
+        form.querySelector('#price-read').textContent = value === 0 ? t(getCategory(form.elements.category.value).noFree ? 'listing.askPrice' : 'free.label') : value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}${payPer?.value ? ` / ${term(payPer.value)}` : ''}` }) : `${error ? '' : `${t('form.priceHint')}\n`}${t('rates.hint')}`;
       };
       // Cho miễn phí: giá lưu là 0 và ô giá ẩn đi; bỏ chọn thì giá đã gõ trở lại.
       let asked = '';
@@ -244,7 +247,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
           if (e.target.value === 'Cho tặng') { if (!free.checked) { autoGift = true; free.checked = true; setGift(true); } } else if (autoGift) { autoGift = false; free.checked = false; setGift(false); }
         }
         c?.fields.filter((f) => f.when?.[0] === e.target.name).forEach((f) => { form.querySelector(`[data-field=${f.key}]`).hidden = !isAsked(f, { [e.target.name]: e.target.value }); });
-        if (['price', 'currency'].includes(e.target.name) && !e.isComposing) paintPrice();
+        if (['price', 'currency', 'payPer'].includes(e.target.name) && !e.isComposing) paintPrice();
         clearTimeout(timer);
         timer = setTimeout(() => { if (form.isConnected) keepDraft(); }, 300);
       });

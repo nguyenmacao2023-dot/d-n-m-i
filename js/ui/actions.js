@@ -12,6 +12,7 @@ import { startConversation, startDirectConversation, respondRequest, blockUser, 
 import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
+import { viewPhoto } from './viewer.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
@@ -176,11 +177,7 @@ const handlers = {
     const stopVoice = mountVoice(sheet.querySelector('.admin-chat'));
     sheet.addEventListener('close', stopVoice, { once: true });
   },
-  'open-photo': (el) => {
-    const img = el.querySelector('img');
-    if (!img) { toast(t('chat.photoFail'), 'error'); return; }
-    openSheet(t('chat.photo'), html`<img class="sheet-photo" src="${img.src}" alt="${t('chat.photo')}">`);
-  },
+  'view-photo': (el) => { if (!viewPhoto(el)) toast(t('chat.photoFail'), 'error'); },
   'login-demo': async () => { await signInDemo(); closeSheet(); toast(t('login.done')); refresh(); },
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },

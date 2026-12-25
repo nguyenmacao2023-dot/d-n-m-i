@@ -1,4 +1,4 @@
--- ĐÃ áp dụng vào staging ngày 24/12/2026 (v17_security_fixes). CHƯA áp dụng vào CHỢ MACAO (Production), chờ chủ dự án duyệt riêng. Thử ở máy: bash supabase/tests/run_local.sh
+-- ĐÃ áp dụng vào staging và CHỢ MACAO (Production) ngày 24/12/2026 (v17_security_fixes). Không chạy lại. Thử ở máy: bash supabase/tests/run_local.sh
 -- Vá các lỗi tìm thấy khi rà soát bảo mật ngày 24/12/2026 (docs/BAO-MAT.md). Chạy SAU audit_fixes.sql. Không xóa dữ liệu.
 -- Mục 1 tính lại hai số đếm bị lệch; các mục khác chỉ siết quyền. Người dùng bình thường không thấy gì khác. Hoàn tác: security_fixes_rollback.sql.
 begin;

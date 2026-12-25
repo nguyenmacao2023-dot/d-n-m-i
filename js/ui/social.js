@@ -8,6 +8,7 @@ import { shortAreaName } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
 import { formatOf } from '../services/ranking.js';
+import { photoButton } from './viewer.js';
 import { photo, avatar, priceText, statusLine, availabilityTag, favoriteButton } from './components.js';
 
 const LONG_TEXT = 260;
@@ -33,8 +34,10 @@ function actions(p) {
 
 function media(post, full) {
   if (!post.media.length) return '';
-  const images = post.media.map((src, i) => photo(src, t('post.photoBy', { n: i + 1, name: post.author.name })));
-  return html`<a class="post-media n${post.media.length}" ${full ? '' : html`href="#/bai/${post.id}" aria-label="${t('post.viewPhotos', { name: post.author.name })}"`}>${images}</a>`;
+  const name = (i) => t('post.photoBy', { n: i + 1, name: post.author.name });
+  const images = post.media.map((src, i) => photo(src, name(i)));
+  if (full) return html`<div class="post-media n${images.length}" data-photos>${images.map((x, i) => photoButton(x, name(i)))}</div>`;
+  return html`<a class="post-media n${images.length}" href="#/bai/${post.id}" aria-label="${t('post.viewPhotos', { name: post.author.name })}">${images}</a>`;
 }
 
 function postText(p, full) {

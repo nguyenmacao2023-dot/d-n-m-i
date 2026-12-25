@@ -1,4 +1,4 @@
-// Tên tiếng Việt và một câu giới thiệu do Chợ Tốt Macao viết cho từng sự kiện, theo tên chữ Hán (hoặc tên tiếng Anh với gov.mo) của nguồn.
+// Tên tiếng Việt và một câu giới thiệu do Chợ Việt Macao viết cho từng sự kiện, theo tên chữ Hán (hoặc tên tiếng Anh với gov.mo) của nguồn.
 // Đây KHÔNG phải dữ liệu lịch: ngày, giờ, nơi, giá vé luôn lấy từ nguồn qua api/events.mjs. Sự kiện chưa có ở đây thì hiện tên tiếng Anh của nguồn.
 const LIST = {
   // Lễ hội, mùa

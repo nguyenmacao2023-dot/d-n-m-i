@@ -21,7 +21,8 @@
   --glass: rgb(11 28 40 / .68); /* nút nằm trên ảnh, luôn đi với chữ trắng */
   --shadow: 0 1px 2px rgb(16 51 74 / .05), 0 4px 14px rgb(16 51 74 / .06);
   --radius: 16px;
-  --gutter: 14px;
+  --safe-x: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); /* tai thỏ khi xoay ngang; lấy bên rộng hơn để nội dung vẫn cân */
+  --gutter: max(14px, var(--safe-x));
   --nav-h: 64px;
   --keyboard: 0px; /* js/ui/keyboard.js cập nhật khi bàn phím mở */
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -49,5 +50,5 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted { color: var(--text-2); }
 .small { font-size: 12.5px; margin-top: 16px; }
-@media (min-width: 700px) { :root { --gutter: 24px; } }
+@media (min-width: 700px) { :root { --gutter: max(24px, var(--safe-x)); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

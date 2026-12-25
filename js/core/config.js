@@ -3,7 +3,7 @@
 import { t, lang } from './i18n.js';
 import { readStore } from './storage.js';
 export const CONFIG = {
-  appName: 'Chợ Tốt Macao',
+  appName: 'Chợ Việt Macao',
   tagline: t('app.tagline'),
   timeZone: 'Asia/Macau',
   pageSize: 6,

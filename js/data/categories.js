@@ -5,11 +5,13 @@
 // search: gõ tên lựa chọn vào ô tìm kiếm cũng ra tin. 'phrase': phải gõ đủ cả tên, vì chữ "bàn" không có nghĩa là "Bán thời gian". isFree: danh mục có ô "Cho miễn phí". noFree: giá 0 ở đây không có nghĩa là miễn phí.
 // covers: chọn giá trị này khi lọc thì tính cả các giá trị kia. isDeadline: ngày này qua rồi thì tin coi như đã quá hạn.
 // chips: các giá trị hiện thành chip ngay dưới banner của danh mục.
+// isUnit: giá tính theo gì. Ô này nằm cạnh ô giá, chỉ hỏi và lưu khi có giá, và hiện ngay sau giá. preset: chọn sẵn khi đăng mới.
 import { term } from '../core/i18n.js';
 import { macaoToday, fold } from '../core/format.js';
 
 const CONDITION = { key: 'condition', label: 'Tình trạng sản phẩm', type: 'select', options: ['Mới', 'Như mới', 'Đã qua sử dụng'], required: true, filter: true };
 const PROVIDER = { key: 'provider', label: 'Đơn vị cung cấp', type: 'text' };
+const PER = { key: 'payPer', type: 'select', isUnit: true };
 const GOODS = ['Còn hàng', 'Hết hàng'];
 const SERVICE = ['Đang nhận', 'Tạm ngưng'];
 
@@ -32,6 +34,7 @@ const DEFINITIONS = [
     ] },
   { slug: 'tim-tro', name: 'Tìm trọ', icon: '🏠', availability: ['Còn phòng', 'Đã thuê'], priceLabel: 'Giá thuê', noFree: true,
     fields: [
+      { ...PER, label: 'Giá thuê tính theo', options: ['tháng', 'tuần', 'ngày'], preset: 'tháng' },
       // Giường tầng trên và dưới là hai lựa chọn riêng, nên không thể đăng "giường tầng" mà quên ghi tầng. 'Ở ghép' là giá trị cũ, hiện là "Thuê chung phòng".
       { key: 'roomType', label: 'Loại chỗ ở', type: 'select', options: ['Phòng riêng', 'Ở ghép', 'Giường tầng trên', 'Giường tầng dưới', 'Giường đơn', 'Căn hộ'], required: true, filter: true, chips: true, search: true },
       { key: 'deposit', label: 'Tiền đặt cọc', type: 'text', placeholder: 'Ví dụ: 1 tháng tiền phòng', hint: 'Không cần cọc thì ghi: không cọc', isNewOnly: true },
@@ -47,6 +50,7 @@ const DEFINITIONS = [
     priceLabel: 'Mức lương', noFree: true, variant: { key: 'jobKind', value: 'Tìm việc', availability: ['Đang tìm việc', 'Đã có việc'] },
     fields: [
       { key: 'jobKind', label: 'Loại tin việc làm', type: 'select', options: ['Tuyển người', 'Tìm việc'], isNewOnly: true, filter: true, fallback: 'Tuyển người' },
+      { ...PER, label: 'Lương tính theo', options: ['giờ', 'ngày', 'tuần', 'tháng'], isNewOnly: true, filter: true },
       { key: 'position', label: 'Công việc', type: 'text', placeholder: 'Ví dụ: Phục vụ bàn, phụ bếp, trông trẻ' },
       { key: 'jobType', label: 'Loại hình', type: 'select', options: ['Toàn thời gian', 'Bán thời gian', 'Thời vụ'], required: true, filter: true, chips: true, search: 'phrase' },
       { key: 'workHours', label: 'Giờ làm', type: 'text', placeholder: 'Ví dụ: 10 giờ sáng tới 8 giờ tối' },
@@ -131,10 +135,14 @@ export const getCategory = (slug) => bySlug.get(slug) ?? null;
 
 /** Hai nhãn tình trạng [còn, hết] của một tin; tin tìm việc có nhãn khác tin tuyển người, đồ cho không thì tặng chứ không bán. */
 export const availabilityOf = (l) => { const c = getCategory(l.category); if (c?.gift && isFree(l)) return c.gift; return c?.variant && l.attributes?.[c.variant.key] === c.variant.value ? c.variant.availability : c?.availability ?? null; };
+/** Giá tính theo giờ, ngày, tuần hay tháng; '' khi tin không ghi. Chỉ nhận lựa chọn có trong form, vì dữ liệu có thể được ghi thẳng qua API. */
+export const unitOf = (l) => { const f = getCategory(l.category)?.fields.find((x) => x.isUnit); const unit = f && l.attributes?.[f.key]; return f?.options.includes(unit) ? unit : l.priceUnit ?? ''; };
 /** Tin cho không: giá 0, hoặc tin rao vặt "Cho tặng" không ghi giá. */
 export const isFree = (l) => { const c = getCategory(l.category); return Boolean(c?.hasPrice && !c.noFree) && (l.price === 0 || (l.price === null && l.attributes?.adType === 'Cho tặng')); };
 export const FREE_CATEGORIES = CATEGORIES.filter((c) => c.hasPrice && !c.noFree).map((c) => c.slug);
 /** Các giá trị thỏa một lựa chọn của bộ lọc: chọn "Bao ở" thì tin "Bao ăn ở" cũng đúng. */
+/** Giá trị lọc của trường chọn nhiều nằm trên địa chỉ thành "Wifi,Bếp": tin phải có đủ mọi mục. */
+export const picks = (value) => [...new Set(String(value ?? '').split(',').map((v) => v.trim()).filter(Boolean))];
 export const fits = (f, value) => [value, ...(f.covers?.[value] ?? [])];
 /** Tin tuyển người đã quá hạn nộp, tính theo ngày ở Macao. */
 export const isOverdue = (l) => (getCategory(l.category)?.fields ?? []).some((f) => f.isDeadline && isAsked(f, l.attributes) && l.attributes[f.key] < macaoToday());

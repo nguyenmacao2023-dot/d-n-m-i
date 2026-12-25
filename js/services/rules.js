@@ -34,16 +34,16 @@ export function validateListing(input, { isNew = false, old = {} } = {}) {
   const { error: placeError } = splitPlace(input.place?.name);
   if (placeError) errors.place = placeError;
   else if ((input.place?.name?.trim().length ?? 0) > PLACE_NAME) errors.place = t('form.placeLong', { n: PLACE_NAME });
-  const { error: priceError } = readPrice(input.price);
+  const { value: price, error: priceError } = readPrice(input.price);
   if (category.hasPrice && priceError) errors.price = amountError(priceError);
   if (category.hasPrice && !CURRENCIES.includes(input.currency)) errors.currency = t('error.currency');
   if (!isPhone(input.phone)) errors.phone = t('error.phone');
   if ((input.images?.length ?? 0) > LIMITS.listingImages) errors.images = t('error.maxPhotos', { n: LIMITS.listingImages });
   for (const f of category.fields) {
-    if (!isAsked(f, input.attributes)) continue;
+    if (!isAsked(f, input.attributes) || (f.isUnit && !(price > 0))) continue;
     if (f.type === 'checks') { if ([].concat(input.attributes?.[f.key] ?? []).some((v) => !f.options.includes(v))) errors[f.key] = t('error.value'); continue; }
     const value = String(input.attributes?.[f.key] ?? '').trim();
-    if ((f.required || (isNew && f.isNewOnly)) && !value) errors[f.key] = t(f.type === 'select' ? 'error.choose' : 'error.enter', { field: lang === 'zh-CN' ? f.label : f.label.toLowerCase() });
+    if ((f.required || (isNew && f.isNewOnly)) && !value) errors[f.key] = f.isUnit ? t('error.payPer') : t(f.type === 'select' ? 'error.choose' : 'error.enter', { field: lang === 'zh-CN' ? f.label : f.label.toLowerCase() });
     else if (value && f.type === 'select' && !f.options.includes(value)) errors[f.key] = t('error.value');
     else if (value && f.type === 'number' && !(readAmount(value).value > 0)) errors[f.key] = amountError(readAmount(value).error) || t('error.positive');
     else if (value && f.type === 'date' && !isDay(value)) errors[f.key] = t('error.value');
@@ -66,13 +66,13 @@ export function withoutLinkName(text, linkName) {
 export function listingFields(input) {
   const category = getCategory(input.category);
   const attributes = {};
+  const price = category.hasPrice ? readPrice(input.price).value : null;
   for (const f of category.fields) {
-    if (!isAsked(f, input.attributes)) continue;
+    if (!isAsked(f, input.attributes) || (f.isUnit && !(price > 0))) continue;
     if (f.type === 'checks') { const picked = [].concat(input.attributes?.[f.key] ?? []).filter((v) => f.options.includes(v)); if (picked.length) attributes[f.key] = picked; continue; }
     const value = String(input.attributes?.[f.key] ?? '').trim();
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
-  const price = category.hasPrice ? readPrice(input.price).value : null;
   return { category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
     price: price === 0 && category.noFree ? null : price, currency: category.hasPrice ? input.currency : 'MOP' };
 }
