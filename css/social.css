@@ -219,7 +219,8 @@
 .gate { display: grid; justify-items: center; gap: 8px; margin: 6px 0 18px; text-align: center; }
 .gate-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .gate-icon .icon { width: 26px; height: 26px; }
-.gate + .btn + .btn { margin-top: 10px; }
+.gate ~ .btn-quiet { margin-top: 10px; }
+.quick-note { margin-top: 6px; text-align: center; }
 .gate-later { display: block; min-height: 46px; margin: 6px auto 0; padding: 0 20px; }
 
 /* Hộp thư và cuộc trò chuyện */

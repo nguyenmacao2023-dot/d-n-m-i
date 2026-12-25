@@ -9,7 +9,7 @@ import { timeAgo } from '../core/format.js';
 import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
 import { toggleSearch, clearSeen, MAX_SEARCHES } from '../core/mine.js';
 import { saveSearchButton } from './mine.js';
-import { openLogin, openGate } from './auth.js';
+import { openLogin, openGate, quickLogin } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
@@ -18,7 +18,7 @@ import { viewPhoto } from './viewer.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
-import { signInDemo, signOut, requireUser, AuthRequiredError } from '../services/session.js';
+import { signInDemo, signOut, requireUser, AuthRequiredError, isDeviceAccount, hasDeviceAccount } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setBlocked, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { toggleFavorite, dropFavorites, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
@@ -157,6 +157,7 @@ const handlers = {
   },
   login: (el) => openLogin(undefined, null, { mode: el.dataset.start }),
   gate: (el) => openGate(el.dataset.text),
+  'quick-login': (el) => quickLogin(el),
   chat: async (el) => {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
     const id = await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing));
@@ -185,7 +186,7 @@ const handlers = {
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
   /* Xóa nháp và tin chưa gửi trước: đăng xuất có thể chờ mạng lâu, đóng tab lúc đó thì chúng không được ở lại máy. */
-  logout: async () => { clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { const device = isDeviceAccount(); clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     if (!l) { toast(t('fav.removed')); refresh(); return; } // tin vừa bán hoặc bị ẩn
@@ -309,6 +310,7 @@ const handlers = {
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="withdraw">${t('merchant.withdraw')}</button></div>`),
   withdraw: async () => { const done = await withdrawRequest(); closeSheet(); toast(t(done ? 'merchant.withdrawn' : 'merchant.changed')); refresh(); },
   'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
+    ${!isDemo && hasDeviceAccount() && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('fast.resetWarn')}</span></p>`}
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
   reset: async () => { await Promise.all([disablePush(), closePush()]); clearStore(); location.hash = '#/'; location.reload(); },
 };

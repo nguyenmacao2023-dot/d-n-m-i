@@ -22,6 +22,16 @@ Supabase Auth luôn cần một email. Máy chủ tự tạo cho mỗi tài kho�
 
 Lúc đăng ký, người dùng nhận một **mã khôi phục** hiện một lần. Database chỉ giữ dấu băm của mã. Dùng mã để đặt mật khẩu mới thì mã cũ hết hiệu lực, máy khác bị đăng xuất và có mã mới. Mất cả mật khẩu lẫn mã thì chỉ người quản lý dự án Supabase mới giúp được, sau khi tự xác minh chủ tài khoản.
 
+## Đăng nhập nhanh
+
+Một nút, không hỏi gì. Ứng dụng tự sinh tên đăng nhập (`nhanh_…`) và mật khẩu 32 ký tự rồi gọi đúng việc đăng ký của Edge Function `account`, nên không cần đổi database hay máy chủ. Máy chủ đặt tên hiển thị "Thành viên 1234"; người dùng đổi được.
+
+- Khóa cất ở `localStorage` (`ctm17:device-account`). Đăng xuất vẫn giữ để bấm lại là vào đúng tài khoản cũ. Xóa dữ liệu trình duyệt hoặc "Xóa dữ liệu trên máy này" là mất hẳn, không khôi phục được.
+- Ai cầm máy đó đều vào được bằng một chạm, kể cả sau khi đăng xuất.
+- Safari trên iPhone có thể tự xóa dữ liệu của trang lâu không mở (trừ khi đã thêm vào màn hình chính). Trình duyệt trong Zalo, WeChat, Facebook có kho dữ liệu riêng.
+- Tài khoản nhanh dùng chung giới hạn đăng ký: 20 lượt mỗi giờ cho một địa chỉ mạng, 500 cho cả ứng dụng.
+- Chặn một người dùng tài khoản nhanh kém chắc hơn, vì họ xóa dữ liệu là tạo được tài khoản khác.
+
 ## Google và Facebook
 
 Cả hai đã bật trên CHỢ MACAO và đã có người đăng nhập thật qua trang Preview. Khi một nhà cung cấp bị tắt, nút của nó ghi "Chưa hoạt động" và không giả vờ đăng nhập.

@@ -5,7 +5,7 @@ import { html, setInvalid } from '../core/html.js';
 import { refresh } from '../core/router.js';
 import { icon, googleIcon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
-import { signIn, signUp, recover } from '../services/session.js';
+import { signIn, signUp, recover, quickSignIn, getUser } from '../services/session.js';
 import { sendReset, oauthProviders, startOAuth } from '../services/supabase.js';
 import { MIN_PASSWORD, usernameError, passwordErrors } from '../services/rules.js';
 
@@ -54,14 +54,37 @@ const MODES = {
     check: (d) => (/^\S+@\S+\.\S+$/.test(d.email) ? {} : { email: t('auth.error.email') }),
     links: [['in', t('auth.toSignIn')]] },
 };
+/** Một chạm là vào. after: việc người dùng đang làm dở. */
+export async function quickLogin(button, after = null) {
+  if (button.disabled) return;
+  const label = button.innerHTML;
+  button.disabled = true;
+  button.textContent = t('state.wait');
+  try {
+    const returning = await quickSignIn();
+    closeSheet();
+    toast(t(returning ? 'fast.back' : 'fast.welcome', { name: getUser().displayName }));
+    await refresh();
+    await after?.();
+  } catch (error) {
+    toast(error.message, 'error');
+    button.disabled = false;
+    button.innerHTML = label;
+  }
+}
+const quickBlock = () => html`<button class="btn btn-primary btn-block" data-quick>${icon('log-in')}${t('fast.button')}</button><p class="muted small quick-note">${t('fast.note')}</p>`;
+const wireQuick = (el, after) => el.querySelector('[data-quick]')?.addEventListener('click', (e) => quickLogin(e.currentTarget, after));
+
 /** Khách bấm việc cần tài khoản: hỏi nhẹ nhàng, đóng lại thì vẫn ở nguyên trang đang xem.
     after: việc làm tiếp khi đã vào. back: trang cần tới nếu đăng nhập bằng Google/Facebook. */
 export function openGate(message, after = null, back = undefined) {
   if (isDemo) { openLogin(message, after); return; }
-  const el = openSheet(t('gate.title'), html`<div class="gate"><span class="gate-icon">${icon('user-plus')}</span><p>${message}</p><p class="muted small">${t('gate.note')}</p></div>
-    <button class="btn btn-primary btn-block" data-gate="in">${t('login.title')}</button>
-    <button class="btn btn-quiet btn-block" data-gate="up">${t('gate.signUp')}</button>
-    <button class="text-btn gate-later" data-action="close-sheet">${t('gate.later')}</button>`);
+  const el = openSheet(t('gate.title'), html`<div class="gate"><span class="gate-icon">${icon('user-plus')}</span><p>${message}</p></div>
+    ${quickBlock()}
+    <button class="btn btn-quiet btn-block" data-gate="in">${t('fast.haveAccount')}</button>
+    <button class="text-btn gate-later" data-action="close-sheet">${t('gate.later')}</button>
+    <p class="muted small auth-demo">${t('privacy.atSignUp')} <a class="text-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${t('privacy.title')}</a></p>`);
+  wireQuick(el, after);
   el.querySelectorAll('[data-gate]').forEach((b) => b.addEventListener('click', () => openLogin(message, after, { mode: b.dataset.gate, back })));
 }
 
@@ -98,7 +121,8 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
     const m = MODES[mode];
     const social = mode === 'in' || mode === 'up';
     const el = openSheet(m.title, html`${mode === 'in' && html`<p class="sheet-text">${message}</p>`}
-      ${social && html`${inAppBrowser && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('auth.oauth.inApp')}</span></p>`}
+      ${social && html`${quickBlock()}<p class="auth-or"><span>${t('auth.or')}</span></p>
+        ${inAppBrowser && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('auth.oauth.inApp')}</span></p>`}
         ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${WITH_APP.has(id) ? name : t('auth.continueWith', { name })}</span>${WITH_APP.has(id) ? html`<small>${t('auth.oauth.withApp')}</small>` : html`<small data-off hidden>${t('auth.oauth.soon')}</small>`}</button>`)}
         <p class="auth-or"><span>${t('auth.or')}</span></p>`}
       <form class="form" data-auth="${mode}" novalidate>${m.body({ username: typed })}<em class="error" role="alert"></em>
@@ -106,6 +130,7 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
       <div class="auth-links">${m.links.map(([to, label]) => html`<button class="text-btn" data-mode="${to}">${label}</button>`)}</div>
       ${social && html`<p class="muted small auth-demo">${t('privacy.atSignUp')} <a class="text-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${t('privacy.title')}</a></p>`}
       ${social && canTryDemo && html`<p class="muted small auth-demo">${t('demo.invite')} <button class="text-btn" data-action="enter-demo">${t('demo.enter')}</button></p>`}`);
+    wireQuick(el, after);
     const form = el.querySelector('form');
     el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { typed = form.elements.username?.value.trim() ?? typed; show(b.dataset.mode); }));
     // Nút của nhà cung cấp chưa bật thật vẫn hiện, nhưng ghi rõ là chưa dùng được.

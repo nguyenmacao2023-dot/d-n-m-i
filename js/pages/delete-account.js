@@ -5,7 +5,7 @@ import { isDemo, PRIVACY_URL } from '../core/config.js';
 import { clearDrafts } from '../core/draft.js';
 import { clearMine } from '../core/mine.js';
 import { navigate, refresh } from '../core/router.js';
-import { getUser, deleteAccount } from '../services/session.js';
+import { getUser, deleteAccount, isDeviceAccount } from '../services/session.js';
 import { myProviders, startOAuth } from '../services/supabase.js';
 import { clearOutbox } from '../services/chat.js';
 import { passwordInput, showErrors } from '../ui/auth.js';
@@ -21,12 +21,14 @@ export async function deleteAccountPage() {
   if (isDemo) return page(emptyState({ iconName: 'info', title: t('delete.demo'), text: t('delete.demoText') }));
   const user = getUser();
   if (!user) return page(html`${guestState(t('delete.guest'))}<p class="muted small auth-demo"><a class="text-link" href="${PRIVACY_URL}">${t('privacy.title')}</a></p>`);
+  const device = isDeviceAccount(); // mật khẩu do máy giữ, không hỏi người dùng
+  const askPassword = user.hasPassword && !device;
   return page(html`<form class="form card" novalidate data-delete>
     <p class="notice notice-warn">${icon('circle-alert')}<span>${t('delete.warn')}</span></p>
-    <p>${t('delete.who')} <b class="break">${user.displayName}</b>${user.username && ` (@${user.username})`}</p>
+    <p>${t('delete.who')} <b class="break">${user.displayName}</b>${user.username && !device && ` (@${user.username})`}</p>
     <div><p><b>${t('delete.what')}</b></p><ul class="bullets">${[1, 2, 3, 4].map((n) => html`<li>${t(`delete.what${n}`)}</li>`)}</ul></div>
     <p class="muted">${t('delete.instead')} <a class="text-link" href="#/tai-khoan/bai-dang">${t('account.myPosts')}</a></p>
-    ${user.hasPassword ? html`<input autocomplete="username" value="${user.username ?? user.email}" hidden>${passwordInput('password', t('auth.currentPassword'), 'current-password')}` : html`<p class="muted">${t('delete.social')}</p>`}
+    ${askPassword ? html`<input autocomplete="username" value="${user.username ?? user.email}" hidden>${passwordInput('password', t('auth.currentPassword'), 'current-password')}` : !device && html`<p class="muted">${t('delete.social')}</p>`}
     <label class="consent"><input type="checkbox" name="sure"><span>${t('delete.sure')}</span></label>
     <em class="error" role="alert" data-problem></em><div data-again></div>
     <button class="btn btn-danger btn-block" disabled>${t('delete.yes')}</button></form>`, (root) => {
@@ -40,7 +42,7 @@ export async function deleteAccountPage() {
       if (busy || !form.elements.sure.checked) return;
       const password = form.elements.password?.value;
       problem.textContent = '';
-      if (user.hasPassword && !showErrors(form, password ? {} : { password: t('auth.error.passwordEmpty') })) return;
+      if (askPassword && !showErrors(form, password ? {} : { password: t('auth.error.passwordEmpty') })) return;
       busy = true;
       button.disabled = true;
       button.textContent = t('state.wait');
