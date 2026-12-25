@@ -22,7 +22,7 @@ export const logo = () => html`<svg class="logo" viewBox="0 0 48 48" aria-hidden
   <path class="logo-petal is-mid" d="M17 25.500c-1.5 5.5.8 9.5 6 11.5-.2-5.5-2-9.5-6-11.500zM31 25.500c1.5 5.5-.8 9.5-6 11.5.2-5.5 2-9.5 6-11.500z"/>
   <path class="logo-petal is-low" d="M12.2 30.500c.8 4.5 4.5 7 9.8 6.8-2-4-5.3-6.5-9.8-6.800zM35.8 30.500c-.8 4.5-4.5 7-9.8 6.8 2-4 5.3-6.5 9.8-6.800z"/></svg>`;
 
-export const wordmark = () => html`Chợ Tốt <em>Macao</em>`;
+export const wordmark = () => html`Chợ Việt <em>Macao</em>`;
 
 // Biểu tượng nét và màu của từng danh mục; ảnh thay thế trong thẻ tin vẫn dùng hình ở data/categories.js.
 const LOOK = {

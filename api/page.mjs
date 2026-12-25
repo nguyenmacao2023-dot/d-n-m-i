@@ -12,7 +12,7 @@ const PROJECTS = {
   preview: ['https://orxwmpcytgmdqzpwbwqy.supabase.co', 'sb_publishable_edrxlf1Qpw42mrqNYZbtPQ_NrhvZzsp'],
 };
 const [SUPABASE_URL, SUPABASE_KEY] = Object.hasOwn(PROJECTS, process.env.VERCEL_ENV ?? '') ? PROJECTS[process.env.VERCEL_ENV] : [];
-const NAME = 'Chợ Tốt Macao';
+const NAME = 'Chợ Việt Macao';
 const COVER = 'assets/brand/chia-se.jpg';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9-]{1,60}$/;

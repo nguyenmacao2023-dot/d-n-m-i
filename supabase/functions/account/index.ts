@@ -34,7 +34,7 @@ async function limit(key: string, max: number, seconds: number) {
   if (!await rpc("account_throttle", { p_key: await sha256(`${SECRET}:${key}`), p_max: max, p_seconds: seconds })) throw new Refuse(429, "too_many");
 }
 
-const RESERVED = new Set(["admin", "administrator", "root", "system", "support", "moderator", "quantri", "quantrivien", "hotro", "chotot", "chototmacao", "macao"]);
+const RESERVED = new Set(["admin", "administrator", "root", "system", "support", "moderator", "quantri", "quantrivien", "hotro", "chotot", "chototmacao", "choviet", "chovietmacao", "macao"]);
 const COMMON = ["12345678", "123456789", "1234567890", "11111111", "00000000", "88888888", "password", "matkhau", "qwertyui", "abc12345", "abcd1234", "iloveyou"];
 function checkName(value: unknown) {
   const name = String(value ?? "").trim().toLowerCase();
