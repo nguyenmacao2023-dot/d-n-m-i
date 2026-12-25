@@ -31,8 +31,9 @@ export function databaseFor(host, projects = PROJECTS) {
 export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = databaseFor(globalThis.location?.hostname);
 
 /* Tính năng cần phần database chưa chạy trên web chính. Chạy xong tệp SQL (supabase/proposals) và cài Edge Function trên Production thì đổi thành true.
-   dangNhanh: quick_posts*.sql, đã chạy trên Production ngày 26/12/2026. vietTin: AI viết sẵn tin chờ duyệt (hàm viet-tin hoặc lịch chạy mỗi giờ), chưa có thì máy đoán bằng quy tắc và không hứa có AI. anDanh: anonymous_posts.sql. vietGiup: ai_help.sql, hàm viet-giup; chưa có thì nút "Viết giúp mình" đoán bằng quy tắc có sẵn. */
-const LIVE_READY = { dangNhanh: true, vietTin: false, anDanh: false, vietGiup: false };
+   dangNhanh: quick_posts*.sql, đã chạy trên Production ngày 26/12/2026. vietTin: AI viết sẵn tin chờ duyệt (hàm viet-tin hoặc lịch chạy mỗi giờ), chưa có thì máy đoán bằng quy tắc và không hứa có AI. anDanh: anonymous_posts.sql. vietGiup: ai_help.sql, hàm viet-giup; chưa có thì nút "Viết giúp mình" đoán bằng quy tắc có sẵn.
+   sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn. */
+const LIVE_READY = { dangNhanh: true, vietTin: false, anDanh: false, vietGiup: false, sen: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 
 // Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.
