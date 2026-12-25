@@ -1,5 +1,7 @@
 // Đăng nhanh không cần tài khoản (supabase/proposals/quick_posts.sql).
+import { t } from '../core/i18n.js';
 import * as api from './supabase.js';
+import { guessQuick } from './quick-rules.js';
 import { findPhotos } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
@@ -38,10 +40,27 @@ export function readQuickDraft(ai) {
   return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], postedAt: text(ai.posted_at) };
 }
 
+const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
+const OWN_PHONE = /(?<!\d)(?:(?:\+?853[ .-]?)?6\d{3}[ .-]?\d{4}|(?:\+84|0)\d{9})(?!\d)/;
+
+/** Viết giúp người đăng từ vài chữ họ gõ. Máy chủ chưa bật AI thì đoán vài ô bằng quy tắc có sẵn, không viết lại câu chữ. */
+export async function helpWrite(typed) {
+  const phone = OWN_PHONE.exec(typed)?.[0].replace(/[^\d+]/g, '') ?? '';
+  try {
+    const ai = await api.writeHelp({ text: typed, categories: categoryList() });
+    const { values, warnings } = readQuickDraft({ ...ai, verdict: 'ready' });
+    return { ai: true, values, warnings: warnings.slice(0, 3), phone };
+  } catch (error) {
+    if (error.status === 429) throw new api.ApiError(t('help.limit'), error);
+    if (![404, 503].includes(error.status)) throw error;
+    const { values } = guessQuick(typed);
+    return { ai: false, values: { category: values.category, title: values.title, price: values.price, currency: values.currency, area: values.area, attributes: values.attributes }, warnings: [], phone };
+  }
+}
+
 /** Nhờ AI viết ngay (cần khóa API trên máy chủ). */
 export async function draftQuick(id) {
-  const categories = CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
-  return readQuickDraft(await api.writePost({ id, categories }));
+  return readQuickDraft(await api.writePost({ id, categories: categoryList() }));
 }
 
 /** Cắt phần ảnh chụp đồ, phòng ra khỏi ảnh màn hình theo khung (điểm ảnh) AI chỉ. Khung quá nhỏ hoặc sai thì bỏ. */

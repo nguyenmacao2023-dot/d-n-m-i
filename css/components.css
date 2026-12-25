@@ -333,3 +333,7 @@ fieldset.field.checks .check span { min-height: 44px; display: inline-flex; alig
 
 .anon-box { display: inline-block; justify-self: start; }
 .anon-check { margin-top: 6px; }
+
+.ai-help { display: grid; gap: 6px; }
+.ai-help small { color: var(--text-2); font-size: 13px; }
+.ai-help .notice > div { white-space: pre-line; }

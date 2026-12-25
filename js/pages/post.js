@@ -17,7 +17,7 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft } from '../services/quick.js';
+import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite } from '../services/quick.js';
 import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { listingPreview } from './listing.js';
@@ -102,6 +102,8 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
       <div data-extra class="form-part">${categoryFields(selected, v, !listing)}</div>
       ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description">${v.description ?? ''}</textarea>`, { required: true })}
+      ${!isDemo && !quick && html`<div class="ai-help" data-help><button type="button" class="btn btn-quiet btn-block" data-help-write>${t('help.button')}</button>
+        <small>${t('help.hint')}</small><div class="notice" role="status" data-help-note hidden><div></div><button type="button" class="text-btn" data-help-undo hidden>${t('help.undo')}</button></div></div>`}
       ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
       <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('form.areaAny')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { hint: t('form.areaHint') })}
@@ -341,6 +343,46 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         paintMode();
         paintPrice();
         keepDraft();
+      });
+      /* Viết giúp: thay tiêu đề, mô tả (hoàn tác được); các ô khác chỉ điền khi còn trống; không đụng ô đã gõ. */
+      const helpButton = form.querySelector('[data-help-write]');
+      helpButton?.addEventListener('click', async () => {
+        const note = form.querySelector('[data-help-note]');
+        const undo = form.querySelector('[data-help-undo]');
+        const { title: heading, description: body } = form.elements;
+        const typed = [heading.value, body.value].map((x) => x.trim()).filter(Boolean).join('\n');
+        if (typed.length < 5) { toast(t('help.empty'), 'error'); body.focus(); return; }
+        if (!getUser()) { toast(t('help.login'), 'error'); return; }
+        helpButton.disabled = true;
+        helpButton.textContent = t('help.working');
+        try {
+          const done = await helpWrite(typed);
+          if (!form.isConnected) return;
+          const before = { title: heading.value, description: body.value };
+          const put = (el, value, force = false) => { if (el && value && (force || !el.value)) { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+          const { values } = done;
+          const select = form.elements.category;
+          if (!select.value && values.category) { select.value = values.category; select.dispatchEvent(new Event('change', { bubbles: true })); }
+          if (select.value === values.category) {
+            for (const [key, value] of Object.entries(values.attributes ?? {})) {
+              const boxes = [...form.querySelectorAll(`[data-field="${key}"] input[type=checkbox]`)];
+              if (Array.isArray(value)) { if (!boxes.some((b) => b.checked)) boxes.forEach((b) => { b.checked = value.includes(b.value); }); } else put(form.elements[key], value);
+            }
+          }
+          if (values.price && !form.elements.price?.value) { put(form.elements.price, values.price); put(form.elements.currency, values.currency, true); }
+          put(form.elements.area, values.area);
+          put(form.elements.phone, done.phone);
+          put(heading, values.title, done.ai);
+          put(body, values.description, done.ai);
+          paintPrice();
+          note.firstElementChild.textContent = [t(done.ai ? 'help.done' : 'help.basic'), ...done.warnings.map((w) => `• ${w}`)].join('\n');
+          note.hidden = false;
+          undo.hidden = !done.ai;
+          undo.onclick = () => { put(heading, before.title, true); put(body, before.description, true); heading.value = before.title; body.value = before.description; note.hidden = true; };
+          keepDraft();
+        } catch (error) {
+          if (error instanceof AuthRequiredError) toast(t('help.login'), 'error'); else toast(error.message, 'error');
+        } finally { helpButton.disabled = false; helpButton.textContent = t('help.button'); }
       });
       const types = root.querySelector('.pt');
       const paintTypes = () => types?.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === form.elements.category.value)));

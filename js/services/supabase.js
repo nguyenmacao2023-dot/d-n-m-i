@@ -235,6 +235,9 @@ export const pushKey = async () => (await send('/functions/v1/push', { method: '
 /** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. */
 export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 90000 })).data;
 
+/** AI viết giúp người đăng (functions/viet-giup), cần đăng nhập. */
+export const writeHelp = async (body) => (await authed('/functions/v1/viet-giup', { method: 'POST', body, timeout: 60000 })).data;
+
 /** Mã dùng tạm cho máy chủ trung chuyển cuộc gọi (functions/turn). */
 export const relayKeys = async () => (await authed('/functions/v1/turn', { method: 'POST', body: {}, timeout: 5000 })).data;
 
