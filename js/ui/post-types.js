@@ -11,6 +11,11 @@ const TYPES = [
 ];
 export const POST_TYPES = TYPES.map(([id, name, tone, category, href]) => ({ id, name, tone, category, href: href ?? `#/dang-tin?category=${category}` }));
 
+/** Đăng tin nhanh: gửi ảnh chụp hoặc dán bài có sẵn, không cần tài khoản. Đứng ngay đầu trang Chợ và đầu mọi trang đăng;
+    thêm loại đăng mới vào TYPES thì trang của loại đó cũng phải mở đầu bằng thẻ này (tests/trinh-duyet/kich-ban/25-dang-tin-nhanh.mjs kiểm). */
+export const quickCard = () => html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t('qk.free')}</em></h2><p>${t('qk.text')}</p></div></div>
+  <div class="qk-go"><a class="btn btn-primary" href="#/dang-nhanh?cach=anh">${icon('image-plus')}${t('qk.shot')}</a><a class="btn btn-quiet" href="#/dang-nhanh?cach=chu">${icon('pencil')}${t('qk.paste')}</a></div></section>`;
+
 /** Khối ở trang Chợ. */
 export const quickPost = () => html`<section class="qp" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2><a class="qp-go" href="#/dang-tin">${icon('m-plus')}${t('qp.go')}</a></div>
   <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav></section>`;
@@ -22,18 +27,23 @@ export const typePicker = (category = '') => html`<section class="qp pt" aria-la
 /** Tin vừa đăng xong trong lần mở trang này: trang chi tiết hiện lời báo kèm việc làm tiếp. */
 export const justPosted = new Set();
 
-/** Nút Đăng nổi đè lên khối này thì ẩn nút đi: khối đã có đủ lối vào, che mất chọn loại thì khó bấm. */
+/** Thẻ Đăng tin nhanh còn trên màn hình, hoặc nút Đăng nổi đè lên khối chọn loại, thì ẩn nút đi: đã có đủ lối vào, che mất chỗ bấm thì khó dùng. */
 export function mountQuickPost(root) {
   const box = root.querySelector('.qp');
   if (!box) return;
-  let watch;
+  const card = root.querySelector('.qk');
+  const seen = new Set();
+  const mark = (el) => ([e]) => { if (e.isIntersecting) seen.add(el); else seen.delete(el); document.body.classList.toggle('fab-away', seen.size > 0); };
+  let watch = [];
   const look = () => {
-    watch?.disconnect();
+    watch.forEach((w) => w.disconnect());
+    seen.clear();
     if (!box.isConnected) { window.removeEventListener('resize', look); return; }
     const fab = document.querySelector('#nav .nav-post')?.getBoundingClientRect();
     if (!fab) return;
-    watch = new IntersectionObserver(([e]) => document.body.classList.toggle('fab-away', e.isIntersecting), { rootMargin: `${-Math.round(fab.top + 16)}px 0px ${-Math.round(innerHeight - fab.bottom)}px 0px` });
-    watch.observe(box);
+    watch = [new IntersectionObserver(mark(box), { rootMargin: `${-Math.round(fab.top + 16)}px 0px ${-Math.round(innerHeight - fab.bottom)}px 0px` })];
+    watch[0].observe(box);
+    if (card) { watch.push(new IntersectionObserver(mark(card))); watch[1].observe(card); }
   };
   requestAnimationFrame(look);
   window.addEventListener('resize', look);

@@ -11,7 +11,7 @@ import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate, openLogin } from '../ui/auth.js';
-import { typePicker, justPosted } from '../ui/post-types.js';
+import { quickCard, typePicker, justPosted } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
@@ -87,7 +87,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}
-      ${!listing && !quick && typePicker(selected?.slug)}
+      ${!listing && !quick && html`${quickCard()}${typePicker(selected?.slug)}`}
       ${!author && html`<p class="notice">${icon('info')}<span>${t('post.guestFirst')}</span></p>`}<form class="form card" novalidate data-post>
       ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t(listing ? 'draft.editRestored' : 'draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
@@ -118,8 +118,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${isDemo && notice(t('form.preview'))}
       ${!listing && html`<p class="muted small">${t('form.expiry')}</p>`}
       ${quick && html`<button class="btn btn-quiet btn-block" type="button" data-see>${t('quick.preview')}</button>`}
-      <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>
-      ${!listing && !quick && html`<a class="all-link" href="#/dang-nhanh"><span class="all-icon">${icon('camera')}</span><span><b>${t('post.haveShot')}</b><small>${t('post.haveShotText')}</small></span>${icon('chevron-right')}</a>`}`,
+      <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
     mount(root) {
       const form = root.querySelector('[data-post]');
       const button = form.querySelector('[type=submit]');

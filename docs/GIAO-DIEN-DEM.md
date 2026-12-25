@@ -7,10 +7,10 @@ Chỉ có trên `preview-ui`, chưa lên `main`. Dựng lại ngày 25/12/2026 t
 - Công tắc **Cơ bản / Nâng cao** ở trang Tôi và Cài đặt, mặc định Cơ bản, nhớ trên máy (`ctm17:mode`). Hai kiểu có cùng chức năng, cùng dữ liệu, cùng thứ tự các phần; khác nhau ở cách trình bày thẻ.
 - **`css/mau.css`** là nơi duy nhất ghi kích thước, khoảng cách và kiểu thẻ theo ảnh phác thảo. Tệp này nạp sau cùng. Muốn chỉnh cho giống ảnh hơn thì sửa ở đây.
 - `js/ui/sketch.js`: ô danh mục, hàng tin, thẻ ảnh, thẻ lớn dùng chung cho các trang.
-- `js/ui/day-banner.js`: banner lớn ở trang Chợ. Ba thẻ sáng, chiều, đêm; thẻ hợp giờ Macao đứng giữa, thò mép hai thẻ bên. Vuốt, kéo chuột hoặc bấm nút; không tự chạy. Qua mốc giờ thì đổi tại chỗ.
+- `js/ui/day-banner.js`: banner lớn ở trang Chợ. Ba thẻ sáng, chiều, đêm; thẻ hợp giờ Macao đứng giữa, thò mép hai thẻ bên. Nút mở trang và ba nút Sáng, Chiều, Đêm nằm chung một hàng dưới banner nên không đè nhau; vuốt hoặc kéo chuột cũng được; không tự chạy. Qua mốc giờ thì đổi tại chỗ.
 - `js/ui/post-types.js`: khối "Bạn muốn đăng gì hôm nay?" ở trang Chợ và hàng chọn loại ở trang Đăng tin.
 - `js/ui/icons.js`: nét vẽ biểu tượng theo ảnh phác thảo có tiền tố `m-`.
-- Thanh dưới: Chợ, Sống ở Macao, Cộng đồng, Tin nhắn, Tôi. "Đăng tin" là nút nổi.
+- Thanh dưới: Chợ, Đời sống (trang Sống ở Macao), Cộng đồng, Tin nhắn, Tôi. Chữ hai mục cạnh nhau phải hở ít nhất 5px. "Đăng tin" là nút nổi.
 
 ## Màu theo giờ
 
@@ -24,6 +24,7 @@ Chỉ có trên `preview-ui`, chưa lên `main`. Dựng lại ngày 25/12/2026 t
 
 ## Đăng tin
 
+- **Đăng tin nhanh** (`quickCard()` trong `js/ui/post-types.js`): gửi ảnh chụp hoặc dán bài Facebook, WeChat, không cần tài khoản, duyệt rồi mới hiện. Thẻ này nằm ngay màn đầu trang Chợ và ở đầu mọi trang đăng. Thêm loại đăng mới vào `TYPES` thì trang của loại đó cũng phải mở đầu bằng thẻ này; `kich-ban/28-mo-ung-dung.mjs` kiểm từng trang trong danh sách.
 - Ô bắt buộc đứng trước, phần còn lại nằm trong "Thêm chi tiết". Mục này tự mở khi có ô bên trong bị lỗi hoặc đã điền sẵn, và luôn mở ở Tìm trọ vì có ô vị trí.
 - Khách chưa đăng nhập vẫn viết được. Bấm Đăng thì mở khung đăng nhập; xong là tin gửi đi luôn, chữ và ảnh còn nguyên. Bản nháp của khách nằm trong `sessionStorage`, đóng tab là mất (`js/core/draft.js`). Đăng nhập Google hoặc Facebook phải rời trang: chữ còn, ảnh phải chọn lại.
 - Đăng xong thì mở thẳng tin, có khung báo thành công kèm nút chia sẻ và đăng tin khác.

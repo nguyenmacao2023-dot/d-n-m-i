@@ -94,7 +94,7 @@ Bảng này so các lựa chọn lúc đầu; nay MapLibre chỉ được thêm 
 | Chi phí | không mất phí, không cam kết luôn chạy | tùy nơi cấp bản đồ | miễn phí 10.000 lượt mở mỗi tháng, sau đó 7 USD mỗi 1.000 lượt (đọc 24/12/2026) |
 | Hợp với dự án | có, OpenStreetMap đã dùng sẵn | cần WebGL | phải nới CSP cho mã của Google |
 
-Chỉ đường vẫn mở Google Maps bằng liên kết như các trang khác, không cần khóa. Khi đông người dùng, nên chuyển ảnh nền sang nhà cung cấp có cam kết dịch vụ: đổi `TILES` và `img-src` trong `index.html`.
+Chỉ đường vẽ ngay trong ứng dụng, xem [KHAM-PHA-MACAO.md](KHAM-PHA-MACAO.md#chỉ-đường); Google Maps chỉ là liên kết thêm, không cần khóa. Khi đông người dùng, nên chuyển ảnh nền sang nhà cung cấp có cam kết dịch vụ: đổi `TILES` và `img-src` trong `index.html`.
 
 ## Phần backend, đã áp dụng vào CHỢ MACAO và staging ngày 24/12/2026
 

@@ -119,7 +119,7 @@ if (!document.documentElement.dataset.shared) document.querySelector('meta[name=
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
-const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.living')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
+const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
 // Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
 const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
 // Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
@@ -130,7 +130,7 @@ let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
-  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|dia-diem)(?![a-z-])/.test(hashNow()); // trang bản đồ và danh sách địa điểm: nút nổi che thẻ
+  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|dia-diem|viet-bai|de-xuat-dia-diem)(?![a-z-])/.test(hashNow()); // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
   paintBells();

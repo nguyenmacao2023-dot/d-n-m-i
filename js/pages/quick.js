@@ -11,7 +11,7 @@ import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, notice, emptyState } from '../ui/components.js';
 
-export async function quickPage() {
+export async function quickPage(_, query) {
   const title = t('quick.title');
   return {
     title, nav: 'post',
@@ -28,6 +28,9 @@ export async function quickPage() {
       <button class="btn btn-primary btn-block" type="submit">${t('quick.send')}</button></form>`,
     mount(root) {
       const form = root.querySelector('[data-quick]');
+      // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
+      if (query.cach === 'chu') requestAnimationFrame(() => form.elements.body.focus({ preventScroll: true })); // sau khi khung trang đặt con trỏ xong
+      if (query.cach === 'anh' && navigator.userActivation?.isActive) form.querySelector('[data-shots] input[type=file]').click();
       const button = form.querySelector('[type=submit]');
       const error = form.querySelector('[role=alert]');
       const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });

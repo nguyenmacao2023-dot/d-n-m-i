@@ -2,7 +2,12 @@
 export default [
   ['banner trang Chợ: mỗi buổi mở đúng trang, trang có nội dung, chuyển qua lại được giữa ba buổi', async (x) => {
     const page = await x.open('#/', { store: { mode: 'basic' } });
-    const hrefs = await page.locator('.db-slide a').evaluateAll((list) => [...new Set(list.map((a) => a.getAttribute('href')))].sort());
+    const hrefs = [];
+    for (const key of ['afternoon', 'morning', 'night']) {
+      await page.locator(`[data-db=${key}]`).click();
+      await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown === k, key);
+      hrefs.push(await page.locator('.db-go').getAttribute('href'));
+    }
     x.same(hrefs, ['#/macao-theo-gio/chieu', '#/macao-theo-gio/sang', '#/macao-ve-dem'], 'Ba lối vào');
     for (const href of hrefs) { await x.go(page, href); x.ok(await page.locator('#main .nv-card').count() > 5, `${href} thiếu nội dung`); }
   }],

@@ -11,6 +11,7 @@ import { areaAt } from '../services/rules.js';
 import { SUGGEST_KINDS, PLACE_LIMITS, myPlaces, suggestPlace, validatePlace } from '../services/places.js';
 import { createMap } from '../ui/map-view.js';
 import { icon } from '../ui/icons.js';
+import { quickCard } from '../ui/post-types.js';
 import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notice } from '../ui/components.js';
 
@@ -24,10 +25,10 @@ export async function suggestPlacePage() {
   const page = (content, mount) => ({ title, nav: 'home', body: html`${topBar({ title, back: '#/ban-do' })}${content}`, mount });
   const off = () => page(emptyState({ iconName: 'map-pin', title: t('sug.off'), text: t('sug.offText') }));
   if (isDemo) return off();
-  if (!getUser()) return page(guestState(t('sug.guest')));
+  if (!getUser()) return page(html`${quickCard()}${guestState(t('sug.guest'))}`);
   const mine = await myPlaces();
   if (mine === null) return off();
-  return page(html`${mine.length > 0 && html`<details class="card sug-mine" ${mine.some((p) => p.status === 'pending') ? 'open' : ''}><summary>${t('sug.mine')} (${mine.length})${icon('chevron-down')}</summary><ul>${mine.map(mineRow)}</ul></details>`}
+  return page(html`${quickCard()}${mine.length > 0 && html`<details class="card sug-mine" ${mine.some((p) => p.status === 'pending') ? 'open' : ''}><summary>${t('sug.mine')} (${mine.length})${icon('chevron-down')}</summary><ul>${mine.map(mineRow)}</ul></details>`}
     <form class="form card" novalidate data-suggest>
       <p class="sheet-text">${t('sug.intro')}</p>
       ${field('name', t('sug.name'), html`<input name="name" maxlength="${PLACE_LIMITS.name}" autocomplete="off" aria-describedby="err-name">`)}

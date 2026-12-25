@@ -1,4 +1,4 @@
-// Trang Chợ (#/). Hai kiểu dùng chung dữ liệu và thứ tự: banner ba buổi, tìm kiếm, tám danh mục, đăng tin nhanh, hôm nay, tin mới.
+// Trang Chợ (#/). Hai kiểu dùng chung dữ liệu và thứ tự: banner ba buổi, tìm kiếm, đăng tin nhanh, tám danh mục, chọn loại tin, hôm nay, tin mới.
 // Tin rao tải trong lượt đầu; cộng đồng, cửa hàng và tin tức tải sau khi trang đã hiện.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
@@ -13,7 +13,7 @@ import { getArea } from '../ui/actions.js';
 import { dayBanner, mountDayBanner, dragTrack, bannerCredits } from '../ui/day-banner.js';
 import { gemGrid, pageHead, secHead } from '../ui/sketch.js';
 import { todayChips, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
-import { quickPost, mountQuickPost } from '../ui/post-types.js';
+import { quickCard, quickPost, mountQuickPost } from '../ui/post-types.js';
 import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, bellButton, laterBox, fillLater, priceText, favoriteButton } from '../ui/components.js';
 import { shopCard } from './functions.js';
 import { getMode } from '../core/mode.js';
@@ -111,6 +111,7 @@ export async function homePage() {
         <h1 class="sr-only">Chợ Việt Macao</h1>
         ${dayBanner()}${todayChips()}</header>
       ${search}
+      ${quickCard()}
       ${tiles()}
       ${rest}
       ${searchBlock(searches)}
@@ -122,6 +123,7 @@ export async function homePage() {
       ${pageHead(t('nav.market'), bellButton())}
       ${dayBanner()}
       ${search}
+      ${quickCard()}
       ${tiles()}
       ${rest}
       ${foot}</div>`,

@@ -1,0 +1,57 @@
+// Vừa mở ứng dụng: nút không đè nhau, chữ thanh dưới không dính nhau, Đăng tin nhanh (không cần tài khoản) thấy ngay; mọi trang đăng cũng mở đầu bằng nó.
+const measure = () => {
+  const box = (e, name) => { const g = document.createRange(); g.selectNodeContents(e); const r = (name ? g : e).getBoundingClientRect(); return { name: name || e.className || e.dataset.db, l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const hero = document.querySelector('[data-day-banner]');
+  const now = hero.querySelector('.db-slide:not([inert])');
+  const list = [...[...hero.querySelectorAll('.db-go, .db-tabs')].map((e) => box(e)), ...[...now.querySelectorAll('.db-text > *')].map((e) => box(e, e.className || e.tagName))];
+  const bad = [];
+  list.forEach((a, i) => list.slice(i + 1).forEach((b) => { if (a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5) bad.push(`${a.name} đè ${b.name}`); }));
+  const go = hero.querySelector('.db-go span');
+  if (go.scrollWidth > go.clientWidth) bad.push('chữ nút banner bị cắt');
+  const tabs = [...hero.querySelectorAll('.db-tabs button')].map((e) => box(e));
+  if (tabs.length !== 3 || tabs.some((b) => b.b - b.t < 32)) bad.push('nút chọn buổi thiếu hoặc quá nhỏ');
+  const nav = [...document.querySelectorAll('.bottom-nav a:not(.nav-post)')].map((a) => box(a.lastChild, 'nav'));
+  if (nav.slice(1).some((b, i) => b.l - nav[i].r < 5)) bad.push('chữ thanh dưới dính nhau');
+  if (nav.some((b) => Math.abs(b.b - nav[0].b) > 1)) bad.push('chữ thanh dưới lệch hàng');
+  if (document.querySelector('.qk').getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('thẻ Đăng tin nhanh bị khuất');
+  return bad;
+};
+
+export default [
+  ['trang Chợ lúc vừa mở: không gì đè nhau, Đăng tin nhanh thấy ngay; mọi cỡ điện thoại, ba ngôn ngữ, hai kiểu, ba buổi', async (x) => {
+    const jobs = ['vi', 'en', 'zh-CN'].flatMap((lang) => ['advanced', 'basic'].flatMap((mode) => [320, 360, 390].map((width) => [lang, mode, width])));
+    const run = async ([lang, mode, width]) => {
+      const page = await x.open('#/', { lang, width, height: 729, store: { mode, theme: width === 390 ? 'light' : 'dark' } });
+      for (const key of ['morning', 'afternoon', 'night']) {
+        await page.locator(`[data-db=${key}]`).click();
+        await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown === k, key);
+        await page.waitForTimeout(450);
+        x.same(await page.evaluate(measure), [], `${lang} ${mode} ${width} ${key}`);
+      }
+      await page.context().close();
+    };
+    while (jobs.length) await Promise.all(jobs.splice(0, 6).map(run));
+  }],
+  ['trang Đăng tin và trang của mọi loại đăng đều mở đầu bằng Đăng tin nhanh, trước cả biểu mẫu', async (x) => {
+    const page = await x.open('#/');
+    const types = await page.evaluate(async () => (await import('/js/ui/post-types.js')).POST_TYPES.map((p) => p.href));
+    x.ok(types.length >= 6, 'Danh sách loại đăng');
+    for (const href of ['#/dang-tin', ...types]) {
+      await x.go(page, href);
+      await page.locator('#main .qk').waitFor();
+      const [top, first] = await page.evaluate(() => { const at = (e) => e.getBoundingClientRect().top + scrollY; const form = document.querySelector('#main form, #main .qp'); return [at(document.querySelector('#main .qk')), form ? at(form) : Infinity]; });
+      x.same(await page.locator('#nav .nav-post').count(), 0, `${href}: nút Đăng nổi che biểu mẫu`);
+      x.ok(top < 260 && top < first, `${href}: thẻ ở ${Math.round(top)}, biểu mẫu ở ${Math.round(first)}`);
+    }
+  }],
+  ['bấm Dán bài hoặc Gửi ảnh chụp là vào thẳng, không hỏi tài khoản', async (x) => {
+    const page = await x.open('#/');
+    await page.locator('#main .qk a[href="#/dang-nhanh?cach=chu"]').click();
+    await page.waitForFunction(() => document.activeElement?.matches('#main textarea'));
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Không hiện bảng đăng nhập');
+    await x.go(page, '#/dang-tin');
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#main .qk a[href="#/dang-nhanh?cach=anh"]').click()]);
+    x.ok(chooser.isMultiple(), 'Chọn được nhiều ảnh chụp');
+    x.same([await page.evaluate(() => location.hash), await page.locator('#sheet[open]').count()], ['#/dang-nhanh?cach=anh', 0], 'Trang gửi ảnh');
+  }],
+];

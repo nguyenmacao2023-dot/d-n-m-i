@@ -74,7 +74,7 @@
 
 /* Trang Chợ */
 .market { display: flow-root; }
-.market > :is(.db, .searchbar, .gems, .qp, .tl-row, .notice, [data-listings]) { margin-top: 12px; }
+.market > :is(.db, .searchbar, .gems, .qk, .qp, .tl-row, .notice, [data-listings]) { margin-top: 12px; }
 .market .searchbar.is-home { height: 52px; margin-top: 12px; padding: 4px 5px 4px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); --text-2: inherit; box-shadow: none; gap: 9px; }
 .market .searchbar.is-home:focus-within { border-color: var(--accent); }
 .market .searchbar.is-home > .icon { color: var(--gold-line); stroke-width: 2.4; }
@@ -94,13 +94,18 @@
 .db-hello { color: #e9eefb; font-size: 12px; font-weight: 600; }
 .db-text h2 { color: #fff; font-size: 19px; line-height: 1.25; }
 .db-note { color: #e6ecf8; font-size: 12.5px; }
-.db-go { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 6px; padding: 0 16px; border-radius: 14px; background: var(--gg); color: #2a1b00; font-size: 13px; font-weight: 700; text-shadow: none; }
-.db-go .icon { width: 16px; height: 16px; }
-.db-nav button { position: absolute; z-index: 3; bottom: 12px; display: flex; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; color: #fff; font-size: 11.5px; font-weight: 700; }
-.db-nav button::before { content: ''; position: absolute; z-index: -1; inset: 8px 0; border: 1px solid rgb(243 205 122 / .45); border-radius: 14px; background: rgb(10 16 30 / .62); }
-.db-nav button .icon { width: 15px; height: 15px; color: #f3cd7a; }
-.db-nav [data-db='-1'] { display: none; }
-.db-nav [data-db='1'] { right: 24px; padding: 0 7px 0 10px; }
+.db-text { padding-bottom: 64px; }
+/* Một hàng thật cho nút mở trang và ba tên buổi: hai bên tự chia chỗ, không cái nào đè lên cái nào. Khoảng trống giữa hai bên vẫn vuốt được. */
+.db-bar { position: absolute; z-index: 3; left: calc(var(--gutter) + 15px); right: calc(var(--gutter) + 23px); bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+.db-bar > * { pointer-events: auto; }
+.db-go { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 15px; background: var(--gg); color: #2a1b00; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.db-go span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.db-go .icon { flex: none; width: 16px; height: 16px; }
+.db-tabs { flex: none; display: flex; padding: 0 3px; border: 1px solid rgb(243 205 122 / .5); border-radius: 15px; background: rgb(8 13 27 / .74); }
+.db-tabs button { position: relative; z-index: 0; min-width: 44px; min-height: 42px; padding: 0 8px; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.db-tabs button::before { content: ''; position: absolute; z-index: -1; inset: 4px 0; border-radius: 11px; }
+.db-tabs [aria-pressed=true] { color: #2a1b00; }
+.db-tabs [aria-pressed=true]::before { background: #f3cd7a; }
 
 .market.is-full .db, .market.is-full .market-top { margin-top: 0; }
 .market-top { position: relative; margin: 0 calc(-1 * var(--gutter)); }
@@ -110,13 +115,15 @@
 .is-full .db-slide:not(.is-night)::before { background: linear-gradient(100deg, rgb(7 12 25 / .78), rgb(7 12 25 / .5) 55%, rgb(7 12 25 / .12)), linear-gradient(transparent 70%, rgb(7 12 25 / .6)); }
 .db-slide:not(.is-night)::before { background: linear-gradient(90deg, rgb(7 12 25 / .82), rgb(7 12 25 / .56) 55%, rgb(7 12 25 / .1)); }
 .is-full .db-slide.is-night::after { content: ''; position: absolute; z-index: -1; right: 0; top: 46px; width: 390px; max-width: 100%; height: 150px; background: url('../assets/brand/phao-hoa.svg') right top / 390px auto no-repeat; pointer-events: none; }
-.is-full .db-text { padding: 0 18px 90px; gap: 5px; }
+.is-full .db-text { padding: 0 18px 142px; gap: 5px; }
 .is-full .db-text h2 { max-width: 11em; text-wrap: balance; font: 800 30px/1.2 var(--serif); background: var(--gg); background-clip: text; -webkit-background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .8)) drop-shadow(0 0 14px rgb(240 190 90 / .45)); }
 .is-full .db-hello { font-size: 12.5px; }
-.is-full .db-go { min-height: 40px; margin-top: 5px; border-radius: 15px; box-shadow: 0 0 20px rgb(243 190 80 / .45); }
-.is-full .db-nav button { bottom: 88px; }
-.is-full .db-nav [data-db='-1'] { display: flex; right: 112px; padding: 0 10px 0 7px; }
-.is-full .db-nav [data-db='1'] { right: 16px; }
+.is-full .db-go { box-shadow: 0 0 20px rgb(243 190 80 / .45); }
+.is-full .db-bar { left: 18px; right: 18px; bottom: 86px; }
+.market:not(.is-full) .db-bar { gap: 6px; }
+.market:not(.is-full) .db-go { padding: 0 12px; font-size: 12.5px; }
+.market:not(.is-full) .db-tabs button { min-width: 42px; padding: 0 6px; font-size: 11.5px; }
+.market:not(.is-full) .db-go .icon { display: none; }
 .market-head { position: absolute; z-index: 4; inset: calc(18px + env(safe-area-inset-top, 0px)) 16px auto; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .market-head > * { pointer-events: auto; }
 .market-brand { display: flex; align-items: center; gap: 10px; color: #f7f1e3; text-shadow: 0 1px 8px rgb(0 0 0 / .8); }
@@ -140,6 +147,17 @@
 .tl-row .icon:last-child { width: 16px; height: 16px; }
 
 /* Đăng tin nhanh */
+.qk { padding: 12px; border: 1.5px solid var(--gold-line); border-radius: 18px; background: var(--surface); }
+.qk-head { display: flex; align-items: center; gap: 11px; }
+.qk-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--gg); color: #2a1b00; }
+.qk-icon .icon { width: 23px; height: 23px; }
+.qk h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 16.5px; line-height: 1.3; }
+.qk h2 em { padding: 1px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-family: var(--sans, inherit); font-size: 11px; font-style: normal; font-weight: 700; line-height: 1.6; white-space: nowrap; }
+.qk p { margin-top: 2px; color: var(--text-2); font-size: 12px; line-height: 1.45; }
+.qk-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.qk-go .btn { min-width: 0; min-height: 44px; padding: 0 8px; font-size: 13.5px; }
+[data-mode='advanced'] .qk { border: 1.5px solid transparent; border-radius: 22px; background: linear-gradient(var(--frame-in), var(--frame-in)) padding-box, var(--frame) border-box; box-shadow: var(--frame-shadow); }
+.qk:not(.market > .qk) { margin: 12px 0; }
 .qp { padding: 12px 8px 10px; border: 1.5px solid var(--gold-line); border-radius: 16px; background: var(--surface); }
 .qp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px 10px; }
 .qp-head h2 { font-size: 15.5px; line-height: 1.3; }
@@ -634,7 +652,6 @@
 .more-fields { border: 1px solid var(--line); border-radius: 16px; } .more-fields > :not(summary) { min-width: 0; margin: 0 10px 14px; } .more-fields .btn-row { flex-wrap: wrap; }
 .more-fields summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 8px 12px; cursor: pointer; list-style: none; } .more-fields summary::-webkit-details-marker { display: none; }
 .more-fields summary small { display: block; color: var(--text-2); font-size: 12.5px; } .more-fields summary .icon { flex: none; width: 20px; height: 20px; transition: transform .2s; } .more-fields[open] summary .icon { transform: rotate(180deg); }
-.form ~ .all-link { margin-top: 14px; }
 .posted-ok { margin: 10px 0; padding: 12px 14px; border-color: var(--accent); } .posted-ok p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; } .posted-ok p > span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #17895a; color: #fff; } .posted-ok p .icon { width: 16px; height: 16px; }
 .posted-ok > small { display: block; margin: 4px 0 10px; color: var(--text-2); }
 
@@ -662,7 +679,7 @@
 
 /* Thanh dưới và nút Đăng */
 :root { --nav-h: 72px; }
-.bottom-nav a { gap: 4px; font-size: 11px; }
+.bottom-nav a { gap: 4px; padding-inline: 3px; font-size: 11.5px; }
 .bottom-nav .icon { width: 24px; height: 24px; stroke-width: 1.9; }
 .bottom-nav a.nav-post { min-height: 52px; border-radius: 26px; font-size: 14.5px; transition: opacity .18s, visibility .18s; }
 .fab-away .bottom-nav a.nav-post { opacity: 0; visibility: hidden; }
@@ -689,18 +706,21 @@
   .bottom-nav a:not(.nav-post) { font-size: 10px; letter-spacing: -.2px; }
   [data-mode='advanced'] .bottom-nav a:not(.nav-post) { font-size: 9.5px; }
   .qp-types { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 2px; }
-  .is-full .db-nav [data-db='-1'] { display: none; }
+  .market:not(.is-full) .db-go { padding: 0 8px; font-size: 11.5px; } .market:not(.is-full) .db-tabs { padding: 0 1px; } .market:not(.is-full) .db-tabs button { min-width: 40px; padding: 0 5px; }
+  .is-full .db-bar { left: 12px; right: 12px; }
+  .db-bar { gap: 6px; } .db-go { padding: 0 10px; font-size: 12px; } .db-go .icon { display: none; } .db-tabs button { min-width: 40px; padding: 0 6px; font-size: 11.5px; }
   .qp-head h2 { font-size: 14px; }
 }
 @media not ((hover: hover) and (pointer: fine)) { .is-ad .gallery-nav { display: none; } }
 @media (hover: hover) and (pointer: fine) { .db-track, .spot-track { cursor: grab; } .spot-nav .icon-btn { display: grid; } }
 @media (min-width: 700px) {
+  .qk { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 16px; }
+  .qk-go { flex: none; margin-top: 0; } .qk-go .btn { padding: 0 18px; }
   .market .gems { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .market-head { inset-inline: var(--gutter); }
   .is-full .db-text { padding-inline: var(--gutter); }
   .tl-chips { left: var(--gutter); }
-  .is-full .db-nav [data-db='1'] { right: var(--gutter); }
-  .is-full .db-nav [data-db='-1'] { right: calc(var(--gutter) + 98px); }
+  .is-full .db-bar { left: var(--gutter); right: var(--gutter); }
   .item-list { grid-template-columns: 1fr 1fr; }
   .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .spot { flex-basis: 420px; }

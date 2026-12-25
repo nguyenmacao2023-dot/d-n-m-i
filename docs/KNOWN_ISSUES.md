@@ -83,3 +83,9 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 - Khách đăng nhập bằng Google hoặc Facebook giữa lúc đăng tin thì phải chọn lại ảnh.
 - `#/de-xuat-dia-diem` vẫn đòi đăng nhập trước khi điền.
 - Trên máy yếu, kiểu Nâng cao dùng nhiều lớp mờ nên có thể cuộn chậm. Chưa đo trên điện thoại thật.
+
+## Chỉ đường trong ứng dụng (25/12/2026)
+
+- Chưa đi thử ngoài phố. Đường lấy từ OpenStreetMap nên có thể thiếu lối mới mở hoặc đường tạm đóng.
+- Không dùng được khi mất mạng nếu máy chưa từng mở bảng Chỉ đường.
+- Người dùng báo nút Google Maps "không hoạt động" trên điện thoại. Liên kết đúng và mở được trên Chromium; chưa tái hiện được lỗi trên máy thật nên chưa rõ nguyên nhân.

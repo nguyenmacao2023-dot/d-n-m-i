@@ -10,7 +10,7 @@ Trang chủ và trang tổng hợp đều có hai thẻ lớn (Cơ quan, Sự ki
 | Xe buýt | `#/xe-buyt`, `/tuyen/:id`, `/tram/:id` | `js/pages/bus.js`, `js/services/bus.js` | `assets/data/bus.json`, `js/data/bus-names.js`, `js/data/bus-text.js` |
 | Địa điểm | `#/dia-diem`, `/:id` | `js/pages/places.js` | `js/data/places.js`, `place-more.js`, `place-photos.js`, `assets/photos/macao` |
 | Góc ảnh | `#/goc-anh`, `?muc=cong-dong` | `js/pages/snaps.js` | Địa điểm gợi ý; bài cộng đồng có ảnh |
-| Chỉ đường | hộp mở từ nút Chỉ đường | `js/ui/directions.js` | Điểm đi do người dùng chọn |
+| Chỉ đường | hộp mở từ nút Chỉ đường | `js/ui/directions.js`, `js/ui/route-map.js`, `js/services/duong-di.js` | `assets/data/duong-di.json`, điểm đi do người dùng chọn |
 | Pháp luật | `#/phap-luat`, `?nuoc=vn`, `?nuoc=tat-ca`, `/:id` | `js/pages/law.js` | `js/data/law.js` (Macao), `js/data/law-vn.js` (Việt Nam), tin gov.mo |
 
 Mã và dữ liệu từng mục chỉ tải khi mở mục đó. Trang chủ chỉ hỏi `api/news` khi khu này sắp vào màn hình.
@@ -44,7 +44,18 @@ Mã và dữ liệu từng mục chỉ tải khi mở mục đó. Trang chủ ch
 
 ## Chỉ đường
 
-Liên kết chỉ đường của Google Maps **phải có cả điểm đi và điểm đến**. Trước đây chỉ có điểm đến: Google tự đoán điểm đi, máy đang ở nơi khác hoặc chưa cho xem vị trí thì báo "nằm ngoài phạm vi chỉ đường" và hiện bản đồ thế giới. Nay `routeUrl()` trả về rỗng nếu thiếu điểm đi hoặc điểm đến không nằm trong Macao. Người dùng chọn vị trí hiện tại, một nơi có sẵn, hoặc tự gõ. Vị trí không được lưu. "Chỉ xem vị trí" dùng liên kết tìm tọa độ, không cần điểm đi.
+Đường đi **vẽ ngay trong ứng dụng**, không cần Google Maps, không cần khóa, không gửi điểm đi cho ai.
+
+- `js/ui/directions.js`: bảng Chỉ đường. Điểm đi là vị trí của máy, một nơi có sẵn, nơi tìm được, hoặc chạm vào bản đồ. Chỉ tự lấy vị trí khi người dùng đã cho phép từ trước.
+- `js/ui/route-map.js`: bản đồ nhỏ, cùng nền với Bản đồ Macao. `js/services/duong-di.js`: tìm đường (đi bộ, ô tô, đường xe buýt chạy giữa các trạm) và lời chỉ từng đoạn.
+- `transferRoutes()` trong `js/services/bus.js`: khi không có tuyến thẳng nào đang chạy thì tìm cách đổi xe một lần. Không ghép tuyến đêm với tuyến ngày. Tuyến đang chạy lúc đó đứng trước.
+- Mạng đường: `assets/data/duong-di.json` (653 KB, nén còn 236 KB, chỉ tải khi mở bảng), dựng từ OpenStreetMap qua Overture Maps bản 2026-12-16.0, giấy phép ODbL. Làm mới: `python3 -I tools/duong-di.py <thư mục tải về> <bản Overture>` (cần `pyarrow`), rồi `node --test tests/chi-duong.test.mjs`.
+- Giữ luật của nguồn: một chiều, cấm rẽ, cấm người đi bộ, làn riêng xe buýt, lối riêng tư. Bỏ đường đang xây. Cầu vượt và hầm xe chạy chỉ cho đi bộ khi nguồn ghi rõ là được.
+- Giới hạn: không biết kẹt xe, đường tạm đóng, giờ mở của thang máy và lối qua tòa nhà; không báo giờ lái xe. Giờ đi bộ tính 75 m mỗi phút, chưa tính dốc. 10 chặng xe buýt (chủ yếu qua Hoành Cầm) chưa có đường trong dữ liệu nên nối thẳng bằng nét đứt.
+
+Google Maps và ứng dụng bản đồ trong máy (`geo:` trên Android, Apple Maps trên iPhone) là lựa chọn thêm ở cuối bảng.
+
+Liên kết chỉ đường của Google Maps **phải có cả điểm đi và điểm đến**. Trước đây chỉ có điểm đến: Google tự đoán điểm đi, máy đang ở nơi khác hoặc chưa cho xem vị trí thì báo "nằm ngoài phạm vi chỉ đường" và hiện bản đồ thế giới. Nay `routeUrl()` trả về rỗng nếu thiếu điểm đi hoặc điểm đến không nằm trong Macao. Người dùng chọn vị trí hiện tại, một nơi có sẵn, hoặc tự gõ. Vị trí không được lưu. Chưa chọn điểm đi thì nút Google Maps chỉ mở vị trí của nơi đến.
 
 ## Xe buýt
 

@@ -12,6 +12,7 @@ import { paintAnonAuthor } from '../services/admin.js';
 import { isDemo } from '../core/config.js';
 import { readDraft, writeDraft, clearDraft, recallDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { quickCard } from '../ui/post-types.js';
 import { topBar, guestState, notFound, notice, emptyState } from '../ui/components.js';
 import { postCard, commentThread } from '../ui/social.js';
 import { toast } from '../ui/overlay.js';
@@ -88,7 +89,7 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
   return {
     title, nav: 'explore',
     body: html`${topBar({ title, back: '#/kham-pha', closeIcon: true })}
-      ${!post && html`<nav class="feed-tabs two" aria-label="${t('post.kind')}"><a aria-current="true"><span>${t('post.community')}</span></a><a data-replace href="#/dang-tin"><span>${t('listing.kind')}</span></a></nav>`}
+      ${!post && html`${quickCard()}<nav class="feed-tabs two" aria-label="${t('post.kind')}"><a aria-current="true"><span>${t('post.community')}</span></a><a data-replace href="#/dang-tin"><span>${t('listing.kind')}</span></a></nav>`}
       <form class="form card compose" novalidate>
         <label class="field" data-field="content"><span class="sr-only">${t('post.content')}</span><textarea name="content" rows="6" maxlength="${LIMITS.post}" placeholder="${t('post.placeholder')}">${post?.content ?? draft?.content ?? ''}</textarea><small class="counter"></small><em class="error"></em></label>
         ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}<div data-media ${post?.isAnon ? 'hidden' : ''}>${photoPicker()}</div>

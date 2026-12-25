@@ -122,7 +122,14 @@ export default [
       await page.waitForTimeout(1500);
       x.same(await shown(), first, 'Banner tự chạy');
       const seen = new Set([first]);
-      for (let n = 0; n < 3; n += 1) { const was = await shown(); await main(page, '[data-db="1"]').click(); await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown !== k, was); await page.waitForTimeout(500); seen.add(await shown()); }
+      for (let n = 0; n < 3; n += 1) { // mỗi nút là tên một buổi, bấm nút nào sang đúng buổi đó
+        const next = { morning: 'afternoon', afternoon: 'night', night: 'morning' }[await shown()];
+        await main(page, `[data-db=${next}]`).click();
+        await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown === k, next);
+        await page.waitForTimeout(500);
+        x.same(await main(page, '.db-tabs [aria-pressed=true]').getAttribute('data-db'), next, 'Nút đang sáng');
+        seen.add(await shown());
+      }
       x.same([seen.size, await shown()], [3, first], `Ba buổi ở ${width}`);
       x.same(await page.locator('.db-slide:not([inert])').count(), 1, 'Thẻ bấm được');
       const box = await page.locator('.db-slide:not([inert])').boundingBox();

@@ -1,8 +1,10 @@
 // Banner lớn đầu trang Chợ: ba buổi của Macao, buổi đang diễn ra đứng giữa, kéo sang trái hay phải để xem buổi khác.
-// Chạm thì vuốt, dùng chuột thì kéo hoặc bấm nút hai bên. Không tự chạy, không khóa. Mỗi buổi dẫn đến một trang có nội dung thật.
+// Chạm thì vuốt, dùng chuột thì kéo, hoặc bấm tên buổi. Không tự chạy, không khóa. Mỗi buổi dẫn đến một trang có nội dung thật.
+// Nút mở trang và ba tên buổi nằm chung một hàng (.db-bar) nên không bao giờ đè lên nhau, dù chữ dài hay máy hẹp.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
+import { getMode } from '../core/mode.js';
 import { periodAt, PERIODS } from '../core/theme.js';
 import { getPlace } from '../data/places.js';
 import { civicPhoto } from '../data/civic-photos.js';
@@ -23,11 +25,11 @@ export function slidesFor(now = new Date()) {
   return [-1, 0, 1].map((step) => { const key = ORDER[(at + step + 3) % 3]; return { key, ...TIMES[key], isNow: step === 0 }; });
 }
 const hello = () => [t(`hr.hello.${periodAt()}`), wish()].filter(Boolean).join(' · ');
-const slide = ({ key, href, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" draggable="false">
-  <div class="db-text"><p class="db-hello">${isNow ? hello() : t('hr.hours', { from: `${hours[0]}:00`, to: `${hours[1]}:00` })}</p><h2>${t(`hr.${key}.title`)}</h2><p class="db-note">${t(`hr.${key}.text`)}</p>
-    <a class="db-go" href="${href}" draggable="false">${t(`hr.${key}.go`)}${icon('arrow-right')}</a></div></article>`;
+const slide = ({ key, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" draggable="false">
+  <div class="db-text"><p class="db-hello">${isNow ? hello() : t('hr.hours', { from: `${hours[0]}:00`, to: `${hours[1]}:00` })}</p><h2>${t(`hr.${key}.title`)}</h2><p class="db-note">${t(`hr.${key}.text`)}</p></div></article>`;
 const inner = () => { const list = slidesFor(); return html`<div class="db-track" tabindex="0" role="group" aria-label="${t('hr.label')}">${list.map(slide)}</div>
-  <div class="db-nav">${[-1, 1].map((step) => html`<button type="button" data-db="${step}">${step < 0 && icon('chevron-left')}<span></span>${step > 0 && icon('chevron-right')}</button>`)}</div>`; };
+  <div class="db-bar"><a class="db-go" href="#/"><span></span>${icon('arrow-right')}</a>
+    <div class="db-tabs" role="group" aria-label="${t('hr.pick')}">${ORDER.map((key) => html`<button type="button" data-db="${key}" aria-label="${t(`hr.${key}.title`)}">${t(`hr.${key}.tab`)}</button>`)}</div></div>`; };
 export const dayBanner = () => html`<section class="db" data-day-banner aria-roledescription="carousel" aria-label="${t('hr.label')}">${inner()}</section>`;
 /** Tác giả và giấy phép ảnh của banner, ghi ở chân trang. */
 export const bannerCredits = () => ORDER.map((k) => TIMES[k].photo());
@@ -84,8 +86,12 @@ export function mountDayBanner(root) {
   const start = (at = 1) => {
     const list = slidesFor();
     const names = (i) => {
-      box.dataset.shown = list[i].key;
-      box.querySelectorAll('[data-db]').forEach((b) => { const next = list[(i + Number(b.dataset.db) + 3) % 3].key; b.querySelector('span').textContent = t(`hr.${next}.short`); b.setAttribute('aria-label', t(`hr.${next}.title`)); });
+      const { key, href } = list[i];
+      const go = box.querySelector('.db-go');
+      box.dataset.shown = key;
+      go.href = href;
+      go.querySelector('span').textContent = t(getMode() === 'advanced' ? `hr.${key}.go` : 'hr.go'); // thẻ kiểu Cơ bản hẹp hơn nên dùng chữ ngắn
+      box.querySelectorAll('[data-db]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.db === key)));
       box.querySelectorAll('.db-slide').forEach((s, n) => { s.inert = n !== i; });
     };
     view = dragTrack(box.querySelector('.db-track'), names);
@@ -93,7 +99,7 @@ export function mountDayBanner(root) {
     view.tell();
   };
   start();
-  box.addEventListener('click', (e) => { const b = e.target.closest('[data-db]'); if (b) view.go((view.index() + Number(b.dataset.db) + 3) % 3); });
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-db]'); if (b) view.go(slidesFor().findIndex((s) => s.key === b.dataset.db)); });
   // Qua mốc giờ thì đổi tại chỗ, không tải lại trang.
   const again = () => { if (!box.isConnected) { window.removeEventListener('ctm17:period', again); return; } box.innerHTML = String(inner()); start(); };
   window.addEventListener('ctm17:period', again);
