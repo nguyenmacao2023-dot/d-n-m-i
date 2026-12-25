@@ -57,7 +57,7 @@ Một agent chưa tham gia sửa đã đọc lại toàn bộ thay đổi và t�
 
 Preview và Production đang chạy, staging, điện thoại thật, Safari, Firefox. Xem danh sách thử tay ở [HANDOVER.md](HANDOVER.md).
 
-## Thêm ngày 25/12/2026, mới có trên `preview-ui`
+## Thêm ngày 25/12/2026, đưa lên `main` cùng ngày
 
 | Mã | Việc | Tệp chính |
 | --- | --- | --- |
