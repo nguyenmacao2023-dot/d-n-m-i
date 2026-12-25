@@ -45,4 +45,17 @@ export default [
     const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
     await page.getByText(x.t('quick.split', { n: 2 })).waitFor();
   }],
+  ['duyệt hay bỏ tin đều mời báo người gửi, câu soạn sẵn nằm trong ô chat', async (x) => {
+    x.s.quick.push(row('một', { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] }), row('hai', draft('reject')));
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.click('[data-post] [type=submit]');
+    await page.click('[data-tell] [data-action=chat]');
+    await page.locator('.chat-write textarea').waitFor();
+    const text = await page.locator('.chat-write textarea').inputValue();
+    x.ok(text.includes('Bán bàn còn tốt') && text.includes('#/tin/'), `Câu báo đã đăng: ${text}`);
+    await x.go(page, '#/duyet-tin');
+    await page.click('[data-drop]');
+    await page.click('#sheet [data-action=chat]');
+    await page.waitForFunction((t) => document.querySelector('.chat-write textarea')?.value === t.trim(), x.t('quick.rejectedText'));
+  }],
 ];

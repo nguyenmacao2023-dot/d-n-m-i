@@ -27,6 +27,8 @@ export const typePicker = (category = '') => html`<section class="qp pt" aria-la
 
 /** Tin vừa đăng xong trong lần mở trang này: trang chi tiết hiện lời báo kèm việc làm tiếp. */
 export const justPosted = new Set();
+/** Tin đăng nhanh vừa duyệt mà người gửi chưa được báo: mã tin → mã người gửi. */
+export const toTell = new Map();
 
 /** Thẻ Đăng tin nhanh còn trên màn hình, hoặc nút Đăng nổi đè lên khối chọn loại, thì ẩn nút đi: đã có đủ lối vào, che mất chỗ bấm thì khó dùng. */
 export function mountQuickPost(root) {

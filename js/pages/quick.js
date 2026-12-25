@@ -8,7 +8,7 @@ import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
-import { toast } from '../ui/overlay.js';
+import { toast, openSheet } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
 import { topBar, notice, emptyState } from '../ui/components.js';
@@ -112,6 +112,12 @@ export async function reviewQuickPage() {
     const b = e.target.closest('[data-drop]');
     if (!b || b.disabled) return;
     b.disabled = true;
-    try { await deleteQuick(b.dataset.drop); refresh(); } catch (error) { toast(error.message, 'error'); b.disabled = false; }
+    const sender = rows.find((r) => r.id === b.dataset.drop)?.user_id;
+    try {
+      await deleteQuick(b.dataset.drop);
+      await refresh();
+      // Bỏ tin rồi thì người gửi không biết: mời nhắn, lý do để người duyệt tự viết.
+      if (sender && sender !== getUser()?.id) openSheet(t('quick.tellRejected'), html`<button type="button" class="btn btn-primary btn-block" data-action="chat" data-user="${sender}" data-text="${t('quick.rejectedText')}">${icon('message-circle')}${t('quick.tell')}</button>`);
+    } catch (error) { toast(error.message, 'error'); b.disabled = false; }
   }));
 }
