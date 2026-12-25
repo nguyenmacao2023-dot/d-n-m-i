@@ -172,6 +172,7 @@ export default {
   'anon.comment': 'Comment anonymously',
   'anon.hint': 'Others cannot see your name; admins can when something is reported. Anonymous posts are text only and public.',
   'anon.editing': 'This post is anonymous.',
+  'quick.aiHelp': '✨ Just screenshot your post. An AI assistant writes it up, and an admin checks it before it goes live.',
   'quick.title': 'Quick post',
   'quick.intro': 'No account needed. Posts appear after review. People viewing the post can get your phone number to contact you.',
   'quick.body': 'Your post',

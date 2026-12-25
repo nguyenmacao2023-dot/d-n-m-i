@@ -17,6 +17,7 @@ export async function quickPage(_, query) {
     title, nav: 'post',
     body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
       <p class="notice">${t('quick.intro')}</p>
+      ${!isDemo && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
       <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
       <div class="field" data-photos><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>

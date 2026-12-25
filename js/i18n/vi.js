@@ -172,6 +172,7 @@ export default {
   'anon.comment': 'Bình luận ẩn danh',
   'anon.hint': 'Người khác không thấy tên bạn, quản trị viên vẫn biết khi có báo cáo. Bài ẩn danh chỉ có chữ, ai cũng xem được.',
   'anon.editing': 'Bài này đăng ẩn danh.',
+  'quick.aiHelp': '✨ Bạn chỉ cần chụp màn hình bài viết. Trợ lý AI sẽ viết giúp thành tin, quản trị viên xem lại rồi mới đăng.',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Không cần tài khoản. Tin được duyệt rồi mới hiện lên web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

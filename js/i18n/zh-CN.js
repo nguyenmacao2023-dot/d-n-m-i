@@ -172,6 +172,7 @@ export default {
   'anon.comment': '匿名评论',
   'anon.hint': '他人看不到你的名字，管理员处理举报时可以知道。匿名帖子只能发文字，所有人可见。',
   'anon.editing': '这是匿名帖子。',
+  'quick.aiHelp': '✨ 你只需截图帖子。AI 助手会帮你整理成信息，管理员审核后才发布。',
   'quick.title': '快速发布',
   'quick.intro': '无需账号。信息经审核后才会显示。联系电话会提供给看信息的人。',
   'quick.body': '信息内容',
