@@ -51,4 +51,11 @@ export default [
     await link.waitFor();
     x.ok((await page.locator('#main').innerText()).includes('Chị Bình'), 'Trang tin không ghi tên người bán');
   }],
+  ['số đỏ: admin thấy số tin chờ ở trang Cá nhân và trang Quản trị', async (x) => {
+    for (const n of [1, 2]) x.s.quick.push({ id: crypto.randomUUID(), body: `Tin chờ số ${n}`, phone: '66123456', images: [], shots: [], created_at: new Date().toISOString() });
+    const page = await x.open('#/tai-khoan', { user: WHO.sep });
+    x.same(await page.locator('.menu-list a[href="#/quan-tri"] .badge').innerText(), '2', 'Sai số ở trang Cá nhân');
+    await page.click('.menu-list a[href="#/quan-tri"]');
+    x.same(await page.locator('a[href="#/duyet-tin"] .badge').innerText(), '2', 'Sai số ở trang Quản trị');
+  }],
 ];

@@ -13,6 +13,7 @@ import { pushState, canInvite, pushShowsText } from '../services/push.js';
 import { callSetting } from '../services/calls.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
+import { countQuick } from '../services/quick.js';
 import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
 import { goBack, buildHash, pageNumber } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
@@ -34,7 +35,7 @@ export async function profilePage() {
   if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, OPEN)}` };
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
     // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
-    !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? listRequests().then((x) => x.length, () => 0) : 0]);
+    !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? Promise.all([listRequests().then((x) => x.length, () => 0), countQuick()]).then(([a, b]) => a + b) : 0]);
   const canSell = isDemo || ['merchant', 'admin'].includes(me?.role);
   return {
     title: t('nav.account'), nav: 'profile',

@@ -4,6 +4,8 @@ import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
 export const listQuick = () => api.rpc('admin_quick_posts', {});
+// Chỉ lấy mã tin để đếm, không tải ảnh. Lỗi thì coi như 0 để trang vẫn mở.
+export const countQuick = () => api.rpc('admin_quick_posts?select=id', {}).then((rows) => rows.length, () => 0);
 export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 
 /** Bản viết của AI, đã lọc theo đúng danh mục và lựa chọn của form. Trả về { values, warnings }. */
