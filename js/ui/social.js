@@ -118,11 +118,15 @@ export function feedList(items) {
   })}</div>`;
 }
 
+/** Nút Chặn hoặc Bỏ chặn một người, ở bình luận và trang cá nhân. Chặn thì hỏi lại trước (actions.js). */
+export const blockButton = ({ id, name, isBlocked }, { cls = '', label = '' } = {}) => html`<button class="${cls}" data-action="${isBlocked ? 'unblock' : 'ask-block'}" data-id="${id}" data-name="${name}" aria-label="${t(isBlocked ? 'block.undoName' : 'block.name', { name })}">${label || t(isBlocked ? 'chat.unblock' : 'block.short')}</button>`;
+
 const commentBody = (c, parentId) => html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name, '', c.author.avatar)}
   <div><div class="comment-bubble"><b>${authorLink(c.author)}</b><p>${c.content}</p></div>
     <p class="comment-meta"><time>${timeAgo(c.createdAt)}</time>
       <button data-reply="${parentId}" data-name="${c.author.name}">${t('comment.reply')}</button>
-      ${c.isMine ? html`<button data-action="ask-delete-comment" data-id="${c.id}">${t('action.delete')}</button>` : html`<button data-action="report" data-type="comment" data-id="${c.id}">${t('action.report')}</button>`}</p></div></div>`;
+      ${c.isMine ? html`<button data-action="ask-delete-comment" data-id="${c.id}">${t('action.delete')}</button>` : html`<button data-action="report" data-type="comment" data-id="${c.id}">${t('action.report')}</button>`}
+      ${c.canBlock && blockButton({ id: c.author.id, name: c.author.name, isBlocked: c.isBlocked })}</p></div></div>`;
 
 export const commentThread = (c) => html`<li>${c.status === 'published' ? commentBody(c, c.id) : html`<p class="comment-gone">${t('comment.gone')}</p>`}
   ${c.replies.length > 0 && html`<div class="replies">${c.replies.map((r) => commentBody(r, c.id))}</div>`}</li>`;

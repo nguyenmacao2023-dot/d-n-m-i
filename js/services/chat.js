@@ -97,9 +97,6 @@ const readers = new Set();
 export const onRead = (fn) => readers.add(fn);
 export async function markConversationRead(id) { closePush(`chat-${id}`); await api.rpc('mark_conversation_read', { p_conversation: id }); forget(); readers.forEach((fn) => fn()); }
 
-export async function blockUser(id) { await api.insert('user_blocks', { blocker_id: requireUser().id, blocked_id: id }, { ignoreDuplicates: true }); }
-export async function unblockUser(id) { await api.remove('user_blocks', [['blocker_id', `eq.${requireUser().id}`], ['blocked_id', `eq.${id}`]], 'blocked_id'); }
-
 /* Tin chưa gửi được: giữ trên máy theo từng người để tải lại trang không mất chữ. Gửi lại dùng đúng mã cũ nên không bị lặp. */
 export function readOutbox(id) { const box = readStore('outbox', null); return (box?.userId === getUser()?.id ? box.items[id] ?? [] : []).filter((m) => !m.media || held.has(m.clientId)).map((m) => (m.media ? { ...m, media: { ...m.media, url: held.get(m.clientId).url } } : m)); }
 function changeOutbox(id, change) {

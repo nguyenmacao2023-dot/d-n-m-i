@@ -45,6 +45,7 @@ export async function toggleFollowUser(id, on) {
   save('userFollows', toggle(follows(), id));
   return getPerson(id);
 }
+export async function setBlocked() { throw new Error(t('demo.noProfile')); } // bản xem thử không hiện nút chặn
 export async function listFollowedPeople() { requireUser(); return Promise.all(follows().map(getPerson)); }
 export async function getMyProfile() { const me = requireUser(); return { displayName: me.displayName, bio: me.bio, isPublic: own('profilePublic', true) }; }
 export async function updateMyProfile() { throw new Error(t('demo.noProfile')); }
