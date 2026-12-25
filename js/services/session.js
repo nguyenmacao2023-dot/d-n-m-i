@@ -39,6 +39,28 @@ if (!isDemo) {
   loadProfile().catch(() => {}); // mất mạng thì dùng tên đã lưu
 }
 
+// Đăng nhập nhanh: tài khoản thật với tên đăng nhập và mật khẩu ngẫu nhiên, chỉ cất trên máy này. Người dùng không cần biết hai thứ đó.
+// Đăng xuất thì khóa vẫn còn trên máy để bấm lại là vào đúng tài khoản cũ. Xóa dữ liệu trình duyệt là mất hẳn.
+const DEVICE = 'device-account';
+const randomText = (length) => Array.from(crypto.getRandomValues(new Uint8Array(length)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
+export const hasDeviceAccount = () => Boolean(readStore(DEVICE, null));
+export const isDeviceAccount = () => Boolean(user?.username) && readStore(DEVICE, null)?.username === user.username;
+/** Trả về true nếu vào lại tài khoản đã có trên máy, false nếu vừa tạo mới. */
+export async function quickSignIn() {
+  const saved = readStore(DEVICE, null);
+  if (saved) {
+    try { await signIn(saved); return true; } catch (error) {
+      if (error.code !== 'invalid_credentials') throw error; // lỗi mạng: giữ khóa để lần sau thử lại
+    }
+  }
+  const made = { username: `nhanh_${randomText(12)}`, password: randomText(32) };
+  // Cất khóa trước khi tạo: mạng đứt sau khi máy chủ đã tạo xong thì lần sau vẫn vào được. Không cất được thì không tạo tài khoản mồ côi.
+  if (!writeStore(DEVICE, made)) throw new Error(t('fast.noStorage'));
+  const { signedIn } = await signUp(made);
+  if (!signedIn) throw new Error(t('fast.retry'));
+  return false;
+}
+
 export const signInDemo = async () => { writeStore('session', DEMO_USER.id); setUser(DEMO_USER); };
 export async function signIn(input) { await api.signIn(input); await loadProfile().catch(() => {}); }
 export async function signUp(input) { const done = await api.signUp(input); await loadProfile().catch(() => {}); return done; }
@@ -56,8 +78,10 @@ export async function signOut() {
 
 export async function deleteAccount(password) {
   const { id } = requireUser();
-  await api.deleteAccount(password);
+  const device = isDeviceAccount();
+  await api.deleteAccount(device ? readStore(DEVICE, null).password : password);
   writeStore(`profile:${id}`, {});
+  if (device) writeStore(DEVICE, null);
 }
 
 export const { AuthRequiredError } = api;

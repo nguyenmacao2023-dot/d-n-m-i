@@ -404,7 +404,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
-      return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: body.username })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
+      return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: 'Thành viên 4821' })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
     }
     if ((m = /^\/storage\/v1\/object\/public\/([\w-]+)\/(.+)$/.exec(path)) && method === 'GET') return { image: true };
     if ((m = /^\/storage\/v1\/object\/sign\/([\w-]+)$/.exec(path)) && method === 'POST') return { json: body.paths.map((p) => ({ path: p, signedURL: `/object/sign/${m[1]}/${p}?token=gia`, error: null })) };

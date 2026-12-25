@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { shrinkImage } from '../ui/image.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
-import { getUser, renewRecoveryCode, AuthRequiredError } from '../services/session.js';
+import { getUser, renewRecoveryCode, AuthRequiredError, isDeviceAccount } from '../services/session.js';
 import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPosts, listMyReports } from '../services/social.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { changePassword, isRecovering } from '../services/supabase.js';
@@ -41,14 +41,15 @@ export async function profilePage() {
     title: t('nav.account'), nav: 'profile',
     body: html`${bar}
       <section class="profile-head">${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
-        <div><h2>${user.displayName}</h2>${roleBadge(me?.role ?? 'user')}${user.username && html`<p>${icon('user')}${t('account.username', { name: user.username })}</p>`}${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}</div></section>
+        <div><h2>${user.displayName}</h2>${roleBadge(me?.role ?? 'user')}${user.username && !isDeviceAccount() && html`<p>${icon('user')}${t('account.username', { name: user.username })}</p>`}${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}</div></section>
       <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
         .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
       ${!canSell && html`<nav class="menu-list card" aria-label="${t('merchant.title')}"><a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a></nav>`}
       ${canSell && html`<nav class="menu-list card" aria-label="${t('store.mine')}"><a href="#/tai-khoan/cua-hang">${icon('store')}<span>${t('store.mine')}</span>${icon('chevron-right')}</a>
         ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}</nav>`}
-      ${user.username && !user.hasRecovery && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
+      ${isDeviceAccount() && html`<p class="notice">${icon('info')}<span>${t('fast.account')} <a class="text-link" href="#/tai-khoan/ho-so">${t('profile.edit')}</a></span></p>`}
+      ${user.username && !user.hasRecovery && !isDeviceAccount() && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
       ${menu(unread, MENU, chats)}
       ${user.isDemo && notice(t('account.demo'))}
       <button class="btn btn-quiet btn-block" data-action="logout">${icon('log-out')}${t('account.logout')}</button>`,
@@ -109,8 +110,8 @@ export async function settingsPage() {
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>
-      ${user.hasPassword && html`<a href="#/mat-khau-moi">${icon('lock')}<span>${t('auth.changePassword')}</span>${icon('chevron-right')}</a>`}
-      ${user.username && html`<a href="#/ma-khoi-phuc">${icon('key-round')}<span>${t('recovery.title')}</span>${icon('chevron-right')}</a>`}`}
+      ${user.hasPassword && !isDeviceAccount() && html`<a href="#/mat-khau-moi">${icon('lock')}<span>${t('auth.changePassword')}</span>${icon('chevron-right')}</a>`}
+      ${user.username && !isDeviceAccount() && html`<a href="#/ma-khoi-phuc">${icon('key-round')}<span>${t('recovery.title')}</span>${icon('chevron-right')}</a>`}`}
       ${push && html`<button data-action="push" role="switch" aria-checked="${String(push === 'on')}">${icon('bell')}<span>${t('push.title')}</span><b class="switch-state">${t(push === 'on' ? 'settings.on' : push === 'blocked' ? 'push.blocked' : 'settings.off')}</b>${icon('chevron-right')}</button>
       ${push === 'on' && html`<button data-action="push-text" role="switch" aria-checked="${String(showText)}">${icon('message-circle')}<span>${t('push.text')}</span><b class="switch-state">${t(showText ? 'settings.on' : 'settings.off')}</b>${icon('chevron-right')}</button>
       <button data-action="push-test">${icon('send')}<span>${t('push.test')}</span>${icon('chevron-right')}</button>`}`}
