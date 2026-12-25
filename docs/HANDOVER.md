@@ -24,6 +24,9 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Đăng tin Tìm trọ, dán liên kết Google Maps, để mức "Gần đúng" | Không hiện địa chỉ nhà |
 | Sửa giá 12.000, xóa một số 0 | Còn 1.200 |
 | Đăng tin Việc làm, ghi lương 45 mà chưa chọn "Lương tính theo" | Báo đúng ô đó; chọn "giờ" thì tin hiện 45 MOP / giờ |
+| Đăng tin có ba ảnh, bấm "Làm ảnh bìa" ở ảnh thứ ba | Ảnh đó lên đầu; danh sách và trang tin hiện ảnh đó trước |
+| Tìm trọ, Bộ lọc, chọn cả Wifi và Máy giặt | Chỉ ra tin có đủ hai thứ; bỏ riêng từng thứ được |
+| iPhone: chạm ô chọn sắp xếp, xoay ngang máy | Trang không tự phóng to; tai thỏ không che nút hay chữ |
 | Chạm vào ảnh của tin, của bài cộng đồng, trong chat | Ảnh hiện trọn trên cả màn hình, vuốt sang được, chụm hai ngón để phóng to |
 | Gửi một video quay bằng điện thoại trong chat | Video vẫn xem được, có hình và tiếng |
 | Tắt mạng rồi bấm Tải thêm | Danh sách còn nguyên, có lời báo |

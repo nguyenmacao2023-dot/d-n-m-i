@@ -141,6 +141,8 @@ export const unitOf = (l) => { const f = getCategory(l.category)?.fields.find((x
 export const isFree = (l) => { const c = getCategory(l.category); return Boolean(c?.hasPrice && !c.noFree) && (l.price === 0 || (l.price === null && l.attributes?.adType === 'Cho tặng')); };
 export const FREE_CATEGORIES = CATEGORIES.filter((c) => c.hasPrice && !c.noFree).map((c) => c.slug);
 /** Các giá trị thỏa một lựa chọn của bộ lọc: chọn "Bao ở" thì tin "Bao ăn ở" cũng đúng. */
+/** Giá trị lọc của trường chọn nhiều nằm trên địa chỉ thành "Wifi,Bếp": tin phải có đủ mọi mục. */
+export const picks = (value) => [...new Set(String(value ?? '').split(',').map((v) => v.trim()).filter(Boolean))];
 export const fits = (f, value) => [value, ...(f.covers?.[value] ?? [])];
 /** Tin tuyển người đã quá hạn nộp, tính theo ngày ở Macao. */
 export const isOverdue = (l) => (getCategory(l.category)?.fields ?? []).some((f) => f.isDeadline && isAsked(f, l.attributes) && l.attributes[f.key] < macaoToday());

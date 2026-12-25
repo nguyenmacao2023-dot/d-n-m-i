@@ -67,3 +67,15 @@ Preview và Production đang chạy, staging, điện thoại thật, Safari, Fi
 Đơn vị lưu ở `category_data.payPer`, **không cần SQL**: hàm `save_listing` không chuyển cột `price_unit`, nên không dùng cột đó.
 
 Kiểm thử: logic 204/204. Trình duyệt 231 bài: lần chạy đủ đạt 229, hai bài còn lại là bài cũ so khớp dữ liệu tin trọ, đã cập nhật theo trường mới và chạy lại đạt. Ảnh chụp ở 390 và 1280 px đã xem bằng mắt. Chưa thử trên điện thoại thật.
+
+### Đợt hai cùng ngày
+
+| Mã | Việc | Tệp chính |
+| --- | --- | --- |
+| | Chọn ảnh bìa khi đăng và sửa tin; ảnh bìa là ảnh đầu, lưu bằng thứ tự ảnh sẵn có | `js/ui/photos.js`, `css/social.css` |
+| | Lọc nhiều tiện nghi cùng lúc, tin phải có đủ. Địa chỉ có dạng `?amenities=Wifi,Bếp`; liên kết cũ một mục vẫn chạy | `js/pages/browse.js`, `js/data/categories.js`, `js/services/*/marketplace.js` |
+| 7-3 phần còn lại | Bài thuế 2026 có ngày hết (`until`): từ 1/1/2027 tự ghi "Số liệu năm cũ", có lời nhắc, xếp cuối | `js/data/law.js`, `js/pages/law.js` |
+| 7-7 | Xoay ngang: lề trang, thanh dưới, bản đồ tránh vùng tai thỏ. Đo mọi trang ở 844x390 và 932x430 | `css/base.css` (`--safe-x`), `css/map.css` |
+| 7-8 | Mọi ô nhập có chữ từ 16px, để iPhone không tự phóng to | `css/components.css`, `css/map.css`, `css/rates.css` |
+
+Không cần SQL. Kiểm thử: logic 205/205, trình duyệt 238/238. Trong 7 bài trình duyệt mới, 6 bài hỏng khi chạy trên mã trước đợt này; bài còn lại chỉ canh để bài viết và cửa hàng không có nút ảnh bìa. Vùng tai thỏ đo bằng giả lập của Chromium, chưa thử trên iPhone thật.

@@ -34,12 +34,12 @@
 .convert-row { display: flex; align-items: center; height: 58px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
 .convert-row[data-side=vnd] { background: var(--accent-soft); border-color: var(--accent-line); }
 .convert-row:focus-within { border-color: var(--accent); }
-.convert-row b, .convert-row select { flex: none; width: 82px; padding: 0 0 0 16px; font-size: 15px; font-weight: 700; }
+.convert-row b, .convert-row select { flex: none; width: 86px; padding: 0 0 0 16px; font-size: 16px; font-weight: 700; }
 .convert-row select { height: 100%; padding-left: 12px; background: transparent; border: 0; }
 .convert-row select option { background: var(--surface); }
 .convert-row input { flex: 1; min-width: 0; height: 100%; padding: 0 16px 0 6px; text-align: right; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; background: none; border: 0; outline: 0; }
 .convert-row input[data-size=m] { font-size: 17px; }
-.convert-row input[data-size=s] { font-size: 14px; }
+.convert-row input[data-size=s] { font-size: 16px; }
 .convert-row:has([aria-invalid]) { border-color: var(--bad); }
 .rates-read { margin-top: 8px; font-size: 13px; font-weight: 600; }
 .rates-read.error { color: #ffc2bd; }
@@ -71,5 +71,4 @@
   .convert-row b, .convert-row select { width: 70px; padding-left: 12px; }
   .convert-row select { padding-left: 8px; }
   .convert-row input { padding-left: 0; }
-  .convert-row input[data-size=s] { font-size: 13px; }
 }

@@ -96,6 +96,30 @@ export default [
     await filter(page, { amenities: 'Bếp' });
     await shows(x, page, [], 'Đổi một điều kiện cho không khớp');
   }],
+  ['lọc nhiều tiện nghi cùng lúc: tin phải có đủ; bỏ riêng từng mục; tải lại vẫn giữ; liên kết cũ một mục vẫn chạy', async (x) => {
+    rooms(x);
+    const page = await x.open('#/danh-muc/tim-tro');
+    const drop = (name) => page.locator('#main [data-results]').getByRole('link', { name: x.t('filter.remove', { name }) });
+    await filter(page, { amenities: ['Wifi', 'Máy giặt'] });
+    await shows(x, page, [TRO.duoi], 'Có cả Wifi và máy giặt');
+    x.same([(await queryOf(page)).amenities, (await page.locator('.filter-btn .badge').innerText()).trim().split(/\s/)[0]], ['Wifi,Máy giặt', '2'], 'Địa chỉ và số bộ lọc');
+    await page.reload();
+    await x.ready(page);
+    await shows(x, page, [TRO.duoi], 'Tải lại trang');
+    await main(page, '[data-open-filters]').click();
+    x.same(await page.locator('#sheet [name=amenities]:checked').evaluateAll((l) => l.map((e) => e.value).sort()), ['Máy giặt', 'Wifi'], 'Bảng Bộ lọc mở lại');
+    await page.keyboard.press('Escape');
+    await drop('Máy giặt').click();
+    await shows(x, page, [TRO.tren, TRO.duoi], 'Bỏ máy giặt, còn Wifi');
+    await drop('Wifi').click();
+    await page.waitForFunction(() => !location.hash.includes('amenities'));
+    x.same(await page.locator('.active-chips').count(), 0, 'Vẫn còn nút bỏ lọc');
+    await filter(page, { amenities: ['Wifi', 'Bếp'] });
+    await shows(x, page, [], 'Không tin nào có đủ');
+    for (const [value, want] of [['Wifi', [TRO.tren, TRO.duoi]], [',Wifi,,Wifi, ', [TRO.tren, TRO.duoi]], ['Hồ bơi', []]]) { await x.go(page, `#/danh-muc/tim-tro?amenities=${encodeURIComponent(value)}`); await shows(x, page, want, `amenities=${value}`); }
+    await x.go(page, '#/danh-muc/tim-tro?amenities=,');
+    await shows(x, page, [TIN.nha, ...Object.values(TRO)], 'Chỉ có dấu phẩy thì coi như không lọc');
+  }],
   ['gõ tìm loại giường, có dấu hoặc không: ra đúng tin dù tiêu đề không ghi', async (x) => {
     rooms(x);
     const page = await x.open('#/danh-muc/tim-tro?searching=1');

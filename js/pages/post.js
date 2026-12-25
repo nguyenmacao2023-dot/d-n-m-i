@@ -87,7 +87,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
       let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: lần gửi trước lỡ đã tới nơi thì gửi lại không sinh tin thứ hai
-      const images = mountPhotos(form, listing?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button });
+      const images = mountPhotos(form, listing?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button, cover: true });
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
       const placeField = form.querySelector('[data-field=place]');
       const { name: _, ...kept } = cleanPlace(v.place) ?? {};

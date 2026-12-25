@@ -25,7 +25,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | | Tin tuyển người quá hạn nộp: chỉ ghi "Quá hạn nộp" (đang làm) hay ẩn luôn? | Giữ như đang làm |
 | | Cho chủ bài sửa bài cộng đồng bị ẩn không? Hiện không, vì database từ chối | Tùy bạn |
 | | Chủ bài có được xóa bình luận của người khác dưới bài mình không? | Tùy bạn |
-| | Thêm loại tin "Cần thuê"; chọn nhiều tiện nghi cùng lúc; đổi thứ tự ảnh; nháp cho form sửa tin | Tính năng mới, xếp sau |
+| | Thêm loại tin "Cần thuê"; xếp lại tùy ý thứ tự ảnh (đã chọn được ảnh bìa); nháp cho form sửa tin | Tính năng mới, xếp sau |
 | | Tìm ưu tiên đúng dấu ("bún" trước "bùn"); tìm chéo ngôn ngữ | Tính năng mới, xếp sau |
 | | Chạy bộ thử tự động mỗi lần đẩy mã (GitHub Actions) | Nên có |
 | | Đổi địa chỉ `#/…` thành địa chỉ thường để Google đọc được mọi trang | Thay đổi lớn, cần kế hoạch riêng |
@@ -39,14 +39,13 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 5-8 | Form đề xuất địa điểm: nền bản đồ lỗi không có lời báo | Nhỏ; vẫn đặt ghim được |
 | 6-1 | Bỏ tọa độ khỏi video chỉ làm với MP4 và MOV, ở phần mô tả của tệp. Máy quay hành động và flycam ghi đường đi vào một rãnh dữ liệu riêng thì chưa bỏ | Hiếm khi gửi trong chat; muốn bỏ phải ghép lại tệp |
 | 7-5 | Đồng hồ máy chậm trên 15 phút: thời tiết, tin tức báo lỗi | Hiếm |
-| 7-7 | iPhone xoay ngang: nội dung có thể lấn vùng tai thỏ | Cần máy thật |
-| 7-8 | Vài ô nhập chữ dưới 16px, iPhone có thể tự phóng to | Nghi vấn, cần máy thật |
+| 7-7, 7-8 | Tai thỏ khi xoay ngang và ô nhập dưới 16px đã sửa ngày 25/12/2026, mới đo trên Chromium giả lập | Cần xem lại trên iPhone thật |
+| | Bài `thue-luong-2026` từ 1/1/2027 tự ghi "Số liệu năm cũ"; bài cho năm 2027 chưa có | Cần có quy định năm 2027 để viết |
 | 7-9 | Tham số lạ đi vòng qua bộ đệm của `/api/news`, `/api/events` | Nghi vấn, cần đo trên Vercel |
 | 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
 | | Bản đồ: một lần thấy lỗi `getZoom` trong console khi máy thử quá tải | Nghi vấn: vào ra trang bản đồ 34 lần với CPU chậm 4 lần không lặp lại |
 | 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |
-| | Bài `thue-luong-2026` vẫn ghi "Đang áp dụng" sang năm 2027 | Cần có quy định năm 2027 để viết |
 
 ## 4. Luồng chưa có bài thử giao diện (10-4)
 

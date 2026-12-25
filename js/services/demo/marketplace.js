@@ -2,7 +2,7 @@
 import { term } from '../../core/i18n.js';
 import { pageNumber } from '../../core/router.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
-import { CATEGORIES, getCategory, isFree, isOverdue, fits, matchOptions } from '../../data/categories.js';
+import { CATEGORIES, getCategory, isFree, isOverdue, fits, picks, matchOptions } from '../../data/categories.js';
 import { CONFIG, CURRENCIES, areasNamed } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -67,7 +67,7 @@ export async function searchListings(o = {}) {
     for (const f of getCategory(o.category)?.fields ?? []) {
       const [value, own] = [o.attributes?.[f.key], l.attributes[f.key]];
       if (!value) continue;
-      if (f.type === 'date' ? isDay(value) && !(own <= value) : f.type === 'checks' ? !own?.includes(value) : !fits(f, value).includes(own ?? f.fallback)) return false;
+      if (f.type === 'date' ? isDay(value) && !(own <= value) : f.type === 'checks' ? !picks(value).every((v) => own?.includes(v)) : !fits(f, value).includes(own ?? f.fallback)) return false;
     }
     if (words.length) {
       const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi}`);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sideways, nameless, contrast } from '../do-trang.mjs';
+import { sideways, nameless, contrast, smallInputs, underNotch } from '../do-trang.mjs';
 import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
@@ -61,6 +61,20 @@ export default [
     const chat = furnish(x);
     const page = await x.open('#/', { user: WHO.lan });
     await tour(x, page, hashes(x, chat), () => page.evaluate(nameless));
+  }],
+  ['ô nhập không dưới 16px (iPhone tự phóng to); xoay ngang thì không gì nằm trong vùng tai thỏ', async (x) => {
+    const chat = furnish(x);
+    const page = await x.open('#/', { user: WHO.lan, width: 390 });
+    const cdp = await page.context().newCDPSession(page);
+    await tour(x, page, hashes(x, chat), async () => {
+      const bad = [];
+      for (const [width, height, side] of [[390, 800, 0], [844, 390, 59], [932, 430, 59]]) {
+        await page.setViewportSize({ width, height });
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: side, right: side, bottom: side && 21 } });
+        for (const line of await page.evaluate(side ? underNotch : smallInputs, side)) bad.push(`${width}px: ${line}`);
+      }
+      return bad;
+    });
   }],
   ['chữ trên nền một màu đạt tương phản 4,5 (chữ lớn 3)', async (x) => {
     const chat = furnish(x);

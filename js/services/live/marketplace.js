@@ -1,6 +1,6 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
-import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits } from '../../data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } from '../../data/categories.js';
 import { AREAS, CONFIG, areasNamed } from '../../core/config.js';
 import { fold, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -166,7 +166,7 @@ export async function searchListings(o = {}) {
     if (!value) continue;
     const column = `category_data->>${f.key}`;
     if (f.type === 'date') { if (isDay(value)) add(column, `lte.${value}`); } // vào ở được từ ngày đó trở về trước
-    else if (f.type === 'checks') add(`category_data->${f.key}`, `cs.${JSON.stringify([value])}`);
+    else if (f.type === 'checks') add(`category_data->${f.key}`, `cs.${JSON.stringify(picks(value))}`);
     else if (f.fallback === value) add('or', `(${column}.is.null,${column}.eq.${JSON.stringify(value)})`);
     else { const values = fits(f, value); add(column, values.length > 1 ? inList(values.map((v) => JSON.stringify(v))) : `eq.${value}`); }
   }

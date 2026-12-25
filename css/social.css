@@ -23,7 +23,7 @@
 .composer-sell { flex: none; gap: 6px; padding: 0 14px; background: var(--gold); color: #3b2b00; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .composer-sell .icon { width: 18px; height: 18px; }
 
-.feed-tabs { position: sticky; top: 0; z-index: 9; display: flex; margin: 0 calc(-1 * var(--gutter)); padding: 0 calc(var(--gutter) - 8px); background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.feed-tabs { position: sticky; top: 0; z-index: 9; display: flex; margin: 0 calc(-1 * var(--gutter)); padding: 0 max(var(--gutter) - 8px, var(--safe-x)); background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .feed-tabs::-webkit-scrollbar { display: none; }
 .topbar + .feed-tabs { top: 60px; margin-bottom: 12px; }
 .feed-tabs a { flex: 1 1 auto; display: grid; justify-items: center; padding: 0 5px; color: var(--text-2); font-size: 14px; font-weight: 500; white-space: nowrap; }
@@ -187,6 +187,11 @@
 .compose-media > div { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; }
 .compose-media img { width: 100%; height: 100%; object-fit: cover; }
 .compose-media .icon-btn { position: absolute; top: 6px; right: 6px; background: var(--glass); color: #fff; }
+.is-cover, .to-cover { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; max-width: calc(100% - 12px); padding: 0 10px; border-radius: 10px; background: var(--glass); color: #fff; font-size: 12.5px; font-weight: 600; }
+.is-cover { min-height: 28px; background: var(--accent); color: var(--on-accent); }
+.to-cover { min-height: 44px; }
+.field > .compose-media:not(:empty) + .pick { margin-top: 10px; }
+@media (max-width: 359px) { .compose-media:has(.to-cover) > div { aspect-ratio: 1; } } /* đủ cao để nút ảnh bìa không chồng lên nút bỏ ảnh */
 .radios label { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 15px; }
 .radios label + label { border-top: 1px solid var(--line); }
 .radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }

@@ -8,16 +8,27 @@ import { shrinkImage } from './image.js';
 export const photoPicker = (label = t('post.addPhoto')) => html`<div class="compose-media" data-previews></div>
   <label class="btn btn-quiet pick">${icon('image-plus')}${label}<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label>`;
 
-/** Gắn vào form. Trả về mảng ảnh hiện tại; mảng được sửa tại chỗ khi người dùng thêm hoặc bỏ ảnh. */
-export function mountPhotos(form, initial, { max, maxSide, button, onAdd = () => {} }) {
+/** Gắn vào form. Trả về mảng ảnh hiện tại; mảng được sửa tại chỗ khi người dùng thêm, bỏ hoặc đổi ảnh bìa.
+    cover: ảnh đầu là ảnh bìa (ảnh hiện ở danh sách), các ảnh sau có nút đưa lên làm bìa. */
+export function mountPhotos(form, initial, { max, maxSide, button, cover = false, onAdd = () => {} }) {
   const media = [...initial];
   const box = form.querySelector('[data-previews]');
   const picker = form.querySelector('.pick input');
   const draw = () => {
-    box.innerHTML = String(html`${media.map((src, i) => html`<div><img src="${src}" alt="${t('post.photoN', { n: i + 1 })}"><button type="button" class="icon-btn" data-remove="${i}" aria-label="${t('post.removePhoto', { n: i + 1 })}">${icon('x')}</button></div>`)}`);
+    box.innerHTML = String(html`${media.map((src, i) => html`<div><img src="${src}" alt="${t('post.photoN', { n: i + 1 })}"><button type="button" class="icon-btn" data-remove="${i}" aria-label="${t('post.removePhoto', { n: i + 1 })}">${icon('x')}</button>${cover && media.length > 1 && (i ? html`<button type="button" class="to-cover" data-cover="${i}" aria-label="${t('form.makeCoverN', { n: i + 1 })}">${t('form.makeCover')}</button>` : html`<span class="is-cover">${t('form.cover')}</span>`)}</div>`)}`);
     form.querySelector('.pick').hidden = media.length >= max;
   };
-  box.addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) { media.splice(Number(b.dataset.remove), 1); draw(); } });
+  // Vẽ lại làm mất nút vừa bấm: trả tiêu điểm về ảnh cùng chỗ để người dùng bàn phím không phải đi lại từ đầu.
+  const focusAt = (i) => (box.querySelector(`[data-remove="${Math.min(i, media.length - 1)}"]`) ?? picker).focus({ preventScroll: true });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-remove], [data-cover]');
+    if (!b) return;
+    const i = Number(b.dataset.remove ?? b.dataset.cover);
+    const [photo] = media.splice(i, 1);
+    if (b.dataset.cover) media.unshift(photo);
+    draw();
+    focusAt(b.dataset.cover ? 0 : i);
+  });
   picker.addEventListener('change', async () => {
     const files = [...picker.files];
     picker.value = '';
