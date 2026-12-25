@@ -49,6 +49,8 @@ route('/danh-muc/:slug', categoryPage);
 route('/ty-gia', ratesPage);
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
 route('/chia-tien', later('./pages/split.js', 'splitPage'));
+route('/giay-to', later('./pages/papers.js', 'papersPage'));
+route('/so-gui-tien', later('./pages/remit.js', 'remitPage'));
 route('/cau-noi', later('./pages/phrases.js', 'phrasesPage'));
 route('/lich', later('./pages/calendar.js', 'calendarPage'));
 route('/thoi-tiet', later('./pages/weather.js', 'weatherPage'));

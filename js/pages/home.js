@@ -18,6 +18,7 @@ import { discoverBlock, mountDiscover } from '../ui/discover.js';
 import { shopCard } from './functions.js';
 import { searchName, countNew } from './browse.js';
 import { savedSearches, seenIds } from '../core/mine.js';
+import { paperNotice } from '../ui/papers.js';
 import { searchText, fillNew } from '../ui/mine.js';
 
 const LATEST = 5;
@@ -115,6 +116,7 @@ export async function homePage() {
         <p class="slogan">${t('home.slogan')}</p></header>
       <h1 class="sr-only">Chợ Việt Macao</h1>
       ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
+      ${paperNotice()}
       ${todayCards()}
       ${banners()}
       ${mapPromo()}

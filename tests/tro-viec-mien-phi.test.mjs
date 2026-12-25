@@ -85,7 +85,7 @@ test('gõ tên lựa chọn khớp đúng giá trị lưu', () => {
   assert.deepEqual(matchOptions('duoi'), [['roomType', ['Giường tầng dưới']]]);
 });
 test('mọi nhãn, lựa chọn, gợi ý của danh mục đều có tiếng Trung và tiếng Anh', () => {
-  const words = CATEGORIES.flatMap((c) => [c.nameVi, ...(c.availability ?? []), ...(c.variant?.availability ?? []), c.priceLabel, ...c.fields.flatMap((f) => [f.label, f.placeholder, f.hint, f.filterLabel, ...(f.options ?? [])])]).filter(Boolean);
+  const words = CATEGORIES.flatMap((c) => [c.nameVi, ...(c.availability ?? []), ...(c.variant?.availability ?? []), c.priceLabel, c.variant?.priceLabel, ...c.fields.flatMap((f) => [f.label, f.placeholder, f.hint, f.filterLabel, ...(f.options ?? [])])]).filter(Boolean);
   for (const [name, terms] of [['zh-CN', zhTerms], ['en', enTerms]]) assert.deepEqual([...new Set(words)].filter((w) => !(w in terms)), [], name);
   for (const k of ['free.label', 'room.now', 'caution.tim-tro']) assert.ok(zh[k] && en[k], k);
 });

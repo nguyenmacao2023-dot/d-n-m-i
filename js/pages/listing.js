@@ -4,7 +4,7 @@ import { icon } from '../ui/icons.js';
 import { areaName } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
-import { getCategory, availabilityOf, isAsked, isFree, unitOf } from '../data/categories.js';
+import { getCategory, availabilityOf, isAsked, isFree, isWanted, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
@@ -40,7 +40,7 @@ function toolLink(l) {
   const per = l.price > 0 && unitOf(l);
   if (!per) return '';
   if (l.category === 'viec-lam' && l.currency !== 'VND') return html`<a class="text-btn tool-link" href="${buildHash('/tinh-luong', { luong: l.price, theo: per, tien: l.currency })}">${icon('calculator')}${t('listing.toPay')}</a>`;
-  if (l.category === 'tim-tro' && l.currency === 'MOP' && per === 'tháng') return html`<a class="text-btn tool-link" href="${buildHash('/chia-tien', { nha: l.price })}">${icon('coins')}${t('listing.toSplit')}</a>`;
+  if (l.category === 'tim-tro' && !isWanted(l) && l.currency === 'MOP' && per === 'tháng') return html`<a class="text-btn tool-link" href="${buildHash('/chia-tien', { nha: l.price })}">${icon('coins')}${t('listing.toSplit')}</a>`;
   return '';
 }
 
@@ -100,8 +100,9 @@ export async function listingPage({ id }) {
       if (s || person) searchListings({ ...(s ? { storeId: s.id } : { ownerId: l.ownerId }), excludeId: l.id, pageSize: 4 }).then((more) => fillLater(moreBox, more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t(s ? 'listing.moreFromStore' : 'listing.moreFromSeller')}</h2><a href="${s ? `#/cua-hang/${s.id}` : `#/nguoi-dung/${l.ownerId}?tab=tin`}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
       const similarBox = root.querySelector('[data-later=similar]');
       const kind = category.fields.find((f) => f.chips)?.key;
+      const variant = category.fields.find((f) => f.key === category.variant?.key);
       searchListings({ category: l.category, available: Boolean(category.availability), excludeId: l.id, pageSize: 24 })
-        .then(({ items }) => alike(l, items, { kind, variant: category.variant?.key }))
+        .then(({ items }) => alike(l, items, { kind, variant: variant?.key, usual: variant?.fallback }))
         .then((items) => fillLater(similarBox, items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.similar')}</h2><a href="#/danh-muc/${l.category}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${items.map(listingRow)}</div></section>`), () => {});
       if (!mine) rememberSeen(l.id);
       mountGallery(root.querySelector('.gallery'));

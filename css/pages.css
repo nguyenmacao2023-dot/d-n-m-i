@@ -248,3 +248,35 @@
 .phrase-big b { font-size: clamp(38px, 13vw, 64px); line-height: 1.25; }
 .phrase-big .say-vi { font-size: 18px; }
 .phrase-big small { margin-top: 8px; color: var(--text-2); }
+/* Nhắc hạn giấy tờ */
+.papers { display: grid; gap: 10px; margin: 10px 0; }
+.paper { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 14px; border-left: 4px solid var(--accent); }
+.paper > div:first-child { overflow-wrap: anywhere; }
+.paper small { display: block; color: var(--text-2); font-size: 13px; }
+.paper-left { font-weight: 600; text-align: right; }
+.paper.is-soon { border-left-color: #c98512; }
+.paper.is-past { border-left-color: var(--bad); }
+.paper.is-past .paper-left { color: var(--bad); }
+.paper-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.paper-tools .btn { min-height: 44px; }
+.paper-tools > span { display: flex; gap: 8px; margin-left: auto; }
+[data-paper] h2 { margin-bottom: 8px; font-size: 16px; overflow-wrap: anywhere; }
+.paper-due { align-items: center; margin-top: 12px; color: inherit; text-decoration: none; }
+.paper-due > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.paper-due small { display: block; font-size: 12.5px; }
+/* So chỗ gửi tiền */
+.remit-place { min-width: 0; margin: 0 0 12px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); }
+.remit-place legend { float: left; width: 100%; margin-bottom: 6px; padding: 0; font-weight: 600; }
+.remit-place legend + * { clear: both; }
+.remit-name { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; margin-bottom: 8px; }
+.remit-name input { width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); font-size: 16px; }
+.remit-name .icon-btn:disabled { opacity: .35; }
+.tool-form > .btn { min-height: 44px; }
+.remit-out [data-best] strong, .remit-out [data-best] small { color: var(--accent); }
+.remit-out { margin: 0 0 10px; padding: 0; list-style: none; }
+.remit-out strong { font-size: 17px; }
+.rates-page .menu-list { margin-top: 12px; }
+/* Câu hỏi soạn sẵn trong chat */
+.chat-asks { display: flex; gap: 8px; padding: 0 0 8px; overflow-x: auto; scrollbar-width: none; }
+.chat-asks[hidden] { display: none; }
+.chat-asks .chip { flex: none; min-height: 44px; }

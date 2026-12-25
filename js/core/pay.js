@@ -1,4 +1,4 @@
-// Quy đổi lương và chia tiền phòng. Chỉ tính toán, không đọc ghi dữ liệu, không chứa chữ hiển thị.
+// Quy đổi lương, chia tiền phòng và so chỗ gửi tiền. Chỉ tính toán, không đọc ghi dữ liệu, không chứa chữ hiển thị.
 
 /** Lương tối thiểu MOP từ 1/1/2026 (Luật 14/2025). Nguồn và ngày kiểm: bài 'luong-toi-thieu' trong data/law.js; đổi luật thì sửa cả hai, kiểm thử so hai nơi với nhau. */
 export const MIN_WAGE = { 'giờ': 35, 'ngày': 280, 'tuần': 1680, 'tháng': 7280 };
@@ -33,3 +33,7 @@ export function splitBill({ rent = 0, bills = 0 }, days) {
   const shared = share(bills, days);
   return days.map((_, i) => ({ rent: rents[i], bills: shared[i], total: Math.round((rents[i] + shared[i]) * STEP) / STEP }));
 }
+
+/** Tiền Việt người nhà nhận được ở từng nơi, nhiều nhất lên trước. amount là tất cả số tiền bỏ ra, phí trừ vào đó trước khi đổi. places: [{ name, rate, fee }]; nơi chưa có tỷ giá hoặc phí ăn hết tiền thì bỏ qua. */
+export const compareRemit = (amount, places) => places.filter((p) => p.rate > 0 && p.fee >= 0 && p.fee < amount)
+  .map((p) => ({ ...p, vnd: Math.floor(Math.round((amount - p.fee) * p.rate * 100) / 100) })).sort((a, b) => b.vnd - a.vnd);

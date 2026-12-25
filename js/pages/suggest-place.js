@@ -37,6 +37,7 @@ export async function suggestPlacePage() {
       <div class="field" data-field="pin" role="group" aria-label="${t('sug.pin')}"><span>${t('sug.pin')}${star(t('form.required'))}</span><small>${t('sug.pinHint')}</small>
         <div class="vm-mapbox vm-pinbox"><div class="vm-map" data-map tabindex="-1"><p class="vm-wait" role="status">${t('state.loading')}</p></div>
           <div class="vm-tools"><button type="button" data-here>${icon('locate-fixed')}<span>${t('sug.here')}</span></button></div></div>
+        <p class="muted small" data-tiles role="status" hidden>${t('sug.tilesBad')}</p>
         <p class="muted small" data-at role="status"></p><em class="error" id="err-pin"></em></div>
       ${field('about', t('sug.about'), html`<textarea name="about" rows="3" maxlength="${PLACE_LIMITS.about}" aria-describedby="err-about"></textarea>`, { required: false, hint: t('sug.aboutHint') })}
       ${notice(t('sug.privacy'))}
@@ -63,7 +64,7 @@ export async function suggestPlacePage() {
       form.querySelector('[data-at]').textContent = t('sug.placed');
       view?.spot(at, move);
     };
-    createMap(form.querySelector('[data-map]'), { onPick() {}, onTiles() {}, onSpot: put }).then((made) => {
+    createMap(form.querySelector('[data-map]'), { onPick() {}, onTiles: (ok) => { form.querySelector('[data-tiles]').hidden = ok; }, onSpot: put }).then((made) => {
       if (!made) return;
       view = made;
       form.querySelector('.vm-wait')?.remove();

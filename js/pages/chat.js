@@ -18,6 +18,8 @@ import { refresh, replaceRoute, buildHash } from '../core/router.js';
 import { MESSAGE_LIMIT, PHOTO_LIMIT, FIRST_LIMIT, VIDEO_TYPES, holdFile, listConversations, getConversation, listMessages, markConversationRead, addToOutbox, dropFromOutbox, discardMessage, dropFile, deliver, stopDelivery, onDelivery, isSending, pendingOf } from '../services/chat.js';
 import { onPing, isLive } from '../services/realtime.js';
 import { callSetting } from '../services/calls.js';
+import { getListing } from '../services/marketplace.js';
+import { questionsFor } from '../data/ask.js';
 
 const noDemo = () => emptyState({ iconName: 'message-circle', title: t('chat.noDemo'), text: t('chat.noDemoText'), action: html`<button class="btn btn-primary" data-action="exit-demo">${t('demo.exit')}</button>` });
 
@@ -94,7 +96,7 @@ const tool = (name, label, attrs = '') => html`<button type="button" class="chat
 const fileTool = (name, label, attrs) => html`<label class="chat-tool" title="${label}">${icon(name)}<input type="file" ${raw(attrs)} aria-label="${label}"></label>`;
 const composer = (c) => html`<form data-chat-form>
   ${mode(c) === 'first' && html`<p class="chat-first" data-first role="status">${firstNote(c)}</p>`}
-  <div class="chat-picked" data-picked></div><div class="chat-rec" data-rec hidden></div>
+  <div class="chat-asks" data-asks role="group" aria-label="${t('ask.title')}" hidden></div><div class="chat-picked" data-picked></div><div class="chat-rec" data-rec hidden></div>
   <div data-write><textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea><button class="send" aria-label="${t('chat.send')}">${icon('send')}</button></div>
   <div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}
     ${mode(c) === 'open' && html`${fileTool('image-plus', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
@@ -128,6 +130,7 @@ function mountThread(root, start, first, draft) {
   const older = root.querySelector('[data-older]');
   const barBox = root.querySelector('[data-bar]');
   let form = null;
+  let asks = []; // câu hỏi soạn sẵn, chỉ khi người mua chưa nhắn gì về tin này
   const menu = root.querySelector('[data-action=chat-menu]');
   let rows = first.items;
   let waiting = pendingOf(c.id);
@@ -148,7 +151,15 @@ function mountThread(root, start, first, draft) {
     let at = list.firstElementChild;
     for (const [, { el }] of next) { if (el === at) at = at.nextElementSibling; else list.insertBefore(el, at); }
     while (at) { const gone = at; at = at.nextElementSibling; gone.remove(); }
+    drawAsks();
     if (stick) toEnd();
+  }
+  function drawAsks() {
+    const box = form?.querySelector('[data-asks]');
+    if (!box) return;
+    const show = asks.length > 0 && !rows.some((m) => m.isMine) && !waiting.length;
+    if (show && !box.firstChild) box.innerHTML = String(html`${asks.map((key) => html`<button type="button" class="chip" data-ask>${t(key)}</button>`)}`);
+    box.hidden = !show;
   }
   function merge(items) {
     const known = new Map([...rows, ...items].map((m) => [m.id, m]));
@@ -322,6 +333,16 @@ function mountThread(root, start, first, draft) {
 
     el('pick-place')?.addEventListener('click', () => { showEmoji(false); pickPlace((place) => queue([{ clientId: crypto.randomUUID(), body: '', place }])); });
 
+    // Câu soạn sẵn nối thêm vào ô nhập, để hỏi mấy điều trong một tin; người dùng tự bấm gửi.
+    el('asks').addEventListener('click', (e) => {
+      const text = e.target.closest('[data-ask]')?.textContent;
+      if (!text || input.value.includes(text)) return;
+      const next = `${input.value.trimEnd()}${input.value.trim() ? ' ' : ''}${text}`;
+      if (next.length > MESSAGE_LIMIT) return;
+      input.value = next;
+      grow();
+    });
+    drawAsks();
     send.addEventListener('pointerdown', (e) => e.preventDefault()); // giữ bàn phím mở sau khi gửi
     // Máy tính: Enter để gửi. Đang gõ dấu tiếng Việt hoặc pinyin thì Enter chỉ chốt chữ.
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
@@ -367,6 +388,7 @@ function mountThread(root, start, first, draft) {
     const input = form?.elements.body;
     if (input && !input.value) { input.value = draft; input.dispatchEvent(new Event('input')); }
   }
+  if (c.listingId && !c.isSeller && !rows.some((m) => m.isMine) && ['first', 'open'].includes(mode(c))) getListing(c.listingId).then((l) => { if (l && list.isConnected) { asks = questionsFor(l); drawAsks(); } }).catch(() => {});
   paint(true);
   seen();
   if (navigator.onLine) waiting.filter((m) => !m.refused).forEach((m) => deliver(c.id, m));

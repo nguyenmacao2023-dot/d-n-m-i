@@ -5,8 +5,7 @@ import * as api from '../supabase.js';
 import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
-import { formatOf, score, mix, hasWhole } from '../ranking.js';
-import { fold } from '../../core/format.js';
+import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
 import { searchListings, getListing, mySet, forgetMine, toggleLink, isId, wordsOf, selectWholeFirst } from './marketplace.js';
@@ -91,7 +90,7 @@ async function searchPosts({ q, authorId, limit, extra = [], order = 'created_at
   const words = wordsOf(q);
   if (q?.trim() && !words.length) return { items: [], total: 0 };
   const { rows, total } = await selectWholeFirst('posts', [['select', POST], ['post_type', 'eq.community'], ['status', 'eq.published'], ['author_id', authorId && `eq.${authorId}`],
-    ...words.map((w) => ['search_text', `ilike.*${w}*`]), ...extra], words, order, limit);
+    ...words.map((w) => ['search_text', `ilike.*${w}*`]), ...extra], words, order, limit, { q, column: 'content' });
   return { items: await toPosts(rows), total };
 }
 // Câu trả lời đầu tiên hiện ngay dưới câu hỏi trong dòng tin.
@@ -126,10 +125,10 @@ export async function listFeed(o = {}) {
     const ranked = (list) => [...list].sort((a, b) => s.get(b) - s.get(a));
     items = mix(ranked(posts.items), ranked(market));
   } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  // Trộn xong thì xếp lại: khớp trọn từ lên trước, trong mỗi nhóm giữ nguyên thứ tự.
+  // Trộn xong thì xếp lại: khớp sát hơn lên trước, trong mỗi nhóm giữ nguyên thứ tự.
   const words = wordsOf(o.q);
   if (words.length && o.tab !== 'market') {
-    const hit = new Map(items.map((p) => [p, hasWhole(fold(`${p.listing ? `${p.listing.title} ${getCategory(p.listing.category)?.nameVi}` : ''} ${p.content}`), words)]));
+    const hit = new Map(items.map((p) => [p, fitOf(p.listing?.title ?? p.content, `${p.listing ? `${p.listing.title} ${getCategory(p.listing.category)?.nameVi}` : ''} ${p.content}`, o.q, words)]));
     items.sort((a, b) => hit.get(b) - hit.get(a));
   }
   const total = posts.total + listings.total;

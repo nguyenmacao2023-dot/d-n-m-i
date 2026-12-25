@@ -4,6 +4,7 @@ import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } f
 import { AREAS, CONFIG, areasNamed } from '../../core/config.js';
 import { fold, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
+import { marked } from '../ranking.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { pageNumber } from '../../core/router.js';
 import { visit } from '../../core/fresh.js';
@@ -134,14 +135,22 @@ export async function deleteStore(id) {
 const SORT = { gia_tang: 'price_group.asc,price.asc,published_at.desc,id', gia_giam: 'price_group.asc,price.desc,published_at.desc,id', yeu_thich: 'favorite_count.desc,published_at.desc,id' };
 const inList = (values) => `in.(${values.join(',')})`;
 
-/** Khớp trọn từ lên trước: tìm "pho" thì "phở" đứng trên "phòng". Hỏi hai lượt vì PostgREST không xếp theo độ khớp được; tổng số và thứ tự khi tải thêm vẫn như một lượt. */
-export async function selectWholeFirst(table, params, words, order, limit) {
+/** Khớp sát hơn lên trước: gõ có dấu thì chữ đúng dấu trước ("bún" trước "bùn"), rồi khớp trọn từ ("phở" trước "phòng"), rồi phần còn lại.
+    Hỏi từng nhóm vì PostgREST không xếp theo độ khớp được; các nhóm không trùng nhau nên tổng số và thứ tự khi tải thêm vẫn như một lượt.
+    column: cột giữ nguyên dấu, phải là cột không bao giờ trống. */
+export async function selectWholeFirst(table, params, words, order, limit, { q = '', column = 'title' } = {}) {
   const ask = (more, n) => api.selectCounted(table, [...params, ...more, ['order', order], ['limit', n]]);
   if (!words.length) return ask([], limit);
-  const whole = words.map((w) => `\\m${w}\\M`);
-  const first = await ask(whole.map((r) => ['search_text', `match.${r}`]), limit);
-  const rest = await ask([['not.and', `(${whole.map((r) => `search_text.match.${JSON.stringify(r)}`).join(',')})`]], Math.max(limit - first.rows.length, 1)); // đủ chỗ rồi vẫn hỏi, để biết tổng số
-  return { rows: [...first.rows, ...rest.rows].slice(0, limit), total: first.total + rest.total };
+  const marks = marked(q);
+  const tiers = [...(marks.length ? [marks.map((w) => [column, 'ilike', `*${w}*`])] : []), words.map((w) => ['search_text', 'match', `\\m${w}\\M`])];
+  const not = (tier) => ['not.and', `(${tier.map(([name, op, value]) => `${name}.${op}.${JSON.stringify(value)}`).join(',')})`];
+  const out = { rows: [], total: 0 };
+  for (let i = 0; i <= tiers.length; i += 1) {
+    const { rows, total } = await ask([...(tiers[i] ?? []).map(([name, op, value]) => [name, `${op}.${value}`]), ...tiers.slice(0, i).map(not)], Math.max(limit - out.rows.length, 1)); // đủ chỗ rồi vẫn hỏi, để biết tổng số
+    out.rows.push(...rows);
+    out.total += total;
+  }
+  return { rows: out.rows.slice(0, limit), total: out.total };
 }
 
 /** Tham số và kết quả như bản xem thử; việc lọc và sắp xếp do database làm. */
@@ -185,7 +194,7 @@ export async function searchListings(o = {}) {
     add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options}${areas.length ? `,area.${inList(areas)}` : ''})`);
   }
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
-  const { rows, total } = await selectWholeFirst('listings', params, SORT[o.sort] ? [] : words, SORT[o.sort] ?? 'published_at.desc,id', end);
+  const { rows, total } = await selectWholeFirst('listings', params, SORT[o.sort] ? [] : words, SORT[o.sort] ?? 'published_at.desc,id', end, { q: o.q });
   return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
 }
 

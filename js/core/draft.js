@@ -15,7 +15,7 @@ export function writeDraft(key, userId, values) {
   writeStore(`draft:${key}`, { userId, values });
 }
 export const clearDraft = (key) => writeStore(`draft:${key}`, null);
-export function clearDrafts() { ['listing', 'post', 'store'].forEach(clearDraft); writeStore(LEFT, true); }
+export function clearDrafts() { ['listing', 'listing-edit', 'post', 'store'].forEach(clearDraft); writeStore(LEFT, true); }
 /** Nháp đã bấm gửi (isSent) mà chưa rõ kết quả thì hỏi xem đã tới nơi chưa. Tới rồi thì bỏ nháp: gửi lại dưới mã cũ sẽ đè lên bài đã đăng và làm mất ảnh của nó.
     find(mã) trả về bài đã lưu hoặc null; isSame(bài, nháp): vẫn là nội dung đó. Khác nội dung thì giữ chữ và dùng mã mới. */
 export async function recallDraft(key, userId, find, isSame) {

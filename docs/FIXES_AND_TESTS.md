@@ -104,3 +104,22 @@ Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm �
 Kiểm thử trên nhánh này: logic 211/211, trình duyệt 259/259 (14 bài mới, thêm 1 bài cho lỗi bản đồ). Sau khi gộp vào `preview-ui` cùng Đăng nhanh: logic 211/211, trình duyệt 263/263.
 
 `chay.mjs` tự chạy 3 bài cùng lúc. Máy 4 nhân thì đừng chạy quá hai tiến trình, nếu không các bài đi qua mọi trang sẽ quá 45 giây.
+
+## Đợt lớn thứ hai (25/12/2026)
+
+Làm trên nhánh `claude/dot-lon-2`, tách từ `claude/dot-lon`, không kèm Đăng nhanh. Không cần SQL. Quy tắc cần giữ: [CONG-CU.md](CONG-CU.md).
+
+| Việc | Tệp chính |
+| --- | --- |
+| Đưa từng ảnh lên trước một chỗ khi đăng, sửa tin | `js/ui/photos.js` |
+| Đang sửa tin mà thoát thì không mất chữ | `js/pages/post.js`, `js/core/draft.js` |
+| Tìm có dấu thì tin đúng dấu lên trước | `js/services/live/marketplace.js`, `js/services/ranking.js` |
+| Tin Cần thuê trong Tìm trọ | `js/data/categories.js`, `js/services/rules.js`, `js/ui/components.js` |
+| Nhắc hạn giấy tờ | `js/pages/papers.js`, `js/core/papers.js` |
+| So chỗ gửi tiền | `js/pages/remit.js`, `js/core/pay.js` |
+| Câu hỏi soạn sẵn khi nhắn người bán | `js/data/ask.js`, `js/pages/chat.js` |
+| Báo rõ khi nền bản đồ trong form không tải được (5-8) | `js/pages/suggest-place.js`, `js/pages/post.js` |
+
+Lỗi tự gây ra và đã sửa trước khi đẩy: mở tin trọ cũ rồi lưu lại thì dữ liệu bị thêm "Cho thuê" (năm bài thử cũ bắt được).
+
+Kiểm thử trên nhánh này: logic 220/220, trình duyệt 269/269. Gộp vào `preview-ui` cùng Đăng nhanh: logic 220/220, trình duyệt 274/274. Cú pháp tìm đúng dấu đã hỏi thử database staging thật, chỉ đọc. Chưa thử: điện thoại thật, đưa tệp lịch vào lịch của iPhone và Android.
