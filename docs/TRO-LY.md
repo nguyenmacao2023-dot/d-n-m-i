@@ -30,3 +30,7 @@ Model mặc định `claude-haiku-5-5`, đổi bằng secret `SEN_MODEL`.
 1. Thêm một dòng vào `js/data/guide.js` và các khóa `guide.<mã>.*` trong ba tệp `js/i18n`.
 2. Chạy `node tools/sen-kien-thuc.mjs`.
 3. Cài lại hàm `sen` để phần trò chuyện biết việc mới.
+
+## Sen dẫn từng bước
+
+Mỗi việc trong `js/data/tours.js` là một chuỗi bước: số câu hướng dẫn và nút cần khoanh trên trang. Đổi giao diện (đổi nút, đổi trang) thì sửa bộ chọn ở đó; bài thử `32-dan-duong` sẽ báo khi vòng sáng không còn khớp.

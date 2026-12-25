@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TOPICS, LABELS } from '../js/data/guide.js';
+import { TOURS } from '../js/data/tours.js';
 import { file, OUT } from '../tools/sen-kien-thuc.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -26,4 +27,12 @@ test('các bước và tên nút có đủ trong ba ngôn ngữ', () => {
 
 test('kiến thức trên máy chủ khớp với hướng dẫn trong ứng dụng', () => {
   assert.equal(readFileSync(OUT, 'utf8'), file(), 'chạy: node tools/sen-kien-thuc.mjs');
+});
+
+test('mỗi bước dẫn đường có câu hướng dẫn tương ứng', () => {
+  for (const [id, tour] of Object.entries(TOURS)) {
+    const topic = TOPICS.find((x) => x.id === id);
+    assert.ok(topic, `không có việc ${id}`);
+    for (const [n] of tour.steps) assert.ok(n >= 1 && n <= topic.steps, `${id}: bước ${n}`);
+  }
 });
