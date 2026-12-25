@@ -358,3 +358,15 @@
 .guide li { margin-bottom: 8px; }
 .guide .btn { width: calc(100% - 28px); margin: 0 14px 16px; min-height: 54px; font-size: 16px; }
 .guide-more { margin-top: 14px; }
+
+/* Trò chuyện với Sen và nút đọc: chữ to. */
+.sen-chat { margin-bottom: 14px; font-size: 17px; }
+.sen-log { display: flex; flex-direction: column; gap: 10px; }
+.sen-me, .sen-bot { max-width: 90%; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--line); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.sen-me { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent-line); }
+.sen-bot { align-self: flex-start; background: var(--surface); }
+.sen-bot .btn { display: flex; width: 100%; margin-top: 10px; min-height: 48px; white-space: normal; }
+.sen-form { display: flex; gap: 8px; margin-top: 10px; }
+.sen-form input { flex: 1; min-width: 0; min-height: 54px; padding: 0 16px; border: 2px solid var(--accent-line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
+.sen-form .btn { min-height: 54px; }
+.guide .sen-speak { display: flex; }
