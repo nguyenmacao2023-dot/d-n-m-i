@@ -5,6 +5,7 @@ import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../c
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
 import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
+import { buddyButton } from './buddy.js';
 
 // Ảnh lỗi hoặc thiếu: khung placeholder nằm sẵn phía sau, ảnh hỏng được gỡ đi (xem main.js).
 export function photo(src, alt, { emoji = '', eager = false } = {}) {
@@ -39,7 +40,7 @@ export function topBar({ title, back = '#/', actions = '', closeIcon = false }) 
   return html`<header class="topbar">
     <button class="icon-btn" data-action="back" data-fallback="${back}" aria-label="${closeIcon ? t('action.close') : t('action.back')}">${icon(closeIcon ? 'x' : 'chevron-left')}</button>
     <h1 class="topbar-title">${title}</h1>
-    <div class="topbar-actions">${actions}</div>
+    <div class="topbar-actions">${buddyButton()}${actions}</div>
   </header>`;
 }
 export const menuButton = () => html`<button class="icon-btn" data-action="menu" aria-label="${t('menu.open')}">${icon('menu')}</button>`;

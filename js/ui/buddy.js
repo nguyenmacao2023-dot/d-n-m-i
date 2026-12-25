@@ -1,4 +1,5 @@
-// Trợ lý "Sen": hình nhỏ nằm ở góc màn hình, bấm vào là hỏi được ngay tại trang đang xem. Câu soạn sẵn, chưa dùng AI.
+// Trợ lý "Sen": hình nhỏ ở thanh trên cùng của mọi trang, bấm vào là hỏi được ngay tại trang đang xem. Câu soạn sẵn, chưa dùng AI.
+// Nằm trong thanh đầu trang chứ không nổi trên nội dung, nên không che nút hay ô nhập nào (tests/trinh-duyet/kich-ban/32-sen.mjs).
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { openSheet } from './overlay.js';
@@ -14,7 +15,6 @@ async function ask() {
   el.querySelectorAll('[data-topic]').forEach((d) => d.addEventListener('toggle', () => { if (d.open) last = d.dataset.topic; }));
 }
 
-export function initBuddy() {
-  document.body.insertAdjacentHTML('beforeend', String(html`<button type="button" class="buddy" aria-label="${t('buddy.title')}">${FACE}<span>${t('buddy.name')}</span></button>`));
-  document.querySelector('.buddy').addEventListener('click', () => ask().catch(console.error));
-}
+/** Nút Sen đặt trong thanh đầu trang. Chữ chỉ hiện ở đầu các trang chính, nơi có đủ chỗ (css/pages.css). */
+export const buddyButton = () => html`<button type="button" class="buddy" data-action="buddy" aria-label="${t('buddy.title')}">${FACE}<span aria-hidden="true">${t('buddy.title')}</span></button>`;
+export const buddyActions = { buddy: () => ask().catch(console.error) };
