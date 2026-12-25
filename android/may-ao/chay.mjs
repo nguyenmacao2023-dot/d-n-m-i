@@ -1,10 +1,9 @@
 // Thử app trên máy Android ảo thật: cài, mở, chạm, chụp màn hình. Database là bộ giả của tests/trinh-duyet, không có gì đi ra mạng thật.
 // Chạy trong GitHub Actions (.github/workflows/app-android.yml). Tự chạy: mở máy ảo, dựng `assembleDebug -Ptrang=http://localhost:8123/`, rồi `node android/may-ao/chay.mjs <tệp apk> <thư mục ảnh>`.
-import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { extname, join, normalize } from 'node:path';
+import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seed, WHO, TIN } from '../../tests/trinh-duyet/may-chu-gia.mjs';
 import { loadApp } from '../../tests/trinh-duyet/khung.mjs';
@@ -14,7 +13,6 @@ const ROOT = normalize(fileURLToPath(new URL('../..', import.meta.url))).replace
 const [APK, OUT = 'anh'] = process.argv.slice(2);
 const APP = 'com.chovietmacao.app';
 const ADB = `${process.env.ANDROID_HOME}/platform-tools/adb`;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 mkdirSync(OUT, { recursive: true });
 const results = [];
@@ -63,13 +61,10 @@ process.on('uncaughtException', (error) => {
   process.exit(1);
 });
 
-const web = createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
-  if (!file.startsWith(ROOT) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
-  createReadStream(file).pipe(res);
-}).listen(8123, '127.0.0.1');
+// Tiến trình riêng: các lệnh adb ở đây làm đứng tiến trình này, máy chủ nằm chung sẽ không trả lời kịp.
+const web = spawn(process.execPath, [fileURLToPath(new URL('web.mjs', import.meta.url)), ROOT, '8123'], { stdio: 'inherit' });
+process.on('exit', () => web.kill());
+await until(() => fetch('http://127.0.0.1:8123/').then((r) => r.ok, () => false), 'Máy chủ trang thử');
 
 const app = await loadApp(ROOT);
 const server = seed(app.categories);
@@ -259,7 +254,6 @@ if (release) await step('Bản cài thật mở được web chính', async () =
   const crash = sh(`logcat -d -b crash | grep ${APP} | head -3`);
   same(crash, '', 'Lỗi làm sập app');
 });
-web.close();
 
 const bad = results.filter((r) => !r.ok);
 writeFileSync(join(OUT, 'ket-qua.json'), JSON.stringify(results, null, 2));
