@@ -62,6 +62,8 @@ export async function listingPage({ id }) {
         ${mine && ownerStatus(l)}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         <p class="detail-desc">${l.description}</p>
+        ${l.seller && html`<p>${t('source.seller')}: <b>${l.seller}</b></p>`}
+        ${l.source && html`<p><a class="btn btn-quiet" href="${l.source}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('source.open')}</a></p>`}
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${facts(l, category)}
         ${categoryNotes(category)}

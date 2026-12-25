@@ -50,7 +50,7 @@ function categoryFields(c, v = {}, isNew = true) {
 function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
     .map((f) => [f.key, f.type === 'checks' ? l.attributes[f.key] : f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
-  return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
+  return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
 const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
@@ -79,6 +79,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         <div class="vm-mapbox vm-pinbox" data-pinbox hidden><div class="vm-map" data-map tabindex="-1"></div></div>
         <div class="place-set" data-place-set role="status"></div><em class="error" id="err-place"></em></div>
       ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('form.areaAny')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { hint: t('form.areaHint') })}
+      ${field('seller', t('source.sellerField'), html`<input name="seller" maxlength="60" value="${v.seller ?? ''}" aria-describedby="err-seller">`)}
+      ${field('source', t('source.link'), html`<input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..." value="${v.source ?? ''}" aria-describedby="err-source">`, { hint: t('source.hint') })}
       ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
       <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${isDemo && notice(t('form.preview'))}
@@ -204,8 +206,8 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const entries = new FormData(form);
         const data = Object.fromEntries(entries);
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
-        const { category, title: name, description, area, place, phone, price = '', currency, storeId = '' } = data;
-        return { category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
+        const { category, title: name, description, area, place, phone, seller, source, price = '', currency, storeId = '' } = data;
+        return { seller, source, category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -338,7 +340,7 @@ export async function postPage(_, query) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = await draftQuick(quick.id).catch((error) => { console.warn(error); return null; });
       const cut = await cropShots(quick.shots ?? [], ai?.crops ?? []).catch((error) => { console.warn(error); return []; });
-      return listingForm({ title, user, quick: { ...quick, ai, images: [...quick.images, ...cut].slice(0, LIMITS.listingImages) }, values: { title: quick.body.split('\n')[0].slice(0, 120), description: quick.body, ...ai?.values, draftId: quick.id, phone: quick.phone } });
+      return listingForm({ title, user, quick: { ...quick, ai, images: [...quick.images, ...cut].slice(0, LIMITS.listingImages) }, values: { title: quick.body.split('\n')[0].slice(0, 120), description: quick.body, ...ai?.values, draftId: quick.id, phone: quick.phone, seller: quick.seller ?? '', source: quick.source ?? '' } });
     }
   }
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());

@@ -38,6 +38,7 @@ export function validateListing(input, { isNew = false, old = {} } = {}) {
   if (category.hasPrice && priceError) errors.price = amountError(priceError);
   if (category.hasPrice && !CURRENCIES.includes(input.currency)) errors.currency = t('error.currency');
   if (!isPhone(input.phone)) errors.phone = t('error.phone');
+  if (input.source?.trim() && !cleanSource(input.source)) errors.source = t('source.bad');
   if ((input.images?.length ?? 0) > LIMITS.listingImages) errors.images = t('error.maxPhotos', { n: LIMITS.listingImages });
   for (const f of category.fields) {
     if (!isAsked(f, input.attributes) || (f.isUnit && !(price > 0))) continue;
@@ -63,6 +64,14 @@ export function withoutLinkName(text, linkName) {
 }
 
 /** Chuyển nội dung form thành dữ liệu để lưu. Chỉ gọi sau khi validateListing không còn lỗi. */
+/** Liên kết bài gốc: chỉ nhận trang Facebook, để tin không dẫn người xem sang trang lạ. Sai thì trả về chuỗi rỗng. */
+export function cleanSource(text) {
+  try {
+    const u = new URL(String(text ?? '').trim());
+    return u.protocol === 'https:' && !u.username && /^((www|m|web)\.)?(facebook\.com|fb\.com|fb\.watch|fb\.me)$/.test(u.hostname) && u.href.length <= 500 ? u.href : '';
+  } catch { return ''; }
+}
+export const cleanSeller = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
 export function listingFields(input) {
   const category = getCategory(input.category);
   const attributes = {};
@@ -73,7 +82,7 @@ export function listingFields(input) {
     const value = String(input.attributes?.[f.key] ?? '').trim();
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
-  return { category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
+  return { seller: cleanSeller(input.seller), source: cleanSource(input.source), category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
     price: price === 0 && category.noFree ? null : price, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 

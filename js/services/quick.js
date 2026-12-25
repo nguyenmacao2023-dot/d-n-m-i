@@ -2,7 +2,7 @@
 import * as api from './supabase.js';
 import { CATEGORIES } from '../data/categories.js';
 
-export const sendQuick = ({ body, phone, images, shots }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots }, { timeout: 60000 });
+export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
 export const listQuick = () => api.rpc('admin_quick_posts', {});
 export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 

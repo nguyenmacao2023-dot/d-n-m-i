@@ -34,4 +34,21 @@ export default [
     x.ok((await page.locator('[data-post] .notice-warn').first().innerText()).includes('Không phải tin rao'), 'Không báo bài không phải tin rao');
     x.same(await page.inputValue('[data-post] [name=category]'), '', 'Danh mục phải để trống');
   }],
+  ['tên người bán và link bài gốc: hiện trên tin đã đăng, link lạ bị chặn', async (x) => {
+    const guest = await x.open('#/dang-nhanh');
+    await guest.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
+    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    await guest.fill('[data-quick] [name=seller]', 'Chị Bình');
+    await guest.fill('[data-quick] [name=source]', 'https://trang-la.example/x');
+    await guest.click('[data-quick] [type=submit]');
+    x.same(x.s.quick.length, 0, 'Link lạ vẫn được gửi');
+    await guest.fill('[data-quick] [name=source]', 'https://www.facebook.com/groups/1/posts/2');
+    await guest.click('[data-quick] [type=submit]');
+    await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.click('[data-post] [type=submit]');
+    const link = page.locator('a[href="https://www.facebook.com/groups/1/posts/2"]');
+    await link.waitFor();
+    x.ok((await page.locator('#main').innerText()).includes('Chị Bình'), 'Trang tin không ghi tên người bán');
+  }],
 ];

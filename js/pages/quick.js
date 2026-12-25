@@ -5,6 +5,7 @@ import { isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { getUser, loadProfile } from '../services/session.js';
+import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, listQuick, deleteQuick } from '../services/quick.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
@@ -19,6 +20,8 @@ export async function quickPage() {
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
       <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
       <div class="field" data-photos><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>
+      <label class="field"><span>${t('source.sellerField')}</span><input name="seller" maxlength="60"></label>
+      <label class="field"><span>${t('source.link')}</span><input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..."><small>${t('source.hint')}</small></label>
       <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"></label>
       <em class="error" role="alert"></em>
       ${isDemo && notice(t('form.preview'))}
@@ -36,11 +39,15 @@ export async function quickPage() {
         const body = form.elements.body.value.trim();
         const phone = form.elements.phone.value.replace(/[ .-]/g, '');
         error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : !/^\+?\d{8,19}$/.test(phone) ? t('quick.badPhone') : '';
+        const seller = cleanSeller(form.elements.seller.value);
+        const typed = form.elements.source.value.trim();
+        const source = cleanSource(typed);
+        if (!error.textContent && typed && !source) error.textContent = t('source.bad');
         if (error.textContent) return;
         if (isDemo) { error.textContent = t('form.preview'); return; }
         button.disabled = true;
         try {
-          await sendQuick({ body, phone, images: [...images], shots: [...shots] });
+          await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
           form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
         } catch (failed) { error.textContent = failed.message; button.disabled = false; }
       });
@@ -55,7 +62,8 @@ export async function reviewQuickPage() {
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const rows = await listQuick();
   return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
-      <p class="muted small">${timeAgo(r.created_at)} · ${r.phone}</p><blockquote>${r.body}</blockquote>
+      <p class="muted small">${timeAgo(r.created_at)} · ${r.phone}${r.seller && ` · ${r.seller}`}</p>
+      ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>

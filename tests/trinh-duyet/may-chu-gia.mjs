@@ -479,7 +479,7 @@ export function createServer({ categories = {} } = {}) {
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
   Object.assign(RPC, {
-    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], created_at: new Date().toISOString() }); return null; },
+    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
     admin_quick_posts: () => quick,
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
   });
