@@ -1,7 +1,7 @@
 // Đăng tin (#/dang-tin) và sửa tin (#/tin/:id/sua).
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
-import { AREAS, CURRENCIES, isDemo } from '../core/config.js';
+import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatPrice } from '../core/format.js';
 import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
@@ -94,7 +94,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t(listing ? 'draft.editRestored' : 'draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
       ${copied && notice(copied)}
-      ${!listing && !quick && !isDemo && html`<div class="field" data-anon><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${v.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.listingHint')}</small></div>`}
+      ${!listing && !quick && !isDemo && hasFeature('anDanh') && html`<div class="field" data-anon><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${v.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.listingHint')}</small></div>`}
       ${listing?.isAnon && notice(t('anon.editing'))}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}

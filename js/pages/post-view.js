@@ -9,7 +9,7 @@ import { openLogin, openGate } from '../ui/auth.js';
 import { getPost, listComments, addComment, createPost, updatePost } from '../services/social.js';
 import { validatePost, TOPICS, VISIBILITY, LIMITS } from '../services/rules.js';
 import { paintAnonAuthor } from '../services/admin.js';
-import { isDemo } from '../core/config.js';
+import { isDemo, hasFeature } from '../core/config.js';
 import { readDraft, writeDraft, clearDraft, recallDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { quickCard } from '../ui/post-types.js';
@@ -37,7 +37,7 @@ export async function postPageView({ id }) {
           <p class="replying" hidden><span></span><button type="button" class="post-more" data-cancel-reply aria-label="${t('comment.cancelReply')}">${icon('x')}</button></p>
           <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="${asking ? t('comment.writeAnswer') : t('comment.writePlaceholder')}" aria-label="${t('comment.write')}"></textarea>
           <button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div>
-          ${!isDemo && html`<label class="check anon-box anon-check"><input type="checkbox" name="anonymous" ${anonOn.has(id) ? 'checked' : ''}><span>${t('anon.comment')}</span></label>`}</form>`
+          ${!isDemo && hasFeature('anDanh') && html`<label class="check anon-box anon-check"><input type="checkbox" name="anonymous" ${anonOn.has(id) ? 'checked' : ''}><span>${t('anon.comment')}</span></label>`}</form>`
         : html`<button class="btn btn-primary btn-block" data-action="gate" data-text="${t('comment.login')}">${t('comment.login')}</button>`}</div>`,
     mount(root) {
       paintAnonAuthor(root.querySelector('[data-anon-who]'), 'post', id, t('anon.who'));
@@ -93,7 +93,7 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
       <form class="form card compose" novalidate>
         <label class="field" data-field="content"><span class="sr-only">${t('post.content')}</span><textarea name="content" rows="6" maxlength="${LIMITS.post}" placeholder="${t('post.placeholder')}">${post?.content ?? draft?.content ?? ''}</textarea><small class="counter"></small><em class="error"></em></label>
         ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}<div data-media ${post?.isAnon ? 'hidden' : ''}>${photoPicker()}</div>
-        ${!post && !isDemo && html`<div class="field"><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${draft?.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.hint')}</small></div>`}
+        ${!post && !isDemo && hasFeature('anDanh') && html`<div class="field"><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${draft?.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.hint')}</small></div>`}
         ${post?.isAnon && html`<p class="notice">${t('anon.editing')}</p>`}
         <fieldset class="group"><legend>${t('post.kind')}</legend>${choices('topic', TOPICS, post?.topic ?? draft?.topic ?? 'share')}</fieldset>
         <fieldset class="group" data-who ${post?.isAnon ? 'hidden' : ''}><legend>${t('post.whoSees')}</legend>${choices('visibility', VISIBILITY, post?.visibility ?? draft?.visibility ?? 'public')}</fieldset>

@@ -220,7 +220,8 @@ export default [
     const key = await page.evaluate(() => location.hash.slice(6));
     for (const [q, want] of [[{ roomType: 'Giường tầng dưới' }, true], [{ roomType: 'Giường tầng trên' }, false], [{ amenities: 'Wifi' }, true], [{ amenities: 'Thang máy' }, false], [{ moveIn: day(12) }, true], [{ moveIn: day(11) }, false], [{ utilities: 'Chia đều mỗi người' }, true], [{ q: 'giuong tang duoi' }, true], [{ q: 'giuong tang tren' }, false]]) {
       await x.go(page, `#/danh-muc/tim-tro?${new URLSearchParams(q)}`);
-      x.same(await page.locator(`#main [data-results] a[href="#/tin/${key}"]`).count() > 0, want, `Xem thử, ${JSON.stringify(q)}: tin vừa đăng có hiện`);
+      // Máy bận thì danh sách của câu lọc trước còn đó thêm một chút: đợi tới khi đúng, quá 6 giây là sai.
+      await x.until(async () => (await page.locator(`#main [data-results] a[href="#/tin/${key}"]`).count() > 0) === want, `Xem thử, ${JSON.stringify(q)}: tin vừa đăng ${want ? 'phải' : 'không được'} hiện`);
     }
   }],
 ];

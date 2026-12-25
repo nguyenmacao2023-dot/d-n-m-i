@@ -1,14 +1,15 @@
 // Đăng nhanh không cần tài khoản (supabase/proposals/quick_posts.sql).
 import { t } from '../core/i18n.js';
+import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped } from './quick-rules.js';
 import { findPhotos } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
-export const listQuick = () => api.rpc('admin_quick_posts', {});
+export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts', {}) : []);
 // Chỉ lấy mã tin để đếm, không tải ảnh. Lỗi thì coi như 0 để trang vẫn mở.
-export const countQuick = () => api.rpc('admin_quick_posts?select=id', {}).then((rows) => rows.length, () => 0);
+export const countQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id', {}).then((rows) => rows.length, () => 0) : 0);
 export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
@@ -47,6 +48,7 @@ const OWN_PHONE = /(?<!\d)(?:(?:\+?853[ .-]?)?6\d{3}[ .-]?\d{4}|(?:\+84|0)\d{9})
 export async function helpWrite(typed) {
   const phone = OWN_PHONE.exec(typed)?.[0].replace(/[^\d+]/g, '') ?? '';
   try {
+    if (!hasFeature('vietGiup')) throw new api.ApiError('', { status: 404 });
     const ai = await api.writeHelp({ text: typed, categories: categoryList() });
     const { values, warnings } = readQuickDraft({ ...ai, verdict: 'ready' });
     return { ai: true, values, warnings: warnings.slice(0, 3), phone };

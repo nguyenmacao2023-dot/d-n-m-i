@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { databaseFor, PROJECTS, SUPABASE_URL } from '../js/core/config.js';
+import { databaseFor, hasFeature, PROJECTS, SUPABASE_URL } from '../js/core/config.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const LIVE = 'https://oblkqkabncxrkmldsckv.supabase.co';
@@ -22,6 +22,10 @@ const DENIED = [
 test('website chính thức dùng dự án thật; Preview chính thức và máy lập trình dùng staging', () => {
   assert.equal(databaseFor(SITE).url, LIVE);
   for (const host of [PREVIEW, 'localhost', '127.0.0.1', '[::1]']) assert.equal(databaseFor(host).url, STAGING, host);
+});
+test('tính năng chờ database: bản thử luôn có; web chính chỉ có khi được bật; tên lạ thì không', () => {
+  for (const name of ['dangNhanh', 'anDanh', 'vietGiup']) { assert.equal(hasFeature(name, 'staging'), true); assert.equal(typeof hasFeature(name, 'live'), 'boolean'); }
+  assert.equal(hasFeature('khong-co', 'live'), false);
 });
 test('tên máy lạ, giả mạo hoặc trống: không có database nào', () => { for (const host of DENIED) assert.deepEqual(databaseFor(host), { name: '', url: '', key: '' }, String(host)); assert.equal(SUPABASE_URL, ''); });
 test('thiếu hoặc sai cấu hình: không nối, không rơi về dự án thật', () => {

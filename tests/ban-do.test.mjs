@@ -108,7 +108,8 @@ test('ba ngôn ngữ đủ chữ; banner theo buổi đứng đầu trang Chợ,
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
   const home = read('js/pages/home.js');
-  assert.match(home, /const rest = html`\$\{quickPost\(\)\}[\s\S]*data-listings/);
+  assert.match(home, /const rest = html`\$\{card && quickPost\(\)\}[\s\S]*data-listings/);
+  assert.equal([...home.matchAll(/\$\{search\}\s*\$\{top\}\s*\$\{tiles\(\)\}/g)].length, 2, "thẻ đăng tin ngay dưới ô tìm, cả hai kiểu");
   assert.equal([...home.matchAll(/\$\{dayBanner\(\)\}[\s\S]*?\$\{tiles\(\)\}\s*\$\{rest\}/g)].length, 2, 'cả hai kiểu');
 });
 

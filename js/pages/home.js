@@ -100,7 +100,9 @@ export async function homePage() {
   const foot = html`${sampleNotice()}
       <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Việt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p>
         <p class="photo-by">${t('dc.photoBy')} ${bannerCredits().map((p, i) => html`${i ? ' · ' : ''}${p.by}, <a href="${p.page}" target="_blank" rel="noopener">${p.license}</a>`)}</p></footer>`;
-  const rest = html`${quickPost()}
+  const card = quickCard();
+  const top = card || quickPost(); // chưa bật Đăng tin nhanh thì khối chọn loại tin lên thay chỗ đó
+  const rest = html`${card && quickPost()}
       ${!full && todayRow('#/song-o-macao')}
       ${weatherAlert()}
       ${paperNotice()}
@@ -112,7 +114,7 @@ export async function homePage() {
         <h1 class="sr-only">Chợ Việt Macao</h1>
         ${dayBanner()}${todayChips()}</header>
       ${search}
-      ${quickCard()}
+      ${top}
       ${tiles()}
       ${rest}
       ${searchBlock(searches)}
@@ -124,7 +126,7 @@ export async function homePage() {
       ${pageHead(t('nav.market'), bellButton())}
       ${dayBanner()}
       ${search}
-      ${quickCard()}
+      ${top}
       ${tiles()}
       ${rest}
       ${foot}</div>`,

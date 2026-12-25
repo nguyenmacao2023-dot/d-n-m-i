@@ -100,3 +100,9 @@ Mã: `js/services/install.js`, `js/ui/install-bar.js`, `js/core/device.js`. Bài
 - Chrome trên Android chỉ cho trang hỏi cài sau khi người dùng đã chạm vào trang và xem khoảng 30 giây. Bấm "Cài" sớm hơn thì hiện ba bước làm tay; đang đọc mà Chrome cho phép thì nút "Cài ngay" hiện thêm.
 - Cài từ bản Preview thì biểu tượng mở bản Preview, không phải bản chính thức.
 - Chưa thử trên iPhone và Android thật; bài thử giả lập hai cách nhận biết và lời mời của Chrome.
+
+## Đăng tin nhanh, ẩn danh, AI viết giúp trên web chính (25/12/2026)
+
+- Đang ẩn trên web chính vì database Production chưa có bảng và hàm; xem `LIVE_READY` trong `js/core/config.js` và mục Production trong [HANDOVER.md](HANDOVER.md). Cần chủ dự án duyệt riêng việc chạy SQL.
+- `anonymous_posts.sql` sửa các hàm và chính sách đang dùng (bình luận, lượt thích, báo cáo, tin đăng) và chưa có tệp hoàn tác: phải viết tệp hoàn tác và thử trên staging trước.
+- Bảng `private.anon_authors` (giữ người đăng thật) chưa bật RLS. Quyền của `anon` và `authenticated` đã bị thu hồi và lược đồ `private` không mở ra API, nhưng nên bật thêm: `alter table private.anon_authors enable row level security;`

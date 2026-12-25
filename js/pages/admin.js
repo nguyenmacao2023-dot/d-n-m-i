@@ -1,7 +1,7 @@
 // Trang quản trị (#/quan-tri): báo cáo, đơn xin làm thương gia và thành viên.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isDemo, areaName } from '../core/config.js';
+import { isDemo, areaName, hasFeature } from '../core/config.js';
 import { timeAgo, formatDate } from '../core/format.js';
 import { parseHash, buildHash, navigate, refresh } from '../core/router.js';
 import { icon } from '../ui/icons.js';
@@ -82,7 +82,7 @@ export async function adminPage(_, query) {
   const [tab, heading] = TABS.find(([id]) => id === query.tab) ?? TABS[0];
   const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
   const waiting = { 'don-xin': requests.length, 'dia-diem': places?.length };
-  return page(html`<a class="btn btn-quiet btn-block" href="#/duyet-tin">${t('quick.review')}${quick > 0 && html` <b class="badge">${quick}</b>`}</a><h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
+  return page(html`${hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/duyet-tin">${t('quick.review')}${quick > 0 && html` <b class="badge">${quick}</b>`}</a>`}<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
       : tab === 'don-xin' ? (requests.length ? requests.map(requestCard) : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))

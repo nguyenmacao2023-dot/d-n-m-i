@@ -1,7 +1,7 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } from '../../data/categories.js';
-import { AREAS, CONFIG, areasNamed } from '../../core/config.js';
+import { AREAS, CONFIG, areasNamed, hasFeature } from '../../core/config.js';
 import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { marked } from '../ranking.js';
@@ -35,7 +35,7 @@ export const forgetMine = (...tables) => tables.forEach((name) => { delete mine[
 export const ANON = '00000000-0000-4000-8000-00000000a0a0';
 /** Mã những thứ ẩn danh của chính mình. Không đọc được thì coi như không có: trang vẫn mở. */
 export async function myAnon() {
-  if (!getUser()) return new Set();
+  if (!getUser() || !hasFeature('anDanh')) return new Set();
   try { return new Set((await api.rpc('my_anon')).map((r) => r.id)); } catch (error) { console.warn(error); return new Set(); }
 }
 /** Lọc "của mình": cột chủ là mình, hoặc là thứ ẩn danh mình đã đăng. */

@@ -3,7 +3,10 @@ import { createServer as createHttp } from 'node:http';
 import { createReadStream, statSync, existsSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { seed, STAGING, PNG } from './may-chu-gia.mjs';
+import { seed, STAGING, PRODUCTION, PNG } from './may-chu-gia.mjs';
+
+/** Mở bằng địa chỉ web chính: yêu cầu tới database thật cũng do bộ giả trả lời, không có gì đi ra mạng. */
+export const LIVE = 'd-n-m-i-tau.vercel.app';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml' };
 export const OFFLINE = ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--disable-features=WebRtcHideLocalIpsWithMdns']; // cờ cuối: hai trang trong máy thử thấy nhau để gọi điện
@@ -104,7 +107,7 @@ export function createTest({ browser, app, origin }) {
           return;
         }
         if (url.protocol === 'data:' || url.protocol === 'blob:') { await route.continue(); return; }
-        if (url.host === STAGING) { handled += 1; await s.handle(route); return; }
+        if (url.host === STAGING || (url.host === PRODUCTION && host === LIVE)) { handled += 1; await s.handle(route); return; }
         if (url.host === 'open.er-api.com') { const now = Math.floor(Date.now() / 1000); await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { result: 'success', base_code: 'MOP', time_last_update_unix: now - 3600, time_next_update_unix: now + 80000, rates: { MOP: 1, HKD: 0.97, CNY: 0.9, USD: 0.125, VND: 3180 } } }); return; }
         if (url.host === 'tiles.openfreemap.org') { // nền pastel: mô tả đúng, mảnh nào cũng trống
           const headers = { 'access-control-allow-origin': '*' };
@@ -116,8 +119,8 @@ export function createTest({ browser, app, origin }) {
         problems.push(`Gọi ra ngoài: ${route.request().method()} ${url.host}${url.pathname}`);
         await route.abort('blockedbyclient');
       });
-      await context.routeWebSocket(/.*/, (ws) => { if (new URL(ws.url()).host === STAGING) s.socket(ws); else { problems.push(`WebSocket ra ngoài: ${ws.url()}`); ws.close(); } });
-      context.on('request', (r) => { if (new URL(r.url()).host === STAGING) asked += 1; });
+      await context.routeWebSocket(/.*/, (ws) => { if (new URL(ws.url()).host === (host === LIVE ? PRODUCTION : STAGING)) s.socket(ws); else { problems.push(`WebSocket ra ngoài: ${ws.url()}`); ws.close(); } });
+      context.on('request', (r) => { if ([STAGING, ...(host === LIVE ? [PRODUCTION] : [])].includes(new URL(r.url()).host)) asked += 1; });
       context.on('weberror', (e) => { const text = `Lỗi JS: ${e.error().message}`; if (!expected(text)) problems.push(text); });
       context.on('console', (m) => {
         const text = `${m.text()} ${m.location().url ?? ''}`;

@@ -1,5 +1,6 @@
 // Các loại bài có thể đăng, dùng cho khối "Đăng tin nhanh" ở trang Chợ và đầu trang Đăng tin. Mỗi loại vào đúng biểu mẫu của nó.
 import { t } from '../core/i18n.js';
+import { hasFeature } from '../core/config.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { gem } from './sketch.js';
@@ -12,8 +13,8 @@ const TYPES = [
 export const POST_TYPES = TYPES.map(([id, name, tone, category, href]) => ({ id, name, tone, category, href: href ?? `#/dang-tin?category=${category}` }));
 
 /** Đăng tin nhanh: gửi ảnh chụp hoặc dán bài có sẵn, không cần tài khoản. Đứng ngay đầu trang Chợ và đầu mọi trang đăng;
-    thêm loại đăng mới vào TYPES thì trang của loại đó cũng phải mở đầu bằng thẻ này (tests/trinh-duyet/kich-ban/25-dang-tin-nhanh.mjs kiểm). */
-export const quickCard = () => html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t('qk.free')}</em></h2><p>${t('qk.text')}</p></div></div>
+    thêm loại đăng mới vào TYPES thì trang của loại đó cũng phải mở đầu bằng thẻ này (tests/trinh-duyet/kich-ban/25-dang-tin-nhanh.mjs kiểm). Database chưa có phần này thì trả về false. */
+export const quickCard = () => hasFeature('dangNhanh') && html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t('qk.free')}</em></h2><p>${t('qk.text')}</p></div></div>
   <div class="qk-go"><a class="btn btn-primary" href="#/dang-nhanh?cach=anh">${icon('image-plus')}${t('qk.shot')}</a><a class="btn btn-quiet" href="#/dang-nhanh?cach=chu">${icon('pencil')}${t('qk.paste')}</a></div></section>`;
 
 /** Khối ở trang Chợ. */
@@ -33,7 +34,7 @@ export function mountQuickPost(root) {
   if (!box) return;
   const card = root.querySelector('.qk');
   const seen = new Set();
-  const mark = (el) => ([e]) => { if (e.isIntersecting) seen.add(el); else seen.delete(el); document.body.classList.toggle('fab-away', seen.size > 0); };
+  const mark = (el) => ([e]) => { if (!box.isConnected) return; /* đã sang trang khác: js/main.js tự bỏ fab-away */ if (e.isIntersecting) seen.add(el); else seen.delete(el); document.body.classList.toggle('fab-away', seen.size > 0); };
   let watch = [];
   const look = () => {
     watch.forEach((w) => w.disconnect());
@@ -41,7 +42,8 @@ export function mountQuickPost(root) {
     if (!box.isConnected) { window.removeEventListener('resize', look); return; }
     const fab = document.querySelector('#nav .nav-post')?.getBoundingClientRect();
     if (!fab) return;
-    watch = [new IntersectionObserver(mark(box), { rootMargin: `${-Math.round(fab.top + 16)}px 0px ${-Math.round(innerHeight - fab.bottom)}px 0px` })];
+    // Có thẻ Đăng tin nhanh thì khối này chỉ cần tránh chỗ nút; không có thẻ thì khối này là lối vào chính, còn thấy nó là chưa cần nút.
+    watch = [new IntersectionObserver(mark(box), card ? { rootMargin: `${-Math.round(fab.top + 16)}px 0px ${-Math.round(innerHeight - fab.bottom)}px 0px` } : {})];
     watch[0].observe(box);
     if (card) { watch.push(new IntersectionObserver(mark(card))); watch[1].observe(card); }
   };

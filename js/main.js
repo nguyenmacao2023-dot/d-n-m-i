@@ -2,7 +2,7 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
-import { CONFIG, ENVIRONMENT, isDemo } from './core/config.js';
+import { CONFIG, ENVIRONMENT, isDemo, hasFeature } from './core/config.js';
 import { writeStore } from './core/storage.js';
 import { applyMode } from './core/mode.js';
 import { watchTheme } from './core/theme.js';
@@ -109,7 +109,7 @@ route('/tai-khoan/ho-so', later('./pages/account.js', 'editProfilePage'));
 route('/mat-khau-moi', later('./pages/account.js', 'passwordPage'));
 route('/ma-khoi-phuc', later('./pages/account.js', 'recoveryPage'));
 route('/xoa-tai-khoan', later('./pages/delete-account.js', 'deleteAccountPage'));
-route('/dang-nhanh', later('./pages/quick.js', 'quickPage'));
+route('/dang-nhanh', hasFeature('dangNhanh') ? later('./pages/quick.js', 'quickPage') : later('./pages/post.js', 'postPage'));
 route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
@@ -225,6 +225,7 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   document.body.classList.toggle('bare', Boolean(view.bare));
   document.body.classList.toggle('has-action-bar', Boolean(main.querySelector('.action-bar')));
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
+  if (!main.querySelector('.qp')) document.body.classList.remove('fab-away'); // rời trang Chợ thì nút Đăng nổi phải trở lại, không chờ bộ theo dõi báo
   view.mount?.(main);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
   const search = finding === null ? null : main.querySelector('[data-search] input');
@@ -240,7 +241,7 @@ function paintSkeleton(path) {
   shown = null;
   shownPath = null; // trang cũ không còn trên màn hình: bấm Quay lại phải vẽ lại từ bản giữ sẵn
   main.innerHTML = String(skeleton(path));
-  document.body.classList.remove('bare', 'has-action-bar', 'has-comment-bar');
+  document.body.classList.remove('bare', 'has-action-bar', 'has-comment-bar', 'fab-away');
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 

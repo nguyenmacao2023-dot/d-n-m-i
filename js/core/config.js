@@ -30,6 +30,11 @@ export function databaseFor(host, projects = PROJECTS) {
 }
 export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = databaseFor(globalThis.location?.hostname);
 
+/* Tính năng cần phần database chưa chạy trên web chính. Chạy xong tệp SQL (supabase/proposals) và cài Edge Function trên Production thì đổi thành true.
+   dangNhanh: quick_posts*.sql, hàm viet-tin. anDanh: anonymous_posts.sql. vietGiup: ai_help.sql, hàm viet-giup; chưa có thì nút "Viết giúp mình" đoán bằng quy tắc có sẵn. */
+const LIVE_READY = { dangNhanh: false, anDanh: false, vietGiup: false };
+export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
+
 // Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.
 // Máy chủ trung chuyển (TURN) cần mã dùng tạm nên do Edge Function "turn" cấp, không ghi ở đây; xem docs/GOI-THOAI.md.
 export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
