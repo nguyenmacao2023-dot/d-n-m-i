@@ -20,12 +20,13 @@ check() { # tệp kiểm thử, có in tên tệp
 sql -f "$here/tests/00_local_stub.sql"
 sql -f "$here/schema.sql"
 for f in "$here"/migrations/*.sql "$here/proposals/audit_fixes.sql"; do sql -f "$f"; done
+psql -h "$dir" -U postgres -d template1 -qX -c 'create database sach template postgres' # bản chưa có dữ liệu thử
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
 
-shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE '^\\(un)?restrict '; }
-fresh() { psql -h "$dir" -U postgres -d template1 -qX -c "set client_min_messages = warning" -c "drop database if exists $db" -c "create database $db template postgres"; }
-for db in security_fixes block_scope room_location; do
-  echo "--- đề xuất $db (CHƯA áp dụng)"
+shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE "^\\\\(un)?restrict |^    'listing_match'$" | sed "s/^\\(    '[a-z_]*'\\),$/\\1/"; } # Postgres không gỡ được giá trị của một danh sách loại
+goc=postgres
+fresh() { psql -h "$dir" -U postgres -d template1 -qX -c "set client_min_messages = warning" -c "drop database if exists $db" -c "create database $db template $goc"; }
+try_one() { # một đề xuất: hỏng khi chưa vá, đạt khi đã vá, hoàn tác sạch
   fresh
   shape > "$dir/truoc"
   holes="$(sql -f "$here/proposals/${db}_test.sql" | grep 'LỖI:' | sed 's/LỖI:/chưa vá thì hỏng:/' || true)"
@@ -36,5 +37,14 @@ for db in security_fixes block_scope room_location; do
   sql -f "$here/proposals/${db}_rollback.sql"
   shape > "$dir/sau"
   if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
-done
+}
+for db in security_fixes block_scope; do echo "--- $db (đã áp dụng ngày 24 và 25/12/2026)"; try_one; done
+# Các đề xuất sau chạy trên database đã có hai bản trên, đúng như database đang dùng.
+db=da_co; fresh; for f in security_fixes block_scope; do sql -f "$here/proposals/$f.sql"; done; goc=da_co
+new='room_location search_words saved_searches'
+for db in $new; do echo "--- đề xuất $db (CHƯA áp dụng)"; try_one; done
+echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
+goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new; do sql -f "$here/proposals/$f.sql"; done
+for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
+for f in $new; do check "$here/proposals/${f}_test.sql"; done
 exit $bad

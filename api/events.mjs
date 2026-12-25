@@ -4,6 +4,8 @@
 //   /api/events             tháng này và tháng sau
 //   /api/events?part=past   tháng trước
 //   /api/events?id=14264    chi tiết một sự kiện của MGTO
+import { ASK, why, report, moved } from './_nguon.mjs';
+
 const MGTO = 'https://www.macaotourism.gov.mo';
 const GOV = 'https://www.gov.mo/en';
 const TIMEOUT = 8500;
@@ -18,7 +20,7 @@ const TAG = /<\/?(?:p|br|a|b|i|u|s|em|strong|span|div|font|small|big|sup|sub|ul|
 export const clean = (s) => decode(decode(String(s ?? '').replace(TAG, ' '))).replace(/\s+/g, ' ').trim(); // chỉ bỏ thẻ HTML; tên sự kiện có thể chứa <…>
 
 async function get(url, as = 'json') {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT), headers: { Accept: as === 'json' ? 'application/json' : 'text/html' } });
+  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT), headers: { ...ASK, Accept: as === 'json' ? 'application/json' : 'text/html' } });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return response[as]();
 }
@@ -170,6 +172,7 @@ export async function readEvents(part = '', now = Date.now()) {
   if (part === 'past') { const list = await readMonth(shift(month, -1)); return { items: merge([list ?? []]).filter((x) => !x.always), months: list ? [shift(month, -1)] : [], unread: [], readAt: new Date(now).toISOString() }; }
   const late = new Promise((_, no) => { setTimeout(() => no(new Error('gov.mo: quá giờ')), BUDGET).unref?.(); });
   const [now1, soon, calendar, gov] = await Promise.allSettled([readMonth(month), readMonth(shift(month, 1)), get(`${MGTO}/api/enf/calendar?lang=zh-hant`).then((d) => readCalendar(d, today)), Promise.race([readGov(today, now), late])]);
+  report('sự kiện', Object.fromEntries(Object.entries({ thang: now1, sau: soon, lich: calendar, gov }).flatMap(([k, r]) => (r.status === 'rejected' ? [[k, why(r.reason)]] : []))));
   if (now1.status === 'rejected' && gov.status === 'rejected') return null;
   const items = merge([now1.value ?? [], soon.value ?? []], gov.value ?? []);
   // Sự kiện lớn chưa có trong danh sách tháng: chỉ biết tên và ngày dự kiến.
@@ -215,6 +218,7 @@ export default async function handler(request, response) {
   const id = query.get('id');
   const part = query.get('part') ?? '';
   const known = id === null ? ['', 'past'].includes(part) : /^\d{3,7}$/.test(id); // chỉ nhận mã số, không chuyển địa chỉ do người gọi đưa vào
+  if (known && moved(request, response, '/api/events', id !== null ? `?id=${id}` : part && `?part=${part}`)) return;
   const data = known ? await (id === null ? readEvents(part) : readDetail(id)).catch(() => null) : null;
   response.statusCode = data ? 200 : known ? 502 : 400;
   response.setHeader('Content-Type', 'application/json; charset=utf-8');

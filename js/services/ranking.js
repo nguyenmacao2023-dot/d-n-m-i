@@ -47,3 +47,11 @@ export function mix(community, market) {
   }
   return [...out, ...listings];
 }
+
+/** So sánh tin: vị trí tin có giá thấp nhất (highest: lương cao nhất). -1 khi không so được: khác tiền, khác cách tính, có tin không ghi giá, hoặc hòa. Tin đã hết và tin cần tìm (skip) không được chọn. */
+export function best(items, highest = false) {
+  const live = items.filter((l) => !l.skip);
+  if (live.length < 2 || live.some((l) => !(l.price > 0) || l.currency !== live[0].currency || l.unit !== live[0].unit)) return -1;
+  const top = Math[highest ? 'max' : 'min'](...live.map((l) => l.price));
+  return live.filter((l) => l.price === top).length === 1 ? items.findIndex((l) => !l.skip && l.price === top) : -1;
+}

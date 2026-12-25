@@ -3,6 +3,7 @@
 // Không dùng khóa, không đụng tới Supabase, không nhận dữ liệu người dùng. Không đọc được thì báo lỗi, không tự điền.
 // topic: law, bus (gov.mo) hoặc vn (cơ quan Việt Nam, xem _vn.mjs).
 import { readVietnam } from './_vn.mjs';
+import { ASK, why, report, moved } from './_nguon.mjs';
 
 const TIMEOUT = 9000;
 const DAYS = 120;
@@ -41,12 +42,13 @@ export async function readNews(topic, now = Date.now()) {
   const since = new Date(now - DAYS * 86400000).toISOString().slice(0, 10);
   const names = TOPICS[topic];
   const pages = await Promise.allSettled(names.map(async (name) => {
-    const response = await fetch(`https://www.gov.mo/zh-hant/news-search/?category_id=&entity_id=${AGENCIES[name]}&start_date=${since}&end_date=`, { signal: AbortSignal.timeout(TIMEOUT), headers: { Accept: 'text/html' } });
-    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+    const response = await fetch(`https://www.gov.mo/zh-hant/news-search/?category_id=&entity_id=${AGENCIES[name]}&start_date=${since}&end_date=`, { signal: AbortSignal.timeout(TIMEOUT), headers: { ...ASK, Accept: 'text/html' } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return readList(await response.text(), name);
   }));
   const unread = names.filter((_, i) => pages[i].status === 'rejected');
-  if (unread.length === names.length) return null;
+  const reasons = report(`gov.mo ${topic}`, Object.fromEntries(unread.map((name) => [name, why(pages[names.indexOf(name)].reason)])));
+  if (unread.length === names.length) return { failed: reasons };
   const items = pages.flatMap((p) => p.value ?? []).map((n) => ({ ...n, tag: tagOf(topic, n.agency, n.title) })).filter((n) => n.tag)
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, MAX);
   return { items, unread, readAt: new Date(now).toISOString() };
@@ -57,11 +59,13 @@ export default async function handler(request, response) {
   const topic = new URL(request.url, 'http://x').searchParams.get('topic');
   const vn = topic === 'vn';
   const known = vn || Object.hasOwn(TOPICS, topic ?? ''); // chỉ ba chủ đề có sẵn, không chuyển địa chỉ do người gọi đưa vào
-  const data = known ? await (vn ? readVietnam() : readNews(topic)).catch(() => null) : null;
+  if (known && moved(request, response, '/api/news', `?topic=${topic}`)) return;
+  const got = known ? await (vn ? readVietnam() : readNews(topic)).catch((error) => ({ failed: report(topic, { all: why(error) }) })) : null;
+  const data = got?.items ? got : null;
   response.statusCode = data ? 200 : known ? 502 : 400;
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
   // Vercel giữ bản trả lời cho mọi người dùng: gov.mo 15 phút, Việt Nam 20 phút (thiếu nguồn nào thì 2 và 5 phút), nên các trang nguồn không bị hỏi dồn.
   const keep = vn ? [300, 1200] : [120, 900];
   response.setHeader('Cache-Control', data ? `public, max-age=0, s-maxage=${keep[data.unread.length ? 0 : 1]}, stale-while-revalidate=1800` : 'no-store');
-  response.end(JSON.stringify(data ?? { error: known ? 'source_unavailable' : 'unknown_topic' }));
+  response.end(JSON.stringify(data ?? (known ? { error: 'source_unavailable', why: got?.failed } : { error: 'unknown_topic' })));
 }

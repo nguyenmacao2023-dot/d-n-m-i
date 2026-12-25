@@ -141,3 +141,25 @@ Làm trên nhánh `claude/goi-thoai`, tách từ `main` (`158b451`), không kèm
 Đã gọi thật giữa hai trang Chromium: mạng cho nối thẳng thì có tiếng; bỏ hết đường nối thẳng thì hỏng đúng như trên; thêm máy chủ trung chuyển (coturn chạy trong máy thử) thì nối được sau 0,3 giây.
 
 Kiểm thử trên nhánh này: logic 227/227, trình duyệt 276/276 (7 bài mới). Gộp vào `preview-ui` cùng Đăng nhanh và Đăng nhập nhanh: logic 227/227, trình duyệt 284/284. Bản đã lên `main` (`2eb55d1`, gộp cùng Đăng nhập nhanh): logic 227/227, trình duyệt 279/279. Chưa thử: Cloudflare thật (chưa có khóa), 4G thật, nút Loa ngoài trên điện thoại thật (mới dựa vào mã nguồn Chromium và thiết bị giả).
+
+## Đợt lớn thứ ba (25/12/2026)
+
+Làm trên nhánh `claude/dot-lon-3`, tách từ `main` (`2eb55d1`), không kèm Đăng nhanh. Mã chạy được với database hiện tại. Ba tệp SQL và bản mới của Edge Function `push` **chưa chạy ở đâu**, thứ tự ghi ở [HANDOVER.md](HANDOVER.md).
+
+| Việc | Tệp chính |
+| --- | --- |
+| Tin cơ quan Macao: ghi rõ vì sao không đọc được, có liên kết tới trang chính thức, máy chủ chuyển sang Hồng Kông; tham số lạ không vòng qua bộ đệm (7-9) | `api/_nguon.mjs`, `api/news.mjs`, `api/events.mjs`, `api/weather.mjs`, `vercel.json`, `js/ui/discover.js` |
+| Báo khi có tin mới hợp với tìm kiếm đã lưu | `supabase/proposals/saved_searches.sql`, `supabase/functions/push`, `js/services/search-rule.js`, `js/services/searches.js`, `js/pages/saved.js` |
+| Tìm được theo nghề, hãng, tuyến, nhà mạng, tên địa điểm (4-2 phần 2) | `supabase/proposals/search_words.sql` |
+| So sánh 2 tới 3 tin cùng loại | `js/pages/compare.js`, `js/services/ranking.js` |
+| Ghi chú riêng cho từng tin | `js/core/mine.js`, `js/ui/mine.js`, `js/ui/actions.js` |
+| Tin trọ cũ có ghim: đổi tên địa điểm cũng hỏi xác nhận, để `room_location.sql` không làm mất ghim | `js/pages/post.js` |
+| Trang Quyền riêng tư nói về chuông báo tin và ghi chú, ba ngôn ngữ | `quyen-rieng-tu.html` |
+
+Kiểm thử trên nhánh này: logic 234/234, trình duyệt 286/286 (7 bài mới), SQL đạt hết (báo tin mới 40/40, từ khóa tìm kiếm 7/7, vị trí phòng trọ 14/14, cùng mọi bài cũ khi áp cả ba tệp). Gộp vào `preview-ui` (cùng Đăng nhanh và phần bot dự phòng của phiên làm việc khác): logic 239/239, trình duyệt 291/291.
+
+Bài thử "lọc nhiều tiện nghi" (`9-cho-moi`) thỉnh thoảng hỏng từ trước đợt này (2 trên 8 lần với mã cũ) vì đo trước khi trang vẽ lại; đã sửa bài thử, chạy lại 8/8.
+
+Đo trên Postgres tạm: 10.000 tìm kiếm so với 20 tin mới mất 8,4 giây, nên mỗi lượt chỉ làm tối đa 3.000 tìm kiếm; lượt không có tin mới mất 4 ms.
+
+Chưa thử: thông báo thật trên điện thoại cho loại tin mới này; máy chủ Hồng Kông có đọc được `www.gov.mo` hay không (chỉ biết sau khi lên web chính).

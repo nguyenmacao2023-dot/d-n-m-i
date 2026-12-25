@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["hkg1"],
   "functions": {
     "api/page.mjs": {
       "includeFiles": "{index.html,assets/data/chia-se.json}"
