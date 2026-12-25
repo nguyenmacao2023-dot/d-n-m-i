@@ -62,6 +62,7 @@ export async function functionsPage() {
     tile({ href: '#/tai-khoan/da-luu' }, badge('heart', 'red'), t('account.favorites')),
     tile({ href: '#/tim-kiem-da-luu' }, badge('bookmark', 'blue'), t('saved.title')),
     tile({ href: '#/da-xem' }, badge('history', 'orange'), t('seen.title')),
+    tile({ href: '#/so-sanh' }, badge('arrow-left-right', 'purple'), t('compare.title')),
     tile({ href: '#/tai-khoan/theo-doi' }, badge('users', 'green'), t('follow.following')),
     tile({ href: '#/thong-bao' }, badge('bell', 'gold'), t('nav.notifications')),
     canSell ? tile({ href: '#/tai-khoan/cua-hang' }, badge('store', 'orange'), t('store.mine')) : tile({ href: '#/xin-lam-thuong-gia' }, badge('store', 'orange'), t('merchant.title')),

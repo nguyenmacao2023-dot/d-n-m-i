@@ -7,9 +7,9 @@ import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '.
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
-import { toggleSearch, isSaved, clearSeen, MAX_SEARCHES } from '../core/mine.js';
+import { toggleSearch, isSaved, clearSeen, noteOf, writeNote, NOTE_LENGTH, MAX_NOTES, MAX_SEARCHES } from '../core/mine.js';
 import { toldSearches, setTold } from '../services/searches.js';
-import { saveSearchButton } from './mine.js';
+import { saveSearchButton, noteInner } from './mine.js';
 import { openLogin, openGate, quickLogin } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
@@ -288,6 +288,19 @@ const handlers = {
     const push = on && (await asked || await pushState() === 'on');
     toast(t(!on ? 'saved.tellOff' : push ? 'saved.tellOn' : 'saved.tellOnApp'));
     refresh();
+  },
+  note: (el) => {
+    const { id } = el.dataset;
+    openSheet(t('note.title'), html`<form class="form" data-note-form><label class="field"><span>${t('note.label')}</span><textarea name="text" rows="4" maxlength="${NOTE_LENGTH}">${noteOf(id)}</textarea><small>${t('note.hint', { n: MAX_NOTES })}</small></label>
+      <button class="btn btn-primary btn-block">${t('action.save')}</button></form>`).querySelector('[data-note-form]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = new FormData(e.target).get('text').trim();
+      const had = noteOf(id);
+      if (!writeNote(id, text)) { toast(t('saved.failed')); return; } // giữ khung mở để không mất chữ
+      closeSheet();
+      document.querySelectorAll('[data-note]').forEach((box) => { if (box.dataset.note === id) box.innerHTML = String(noteInner(id)); });
+      if (text || had) toast(t(text ? 'note.saved' : 'note.removed'));
+    });
   },
   'clear-seen': () => { clearSeen(); toast(t('seen.cleared')); refresh(); },
   renew: async (el) => { await renewListing(el.dataset.id); closeSheet(); toast(t('listing.renewed')); refresh(); },

@@ -8,7 +8,7 @@ import { canInvite } from '../services/push.js';
 import { toldSearches } from '../services/searches.js';
 import { listListings } from '../services/marketplace.js';
 import { icon } from '../ui/icons.js';
-import { fillNew, searchText } from '../ui/mine.js';
+import { fillNew, searchText, noteBox } from '../ui/mine.js';
 import { topBar, emptyState, listingRow, pushInvite } from '../ui/components.js';
 import { searchName, countNew } from './browse.js';
 
@@ -37,6 +37,6 @@ export async function seenPage() {
   return {
     title: t('seen.title'), nav: 'explore',
     body: html`${topBar({ title: t('seen.title'), actions: items.length > 0 && html`<button class="text-btn" data-action="clear-seen">${t('seen.clear')}</button>` })}
-      ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>${note(t('seen.onlyHere'))}` : emptyState({ iconName: 'history', title: t('seen.none'), text: t('seen.noneText'), action: explore(t('account.exploreListings')) })}`,
+      ${items.length ? html`${items.length > 1 && html`<a class="text-btn to-compare" href="#/so-sanh">${icon('arrow-left-right')}${t('compare.open')}</a>`}<div class="row-list">${items.map((l) => html`<div class="noted">${listingRow(l)}${noteBox(l.id, { empty: false })}</div>`)}</div>${note(t('seen.onlyHere'))}` : emptyState({ iconName: 'history', title: t('seen.none'), text: t('seen.noneText'), action: explore(t('account.exploreListings')) })}`,
   };
 }

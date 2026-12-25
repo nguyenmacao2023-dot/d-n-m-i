@@ -122,7 +122,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (isAreaOnly && !placeField.querySelector('[data-pinbox]').hidden) toggleMap(placeField.querySelector('[data-pick-map]'));
       };
       const askExact = (show) => { modeBox.querySelector('[data-exact-ask]').hidden = !show; };
-      const needsYes = () => isRoom() && mode === 'exact' && spot && !agreed && spot !== before;
+      // Tin cũ có ghim chính xác từ trước khi có câu hỏi này: để nguyên cả ghim lẫn tên thì không hỏi. Đổi tên địa điểm là đăng lại vị trí, máy chủ chỉ giữ ghim khi chủ tin đã đồng ý (supabase/proposals/room_location.sql).
+      const renamed = () => (cleanPlace({ name: form.elements.place.value })?.name ?? '') !== (cleanPlace(listing?.place)?.name ?? '');
+      const needsYes = () => isRoom() && mode === 'exact' && spot && !agreed && (spot !== before || renamed());
       const setMode = (next) => {
         askExact(false);
         if (next !== 'exact') { agreed = false; dropLinkName(); }

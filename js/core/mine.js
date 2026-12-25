@@ -1,9 +1,10 @@
-// Những gì giữ riêng trên máy này (riêng tìm kiếm có bật chuông thì có thêm một bản trong tài khoản, xem services/searches.js): tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền. Không gửi đi đâu.
+// Những gì giữ riêng trên máy này (riêng tìm kiếm có bật chuông thì có thêm một bản trong tài khoản, xem services/searches.js): tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền, ghi chú riêng cho từng tin. Không gửi đi đâu.
 // Tách theo người đăng nhập, để hai người dùng chung một máy không thấy của nhau.
 import { readStore, writeStore } from './storage.js';
+import { touch } from './fresh.js';
 import { getUser } from '../services/session.js';
 
-const LIMIT = { seen: 30, searches: 10, papers: 20 };
+const LIMIT = { seen: 30, searches: 10, papers: 20, notes: 200 };
 const GUEST = 'khach';
 const keyOf = (name, userId = getUser()?.id ?? GUEST) => `${name}:${userId}`;
 const list = (name) => { const v = readStore(keyOf(name), []); return Array.isArray(v) ? v : []; };
@@ -22,6 +23,7 @@ export function toggleSearch(hash) {
   const all = savedSearches();
   const on = !all.some((s) => s.hash === hash);
   if (on && all.length >= LIMIT.searches) return 'full';
+  touch();
   const next = on ? [{ hash, at: new Date().toISOString() }, ...all] : all.filter((s) => s.hash !== hash);
   return !writeStore(keyOf('searches'), next) ? 'failed' : on ? 'saved' : 'removed';
 }
@@ -47,5 +49,17 @@ export const MAX_PAPERS = LIMIT.papers;
 export const readPapers = () => list('papers').filter((p) => typeof p?.id === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.date) && !Number.isNaN(Date.parse(p.date))).map((p) => ({ id: p.id, kind: String(p.kind), date: p.date, name: String(p.name ?? '') })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 export const writePapers = (all) => writeStore(keyOf('papers'), all);
 
+/* Ghi chú riêng cho tin: { id, text }, mới sửa đứng đầu. Quá 200 thì bỏ cái cũ nhất. */
+export const NOTE_LENGTH = 500;
+export const MAX_NOTES = LIMIT.notes;
+const notes = () => list('notes').filter((n) => typeof n?.id === 'string' && typeof n.text === 'string' && n.text);
+export const noteOf = (id) => notes().find((n) => n.id === id)?.text ?? '';
+/** Chữ trống là xóa. Trả về false khi máy không cho ghi. */
+export function writeNote(id, text) {
+  const clean = String(text ?? '').trim().slice(0, NOTE_LENGTH);
+  touch(); // trang vừa xem còn giữ trong bộ nhớ có thể đang mang ghi chú cũ
+  return writeStore(keyOf('notes'), [...(clean ? [{ id, text: clean }] : []), ...notes().filter((n) => n.id !== id)].slice(0, LIMIT.notes));
+}
+
 /** Xóa tài khoản: không để lại gì của người đó trên máy. */
-export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit'].forEach((name) => writeStore(keyOf(name, userId), null));
+export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit', 'notes'].forEach((name) => writeStore(keyOf(name, userId), null));

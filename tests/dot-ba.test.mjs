@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ruleOf } from '../js/services/search-rule.js';
+import { best } from '../js/services/ranking.js';
 import vi from '../js/i18n/vi.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -52,4 +53,28 @@ test('loại thông báo mới có chữ ở ứng dụng và ở hàm push, cù
   assert.equal(push.match(/listing_match: "/g).length, 3, 'đủ ba ngôn ngữ');
   assert.match(push, /listing_match: \(j\) => `#\/tin\/\$\{j\.listing\}`/);
   assert.match(read('js/services/live/marketplace.js'), /LISTING_NOTICES = \[[^\]]*'listing_match'/);
+});
+test('so sánh giá: chỉ chỉ ra tin rẻ nhất khi thật sự so được', () => {
+  const p = (price, more = {}) => ({ price, currency: 'MOP', unit: 'tháng', ...more });
+  assert.equal(best([p(3000), p(2500), p(4000)]), 1);
+  assert.equal(best([p(9000), p(12000)], true), 1, 'lương thì tìm cao nhất');
+  for (const [why, items] of Object.entries({ 'hòa': [p(3000), p(3000)], 'khác tiền': [p(3000), p(2500, { currency: 'HKD' })], 'khác cách tính': [p(3000), p(100, { unit: 'ngày' })], 'không ghi giá': [p(3000), p(null)], 'cho tặng': [p(3000), p(0)], 'chỉ còn một tin': [p(3000), p(2000, { skip: true })] })) assert.equal(best(items), -1, why);
+  assert.equal(best([p(1000, { skip: true }), p(3000), p(2500)]), 2, 'tin đã hết không được chọn, vị trí vẫn đúng');
+});
+test('ghi chú riêng: mới sửa đứng đầu, chữ trống là xóa, cắt ở 500 chữ, giữ 200 cái', async () => {
+  const box = new Map();
+  globalThis.window = { addEventListener() {} };
+  globalThis.location = { hostname: 'localhost', hash: '', search: '' };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) } });
+  const { noteOf, writeNote } = await import('../js/core/mine.js');
+  assert.equal(noteOf('a'), '');
+  writeNote('a', '  hẹn 6 giờ  ');
+  assert.equal(noteOf('a'), 'hẹn 6 giờ');
+  writeNote('a', '   ');
+  assert.equal(noteOf('a'), '');
+  writeNote('a', 'x'.repeat(900));
+  assert.equal(noteOf('a').length, 500);
+  for (let i = 0; i < 200; i += 1) writeNote(`tin-${i}`, 'y');
+  assert.equal(noteOf('a'), '', 'cái cũ nhất nhường chỗ');
+  assert.equal(noteOf('tin-0'), 'y');
 });

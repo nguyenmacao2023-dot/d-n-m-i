@@ -20,6 +20,7 @@ import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } f
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
 import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
+import { noteBox } from '../ui/mine.js';
 
 const MENU = [
   ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tim-kiem-da-luu', 'bookmark', t('saved.title')], ['#/da-xem', 'history', t('seen.title')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
@@ -70,7 +71,7 @@ export const myListingsPage = guarded(t('account.myPosts'), t('account.myPostsGu
 export const favoritesPage = guarded(t('account.favorites'), t('account.favoritesGuest'), async ({ page }) => {
   const { items, gone, hasMore } = await listFavorites(page);
   return items.length || gone.length || hasMore ? html`${gone.length > 0 && html`<div class="notice fav-gone">${icon('info')}<div><b>${t('fav.gone', { n: gone.length })}</b><p>${t('fav.goneText')}</p><button class="btn btn-small btn-quiet" data-action="drop-favorites" data-ids="${gone.join(',')}">${t('fav.dropGone')}</button></div></div>`}
-    <div class="row-list">${items.map(listingRow)}</div>
+    ${items.length > 1 && html`<a class="text-btn to-compare" href="#/so-sanh">${icon('arrow-left-right')}${t('compare.open')}</a>`}<div class="row-list">${items.map((l) => html`<div class="noted">${listingRow(l)}${noteBox(l.id, { empty: false })}</div>`)}</div>
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash('/tai-khoan/da-luu', { page: pageNumber(page) + 1 })}">${t('list.more')}</a>`}`
     : emptyState({ iconName: 'heart', title: t('account.noFavorites'), text: t('account.noFavoritesText'), action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('account.exploreListings')}</a>` });
 });
