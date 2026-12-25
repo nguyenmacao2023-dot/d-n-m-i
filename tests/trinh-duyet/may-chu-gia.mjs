@@ -193,9 +193,11 @@ export function createServer({ categories = {} } = {}) {
     const key = TABLE_KEYS[table];
     if (key) {
       if (db[table].some((r) => key.every((k) => r[k] === body[k]))) { if (ignore) return null; throw new DbError('23505'); }
+      if (table === 'user_follows' && blocked(me, body.following_id)) throw new DbError('CB001'); // block_scope.sql
       if (table === 'user_follows' && !profile(body.following_id)?.is_public) throw new DbError('42501');
       const row = { ...body, created_at: now() };
       db[table].push(row);
+      if (table === 'user_blocks') db.user_follows = db.user_follows.filter((f) => { const gone = [f.follower_id, f.following_id].every((k) => k === me || k === row.blocked_id); if (gone) { profile(f.follower_id).following_count -= 1; profile(f.following_id).follower_count -= 1; } return !gone; });
       if (table === 'favorites') listingOf(row.listing_id).favorite_count += 1;
       if (table === 'store_follows') db.stores.find((s) => s.id === row.store_id).follower_count += 1;
       if (table === 'user_follows') { profile(me).following_count += 1; profile(row.following_id).follower_count += 1; notify(row.following_id, me, 'follow'); }
@@ -215,6 +217,7 @@ export function createServer({ categories = {} } = {}) {
     if (db.post_comments.some((c) => c.author_id === me && c.client_id === body.client_id)) throw new DbError('23505');
     const parent = body.parent_id && db.post_comments.find((c) => c.id === body.parent_id && c.post_id === post.id && !c.parent_id && c.status === 'published');
     if (body.parent_id && !parent) throw new DbError('23514');
+    if (blocked(me, post.author_id) || (parent && blocked(me, parent.author_id))) throw new DbError('CB001');
     const row = { id: randomUUID(), status: 'published', created_at: now(), ...body };
     db.post_comments.push(row);
     post.comment_count += 1;

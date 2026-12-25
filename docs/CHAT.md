@@ -79,7 +79,7 @@ File: `supabase/migrations/20261222210000_v17_chat.sql`. Đã áp dụng vào CH
 
 ## Chặn và báo cáo
 
-- Chặn: hai bên không nhắn được cho nhau. Người bị chặn chỉ thấy câu "Hiện không nhắn tin được cho người này". Chặn chỉ áp dụng cho chat, chưa ẩn bài viết hay bình luận.
+- Chặn: hai bên không nhắn được cho nhau. Người bị chặn chỉ thấy câu "Hiện không nhắn tin được cho người này". Có `block_scope.sql` thì hai bên cũng không theo dõi, không bình luận bài của nhau được, và đang theo dõi nhau thì tự bỏ; bài công khai vẫn đọc được, lượt thích vẫn như cũ. Tới 25/12/2026 mới chạy trên staging.
 - Báo cáo một tin: quản trị viên chỉ thấy tin đó.
 - Báo cáo cả cuộc trò chuyện: quản trị viên mở được tối đa 20 tin trước lúc báo cáo, chỉ khi báo cáo còn mở. Mỗi lần mở được ghi vào `private.chat_access_log`. Form báo cáo nói rõ điều này với người gửi.
 

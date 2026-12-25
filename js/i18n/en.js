@@ -758,7 +758,7 @@ export default {
   'chat.reportMessageNote': 'An administrator will see only the reported message, not the rest of the conversation.',
   'chat.block': 'Block this person',
   'chat.blockQ': 'Block {name}?',
-  'chat.blockText': 'Neither of you will be able to message the other. Old messages stay, and they are not notified. You can unblock at any time.',
+  'chat.blockText': 'Neither of you will be able to message or follow the other, or comment on the other’s posts. If you follow each other, that ends. Public posts and old messages stay visible. They are not notified. You can unblock at any time.',
   'chat.blocked': 'Blocked',
   'chat.unblock': 'Unblock',
   'chat.unblocked': 'Unblocked',

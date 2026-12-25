@@ -758,7 +758,7 @@ export default {
   'chat.reportMessageNote': 'Quản trị viên chỉ xem được tin nhắn bị báo cáo, không xem được phần còn lại.',
   'chat.block': 'Chặn người này',
   'chat.blockQ': 'Chặn {name}?',
-  'chat.blockText': 'Hai bên sẽ không nhắn tin được cho nhau. Tin nhắn cũ vẫn còn và người đó không nhận được thông báo. Bạn có thể bỏ chặn bất cứ lúc nào.',
+  'chat.blockText': 'Hai bên sẽ không nhắn tin, không theo dõi và không bình luận bài của nhau được nữa. Nếu đang theo dõi nhau thì sẽ tự bỏ. Bài công khai và tin nhắn cũ vẫn xem được. Người đó không nhận được thông báo. Bạn có thể bỏ chặn bất cứ lúc nào.',
   'chat.blocked': 'Đã chặn',
   'chat.unblock': 'Bỏ chặn',
   'chat.unblocked': 'Đã bỏ chặn',

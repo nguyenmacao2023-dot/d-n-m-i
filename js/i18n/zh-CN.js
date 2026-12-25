@@ -758,7 +758,7 @@ export default {
   'chat.reportMessageNote': '管理员只能查看被举报的这条消息，看不到其他内容。',
   'chat.block': '屏蔽此人',
   'chat.blockQ': '屏蔽 {name}？',
-  'chat.blockText': '双方将无法互发消息。旧消息会保留，对方不会收到通知。你可以随时取消屏蔽。',
+  'chat.blockText': '双方将无法互发消息、互相关注，也无法评论对方的帖子。如已互相关注，将自动取消。公开帖子和旧消息仍可查看。对方不会收到通知。你可以随时取消屏蔽。',
   'chat.blocked': '已屏蔽',
   'chat.unblock': '取消屏蔽',
   'chat.unblocked': '已取消屏蔽',

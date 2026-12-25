@@ -79,3 +79,11 @@ Kiểm thử: logic 204/204. Trình duyệt 231 bài: lần chạy đủ đạt 
 | 7-8 | Mọi ô nhập có chữ từ 16px, để iPhone không tự phóng to | `css/components.css`, `css/map.css`, `css/rates.css` |
 
 Không cần SQL. Kiểm thử: logic 205/205, trình duyệt 238/238. Trong 7 bài trình duyệt mới, 6 bài hỏng khi chạy trên mã trước đợt này; bài còn lại chỉ canh để bài viết và cửa hàng không có nút ảnh bìa. Vùng tai thỏ đo bằng giả lập của Chromium, chưa thử trên iPhone thật.
+
+## Chặn: không bình luận, không theo dõi (25/12/2026)
+
+Chủ dự án quyết định. `supabase/proposals/block_scope.sql` đã thu gọn đúng theo quyết định (bỏ phần chặn lượt thích), chạy trên staging (`v17_block_scope`), chưa chạy trên Production. Lời hỏi trước khi chặn nói rõ hậu quả mới; lời này chỉ được lên `main` khi Production đã có bản vá.
+
+Kiểm thử: SQL 14/14, hoàn tác trả lại cấu trúc y như trước; logic 205/205; trình duyệt 241/241, trong đó `18-chan.mjs` 3 bài. Trên staging mới kiểm bằng câu lệnh chỉ đọc: ba trigger đang bật, mã hai hàm khớp với tệp.
+
+`chay.mjs` tự chạy 3 bài cùng lúc. Máy 4 nhân thì đừng chạy quá hai tiến trình, nếu không các bài đi qua mọi trang sẽ quá 45 giây.

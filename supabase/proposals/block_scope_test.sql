@@ -19,7 +19,10 @@ select t.is('không theo dõi lại được', t.code($$insert into public.user_
 select t.is('không bình luận được bài BA', t.binh('b-chung', 'BX') = 'CB001');
 select t.is('không trả lời được bình luận của BA ở bài người khác', t.binh('b-c', 'BX', 'bl-ba') = 'CB001');
 select t.is('vẫn bình luận được bài BC', t.binh('b-c', 'BX') = 'ok');
-select t.is('bỏ thích vẫn được, thích lại thì không', t.code($$delete from public.post_likes where user_id = t.id('BX')$$) = 'ok' and t.code($$insert into public.post_likes (post_id, user_id) values (t.id('b-chung'), t.id('BX'))$$) = 'CB001');
+select t.is('lượt thích vẫn như cũ: bỏ và thích lại được', t.code($$delete from public.post_likes where user_id = t.id('BX')$$) = 'ok' and t.code($$insert into public.post_likes (post_id, user_id) values (t.id('b-chung'), t.id('BX'))$$) = 'ok');
+reset role; insert into public.posts (id, author_id, topic, content) values (t.id('b-x'), t.id('BX'), 'share', 'của BX');
+select t.login('BA'); select t.is('người chặn cũng không theo dõi, không bình luận bài người bị chặn', t.code($$insert into public.user_follows (follower_id, following_id) values (t.id('BA'), t.id('BX'))$$) = 'CB001' and t.binh('b-x', 'BA') = 'CB001');
+select t.login('BX');
 select t.is('bài công khai vẫn đọc được', exists (select 1 from public.posts where id = t.id('b-chung')));
 select t.login('BC'); select t.is('người thứ ba không bị ảnh hưởng', t.binh('b-chung', 'BC') = 'ok' and t.binh('b-c', 'BC', 'bl-ba') = 'ok');
 select t.login('BA'); delete from public.user_blocks;
