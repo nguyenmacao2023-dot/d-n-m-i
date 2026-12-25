@@ -1,7 +1,7 @@
 // Bài rao soạn sẵn từ một tin, để dán vào nhóm Facebook, Zalo.
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { formatNumber } from '../core/format.js';
+import { formatPrice } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { getCategory, isAsked, isFree, isWanted, unitOf } from '../data/categories.js';
 import { icon } from './icons.js';
@@ -19,7 +19,7 @@ export function shorten(text, max = MAX) {
 export function plainPrice(l) {
   if (!getCategory(l.category)?.hasPrice) return '';
   if (isFree(l)) return t('free.label');
-  return l.price ? `${formatNumber(l.price)} ${l.currency}${unitOf(l) ? ` / ${term(unitOf(l))}` : ''}` : '';
+  return l.price ? `${formatPrice(l.price)} ${l.currency}${unitOf(l) ? ` / ${term(unitOf(l))}` : ''}` : '';
 }
 /** Chữ để dán. Không có số điện thoại, tên địa điểm hay vị trí ghim: tin trọ có thể là chỗ ở của người đăng. */
 export function adText(l, url) {

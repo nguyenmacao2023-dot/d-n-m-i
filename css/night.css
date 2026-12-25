@@ -1,6 +1,5 @@
 /* Phong cách "Macao đêm" cho cả hai kiểu Cơ bản và Nâng cao. Nạp sau cùng: chỉ đổi màu và trang trí, không đổi bố cục chung.
    Phần chỉ dành cho kiểu Nâng cao bắt đầu bằng [data-mode='advanced']. */
-@font-face{font-family:'Playfair Display';font-weight:700;font-display:swap;src:url('../assets/fonts/playfair-display-700.ttf') format('truetype')}
 :root[data-dark] {
   color-scheme: only dark;
   --bg: #0a1020; --surface: #141e36; --surface-2: #0e1629; --line: #2b3a5c;
@@ -12,12 +11,9 @@
   --gold-grad: linear-gradient(135deg, #ffe9ad, #f3cd7a 45%, #d9a441);
 }
 :root[data-dark] .photo, :root[data-dark] .vm-nophoto { background-color: #1c2845; }
-:root[data-dark] .row-card:active, :root[data-dark] .feature-card:active, :root[data-dark] .store-row:active, :root[data-dark] .all-link:active, :root[data-dark] .talk:active, :root[data-dark] .func:active, :root[data-dark] .bus-row:active, :root[data-dark] .ev-row:active, :root[data-dark] .today-card.is-lunar:active, :root[data-dark] .today-card:has(.today-link:active) { background: #1b2745; }
+:root[data-dark] .row-card:active, :root[data-dark] .feature-card:active, :root[data-dark] .store-row:active, :root[data-dark] .all-link:active, :root[data-dark] .talk:active, :root[data-dark] .func:active, :root[data-dark] .bus-row:active, :root[data-dark] .ev-row:active { background: #1b2745; }
 :root[data-dark] .brand b { color: var(--text); -webkit-text-stroke: 0; }
 :root[data-dark] .brand em, :root[data-dark] .intro em { color: var(--accent); }
-:root[data-dark] .home-top .lang-btn { background: var(--surface); border: 1px solid var(--line); }
-:root[data-dark] .lang-btn .icon { color: var(--accent); }
-:root[data-dark] .slogan { color: var(--text-soft); -webkit-text-stroke: 0; }
 :root[data-dark] .count { border-color: var(--bg); }
 :root[data-dark] .searchbar.is-home { margin-top: 10px; background: var(--surface); border-color: var(--accent-line); }
 :root[data-dark] .searchbar.is-home:focus-within { border-color: var(--accent); }
@@ -39,7 +35,7 @@
 /* Thông báo, cảnh báo, trạng thái */
 :root[data-dark] .notice-warn, :root[data-dark] .today-warn, :root[data-dark] .wx-warn { background: #33270f; border-color: #6b5320; color: #ffdf9a; }
 :root[data-dark] .notice-warn .icon { color: #ffc75a; }
-:root[data-dark] .nw-status.is-bad, :root[data-dark] .evt-line.is-changed, :root[data-dark] .is-weather[data-old=true] .today-foot, :root[data-dark] .wx-now.is-old .wx-time, :root[data-dark] .today-next small, :root[data-dark] .fc-old, :root[data-dark] .cal-note, :root[data-dark] .day-diff { color: #ffc77a; }
+:root[data-dark] .nw-status.is-bad, :root[data-dark] .evt-line.is-changed, :root[data-dark] .wx-now.is-old .wx-time, :root[data-dark] .fc-old, :root[data-dark] .cal-note, :root[data-dark] .day-diff { color: #ffc77a; }
 :root[data-dark] .nw-tag, :root[data-dark] .vm-status.is-checked, :root[data-dark] .evt-status { background: #182f52; color: #a9d0ff; }
 :root[data-dark] .nw-tag.is-entry, :root[data-dark] .law-status.is-active, :root[data-dark] .vm-status.is-owner { background: #123a31; color: #84ecc0; }
 :root[data-dark] .nw-tag.is-papers, :root[data-dark] .vm-status.is-community { background: #2d2250; color: #cdb8ff; }
@@ -53,21 +49,18 @@
 :root[data-dark] .notif-list .unread { background: #1f2a47; }
 :root[data-dark] .day.is-off, :root[data-dark] .ev-row.is-off .ev-date { background: #3a1c24; }
 :root[data-dark] .day.is-off b, :root[data-dark] .ev-row.is-off .ev-date b { color: #ff9aa8; }
-:root[data-dark] .today-card { border-color: var(--line); }
-:root[data-dark] .today-card.is-lunar { background: linear-gradient(160deg, #1d2a4a, #121b31 75%); }
-:root[data-dark] .today-facts .icon, :root[data-dark] .fc-facts .icon { color: #8fc1ff; }
+:root[data-dark] .day[aria-pressed=true] { background: var(--accent); }
+:root[data-dark] .day[aria-pressed=true] :is(b, small, small.is-first) { color: var(--on-accent); }
+:root[data-dark] .fc-facts .icon { color: #8fc1ff; }
 :root[data-dark] .post-kind { color: #8fc1ff; }
 :root[data-dark] .law-tab[aria-current] { border-color: var(--accent); }
 :root[data-dark] .bus-row:active { background: #1b2745; }
-:root[data-dark] .map-promo:active, :root[data-dark] .map-promo:hover { border-color: var(--accent); }
 
 /* Nút và chữ nằm trên nền vàng */
 :root[data-dark] .btn-primary, :root[data-dark] .call-mini, :root[data-dark] .gov-row .chip[aria-pressed=true] { background: var(--gold-grad); color: var(--on-accent); }
-:root[data-dark] .composer-open { background: var(--surface); color: var(--text-2); }
 :root[data-dark] .all-icon { color: var(--on-accent); }
 :root[data-dark] .rates .convert { color: var(--text); --text-2: #b4bfd4; --accent: #f3cd7a; }
 :root[data-dark] .convert-row { background: var(--surface-2); }
-:root[data-dark] .explore-top::before { background: linear-gradient(100deg, rgb(28 36 78 / .95), rgb(52 30 82 / .82)); }
 :root[data-dark] .skeleton.is-feed .sk:first-child { background: #1d2750; }
 :root[data-dark] .call { background: linear-gradient(#1b1f4a, #080d1c); }
 :root[data-dark] .call-tip { color: var(--text-2); }
@@ -78,7 +71,6 @@
 :root[data-dark] .bottom-nav [aria-current] { color: var(--accent); }
 :root[data-dark] .bottom-nav .dot { border-color: #0d1528; }
 
-
 /* Chỗ còn nền sáng hoặc chữ đậm màu */
 :root[data-dark] .toast { color: var(--bg); }
 :root[data-dark] .toast .icon { color: #08764d; }
@@ -88,39 +80,21 @@
 :root[data-dark] .vm-mapbox .leaflet-control-attribution { color: #33445b; }
 :root[data-dark] .nw-tag.law-new { background: #ffe08a; color: #4d3200; }
 :root[data-dark] .gov-sos a { color: #ffc5c8; }
-:root[data-dark] .today-card { background: linear-gradient(160deg, #1d2a4a, #121b31 75%); }
 :root[data-dark] .rates { background: linear-gradient(140deg, #1c2a52, #121a34); border-color: var(--accent-line); --text-2: #b4bfd4; --text-soft: #d5dceb; --accent: #f3cd7a; }
 :root[data-dark] .rates .head-icon, :root[data-dark] .rates:has(.rates-more:not([hidden])) .rate[aria-pressed=true] { background: #2c3a66; }
 :root[data-dark] .rates:has(.rates-more:not([hidden])) .rate[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px var(--accent); }
 :root[data-dark] .rate + .rate { background-image: linear-gradient(#3b4a74, #3b4a74); }
-:root[data-dark] .map-promo { background: #131c38; border-color: var(--accent-line); }
-:root[data-dark] .map-promo > img { filter: hue-rotate(70deg) brightness(.75); }
-:root[data-dark] .map-promo-pin { background: #2c3a66; }
-:root[data-dark] .map-promo-text > span { color: var(--text-soft); }
 
 /* Kiểu Nâng cao trên nền tối: nền có ánh đèn, khung viền vàng */
 :root[data-dark][data-mode='advanced'] body { background: radial-gradient(120% 60% at 0% 0%, rgb(76 44 128 / .35), transparent 70%), radial-gradient(90% 50% at 100% 40%, rgb(18 96 120 / .28), transparent 70%), var(--bg); background-attachment: fixed; }
 :root[data-dark][data-mode='advanced'] :is(.row-card, :root[data-dark] .feature-card, :root[data-dark] .func-group, :root[data-dark] .store-row, :root[data-dark] .talk) { background: linear-gradient(155deg, #1b2747, #101930); border-color: rgb(243 205 122 / .28); }
 :root[data-dark][data-mode='advanced'] .feature-card { border-color: rgb(243 205 122 / .55); box-shadow: 0 8px 26px rgb(0 0 0 / .4), 0 0 18px rgb(243 190 80 / .14); }
-:root[data-dark][data-mode='advanced'] .main-tile { border: 1px solid rgb(255 255 255 / .22); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 8px 18px rgb(0 0 0 / .4); }
 :root[data-dark][data-mode='advanced'] .bottom-nav { border-top-color: rgb(243 205 122 / .4); }
 :root[data-dark][data-mode='advanced'] .bottom-nav [aria-current] > span { filter: drop-shadow(0 0 6px rgb(243 205 122 / .8)); }
 :root[data-dark][data-mode='advanced'] .bubble.is-mine p { background: var(--gold-grad); border-color: transparent; color: #2a1b00; }
 :root[data-dark][data-mode='advanced'] a.nav-post { box-shadow: 0 0 24px rgb(243 190 80 / .55); }
 
-/* Buổi tối ấm hơn đêm khuya; đêm khuya xanh đen, điểm xanh ngọc */
-:root[data-time='evening'] { --bg: #14102a; --surface: #211a40; --surface-2: #19133a; --line: #3d3366; }
-:root[data-time='night'] { --ok: #4fe0c8; }
-:root[data-time='night'] .bottom-nav [aria-current]::after { background: #4fe0c8; }
-
 :root[data-dark] .bottom-nav a.nav-post, :root[data-dark] .bottom-nav a.nav-post[aria-current] { color: var(--on-cta); text-shadow: none; }
 
 /* Theo bản phác thảo "Đêm Macao" bản Nâng cao: pháo hoa đầu trang, ô danh mục kiểu đá quý, khung viền vàng */
-:root[data-dark][data-mode='advanced'] .hero-title { position: relative; }
-:root[data-dark][data-mode='advanced'] .hero::after { background: url('../assets/brand/phao-hoa.svg') right top 46px / min(390px, 100%) auto no-repeat, linear-gradient(rgb(8 11 28 / .72), rgb(18 14 46 / .66) 70%, rgb(18 14 46 / .5) calc(100% - 28px), var(--bg)); }
-:root[data-dark][data-mode='advanced'] .main-tile { border: 1px solid rgb(255 255 255 / .28); box-shadow: inset 0 10px 14px -8px rgb(255 255 255 / .55), inset 0 -10px 16px -10px rgb(0 0 0 / .6), 0 0 16px -2px var(--glow, #f3cd7a66); }
-:root[data-dark][data-mode='advanced'] .main-tile.is-jobs { --glow: #2f8cff99; }
-:root[data-dark][data-mode='advanced'] .main-tile.is-rooms { --glow: #25c98a99; }
-:root[data-dark][data-mode='advanced'] .main-tile.is-food { --glow: #ff8a3399; }
-:root[data-dark][data-mode='advanced'] .main-tile.is-used { --glow: #a96bff99; }
 :root[data-dark][data-mode='advanced'] :is(.sg-track, .banner-track) { border: 1px solid var(--accent-line); box-shadow: 0 0 18px -4px rgb(243 205 122 / .35); }

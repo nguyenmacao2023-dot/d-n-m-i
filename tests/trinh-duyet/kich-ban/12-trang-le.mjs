@@ -60,14 +60,14 @@ export default [
   ['xem ảnh thứ hai rồi đi và quay lại: số ảnh khớp với ảnh đang hiện (1-5)', async (x) => {
     for (const n of [2, 3]) { const path = `${WHO.lan}/them-${n}.png`; x.s.db.files.push({ bucket: 'listing-images', path, body: PNG, type: 'image/png' }); x.s.db.listing_images.push({ listing_id: TIN.xe, storage_path: path, sort_order: n }); }
     const page = await x.open(`#/tin/${TIN.xe}`);
-    await page.locator('.gallery-count').waitFor();
+    await page.locator('[data-photo-count]').waitFor();
     await page.evaluate(() => { const g = document.querySelector('.gallery-track'); g.scrollTo({ left: g.clientWidth, behavior: 'instant' }); });
-    await page.waitForFunction(() => document.querySelector('.gallery-count').textContent.startsWith('2/'));
+    await page.waitForFunction(() => document.querySelector('[data-photo-count]').textContent.startsWith('2 '));
     await x.go(page, '#/');
     await page.evaluate(() => history.back());
-    await page.locator('.gallery-count').waitFor();
+    await page.locator('[data-photo-count]').waitFor();
     await page.waitForTimeout(300);
-    x.same(await page.evaluate(() => { const g = document.querySelector('.gallery-track'); return document.querySelector('.gallery-count').textContent.split('/')[0] === String(Math.round(g.scrollLeft / g.clientWidth) + 1); }), true, 'Số ảnh và ảnh đang hiện');
+    x.same(await page.evaluate(() => { const g = document.querySelector('.gallery-track'); return document.querySelector('[data-photo-count]').textContent.split('/')[0].trim() === String(Math.round(g.scrollLeft / g.clientWidth) + 1); }), true, 'Số ảnh và ảnh đang hiện');
   }],
   ['bình luận tải hỏng: vẫn đọc được bài, không ghi "Chưa có bình luận" (2-7)', async (x) => {
     x.allow(/post_comments|500/);
@@ -114,12 +114,30 @@ export default [
       return (await listMyReports()).length;
     }), 5, 'Số báo cáo đã lưu');
   }],
-  ['máy tính dùng chuột: bấm nút là tới banner 2 và 3; điện thoại không hiện nút (2-9)', async (x) => {
-    const page = await x.open('#/', { width: 1280 });
-    const next = main(page, '.banners [data-step="1"]');
-    for (const n of [2, 3, 1]) { await next.click(); await page.waitForFunction((k) => document.querySelector('.banner-count').textContent === `${k}/3`, n); }
-    const phone = await x.open('#/');
-    x.same(await main(phone, '.banners [data-step="1"]').isVisible(), false, 'Nút trên điện thoại');
+  ['banner theo buổi: bấm nút hoặc kéo chuột là sang buổi khác, vòng đủ ba buổi, không tự chạy; thẻ đang hiện mới bấm được', async (x) => {
+    for (const width of [1280, 390]) {
+      const page = await x.open('#/', { width });
+      const shown = () => page.locator('[data-day-banner]').getAttribute('data-shown');
+      const first = await shown();
+      await page.waitForTimeout(1500);
+      x.same(await shown(), first, 'Banner tự chạy');
+      const seen = new Set([first]);
+      for (let n = 0; n < 3; n += 1) { const was = await shown(); await main(page, '[data-db="1"]').click(); await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown !== k, was); await page.waitForTimeout(500); seen.add(await shown()); }
+      x.same([seen.size, await shown()], [3, first], `Ba buổi ở ${width}`);
+      x.same(await page.locator('.db-slide:not([inert])').count(), 1, 'Thẻ bấm được');
+      const box = await page.locator('.db-slide:not([inert])').boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 - 160, box.y + box.height / 2, { steps: 8 }); await page.mouse.up();
+      await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown !== k, first);
+      x.same(await page.evaluate(() => location.hash), '#/', 'Kéo mà lại mở trang');
+      const kept = await shown();
+      for (const w of [844, 390, 1100, width]) {
+        await page.setViewportSize({ width: w, height: 800 });
+        await page.waitForTimeout(250);
+        const off = await page.evaluate(() => { const r = document.querySelector('.db-slide:not([inert])').getBoundingClientRect(); const t = document.querySelector('.db-track').getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - t.left - t.width / 2); });
+        x.ok(await shown() === kept && off < 3, `Đổi cỡ sang ${w} thì banner lệch ${Math.round(off)}px`);
+      }
+    }
   }],
   ['trang chủ, trang cá nhân và Đang theo dõi chỉ hỏi số cửa hàng cần dùng (9-3)', async (x) => {
     for (let n = 0; n < 12; n += 1) x.s.addStore({ id: id(700 + n), owner: WHO.lan, name: `Quán số ${n}` });

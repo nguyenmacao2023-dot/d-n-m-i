@@ -4,7 +4,8 @@ import { sideways, nameless, contrast, smallInputs, underNotch } from '../do-tra
 import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
-const SAMPLES = { '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
+const SAMPLES = {
+  '/macao-theo-gio/:buoi': '#/macao-theo-gio/chieu', '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
   '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}` };
 const MORE = ['/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
 function hashes(x, chat) {
@@ -99,7 +100,7 @@ export default [
     const nav = await page.locator('#nav').innerText();
     for (const key of ['nav.market', 'nav.living', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
     await x.go(page, `#/tin/${TIN.nha}`);
-    x.ok((await page.locator('#main').innerText()).includes(x.t('chat.startPoster', {}, lang)), 'Trang tin chưa dịch');
+    x.ok((await page.locator('#main .btn-chat').getAttribute('aria-label')).includes(x.t('chat.startPoster', {}, lang)) && (await page.locator('#main').innerText()).includes(x.t('report.listing', {}, lang)), 'Trang tin chưa dịch');
   }]),
   ['ba từ điển cùng số khóa, không dùng tham số lạ', async (x) => { // thiếu khóa thì ứng dụng lặng lẽ dùng tiếng Việt, nhìn màn hình khó thấy
     const params = (text) => [...new Set([...text.matchAll(/\{(\w+)/g)].map((m) => m[1]))];

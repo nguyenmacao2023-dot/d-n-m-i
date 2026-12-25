@@ -1,5 +1,7 @@
 # Nguồn dữ liệu "Macao về đêm"
 
+Tài liệu này nói về 43 nơi trong `js/data/night-places.js`. 646 nơi của danh mục chung có tài liệu riêng: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md).
+
 ## Đã truy cập được gì (25/12/2026)
 
 | Nguồn | Cách truy cập | Dùng cho |

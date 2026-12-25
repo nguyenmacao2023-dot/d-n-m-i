@@ -64,6 +64,7 @@ route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
 route('/de-xuat-dia-diem', later('./pages/suggest-place.js', 'suggestPlacePage'));
+route('/macao-theo-gio/:buoi', later('./pages/buoi.js', 'dayPage'));
 route('/macao-ve-dem', later('./pages/night.js', 'nightPage'));
 route('/macao-ve-dem/ban-do', later('./pages/night.js', 'nightMapPage'));
 route('/macao-ve-dem/:id', later('./pages/night.js', 'nightPlacePage'));
@@ -118,9 +119,9 @@ if (!document.documentElement.dataset.shared) document.querySelector('meta[name=
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
-const NAV = [['home', '#/', 'shopping-bag', t('nav.market')], ['living', '#/song-o-macao', 'bus', t('nav.living')], ['explore', '#/kham-pha?tab=cong-dong', 'users', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')], ['profile', '#/tai-khoan', 'user', t('nav.account')]];
+const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.living')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
 // Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
-const LIVING = /^#\/(song-o-macao|macao-ve-dem|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
+const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
 // Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
 const FAB = ['home', 'living', 'explore', 'profile'];
 
@@ -129,9 +130,9 @@ let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
-  const fab = FAB.includes(active) && !hashNow().startsWith('#/macao-ve-dem');
+  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|dia-diem)(?![a-z-])/.test(hashNow()); // trang bản đồ và danh sách địa điểm: nút nổi che thẻ
   document.body.classList.toggle('has-fab', fab);
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post">${icon('plus')}${t('nav.post')}</a>`}`);
+  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
   paintBells();
 }
 // Số thông báo chưa đọc trên các nút chuông của trang đang mở.
@@ -309,8 +310,8 @@ document.addEventListener('click', (e) => {
   replaceRoute(link.getAttribute('href'));
   refresh();
 });
-// Khách bấm Đăng tin, Viết bài hoặc Tin nhắn: hỏi ngay trên trang đang xem, "Để sau" thì không mất chỗ. Đăng nhập xong mới đi tiếp.
-const NEEDS_ACCOUNT = [['#/dang-tin', 'listing.guest'], ['#/viet-bai', 'post.guest'], ['#/tai-khoan/tin-nhan', 'messages.guest']];
+// Khách bấm Tin nhắn: hỏi ngay trên trang đang xem, "Để sau" thì không mất chỗ. Đăng nhập xong mới đi tiếp.
+const NEEDS_ACCOUNT = [['#/tai-khoan/tin-nhan', 'messages.guest']]; // Đăng tin và Viết bài mở biểu mẫu ngay, bấm gửi mới hỏi tài khoản (pages/post.js, post-view.js)
 document.addEventListener('click', (e) => {
   const href = e.target.closest('a[href^="#/"]')?.getAttribute('href');
   const gate = !isDemo && !getUser() && href && NEEDS_ACCOUNT.find(([path]) => href.split('?')[0] === path);

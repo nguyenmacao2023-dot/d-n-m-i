@@ -169,7 +169,7 @@ export default [
     x.same((await reader(page).inputValue()).toLowerCase().split(WANT.toLowerCase()).length - 1, 1, 'Số lần câu đó có trong ô soạn');
     x.same([await page.evaluate(() => location.hash), x.s.db.conversations.length], [chat, 1], 'Vẫn là cuộc trò chuyện cũ');
     quiet();
-    await page.locator('[data-chat-form] [data-write] button').click();
+    await page.locator('[data-chat-form] [data-write] button.send').click();
     await x.until(() => x.s.db.messages.length === 1, 'Bấm Gửi mà không gửi');
     x.ok(has(x.s.db.messages[0].body, WANT), 'Nội dung tin nhắn');
     await x.until(async () => await reader(page).inputValue() === '', 'Gửi xong mà ô soạn còn chữ');
@@ -193,7 +193,7 @@ export default [
   ['khách bấm Mình muốn nhận, đăng nhập xong vẫn có sẵn chữ; tin có giá thì ô soạn trống', async (x) => {
     gifts(x);
     const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.minh });
-    x.ok(has(await main(page, '[data-action=chat]').innerText(), x.t('chat.start')), 'Nút chat ở tin có giá');
+    x.ok(has(await main(page, '[data-action=chat]').getAttribute('aria-label'), x.t('chat.start')), 'Nút chat ở tin có giá');
     await main(page, '[data-action=chat]').click();
     await reader(page).waitFor();
     x.same(await reader(page).inputValue(), '', 'Ô soạn ở tin có giá');

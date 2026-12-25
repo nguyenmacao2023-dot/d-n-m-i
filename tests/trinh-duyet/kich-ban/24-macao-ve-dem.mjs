@@ -1,16 +1,23 @@
 // "Macao về đêm" và ba gợi ý theo giờ, đi như người dùng thật.
 export default [
-  ['trang chủ: ba gợi ý kéo được, nút đổi thẻ, mỗi thẻ mở ra trang có nội dung', async (x) => {
+  ['banner trang Chợ: mỗi buổi mở đúng trang, trang có nội dung, chuyển qua lại được giữa ba buổi', async (x) => {
     const page = await x.open('#/', { store: { mode: 'basic' } });
-    const slides = page.locator('.sg-slide .sg-link');
-    x.same(await slides.count(), 3, 'Số thẻ');
-    const hrefs = await slides.evaluateAll((list) => list.map((a) => a.getAttribute('href')));
-    await page.locator('[data-sg="1"]').click();
-    await page.waitForFunction(() => document.querySelector('[data-sg-go="1"]').getAttribute('aria-current') === 'true');
-    for (const href of hrefs) {
-      await x.go(page, href);
-      x.ok((await page.locator('#main .nv-card, #main .evt, #main .nv-event').count()) > 0 || href === '#/su-kien', `${href} không có nội dung`);
-    }
+    const hrefs = await page.locator('.db-slide a').evaluateAll((list) => [...new Set(list.map((a) => a.getAttribute('href')))].sort());
+    x.same(hrefs, ['#/macao-theo-gio/chieu', '#/macao-theo-gio/sang', '#/macao-ve-dem'], 'Ba lối vào');
+    for (const href of hrefs) { await x.go(page, href); x.ok(await page.locator('#main .nv-card').count() > 5, `${href} thiếu nội dung`); }
+  }],
+  ['Macao theo buổi: chọn nhóm, tìm, lọc khu; mở được trang chi tiết có nguồn; mã lạ thì báo không có', async (x) => {
+    const page = await x.open('#/macao-theo-gio/sang');
+    await page.locator('[data-chips] [data-nhom=ca-phe]').click();
+    await page.waitForFunction(() => location.hash.includes('nhom=ca-phe'));
+    await page.locator('[data-khu]').selectOption('taipa');
+    x.ok(await page.locator('.nv-card').count() > 0 && (await page.locator('.nv-card .nv-meta').allInnerTexts()).every((s) => s.includes('Taipa')), 'Lọc khu');
+    await page.locator('[data-day-search] input').fill('khongconoinao');
+    await page.locator('#main .state').waitFor();
+    await x.go(page, '#/dia-diem/galaxy-macau');
+    x.ok((await page.locator('#main').innerText()).includes(x.t('vm.status.ok')) && await page.locator('.nv-sources a').count() >= 2, 'Trang chi tiết');
+    await x.go(page, '#/dia-diem/khong-co-noi-nay');
+    x.ok((await page.locator('#main').innerText()).includes(x.t('place.none')), 'Mã lạ');
   }],
   ['danh sách: tìm, lọc nhóm, mở chi tiết; chi tiết ghi rõ chưa xác minh và nguồn', async (x) => {
     const page = await x.open('#/macao-ve-dem');
@@ -22,7 +29,7 @@ export default [
     await page.locator('.nv-sources a').first().waitFor();
     x.ok((await page.locator('#main .nv-trust').textContent()).length > 0, 'Thiếu nhãn độ tin cậy');
   }],
-  ['bản đồ riêng: ghim theo nhóm, ẩn tất cả, hiện tất cả; bản đồ chung không thêm ghim đêm', async (x) => {
+  ['bản đồ riêng: ghim theo nhóm, ẩn tất cả, hiện tất cả; bản đồ chung không dùng ghim kiểu đêm', async (x) => {
     const page = await x.open('#/macao-ve-dem/ban-do');
     await page.locator('.nv-mapbox .leaflet-marker-icon').first().waitFor();
     await page.locator('[data-none]').click();

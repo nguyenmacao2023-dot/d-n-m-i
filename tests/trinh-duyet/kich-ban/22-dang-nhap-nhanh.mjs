@@ -36,10 +36,9 @@ export default [
   }],
   ['khách bấm việc cần tài khoản: nút nhanh đứng đầu, vào xong làm tiếp', async (x) => {
     const page = await x.open('#/');
-    await page.locator('a[href="#/dang-tin"]:visible').first().click();
+    await page.locator('a[href="#/tai-khoan/tin-nhan"]:visible').first().click();
     await page.locator('#sheet[open] [data-quick]').click();
     await page.locator('#sheet[open]').waitFor({ state: 'detached' });
-    await page.waitForFunction(() => location.hash === '#/dang-tin');
-    await page.locator('#main form').first().waitFor();
+    await page.waitForFunction(() => location.hash === '#/tai-khoan/tin-nhan');
   }],
 ];

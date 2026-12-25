@@ -11,8 +11,10 @@ Không bộ nào gọi dự án staging hay Production.
 ## Bộ trình duyệt
 
 ```
-node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh bài hỏng>]
+node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh bài hỏng>] [--phan=1/3]
 ```
+
+Cả bộ mất khoảng 10 phút. `--phan=1/3` chỉ chạy một phần ba số bài; mở ba cửa sổ chạy `1/3`, `2/3`, `3/3` cùng lúc thì còn khoảng 4 phút. Máy 4 nhân không nên chia quá 3 phần, bài đo giao diện sẽ quá giờ.
 
 Ví dụ: `node tests/trinh-duyet/chay.mjs . 5-tro-chuyen`. Thư mục gốc bỏ trống là kho đang chứa bộ thử. Mã thoát: 0 đạt hết, 1 có bài hỏng, 2 không chạy được. Cần Playwright cài sẵn trên máy; kho không có `package.json` và không cần thêm.
 
@@ -48,6 +50,11 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 | `13-dang-tin-rieng-tu` | Ô giá, vị trí từ liên kết, hạn nộp, đăng lại không bị đôi, nháp giữa các tab |
 | `14-tim-kiem` | Khớp trọn từ lên trước, phân trang, tìm theo khu vực và loại hình |
 | `15-ban-do-goi` | Tìm và bàn phím trên bản đồ, ghim trùng tòa nhà, màn hình ngang, cuộc gọi đến, liên kết đăng nhập, ô nhập sai |
+
+| `23-hai-kieu`, `24-macao-ve-dem` | Hai kiểu giao diện, banner theo buổi, Macao theo buổi và về đêm |
+| `25-dang-tin-nhanh` | Khách viết tin rồi mới đăng nhập, ảnh còn nguyên, ô nâng cao, khung báo đăng xong |
+
+Ô không bắt buộc nằm trong "Thêm chi tiết": gọi `await x.more(form)` trước khi điền.
 
 Bộ lọc tên khớp một phần: `1-` chạy cả `11-`, còn `2-` chạy cả `12-`. Bài cần cuộc gọi đến thì thêm vào `x.s.rings` của bộ giả.
 

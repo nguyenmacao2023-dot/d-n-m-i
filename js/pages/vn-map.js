@@ -11,10 +11,11 @@ import { listStores, getStore, countAdsByArea } from '../services/marketplace.js
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
-import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
+import { loadDirectory } from '../services/noi.js';
 import { createMap, preloadMap } from '../ui/map-view.js';
 
 const PAGE = 12;
@@ -22,14 +23,14 @@ const RELOAD = 60000; // trang đang mở thì đọc lại mỗi phút, để n
 const PATH = '/ban-do';
 const NONE = 'khong'; // ?lop=khong: người dùng đã tắt hết
 /* Liên kết cũ ?loai= (một loại) mở đúng nhóm mới. */
-const OLD_KINDS = { 'quan-an': ['viet', 'cua-hang'], 'cho-viet': ['viet', 'cua-hang'], 'ho-tro': ['viet'], 'cong-dong': ['viet'], 'cua-hang': ['cua-hang'], 'dich-vu': ['dich-vu'], 'tham-quan': ['du-lich'], 'co-quan': ['co-quan'], 'y-te': ['co-quan'], 'di-lai': ['dich-vu'], 'nha-tro': ['nha-tro'] };
+const OLD_KINDS = { 'quan-an': ['viet', 'cua-hang'], 'cho-viet': ['viet', 'cua-hang'], 'ho-tro': ['viet'], 'cong-dong': ['viet'], 'cua-hang': ['cua-hang'], 'dich-vu': ['dich-vu'], 'tham-quan': ['du-lich'], 'co-quan': ['co-quan'], 'y-te': ['co-quan'], 'di-lai': ['di-chuyen'], 'nha-tro': ['nha-tro'] };
 let here = null; // vị trí người dùng vừa cho xem; chỉ giữ trong lúc mở ứng dụng, không lưu, không gửi đi đâu
 
 const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`);
 const OFFICE_ICON = { [t('gov.type.hospital')]: 'heart-pulse', [t('gov.type.work')]: 'briefcase-business', [t('gov.type.papers')]: 'file-text' };
-const STATUS_ICON = { owner: 'badge-check', checked: 'check', community: 'users', demo: 'alert' };
+const STATUS_ICON = { ok: 'badge-check', ref: 'file-text', chua: 'circle-help', dong: 'x', owner: 'badge-check', checked: 'check', community: 'users', demo: 'alert' };
 const statusTag = (p) => html`<span class="vm-status is-${p.status}">${icon(STATUS_ICON[p.status])}${t(`vm.status.${p.status}`)}</span>`;
-const kindLine = (p) => (p.type && p.type !== t(`vm.kind.${p.kind}`) ? p.type : t(`vm.kind.${p.kind}`));
+const kindLine = (p) => p.type || kindName(p);
 const picture = (p) => (p.photo ? photo(p.photo, '') : html`<span class="vm-nophoto is-${p.tone ?? p.groups[0]}">${icon(kindIcon(p.kind))}</span>`);
 const where = (p) => html`<span class="vm-where">${icon('map-pin')}${AREAS.some((a) => a.id === p.area) ? areaName(p.area) : p.address}${p.far != null && html` · ${away(p.far)}`}</span>`;
 const openTag = (p) => p.isOpen !== null && html`<span class="${p.isOpen ? 'is-open' : 'is-closed'}">${t(p.isOpen ? 'filter.open' : 'store.closed')}</span>`;
@@ -37,7 +38,7 @@ const openTag = (p) => p.isOpen !== null && html`<span class="${p.isOpen ? 'is-o
 const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<button class="btn ${cls}" data-go="${p.id}">${icon('navigation')}${t('contact.directions')}</button>`
   : p.address ? html`<a class="btn ${cls}" href="${directionsUrl({ address: p.address, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a>` : '');
 const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}">${t('vm.details')}</a>`;
-const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${statusTag(p)}`;
+const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.near && html`<small>${t('nv.near')}</small>`}${statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
   ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`
@@ -55,7 +56,7 @@ function openingGroups({ lop, loai }) {
   const valid = (list) => list.filter((id) => GROUP_IDS.includes(id));
   if (lop !== undefined) { const list = valid(lop.split(',')); if (list.length || lop === NONE) return list; }
   if (OLD_KINDS[loai]) return OLD_KINDS[loai];
-  const saved = readStore('map-groups', null);
+  const saved = readStore('map-groups-2', null);
   return Array.isArray(saved) ? valid(saved) : DEFAULT_GROUPS;
 }
 
@@ -72,9 +73,9 @@ export async function mapPage() {
   let isNamed = parseHash().query.lop !== undefined; // địa chỉ có ghi nhóm hay không
   const wantsAds = () => Object.keys(AD_GROUPS).some((g) => on.has(g));
   const readAds = () => countAdsByArea(Object.values(AD_GROUPS)).catch(quiet);
-  const [stores, community, firstCounts] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null]); // community null: máy chủ chưa bật phần đề xuất
+  const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   let counts = firstCounts; // null: chưa cần đọc, undefined: đọc hỏng
-  const failed = !stores || community === undefined;
+  const failed = !stores || community === undefined || !listed;
   let places = allPlaces(stores ?? [], community ?? []);
   const asked = [...places, ...areaAds(counts)].find((p) => p.id === state().chon); // mở liên kết tới một nơi thuộc nhóm đang tắt: bật nhóm đó cho lần xem này
   if (asked && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
@@ -122,7 +123,7 @@ export async function mapPage() {
         ${demoNote()}
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div class="vm-ads" data-ads></div><div data-list></div></section>
-      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
+      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok', 'ref', 'chua', 'dong', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
       ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
       <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div></div>`,
     mount(root) {
@@ -152,7 +153,7 @@ export async function mapPage() {
         on.clear();
         GROUP_IDS.filter((g) => next.has(g)).forEach((g) => on.add(g));
         isNamed = true;
-        writeStore('map-groups', [...on]);
+        writeStore('map-groups-2', [...on]);
         paintPanel();
         go({});
         if (wantsAds() && !counts) { counts = await readAds(); if (mapBox.isConnected) update(); }

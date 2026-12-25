@@ -1,10 +1,10 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { areaName } from '../core/config.js';
+import { areaName, shortAreaName, isDemo } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
-import { getCategory, availabilityOf, isAsked, isFree, isWanted, unitOf } from '../data/categories.js';
+import { getCategory, availabilityOf, isAsked, isFree, isWanted, isOverdue, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
@@ -12,28 +12,46 @@ import { alike } from '../services/ranking.js';
 import { rememberSeen } from '../core/mine.js';
 import { getUser } from '../services/session.js';
 import { noteBox } from '../ui/mine.js';
-import { getPost } from '../services/social.js';
+import { getPost, getPerson } from '../services/social.js';
 import { galleryNav, mountGallery, photoButton } from '../ui/viewer.js';
-import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
+import { openDirections } from '../ui/directions.js';
+import { justPosted } from '../ui/post-types.js';
+import { followAuthor } from '../ui/social.js';
+import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
 
+const THUMBS = 3;
 function gallery(l, icon_) {
   const n = l.images.length;
   return html`<div class="gallery">
     <div class="gallery-track" data-photos tabindex="0" role="group" aria-label="${t('listing.photos')}">${n ? l.images.map((src, i) => { const name = t('listing.photoN', { title: l.title, n: i + 1 }); return photoButton(html`${photo(src, name, { emoji: icon_, eager: i === 0 })}${icon('maximize')}`, name, 'gallery-item'); }) : html`<div class="gallery-item">${photo(null, '', { emoji: icon_ })}</div>`}</div>
-    <div class="gallery-top"><button class="icon-btn" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
-      <button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button></div>
     ${galleryNav(n)}
+    ${n > 1 && html`<div class="ad-thumbs">${l.images.slice(0, THUMBS).map((src, i) => html`<button type="button" data-thumb="${i}" aria-label="${t('listing.photoN', { title: l.title, n: i + 1 })}"><img src="${src}" alt="" loading="lazy" decoding="async"></button>`)}</div>`}
   </div>`;
 }
+/* Biểu tượng cho từng thông tin; thứ tự này cũng là thứ tự ưu tiên của các ô ở kiểu Nâng cao. */
+const FACT_ICONS = { deposit: 'm-money', utilities: 'm-tool', moveIn: 'm-cal', people: 'm-people', size: 'm-home', amenities: 'm-sun', jobType: 'm-work', workHours: 'm-cal', board: 'm-food', dayOff: 'm-sun', experience: 'm-star', permit: 'm-list', position: 'm-work', condition: 'm-star', roomType: 'm-home', wantFrom: 'm-cal', wantPeople: 'm-people', serviceType: 'm-tool', dishType: 'm-food', direction: 'm-bus', schedule: 'm-cal', languages: 'm-chat', deadline: 'm-cal', productType: 'm-bag' };
+const RANK = Object.keys(FACT_ICONS);
+const rankOf = (f) => { const i = RANK.indexOf(f.key); return i < 0 ? RANK.length : i; };
+const TILES = 6;
 
 const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'number' ? `${formatNumber(v)}${f.unit ? ` ${f.unit}` : ''}` : f.type === 'select' ? term(v) : f.type === 'checks' ? v.map(term).join(', ') : v);
 export const rowValue = (f, a) => { const note = f.note && a[f.note]; return html`${f.key === 'moveIn' ? moveInText(a.moveIn) : fieldValue(f, a[f.key])}${note && html`<small>${note}</small>`}`; };
 
-export function facts(l, category) {
+/* Nhãn ngắn cho trang chi tiết; biểu mẫu vẫn dùng nhãn đầy đủ. */
+const SHORT = ['deposit', 'utilities', 'moveIn', 'people', 'board', 'workHours'];
+const labelOf = (f) => (SHORT.includes(f.key) ? t(`ad.f.${f.key}`) : f.label);
+
+/** brief: trang chi tiết đã có khu vực ở cạnh giá và ngày đăng ở thẻ người đăng nên không nhắc lại. between: phần chen giữa sáu ô đầu và các dòng còn lại. */
+export function facts(l, category, { brief = false, between = '' } = {}) {
   const rows = category.fields.filter((f) => !f.list && !f.isUnit && isAsked(f, l.attributes) && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
-  return html`<dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${rowValue(f, l.attributes)}</dd></div>`)}
-    ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${l.place.near && html`<small>${t('listing.near')}</small>`}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t(l.place.near ? 'listing.openArea' : 'listing.openMap')}</a>`}</dd></div>`}
-    ${(l.area || !l.place) && html`<div><dt>${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div></dl>`;
+  // Ô nhỏ chỉ nhận chữ ngắn; thông tin dài nằm ở bảng bên dưới để không bị cắt.
+  const tiles = rows.filter((f) => String(rowValue(f, l.attributes)).replace(/<[^>]+>/g, '').length <= 24).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, TILES);
+  const row = (f) => html`<div><dt>${icon(FACT_ICONS[f.key] ?? 'm-list')}${labelOf(f)}</dt><dd>${f.key === 'people' && !f.unit ? t('ad.people', { n: formatNumber(l.attributes.people) }) : rowValue(f, l.attributes)}</dd></div>`;
+  const rest = html`${rows.filter((f) => !tiles.includes(f)).map(row)}
+    ${l.place && html`<div class="fact-place"><dt>${icon('m-map')}${t('form.place')}</dt><dd>${l.place.name}${l.place.near && html`<small>${t('listing.near')}</small>`}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t(l.place.near ? 'listing.openArea' : 'listing.openMap')}</a>`}</dd></div>`}
+    ${!brief && html`${(l.area || !l.place) && html`<div><dt>${icon('m-map')}${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${icon('m-cal')}${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div>`}`;
+  const box = (body) => (brief ? html`<div class="ad-facts">${body}</div>` : body);
+  return html`${tiles.length > 0 && box(html`<dl class="facts fact-tiles">${tiles.map(row)}</dl>`)}${between}${String(rest).trim() && box(html`<dl class="facts">${rest}</dl>`)}`;
 }
 
 /** Lối sang công cụ hợp với tin: lương thì quy đổi, tiền phòng thì chia. Chỉ hiện khi tin ghi rõ giá và tính theo gì. */
@@ -54,9 +72,13 @@ export function storeCard(s) {
   </section>`;
 }
 
+/** Nơi để chỉ đường: ghim của tin, hoặc địa chỉ cửa hàng. Tin chỉ có khu vực thì không có nút, vì không có điểm đến thật. */
+const spotOf = (l) => (l.place?.lat ? { lat: l.place.lat, lng: l.place.lng, name: l.place.name || l.title } : null);
+const statusText = (l) => { const labels = availabilityOf(l); return !labels ? '' : l.available && isOverdue(l) ? t('job.overdue') : labels[l.available ? 0 : 1]; };
+
 export async function listingPage({ id }) {
   const l = await getListing(id);
-  if (!l) return { title: t('listing.notFound'), nav: 'explore', body: html`${topBar({ title: t('listing.detail') })}${notFound()}` };
+  if (!l) return { title: t('listing.notFound'), nav: 'home', body: html`${topBar({ title: t('listing.detail') })}${notFound()}` };
   const category = getCategory(l.category);
   const s = l.store;
   const mine = l.ownerId === getUser()?.id;
@@ -64,26 +86,35 @@ export async function listingPage({ id }) {
   const person = l.sellerIsPublic || mine;
   const isGift = isFree(l) && l.available; // đã tặng rồi thì chỉ còn nút chat thường
   const tags = category.fields.filter((f) => f.list).flatMap((f) => l.attributes[f.key] ?? []);
+  const spot = spotOf(l);
+  const status = statusText(l);
+  const isRoom = l.category === 'tim-tro';
+  const posted = [t('listing.postedAt', { time: timeAgo(l.publishedAt) }), l.favoriteCount > 0 && t('listing.saves', { n: l.favoriteCount })].filter(Boolean).join(' · ');
+  const chatText = isGift ? t('free.want') : t('listing.message');
   return {
     title: l.title, nav: null,
-    body: html`<article class="detail">
+    body: html`<article class="detail is-ad">
+      <header class="ad-head"><button class="ad-back" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}<b>${isRoom ? t('tile.rooms') : category.name}</b></button>
+        <span><button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('m-share')}</button>${favoriteButton(l)}</span></header>
+      ${mine && justPosted.has(l.id) && html`<section class="card posted-ok" role="status"><p><span>${icon('check')}</span><b>${t('post.done')}</b></p><small>${t(isDemo ? 'post.doneDemo' : 'post.doneText')}</small><div class="btn-row"><button class="btn btn-small btn-primary" data-action="share">${icon('share-2')}${t('action.share')}</button><a class="btn btn-small btn-quiet" href="#/dang-tin">${icon('plus')}${t('post.another')}</a></div></section>`}
       ${gallery(l, category.icon)}
       <div class="detail-main">
-        <div class="detail-title"><h1>${l.title}</h1>${favoriteButton(l, { count: true })}</div>
-        <div class="detail-price">${priceText(l)}</div>
-        ${toolLink(l)}
-        ${statusLine(l)}
+        <section class="ad-card"><p class="ad-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="ad-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
+          <h1>${l.title}</h1>
+          <div class="detail-price">${priceText(l)}<span class="ad-area">${l.area && shortAreaName(l.area)}</span></div>
+          <div class="ad-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="ad-posted">${posted}</p>`}</section>
         ${mine && ownerStatus(l)}
         ${mine && l.status === 'published' && !l.isHidden && html`<section class="card spread"><h2>${t('ad.title')}</h2><p>${t('ad.text')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="advert" data-id="${l.id}">${icon('copy')}${t('ad.copy')}</button><a class="btn btn-small btn-quiet" href="#/to-roi/tin/${l.id}">${icon('qr-code')}${t('flyer.title')}</a></div></section>`}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
+        ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="ad-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
+        ${s ? storeCard(s) : html`<section class="card store-card ad-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
+        ${toolLink(l)}
         <p class="detail-desc">${l.description}</p>
         ${l.seller && html`<p>${t('source.seller')}: <b>${l.seller}</b></p>`}
         ${l.source && html`<p><a class="btn btn-quiet" href="${l.source}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('source.open')}</a></p>`}
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
-        ${facts(l, category)}
         ${!mine && html`<div class="for-me">${noteBox(l.id)}<a class="text-btn" href="${buildHash('/so-sanh', { chon: l.id })}">${icon('arrow-left-right')}${t('compare.with')}</a></div>`}
         ${categoryNotes(category)}
-        ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
         ${(s || person) && laterBox('more')}
         ${laterBox('similar')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">
@@ -91,10 +122,11 @@ export async function listingPage({ id }) {
           ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
         <p class="muted small">${t('listing.disclaimer')}</p>
       </div>
-      <div class="action-bar">
-        ${s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}
-        ${mine && html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`}
-        ${!mine && html`<a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}">${icon('phone')}${t('contact.title')}</a><button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'message-circle')}${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}</button>`}
+      <div class="action-bar ad-bar">
+        ${mine ? html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`
+    : html`<button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" aria-label="${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'm-chat')}${chatText}</button>
+        <a class="btn btn-quiet" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}" aria-label="${t('contact.title')}">${icon('m-phone')}${t('contact.call')}</a>`}
+        ${spot ? html`<button class="btn btn-quiet" type="button" data-route>${icon('m-map')}${t('listing.route')}</button>` : s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}" aria-label="${t('store.location')}">${icon('m-map')}${t('listing.route')}</button>`}
       </div>
     </article>`,
     mount(root) {
@@ -108,7 +140,19 @@ export async function listingPage({ id }) {
         .then(({ items }) => alike(l, items, { kind, variant: variant?.key, usual: variant?.fallback }))
         .then((items) => fillLater(similarBox, items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.similar')}</h2><a href="#/danh-muc/${l.category}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${items.map(listingRow)}</div></section>`), () => {});
       if (!mine) rememberSeen(l.id);
-      mountGallery(root.querySelector('.gallery'));
+      const box = root.querySelector('.gallery');
+      mountGallery(box);
+      const track = box.querySelector('.gallery-track');
+      const thumbs = [...box.querySelectorAll('[data-thumb]')];
+      const number = root.querySelector('[data-photo-count]');
+      const mark = () => { const i = Math.round(track.scrollLeft / (track.clientWidth || 1)); if (number) number.textContent = `${i + 1} / ${l.images.length}`; thumbs.forEach((b, n) => b.toggleAttribute('aria-current', n === i)); };
+      mark();
+      track.addEventListener('scroll', mark, { passive: true });
+      thumbs.forEach((b) => b.addEventListener('click', () => track.scrollTo({ left: Number(b.dataset.thumb) * track.clientWidth, behavior: 'smooth' })));
+      if (spot) root.querySelectorAll('[data-route]').forEach((b) => b.addEventListener('click', () => openDirections(spot)));
+      // Nút Theo dõi người đăng cần hồ sơ công khai của họ nên tải sau.
+      const followBox = root.querySelector('[data-follow-seller]');
+      if (followBox && l.sellerIsPublic && !mine) getPerson(l.ownerId).then((p) => { if (p && followBox.isConnected && !p.isBlocked) followBox.innerHTML = String(followAuthor({ kind: 'user', id: p.id, isFollowed: p.isFollowed, canFollow: true })); }, () => {});
     },
   };
 }

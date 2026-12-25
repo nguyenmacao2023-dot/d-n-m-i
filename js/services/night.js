@@ -7,6 +7,7 @@ import { macaoDay } from '../core/event-time.js';
 import { NIGHT, SHARED, CLOSURES } from '../data/night-places.js';
 import { PLACES } from '../data/places.js';
 import { metres } from './bus.js';
+import { directory, inDirectory, toNight } from './noi.js';
 import { periodAt } from '../core/theme.js';
 
 /** Nhóm → biểu tượng. 'su-kien' lấy từ lịch sự kiện, không nằm trong danh sách địa điểm. */
@@ -20,7 +21,7 @@ const DAY = 86400000;
 const pick = ([vi, zh, en]) => (lang === 'zh-CN' ? zh : lang === 'en' ? en : vi);
 
 const venue = (v) => ({
-  ...v, shared: false, title: lang === 'zh-CN' && v.zh ? v.zh : v.name, sub: lang === 'zh-CN' && v.zh ? v.name : v.zh,
+  ...v, shared: false, status: 'ref', title: lang === 'zh-CN' && v.zh ? v.zh : v.name, sub: lang === 'zh-CN' && v.zh ? v.name : v.zh,
   text: pick(v.about), href: `#/macao-ve-dem/${v.id}`, photo: null,
 });
 const shared = (p) => ({
@@ -28,8 +29,8 @@ const shared = (p) => ({
   area: p.area, lat: p.lat, lng: p.lng, text: p.about, address: p.address ?? ['', ''], href: `#/dia-diem/${p.id}`, photo: p.photo?.small ?? null, hours: null, checked: p.checked,
 });
 /** Mỗi nơi đúng một bản ghi dù thuộc nhiều nhóm. */
-export const allNight = () => [...NIGHT.map(venue), ...PLACES.map(shared)];
-export const findNight = (id) => { const v = NIGHT.find((x) => x.id === id); return v ? venue(v) : null; };
+export const allNight = () => [...NIGHT.map(venue), ...PLACES.map(shared), ...directory().map(toNight).filter(Boolean)];
+export const findNight = (id) => { const v = NIGHT.find((x) => x.id === id); const listed = v ? null : inDirectory(id); return v ? venue(v) : listed && toNight(listed); };
 
 export const closureOf = (id, now = Date.now()) => { const c = CLOSURES[id]; const today = macaoDay(now); return c && today <= c[1] ? { from: c[0], to: c[1], now: today >= c[0] } : null; };
 /** 'closed' tạm đóng theo thông báo · 'open'/'shut' theo lịch công bố · 'stale' giờ quá cũ · 'unknown' không có giờ. Không bao giờ khẳng định đang mở thật. */
@@ -44,6 +45,8 @@ export { closesAt };
 
 /* Thứ tự mặc định theo buổi: sáng và chiều ưu tiên đi chơi, tối ưu tiên ăn và biểu diễn, khuya ưu tiên bar. */
 const ORDER = { morning: ['an', 'du-lich', 'gia-dinh', 'vui', 'bar', 'club'], afternoon: ['du-lich', 'gia-dinh', 'an', 'vui', 'bar', 'club'], evening: ['an', 'vui', 'du-lich', 'bar', 'gia-dinh', 'club'], night: ['bar', 'club', 'an', 'vui', 'du-lich', 'gia-dinh'] };
+/* Nơi đã có giờ mở và mô tả đứng trước, rồi tới nơi được giải thưởng, rồi tới phần còn lại của danh mục. */
+const weight = (v) => (v.shared ? 2 : !v.listed ? 0 : v.award ? 1 : 3);
 const rank = (v, order) => Math.min(...v.cats.map((c) => order.indexOf(c)));
 
 export function filterNight(list, { nhom = '', q = '', khu = '', mo = false, khuya = false, xep = '' } = {}, from = null, now = Date.now()) {
@@ -56,5 +59,7 @@ export function filterNight(list, { nhom = '', q = '', khu = '', mo = false, khu
   const order = ORDER[periodAt(new Date(now))];
   const openness = { open: 0, unknown: 1, stale: 1, shut: 2, closed: 3 };
   if (xep === 'mo') return out.sort((a, b) => openness[stateOf(a, now)] - openness[stateOf(b, now)] || byName(a, b));
-  return out.sort((a, b) => rank(a, order) - rank(b, order) || Number(a.shared) - Number(b.shared));
+  const asked = fold(q).trim();
+  const named = (v) => (asked && [v.title, v.sub].some((n) => n && fold(n).startsWith(asked)) ? 0 : 1); // gõ tên nơi nào thì nơi đó lên đầu
+  return out.sort((a, b) => named(a) - named(b) || rank(a, order) - rank(b, order) || weight(a) - weight(b));
 }

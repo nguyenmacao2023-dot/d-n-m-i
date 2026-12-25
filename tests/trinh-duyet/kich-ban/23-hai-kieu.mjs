@@ -4,21 +4,24 @@ import { WHO } from '../may-chu-gia.mjs';
 
 const basic = { store: { mode: 'basic' } };
 export default [
-  ['mặc định là Cơ bản: tám ô, không banner; chuyển Nâng cao thì đủ mục và nhớ sau khi tải lại', async (x) => {
+  ['mặc định là Cơ bản; hai kiểu có cùng banner theo buổi, tám ô, khối đăng tin; bật Nâng cao ở trang Tôi thì nhớ sau khi tải lại', async (x) => {
     const page = await x.open('#/', { store: { mode: null } });
-    x.same(await page.locator('#main .basic-grid a').count(), 8, 'Số ô');
-    x.same(await page.locator('#main .banners').count(), 0, 'Banner ở Cơ bản');
+    const parts = () => page.evaluate(() => ['.db-slide', '.gems a', '.qp-types a'].map((s) => document.querySelectorAll(`#main ${s}`).length).join());
+    const look = () => page.evaluate(() => document.documentElement.dataset.mode);
+    x.same([await look(), await parts()], ['basic', '3,8,6'], 'Cơ bản');
+    await x.go(page, '#/tai-khoan');
     await page.locator('#main [data-action=mode][data-id=advanced]').click();
-    await page.locator('#main .banners').waitFor();
+    await page.waitForFunction(() => document.documentElement.dataset.mode === 'advanced');
+    await x.go(page, '#/');
     await page.reload();
-    await page.locator('#main .banners').waitFor();
-    x.same(await page.evaluate(() => document.documentElement.dataset.mode), 'advanced', 'Kiểu đã nhớ');
+    await x.ready(page);
+    x.same([await look(), await parts()], ['advanced', '3,8,6'], 'Nâng cao');
   }],
   ['thanh dưới năm mục và nút Đăng nổi; Sống ở Macao gom tỷ giá, bản đồ, công cụ', async (x) => {
     const page = await x.open('#/', { ...basic, user: WHO.lan });
     x.same(await page.locator('#nav a:not(.nav-post)').count(), 5, 'Số mục');
     await page.locator('#nav .nav-living').click();
-    await page.locator('#main .map-promo').waitFor();
+    await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
     await page.locator('#nav a.nav-post').click();
     await page.waitForFunction(() => location.hash === '#/dang-tin');

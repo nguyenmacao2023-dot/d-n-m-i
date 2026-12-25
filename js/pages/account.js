@@ -1,5 +1,8 @@
 import { t, lang, LANGS } from '../core/i18n.js';
 import { modeSwitch, themeSwitch } from '../ui/mode-switch.js';
+import { getMode } from '../core/mode.js';
+import { civicPhoto } from '../data/civic-photos.js';
+import { gem, pageHead } from '../ui/sketch.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { shrinkImage } from '../ui/image.js';
@@ -25,38 +28,47 @@ import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, 
 import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
 import { noteBox } from '../ui/mine.js';
 
-const MENU = [
-  ['#/tai-khoan/bai-dang', 'file-text', t('account.myPosts')], ['#/tai-khoan/da-luu', 'heart', t('account.favorites')], ['#/tim-kiem-da-luu', 'bookmark', t('saved.title')], ['#/da-xem', 'history', t('seen.title')], ['#/tai-khoan/tin-nhan', 'message-circle', t('account.messages')],
-  ['#/thong-bao', 'bell', t('nav.notifications')], ['#/moi-ban-be', 'user-plus', t('invite.title')], ['#/tai-khoan/cai-dat', 'settings', t('account.settings')], ['#/tai-khoan/tro-giup', 'circle-help', t('account.help')],
-];
-const OPEN = MENU.filter(([href]) => ['#/tim-kiem-da-luu', '#/da-xem', '#/moi-ban-be', '#/tai-khoan/cai-dat', '#/tai-khoan/tro-giup'].includes(href)); // khách chưa đăng nhập cũng dùng được
-const menu = (unread, items = MENU, chats = 0) => html`<nav class="menu-list card" aria-label="${t('nav.account')}">${items.map(([href, i, label]) => html`<a href="${href}">${icon(i)}<span>${label}</span>${href === '#/thong-bao' && unread > 0 && html`<b class="badge">${unread}</b>`}${href === '#/tai-khoan/tin-nhan' && chats > 0 && html`<b class="badge">${chats}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
+/* Bảy mục đầu theo bản phác thảo; các mục còn lại nằm trong "Mục khác". Mục có dấu * thì khách chưa đăng nhập cũng dùng được. */
+const FIRST = [['#/tai-khoan/bai-dang', 'm-list', 'me.posts', 'b'], ['#/tai-khoan/da-luu', 'm-heart', 'me.saved', 'r'], ['store', 'm-bag', 'store.mine', 'y'], ['#/tai-khoan/theo-doi', 'm-people', 'follow.following', 'g'], ['*lang', 'm-news', 'settings.language', 'v'], ['*#/tai-khoan/cai-dat', 'm-tool', 'settings.title', 's'], ['*#/tai-khoan/tro-giup', 'm-chat', 'me.help', 'c']];
+const REST = [['*#/tim-kiem-da-luu', 'bookmark', 'saved.title'], ['*#/da-xem', 'history', 'seen.title'], ['#/tai-khoan/tin-nhan', 'message-circle', 'account.messages'], ['#/thong-bao', 'bell', 'nav.notifications'], ['*#/moi-ban-be', 'user-plus', 'invite.title']];
+const openTo = (list, user) => list.filter(([href]) => user || href[0] === '*').map(([href, ...x]) => [href.replace('*', ''), ...x]);
+
+/** Công tắc Cơ bản / Nâng cao. Nằm ở trang Tôi; Cài đặt có cùng lựa chọn. */
+function modeCard() {
+  const on = getMode() === 'advanced';
+  return html`<section class="mode-card"><button type="button" role="switch" aria-checked="${String(on)}" data-action="mode" data-id="${on ? 'basic' : 'advanced'}"><span><b>${t('me.advanced')}</b><small>${t('me.advancedText')}</small></span><i class="toggle" aria-hidden="true"></i></button><p>${t('me.advancedSame')}</p></section>`;
+}
+const firstMenu = (user, storeHref) => html`<nav class="me-list" aria-label="${t('nav.account')}">${openTo(FIRST, user).map(([href, name, key, tone]) => (href === 'lang'
+  ? html`<button type="button" data-action="lang">${gem(name, tone)}<span>${t(key)}</span><small>${LANGS.find((l) => l.id === lang).name}</small></button>`
+  : html`<a href="${href === 'store' ? storeHref : href}">${gem(name, tone)}<span>${t(key)}</span></a>`))}</nav>`;
+const restMenu = (user, counts = {}, extra = '') => html`<h2 class="sub-title">${t('me.more')}</h2><nav class="menu-list card" aria-label="${t('me.more')}">${extra}${openTo(REST, user).map(([href, i, key]) => html`<a href="${href}">${icon(i)}<span>${t(key)}</span>${counts[href] > 0 && html`<b class="badge">${counts[href]}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
 export async function profilePage() {
   const user = getUser();
-  const bar = html`<header class="topbar"><h1 class="topbar-title start">${t('nav.account')}</h1><div class="topbar-actions">${bellButton()}<a class="icon-btn" href="#/tai-khoan/cai-dat" aria-label="${t('settings.title')}">${icon('settings')}</a></div></header>`;
-  if (!user) return { title: t('nav.account'), nav: 'profile', body: html`${bar}${guestState(t('account.guest'))}${menu(0, OPEN)}` };
+  const page = (body) => ({ title: t('nav.account'), nav: 'profile', body: html`<div class="me">${pageHead(t('nav.me'), bellButton())}${body}</div>` });
+  if (!user) return page(html`<section class="card me-guest">${guestState(t('account.guest'))}</section>${modeCard()}${firstMenu(null)}${restMenu(null)}`);
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
     // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
     !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? Promise.all([listRequests().then((x) => x.length, () => 0), countQuick()]).then(([a, b]) => a + b) : 0]);
   const canSell = isDemo || ['merchant', 'admin'].includes(me?.role);
-  return {
-    title: t('nav.account'), nav: 'profile',
-    body: html`${bar}
-      <section class="profile-head">${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
-        <div><h2>${user.displayName}</h2>${roleBadge(me?.role ?? 'user')}${user.username && !isDeviceAccount() && html`<p>${icon('user')}${t('account.username', { name: user.username })}</p>`}${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}</div></section>
-      <a class="btn btn-quiet btn-block profile-public" href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}${t('account.viewPublic')}</a>
-      <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
-        .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
-      ${!canSell && html`<nav class="menu-list card" aria-label="${t('merchant.title')}"><a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a></nav>`}
-      ${canSell && html`<nav class="menu-list card" aria-label="${t('store.mine')}"><a href="#/tai-khoan/cua-hang">${icon('store')}<span>${t('store.mine')}</span>${icon('chevron-right')}</a>
-        ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}</nav>`}
+  const full = getMode() === 'advanced';
+  const hello = html`<section class="profile-head ${full ? 'is-framed' : ''}">${full && html`<img class="profile-bg" src="${civicPhoto('dd-studio-city').src}" alt="" decoding="async">`}${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
+        <div><h2>${user.displayName}</h2>${full && !['merchant', 'admin'].includes(me?.role) ? html`<b class="me-member">${t('me.member')}</b>` : roleBadge(me?.role ?? 'user')}${!full && html`${user.username && !isDeviceAccount() && html`<p>${icon('user')}${t('account.username', { name: user.username })}</p>`}${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}`}</div></section>`;
+  const more = html`<a href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}<span>${t('account.viewPublic')}</span>${icon('chevron-right')}</a>
+    ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}
+    ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}`;
+  return page(html`${full && hello}
+      ${modeCard()}
+      ${firstMenu(user, canSell ? '#/tai-khoan/cua-hang' : '#/xin-lam-thuong-gia')}
       ${isDeviceAccount() && html`<p class="notice">${icon('info')}<span>${t('fast.account')} <a class="text-link" href="#/tai-khoan/ho-so">${t('profile.edit')}</a></span></p>`}
       ${user.username && !user.hasRecovery && !isDeviceAccount() && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
-      ${menu(unread, MENU, chats)}
+      ${!full && html`<h2 class="sub-title">${t('me.profile')}</h2>${hello}`}
+      <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
+    .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
+      ${full && html`<p class="me-facts">${[user.username && !isDeviceAccount() && t('account.username', { name: user.username }), user.createdAt && t('account.joined', { date: formatDate(user.createdAt) })].filter(Boolean).join(' · ')}</p>`}
+      ${restMenu(user, { '#/thong-bao': unread, '#/tai-khoan/tin-nhan': chats }, more)}
       ${user.isDemo && notice(t('account.demo'))}
-      <button class="btn btn-quiet btn-block" data-action="logout">${icon('log-out')}${t('account.logout')}</button>`,
-  };
+      <button class="btn btn-quiet btn-block" data-action="logout">${icon('log-out')}${t('account.logout')}</button>`);
 }
 
 // Khung chung cho các trang con cần đăng nhập.

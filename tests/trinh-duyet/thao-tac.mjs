@@ -55,6 +55,7 @@ export async function newPost(x, page, category, more = {}) {
   if (!await page.evaluate(() => location.hash.startsWith('#/dang-tin'))) await x.go(page, '#/dang-tin');
   const form = page.locator('form[data-post]');
   await form.locator('[name=category]').selectOption(category);
+  await x.more(form);
   await putAll(form, { title: 'Tin thử của người dùng', description: 'Mô tả đủ dài để đăng được tin này.', phone: '+853 6200 2222', ...more });
   return form;
 }

@@ -129,6 +129,7 @@ export default [
     const page = await enter(x, c, { fail: true });
     await button(page, 'ok').click();
     await panel(page, 'ok').getByText(x.t('chat.trPick')).waitFor();
+    await bubble(page, 'Phòng còn trống').locator('p').first().click(); // tin cùng ngôn ngữ: chạm vào bong bóng mới hiện nút
     await button(page, 'Phòng còn trống').click();
     await panel(page, 'Phòng còn trống').getByText('Tiếng Việt').waitFor();
     x.same((await log(page)).translate.length, 0, 'Dịch tin đã cùng ngôn ngữ');

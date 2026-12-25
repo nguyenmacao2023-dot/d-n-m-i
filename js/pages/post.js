@@ -3,14 +3,15 @@ import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
-import { formatNumber } from '../core/format.js';
-import { writeDraft, clearDraft, recallDraft, readDraft } from '../core/draft.js';
+import { formatPrice } from '../core/format.js';
+import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
 import { getCategory, isAsked, wantedOf } from '../data/categories.js';
 import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
-import { openLogin } from '../ui/auth.js';
+import { openGate, openLogin } from '../ui/auth.js';
+import { typePicker, justPosted } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
@@ -50,8 +51,12 @@ function categoryFields(c, v = {}, isNew = true) {
       ${field('currency', t('field.currency'), html`<select name="currency">${options(CURRENCIES.map((x) => [x, x]), v.currency)}</select>`)}
       ${per && field(per.key, per.label, control(per, unit))}
       <small id="price-read" role="status">${priceHint(c, v.attributes)}\n${t('rates.hint')}</small></div>`}
-    ${c.fields.filter((f) => !f.isUnit).map((f) => (f.type === 'checks' ? checks(f, v.attributes?.[f.key]) : field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f, v.attributes?.[f.key]), { ...f, required: f.required || (isNew && f.isNewOnly), hidden: !isAsked(f, v.attributes) })))}`;
+    ${splitFields(c, isNew).main.map((f) => fieldOf(f, v, isNew))}`;
 }
+/* Ô bắt buộc, ô đổi hẳn loại tin và ghi chú đi kèm nằm ở phần chính; ô còn lại nằm trong "Thêm chi tiết". */
+const splitFields = (c, isNew) => { const list = (c?.fields ?? []).filter((f) => !f.isUnit); const main = list.filter((f) => f.required || (isNew && f.isNewOnly) || f.preset || f.fallback || f.isNote || f.key === c.variant?.key); return { main, more: list.filter((f) => !main.includes(f)) }; };
+const fieldOf = (f, v, isNew) => (f.type === 'checks' ? checks(f, v.attributes?.[f.key]) : field(f.key, f.unit ? `${f.label} (${f.unit})` : f.label, control(f, v.attributes?.[f.key]), { ...f, required: f.required || (isNew && f.isNewOnly), hidden: !isAsked(f, v.attributes) }));
+const moreFields = (c, v = {}, isNew = true) => html`${splitFields(c, isNew).more.map((f) => fieldOf(f, v, isNew))}`;
 
 // Tin đã lưu -> giá trị điền sẵn trong form.
 function valuesOf(l, contacts) {
@@ -76,15 +81,21 @@ function preview(input, images) {
     </div></article>`;
 }
 
+const GUEST = { id: 'khach', displayName: '' }; // khách viết trước, bấm Đăng tin mới cần tài khoản
 const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
-async function listingForm({ title, user, listing = null, values: v, restored = false, wasSent = false, quick = null, copied = '', base = '' }) {
+async function listingForm({ title, user: author, listing = null, values: v, restored = false, wasSent = false, quick = null, copied = '', base = '' }) {
+  let user = author ?? GUEST;
   const selected = getCategory(v.category);
   // Tin mới vẫn viết được khi chưa tải được danh sách cửa hàng. Sửa tin thì không, vì lưu lại sẽ làm tin rời cửa hàng.
   // Cửa hàng đang bị ẩn thì không nhận tin mới.
-  const stores = (await listMyStores().catch((error) => { if (listing) throw error; return []; })).filter((s) => !s.isHidden || s.id === listing?.storeId);
+  const stores = !author ? [] : (await listMyStores().catch((error) => { if (listing) throw error; return []; })).filter((s) => !s.isHidden || s.id === listing?.storeId);
+  // Tin trọ cần chọn cho xem vị trí tới đâu, và phần đã điền sẵn thì phải thấy được: khi đó mở sẵn.
+  const moreOpen = selected?.slug === 'tim-tro' || Boolean(v.place?.name || v.place?.lat || v.place?.url || v.seller || v.source || splitFields(selected, !listing).more.some((f) => String(v.attributes?.[f.key] ?? '') !== ''));
   return {
     title, nav: 'post',
-    body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}<form class="form card" novalidate data-post>
+    body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}
+      ${!listing && !quick && typePicker(selected?.slug)}
+      ${!author && html`<p class="notice">${icon('info')}<span>${t('post.guestFirst')}</span></p>`}<form class="form card" novalidate data-post>
       ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t(listing ? 'draft.editRestored' : 'draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
       ${copied && notice(copied)}
@@ -92,8 +103,13 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
-      <div data-extra>${categoryFields(selected, v, !listing)}</div>
+      <div data-extra class="form-part">${categoryFields(selected, v, !listing)}</div>
       ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description">${v.description ?? ''}</textarea>`, { required: true })}
+      ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
+      <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
+      ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('form.areaAny')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { hint: t('form.areaHint') })}
+      <details class="more-fields" data-more-fields ${moreOpen ? 'open' : ''}><summary><span><b>${t('post.more')}</b><small>${t('post.moreText')}</small></span>${icon('chevron-down')}</summary>
+      <div data-extra-more class="form-part">${moreFields(selected, v, !listing)}</div>
       <div class="field" data-field="place"><span id="place-label">${t('form.place')}</span>
         <input name="place" maxlength="1000" autocomplete="off" value="${v.place?.name ?? ''}" placeholder="${t('form.placeExample')}" aria-labelledby="place-label" aria-describedby="err-place place-hint">
         <small id="place-hint">${t('form.placeHint')}</small>
@@ -102,19 +118,18 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         <div class="place-tools"><button type="button" class="btn btn-small btn-quiet" data-here>${icon('locate-fixed')}${t('form.placeHere')}</button><button type="button" class="btn btn-small btn-quiet" data-pick-map aria-expanded="false">${icon('map-pin')}${t('form.placeMap')}</button></div>
         <div class="vm-mapbox vm-pinbox" data-pinbox hidden><div class="vm-map" data-map tabindex="-1"></div></div><p class="muted small" role="status" hidden>${t('sug.tilesBad')}</p>
         <div class="place-set" data-place-set role="status"></div><em class="error" id="err-place"></em></div>
-      ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('form.areaAny')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { hint: t('form.areaHint') })}
       ${field('seller', t('source.sellerField'), html`<input name="seller" maxlength="60" value="${v.seller ?? ''}" aria-describedby="err-seller">`)}
-      ${field('source', t('source.link'), html`<input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..." value="${v.source ?? ''}" aria-describedby="err-source">`, { hint: t('source.hint') })}
-      ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
-      <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
+      ${field('source', t('source.link'), html`<input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..." value="${v.source ?? ''}" aria-describedby="err-source">`, { hint: t('source.hint') })}</details>
       ${isDemo && notice(t('form.preview'))}
       ${!listing && html`<p class="muted small">${t('form.expiry')}</p>`}
       ${quick && html`<button class="btn btn-quiet btn-block" type="button" data-see>${t('quick.preview')}</button>`}
-      <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
+      <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>
+      ${!listing && !quick && html`<a class="all-link" href="#/dang-nhanh"><span class="all-icon">${icon('camera')}</span><span><b>${t('post.haveShot')}</b><small>${t('post.haveShotText')}</small></span>${icon('chevron-right')}</a>`}`,
     mount(root) {
       const form = root.querySelector('[data-post]');
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
+      const more = form.querySelector('[data-more-fields]');
       let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: lần gửi trước lỡ đã tới nơi thì gửi lại không sinh tin thứ hai
       const images = mountPhotos(form, listing?.images ?? quick?.images ?? v.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button, cover: true });
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
@@ -243,7 +258,15 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         const message = errors[el.dataset.field] ?? '';
         el.querySelector('.error').textContent = message;
         setInvalid(el.querySelector('input,select,textarea'), Boolean(message));
+        if (message && more.contains(el)) more.open = true;
       });
+      // Sửa xong ô nào thì ô đó hết báo lỗi ngay, không phải bấm Đăng lại mới biết. Ô chưa báo thì không báo thêm giữa lúc đang gõ.
+      const recheck = () => {
+        const wrong = [...form.querySelectorAll('[data-field]')].filter((el) => el.querySelector('.error').textContent);
+        if (!wrong.length) return;
+        const errors = validateListing({ ...read(), images: [...images] }, { isNew: !listing, old: listing?.attributes });
+        wrong.filter((el) => el.dataset.field !== 'place' && !errors[el.dataset.field]).forEach((el) => { el.querySelector('.error').textContent = ''; setInvalid(el.querySelector('input,select,textarea'), false); });
+      };
       // Nhắc lại đúng giá sẽ hiện trên tin để người đăng thấy ngay nếu số bị hiểu khác ý mình.
       const paintPrice = () => {
         const { price: input, currency, payPer } = form.elements;
@@ -253,7 +276,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         setInvalid(input, Boolean(error));
         const c = getCategory(form.elements.category.value);
         const picked = { [c.variant?.key]: form.elements[c.variant?.key]?.value };
-        form.querySelector('#price-read').textContent = value === 0 ? t(isAsking(c, picked) ? 'room.openBudget' : c.noFree ? 'listing.askPrice' : 'free.label') : value !== null ? t('form.priceReading', { price: `${formatNumber(value)} ${currency.value}${payPer?.value ? ` / ${term(payPer.value)}` : ''}` }) : `${error ? '' : `${priceHint(c, picked)}\n`}${t('rates.hint')}`;
+        form.querySelector('#price-read').textContent = value === 0 ? t(isAsking(c, picked) ? 'room.openBudget' : c.noFree ? 'listing.askPrice' : 'free.label') : value !== null ? t('form.priceReading', { price: `${formatPrice(value)} ${currency.value}${payPer?.value ? ` / ${term(payPer.value)}` : ''}` }) : `${error ? '' : `${priceHint(c, picked)}\n`}${t('rates.hint')}`;
       };
       // Cho miễn phí: giá lưu là 0 và ô giá ẩn đi; bỏ chọn thì giá đã gõ trở lại.
       let asked = '';
@@ -275,7 +298,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const keepDraft = () => {
         clearTimeout(timer);
         if (saved || quick) return;
-        if (!listing) { writeDraft('listing', user.id, read()); return; }
+        if (!listing) { if (user === GUEST) writeGuestDraft('listing', read()); else writeDraft('listing', user.id, read()); return; }
         const now = JSON.stringify(read());
         if (now === start) { if (!restored) clearEdit(); return; }
         writeDraft('listing-edit', user.id, { ...read(), draftId: undefined, isSent: false, id: listing.id, base });
@@ -294,6 +317,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (['price', 'currency', 'payPer'].includes(e.target.name) && !e.isComposing) paintPrice();
         clearTimeout(timer);
         timer = setTimeout(() => { if (form.isConnected) keepDraft(); }, 300);
+        recheck();
       });
       mountAmounts(form, (el) => (el.name === 'price' ? readPrice : el.matches('[data-number]') ? readAmount : null));
       form.addEventListener('focusout', () => { if (form.isConnected) keepDraft(); });
@@ -302,13 +326,19 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       let extras = {};
       form.elements.category.addEventListener('change', (e) => {
         const box = form.querySelector('[data-extra]');
-        box.querySelectorAll('input:not([type=checkbox]),select,textarea').forEach((x) => { extras[x.name] = x.value; });
-        box.querySelectorAll('fieldset').forEach((x) => { extras[x.dataset.field] = [...x.querySelectorAll(':checked')].map((c) => c.value); });
+        const rest = form.querySelector('[data-extra-more]');
+        for (const part of [box, rest]) {
+          part.querySelectorAll('input:not([type=checkbox]),select,textarea').forEach((x) => { extras[x.name] = x.value; });
+          part.querySelectorAll('fieldset').forEach((x) => { extras[x.dataset.field] = [...x.querySelectorAll(':checked')].map((c) => c.value); });
+        }
         const { price, currency, ...attributes } = extras;
         const next = getCategory(e.target.value);
         if (box.querySelector('[name=free]')) gift = box.querySelector('[name=free]').checked; else if (gift && box.querySelector('[name=price]')) asked = price;
         autoGift = false;
         box.innerHTML = String(categoryFields(next, { price: gift ? (next?.isFree ? '0' : asked) : price, currency, attributes }, !listing));
+        rest.innerHTML = String(moreFields(next, { attributes }, !listing));
+        if (isRoom()) more.open = true;
+        paintTypes();
         show({});
         // Ghim đặt cho tin khác không tự thành ghim chỗ ở.
         if (isRoom() && (linkName || mode === 'exact' || (spot && !spot.near))) setMode('area');
@@ -316,11 +346,20 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         paintPrice();
         keepDraft();
       });
+      const types = root.querySelector('.pt');
+      const paintTypes = () => types?.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === form.elements.category.value)));
+      types?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-type]');
+        if (!b || button.disabled) return;
+        const select = form.elements.category;
+        if (select.value !== b.dataset.type) { select.value = b.dataset.type; select.dispatchEvent(new Event('change', { bubbles: true })); }
+        form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
       form.querySelector('[data-discard]')?.addEventListener('click', () => {
         saved = true; // không ghi lại nháp vừa bỏ
         clearTimeout(timer);
         if (listing) { clearEdit(); form.remove(); refresh(); return; } // form còn trên trang thì trang không tự vẽ lại
-        clearDraft('listing');
+        if (user === GUEST) clearGuestDraft('listing'); else clearDraft('listing');
         form.reset();
         form.querySelectorAll('input:not([type=file]),textarea').forEach((x) => { x.value = ''; });
         form.elements.category.value = '';
@@ -328,6 +367,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         guessed = ''; spot = null; linkName = ''; view?.unspot(); mode = 'area'; paintSpot(); placeError(); paintMode();
         extras = {}; gift = false; asked = '';
         form.querySelector('[data-extra]').innerHTML = '';
+        form.querySelector('[data-extra-more]').innerHTML = '';
+        more.open = false;
+        paintTypes();
         form.querySelector('.draft-note').remove();
         draftId = crypto.randomUUID();
         isSent = false;
@@ -344,6 +386,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       paintStore();
       const start = JSON.stringify(read());
       if (!listing && !form.elements.area.value && storeOf()?.area) form.elements.area.value = storeOf().area;
+      const send = () => { if (form.isConnected) form.requestSubmit(); };
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
@@ -355,6 +398,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         if (needsYes()) { errors.place ??= t('room.exactNeed'); askExact(true); }
         show(errors);
         if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
+        // Khách: giữ cả ảnh rồi mới mời đăng nhập, vào xong là đăng tiếp luôn. Đăng nhập bằng Google thì trang tải lại và mở đúng nháp này.
+        if (!getUser() && user === GUEST) { writeGuestDraft('listing', input); openGate(t('post.gate'), send, '#/dang-tin'); return; }
+        if (user === GUEST) user = getUser();
         button.disabled = true;
         isSent = true;
         keepDraft();
@@ -363,9 +409,9 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else clearDraft('listing'); toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
-          if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(); } else toast(error.message, 'error');
+          if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;
           button.textContent = label;
         }
@@ -397,7 +443,10 @@ async function copyOf(id, user) {
 export async function postPage(_, query) {
   const title = t('nav.post');
   const user = getUser();
-  if (!user) return { title, nav: 'post', body: html`${topBar({ title })}${guestState(t('listing.guest'))}<a class="btn btn-quiet btn-block" href="#/dang-nhanh">${t('quick.title')}</a>` };
+  const start = { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) };
+  const hasText = (d) => Boolean(d && (d.title || d.description || d.price || d.phone || cleanPlace(d.place)));
+  const guest = readGuestDraft('listing');
+  if (!user) return listingForm({ title, user: null, values: hasText(guest) ? { ...guest, ...(query.category && { category: query.category }) } : start, restored: hasText(guest) });
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.
   if (query.nhanh) {
     const rows = await listQuick();
@@ -413,11 +462,19 @@ export async function postPage(_, query) {
       return listingForm({ title, user, quick: { ...quick, ai, images: [...await labelPhotos(quick.images.length ? quick.images : cut, ai.items ?? [], ai.values.currency).catch(() => (quick.images.length ? quick.images : cut)), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || (ai.seller ?? ''), source: quick.source ?? '' } });
     }
   }
+  // Vừa viết lúc chưa đăng nhập (đăng nhập bằng Google thì trang đã tải lại): mở đúng phần vừa viết, kể cả ảnh.
+  if (hasText(guest) && !query.tu) {
+    clearGuestDraft('listing');
+    const { images, ...text } = guest;
+    writeDraft('listing', user.id, text);
+    return listingForm({ title, user, values: guest, restored: true });
+  }
   const source = query.tu && !readDraft('listing', user.id) ? await copyOf(query.tu, user) : null;
   if (source) return listingForm({ title, user, ...source });
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
-  const typed = draft && (draft.title || draft.description || draft.price || draft.phone || cleanPlace(draft.place));
-  return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed), wasSent });
+  const typed = hasText(draft);
+  // Bấm vào một loại tin mà nháp cũ thuộc loại khác: giữ chữ, đổi sang loại vừa chọn.
+  return listingForm({ title, user, values: { ...(typed ? { ...draft, ...(query.category && { category: query.category }) } : start), ...(query.store && { storeId: query.store }) }, restored: typed, wasSent });
 }
 
 export async function editListingPage({ id }) {

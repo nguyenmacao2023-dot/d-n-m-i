@@ -19,6 +19,8 @@ Tất cả từ Unsplash (giấy phép Unsplash, dùng miễn phí). Thay bằng
 - `gui-do.jpg`: https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55
 - `banner-quan-an.webp`: thu nhỏ từ `quan-an.jpg`
 - `banner-am-thuc.jpg`: https://images.unsplash.com/photo-1631709497146-a239ef373cf1
+- `nho-bun-bo.webp`, `nho-phong-tro.webp`, `nho-gui-do.webp`: cắt vuông, thu nhỏ từ ảnh cùng tên ở trên
+- `nho-dia-diem.webp`, `nho-goc-anh.webp`: cắt vuông, thu nhỏ từ `macao/dia-diem.webp`, `macao/goc-anh.webp`; tác giả và giấy phép theo ảnh gốc ở phần dưới
 
 ## Ảnh Macao thật (`macao/`)
 

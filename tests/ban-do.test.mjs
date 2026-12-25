@@ -17,7 +17,7 @@ test('mọi nơi đều thuộc ít nhất một nhóm có thật và có biểu
   assert.ok(all.length > 120);
   for (const p of all) { assert.ok(p.groups.length && p.groups.every((g) => M.GROUP_IDS.includes(g)), p.name); assert.notEqual(M.kindIcon(p.kind), 'map-pin', p.kind); }
   assert.ok(M.DEFAULT_GROUPS.every((g) => M.GROUP_IDS.includes(g)));
-  assert.equal(M.GROUP_IDS.length, 7);
+  assert.equal(M.GROUP_IDS.length, 12);
 });
 test('nhãn trạng thái không gộp chung và không tự cấp', () => {
   assert.equal(M.fromStore(store({ isVerified: true })).status, 'owner');
@@ -101,13 +101,15 @@ test('các khu: mã không trùng, đủ tên, chữ nằm trong Macao, mỗi đ
   assert.ok(!inPark.every((x) => ids('công viên').includes(x)), 'gõ công viên không được ra mọi nơi trong Khu Công Viên Núi');
   assert.equal(M.findOnMap(all, { vung: 'huu-han' }).every((p) => M.zoneOf(p) === 'huu-han'), true);
 });
-test('ba ngôn ngữ đủ chữ; banner nằm giữa banner chào mừng và tỷ giá', async () => {
+test('ba ngôn ngữ đủ chữ; banner theo buổi đứng đầu trang Chợ, khối đăng tin nhanh nằm trước danh sách tin', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
   const keys = Object.keys(vi).filter((k) => /^(vm|room)\./.test(k) || /^(fav|person|push)\./.test(k));
   assert.ok(keys.length > 50);
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
-  assert.match(read('js/pages/home.js'), /\$\{banners\(\)\}\s*\$\{mapPromo\(\)\}\s*\$\{ratesCard\(\)\}/);
+  const home = read('js/pages/home.js');
+  assert.match(home, /const rest = html`\$\{quickPost\(\)\}[\s\S]*data-listings/);
+  assert.equal([...home.matchAll(/\$\{dayBanner\(\)\}[\s\S]*?\$\{tiles\(\)\}\s*\$\{rest\}/g)].length, 2, 'cả hai kiểu');
 });
 
 test('nơi cộng đồng đề xuất: nhãn riêng, không bao giờ thành "Chủ đã xác minh"', () => {
@@ -133,7 +135,7 @@ test('11 điểm hỗ trợ nằm ở cả Cộng đồng Việt và Cơ quan & 
   for (const { id } of useful) assert.deepEqual(all.find((p) => p.id === id).groups, ['viet', 'co-quan'], id);
   assert.equal(all.filter((p) => p.groups.includes('viet')).length, 11);
   assert.ok(all.filter((p) => p.source === 'tour').every((p) => p.groups.join() === 'du-lich'));
-  assert.ok(all.filter((p) => p.kind === 'di-lai').length >= 2 && all.filter((p) => p.kind === 'di-lai').every((p) => p.groups.join() === 'dich-vu'));
+  assert.ok(all.filter((p) => p.kind === 'di-lai').length >= 2 && all.filter((p) => p.kind === 'di-lai').every((p) => p.groups.join() === 'di-chuyen'));
   assert.ok(all.filter((p) => p.kind === 'y-te').every((p) => p.groups.includes('co-quan')));
   const only = (...on) => M.findOnMap(all, { on: new Set(on) });
   assert.equal(only().length, 0); assert.equal(only('viet').length, 11); assert.equal(only('nha-tro', 'viec-lam').length, 0);
@@ -192,11 +194,21 @@ test('khu vực tính theo cạnh đường bao: bãi biển Hắc Sa thuộc kh
 test('ô tìm bản đồ khớp từ đầu từ, gõ có dấu thì đúng dấu; tìm được theo mã và tên tiếng khác (5-1)', () => {
   const all = M.allPlaces([]);
   const find = (q) => M.findOnMap(all, { q });
-  for (const q of ['quán ăn', 'phở']) assert.deepEqual(find(q).map((p) => p.name), [], q);
-  for (const q of ['DSAL', 'DSI', 'hospital', 'bệnh viện', 'benh vien', 'Ruins of St. Paul', '劳工事务局']) assert.ok(find(q).length > 0 && find(q).length < 25, `${q}: ${find(q).length}`);
+  assert.deepEqual(find('quán ăn').map((p) => p.name), []);
+  assert.ok(find('phở').length && find('phở').every((p) => /\bpho\b/i.test(`${p.name} ${p.also}`)), 'phở chỉ ra quán có chữ Pho, không ra Photography');
+  for (const q of ['DSAL', 'DSI', 'hospital', 'bệnh viện', 'benh vien', 'Ruins of St. Paul', '劳工事务局']) assert.ok(find(q).length > 0 && find(q).length < 40, `${q}: ${find(q).length}`);
   assert.ok(find('già hòn').every((p) => p.area === 'peninsula'));
   // Tên quán viết không dấu: gõ đúng dấu vẫn ra, nhưng phải trọn chữ.
   const shop = (name) => ({ ...all[0], id: name, name, zh: '', also: '', type: '', address: '', area: null, lat: null, lng: null });
   const names = (q) => M.findOnMap(['Banh Mi 88', 'Pho Saigon', 'Phong Phu', 'Cơ quan thuế'].map(shop), { q }).map((p) => p.name);
   assert.deepEqual([names('bánh mì'), names('phở'), names('quán'), names('banh')], [['Banh Mi 88'], ['Pho Saigon'], [], ['Banh Mi 88']]);
+});
+test('gõ đúng tên nơi nào thì nơi đó đứng đầu', async () => {
+  const { loadDirectory } = await import('../js/services/noi.js');
+  await loadDirectory();
+  const all = M.allPlaces([], []);
+  for (const name of ['Galaxy Macau', 'The Venetian Macao', 'MGM Cotai', '澳門銀河']) {
+    const [first] = M.findOnMap(all, { q: name });
+    assert.ok([first?.name, first?.zh].includes(name), `${name}: ${first?.name}`);
+  }
 });

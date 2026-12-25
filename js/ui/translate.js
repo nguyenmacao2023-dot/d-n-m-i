@@ -13,7 +13,10 @@ function nameOf(code) {
 export const canTranslate = (m) => !m.isMine && !m.call && hasWords(m.body);
 /* Hai chỗ trống trong bong bóng: bản dịch nằm ngay dưới bản gốc, nút nằm cạnh giờ gửi. */
 export const translationSlot = (m) => canTranslate(m) && html`<div class="bubble-tr" id="tr-${m.id}" data-tr-out hidden></div>`;
-export const translateButton = (m) => canTranslate(m) && html`<button type="button" class="text-btn" data-tr="${m.id}" aria-expanded="false" aria-controls="tr-${m.id}">${t('chat.trDo')}</button>`;
+const VIET = /[ăâđêôơưàảãạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵá]/i;
+/** Tin viết bằng đúng ngôn ngữ đang dùng: nút Dịch chỉ hiện khi chạm vào tin. */
+const isSame = (text) => (lang === 'vi' ? VIET.test(text) : lang === 'zh-CN' && /\p{Script=Han}/u.test(text));
+export const translateButton = (m) => canTranslate(m) && html`<button type="button" class="text-btn ${isSame(m.body) ? 'is-same' : ''}" data-tr="${m.id}" aria-expanded="false" aria-controls="tr-${m.id}">${t('chat.trDo')}</button>`;
 
 const button = (name, label, attrs = '') => html`<button type="button" class="btn btn-small btn-quiet" data-tr-${name}${attrs && html`="${attrs}"`}>${label}</button>`;
 const other = () => html`<button type="button" class="text-btn" data-tr-other>${t('chat.trChange')}</button>`;

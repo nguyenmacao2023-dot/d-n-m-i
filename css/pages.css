@@ -73,7 +73,6 @@
 .gallery-item { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
 .gallery-item .photo-empty { font-size: 76px; }
 .gallery-item > .icon { position: absolute; left: var(--gutter); bottom: 12px; box-sizing: content-box; width: 16px; height: 16px; padding: 5px; border-radius: 10px; background: var(--glass); color: #fff; }
-.gallery-top { position: absolute; top: 10px; left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; }
 .gallery .icon-btn { background: var(--glass); border-color: rgb(255 255 255 / .25); color: #fff; }
 .gallery-nav { position: absolute; top: 50%; translate: 0 -50%; }
 .gallery-nav.prev { left: var(--gutter); }

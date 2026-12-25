@@ -75,4 +75,11 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 - Chưa có ảnh, đánh giá, lọc theo giá và theo đánh giá: không có nguồn được phép dùng. Lọc theo ngày sự kiện nằm ở trang Sự kiện.
 - "Đang mở" chỉ là theo lịch công bố, không phải trạng thái thực; giờ ngày lễ chưa kiểm.
 - Gợi ý theo giờ chưa xét mùa du lịch.
-- Thanh dưới chưa làm kiểu bo tròn với nút Đăng ở giữa như phác thảo đầu (giữ năm mục có Tin nhắn).
+
+## Danh mục địa điểm và giao diện theo phác thảo (25/12/2026)
+
+- Trong 646 nơi mới, 551 nơi cần xác minh thêm và 78 nơi chưa có tọa độ. Danh sách, mức ưu tiên và nguồn cần: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md).
+- Không nơi nào trong danh mục có giờ mở cửa, giá, điện thoại hay ảnh, vì chưa có nguồn được phép dùng.
+- Khách đăng nhập bằng Google hoặc Facebook giữa lúc đăng tin thì phải chọn lại ảnh.
+- `#/de-xuat-dia-diem` vẫn đòi đăng nhập trước khi điền.
+- Trên máy yếu, kiểu Nâng cao dùng nhiều lớp mờ nên có thể cuộn chậm. Chưa đo trên điện thoại thật.

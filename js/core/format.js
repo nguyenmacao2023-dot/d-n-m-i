@@ -1,6 +1,9 @@
 import { t, lang } from './i18n.js';
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const formatNumber = (n) => number.format(n);
+// Giá trên tin viết theo ngôn ngữ đang dùng: tiếng Việt 2.800, tiếng Trung và tiếng Anh 2,800. Các công cụ tính tiền giữ một kiểu số với ô nhập.
+const priced = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
+export const formatPrice = (n) => priced.format(n);
 
 export function timeAgo(iso, now = Date.now()) {
   const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));

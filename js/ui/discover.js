@@ -25,10 +25,6 @@ const BIG = [
 export const bigCards = () => html`<div class="dc-top">${BIG.map((s) => html`<a class="dc-big is-${s.id}" href="${s.href}"><span class="dc-photo">${icon(s.icon)}<img src="${s.photo}" srcset="${s.photo.replace('.webp', '-nho.webp')} 360w, ${s.photo} 880w" sizes="(min-width: 700px) 320px, 120px" alt="" loading="lazy" decoding="async"></span><span class="dc-text"><b>${t(`dc.${s.id}.title`)}</b><small>${t(`dc.${s.id}.text`)}</small></span><span class="dc-go" aria-hidden="true">${icon('arrow-right')}</span></a>`)}</div>`;
 export const sectionCards = () => html`<div class="dc-grid">${SECTIONS.map(card)}</div>`;
 
-/** Khu trên trang chủ. Chỉ là phần tóm tắt; nội dung từng mục tải khi mở mục đó. */
-export const discoverBlock = () => html`<section class="dc" data-discover aria-labelledby="dc-title"><div class="dc-head"><span class="dc-pin">${icon('map-pin')}</span><h2 id="dc-title">${t('home.explore')}</h2>
-  <a href="#/kham-pha-macao" aria-label="${t('list.viewAll')}: ${t('home.explore')}">${t('list.viewAll')}${icon('chevron-right')}</a><p>${t('dc.intro')}</p></div>${bigCards()}${sectionCards()}</section>`;
-
 /** Nhãn "Tin mới" chỉ hiện khi gov.mo thật sự vừa đăng tin liên quan. Chỉ hỏi khi khu này sắp vào màn hình. */
 export function mountDiscover(root) {
   const box = root.querySelector('.dc-grid');

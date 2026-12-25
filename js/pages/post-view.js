@@ -9,7 +9,7 @@ import { openLogin, openGate } from '../ui/auth.js';
 import { getPost, listComments, addComment, createPost, updatePost } from '../services/social.js';
 import { validatePost, TOPICS, VISIBILITY, LIMITS } from '../services/rules.js';
 import { isDemo } from '../core/config.js';
-import { readDraft, writeDraft, clearDraft, recallDraft } from '../core/draft.js';
+import { readDraft, writeDraft, clearDraft, recallDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notFound, notice, emptyState } from '../ui/components.js';
 import { postCard, commentThread } from '../ui/social.js';
@@ -76,14 +76,14 @@ const choices = (name, options, value) => html`<div class="checks" role="radiogr
 const posted = new Set(); // mã những bài đã đăng xong trong lần mở trang này
 function composePage(post, { draft = null, wasSent = false } = {}) {
   const title = post ? t('post.edit') : t('post.community');
-  const { id: userId } = getUser();
+  const userId = getUser()?.id; // trống: khách viết trước, bấm Đăng mới hỏi tài khoản
   return {
     title, nav: 'explore',
     body: html`${topBar({ title, back: '#/kham-pha', closeIcon: true })}
       ${!post && html`<nav class="feed-tabs two" aria-label="${t('post.kind')}"><a aria-current="true"><span>${t('post.community')}</span></a><a data-replace href="#/dang-tin"><span>${t('listing.kind')}</span></a></nav>`}
       <form class="form card compose" novalidate>
         <label class="field" data-field="content"><span class="sr-only">${t('post.content')}</span><textarea name="content" rows="6" maxlength="${LIMITS.post}" placeholder="${t('post.placeholder')}">${post?.content ?? draft?.content ?? ''}</textarea><small class="counter"></small><em class="error"></em></label>
-        ${photoPicker()}
+        ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}${photoPicker()}
         <fieldset class="group"><legend>${t('post.kind')}</legend>${choices('topic', TOPICS, post?.topic ?? draft?.topic ?? 'share')}</fieldset>
         <fieldset class="group"><legend>${t('post.whoSees')}</legend>${choices('visibility', VISIBILITY, post?.visibility ?? draft?.visibility ?? 'public')}</fieldset>
         ${isDemo && notice(t('post.demo'))}
@@ -95,13 +95,14 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
       const count = () => { form.querySelector('.counter').textContent = `${input.value.length}/${LIMITS.post}`; };
       const setError = (text = '') => { form.querySelector('.error').textContent = text; setInvalid(input, Boolean(text)); };
       input.addEventListener('input', () => { count(); setError(); });
-      const media = mountPhotos(form, post?.media ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
+      const media = mountPhotos(form, post?.media ?? draft?.images ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
       let draftId = draft?.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: gửi lại sau khi tải lại trang không sinh bài thứ hai
       let isSent = draft?.isSent ?? false; // đã bấm gửi mà chưa rõ tới nơi hay chưa
       if (wasSent) { clearDraft('post'); toast(t('draft.wasSent')); }
       let saved = false;
-      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility, draftId, isSent }); } };
+      const keepDraft = () => { if (!post && !saved && form.isConnected) { const { content, topic, visibility } = Object.fromEntries(new FormData(form)); if (!userId) writeGuestDraft('post', { content, topic, visibility, draftId }); else if (content || readDraft('post', userId)) writeDraft('post', userId, { content, topic, visibility, draftId, isSent }); } };
       form.addEventListener('input', keepDraft);
+      const send = () => { if (form.isConnected) form.requestSubmit(); };
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
@@ -110,12 +111,13 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
         const value = { content, topic, visibility, media: [...media], draftId };
         const errors = validatePost(value);
         if (Object.keys(errors).length) { setError(Object.values(errors)[0]); input.focus(); return; }
+        if (!getUser() && !post) { writeGuestDraft('post', { content, topic, visibility, draftId, images: [...media] }); openGate(t('post.gate'), send, '#/viet-bai'); return; }
         button.disabled = true;
         isSent = true;
         keepDraft();
         try {
           if (post) { await updatePost(post.id, value); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
-          else { const created = await createPost(value); saved = true; posted.add(created.id); clearDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
+          else { const created = await createPost(value); saved = true; posted.add(created.id); clearDraft('post'); clearGuestDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) { if (error instanceof AuthRequiredError && form.isConnected) openLogin(); else toast(error.message, 'error'); button.disabled = false; }
       });
       count();
@@ -124,7 +126,9 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
 }
 
 export async function writePage() {
-  if (!getUser()) return { title: t('post.community'), nav: 'explore', body: html`${topBar({ title: t('post.community'), back: '#/kham-pha', closeIcon: true })}${guestState(t('post.guest'))}` };
+  const guest = readGuestDraft('post');
+  if (!getUser()) return composePage(null, { draft: guest });
+  if (guest?.content) { clearGuestDraft('post'); const { images, ...text } = guest; writeDraft('post', getUser().id, text); return composePage(null, { draft: guest }); }
   return composePage(null, await recallDraft('post', getUser().id, getPost, (sent, draft) => sent.content === draft.content.trim()));
 }
 export async function editPage({ id }) {

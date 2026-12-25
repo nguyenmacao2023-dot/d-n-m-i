@@ -26,7 +26,7 @@ export default [
     x.same(sent, { roomType: 'Giường tầng dưới', deposit: '1 tháng tiền phòng', utilities: 'Chia đều mỗi người', utilitiesNote: 'Khoảng 150 MOP', moveIn: day(12), people: 4, amenities: ['Bếp', 'Wifi', 'Điều hòa'].sort(), size: 15, terms: 'Không nuôi thú', payPer: 'tháng' }, 'category_data');
     x.same([data.price, data.currency, data.area, data.category_id], [2100, 'MOP', 'taipa', 'tim-tro'], 'Giá, khu vực, danh mục');
     const text = await mainText(page);
-    for (const [what, part] of Object.entries({ 'loại giường': 'Giường tầng dưới', giá: '2,100', cọc: '1 tháng tiền phòng', 'điện nước': 'Chia đều mỗi người', 'ghi chú điện nước': 'Khoảng 150 MOP', 'ngày vào ở': readable(day(12)), 'khu vực': 'Taipa', 'tiện nghi': 'Điều hòa', 'diện tích': '15 m²' })) x.ok(has(text, part), `Trang tin không hiện ${what} (${part})`);
+    for (const [what, part] of Object.entries({ 'loại giường': 'Giường tầng dưới', giá: '2.100', cọc: '1 tháng tiền phòng', 'điện nước': 'Chia đều mỗi người', 'ghi chú điện nước': 'Khoảng 150 MOP', 'ngày vào ở': readable(day(12)), 'khu vực': 'Taipa', 'tiện nghi': 'Điều hòa', 'diện tích': '15 m²' })) x.ok(has(text, part), `Trang tin không hiện ${what} (${part})`);
     await x.go(page, '#/danh-muc/tim-tro');
     x.ok(has(await cardText(page, key), 'Giường tầng dưới'), 'Thẻ trong danh sách không ghi loại giường');
   }],

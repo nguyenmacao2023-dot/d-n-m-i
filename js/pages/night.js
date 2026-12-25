@@ -12,6 +12,7 @@ import { metres, inMacao } from '../services/bus.js';
 import { getEvents, checkEvents } from '../services/events.js';
 import { statusOf, current, macaoDay, addDays } from '../core/event-time.js';
 import { titleOf } from './events.js';
+import { loadDirectory } from '../services/noi.js';
 import { CATS, CAT_IDS, catIcon, allNight, findNight, filterNight, stateOf, closureOf, closesAt } from '../services/night.js';
 
 const PATH = '/macao-ve-dem';
@@ -25,7 +26,8 @@ const stateTag = (v) => {
   const until = s === 'open' && closesAt(v, Date.now());
   return html`<span class="nv-state is-${s}">${t(`nv.state.${s}`)}${until && ` · ${t('nv.until', { time: until })}`}</span>`;
 };
-const trustTag = (v) => (v.shared ? html`<span class="nv-trust is-ok">${t('nv.trust.checked')}</span>` : v.verified ? html`<span class="nv-trust is-ok">${t('nv.trust.verified', { date: formatDate(v.verified) })}</span>` : html`<span class="nv-trust">${t('nv.trust.un')}</span>`);
+const trustTag = (v) => (v.shared ? html`<span class="nv-trust is-ok">${t('nv.trust.checked')}</span>` : v.verified ? html`<span class="nv-trust is-ok">${t('nv.trust.verified', { date: formatDate(v.verified) })}</span>` : html`<span class="nv-trust is-${v.status}">${t(`vm.status.${v.status}`)}</span>`);
+const ready = () => loadDirectory().catch((error) => { console.error(error); }); // tải hỏng thì vẫn còn các nơi có sẵn
 const thumb = (v) => (v.photo ? photo(v.photo, v.title) : html`<span class="nv-icon tone-${v.cats[0]}">${icon(catIcon(v.cats[0]))}</span>`);
 const card = (v) => html`<article class="card nv-card"><div class="nv-thumb">${thumb(v)}</div><div class="nv-body">
   <h3><a class="stretched" href="${v.href}">${v.title}</a></h3>${v.sub && html`<p class="nv-sub">${v.sub}</p>`}
@@ -70,6 +72,7 @@ const chips = () => { const s = state(); return html`<a class="chip" href="${hre
 const toggles = () => { const s = state(); return html`<button class="chip" data-toggle="mo" aria-pressed="${String(s.mo)}">${icon('clock')}${t('nv.openNow')}</button><button class="chip" data-toggle="khuya" aria-pressed="${String(s.khuya)}">${t('nv.late')}</button>`; };
 
 export async function nightPage() {
+  await ready();
   const s = state();
   return {
     title: t('nv.title'), nav: 'living',
@@ -121,6 +124,7 @@ function mapItems(on) {
 
 export async function nightMapPage() {
   preloadMap();
+  await ready();
   const on = new Set(mapCats());
   const switches = () => html`${CATS.map(([id, i]) => html`<button class="chip nv-switch tone-${id}" role="switch" aria-checked="${String(on.has(id))}" data-group="${id}">${icon(i)}${t(`nv.cat.${id}`)}</button>`)}`;
   return {
@@ -177,6 +181,7 @@ export async function nightMapPage() {
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 export async function nightPlacePage({ id }) {
+  if (!findNight(id)) await ready();
   const v = findNight(id);
   if (!v) return { title: t('nv.title'), nav: 'living', body: html`${topBar({ title: t('nv.title'), back: `#${PATH}` })}${notFound(t('place.none'), t('place.noneText'))}` };
   const closed = closureOf(v.id);
@@ -197,7 +202,7 @@ export async function nightPlacePage({ id }) {
         ${fact(t('place.hours'), v.hoursText && html`<span lang="${/\p{Script=Han}/u.test(v.hoursText) ? 'zh-Hant' : 'en'}">${v.hoursText}</span>`)}${fact(t('place.price'), v.price)}${v.age && fact(t('nv.age'), v.age)}
         ${fact(t('nv.rating'), '')}${fact(t('nv.phone'), v.phone && html`<a href="tel:${v.phone.replace(/[^\d+]/g, '')}">${v.phone}</a>`)}
         ${fact(t('nv.site'), v.site && /^https?:\/\//.test(v.site) && html`<a href="${v.site}" target="_blank" rel="noopener">${host(v.site)}</a>`)}${fact(t('nv.checked'), formatDate(v.verified ?? v.checked))}</dl>
-      <section><h2 class="bus-h">${t('nv.sources')}</h2><ul class="nv-sources">${v.sources.map((x) => html`<li><a href="${x.url}" target="_blank" rel="noopener">${host(x.url)}${icon('external-link')}</a>${x.official && html` <small>${t('nv.official')}</small>`}</li>`)}</ul>
+      <section><h2 class="bus-h">${t('nv.sources')}</h2><ul class="nv-sources">${v.sources.map((x) => html`<li><a href="${x.url}" target="_blank" rel="noopener">${x.label ?? host(x.url)}${icon('external-link')}</a>${x.official && html` <small>${t('nv.official')}</small>`}</li>`)}</ul>
       <p class="bus-hint">${t('nv.sourceNote')}</p></section>`,
     mount(root) {
       root.querySelector('[data-map]')?.addEventListener('click', () => openMap({ ...at, mode: 'walking' }));

@@ -58,6 +58,14 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 ## Đợt "Macao về đêm" (25/12/2026)
 
 - Chỉ trên `preview-ui`. `main` và Production không đổi. Không có SQL, không đổi database hay cấu hình.
-- Tệp chính: `js/core/theme.js`, `css/modes.css`, `css/night.css`, `js/data/night-places.js`, `js/services/night.js`, `js/pages/night.js`, `js/ui/suggest.js`, `css/night-section.css`.
+- Tệp chính: `js/core/theme.js`, `css/modes.css`, `css/night.css`, `js/data/night-places.js`, `js/services/night.js`, `js/pages/night.js`, `css/night-section.css`.
 - Hoàn tác: `git revert` các commit sau `b3e9c5d` (commit gộp dùng `-m 1`).
 - Cần chủ dự án quyết: xem mục "Macao về đêm" trong [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## Đợt "Bám sát phác thảo" (25/12/2026)
+
+- Chỉ trên `preview-ui`. `main` và Production không đổi. Không có SQL, không đổi database hay cấu hình.
+- Dựng lại trang Chợ, trang tin, Sống ở Macao, Cộng đồng, Tôi, Hộp thư, trò chuyện, cuộc gọi: `css/mau.css`, `js/ui/sketch.js`, `js/ui/day-banner.js`, `js/ui/today-line.js`. Xem [GIAO-DIEN-DEM.md](GIAO-DIEN-DEM.md).
+- Đăng tin: khách viết trước, đăng nhập sau (`js/pages/post.js`, `js/ui/post-types.js`, `js/core/draft.js`).
+- Bản đồ và danh mục 646 nơi: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md), [BAN-DO.md](BAN-DO.md).
+- Hoàn tác: `git revert` các commit sau `eec84c4`.

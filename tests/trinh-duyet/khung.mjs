@@ -128,6 +128,8 @@ export function createTest({ browser, app, origin }) {
     /** Trang đã vẽ xong nội dung thật, không còn khung chờ. */
     ready: (page) => page.waitForFunction(() => { const m = document.getElementById('main'); return m && m.innerText.trim().length > 5 && !m.querySelector('.sk') && document.querySelector('#nav a'); }),
     async go(page, hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForFunction((h) => location.hash === h, hash); await page.waitForTimeout(110); await test.ready(page); },
+    /** Mở phần "Thêm chi tiết" của biểu mẫu tin nếu đang thu gọn. */
+    async more(form) { const m = form.locator('[data-more-fields]'); if (!(await m.evaluate((d) => d.open))) await m.locator('summary').click(); },
     toast: (page, text) => page.locator('#toast').filter({ hasText: text }).waitFor(),
     async finish(failed, name, folder) {
       if (failed && folder) for (const [i, c] of contexts.entries()) for (const p of c.pages()) { const path = join(folder, `qa-hong-${name.replace(/[^\p{L}\d]+/gu, '-').slice(0, 60)}-${i}.png`); await p.screenshot({ path }).then(() => shots.push(path), () => {}); }

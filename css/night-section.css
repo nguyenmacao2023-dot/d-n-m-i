@@ -1,22 +1,5 @@
 /* "Macao về đêm" và ba gợi ý theo giờ. Dùng biến màu chung nên đổi theo buổi sáng, tối. */
 .sg { margin-top: 12px; }
-.sg-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 20px; }
-.sg-track::-webkit-scrollbar { display: none; }
-.sg-slide { position: relative; isolation: isolate; flex: 0 0 100%; scroll-snap-align: start; min-height: 184px; display: flex; background: #1a1433; }
-.sg-slide img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sg-slide::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(8 11 28 / .88), rgb(8 11 28 / .45)); }
-.sg-link { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 6px; padding: 16px 18px 26px; color: #fff; }
-.sg-link b { font-size: 19px; line-height: 1.3; max-width: 22ch; }
-.sg-link span { font-size: 13.5px; max-width: 34ch; }
-.sg-link em { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 4px; min-height: 40px; padding: 0 16px; border-radius: 20px; background: #ffd479; color: #2a1b00; font-style: normal; font-weight: 700; font-size: 14px; }
-.sg-link em .icon { width: 16px; height: 16px; }
-.sg-credit { position: absolute; right: 8px; bottom: 4px; color: #e3e7f2; font-size: 10px; }
-.sg-credit a { color: inherit; text-decoration: underline; }
-.sg-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.sg-dots { display: flex; }
-.sg-dots button { display: grid; place-items: center; width: 32px; height: 44px; }
-.sg-dots button::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: var(--line); }
-.sg-dots button[aria-current=true]::before { width: 20px; background: var(--accent); }
 .nv-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; padding: 4px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); }
 .nv-tabs a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 22px; font-weight: 600; }
 .nv-tabs a[aria-current=page] { background: var(--cta); color: var(--on-cta); }

@@ -116,8 +116,9 @@ const WINDOW = 60; // "Dành cho bạn" xếp hạng trong số bài và tin m�
 export async function listFeed(o = {}) {
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? 8), 500);
   const limit = o.tab === 'for-you' ? Math.max(WINDOW, end) : end;
+  const follows = o.followed ? [...await followSet()].slice(0, 200) : null; // chỉ bài của người mình theo dõi
   const [posts, listings] = await Promise.all([
-    o.tab === 'market' ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit }),
+    o.tab === 'market' || (follows && !follows.length) ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit, extra: [['topic', o.topics && `in.(${o.topics.join(',')})`], ['author_id', follows && `in.(${follows.join(',')})`]] }),
     o.tab === 'community' ? { items: [], total: 0 } : searchListings({ ...o.listing, q: o.q, ownerId: o.authorId, page: 1, pageSize: limit })]);
   const market = await listingPosts(listings.items);
   let items = [...posts.items, ...market];

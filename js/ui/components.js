@@ -1,7 +1,7 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { formatDate, formatNumber, timeAgo, macaoToday } from '../core/format.js';
+import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
 import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
@@ -56,7 +56,7 @@ export function priceText(l) {
   if (!getCategory(l.category)?.hasPrice) return '';
   if (isFree(l)) return html`<span class="price is-free">${t('free.label')}</span>`;
   if (!l.price) return html`<span class="price is-ask">${t(l.category === 'viec-lam' ? 'listing.askPay' : isWanted(l) ? 'room.openBudget' : 'listing.askPrice')}</span>`;
-  return html`<span class="price">${formatNumber(l.price)} <small>${l.currency}${unitOf(l) && ` / ${term(unitOf(l))}`}</small></span>`;
+  return html`<span class="price">${formatPrice(l.price)} ${l.currency}${unitOf(l) && html`<small> / ${term(unitOf(l))}</small>`}</span>`;
 }
 
 export function availabilityTag(l) {
@@ -201,7 +201,7 @@ export function skeleton(path = '') {
 }
 
 /** Nút chuông; số chưa đọc do main.js điền. */
-export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
+export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('m-bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
 /** Phần nội dung phụ tải sau khi trang đã hiện. */
 export const laterBox = (name) => html`<div data-later="${name}"></div>`;
 /** box: ô lấy lúc trang vừa mở. Trang đã đổi thì ô không còn, dữ liệu về muộn không được vẽ vào trang mới. */

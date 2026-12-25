@@ -240,7 +240,6 @@
 .auth-demo { margin-top: 10px; }
 .auth-demo .text-btn { font-size: inherit; }
 .draft-note { justify-content: space-between; align-items: center; }
-.feed-gap { height: 12px; }
 
 /* Đăng nhập bằng Google, Facebook và mã khôi phục */
 .auth-or { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; color: var(--text-2); font-size: 13px; }

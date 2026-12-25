@@ -8,7 +8,10 @@ import { listStores } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
-import { todayCards, mountToday } from '../ui/today.js';
+import { cityCard, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
+import { gemGrid, pageHead } from '../ui/sketch.js';
+import { getMode } from '../core/mode.js';
+import { clockIn } from '../core/format.js';
 import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
 // Mỗi danh mục nằm trong đúng một nhóm; kiểm thử đếm đủ 16.
@@ -23,9 +26,6 @@ const tile = ({ href, action }, mark, label, note = '') => {
   return action ? html`<button class="func" data-action="${action}">${body}</button>` : html`<a class="func" href="${href}">${body}</a>`;
 };
 const group = (title, items) => html`<section class="func-group card"><h2>${title}</h2><div class="func-grid">${items}</div></section>`;
-
-/* Lối vào Bản đồ Macao. Chỉ là một liên kết có ảnh nhẹ; bản đồ thật tải khi mở #/ban-do. */
-export const mapPromo = () => html`<a class="map-promo" href="#/ban-do"><img src="assets/brand/banner-map.svg" alt="" decoding="async"><span class="map-promo-pin">${icon('map-pin')}</span><span class="map-promo-text"><b>${t('vm.title')}</b><span>${t('vm.promo.text')}</span><i>${t('vm.promo.go')}${icon('arrow-right')}</i></span></a>`;
 
 const exploreTiles = () => [
   tile({ href: '#/co-quan' }, badge('landmark', 'blue'), t('gov.short')),
@@ -46,14 +46,31 @@ const toolTiles = () => [
   tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
   tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
 
-/** Trang "Sống ở Macao": thời tiết, lịch, tỷ giá, bản đồ và mọi công cụ hằng ngày ở một chỗ. */
+/* Mười hai ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. */
+const LIVING = [
+  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y']]],
+  ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
+  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
+];
+const LINES = [['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
+const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
+const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
+
+/** Trang "Sống ở Macao": hôm nay, rồi mọi công cụ và thông tin hằng ngày. */
 export async function livingPage() {
+  const full = getMode() === 'advanced';
   return {
     title: t('nav.living'), nav: 'living',
-    body: html`<header class="topbar"><h1 class="topbar-title start">${t('nav.living')}</h1><div class="topbar-actions">${bellButton()}</div></header>
-      ${todayCards()}${ratesCard()}${mapPromo()}
-      <div class="func-groups">${group(t('home.explore'), exploreTiles())}${group(t('all.tools'), toolTiles())}</div>`,
-    mount(root) { mountToday(root); mountRates(root); },
+    body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
+      ${full ? cityCard() : todayRow('#/thoi-tiet')}${weatherAlert()}
+      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2>${gemGrid(items.map(([href, name, key, tone]) => [href, name, t(key), tone]), t(title))}</section>`)}
+      <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
+      <p class="living-clock" data-clocks>${clocks()}</p></div>`,
+    mount(root) {
+      mountTodayLine(root);
+      const clock = root.querySelector('[data-clocks]');
+      const timer = setInterval(() => { if (clock.isConnected) clock.innerHTML = String(clocks()); else clearInterval(timer); }, 15000);
+    },
   };
 }
 

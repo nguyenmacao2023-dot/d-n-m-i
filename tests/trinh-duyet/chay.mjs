@@ -1,5 +1,5 @@
 // Chạy bộ thử trong trình duyệt với Supabase giả (may-chu-gia.mjs). Không gọi database thật, không cần mạng.
-// node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh của bài hỏng>]
+// node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh của bài hỏng>] [--phan=1/3: chỉ chạy phần thứ nhất trong ba phần, để chạy song song]
 import { createRequire } from 'node:module';
 import { readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,7 +12,7 @@ const shots = args.find((a) => a.startsWith('--anh='))?.slice(6) ?? null;
 const rest = args.filter((a) => !a.startsWith('--'));
 const root = resolve(rest[0] && existsSync(join(rest[0], 'index.html')) ? rest.shift() : join(here, '../..'));
 const filter = rest.join(' ').toLowerCase();
-const LIMIT = 45000; // một bài treo không được giữ cả bộ
+const LIMIT = 90000; // một bài treo không được giữ cả bộ
 if (!existsSync(join(root, 'js/main.js'))) { console.error(`Không thấy ứng dụng ở ${root}`); process.exit(2); }
 
 let chromium;
@@ -28,6 +28,8 @@ for (const file of readdirSync(join(here, 'kich-ban')).filter((f) => f.endsWith(
   const list = (await import(new URL(`./kich-ban/${file}`, import.meta.url).href)).default;
   for (const [name, run] of list) { const full = `${file.slice(0, -4)}: ${name}`; if (full.toLowerCase().includes(filter)) cases.push({ name: full, run }); }
 }
+const [part, parts] = (args.find((a) => a.startsWith('--phan='))?.slice(7) ?? '1/1').split('/').map(Number);
+cases.splice(0, cases.length, ...cases.filter((_, i) => i % parts === part - 1));
 if (!cases.length) { console.error(`Không có bài nào khớp "${filter}"`); process.exit(2); }
 
 const http = await serve(root);

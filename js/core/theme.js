@@ -5,7 +5,7 @@ import { readStore, writeStore } from './storage.js';
 /** [tên, giờ bắt đầu theo Asia/Macau]. Sửa ở đây để đổi khung giờ; giữ thứ tự tăng dần. */
 export const PERIODS = [['morning', 5], ['afternoon', 12], ['evening', 17], ['night', 21]];
 export const CHOICES = ['auto', 'light', 'dark'];
-const BAR = { morning: '#eff6f8', afternoon: '#f7f3ec', evening: '#1a1433', night: '#0a1020' };
+const BAR = { morning: '#eff6f8', afternoon: '#f7f3ec', evening: '#0a1020', night: '#0a1020' };
 
 const hourIn = (date) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Macau', hour: '2-digit', hourCycle: 'h23' }).format(date));
 /** Buổi theo giờ Macao. Trước giờ bắt đầu buổi sáng vẫn là đêm hôm trước. */

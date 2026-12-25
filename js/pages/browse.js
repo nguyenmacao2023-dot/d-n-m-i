@@ -208,13 +208,13 @@ const sortSelect = (query) => html`<select data-sort aria-label="${t('filter.sor
 
 export async function categoryPage({ slug }, query) {
   const category = getCategory(slug);
-  if (!category) return { title: t('category.notFound'), nav: 'explore', body: html`${topBar({ title: t('category.label') })}${notFound(t('category.notFoundTitle'), t('page.linkChanged'))}` };
+  if (!category) return { title: t('category.notFound'), nav: 'home', body: html`${topBar({ title: t('category.label') })}${notFound(t('category.notFoundTitle'), t('page.linkChanged'))}` };
   const path = `/danh-muc/${slug}`;
   const chips = category.fields.find((f) => f.chips);
   const without = { ...query, page: '' };
   const searching = query.searching || query.q;
   return {
-    title: category.name, nav: 'explore',
+    title: category.name, nav: 'home',
     body: html`
       ${topBar({ title: category.name, actions: html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.inCategory')}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}` })}
       ${searching ? searchBar({ value: query.q, placeholder: t('search.in', { name: category.name }), autofocus: true })
