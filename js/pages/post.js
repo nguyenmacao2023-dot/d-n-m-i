@@ -12,7 +12,7 @@ import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate, openLogin } from '../ui/auth.js';
-import { quickCard, typePicker, justPosted } from '../ui/post-types.js';
+import { quickCard, typePicker, justPosted, toTell } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
@@ -473,7 +473,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick && form.elements.handover?.checked) await handOver(id, quick.id).then((done) => { if (!done) throw new Error(t('quick.handoverFailed')); }).catch((error) => toast(error.message, 'error')); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick && form.elements.handover?.checked) await handOver(id, quick.id).then((done) => { if (!done) throw new Error(t('quick.handoverFailed')); }).catch((error) => toast(error.message, 'error')); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
           if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;
@@ -518,6 +518,7 @@ export async function postPage(_, query) {
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = quick.draft ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
+      if (ai.split) return { title, nav: 'post', body: html`${topBar({ title, back: '#/duyet-tin' })}<p class="notice">${t('quick.split', { n: ai.split })}</p><a class="btn btn-primary btn-block" href="#/duyet-tin">${t('quick.review')}</a>` };
       ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
       // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.

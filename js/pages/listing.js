@@ -16,7 +16,8 @@ import { noteBox } from '../ui/mine.js';
 import { getPost, getPerson } from '../services/social.js';
 import { galleryNav, mountGallery, photoButton } from '../ui/viewer.js';
 import { openDirections } from '../ui/directions.js';
-import { justPosted } from '../ui/post-types.js';
+import { shareUrl } from '../ui/actions.js';
+import { justPosted, toTell } from '../ui/post-types.js';
 import { followAuthor } from '../ui/social.js';
 import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
 
@@ -109,6 +110,7 @@ export async function listingPage({ id }) {
     body: html`<article class="detail is-ad">
       <header class="ad-head"><button class="ad-back" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}<b>${isRoom ? t('tile.rooms') : category.name}</b></button>
         <span><button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('m-share')}</button>${favoriteButton(l)}</span></header>
+      ${toTell.has(l.id) && getUser()?.role === 'admin' && html`<section class="card posted-ok" role="status" data-tell><p><span>${icon('check')}</span><b>${t('quick.tellPosted')}</b></p><button type="button" class="btn btn-small btn-primary btn-block" data-action="chat" data-user="${toTell.get(l.id)}" data-text="${t('quick.postedText', { title: l.title, url: shareUrl(`#/tin/${l.id}`) })}">${icon('message-circle')}${t('quick.tell')}</button></section>`}
       ${mine && justPosted.has(l.id) && html`<section class="card posted-ok" role="status"><p><span>${icon('check')}</span><b>${t('post.done')}</b></p><small>${t(isDemo ? 'post.doneDemo' : 'post.doneText')}</small><div class="btn-row"><button class="btn btn-small btn-primary" data-action="share">${icon('share-2')}${t('action.share')}</button><a class="btn btn-small btn-quiet" href="#/dang-tin">${icon('plus')}${t('post.another')}</a></div></section>`}
       ${gallery(l, category.icon)}
       <div class="detail-main">
