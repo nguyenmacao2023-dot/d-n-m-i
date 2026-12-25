@@ -29,7 +29,7 @@ function gallery(l, icon_) {
 const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'number' ? `${formatNumber(v)}${f.unit ? ` ${f.unit}` : ''}` : f.type === 'select' ? term(v) : f.type === 'checks' ? v.map(term).join(', ') : v);
 export const rowValue = (f, a) => { const note = f.note && a[f.note]; return html`${f.key === 'moveIn' ? moveInText(a.moveIn) : fieldValue(f, a[f.key])}${note && html`<small>${note}</small>`}`; };
 
-function facts(l, category) {
+export function facts(l, category) {
   const rows = category.fields.filter((f) => !f.list && !f.isUnit && isAsked(f, l.attributes) && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
   return html`<dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${rowValue(f, l.attributes)}</dd></div>`)}
     ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${l.place.near && html`<small>${t('listing.near')}</small>`}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t(l.place.near ? 'listing.openArea' : 'listing.openMap')}</a>`}</dd></div>`}

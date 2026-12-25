@@ -85,5 +85,8 @@ export default [
     await page.locator('[data-post] [name=title]').waitFor();
     x.same(await page.inputValue('[data-post] [name=title]'), 'Bán vali cỡ lớn', 'Không điền bản viết sẵn');
     x.same(await page.inputValue('[data-post] [name=price]'), '200', 'Không điền giá');
+    await page.click('[data-see]');
+    const seen = await page.locator('[data-preview]').innerText();
+    x.ok(seen.includes('Bán vali cỡ lớn') && seen.includes('200') && seen.includes('Vali còn tốt.'), 'Xem trước thiếu nội dung');
   }],
 ];

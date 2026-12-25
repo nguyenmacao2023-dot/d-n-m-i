@@ -14,12 +14,13 @@ import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
-import { toast } from '../ui/overlay.js';
+import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft } from '../services/quick.js';
 import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
-import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
+import { facts } from './listing.js';
+import { topBar, guestState, notice, categoryNotes, notFound, priceText } from '../ui/components.js';
 
 const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const options = (list, value) => list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`);
@@ -59,6 +60,22 @@ function valuesOf(l, contacts) {
   return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
+/** Tin sẽ trông thế nào sau khi đăng, dựng từ đúng những gì đang có trong form. */
+function preview(input, images) {
+  const category = getCategory(input.category);
+  const l = { ...input, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString() };
+  return html`<article class="detail" data-preview>
+    ${images.length > 0 && html`<div class="gallery"><div class="gallery-track" tabindex="0">${images.map((src) => html`<div class="gallery-item"><img src="${src}" alt=""></div>`)}</div></div><p class="muted small">${t('form.photos', { n: images.length })}</p>`}
+    <div class="detail-main">
+      <div class="detail-title"><h1>${input.title}</h1></div>
+      <div class="detail-price">${category && priceText(l)}</div>
+      <p class="detail-desc">${input.description}</p>
+      ${input.seller && html`<p>${t('source.seller')}: <b>${input.seller}</b></p>`}
+      ${input.phone && html`<p>${t('form.phone')}: <b>${input.phone}</b></p>`}
+      ${category && facts(l, category)}
+    </div></article>`;
+}
+
 const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
 async function listingForm({ title, user, listing = null, values: v, restored = false, wasSent = false, quick = null, copied = '', base = '' }) {
   const selected = getCategory(v.category);
@@ -92,6 +109,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${isDemo && notice(t('form.preview'))}
       ${!listing && html`<p class="muted small">${t('form.expiry')}</p>`}
+      ${quick && html`<button class="btn btn-quiet btn-block" type="button" data-see>${t('quick.preview')}</button>`}
       <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
     mount(root) {
       const form = root.querySelector('[data-post]');
@@ -318,6 +336,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
         saved = false;
       });
       paintPrice();
+      form.querySelector('[data-see]')?.addEventListener('click', () => openSheet(t('quick.preview'), preview(read(), [...images])));
       // Tin của cửa hàng dùng thông tin liên hệ của cửa hàng, nên không hỏi số lần nữa.
       const storeOf = () => stores.find((s) => s.id === form.elements.storeId?.value);
       const paintStore = () => { const usesStore = Boolean(storeOf()?.contacts.phone); form.querySelector('[data-field=phone]').hidden = usesStore; form.querySelector('[data-store-phone]').hidden = !usesStore; };

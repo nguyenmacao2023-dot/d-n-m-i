@@ -24,7 +24,7 @@ Ví dụ cách xét:
 - "Thẻ xanh sắp hết hạn, về quê rồi quay lại có bị làm khó không ạ" -> not_listing.
 Ngày giờ: posted_at là thời điểm bài gốc được đăng, chép đúng chữ thấy trên ảnh màn hình (ví dụ "42 phút", "Ngày 09 tháng 12"), không thấy thì rỗng. So với lúc gửi tin được cho bên dưới: tin theo ngày (sáng mai, hôm nay, còn vài suất) hay nhắc một ngày đã qua mà có thể hết hạn thì ghi vào warnings; chắc chắn đã hết hạn thì verdict là "ask".
 Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số.
-Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó; không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
+Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
 ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
 Sau đó, từ tin gốc và ảnh, hãy:
