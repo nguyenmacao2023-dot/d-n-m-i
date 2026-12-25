@@ -2505,7 +2505,7 @@ export default {
   'noi.about': '{area}的{kind}',
   'noi.inside': '位于{name}内',
   'noi.byAddress': '按地址找路线',
-  'noi.sourceNote': '来源网页通过搜索结果摘要查阅，未逐页打开。位置来自 Overture Maps、OpenStreetMap 和 Foursquare OS Places 开放数据。',
+  'noi.sourceNote': '大部分来源网页通过搜索结果摘要查阅，未逐页打开。位置来自开放数据（Overture Maps、OpenStreetMap、Foursquare OS Places）和澳门旅游局网站。',
   'noi.fix': '信息有误？',
   'noi.fixText': '提交正确信息，由管理员核对',
   'vm.status.ok': '已核实',

@@ -2505,7 +2505,7 @@ export default {
   'noi.about': '{kind} in {area}',
   'noi.inside': 'Inside {name}',
   'noi.byAddress': 'Directions by address',
-  'noi.sourceNote': 'Source pages were read through search results, not opened one by one. Locations come from Overture Maps, OpenStreetMap and Foursquare OS Places open data.',
+  'noi.sourceNote': 'Most source pages were read through search results, not opened one by one. Locations come from open data (Overture Maps, OpenStreetMap, Foursquare OS Places) and the Macao Government Tourism Office website.',
   'noi.fix': 'Something wrong?',
   'noi.fixText': 'Send the right details for an admin to check',
   'vm.status.ok': 'Verified',

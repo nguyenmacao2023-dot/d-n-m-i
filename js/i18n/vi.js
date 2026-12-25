@@ -2505,7 +2505,7 @@ export default {
   'noi.about': '{kind} ở {area}',
   'noi.inside': 'Nằm trong {name}',
   'noi.byAddress': 'Tìm đường theo địa chỉ',
-  'noi.sourceNote': 'Trang nguồn được đọc qua kết quả tìm kiếm, chưa mở từng trang. Vị trí lấy từ Overture Maps, OpenStreetMap và Foursquare OS Places (dữ liệu mở).',
+  'noi.sourceNote': 'Phần lớn trang nguồn mới đọc qua kết quả tìm kiếm, chưa mở từng trang. Vị trí lấy từ dữ liệu mở (Overture Maps, OpenStreetMap, Foursquare OS Places) và trang của Cục Du lịch Macao.',
   'noi.fix': 'Thông tin chưa đúng?',
   'noi.fixText': 'Gửi thông tin đúng để quản trị viên kiểm tra',
   'vm.status.ok': 'Đã xác minh',

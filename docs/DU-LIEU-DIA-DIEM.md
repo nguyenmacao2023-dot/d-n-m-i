@@ -5,7 +5,7 @@ Tra cứu ngày 25/12/2026. Dữ liệu nằm ở `js/data/dia-diem.js` (ứng d
 ## Có gì
 
 - **646 nơi mới**, thêm vào 49 điểm tham quan (`js/data/places.js`), 43 nơi về đêm (`js/data/night-places.js`) và khoảng 80 cơ quan đã có từ trước. Tổng cộng bản đồ chung có 812 bản ghi, 804 bản ghi có tọa độ.
-- Trong 646 nơi mới: **642 nơi có tọa độ**: 545 nơi tới đúng chỗ, 79 nơi chỉ tới tòa nhà (nhà hàng nằm trong khách sạn), 18 nơi chỉ tới con phố hoặc khu. Hai mức sau được ghi rõ ở bản đồ và trang chi tiết. 4 nơi chưa có tọa độ nên **không có ghim**.
+- Trong 646 nơi mới: **642 nơi có tọa độ**: 548 nơi tới đúng chỗ, 81 nơi chỉ tới tòa nhà (nhà hàng nằm trong khách sạn), 13 nơi chỉ tới con phố hoặc khu. Hai mức sau được ghi rõ ở bản đồ và trang chi tiết. 4 nơi chưa có tọa độ nên **không có ghim**.
 - Mỗi nơi một mã cố định, một bản ghi, nhiều loại. Bản đồ chung, "Macao về đêm", "Macao theo buổi" và trang chi tiết cùng đọc một bản ghi đó.
 
 | Trạng thái | Số nơi | Nghĩa là gì |
@@ -61,6 +61,8 @@ Nơi có nhiều loại được đếm ở loại chính.
 - **Overture Maps** (Places, tải từ kho mở trên Amazon S3; giấy phép CDLA-Permissive-2.0, phần góp từ Foursquare theo Apache-2.0): tên, địa chỉ, tọa độ.
 - **OpenStreetMap** (ODbL; đợt bổ sung dùng bản trích Protomaps ngày 31/3/2026): tên, tọa độ, tòa nhà, đường đi. Giao diện ghi nguồn ở bản đồ và ở từng trang.
 - **Foursquare OS Places** (bản 6/2/2025, lấy qua Source Cooperative; Apache-2.0, © Foursquare Labs): tên, địa chỉ, tọa độ của những quán mà hai nguồn trên không có. Đây là dữ liệu cũ hơn, nên các nơi chỉ dựa vào nó không được xếp "Đã xác minh".
+- **Cục Du lịch Macao (MGTO)**: tọa độ ghi sẵn trên trang từng điểm tham quan, bảo tàng, nhà thờ, chùa, công viên. Dùng để đặt ghim các bức tranh tường và để soát lại dữ liệu.
+- **Nominatim** (OpenStreetMap, ODbL): tra số nhà của các quán mới thêm.
 - **Tìm kiếm web**: danh sách nơi và liên kết nguồn. Chỉ đọc được phần tóm tắt kết quả, không mở được trang gốc. Nguồn chính của 646 nơi: MGTO 138, trang chủ địa điểm 126, cơ quan chính phủ 112, báo chí 108, chỉ có dữ liệu mở 76, Michelin 56, OpenRice 4, khác 26.
 
 Không truy cập được từ môi trường làm việc:
@@ -69,7 +71,7 @@ Không truy cập được từ môi trường làm việc:
 |---|---|---|
 | Google Maps | Mạng của phiên làm việc chặn; điều khoản cũng cấm chép hàng loạt | Overture Maps, OpenStreetMap |
 | 大众点评, 小红书, 美团 | Mạng chặn; phần lớn nội dung cần đăng nhập | Michelin, OpenRice, báo chí qua tóm tắt tìm kiếm |
-| macaotourism.gov.mo, iam.gov.mo, icm.gov.mo, trang khách sạn | Mạng chặn khi mở trực tiếp | Tóm tắt tìm kiếm có liên kết tới đúng trang |
+| iam.gov.mo, icm.gov.mo, trang khách sạn | Mạng chặn khi mở trực tiếp | Tóm tắt tìm kiếm có liên kết tới đúng trang |
 
 ## Cách làm và những gì đã loại
 
@@ -77,7 +79,8 @@ Không truy cập được từ môi trường làm việc:
 2. So tên (Trung, Anh, Bồ) với Overture và OpenStreetMap để lấy tọa độ. Lệch xa hoặc khớp nhầm chi nhánh thì bỏ tọa độ, giữ nơi đó ở dạng chưa có ghim.
 3. Bỏ tọa độ giả: nhiều địa chỉ khác nhau cùng trỏ về một điểm (Overture đặt tạm giữa đường).
 4. Từ 743 mục, loại 77 mục đã có sẵn trong ứng dụng, 40 mục không có nguồn nào ngoài trí nhớ, 21 mục là sự kiện (thuộc lịch sự kiện) và 10 mục không hợp với ứng dụng, trong đó có sòng bài riêng lẻ. Thêm 79 nơi lấy thẳng từ OpenStreetMap, rồi gộp 28 mục trùng. Còn lại 646 nơi.
-5. Đợt bổ sung cho 78 nơi chưa có tọa độ: tìm theo tên trong ba bộ dữ liệu, rồi theo số nhà, rồi theo tòa nhà chứa nơi đó, cuối cùng mới theo con phố. Nơi chỉ tìm được con phố được ghi mức chính xác riêng, không ghi như đã tới đúng chỗ.
+5. Đối chiếu với tọa độ của MGTO: 68 nơi trùng tên, 67 nơi lệch không quá 90 m; còn lại là 十月初五街 (lệch 203 m, vì là cả một con phố dài).
+6. Đợt bổ sung cho 78 nơi chưa có tọa độ: tìm theo tên trong ba bộ dữ liệu, rồi theo số nhà, rồi theo tòa nhà chứa nơi đó, cuối cùng mới theo con phố. Sau đó soát lại bằng số nhà: một ghim lệch khoảng 85 m (YOHO Gold Coast) và một ghim lệch 114 m (林記燒烤) đã được sửa. Nơi chỉ tìm được con phố được ghi mức chính xác riêng, không ghi như đã tới đúng chỗ.
 
 Không có trường nào được đoán: giờ mở cửa, giá, số điện thoại, đánh giá và ảnh của 646 nơi này đều để trống và giao diện ghi "Chưa có thông tin". Câu giới thiệu chỉ ghép từ loại, món, khu và giải thưởng đã có nguồn.
 
@@ -87,18 +90,17 @@ Không có trường nào được đoán: giờ mở cửa, giá, số điện 
 
 | Ưu tiên | Nơi | Loại | Khu | Vì sao chưa có | Nguồn cần để hoàn tất |
 |---|---|---|---|---|---|
-| Cao | Pho Hanoi Macau | Quán Việt | Bán đảo | Bài báo có nhắc quán (mở 8/2025) nhưng phần đọc được không có địa chỉ | Bài của macaonews.org, trang mạng xã hội của quán |
-| Cao | Pho Tik · 伙牛越南料理 | Quán Việt | Taipa | Chỉ biết có chi nhánh ở làng Taipa; mọi nguồn khác chỉ ghi quán ở Rua do Bispo Medeiros | Bài của macaulifestyle.com, trang Facebook của quán |
+| Cao | Pho Hanoi Macau | Quán Việt | Bán đảo | Đã mở bài của Macao News: có tên quán (mở 8/2025) nhưng không ghi địa chỉ, chỉ dẫn tới Instagram @phohanoimacau | Hỏi quán qua Instagram |
+| Cao | Pho Tik · 伙牛越南料理 | Quán Việt | Taipa | Chỉ biết có chi nhánh ở làng Taipa; mọi nguồn khác chỉ ghi quán ở Rua do Bispo Medeiros | Bài của macaulifestyle.com (trang trả lỗi 404 khi mở), hoặc hỏi quán |
 | Vừa | 海越越式美食 | Quán Việt | Bán đảo | Có bốn bản ghi tên gần giống ở bốn địa chỉ; OpenRice ghi chi nhánh này đã dời | Hỏi quán hoặc trang OpenRice |
 | Thấp | South Shore Waterfront Green Promenade – Phase 2, Zone 3 (Zone B) · 南岸海濱綠廊二期三區 | Công viên | Bán đảo | Đang xây, chưa mở; chưa có bản đồ chính thức | IAM |
 
-**Mới tới con phố hoặc khu (18 nơi)**, cần số nhà hoặc tọa độ chính xác
+**Mới tới con phố hoặc khu (13 nơi)**, cần số nhà hoặc tọa độ chính xác
 
 | Nơi | Loại | Khu | Địa chỉ đã biết |
 |---|---|---|---|
 | Temporary Red Market · 臨時提督街市 | Chợ | Bán đảo | 林茂海邊街 (Rua Marginal do Lam Mau) |
-| Tai On (Quán Ăn Việt) | Quán Việt | Bán đảo | 19 Travessa da Corda (大纜巷) |
-| Mei Mei Hin · 渼味軒咖啡麵食之家 | Quán ăn địa phương | Bán đảo | G/F, Edifício Cai Mei, 5 Rua Nova à Guia, Loja C |
+| Medan · 美丹印尼小食店 | Quán ăn địa phương | Bán đảo | 40-41 Rua de Marques de Oliveira (柯利維喇街) |
 | Moosa Houses · 穆薩家族房屋 | Di tích | Bán đảo | 45-47 Rua Central (龍嵩正街) |
 | Rua do Comandante João Belo Waterfront Leisure Area (Fai Chi Kei) · 筷子基北灣俾若翰街沿岸休憩區 | Công viên | Bán đảo | 俾若翰街 (Rua do Comandante João Belo) |
 | South Shore Waterfront Green Promenade – Phase 2, Zone 1 · 南岸海濱綠廊二期一區 | Công viên | Bán đảo | Avenida Dr. Sun Yat-Sen, by Ponte Governador Nobre de Carvalho |
@@ -106,14 +108,10 @@ Không có trường nào được đoán: giờ mở cửa, giá, số điện 
 | Waterfront Duet Leisure Area | Công viên | Bán đảo | chưa có |
 | Avenida de Sagres waterfront (by Mandarin Oriental) · 沙格斯大馬路（澳門文華東方酒店側） | Điểm ngắm cảnh | Bán đảo | chưa có |
 | Macao Science Center seawall · 澳門科學館海堤 | Điểm ngắm cảnh | Bán đảo | chưa có |
-| Mural on Travessa da Assunção · 沙井天巷壁畫 | Điểm ngắm cảnh | Bán đảo | 沙井天巷 (Travessa da Assunção) |
 | Rainbow houses and three murals · 彩虹屋及三幅壁畫 | Điểm ngắm cảnh | Bán đảo | 十月初五日街、海邊新街、皇子街、康公廟前地一帶 |
 | Taipa old town pedestrian zone · 氹仔舊城區行人專用區 | Phố mua sắm | Taipa | chưa có |
 | Hou Mei Mei | Quán ăn địa phương | Taipa | Rua do Cunha, Taipa (number not stated) |
-| Koi Kei Bakery (Taipa) · 鉅記餅家 | Bánh, món ngọt | Taipa | 50 Rua do Cunha, Taipa |
 | Avenida do Oceano waterfront (Taipa) · 氹仔海洋大馬路 | Điểm ngắm cảnh | Taipa | chưa có |
-| Mural at 5 Pátio do Galo · 雞公圍5號壁畫 | Điểm ngắm cảnh | Coloane | 雞公圍5號 (5 Pátio do Galo) |
-| Mural on Avenida de Cinco de Outubro (Coloane) · 十月初五馬路壁畫 | Điểm ngắm cảnh | Coloane | 路環十月初五馬路 |
 
 **Thiếu theo nhóm**
 
