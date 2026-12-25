@@ -10,6 +10,7 @@ export default [
     await page.locator('[data-help-note]').waitFor();
     x.same(await page.locator('form [name=category]').inputValue(), 'thanh-ly', 'Sai danh mục');
     x.same(await page.locator('form [name=phone]').inputValue(), '66123456', 'Không lấy số người viết gõ');
+    x.same(await page.locator('form [name=title]').inputValue(), 'thanh lý bàn học cũ 100 mop ở taipa', 'Tiêu đề còn dư chữ');
     x.ok((await page.locator('form [name=description]').inputValue()).startsWith('thanh lý bàn'), 'Đổi mất chữ người viết');
     x.ok((await page.locator('[data-help-note]').innerText()).includes('AI chưa được bật'), 'Không báo là chưa có AI');
   }],

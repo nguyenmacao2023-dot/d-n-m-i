@@ -54,7 +54,9 @@ export async function helpWrite(typed) {
     if (error.status === 429) throw new api.ApiError(t('help.limit'), error);
     if (![404, 503].includes(error.status)) throw error;
     const { values } = guessQuick(typed);
-    return { ai: false, values: { category: values.category, title: values.title, price: values.price, currency: values.currency, area: values.area, attributes: values.attributes }, warnings: [], phone };
+    // Bỏ số điện thoại rồi thì chữ "gọi", "sđt" còn trơ lại ở cuối tiêu đề.
+    const title = values.title.replace(/[\s,.;:-]*(?<!\p{L})(?:gọi(?: số| mình| em)?|sđt|sdt|số điện thoại|liên hệ|lh|alo|alô)[\s,.;:-]*$/iu, '');
+    return { ai: false, values: { category: values.category, title, price: values.price, currency: values.currency, area: values.area, attributes: values.attributes }, warnings: [], phone };
   }
 }
 
