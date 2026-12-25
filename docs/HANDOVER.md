@@ -23,6 +23,8 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Tìm "phở" | Tin phở lên đầu, không phải tin phòng trọ |
 | Đăng tin Tìm trọ, dán liên kết Google Maps, để mức "Gần đúng" | Không hiện địa chỉ nhà |
 | Sửa giá 12.000, xóa một số 0 | Còn 1.200 |
+| Đăng tin Việc làm, ghi lương 45 mà chưa chọn "Lương tính theo" | Báo đúng ô đó; chọn "giờ" thì tin hiện 45 MOP / giờ |
+| Chạm vào ảnh của tin, của bài cộng đồng, trong chat | Ảnh hiện trọn trên cả màn hình, vuốt sang được, chụm hai ngón để phóng to |
 | Gửi một video quay bằng điện thoại trong chat | Video vẫn xem được, có hình và tiếng |
 | Tắt mạng rồi bấm Tải thêm | Danh sách còn nguyên, có lời báo |
 | Bản đồ, bấm "Gần tôi" rồi từ chối | Lời báo hiện trên bản đồ |

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateListing, listingFields, cleanAttributes } from '../js/services/rules.js';
-import { CATEGORIES, FREE_CATEGORIES, isFree, availabilityOf, matchOptions } from '../js/data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, isFree, availabilityOf, matchOptions, unitOf } from '../js/data/categories.js';
 import { fold } from '../js/core/format.js';
 import zh, { terms as zhTerms } from '../js/i18n/zh-CN.js';
 import en, { terms as enTerms } from '../js/i18n/en.js';
@@ -28,15 +28,28 @@ test('trường mới bị ghi hỏng qua API không lọt vào trang', () => {
   assert.deepEqual(cleanAttributes('tim-tro', { roomType: 'Ở ghép', moveIn: '<b>', amenities: 'Wifi', people: '4', utilities: 5 }), { roomType: 'Ở ghép' });
 });
 test('việc làm: tin tìm việc không giữ giấy phép và hạn nộp, có nhãn tình trạng riêng', () => {
-  const attributes = { jobKind: 'Tìm việc', jobType: 'Thời vụ', permit: 'Có hỗ trợ', deadline: '2027-01-01' };
+  const attributes = { jobKind: 'Tìm việc', jobType: 'Thời vụ', payPer: 'tháng', permit: 'Có hỗ trợ', deadline: '2027-01-01' };
   const job = { ...BASE, category: 'viec-lam', attributes };
   assert.deepEqual(validateListing(job, isNew), {});
-  assert.deepEqual(listingFields(job).attributes, { jobKind: 'Tìm việc', jobType: 'Thời vụ' });
+  assert.deepEqual(listingFields(job).attributes, { jobKind: 'Tìm việc', payPer: 'tháng', jobType: 'Thời vụ' });
   assert.deepEqual(listingFields({ ...job, attributes: { ...attributes, jobKind: 'Tuyển người' } }).attributes.permit, 'Có hỗ trợ');
   assert.ok(validateListing({ ...job, attributes: { jobType: 'Thời vụ' } }, isNew).jobKind);
   assert.deepEqual(validateListing({ ...job, attributes: { jobType: 'Thời vụ' } }), {}, 'sửa tin cũ');
   assert.equal(availabilityOf({ category: 'viec-lam', attributes })[0], 'Đang tìm việc');
   assert.equal(availabilityOf({ category: 'viec-lam', attributes: {} })[0], 'Đang tuyển');
+});
+test('lương phải ghi tính theo gì khi đăng mới; không ghi lương hoặc sửa tin cũ thì không đòi (6-4)', () => {
+  const job = (price, payPer) => ({ ...BASE, price, category: 'viec-lam', attributes: { jobKind: 'Tuyển người', jobType: 'Thời vụ', payPer } });
+  assert.deepEqual(Object.keys(validateListing(job('45'), isNew)), ['payPer']);
+  assert.deepEqual(validateListing(job('45', 'giờ'), isNew), {});
+  assert.deepEqual(validateListing(job(''), isNew), {});
+  assert.deepEqual(validateListing(job('45')), {}, 'sửa tin cũ');
+  assert.ok(validateListing(job('45', 'năm'), isNew).payPer);
+  assert.deepEqual(listingFields(job('0', 'giờ')).attributes, { jobKind: 'Tuyển người', jobType: 'Thời vụ' }, 'không có lương thì không lưu đơn vị');
+  assert.deepEqual(validateListing(ROOM, isNew), {}, 'tin trọ không bắt buộc');
+  assert.equal(unitOf({ category: 'viec-lam', attributes: { payPer: 'giờ' } }), 'giờ');
+  assert.equal(unitOf({ category: 'viec-lam', attributes: { payPer: 'x'.repeat(5000) }, priceUnit: '' }), '');
+  assert.equal(unitOf({ category: 'am-thuc', attributes: { payPer: 'giờ' }, priceUnit: 'tô' }), 'tô');
 });
 test('ngày không có thật bị từ chối; gõ "bàn" không ra mọi việc Bán thời gian', () => {
   assert.ok(validateListing({ ...ROOM, attributes: { ...ROOM.attributes, moveIn: '2027-02-30' } }, isNew).moveIn);

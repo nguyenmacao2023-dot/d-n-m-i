@@ -21,8 +21,6 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 
 | Mã | Câu hỏi | Gợi ý |
 | --- | --- | --- |
-| 6-4 | Lương và tiền thuê theo giờ, ngày hay tháng? Hiện tin việc làm không ghi đơn vị | Thêm ô "Tính theo", bắt buộc với việc làm |
-| 2-4 | Chạm vào ảnh để xem trọn ảnh? Ảnh dọc đang bị cắt | Nên có |
 | 8-7, bước 5 ở trên | Chặn ai thì họ có còn thấy bài, bình luận được không? | Không cho bình luận và theo dõi, vẫn thấy bài công khai |
 | | Tin tuyển người quá hạn nộp: chỉ ghi "Quá hạn nộp" (đang làm) hay ẩn luôn? | Giữ như đang làm |
 | | Cho chủ bài sửa bài cộng đồng bị ẩn không? Hiện không, vì database từ chối | Tùy bạn |
@@ -45,6 +43,8 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 7-8 | Vài ô nhập chữ dưới 16px, iPhone có thể tự phóng to | Nghi vấn, cần máy thật |
 | 7-9 | Tham số lạ đi vòng qua bộ đệm của `/api/news`, `/api/events` | Nghi vấn, cần đo trên Vercel |
 | 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
+| | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
+| | Bản đồ: một lần thấy lỗi `getZoom` trong console khi máy thử quá tải | Nghi vấn: vào ra trang bản đồ 34 lần với CPU chậm 4 lần không lặp lại |
 | 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |
 | | Bài `thue-luong-2026` vẫn ghi "Đang áp dụng" sang năm 2027 | Cần có quy định năm 2027 để viết |
 

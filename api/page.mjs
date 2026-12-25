@@ -31,13 +31,13 @@ async function rows(path) {
 }
 const picture = (path) => (path && !path.split('/').includes('..') ? `${SUPABASE_URL}/storage/v1/object/public/listing-images/${path.split('/').map(encodeURIComponent).join('/')}` : null);
 const FREE = ['cho-viet', 'am-thuc', 'sua-chuyen-nha', 'gui-do', 'thanh-ly', 've-may-bay', 'lam-dep', 'cong-nghe', 'thuoc-my-pham', 'rao-vat', 'suc-khoe', 'giay-to-dich-vu']; // bằng FREE_CATEGORIES trong js/data/categories.js
-const money = (l) => (FREE.includes(l.category_id) && (l.price === 0 || (l.price === null && l.adType === 'Cho tặng')) ? 'Miễn phí' : l.price > 0 ? `${new Intl.NumberFormat('vi-VN').format(l.price)} ${l.currency}` : '');
+const money = (l) => (FREE.includes(l.category_id) && (l.price === 0 || (l.price === null && l.adType === 'Cho tặng')) ? 'Miễn phí' : l.price > 0 ? `${new Intl.NumberFormat('vi-VN').format(l.price)} ${l.currency}${['giờ', 'ngày', 'tuần', 'tháng'].includes(l.payPer) ? ` / ${l.payPer}` : ''}` : '');
 
 /* Mỗi loại trả về { title, text, image } hoặc null khi không có, đã ẩn hoặc không công khai. */
 const READ = {
   async tin(id) {
     if (!UUID.test(id)) return null;
-    const [l] = await rows(`listings?id=eq.${id}&status=eq.published&is_hidden=eq.false&select=title,description,price,currency,area,category_id,adType:category_data->>adType,listing_images(storage_path,sort_order)`);
+    const [l] = await rows(`listings?id=eq.${id}&status=eq.published&is_hidden=eq.false&select=title,description,price,currency,area,category_id,adType:category_data->>adType,payPer:category_data->>payPer,listing_images(storage_path,sort_order)`);
     const [first] = (l?.listing_images ?? []).sort((a, b) => a.sort_order - b.sort_order);
     return l && { title: l.title, text: [money(l), AREAS[l.area], l.description].filter(Boolean).join(' · '), image: picture(first?.storage_path) };
   },

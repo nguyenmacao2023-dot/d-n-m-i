@@ -40,7 +40,7 @@ export function filterChips(category, path, query, { market = true, cls = '' } =
   const on = !market ? [] : [
     ...Object.keys(FILTER_LABELS).filter((k) => query[k]).map((k) => [k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k], [k]]),
     ...(price ? [[price, ['min', 'max', 'currency']]] : []),
-    ...fields.map((f) => [f.type === 'date' ? (isDay(query[f.key]) ? t('filter.moveBy', { date: formatDate(query[f.key]) }) : query[f.key]) : term(query[f.key]), [f.key]]),
+    ...fields.map((f) => [f.type === 'date' ? (isDay(query[f.key]) ? t('filter.moveBy', { date: formatDate(query[f.key]) }) : query[f.key]) : f.isUnit ? t('filter.per', { unit: term(query[f.key]) }) : term(query[f.key]), [f.key]]),
   ];
   if (!on.length && !area) return '';
   return html`<div class="chips active-chips ${cls}" role="group" aria-label="${t('filter.active')}">

@@ -56,3 +56,14 @@ Một agent chưa tham gia sửa đã đọc lại toàn bộ thay đổi và t�
 ## Chưa thử được
 
 Preview và Production đang chạy, staging, điện thoại thật, Safari, Firefox. Xem danh sách thử tay ở [HANDOVER.md](HANDOVER.md).
+
+## Thêm ngày 25/12/2026, mới có trên `preview-ui`
+
+| Mã | Việc | Tệp chính |
+| --- | --- | --- |
+| 6-4 | Lương và tiền thuê ghi tính theo giờ, ngày, tuần hay tháng. Đăng việc mới có ghi lương thì phải chọn; tin trọ chọn sẵn "tháng"; tin cũ vẫn hiện như trước. Lọc việc theo đơn vị lương | `js/data/categories.js`, `js/pages/post.js`, `js/services/rules.js`, `api/page.mjs` |
+| 2-4 | Chạm ảnh để xem trọn ảnh, dùng chung cho tin đăng, bài cộng đồng và chat | `js/ui/viewer.js`, `js/ui/overlay.js` |
+
+Đơn vị lưu ở `category_data.payPer`, **không cần SQL**: hàm `save_listing` không chuyển cột `price_unit`, nên không dùng cột đó.
+
+Kiểm thử: logic 204/204. Trình duyệt 231 bài: lần chạy đủ đạt 229, hai bài còn lại là bài cũ so khớp dữ liệu tin trọ, đã cập nhật theo trường mới và chạy lại đạt. Ảnh chụp ở 390 và 1280 px đã xem bằng mắt. Chưa thử trên điện thoại thật.

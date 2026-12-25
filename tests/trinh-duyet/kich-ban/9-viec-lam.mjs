@@ -8,7 +8,7 @@ function jobs(x) {
   add('tuyen', 'Quán phở cần người phục vụ', { jobKind: 'Tuyển người', jobType: 'Toàn thời gian', position: 'Phục vụ', permit: 'Có hỗ trợ', deadline: day(10) });
   add('tim', 'Em nhận trông trẻ buổi tối', { jobKind: 'Tìm việc', jobType: 'Bán thời gian', position: 'Trông trẻ' });
 }
-const COMMON = { price: '9.500', jobType: 'Toàn thời gian', position: 'Phụ bếp', workHours: '10:00 – 20:00', dayOff: 'Chủ nhật', board: 'Bao ăn ở', requirements: 'Biết nấu món Việt' };
+const COMMON = { price: '9.500', payPer: 'tháng', jobType: 'Toàn thời gian', position: 'Phụ bếp', workHours: '10:00 – 20:00', dayOff: 'Chủ nhật', board: 'Bao ăn ở', requirements: 'Biết nấu món Việt' };
 const { price: _, ...FIELDS } = COMMON;
 /** Kinh nghiệm và ngôn ngữ chưa ghi giá trị trong hợp đồng: lấy đúng những gì form đưa ra. */
 async function pickOpen(form) {

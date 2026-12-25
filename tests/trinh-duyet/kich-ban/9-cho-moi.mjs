@@ -23,7 +23,7 @@ export default [
     await newPost(x, page, 'tim-tro', { ...FULL, title: 'Chỗ ở gần Venetian', area: 'taipa' });
     const { data, id: key } = await send(x, page);
     const sent = { ...data.category_data, amenities: [...data.category_data.amenities ?? []].sort() };
-    x.same(sent, { roomType: 'Giường tầng dưới', deposit: '1 tháng tiền phòng', utilities: 'Chia đều mỗi người', utilitiesNote: 'Khoảng 150 MOP', moveIn: day(12), people: 4, amenities: ['Bếp', 'Wifi', 'Điều hòa'].sort(), size: 15, terms: 'Không nuôi thú' }, 'category_data');
+    x.same(sent, { roomType: 'Giường tầng dưới', deposit: '1 tháng tiền phòng', utilities: 'Chia đều mỗi người', utilitiesNote: 'Khoảng 150 MOP', moveIn: day(12), people: 4, amenities: ['Bếp', 'Wifi', 'Điều hòa'].sort(), size: 15, terms: 'Không nuôi thú', payPer: 'tháng' }, 'category_data');
     x.same([data.price, data.currency, data.area, data.category_id], [2100, 'MOP', 'taipa', 'tim-tro'], 'Giá, khu vực, danh mục');
     const text = await mainText(page);
     for (const [what, part] of Object.entries({ 'loại giường': 'Giường tầng dưới', giá: '2,100', cọc: '1 tháng tiền phòng', 'điện nước': 'Chia đều mỗi người', 'ghi chú điện nước': 'Khoảng 150 MOP', 'ngày vào ở': readable(day(12)), 'khu vực': 'Taipa', 'tiện nghi': 'Điều hòa', 'diện tích': '15 m²' })) x.ok(has(text, part), `Trang tin không hiện ${what} (${part})`);
@@ -45,7 +45,7 @@ export default [
       if (name !== 'moveIn') { await form.locator('[type=submit]').click(); x.ok(!(await wrongFields(form)).includes(name), `Ô ${name} đã điền mà vẫn báo lỗi`); }
     }
     const { data } = await send(x, page);
-    x.same(data.category_data, need, 'Chỉ lưu những gì đã điền');
+    x.same(data.category_data, { ...need, payPer: 'tháng' }, 'Chỉ lưu những gì đã điền, và đơn vị chọn sẵn');
   }],
   ['ô loại chỗ ở: đủ sáu lựa chọn, giường tầng luôn nói rõ tầng, nhãn mới cho giá trị cũ', async (x) => {
     const page = await x.open('#/dang-tin?category=tim-tro', { user: WHO.minh });

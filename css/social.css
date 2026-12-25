@@ -100,8 +100,8 @@
 .post-media.n2 .photo { aspect-ratio: 3 / 4; }
 .post-media.n3 { grid-template-columns: 2fr 1fr; }
 .post-media.n3 .photo { aspect-ratio: auto; height: 100%; }
-.post-media.n3 .photo:not(:first-child) { aspect-ratio: 1; height: auto; }
-.post-media.n3 .photo:first-child { grid-row: 1 / 3; }
+.post-media.n3 > :not(:first-child), .post-media.n3 > :not(:first-child) .photo { aspect-ratio: 1; height: auto; }
+.post-media.n3 > :first-child { grid-row: 1 / 3; }
 .answer { display: flex; gap: 9px; margin-top: 11px; padding: 11px 12px; border-radius: 4px 16px 16px; background: var(--surface-2); }
 .answer .person-avatar { width: 30px; height: 30px; font-size: 13px; }
 .answer > span:last-child { min-width: 0; }
@@ -276,7 +276,6 @@
 .bubble.is-mine .bubble-photo { margin-left: auto; border-radius: 16px 4px 16px 16px; }
 .bubble-photo + p { margin-top: 4px; }
 .bubble-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.sheet-photo { display: block; width: 100%; max-height: 75vh; object-fit: contain; border-radius: 12px; }
 .admin-chat .bubble-photo { margin-top: 6px; width: 140px; }
 
 /* Yêu cầu trò chuyện, thanh công cụ, video, tin thoại, vị trí */

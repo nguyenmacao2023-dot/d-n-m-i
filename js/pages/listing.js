@@ -9,17 +9,16 @@ import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
+import { galleryNav, mountGallery, photoButton } from '../ui/viewer.js';
 import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater } from '../ui/components.js';
 
 function gallery(l, icon_) {
   const n = l.images.length;
   return html`<div class="gallery">
-    <div class="gallery-track" tabindex="0" role="group" aria-label="${t('listing.photos')}">${(n ? l.images : [null]).map((src, i) => html`<div class="gallery-item">${photo(src, t('listing.photoN', { title: l.title, n: i + 1 }), { emoji: icon_, eager: i === 0 })}</div>`)}</div>
+    <div class="gallery-track" data-photos tabindex="0" role="group" aria-label="${t('listing.photos')}">${n ? l.images.map((src, i) => { const name = t('listing.photoN', { title: l.title, n: i + 1 }); return photoButton(html`${photo(src, name, { emoji: icon_, eager: i === 0 })}${icon('maximize')}`, name, 'gallery-item'); }) : html`<div class="gallery-item">${photo(null, '', { emoji: icon_ })}</div>`}</div>
     <div class="gallery-top"><button class="icon-btn" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
       <button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button></div>
-    ${n > 1 && html`<button class="icon-btn gallery-nav prev" data-step="-1" aria-label="${t('listing.prevPhoto')}">${icon('chevron-left')}</button>
-      <button class="icon-btn gallery-nav next" data-step="1" aria-label="${t('listing.nextPhoto')}">${icon('chevron-right')}</button>
-      <span class="gallery-count" aria-live="polite">1/${n}</span>`}
+    ${galleryNav(n)}
   </div>`;
 }
 
@@ -27,7 +26,7 @@ const fieldValue = (f, v) => (f.type === 'date' ? formatDate(v) : f.type === 'nu
 const rowValue = (f, a) => { const note = f.note && a[f.note]; return html`${f.key === 'moveIn' ? moveInText(a.moveIn) : fieldValue(f, a[f.key])}${note && html`<small>${note}</small>`}`; };
 
 function facts(l, category) {
-  const rows = category.fields.filter((f) => !f.list && isAsked(f, l.attributes) && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
+  const rows = category.fields.filter((f) => !f.list && !f.isUnit && isAsked(f, l.attributes) && !(f.isNote && l.attributes[category.fields.find((x) => x.note === f.key).key]) && l.attributes[f.key] !== undefined && l.attributes[f.key] !== '');
   return html`<dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${rowValue(f, l.attributes)}</dd></div>`)}
     ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${l.place.near && html`<small>${t('listing.near')}</small>`}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t(l.place.near ? 'listing.openArea' : 'listing.openMap')}</a>`}</dd></div>`}
     ${(l.area || !l.place) && html`<div><dt>${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div></dl>`;
@@ -83,17 +82,7 @@ export async function listingPage({ id }) {
       const moreBox = root.querySelector('[data-later=more]');
       // Tin khác của cửa hàng hoặc người đăng nằm dưới nên tải sau, trang không phải chờ.
       if (s || person) searchListings({ ...(s ? { storeId: s.id } : { ownerId: l.ownerId }), excludeId: l.id, pageSize: 4 }).then((more) => fillLater(moreBox, more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t(s ? 'listing.moreFromStore' : 'listing.moreFromSeller')}</h2><a href="${s ? `#/cua-hang/${s.id}` : `#/nguoi-dung/${l.ownerId}?tab=tin`}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
-      const track = root.querySelector('.gallery-track');
-      const count = root.querySelector('.gallery-count');
-      if (!count) return;
-      const n = l.images.length;
-      const index = () => Math.round(track.scrollLeft / track.clientWidth);
-      const step = (by) => track.scrollTo({ left: ((index() + by + n) % n) * track.clientWidth, behavior: 'smooth' });
-      const number = () => { count.textContent = `${index() + 1}/${n}`; };
-      number(); // quay lại trang này thì ảnh về đầu, số cũng phải về đầu
-      track.addEventListener('scroll', number, { passive: true });
-      track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } });
-      root.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
+      mountGallery(root.querySelector('.gallery'));
     },
   };
 }
