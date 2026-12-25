@@ -1,4 +1,4 @@
--- ĐỀ XUẤT, CHƯA ÁP DỤNG Ở ĐÂU. Báo khi có tin mới hợp với tìm kiếm đã lưu. Thử ở máy: bash supabase/tests/run_local.sh
+-- ĐÃ ÁP DỤNG trên staging và Production ngày 25/12/2026 (v17_saved_searches), không chạy lại. Báo khi có tin mới hợp với tìm kiếm đã lưu. Thử ở máy: bash supabase/tests/run_local.sh
 -- Người dùng bấm chuông ở một tìm kiếm đã lưu thì điều kiện của tìm kiếm đó được giữ ở đây; tắt chuông là xóa dòng đó. Không bấm chuông thì tìm kiếm vẫn chỉ nằm trên máy như trước.
 -- Mỗi 10 phút, từ 8 giờ sáng tới 11 giờ đêm giờ Macao, database so tin mới lên chợ với các điều kiện này rồi tạo thông báo. Không so ngay lúc đăng, để đăng tin không chậm đi và lỗi ở đây không bao giờ làm hỏng việc đăng tin.
 -- Chỉ thêm: một bảng, bốn hàm riêng, một lịch chạy, một loại thông báo; thay hàm clear_listing_notice để lời báo cũng tự gỡ khi tin bị bán hoặc ẩn. Không sửa hay xóa dữ liệu cũ.
