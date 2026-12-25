@@ -58,7 +58,7 @@ Liên kết chỉ đường của Google Maps **phải có cả điểm đi và 
 
 Đọc danh sách tin 120 ngày của CPSP, DSAL, DSI, PJ, DSAT; chỉ lấy tiêu đề, ngày, cơ quan, liên kết. Vercel giữ bản trả lời 15 phút. Tiêu đề giữ nguyên tiếng Trung, không tự dịch. Thẻ hiện "Tin mới" khi có tin xe buýt trong 2 ngày hoặc tin chính sách trong 7 ngày; tin cảnh báo lừa đảo không tính. Trang gov.mo đổi cấu trúc thì khung tin báo lỗi, các phần khác vẫn chạy.
 
-Không đọc được nguồn nào thì trả 502 kèm `why`: lý do của từng cơ quan (hết giờ, mã HTTP, đứt kết nối…), cũng ghi vào nhật ký Vercel; khung tin hiện liên kết tới trang chính thức. Phần dùng chung nằm ở `api/_nguon.mjs`. Địa chỉ có tham số lạ được chuyển về địa chỉ chuẩn (308), để không đi vòng qua bộ đệm. `vercel.json` đặt máy chủ ở Hồng Kông (`hkg1`), gần nguồn hơn; quay lại thì xóa dòng `regions`.
+Không đọc được nguồn nào thì trả 502 kèm `why`: lý do của từng cơ quan (hết giờ, mã HTTP, đứt kết nối…), cũng ghi vào nhật ký Vercel; khung tin hiện liên kết tới trang chính thức. Phần dùng chung nằm ở `api/_nguon.mjs`. Địa chỉ có tham số lạ được chuyển về địa chỉ chuẩn (308), để không đi vòng qua bộ đệm. `vercel.json` đặt máy chủ ở Hồng Kông (`hkg1`), gần nguồn hơn; quay lại thì xóa dòng `regions`. Ngày 25/12/2026 cả năm trang vẫn trả `HTTP 405` cho máy chủ, xem [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Pháp luật
 

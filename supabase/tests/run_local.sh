@@ -42,7 +42,7 @@ for db in security_fixes block_scope; do echo "--- $db (đã áp dụng ngày 24
 # Các đề xuất sau chạy trên database đã có hai bản trên, đúng như database đang dùng.
 db=da_co; fresh; for f in security_fixes block_scope; do sql -f "$here/proposals/$f.sql"; done; goc=da_co
 new='room_location search_words saved_searches'
-for db in $new; do echo "--- đề xuất $db (CHƯA áp dụng)"; try_one; done
+for db in $new; do echo "--- $db (đã áp dụng ngày 25/12/2026)"; try_one; done
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
