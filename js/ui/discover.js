@@ -52,6 +52,14 @@ export const newsItem = (n, extra = null, place = '') => html`<article class="nw
   <h3 lang="zh-Hant">${n.title}</h3>${extra?.(n)}
   <p class="nw-links"><a href="${n.url}" target="_blank" rel="noopener">${t('news.original')}${icon('external-link')}</a>${lang !== 'zh-CN' && html`<a href="${translated(n.url)}" target="_blank" rel="noopener noreferrer">${t('news.translate')}${icon('languages')}</a>`}</p></article>`;
 
+/* Máy chủ của ứng dụng không đọc được nguồn thì người dùng vẫn mở thẳng được trang chính thức. Mã cơ quan như trong api/news.mjs. */
+const govMo = { CPSP: 424, DSAL: 301, DSI: 129, PJ: 475, DSAT: 991 };
+const DIRECT = {
+  law: Object.keys(govMo), bus: ['DSAT'],
+  vn: [['VB', 'https://vanban.chinhphu.vn/'], ['XD', 'https://xaydungchinhsach.chinhphu.vn/'], ['BCA', 'https://bocongan.gov.vn/']],
+};
+const direct = (topic) => html`<div class="nw-direct"><p>${t('news.direct')}</p><p class="nw-links">${DIRECT[topic].map((x) => (Array.isArray(x) ? x : [x, `https://www.gov.mo/zh-hant/news-search/?category_id=&entity_id=${govMo[x]}`])).map(([id, href]) => html`<a href="${href}" target="_blank" rel="noopener">${agencyName(id)}${icon('external-link')}</a>`)}</p></div>`;
+
 /** Khung tin tự tải và tự vẽ lại, hỏi lại theo chu kỳ khi trang còn mở. pick lọc danh sách; none là câu hiện khi nguồn đọc được mà không có tin phù hợp. */
 export function newsBox(topic, { limit = 5, title, none }) {
   return html`<section class="nw-box" data-news="${topic}" data-limit="${limit}" data-none="${none}"><div class="block-head"><h2>${title}</h2><button class="icon-btn" data-news-refresh aria-label="${t('news.refresh')}">${icon('refresh-cw')}</button></div><p class="nw-status" role="status" data-news-status></p><div data-news-list></div></section>`;
@@ -73,7 +81,7 @@ export function mountNews(root, { topic: only = null, pick = () => true, extra =
       box.querySelector('[data-news-status]').textContent = [status === 'loading' ? t('news.loading', { site }) : !items ? t(status === 'offline' ? 'news.offlineNone' : 'news.failedNone', { site }) : status === 'ok' ? t(old ? 'news.oldAt' : 'news.readAt', { time, site }) : t(status === 'offline' ? 'news.offline' : 'news.failed', { time }), missing].filter(Boolean).join(' ');
       const far = split ? list.findIndex((n) => !n.near) : -1; // danh sách đã xếp nhóm liên quan trực tiếp lên trước
       const shown = all ? list : list.slice(0, Math.min(Number(limit), far > 0 ? far : Infinity));
-      box.querySelector('[data-news-list]').innerHTML = String(html`${items && !list.length ? html`<p class="muted nw-none">${none}</p>` : ''}${items && list.length > 0 && lead && html`<p class="nw-lead">${lead(list)}</p>`}${shown.map((n, i) => html`${i === far && html`<h3 class="nw-far">${t('news.far')}</h3>`}${item(n)}`)}${list.length > shown.length && html`<button class="btn btn-quiet btn-block" data-news-all>${t('news.all', { n: list.length })}</button>`}`);
+      box.querySelector('[data-news-list]').innerHTML = String(html`${!items && status === 'failed' ? direct(topic) : ''}${items && !list.length ? html`<p class="muted nw-none">${none}</p>` : ''}${items && list.length > 0 && lead && html`<p class="nw-lead">${lead(list)}</p>`}${shown.map((n, i) => html`${i === far && html`<h3 class="nw-far">${t('news.far')}</h3>`}${item(n)}`)}${list.length > shown.length && html`<button class="btn btn-quiet btn-block" data-news-all>${t('news.all', { n: list.length })}</button>`}`);
     };
     box.addEventListener('click', async (e) => {
       if (e.target.closest('[data-news-all]')) { all = true; paint(); return; }

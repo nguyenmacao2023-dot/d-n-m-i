@@ -1,8 +1,12 @@
 // Nút lưu tìm kiếm và hai khối "của tôi" trên trang chủ. Dữ liệu ở core/mine.js, chỉ nằm trên máy này.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isSaved } from '../core/mine.js';
+import { isSaved, noteOf } from '../core/mine.js';
 import { icon } from './icons.js';
+
+/** Ghi chú riêng của một tin. Lưu xong thì mọi chỗ có data-note của tin đó được vẽ lại (actions.js). empty: chưa có ghi chú thì vẫn hiện nút để viết. */
+export const noteInner = (id) => (noteOf(id) ? html`<button class="note-text" data-action="note" data-id="${id}">${icon('lock')}<span>${noteOf(id)}</span><i>${t('note.edit')}</i></button>` : html`<button class="text-btn" data-action="note" data-id="${id}">${icon('pencil')}${t('note.add')}</button>`);
+export const noteBox = (id, { empty = true } = {}) => (empty || noteOf(id)) && html`<div class="my-note" data-note="${id}">${noteInner(id)}</div>`;
 
 /** wide: nút lớn kèm lời giải thích, dùng khi chưa có tin nào phù hợp. */
 export function saveSearchButton(hash, wide = false) {

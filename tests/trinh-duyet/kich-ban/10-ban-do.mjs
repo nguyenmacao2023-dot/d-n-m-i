@@ -328,4 +328,15 @@ export default [
     await send(x, page);
     x.ok(!EXACT.test(JSON.stringify(row(x, TIN.nha))), 'Database còn điểm cũ');
   }],
+  ['tin trọ cũ đã ghim: chỉ sửa tên địa điểm cũng hỏi xác nhận, đồng ý thì ghim còn và mang dấu xác nhận', async (x) => {
+    const at = { name: 'Cũ', lat: 22.20561, lng: 113.54789 };
+    row(x, TIN.nha).owner_id = WHO.minh; row(x, TIN.nha).category_data = { roomType: 'Phòng riêng', place: at };
+    const page = await x.open(`#/tin/${TIN.nha}`, { user: WHO.minh });
+    const form = await openEdit(page, TIN.nha);
+    await form.locator('[name=place]').fill('Gần chợ Đỏ'); await form.locator('[name=place]').blur();
+    await page.locator('form[data-post] [type=submit]').click();
+    x.ok(await place(page).getByText(x.t('room.exactNeed')).isVisible() && row(x, TIN.nha).category_data.place.name === 'Cũ', 'Đổi tên mà không hỏi thì máy chủ sẽ bỏ ghim');
+    await place(page).locator('[data-exact-yes]').click();
+    x.same((await send(x, page)).data.category_data.place, { ...at, name: 'Gần chợ Đỏ', exact: true }, 'Vị trí máy chủ nhận');
+  }],
 ];

@@ -63,7 +63,7 @@ test('nguồn bị chặn, quá giờ hoặc trả rác: ghi tên nguồn, các 
   serve({ ...FULL, 'bocongan.gov.vn': undefined, 'baochinhphu.vn': new DOMException('hết giờ', 'TimeoutError'), xaydungchinhsach: '<html>Access denied</html>' });
   const { items, unread } = await V.readVietnam(NOW);
   assert.deepEqual([unread, items.map((n) => n.source)], [['XD', 'BCP', 'BCA'], ['VB', 'VB']]);
-  serve({}); assert.equal(await V.readVietnam(NOW), null);
+  serve({}); assert.equal((await V.readVietnam(NOW)).items, undefined);
   const head = {}; const res = { setHeader: (k, v) => { head[k] = v; }, end() {} }; await api.default({ method: 'GET', url: '/api/news?topic=vn' }, res);
   assert.deepEqual([res.statusCode, head['Cache-Control']], [502, 'no-store']);
 });

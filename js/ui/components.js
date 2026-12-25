@@ -188,7 +188,7 @@ export const categoryNotes = (category) => html`${category.notice && notice(cate
 export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="view-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;
 
 /** Mời bật thông báo đẩy. show: kết quả của canInvite(). */
-export const pushInvite = (show) => show && html`<aside class="push-invite card">${icon('bell')}<div><b>${t('push.inviteTitle')}</b><p>${t('push.inviteText')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="push-later">${t('gate.later')}</button><button class="btn btn-small btn-primary" data-action="push">${t('push.enable')}</button></div></div></aside>`;
+export const pushInvite = (show, title = t('push.inviteTitle')) => show && html`<aside class="push-invite card">${icon('bell')}<div><b>${title}</b><p>${t('push.inviteText')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="push-later">${t('gate.later')}</button><button class="btn btn-small btn-primary" data-action="push">${t('push.enable')}</button></div></div></aside>`;
 
 // Khung chờ có dáng của trang sắp mở, kèm nút quay lại dùng được ngay.
 export function skeleton(path = '') {

@@ -80,6 +80,58 @@ export default [
     await x.toast(page, x.t('saved.full', { n: 10 }));
     x.same(await page.evaluate(() => JSON.parse(localStorage.getItem('ctm17:searches:khach')).length), 10, 'Số tìm kiếm đã lưu');
   }],
+  ['chuông báo tin mới: lưu xong được hỏi, bật thì điều kiện nằm trong tài khoản, tắt và bỏ thì xóa; máy khác cũng thấy', async (x) => {
+    const mine = () => x.s.db.saved_searches.filter((r) => r.user_id === WHO.quan);
+    const page = await x.open('#/danh-muc/tim-tro', { user: WHO.quan });
+    await filter(page, { roomType: 'Phòng riêng', max: '4000' });
+    await main(page, '[data-action=save-search]').click();
+    await page.locator('dialog[open] [data-action=tell-search]').click();
+    await x.toast(page, x.t('saved.tellOnApp')); // Chromium trong bài thử không cho thông báo
+    x.same(mine().map((r) => [r.hash, r.rule]), [['#/danh-muc/tim-tro?max=4000&currency=MOP&roomType=Ph%C3%B2ng+ri%C3%AAng', { cats: ['tim-tro'], currency: 'MOP', max: 4000, fields: [{ k: 'roomType', in: ['Phòng riêng'] }] }]], 'Điều kiện gửi lên');
+    await x.go(page, '#/tim-kiem-da-luu');
+    const bell = main(page, '[data-action=tell-search]');
+    x.same(await bell.getAttribute('aria-checked'), 'true', 'Chuông');
+    const other = await x.open('#/tim-kiem-da-luu', { user: WHO.quan });
+    x.same([await other.locator('#main .saved-list li').count(), await main(other, '[data-action=tell-search]').getAttribute('aria-checked')], [1, 'true'], 'Máy khác');
+    await bell.click();
+    await x.toast(page, x.t('saved.tellOff'));
+    x.same([mine().length, await page.locator('#main .saved-list li').count(), await main(page, '[data-action=tell-search]').getAttribute('aria-checked')], [0, 1, 'false'], 'Tắt chuông thì tìm kiếm vẫn còn');
+    await main(page, '[data-action=tell-search]').click();
+    await main(page, '[data-action=tell-search][aria-checked=true]').waitFor();
+    await main(page, '[data-action=drop-search]').click();
+    await page.locator('#main').getByText(x.t('saved.none')).waitFor();
+    x.same(mine().length, 0, 'Bỏ tìm kiếm thì cũng thôi báo');
+  }],
+  ['chuông báo tin mới: không tắt được ở máy chủ thì không bỏ khỏi danh sách; khách được mời đăng nhập; database chưa có phần này thì không hiện chuông', async (x) => {
+    const page = await x.open('#/danh-muc/tim-tro?max=4000', { user: WHO.quan });
+    await main(page, '[data-action=save-search]').click();
+    await page.locator('dialog[open] [data-action=tell-search]').click();
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    x.allow(/Failed to load resource|Supabase 500/);
+    x.s.fail(/^DELETE .*saved_searches/, 500);
+    await main(page, '[data-action=save-search]').click();
+    await x.toast(page, x.t('error.server'));
+    x.same([await main(page, '[data-action=save-search]').getAttribute('aria-pressed'), x.s.db.saved_searches.length], ['true', 1], 'Còn reo thì phải còn nhìn thấy');
+    const guest = await x.open('#/danh-muc/tim-tro?max=4000');
+    await main(guest, '[data-action=save-search]').click();
+    await x.go(guest, '#/tim-kiem-da-luu');
+    x.same([await guest.locator('#main [data-action=tell-search]').count(), await guest.locator('#main .tell-guest [data-action=login]').count()], [0, 1], 'Khách');
+    x.s.state.hasSearches = false;
+    const old = await x.open('#/danh-muc/tim-tro?max=4000', { user: WHO.lan });
+    await main(old, '[data-action=save-search]').click();
+    await x.toast(old, x.t('saved.done'));
+    await x.go(old, '#/tim-kiem-da-luu');
+    x.same([await old.locator('#main .saved-list li').count(), await old.locator('#main [data-action=tell-search]').count(), await old.locator('dialog[open]').count()], [1, 0, 0], 'Database cũ');
+  }],
+  ['thông báo "có tin mới hợp với tìm kiếm" mở đúng tin', async (x) => {
+    const post = x.s.db.posts.find((p) => p.listing_id === TIN.nha);
+    x.s.db.notifications.push({ id: '00000000-0000-4000-8000-0000000000aa', recipient_id: WHO.quan, actor_id: WHO.lan, type: 'listing_match', post_id: post.id, comment_id: null, read_at: null, created_at: new Date().toISOString() });
+    const page = await x.open('#/thong-bao', { user: WHO.quan });
+    const item = page.locator('#main [data-notif]').filter({ hasText: x.t('notif.listing_match') });
+    x.ok(has(await item.innerText(), row(x, TIN.nha).title), 'Phải có tên tin');
+    await item.click();
+    await page.waitForURL(`**/#/tin/${TIN.nha}`);
+  }],
   ['đăng tin giống tin cũ: chép đủ chữ, giá và ảnh; ảnh là bản riêng; tin cũ giữ nguyên', async (x) => {
     const before = JSON.stringify(row(x, TIN.xe));
     const old = x.s.db.listing_images.filter((i) => i.listing_id === TIN.xe).map((i) => i.storage_path);

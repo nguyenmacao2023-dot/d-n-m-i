@@ -28,6 +28,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
   reports: 'id reporter_id target_type target_id reason details status created_at', user_blocks: 'blocker_id blocked_id created_at',
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
   merchant_requests: 'id user_id shop_name about status reply created_at', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at',
+  saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
 /* Quan hệ để nhúng: [bảng đích, cột ở bảng này, cột ở bảng đích, nhiều dòng?] */
@@ -85,11 +86,12 @@ export function createServer({ categories = {} } = {}) {
     favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
-    merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
+    saved_searches: (r, me) => r.user_id === me, merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
-  const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests']);
+  const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests', 'saved_searches']);
   function rowsOf(table, me) {
     if (!COLUMNS[table]) throw new Unsupported(`bảng ${table}`);
+    if (table === 'saved_searches' && !state.hasSearches) throw new DbError('PGRST205', 'Could not find the table', 404);
     if (NEED_LOGIN.has(table) && !me) throw new DbError('42501', `permission denied for table ${table}`, 401);
     const all = table === 'public_authors' ? db.profiles.map((p) => ({ id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) })) : db[table];
     return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
@@ -178,8 +180,8 @@ export function createServer({ categories = {} } = {}) {
   const rings = []; // cuộc gọi đang đổ chuông tới người mở ứng dụng: { id, conversation_id, offer }
   const addPost = (p) => { const row = { id: randomUUID(), post_type: 'community', topic: 'share', content: '', listing_id: null, visibility: 'public', status: 'published', like_count: 0, comment_count: 0, created_at: now(), edited_at: null, ...p }; db.posts.push(row); return row.id; };
 
-  const TABLE_KEYS = { favorites: ['user_id', 'listing_id'], store_follows: ['user_id', 'store_id'], user_follows: ['follower_id', 'following_id'], post_likes: ['user_id', 'post_id'], user_blocks: ['blocker_id', 'blocked_id'] };
-  const OWNER = { favorites: 'user_id', store_follows: 'user_id', user_follows: 'follower_id', post_likes: 'user_id', user_blocks: 'blocker_id', post_comments: 'author_id', reports: 'reporter_id' };
+  const TABLE_KEYS = { favorites: ['user_id', 'listing_id'], store_follows: ['user_id', 'store_id'], user_follows: ['follower_id', 'following_id'], post_likes: ['user_id', 'post_id'], user_blocks: ['blocker_id', 'blocked_id'], saved_searches: ['user_id', 'hash'] };
+  const OWNER = { saved_searches: 'user_id', favorites: 'user_id', store_follows: 'user_id', user_follows: 'follower_id', post_likes: 'user_id', user_blocks: 'blocker_id', post_comments: 'author_id', reports: 'reporter_id' };
   const TARGET_OWNER = {
     listing: (x) => { const l = listingOf(x); return shown(l) ? l.owner_id : null; }, store: (x) => db.stores.find((s) => s.id === x)?.owner_id, profile: (x) => profile(x)?.id, post: (x, me) => { const p = db.posts.find((y) => y.id === x); return canViewPost(p, me) ? p.author_id : null; },
     comment: (x) => db.post_comments.find((c) => c.id === x && c.status === 'published')?.author_id, place: (x) => db.places.find((p) => p.id === x)?.user_id,
@@ -195,6 +197,8 @@ export function createServer({ categories = {} } = {}) {
     if (key) {
       if (db[table].some((r) => key.every((k) => r[k] === body[k]))) { if (ignore) return null; throw new DbError('23505'); }
       if (table === 'user_follows' && blocked(me, body.following_id)) throw new DbError('CB001'); // block_scope.sql
+      if (table === 'saved_searches' && (!body.rule || typeof body.rule !== 'object' || !/^#\/(danh-muc\/|kham-pha\?)/.test(body.hash))) throw new DbError('23514');
+      if (table === 'saved_searches' && db[table].filter((r) => r.user_id === me).length >= 10) throw new DbError('CB008');
       if (table === 'user_follows' && !profile(body.following_id)?.is_public) throw new DbError('42501');
       const row = { ...body, created_at: now() };
       db[table].push(row);
@@ -465,7 +469,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { live: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { live: true, hasSearches: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };

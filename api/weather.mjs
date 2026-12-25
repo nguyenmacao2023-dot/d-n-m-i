@@ -1,6 +1,8 @@
 // Hàm nhỏ chạy trên Vercel: đọc dữ liệu công khai của Cục Khí tượng và Địa vật lý Macao (DSMG, https://xml.dsmg.gov.mo/)
 // rồi trả JSON gọn cho ứng dụng. Cần hàm này vì nguồn không cho trình duyệt của trang khác đọc trực tiếp (không có CORS).
 // Không dùng khóa, không đụng tới Supabase, không nhận dữ liệu người dùng. Không đọc được số nào thì báo lỗi, không tự điền.
+import { moved } from './_nguon.mjs';
+
 const BASE = 'https://xml.dsmg.gov.mo';
 const TIMEOUT = 7000;
 const STATIONS = ['TG', 'FM']; // Taipa Grande là trạm trùng số với bản tin của Cục; Fortaleza do Monte dùng khi trạm đầu thiếu số
@@ -94,6 +96,7 @@ export async function readWeather() {
 
 export default async function handler(request, response) {
   if (request.method !== 'GET' && request.method !== 'HEAD') { response.statusCode = 405; response.setHeader('Allow', 'GET'); response.end(); return; }
+  if (moved(request, response, '/api/weather')) return;
   const data = await readWeather().catch(() => null);
   response.statusCode = data ? 200 : 502;
   response.setHeader('Content-Type', 'application/json; charset=utf-8');

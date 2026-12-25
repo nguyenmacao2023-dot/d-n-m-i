@@ -70,6 +70,11 @@ export function searchName(hash) {
   const { path, query, category } = readSearch(hash);
   return [category?.name ?? t('feed.market'), query.q && `“${query.q}”`, ...filtersOn(category, path, query).map(([label]) => label), query.khu && areaName(query.khu)].filter(Boolean);
 }
+/** Điều kiện gửi lên database khi bật chuông. Lấy đúng khu vực ghi trong tìm kiếm, không lấy khu vực đang chọn cho cả ứng dụng. */
+export async function searchRule(hash) {
+  const [{ query, category }, { ruleOf }] = [readSearch(hash), await import('../services/search-rule.js')];
+  return ruleOf({ ...toSearch(category, query), area: AREAS.some((a) => a.id === query.khu) ? query.khu : '' });
+}
 /** Số tin đăng từ lần cuối mở tìm kiếm này. */
 export async function countNew({ hash, at }) {
   const { query, category } = readSearch(hash);

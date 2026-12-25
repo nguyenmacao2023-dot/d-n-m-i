@@ -28,6 +28,8 @@ export const formatDateTime = (time) =>
 // Bỏ dấu để tìm "pho" ra "Phở".
 export const fold = (text) =>
   String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+/** Các từ cần tìm, đã bỏ dấu. Chỉ giữ chữ và số nên đưa thẳng vào bộ lọc được. */
+export const wordsOf = (q) => fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
 
 /** Số cho liên kết wa.me, luôn cần mã nước. Số di động Macao ghi 8 chữ số (6xxx xxxx) thì thêm 853; số khác không đoán. */
 export const waNumber = (phone) => { const n = String(phone).replace(/\D/g, ''); return /^6\d{7}$/.test(n) ? `853${n}` : n; };

@@ -3,6 +3,8 @@
 //   VB  Cổng văn bản Chính phủ (danh sách luật, nghị định, thông tư)   XD  Xây dựng chính sách, pháp luật (RSS)
 //   BCP Báo Điện tử Chính phủ (RSS)                                      BCA Cổng Bộ Công an (dữ liệu có sẵn trong trang)
 // Chỉ lấy tiêu đề, một đoạn dẫn ngắn, ngày và liên kết. Không có ngày đăng thì bỏ, không tự đặt ngày.
+import { ASK, why, report } from './_nguon.mjs';
+
 const TIMEOUT = 8000;
 const BUDGET = 9000; // cả lượt đọc, để hàm trả lời kịp trước giới hạn 10 giây của Vercel
 const DAYS = 120;
@@ -122,18 +124,19 @@ export function unique(items) {
 const effective = new Map(); // ngày hiệu lực đã đọc, giữ khi hàm còn chạy để không hỏi lại
 async function get(url, ms) {
   if (ms < 300) throw new Error('hết giờ');
-  const response = await fetch(url, { signal: AbortSignal.timeout(Math.min(TIMEOUT, ms)), headers: { Accept: 'text/html, application/xml' } });
+  const response = await fetch(url, { signal: AbortSignal.timeout(Math.min(TIMEOUT, ms)), headers: { ...ASK, Accept: 'text/html, application/xml' } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.text();
 }
 const READ = { VB: readDocs, XD: (x) => readRss(x, 'XD'), BCP: (x) => readRss(x, 'BCP'), BCA: readBca };
 
-/** null: không nguồn nào đọc được. unread: nguồn đọc thiếu ít nhất một trang. */
+/** Chỉ có failed: không nguồn nào đọc được. unread: nguồn đọc thiếu ít nhất một trang. */
 export async function readVietnam(now = Date.now()) {
   const until = Date.now() + BUDGET;
   const jobs = Object.entries(SOURCES).flatMap(([id, urls]) => urls.map((url) => ({ id, url })));
   const got = await Promise.allSettled(jobs.map(async ({ id, url }) => READ[id](await get(url, until - Date.now()))));
-  if (got.every((r) => r.status === 'rejected')) return null;
+  const reasons = report('vn', Object.fromEntries(got.flatMap((r, i) => (r.status === 'rejected' ? [[jobs[i].url, why(r.reason)]] : []))));
+  if (got.every((r) => r.status === 'rejected')) return { failed: reasons };
   const unread = Object.keys(SOURCES).filter((id) => got.some((r, i) => jobs[i].id === id && r.status === 'rejected'));
   const fresh = got.flatMap((r) => r.value ?? []).filter((n) => { const ago = now - Date.parse(n.at); return ago > -3600000 && ago < DAYS * 86400000; })
     .map((n) => { const about = tagVn(n.title, n.note, n.source === 'BCA'); return about && { ...n, ...about, kind: n.kind === 'news' && DRAFT.test(n.title) ? 'draft' : n.kind }; }).filter(Boolean);

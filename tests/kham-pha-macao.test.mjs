@@ -123,8 +123,19 @@ test('tin gov.mo phía máy chủ: đọc danh sách, gắn nhãn, trang lạ th
     const got = await api.readNews('law', Date.parse('2026-12-23T00:00:00Z'));
     assert.deepEqual([got.items.length, got.unread], [1, ['DSAL', 'DSI', 'PJ', 'DSAT']]);
     globalThis.fetch = async () => { throw new Error('mất mạng'); };
-    assert.equal(await api.readNews('bus'), null);
+    assert.deepEqual(await api.readNews('bus'), { failed: { DSAT: 'mất mạng' } });
     const answer = async (method, topic) => { const res = { setHeader() {}, end() {} }; await api.default({ method, url: `/api/news?topic=${topic}` }, res); return res.statusCode; };
+    const full = async (url) => { const out = { head: {}, setHeader: (k, v) => { out.head[k] = v; }, end: (b) => { out.body = b; } }; await api.default({ method: 'GET', url }, out); return out; };
+    globalThis.fetch = async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } }); };
+    const down = await full('/api/news?topic=bus');
+    assert.deepEqual([down.statusCode, JSON.parse(down.body)], [502, { error: 'source_unavailable', why: { DSAT: 'fetch failed: ECONNRESET' } }], 'nói rõ vì sao hỏng');
+    // Tham số lạ không được đi vòng qua bộ đệm để hỏi dồn trang nguồn.
+    let asked = 0;
+    globalThis.fetch = async () => { asked += 1; return { ok: true, text: async () => PAGE }; };
+    for (const url of ['/api/news?topic=bus&x=1', '/api/news?x=1&topic=bus', '/api/news?topic=bus&topic=law']) { const r = await full(url); assert.deepEqual([r.statusCode, r.head.Location], [308, '/api/news?topic=bus'], url); }
+    assert.equal(asked, 0);
+    assert.equal((await full('/api/news?topic=bus')).statusCode, 200);
+    globalThis.fetch = async () => { throw new Error('mất mạng'); };
     assert.deepEqual([await answer('GET', 'khac'), await answer('GET', '__proto__'), await answer('POST', 'law'), await answer('GET', 'law')], [400, 400, 405, 502]);
   } finally { globalThis.fetch = real; }
 });

@@ -8,7 +8,8 @@ import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
-import { searchListings, getListing, mySet, forgetMine, toggleLink, isId, wordsOf, selectWholeFirst } from './marketplace.js';
+import { searchListings, getListing, mySet, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
+import { wordsOf } from '../../core/format.js';
 
 const LISTING_PREFIX = 'tin-';
 const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,avatar_url,is_public),post_media(storage_path,sort_order)';
