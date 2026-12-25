@@ -39,6 +39,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 7-5 | Đồng hồ máy chậm trên 15 phút: thời tiết, tin tức báo lỗi | Hiếm |
 | 7-7, 7-8 | Tai thỏ khi xoay ngang và ô nhập dưới 16px đã sửa ngày 25/12/2026, mới đo trên Chromium giả lập | Cần xem lại trên iPhone thật |
 | | Bài `thue-luong-2026` từ 1/1/2027 tự ghi "Số liệu năm cũ"; bài cho năm 2027 chưa có | Cần có quy định năm 2027 để viết |
+| | Production ngày 25/12/2026: `/api/news?topic=law` và `topic=bus` trả 502 `source_unavailable` sau chưa tới 1 giây, gọi lại vẫn vậy; `topic=vn` chạy được | Mã trong `api` không đổi ở lần đưa lên này. Có thể gov.mo từ chối máy chủ Vercel hoặc đổi trang, chưa rõ; hàm nuốt lỗi gốc nên cần ghi lỗi ra nhật ký để biết |
 | 7-9 | Tham số lạ đi vòng qua bộ đệm của `/api/news`, `/api/events` | Nghi vấn, cần đo trên Vercel |
 | 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
@@ -56,6 +57,6 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 
 ## 5. Chưa kiểm tra được
 
-- **Bản Preview và Production đang chạy.** Máy làm việc không mở được địa chỉ Vercel và Supabase.
+- **Production với dữ liệu thật.** Máy làm việc mở được trang (đã so 50 tệp với `158b451`, khớp hết) nhưng không nối tới database Production. Bản Preview đòi đăng nhập Vercel.
 - **Máy thật**: iPhone, Android, Safari, Firefox. Bộ thử chỉ chạy Chromium trên máy tính, với cỡ màn hình điện thoại.
 - **Cấu hình Supabase và Vercel**: khóa, nhà cung cấp đăng nhập, sao lưu, giới hạn.
