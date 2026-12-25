@@ -5,6 +5,15 @@ export const formatOf = (p) => (p.type === 'listing' ? 'listing' : p.topic === '
 /** Mọi chữ đang tìm đều là từ trọn vẹn trong nội dung (đã bỏ dấu), không chỉ là một phần của từ khác. */
 export const hasWhole = (text, words) => { const all = new Set(text.split(/[^\p{L}\p{N}]+/u)); return words.every((w) => all.has(w)); };
 
+/** Tin tương tự: cùng kiểu trước (cùng loại phòng, cùng loại việc), rồi cùng khu vực, rồi giá gần nhau; bằng điểm thì tin mới hơn đứng trước.
+    kind: khóa của trường chia kiểu trong danh mục (chips). Tin của cùng cửa hàng hoặc cùng người đăng bỏ qua, vì đã có mục riêng. */
+export function alike(l, items, { kind = '', variant = '', n = 4 } = {}) {
+  const near = (x) => (l.price && x.price && l.currency === x.currency && l.attributes?.payPer === x.attributes?.payPer ? Math.min(l.price, x.price) / Math.max(l.price, x.price) : 0);
+  const points = (x) => (kind && x.attributes?.[kind] === l.attributes?.[kind] ? 4 : 0) + (l.area && x.area === l.area ? 2 : 0) + 2 * near(x);
+  return items.filter((x) => x.id !== l.id && x.ownerId !== l.ownerId && !(l.store && x.store?.id === l.store.id) && (!variant || (x.attributes?.[variant] ?? '') === (l.attributes?.[variant] ?? '')))
+    .map((x) => [points(x), x]).sort((a, b) => b[0] - a[0] || Date.parse(b[1].publishedAt) - Date.parse(a[1].publishedAt)).slice(0, n).map(([, x]) => x);
+}
+
 // "Dành cho bạn": người đã theo dõi lên trước, rồi đến bài mới và nhiều tương tác; tin có ảnh được ưu tiên.
 export const score = (p) => (p.listing?.images.length ? 2 : 0) + (p.author.isFollowed ? 6 : 0) + Math.log2(1 + Math.max(0, p.likeCount + 2 * p.commentCount)) - (Date.now() - Date.parse(p.createdAt)) / 3600000 / 6;
 

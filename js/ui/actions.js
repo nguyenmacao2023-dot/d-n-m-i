@@ -6,7 +6,9 @@ import { openSheet, closeSheet, toast } from './overlay.js';
 import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '../core/router.js';
 import { AREAS, areaName, isDemo } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
-import { clearDrafts } from '../core/draft.js';
+import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
+import { toggleSearch, clearSeen, MAX_SEARCHES } from '../core/mine.js';
+import { saveSearchButton } from './mine.js';
 import { openLogin, openGate } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
@@ -86,6 +88,7 @@ async function openManage(id) {
   const status = (to, i, label) => html`<button data-action="set-status" data-id="${id}" data-to="${to}">${icon(i)}<span>${label}</span></button>`;
   openSheet(t('listing.manage'), html`<p class="sheet-text"><b>${l.title}</b></p><div class="menu-list">
     <a href="#/tin/${id}/sua">${icon('pencil')}<span>${t('listing.edit')}</span></a>
+    <button data-action="copy-listing" data-id="${id}">${icon('copy')}<span>${t('copyAd.menu')}</span></button>
     ${l.status === 'published' && labels && html`<button data-action="set-available" data-id="${id}" data-to="${l.available ? '' : '1'}">${icon('tag')}<span>${t('listing.markAs', { status: labels[l.available ? 1 : 0] })}</span></button>`}
     ${l.status === 'published' ? html`${status('sold', 'check', t(isFree(l) ? 'free.markGiven' : 'listing.markSold'))}${status('paused', 'lock', t('listing.hide'))}` : l.status !== 'archived' && !l.isHidden && status('published', 'refresh-cw', t('listing.republish'))}
     ${!l.isHidden && (l.status === 'archived' || (l.status === 'published' && l.expiresAt)) && html`<button data-action="renew" data-id="${id}">${icon('refresh-cw')}<span>${t(l.status === 'archived' ? 'listing.republish' : 'listing.renewLong')}</span></button>`}
@@ -182,7 +185,7 @@ const handlers = {
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
   /* Xóa nháp và tin chưa gửi trước: đăng xuất có thể chờ mạng lâu, đóng tab lúc đó thì chúng không được ở lại máy. */
-  logout: async () => { clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t('login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     if (!l) { toast(t('fav.removed')); refresh(); return; } // tin vừa bán hoặc bị ẩn
@@ -246,6 +249,27 @@ const handlers = {
       <p class="muted small">${t('share.zalo')}</p>`);
   },
   'manage-listing': (el) => openManage(el.dataset.id),
+  /* Đăng tin mới giống tin cũ. Đang có nháp khác thì hỏi trước, vì mỗi người chỉ có một nháp. */
+  'copy-listing': ({ dataset: d }) => {
+    const draft = readDraft('listing', requireUser().id);
+    if (!draft || !(draft.title || draft.description)) { closeSheet(); navigate(`#/dang-tin?tu=${d.id}`); return; }
+    openSheet(t('copyAd.draftQ'), html`<p class="sheet-text">${t('copyAd.draftText', { title: draft.title || t('copyAd.untitled') })}</p>
+      <div class="btn-row"><a class="btn btn-quiet" href="#/dang-tin" data-action="close-sheet">${t('copyAd.openDraft')}</a><button class="btn btn-primary" data-action="copy-listing-now" data-id="${d.id}">${t('copyAd.drop')}</button></div>`);
+  },
+  'copy-listing-now': (el) => { clearDraft('listing'); closeSheet(); navigate(`#/dang-tin?tu=${el.dataset.id}`); },
+  /* Tìm kiếm đã lưu và tin vừa xem (core/mine.js) */
+  'save-search': (el) => {
+    const result = toggleSearch(el.dataset.id);
+    if (result === 'full' || result === 'failed') { toast(t(`saved.${result}`, { n: MAX_SEARCHES }), 'error'); return; }
+    const next = document.createElement('template');
+    next.innerHTML = String(saveSearchButton(el.dataset.id));
+    const button = next.content.firstElementChild;
+    el.replaceWith(button);
+    button.focus({ preventScroll: true });
+    toast(t(result === 'saved' ? 'saved.done' : 'saved.removed'));
+  },
+  'drop-search': (el) => { toggleSearch(el.dataset.id); toast(t('saved.removed')); refresh(); },
+  'clear-seen': () => { clearSeen(); toast(t('seen.cleared')); refresh(); },
   renew: async (el) => { await renewListing(el.dataset.id); closeSheet(); toast(t('listing.renewed')); refresh(); },
   'set-status': async (el) => { await setListingStatus(el.dataset.id, el.dataset.to); closeSheet(); toast(t(`listing.now.${el.dataset.to}`)); refresh(); },
   'set-available': async (el) => { await setListingAvailable(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t('listing.nowSaved')); refresh(); },

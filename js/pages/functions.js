@@ -46,6 +46,9 @@ export async function functionsPage() {
     tile({ href: '#/phap-luat' }, badge('scale', 'blue'), t('law.short'))])}
       ${group(t('all.tools'), [
     tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
+    tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
+    tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
+    tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
     tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
     tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
     tile({ href: '#/kham-pha?tab=mua-ban&map=1' }, badge('map-pin', 'red'), t('filter.map')),
@@ -55,6 +58,8 @@ export async function functionsPage() {
     tile({ href: '#/tai-khoan/bai-dang' }, badge('file-text', 'blue'), t('account.myPosts')),
     tile({ href: '#/tai-khoan/tin-nhan' }, badge('message-circle', 'green'), t('account.messages')),
     tile({ href: '#/tai-khoan/da-luu' }, badge('heart', 'red'), t('account.favorites')),
+    tile({ href: '#/tim-kiem-da-luu' }, badge('bookmark', 'blue'), t('saved.title')),
+    tile({ href: '#/da-xem' }, badge('history', 'orange'), t('seen.title')),
     tile({ href: '#/tai-khoan/theo-doi' }, badge('users', 'green'), t('follow.following')),
     tile({ href: '#/thong-bao' }, badge('bell', 'gold'), t('nav.notifications')),
     canSell ? tile({ href: '#/tai-khoan/cua-hang' }, badge('store', 'orange'), t('store.mine')) : tile({ href: '#/xin-lam-thuong-gia' }, badge('store', 'orange'), t('merchant.title')),

@@ -4,9 +4,11 @@ import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
-import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
+import { writeDraft, clearDraft, recallDraft, readDraft } from '../core/draft.js';
 import { navigate, goBack } from '../core/router.js';
 import { getCategory, isAsked } from '../data/categories.js';
+import { macaoToday } from '../core/format.js';
+import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
@@ -53,7 +55,7 @@ function valuesOf(l, contacts) {
 }
 
 const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
-async function listingForm({ title, user, listing = null, values: v, restored = false, wasSent = false }) {
+async function listingForm({ title, user, listing = null, values: v, restored = false, wasSent = false, copied = '' }) {
   const selected = getCategory(v.category);
   // Tin mới vẫn viết được khi chưa tải được danh sách cửa hàng. Sửa tin thì không, vì lưu lại sẽ làm tin rời cửa hàng.
   // Cửa hàng đang bị ẩn thì không nhận tin mới.
@@ -62,6 +64,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
     title, nav: 'post',
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}<form class="form card" novalidate data-post>
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
+      ${copied && notice(copied)}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
@@ -87,7 +90,7 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
       let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: lần gửi trước lỡ đã tới nơi thì gửi lại không sinh tin thứ hai
-      const images = mountPhotos(form, listing?.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button, cover: true });
+      const images = mountPhotos(form, listing?.images ?? v.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button, cover: true });
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
       const placeField = form.querySelector('[data-field=place]');
       const { name: _, ...kept } = cleanPlace(v.place) ?? {};
@@ -325,10 +328,32 @@ async function listingForm({ title, user, listing = null, values: v, restored = 
   };
 }
 
+async function copyPhoto(src) {
+  if (isDemo) return src;
+  const r = await fetch(src);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return shrinkImage(await r.blob(), 1280);
+}
+/** Đăng tin mới giống tin cũ của mình: chép chữ, giá, các ô riêng và ảnh. Ngày đã qua thì bỏ để người đăng chọn lại.
+    Tin trọ từng cho xem địa chỉ chính xác thì bỏ địa điểm: tin mới phải được hỏi lại. */
+async function copyOf(id, user) {
+  const old = await getListing(id);
+  if (old?.ownerId !== user.id) return null;
+  const { attributes, place, ...v } = valuesOf(old, await getListingContacts(id).catch(() => ({})));
+  const dates = getCategory(old.category).fields.filter((f) => f.type === 'date' && attributes[f.key] < macaoToday()).map((f) => f.key);
+  dates.forEach((key) => { delete attributes[key]; });
+  // Mỗi tin giữ ảnh riêng, để xóa tin này không làm mất ảnh của tin kia.
+  const images = await Promise.all(old.images.map((src) => copyPhoto(src).catch((error) => { console.warn(error); return null; })));
+  const lost = images.filter((x) => !x).length;
+  return { values: { ...v, attributes, images: images.filter(Boolean), place: old.category === 'tim-tro' && place && !place.near ? null : place }, copied: `${t('copyAd.note', { title: old.title })}${lost ? ` ${t('copyAd.lost', { n: lost })}` : ''}` };
+}
+
 export async function postPage(_, query) {
   const title = t('nav.post');
   const user = getUser();
   if (!user) return { title, nav: 'post', body: html`${topBar({ title })}${guestState(t('listing.guest'))}` };
+  const source = query.tu && !readDraft('listing', user.id) ? await copyOf(query.tu, user) : null;
+  if (source) return listingForm({ title, user, ...source });
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
   const typed = draft && (draft.title || draft.description || draft.price || draft.phone || cleanPlace(draft.place));
   return listingForm({ title, user, values: { ...(typed ? draft : { category: query.category }), ...(query.store && { storeId: query.store }) }, restored: Boolean(typed), wasSent });

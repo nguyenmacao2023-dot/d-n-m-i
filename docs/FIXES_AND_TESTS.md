@@ -88,4 +88,19 @@ Mới có trên `preview-ui`: nút Chặn ở bình luận và trang cá nhân (
 
 Kiểm thử: SQL 14/14, hoàn tác trả lại cấu trúc y như trước; logic 205/205; trình duyệt 241/241 lúc lên `main`; 245/245 sau khi thêm nút chặn và gộp Đăng nhanh, trong đó `18-chan.mjs` 6 bài. Trên staging và Production mới kiểm bằng câu lệnh chỉ đọc: ba trigger đang bật, mã hai hàm khớp với tệp.
 
+## Đợt lớn: tìm lại tin và công cụ (25/12/2026)
+
+Làm trên nhánh `claude/dot-lon`, tách từ `main` (`2d018ca`), không kèm Đăng nhanh. Không cần SQL. Chi tiết và các quy tắc: [CONG-CU.md](CONG-CU.md).
+
+| Việc | Tệp chính |
+| --- | --- |
+| Nút Chặn ở bình luận và trang cá nhân (xem mục trên) | `js/ui/social.js`, `js/pages/person.js` |
+| Tin tương tự ở cuối trang tin | `js/services/ranking.js`, `js/pages/listing.js` |
+| Tin đã xem; lưu tìm kiếm và đếm tin mới | `js/core/mine.js`, `js/pages/saved.js`, `js/pages/browse.js` |
+| Đăng tin mới giống tin cũ | `js/pages/post.js`, `js/ui/actions.js` |
+| Tính lương, chia tiền phòng, câu tiếng Quảng Đông | `js/pages/pay.js`, `split.js`, `phrases.js` |
+| Lỗi cũ: đổi cỡ màn hình rồi rời bản đồ ngay thì báo lỗi `getZoom`. Dựng lại được 3/3 lần, sửa xong đạt 3/3 | `assets/vendor/maplibre/leaflet-maplibre-gl.js` |
+
+Kiểm thử trên nhánh này: logic 211/211, trình duyệt 259/259 (14 bài mới, thêm 1 bài cho lỗi bản đồ).
+
 `chay.mjs` tự chạy 3 bài cùng lúc. Máy 4 nhân thì đừng chạy quá hai tiến trình, nếu không các bài đi qua mọi trang sẽ quá 45 giây.

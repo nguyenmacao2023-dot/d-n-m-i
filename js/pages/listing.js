@@ -4,9 +4,12 @@ import { icon } from '../ui/icons.js';
 import { areaName } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
-import { getCategory, availabilityOf, isAsked, isFree } from '../data/categories.js';
+import { getCategory, availabilityOf, isAsked, isFree, unitOf } from '../data/categories.js';
+import { buildHash } from '../core/router.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
+import { alike } from '../services/ranking.js';
+import { rememberSeen } from '../core/mine.js';
 import { getUser } from '../services/session.js';
 import { getPost } from '../services/social.js';
 import { galleryNav, mountGallery, photoButton } from '../ui/viewer.js';
@@ -30,6 +33,15 @@ function facts(l, category) {
   return html`<dl class="facts">${rows.map((f) => html`<div><dt>${f.label}</dt><dd>${rowValue(f, l.attributes)}</dd></div>`)}
     ${l.place && html`<div class="fact-place"><dt>${t('form.place')}</dt><dd>${l.place.name}${l.place.near && html`<small>${t('listing.near')}</small>`}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t(l.place.near ? 'listing.openArea' : 'listing.openMap')}</a>`}</dd></div>`}
     ${(l.area || !l.place) && html`<div><dt>${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div></dl>`;
+}
+
+/** Lối sang công cụ hợp với tin: lương thì quy đổi, tiền phòng thì chia. Chỉ hiện khi tin ghi rõ giá và tính theo gì. */
+function toolLink(l) {
+  const per = l.price > 0 && unitOf(l);
+  if (!per) return '';
+  if (l.category === 'viec-lam' && l.currency !== 'VND') return html`<a class="text-btn tool-link" href="${buildHash('/tinh-luong', { luong: l.price, theo: per, tien: l.currency })}">${icon('calculator')}${t('listing.toPay')}</a>`;
+  if (l.category === 'tim-tro' && l.currency === 'MOP' && per === 'tháng') return html`<a class="text-btn tool-link" href="${buildHash('/chia-tien', { nha: l.price })}">${icon('coins')}${t('listing.toSplit')}</a>`;
+  return '';
 }
 
 export function storeCard(s) {
@@ -58,6 +70,7 @@ export async function listingPage({ id }) {
       <div class="detail-main">
         <div class="detail-title"><h1>${l.title}</h1>${favoriteButton(l, { count: true })}</div>
         <div class="detail-price">${priceText(l)}</div>
+        ${toolLink(l)}
         ${statusLine(l)}
         ${mine && ownerStatus(l)}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
@@ -67,6 +80,7 @@ export async function listingPage({ id }) {
         ${categoryNotes(category)}
         ${s ? storeCard(s) : html`<section class="card store-card"><div class="store-head"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${t('listing.poster')}</p></div></div></section>`}
         ${(s || person) && laterBox('more')}
+        ${laterBox('similar')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">
           <a href="#/bai/tin-${l.id}?viet=1">${icon('message-circle')}<span>${commentCount ? t('listing.viewComments', { n: commentCount }) : t('listing.ask')}</span>${icon('chevron-right')}</a>
           ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
@@ -82,6 +96,12 @@ export async function listingPage({ id }) {
       const moreBox = root.querySelector('[data-later=more]');
       // Tin khác của cửa hàng hoặc người đăng nằm dưới nên tải sau, trang không phải chờ.
       if (s || person) searchListings({ ...(s ? { storeId: s.id } : { ownerId: l.ownerId }), excludeId: l.id, pageSize: 4 }).then((more) => fillLater(moreBox, more.items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t(s ? 'listing.moreFromStore' : 'listing.moreFromSeller')}</h2><a href="${s ? `#/cua-hang/${s.id}` : `#/nguoi-dung/${l.ownerId}?tab=tin`}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${more.items.map(listingRow)}</div></section>`), () => {});
+      const similarBox = root.querySelector('[data-later=similar]');
+      const kind = category.fields.find((f) => f.chips)?.key;
+      searchListings({ category: l.category, available: Boolean(category.availability), excludeId: l.id, pageSize: 24 })
+        .then(({ items }) => alike(l, items, { kind, variant: category.variant?.key }))
+        .then((items) => fillLater(similarBox, items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.similar')}</h2><a href="#/danh-muc/${l.category}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${items.map(listingRow)}</div></section>`), () => {});
+      if (!mine) rememberSeen(l.id);
       mountGallery(root.querySelector('.gallery'));
     },
   };

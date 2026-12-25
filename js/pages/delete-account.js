@@ -3,6 +3,7 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo, PRIVACY_URL } from '../core/config.js';
 import { clearDrafts } from '../core/draft.js';
+import { clearMine } from '../core/mine.js';
 import { navigate, refresh } from '../core/router.js';
 import { getUser, deleteAccount } from '../services/session.js';
 import { myProviders, startOAuth } from '../services/supabase.js';
@@ -46,6 +47,7 @@ export async function deleteAccountPage() {
       try {
         await deleteAccount(password);
         clearDrafts();
+        clearMine(user.id);
         clearOutbox();
         form.remove();
         toast(t('delete.done'));

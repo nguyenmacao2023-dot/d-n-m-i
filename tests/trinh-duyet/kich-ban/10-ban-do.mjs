@@ -219,6 +219,25 @@ export default [
     await main(page, '[data-whole]').click(); await zone('area:taipa').click(); await zone('pho-co').waitFor();
     for (const [lang, name] of [['zh-CN', '祐汉'], ['en', 'Iao Hon']]) { const p = await x.open('#/ban-do', { lang }); await p.locator('#main [data-zone="huu-han"] > span').waitFor(); x.ok((await p.locator('#main [data-zone="huu-han"] > span').innerText()).startsWith(name), lang); }
   }],
+  ['đổi cỡ màn hình rồi rời bản đồ ngay: nền pastel đã gỡ thì không vẽ tiếp', async (x) => {
+    const page = await x.open('#/');
+    const drawn = await page.evaluate(async () => {
+      const { createMap } = await import('/js/ui/map-view.js');
+      const box = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'width:300px;height:300px' }));
+      let map;
+      await new Promise((done) => { createMap(box, { onPick() {}, onTiles: done, onZone() {} }).then((m) => { map = m; }); });
+      const pastel = Boolean(box.querySelector('.maplibregl-canvas, canvas'));
+      box.style.width = '260px';
+      window.dispatchEvent(new Event('resize')); // Leaflet đợi một khung hình rồi mới báo, thư viện nền lại hẹn thêm một khung
+      await new Promise((done) => { requestAnimationFrame(done); });
+      const gone = document.createElement('div'); // không nằm trong trang: chỉ gỡ bản đồ đang mở
+      await createMap(gone, { onPick() {}, onTiles() {} });
+      await new Promise((done) => { setTimeout(done, 300); });
+      box.remove();
+      return pastel;
+    });
+    x.ok(drawn, 'Nền pastel phải hiện thì bài này mới có nghĩa');
+  }],
   ['nền pastel hỏng thì tự về ảnh nền OpenStreetMap, khu và ghim vẫn dùng được', async (x) => {
     x.allow(/openfreemap/, /AJAXError|Failed to fetch/);
     const page = await x.open('#/danh-muc');
