@@ -94,12 +94,14 @@ export async function labelPhotos(photos, items, currency) {
     const widest = Math.max(...texts.map((x) => ctx.measureText(x).width));
     if (widest > img.width * 0.92) size = Math.floor(size * img.width * 0.92 / widest);
     const band = size * 1.5 * texts.length + size * 0.5;
+    // Khung ảnh trên tin là 4:3 và cắt đều trên dưới: đặt dòng giá ở đáy phần còn nhìn thấy.
+    const bottom = (img.height + Math.min(img.height, img.width * 0.75)) / 2;
     ctx.fillStyle = 'rgba(0,0,0,.65)';
-    ctx.fillRect(0, img.height - band, img.width, band);
+    ctx.fillRect(0, bottom - band, img.width, band);
     ctx.font = `bold ${size}px sans-serif`;
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
-    texts.forEach((x, k) => ctx.fillText(x, img.width / 2, img.height - band + size * 1.5 * (k + 1) - size * 0.1));
+    texts.forEach((x, k) => ctx.fillText(x, img.width / 2, bottom - band + size * 1.5 * (k + 1) - size * 0.1));
     return canvas.toDataURL('image/jpeg', 0.85);
   }));
 }

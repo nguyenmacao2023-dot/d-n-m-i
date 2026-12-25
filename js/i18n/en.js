@@ -175,6 +175,7 @@ export default {
   'quick.noPhone': 'No phone number',
   'quick.phoneHint': 'Can be left blank if the screenshot shows the number.',
   'quick.preview': 'Preview',
+  'quick.swipe': 'Swipe to see {n} photos',
   'quick.title': 'Quick post',
   'quick.intro': 'No account needed. Posts appear after review. People viewing the post can get your phone number to contact you.',
   'quick.body': 'Your post',
