@@ -54,6 +54,7 @@
 .nw + .btn { margin-top: 10px; }
 .nw-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 12px; }
 .nw h3 { margin: 6px 0 2px; font-size: 14.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.nw-direct > p:first-child { color: var(--text-2); font-size: 13.5px; }
 .nw-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .nw-links a, .nw-sum { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-size: 13px; font-weight: 600; }
 .nw-links .icon, .nw-sum .icon { width: 15px; height: 15px; }

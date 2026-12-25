@@ -1556,6 +1556,7 @@ export default {
   'news.failed': '暂时无法读取新消息，显示 {time} 的内容。',
   'news.offline': '目前离线，显示 {time} 的内容。',
   'news.failedNone': '暂时无法读取{site}消息，请稍后再试。',
+  'news.direct': '您仍可直接打开官方网站查看：',
   'news.offlineNone': '目前离线，无法读取消息。',
   'news.unread': '未能读取：{list}。',
   'news.justChecked': '刚刚检查过。',

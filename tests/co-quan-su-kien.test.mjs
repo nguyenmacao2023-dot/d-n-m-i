@@ -167,6 +167,7 @@ test('api/events: chỉ nhận yêu cầu hợp lệ', async () => {
   assert.equal((await call('/api/events?id=https://x.vn')).statusCode, 400);
   assert.equal((await call('/api/events?part=la')).statusCode, 400);
   assert.equal((await call('/api/events', 'POST')).statusCode, 405);
+  for (const [url, to] of [['/api/events?a=1', '/api/events'], ['/api/events?part=past&a=1', '/api/events?part=past'], ['/api/events?part=&a', '/api/events'], ['/api/events?id=14264&a=1', '/api/events?id=14264']]) { const r = await call(url); assert.deepEqual([r.statusCode, r.headers.Location], [308, to], url); }
   assert.equal((await call('/api/events?id=../1')).headers['Cache-Control'], 'no-store');
 });
 test('ba ngôn ngữ có cùng bộ chữ', async () => {

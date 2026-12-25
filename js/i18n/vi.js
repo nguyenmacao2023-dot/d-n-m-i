@@ -1556,6 +1556,7 @@ export default {
   'news.failed': 'Chưa đọc được tin mới. Đang hiện bản đọc lúc {time}.',
   'news.offline': 'Đang mất mạng. Đang hiện bản đọc lúc {time}.',
   'news.failedNone': 'Chưa đọc được tin từ {site}. Hãy thử lại sau ít phút.',
+  'news.direct': 'Bạn vẫn đọc được thẳng ở trang chính thức:',
   'news.offlineNone': 'Đang mất mạng nên chưa đọc được tin.',
   'news.unread': 'Chưa đọc được tin của: {list}.',
   'news.justChecked': 'Vừa kiểm tra xong, chưa cần hỏi lại.',

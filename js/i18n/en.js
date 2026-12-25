@@ -1556,6 +1556,7 @@ export default {
   'news.failed': 'Could not read the latest news. Showing the copy from {time}.',
   'news.offline': 'You are offline. Showing the copy from {time}.',
   'news.failedNone': 'Could not read news from {site}. Please try again in a few minutes.',
+  'news.direct': 'You can still read it on the official pages:',
   'news.offlineNone': 'You are offline, so the news cannot be read.',
   'news.unread': 'Not read: {list}.',
   'news.justChecked': 'Just checked a moment ago.',
