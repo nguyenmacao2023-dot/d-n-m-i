@@ -28,6 +28,9 @@ const PHONE = /(?<![\d])(?:\+?(?:853|852|84)[ .-]?)?(?:\d[ .-]?){7,10}\d(?![\d])
 
 const RISKS = [
   [true, /đổi tiền|chuyển tiền (?:chui|tay|không phí)|cá độ|lô đề|casino online|ma túy|súng|phá thai|bán (?:quota|chỉ tiêu|thẻ xanh|hộ chiếu)/iu, 'Có dấu hiệu hàng hoặc dịch vụ bị cấm.'],
+  [true, /(?:thu|giữ) (?:hộ chiếu|passport)|(?:campuchia|myanmar|miến điện|tam giác vàng).*lương|lương.*(?:campuchia|myanmar|miến điện|tam giác vàng)/iu, 'Dấu hiệu lừa việc làm hoặc buôn người (giữ hộ chiếu, mời sang nước khác).'],
+  [true, /(?:đóng|nộp|thu|mất) phí.{0,30}(?:việc|hồ sơ|phỏng vấn)|(?:việc|tuyển).{0,60}phí (?:giới thiệu|hồ sơ|giữ chỗ)/iu, 'Đòi trả tiền để được đi làm: người tuyển thật không thu phí.'],
+  [false, /https?:\/\/(?!(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.com|fb\.watch|fb\.me|maps\.app\.goo\.gl)\/)\S+|bit\.ly|tinyurl|t\.me\//iu, 'Có đường link lạ: đừng bấm trước khi kiểm tra.'],
   [false, /ch[a@]n[._ ]+el|chaneo|l[._]v(?![\p{L}])|g[._]u[._]c|d[._]ior|rep ?1:1|fake|hàng f1/iu, 'Tên thương hiệu viết lách hoặc nói hàng nhái: kiểm tra thật giả.'],
   [false, /đặt cọc|cọc trước|chuyển khoản trước/iu, 'Đòi đặt cọc trước: coi chừng lừa đảo.'],
   [false, /việc nhẹ|lương cao|không cần kinh nghiệm.*lương/iu, 'Lời mời lương cao bất thường: coi chừng lừa đảo.'],
@@ -78,4 +81,24 @@ export function guessQuick(body) {
     askMessage: verdict === 'ask' && missing.length ? `Chào bạn, mình đang đăng giúp tin của bạn lên Chợ Việt Macao. Bạn cho mình hỏi thêm: ${missing.join(', ')}? Cảm ơn bạn.` : '',
     values: { category, title, description: clean, price, currency, area, attributes: {} },
   };
+}
+
+/* Tin đăng lại: bỏ số, dấu câu rồi so các cụm 3 từ, để đổi giá hay số điện thoại vẫn nhận ra. */
+const shingles = (text) => {
+  const w = String(text ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim().split(' ').filter(Boolean);
+  return new Set(w.slice(0, Math.max(0, w.length - 2)).map((_, i) => w.slice(i, i + 3).join(' ')));
+};
+const alike = (a, b) => {
+  const [x, y] = [shingles(a), shingles(b)];
+  const both = [...x].filter((s) => y.has(s)).length;
+  return x.size >= 3 && y.size >= 3 && both / (x.size + y.size - both) >= 0.6;
+};
+/** Cảnh báo tin trùng với tin khác đang chờ duyệt. Chỉ gợi ý: một người bán nhiều món khác nhau là bình thường. */
+export function duplicateWarnings(post, others) {
+  const rest = others.filter((o) => o.id !== post.id);
+  const same = rest.filter((o) => alike(post.body, o.body));
+  const out = [];
+  if (same.some((o) => o.phone === post.phone)) out.push('Trùng nội dung với một tin đang chờ của cùng số điện thoại: chỉ nên đăng một tin.');
+  if (same.some((o) => o.phone !== post.phone)) out.push('Nội dung giống tin của số điện thoại khác: coi chừng chép bài để lừa.');
+  return out;
 }

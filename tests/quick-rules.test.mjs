@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessQuick, readPriceFrom } from '../js/services/quick-rules.js';
+import { guessQuick, readPriceFrom, duplicateWarnings } from '../js/services/quick-rules.js';
 
 const CASES = [
   ['E còn 3 chân gà + 1bún đậu và mỳ cay alô e đi đơn liền ạ 66137807', 'am-thuc', 'ask'],
@@ -31,4 +31,17 @@ test('đọc giá theo cách người ta hay viết, không có giá thì để 
   assert.deepEqual(readPriceFrom('1,5 triệu vnd'), { price: '1500000', currency: 'VND' });
   assert.deepEqual(readPriceFrom('500 hkd'), { price: '500', currency: 'HKD' });
   assert.deepEqual(readPriceFrom('còn 3 suất, phòng 2 người'), { price: '', currency: 'MOP' });
+});
+
+test('lừa việc làm bị chặn, link lạ bị cảnh báo, link Facebook thì không', () => {
+  for (const body of ['Tuyển phục vụ, đóng phí hồ sơ 500 mop', 'Việc nhẹ sang Campuchia lương 2000 usd', 'Tuyển tạp vụ, công ty giữ hộ chiếu']) assert.equal(guessQuick(body).verdict, 'reject', body);
+  assert.match(guessQuick('Bán vali giá 200 mop https://bit.ly/abc').warnings.join(), /link lạ/);
+  assert.doesNotMatch(guessQuick('Bán vali giá 200 mop https://www.facebook.com/groups/1/posts/2').warnings.join(), /link lạ/);
+});
+test('nhận ra tin đăng lại dù đổi giá, không báo nhầm hai món khác nhau', () => {
+  const post = { id: '1', phone: '66000001', body: 'Thanh lý nồi cơm điện còn mới, lấy tại Taipa giá 100 mop' };
+  const again = { id: '2', phone: '66000001', body: 'Thanh lý nồi cơm điện còn mới, lấy tại Taipa giá 80 mop!!' };
+  assert.match(duplicateWarnings(post, [post, again]).join(), /cùng số/);
+  assert.match(duplicateWarnings(post, [{ ...again, phone: '66000002' }]).join(), /số điện thoại khác/);
+  assert.deepEqual(duplicateWarnings(post, [post, { id: '3', phone: '66000001', body: 'Cho thuê giường tầng ở khu chợ đỏ, ưu tiên nữ' }]), []);
 });

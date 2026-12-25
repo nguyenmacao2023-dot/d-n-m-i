@@ -17,7 +17,7 @@ import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { listQuick, deleteQuick, draftQuick, cropShots } from '../services/quick.js';
-import { guessQuick } from '../services/quick-rules.js';
+import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
@@ -379,10 +379,12 @@ export async function postPage(_, query) {
   if (!user) return { title, nav: 'post', body: html`${topBar({ title })}${guestState(t('listing.guest'))}<a class="btn btn-quiet btn-block" href="#/dang-nhanh">${t('quick.title')}</a>` };
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.
   if (query.nhanh) {
-    const quick = (await listQuick()).find((r) => r.id === query.nhanh);
+    const rows = await listQuick();
+    const quick = rows.find((r) => r.id === query.nhanh);
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       const ai = await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body); }); // chưa có AI: bot đơn giản đoán từ phần chữ
+      ai.warnings = [...duplicateWarnings(quick, rows), ...ai.warnings];
       const cut = await cropShots(quick.shots ?? [], ai.crops).catch((error) => { console.warn(error); return []; });
       return listingForm({ title, user, quick: { ...quick, ai, images: [...quick.images, ...cut].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone, seller: quick.seller ?? '', source: quick.source ?? '' } });
     }

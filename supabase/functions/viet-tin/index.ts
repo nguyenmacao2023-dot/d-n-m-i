@@ -16,6 +16,12 @@ Trước hết chọn verdict:
 - "not_listing": không phải tin rao (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
 - "reject": không nên đăng (nghi lừa đảo, hàng giả, hàng cấm, đổi hoặc chuyển tiền chui, mua bán giấy tờ hay chỉ tiêu lao động, nội dung người lớn, cờ bạc, bôi nhọ hay đăng thông tin riêng của người khác). Nêu lý do trong warnings.
 Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người tìm phòng, tìm việc (đừng viết thành cho thuê, tuyển người); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
+Dấu hiệu lừa việc làm ("reject"): đòi phí để được đi làm, giữ hộ chiếu, mời sang Campuchia hay Myanmar lương cao. Link lạ, rút gọn hoặc Telegram kèm lời giục giã: ghi vào warnings.
+Ví dụ cách xét:
+- "Còn 3 chân gà + 1 bún đậu, alô em đi đơn liền" -> ask, am-thuc, price rỗng; hỏi giá và khu vực.
+- Ảnh ba chiếc vali, không có chữ -> ask, thanh-ly; hỏi bán hay cho, giá, tình trạng.
+- "Ai bảo dùng Chan.el là phải tốn tiền triệu? Combo 4 món, inbox ngay" -> reject hoặc ask, thuoc-my-pham; đây là tin rao chứ không phải câu hỏi; cảnh báo hàng giả, hàng mẫu.
+- "Thẻ xanh sắp hết hạn, về quê rồi quay lại có bị làm khó không ạ" -> not_listing.
 ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
 Sau đó, từ tin gốc và ảnh, hãy:
 1. Chọn đúng một danh mục trong danh sách được cấp.
