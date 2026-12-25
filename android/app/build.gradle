@@ -45,7 +45,7 @@ android {
             all { if (project.hasProperty('robolectric')) { systemProperty 'robolectric.offline', 'true'; systemProperty 'robolectric.dependency.dir', project.property('robolectric') } }
         }
     }
-    lint { warningsAsErrors false; abortOnError true }
+    lint { abortOnError true; textReport true }
 }
 
 dependencies {

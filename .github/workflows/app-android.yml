@@ -1,0 +1,62 @@
+# Dựng app Android và thử trên máy ảo. Chỉ chạy ở nhánh app-android; không đụng web chính, không đụng database.
+# Tệp cài gửi cho người dùng KHÔNG dựng ở đây: chìa khóa ký thật không nằm trong kho mã. Ở đây ký bằng chìa khóa tạm, dùng xong bỏ.
+name: App Android
+on:
+  push:
+    branches: [app-android]
+    paths: ['android/**', 'app-ve.html', 'js/app-ve.js', '.github/workflows/app-android.yml']
+permissions:
+  contents: write # chỉ để cất ảnh chụp màn hình vào refs/anh/*, không phải nhánh
+concurrency:
+  group: app-android
+  cancel-in-progress: true
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Dựng app và thử phần mã
+        working-directory: android
+        run: |
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/tam.p12" -alias tam -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Tam" -storepass tam-thoi
+          printf 'storeFile=%s\nstorePassword=tam-thoi\nkeyAlias=tam\nkeyPassword=tam-thoi\n' "$RUNNER_TEMP/tam.p12" > "$RUNNER_TEMP/khoa.properties"
+          ./gradlew --no-daemon -q testReleaseUnitTest lintRelease assembleRelease "-Pkhoa=$RUNNER_TEMP/khoa.properties"
+          ./gradlew --no-daemon -q assembleDebug -Ptrang=http://localhost:8123/
+      - name: Mở máy ảo
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$SDK/sdkmanager" "platform-tools" "emulator" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n thu -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_5 --force
+          CONFIG="$(find ~/.android ~/.config/.android -name config.ini -path '*thu.avd*' 2>/dev/null | head -1)"
+          sed -i 's/^hw.keyboard *=.*/hw.keyboard=no/' "$CONFIG"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd thu -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/may-ao.txt" 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          timeout 420 bash -c 'until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          sleep 10
+      - name: Thử trên máy ảo
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/npm" playwright-core@1.56.1 > /dev/null
+          NODE_PATH="$RUNNER_TEMP/npm/node_modules" node android/may-ao/chay.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/anh" android/app/build/outputs/apk/release/app-release.apk 2>&1 | tee "$RUNNER_TEMP/nhat-ky.txt"
+          exit "${PIPESTATUS[0]}"
+      - name: Cất ảnh chụp màn hình
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/anh"
+          cp "$RUNNER_TEMP/nhat-ky.txt" "$RUNNER_TEMP/may-ao.txt" "$RUNNER_TEMP/anh/" 2>/dev/null || true
+          cp android/app/build/reports/lint-results-release.txt "$RUNNER_TEMP/anh/" 2>/dev/null || true
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git --work-tree="$RUNNER_TEMP/anh" add -A .
+          TREE=$(git write-tree)
+          COMMIT=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE" -m "Ảnh thử app Android ${{ matrix.api }} từ ${{ github.sha }}")
+          git push -f origin "$COMMIT:refs/anh/app-android-${{ matrix.api }}"
