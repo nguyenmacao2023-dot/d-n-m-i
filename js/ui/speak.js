@@ -18,7 +18,7 @@ export function stopSpeaking() {
 }
 
 /** Đọc một đoạn; `code` là mã giọng (mặc định theo ngôn ngữ ứng dụng). Trả về false nếu máy không đọc được. */
-export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd } = {}) {
+export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false } = {}) {
   stopSpeaking();
   if (!canSpeak()) return false;
   const voices = synth.getVoices();
@@ -26,7 +26,7 @@ export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd } = {}) {
   // Tiếng Quảng Đông (zh-HK) phải đúng giọng đó; các tiếng khác đúng ngôn ngữ là được.
   const voice = voices.find((v) => norm(v) === code.toLowerCase()) ?? (code === 'zh-HK' ? voices.find((v) => norm(v).startsWith('yue')) : voices.find((v) => norm(v).startsWith(code.slice(0, 2))));
   // Danh sách giọng có khi chưa nạp xong (rỗng): cứ để máy tự chọn theo lang.
-  if (voices.length && !voice) { toast(t('sen.noVoice'), 'error'); return false; }
+  if (voices.length && !voice) { if (!quiet) toast(t('sen.noVoice'), 'error'); return false; }
   const say = new SpeechSynthesisUtterance(text);
   Object.assign(say, { lang: code, rate: 0.9, ...(voice && { voice }) });
   say.onend = say.onerror = () => onEnd?.();

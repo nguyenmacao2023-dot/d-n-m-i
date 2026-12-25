@@ -91,7 +91,10 @@ function openMenu() {
 }
 
 let last = ''; // việc vừa xem: bấm đi trang khác rồi mở lại vẫn thấy các bước
+// Đang đứng ở trang nào thì Hỗ trợ mở sẵn việc của trang đó.
+const HERE = [['#/dang-tin', 'post'], ['#/dang-nhanh', 'quick'], ['#/danh-muc/tim-tro', 'rent'], ['#/danh-muc/viec-lam', 'job'], ['#/tin/', 'chat'], ['#/xe-buyt', 'bus'], ['#/ban-do', 'map'], ['#/ty-gia', 'money'], ['#/giay-to', 'papers'], ['#/cau-noi', 'phrase'], ['#/macao-ve-dem', 'night']];
 async function help() {
+  last = HERE.find(([hash]) => location.hash.startsWith(hash))?.[1] ?? last;
   const { topicList, mountGuide } = await import('../pages/guide.js');
   const el = openSheet(t('buddy.title'), html`<div class="buddy-hello"><span class="sen-face" aria-hidden="true"></span><p>${t('buddy.hello')}</p></div>${topicList(last)}<a class="btn btn-quiet btn-block guide-more" href="#/tai-khoan/tro-giup">${t('guide.more')}</a>`, 'is-buddy');
   el.querySelectorAll('[data-topic]').forEach((d) => d.addEventListener('toggle', () => { if (d.open) last = d.dataset.topic; }));
@@ -169,6 +172,11 @@ export function initBuddy() {
   draggable();
   place();
 
+  // Nút "Sen dẫn từng bước" nằm trong bảng Hỗ trợ và trang #/tro-ly.
+  document.addEventListener('click', (e) => {
+    const id = e.target.closest?.('[data-tour]')?.dataset.tour;
+    if (id) import('./sen-tour.js').then((m) => m.startTour(id)).catch(console.error);
+  });
   shade.addEventListener('click', () => closeMenu(true));
   menu.addEventListener('click', (e) => {
     const id = e.target.closest('[data-sen]')?.dataset.sen;
