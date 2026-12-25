@@ -12,6 +12,8 @@ export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
 const text = (v) => String(v ?? '');
 
+const money = (i, currency) => `${Number(i.price).toLocaleString('vi-VN')} ${currency}${i.unit && `/${i.unit}`}`;
+
 /** Lọc một bản viết (AI trả về hoặc lưu sẵn) theo đúng danh mục và lựa chọn của form. */
 export function readQuickDraft(ai) {
   const category = CATEGORIES.find((c) => c.slug === ai.category);
@@ -23,10 +25,14 @@ export function readQuickDraft(ai) {
     else if (f.type !== 'select' || f.options.includes(value)) attributes[key] = value;
   }
   const verdict = VERDICTS.includes(ai.verdict) ? ai.verdict : 'ask';
+  const currency = ['MOP', 'HKD', 'CNY', 'USD', 'VND'].includes(ai.currency) ? ai.currency : 'MOP';
+  const items = (ai.items ?? []).map((i) => ({ name: text(i.name).trim().slice(0, 80), price: text(i.price).replace(/\D/g, ''), unit: text(i.unit).trim().slice(0, 12), photo: Number(i.photo) || 0 })).filter((i) => i.name).slice(0, 20);
+  // Bảng giá do web tự xếp, mỗi món một dòng. Nhiều món thì không chọn một giá chung.
+  const table = items.length > 1 ? `\n\nBẢNG GIÁ\n${items.map((i) => `• ${i.name}: ${i.price ? money(i, currency) : 'hỏi giá'}`).join('\n')}` : '';
   // Không phải tin rao thì không chọn sẵn danh mục, để không lỡ tay đăng vào chợ.
-  const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: text(ai.description).slice(0, 3000),
-    price: text(ai.price).replace(/\D/g, ''), currency: ['MOP', 'HKD', 'CNY', 'USD', 'VND'].includes(ai.currency) ? ai.currency : 'MOP', area: text(ai.area), attributes };
-  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), crops: ai.crops ?? [], postedAt: text(ai.posted_at) };
+  const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000),
+    price: items.length > 1 ? '' : text(ai.price).replace(/\D/g, ''), currency, area: text(ai.area), attributes };
+  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], postedAt: text(ai.posted_at) };
 }
 
 /** Nhờ AI viết ngay (cần khóa API trên máy chủ). */
@@ -69,4 +75,31 @@ export async function findCrops(shots) {
     }
   }
   return out;
+}
+
+/** Ghi tên món và giá lên đúng ảnh mà bản viết chỉ (photo: số thứ tự ảnh, từ 1). Ảnh không rõ món nào thì để nguyên. */
+export async function labelPhotos(photos, items, currency) {
+  return Promise.all(photos.map(async (src, n) => {
+    const lines = items.filter((i) => i.photo === n + 1 && i.price).slice(0, 3);
+    if (!lines.length) return src;
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    let size = Math.round(img.width / 15);
+    const texts = lines.map((i) => `${i.name} · ${money(i, currency)}`);
+    ctx.font = `bold ${size}px sans-serif`;
+    const widest = Math.max(...texts.map((x) => ctx.measureText(x).width));
+    if (widest > img.width * 0.92) size = Math.floor(size * img.width * 0.92 / widest);
+    const band = size * 1.5 * texts.length + size * 0.5;
+    ctx.fillStyle = 'rgba(0,0,0,.65)';
+    ctx.fillRect(0, img.height - band, img.width, band);
+    ctx.font = `bold ${size}px sans-serif`;
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    texts.forEach((x, k) => ctx.fillText(x, img.width / 2, img.height - band + size * 1.5 * (k + 1) - size * 0.1));
+    return canvas.toDataURL('image/jpeg', 0.85);
+  }));
 }

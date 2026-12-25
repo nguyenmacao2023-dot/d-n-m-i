@@ -48,6 +48,8 @@ export default {
   'quick.sentAt': '提交时间：{time}（澳门时间）',
   'quick.postedAt': '原帖发布时间：{time}',
   'quick.drafted': 'Claude 已写好草稿。',
+  'quick.noPhone': '没有电话号码',
+  'quick.phoneHint': '截图中已有号码可以留空。',
   'quick.title': '快速发布',
   'quick.intro': '无需账号。信息经审核后才会显示。联系电话会提供给看信息的人。',
   'quick.body': '信息内容',

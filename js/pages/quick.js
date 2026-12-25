@@ -22,7 +22,7 @@ export async function quickPage() {
       <div class="field" data-photos><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>
       <label class="field"><span>${t('source.sellerField')}</span><input name="seller" maxlength="60"></label>
       <label class="field"><span>${t('source.link')}</span><input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..."><small>${t('source.hint')}</small></label>
-      <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"></label>
+      <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"><small>${t('quick.phoneHint')}</small></label>
       <em class="error" role="alert"></em>
       ${isDemo && notice(t('form.preview'))}
       <button class="btn btn-primary btn-block" type="submit">${t('quick.send')}</button></form>`,
@@ -38,7 +38,7 @@ export async function quickPage() {
         if (button.disabled) return;
         const body = form.elements.body.value.trim();
         const phone = form.elements.phone.value.replace(/[ .-]/g, '');
-        error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : !/^\+?\d{8,19}$/.test(phone) ? t('quick.badPhone') : '';
+        error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : !(!phone && shots.length) && !/^\+?\d{8,19}$/.test(phone) ? t('quick.badPhone') : '';
         const seller = cleanSeller(form.elements.seller.value);
         const typed = form.elements.source.value.trim();
         const source = cleanSource(typed);
@@ -62,7 +62,7 @@ export async function reviewQuickPage() {
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const rows = await listQuick();
   return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
-      <p class="muted small">${timeAgo(r.created_at)} · ${r.phone}${r.seller && ` · ${r.seller}`}</p>
+      <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>

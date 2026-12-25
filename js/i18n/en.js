@@ -48,6 +48,8 @@ export default {
   'quick.sentAt': 'Sent: {time} (Macao time)',
   'quick.postedAt': 'Original post: {time}',
   'quick.drafted': 'Draft ready from Claude.',
+  'quick.noPhone': 'No phone number',
+  'quick.phoneHint': 'Can be left blank if the screenshot shows the number.',
   'quick.title': 'Quick post',
   'quick.intro': 'No account needed. Posts appear after review. People viewing the post can get your phone number to contact you.',
   'quick.body': 'Your post',
