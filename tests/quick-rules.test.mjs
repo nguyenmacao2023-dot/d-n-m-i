@@ -12,6 +12,11 @@ const CASES = [
   ['Nhận đổi tiền VN tỷ giá tốt, inbox', 'gui-tien', 'reject'],
   ['Tuyển phụ bếp làm ca tối ở Cotai', 'viec-lam', 'ready'],
   ['', '', 'ask'],
+  ['Cần một bạn nam biết tiếng đi theo xe giao rau 50mop/h làm 5 tiếng', 'viec-lam', 'ask'],
+  ['Em còn 2 gà ủ muối tiêu. Shippp luôn', 'am-thuc', 'ask'],
+  ['Mình muốn mua giường tầng 1m, ai có gọi em nhé', 'rao-vat', 'ask'],
+  ['Em đã được lãnh lương tháng đầu tiên, chân thành cảm ơn các anh chị', '', 'not_listing'],
+  ['Chị em ai biết tẩy cặn trên tường nhà tắm mách em với ạ', '', 'not_listing'],
   ['Ai bảo dùng Chan.el là phải tốn tiền triệu? Gom trọn combo 4 món: son 2 đầu, kem dưỡng, nước hoa. Chị em inbox ngay', 'thuoc-my-pham', 'ask'],
   ['Thẻ xanh của em hết hạn. Quay lại nhập cảnh người ta có làm khó hay là không cho mình nhập cảnh không ạ', '', 'not_listing'],
 ];
@@ -44,4 +49,12 @@ test('nhận ra tin đăng lại dù đổi giá, không báo nhầm hai món kh
   assert.match(duplicateWarnings(post, [post, again]).join(), /cùng số/);
   assert.match(duplicateWarnings(post, [{ ...again, phone: '66000002' }]).join(), /số điện thoại khác/);
   assert.deepEqual(duplicateWarnings(post, [post, { id: '3', phone: '66000001', body: 'Cho thuê giường tầng ở khu chợ đỏ, ưu tiên nữ' }]), []);
+});
+
+test('bài nhiều món nhiều giá: không tự chọn một giá, không báo thiếu giá', () => {
+  const out = guessQuick('Mai có bánh chưng :30 móp 1 cái, bánh giò :100 móp 1 chục');
+  assert.equal(out.values.price, '');
+  assert.match(out.warnings.join(), /nhiều giá/);
+  assert.doesNotMatch(out.askMessage, /giá/);
+  assert.equal(readPriceFrom('30 móp 1 cái').price, '30');
 });

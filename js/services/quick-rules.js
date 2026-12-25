@@ -6,9 +6,9 @@ const words = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{
 
 // Thứ tự quan trọng khi bằng điểm: mục hẹp đứng trước mục rộng.
 const CATEGORY = [
-  ['viec-lam', 'tuyển|tìm việc|xin việc|việc làm|lương|phụ bếp|giúp việc|làm ca|part ?time'],
+  ['viec-lam', 'cần (?:một |\\d+ )?(?:bạn|người) (?:nam|nữ|biết|đi|phụ|làm)|\\d+ ?mop ?/ ?(?:h|giờ)|tuyển|tìm việc|xin việc|việc làm|lương|phụ bếp|giúp việc|làm ca|part ?time'],
   ['tim-tro', 'phòng|giường|ở ghép|share nhà|cho thuê nhà|căn hộ|tìm trọ|phòng trọ'],
-  ['am-thuc', 'bún|phở|mỳ|mì|cơm|xôi|chè|bánh|nem|giò|chả|chân gà|đồ ăn|món|lẩu|nộm|gỏi|trà sữa|suất'],
+  ['am-thuc', 'gà|vịt|bánh chưng|bún|phở|mỳ|mì|cơm|xôi|chè|bánh|nem|giò|chả|chân gà|đồ ăn|món|lẩu|nộm|gỏi|trà sữa|suất'],
   ['ve-may-bay', 'vé máy bay|vé bay|chuyến bay'],
   ['gui-do', 'gửi đồ|gửi hàng|ship (?:về )?(?:vn|việt nam)|cân ký'],
   ['gui-tien', 'gửi tiền|chuyển tiền|đổi tiền'],
@@ -22,7 +22,7 @@ const CATEGORY = [
 ];
 const AREA = [['taipa', 'taipa|氹仔'], ['cotai', 'cotai|路氹'], ['coloane', 'coloane|路環'], ['peninsula', 'bán đảo|chợ đỏ|3 đèn|ba đèn|san ma lo|areia preta|hắc sa hoàn']];
 
-const SELL = words('bán|cho thuê|thanh lý|pass|nhượng|tuyển|nhận|còn|giá|inbox|ib|alo|alô|ship|đặt|order|combo|cho tặng|tặng|cần mua|tìm phòng|tìm việc');
+const SELL = words('ship+|có bánh|muốn mua|bán|cho thuê|thanh lý|pass|nhượng|tuyển|nhận|còn|giá|inbox|ib|alo|alô|ship|đặt|order|combo|cho tặng|tặng|cần mua|tìm phòng|tìm việc');
 const ASK = /\?|(?<![\p{L}])(?:cho (?:e|em|mình) hỏi|cho hỏi|ai biết|hỏi mọi người|mn ơi cho|có sao không|được không|không (?:ạ|mn|mọi người))(?![\p{L}])/iu;
 const PHONE = /(?<![\d])(?:\+?(?:853|852|84)[ .-]?)?(?:\d[ .-]?){7,10}\d(?![\d])/g;
 
@@ -39,7 +39,7 @@ const RISKS = [
 
 /** Giá và loại tiền, chỉ khi bài ghi rõ. "1.500 mop", "$200", "giá 3k", "5 triệu vnd". */
 export function readPriceFrom(text) {
-  const unit = 'mop|patacas?|hkd|hk\\$|tệ|cny|usd|vnd|vnđ|đồng';
+  const unit = 'mop|móp|mốp|patacas?|hkd|hk\\$|tệ|cny|usd|vnd|vnđ|đồng';
   const m = new RegExp(`(?:giá\\s*:?\\s*|\\$\\s*)(\\d[\\d.,]*)\\s*(k|tr|triệu)?\\s*(${unit})?`, 'iu').exec(text)
     ?? new RegExp(`(?<![\\d.,])(\\d[\\d.,]*)\\s*(k|tr|triệu)?\\s*(${unit}|\\$)`, 'iu').exec(text);
   if (!m) return { price: '', currency: 'MOP' };
@@ -52,34 +52,43 @@ export function readPriceFrom(text) {
   return { price: Number.isFinite(n) && n > 0 ? String(n) : '', currency };
 }
 
+/** Số mức giá khác nhau được ghi trong bài: nhiều món thì không tự chọn một giá. */
+const priceCount = (text) => new Set((text.match(/(?<![\d.,])\d[\d.,]*\s*(?:k\s*)?(?:mop|móp|mốp|hkd|vnd|tệ|\$)/giu) ?? []).map((m) => m.replace(/\D/g, ''))).size;
+
 export function guessQuick(body) {
   const text = String(body ?? '').normalize('NFC').trim();
   const clean = text.replace(PHONE, '').replace(/[ \t]{2,}/g, ' ').trim();
   const risks = RISKS.filter(([, re]) => re.test(text));
   const scored = CATEGORY.map(([slug, list]) => [slug, (clean.match(words(list)) ?? []).length]).sort((a, b) => b[1] - a[1]);
   const selling = (clean.match(SELL) ?? []).length > 0;
-  const question = ASK.test(clean) && !(words('giá|bán|cho thuê|tuyển|thanh lý|inbox|ib|alo|alô|combo|order').test(clean));
-  const category = question ? '' : scored[0][1] ? scored[0][0] : '';
-  const { price, currency } = readPriceFrom(clean);
+  // Khoe, cảm ơn, tâm sự: không phải tin rao dù có chữ "lương".
+  const sharing = /chân thành cảm ơn|(?:lãnh|nhận)(?: được)? lương/iu.test(clean) && !readPriceFrom(clean).price;
+  const buying = /(?:muốn|cần) mua(?![\p{L}])/iu.test(clean);
+  const question = sharing || ASK.test(clean) && !(words('giá|bán|cho thuê|tuyển|thanh lý|inbox|ib|alo|alô|combo|order').test(clean));
+  const category = question ? '' : buying ? 'rao-vat' : scored[0][1] ? scored[0][0] : '';
+  const many = priceCount(clean) > 1;
+  const { price, currency } = many ? { price: '', currency: 'MOP' } : readPriceFrom(clean);
   const area = AREA.find(([, list]) => words(list).test(clean))?.[0] ?? '';
   const title = (clean.split('\n').map((l) => l.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim()).find((l) => l.length >= 5) ?? '').slice(0, 120);
 
   const missing = [];
   if (!question) {
-    if (!price && !['viec-lam', 'gui-tien'].includes(category)) missing.push('giá');
+    if (!price && !many && !buying && !['viec-lam', 'gui-tien'].includes(category)) missing.push('giá');
     if (!area) missing.push('khu vực');
-    if (!category || !selling) missing.push('bạn muốn bán, cho, cho thuê hay đang tìm');
+    if (!category || (!selling && !price && !many && category !== 'viec-lam')) missing.push('bạn muốn bán, cho, cho thuê hay đang tìm');
   }
   const warnings = risks.map(([, , note]) => note);
   if (!text) warnings.push('Bài chỉ có ảnh: bot đơn giản không đọc được chữ trong ảnh.');
   if (/(?:tìm|cần) (?:phòng|trọ|giường|việc)/iu.test(clean)) warnings.push('Người này đang TÌM, đừng đăng thành cho thuê hay tuyển người.');
   if (category === 'am-thuc' && words('còn').test(clean)) warnings.push('Đồ ăn còn vài suất: tin mau hết hạn.');
+  if (buying) warnings.push('Người này đang muốn MUA, đừng đăng thành bán.');
+  if (many) warnings.push('Bài có nhiều món, nhiều giá: xem lại giá trong mô tả hoặc tách thành nhiều tin.');
   if (missing.length) warnings.push(`Bài chưa ghi rõ: ${missing.join(', ')}.`);
   const verdict = risks.some(([reject]) => reject) ? 'reject' : question ? 'not_listing' : missing.length || risks.length ? 'ask' : 'ready';
   return {
     basic: true, verdict, warnings, crops: [],
     askMessage: verdict === 'ask' && missing.length ? `Chào bạn, mình đang đăng giúp tin của bạn lên Chợ Việt Macao. Bạn cho mình hỏi thêm: ${missing.join(', ')}? Cảm ơn bạn.` : '',
-    values: { category, title, description: clean, price, currency, area, attributes: {} },
+    values: { category, title, description: clean, price, currency, area, attributes: buying ? { adType: 'Cần tìm' } : {} },
   };
 }
 
