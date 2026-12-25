@@ -23,6 +23,7 @@ export default [
   ['danh mục trống: khách bấm báo khi có tin, đăng nhập nhanh xong là chuông bật luôn', async (x) => {
     wipe(x);
     const page = await x.open('#/danh-muc/tim-tro');
+    x.same(await main(page, '.seek [data-action=save-search]').getAttribute('aria-pressed'), 'false', 'Khách không đăng nhập vẫn lưu được trên máy');
     await main(page, '.seek [data-action=watch]').click();
     const gate = page.locator('#sheet[open]');
     x.ok(has(await gate.innerText(), x.t('seek.gate')), 'Phải nói vì sao cần đăng nhập');
