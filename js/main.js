@@ -91,6 +91,8 @@ route('/tai-khoan/ho-so', later('./pages/account.js', 'editProfilePage'));
 route('/mat-khau-moi', later('./pages/account.js', 'passwordPage'));
 route('/ma-khoi-phuc', later('./pages/account.js', 'recoveryPage'));
 route('/xoa-tai-khoan', later('./pages/delete-account.js', 'deleteAccountPage'));
+route('/dang-nhanh', later('./pages/quick.js', 'quickPage'));
+route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.

@@ -232,6 +232,9 @@ export const rpc = async (name, args, options) => (await write(`/rest/v1/rpc/${n
 /** Khóa công khai để trình duyệt đăng ký nhận thông báo đẩy. */
 export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;
 
+/** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. */
+export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 90000 })).data;
+
 /* Tệp ảnh */
 export const publicUrl = (bucket, path) => `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 export const uploadFile = (bucket, path, blob) => write(`/storage/v1/object/${bucket}/${path}`, { method: 'POST', body: blob, timeout: 60000, headers: { 'Cache-Control': 'max-age=31536000' } });

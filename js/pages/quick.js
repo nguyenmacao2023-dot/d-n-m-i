@@ -1,0 +1,66 @@
+// Đăng nhanh (#/dang-nhanh) cho người gửi, và danh sách chờ duyệt (#/duyet-tin) cho quản trị viên.
+import { t } from '../core/i18n.js';
+import { html } from '../core/html.js';
+import { isDemo } from '../core/config.js';
+import { timeAgo } from '../core/format.js';
+import { refresh } from '../core/router.js';
+import { getUser, loadProfile } from '../services/session.js';
+import { sendQuick, listQuick, deleteQuick } from '../services/quick.js';
+import { toast } from '../ui/overlay.js';
+import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { topBar, notice, emptyState } from '../ui/components.js';
+
+export async function quickPage() {
+  const title = t('quick.title');
+  return {
+    title, nav: 'post',
+    body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
+      <p class="notice">${t('quick.intro')}</p>
+      <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
+      <div class="field"><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>
+      <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"></label>
+      <em class="error" role="alert"></em>
+      ${isDemo && notice(t('form.preview'))}
+      <button class="btn btn-primary btn-block" type="submit">${t('quick.send')}</button></form>`,
+    mount(root) {
+      const form = root.querySelector('[data-quick]');
+      const button = form.querySelector('[type=submit]');
+      const error = form.querySelector('[role=alert]');
+      const images = mountPhotos(form, [], { max: 3, maxSide: 960, button });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (button.disabled) return;
+        const body = form.elements.body.value.trim();
+        const phone = form.elements.phone.value.replace(/[ .-]/g, '');
+        error.textContent = body.length < 10 ? t('quick.short') : !/^\+?\d{8,19}$/.test(phone) ? t('quick.badPhone') : '';
+        if (error.textContent) return;
+        if (isDemo) { error.textContent = t('form.preview'); return; }
+        button.disabled = true;
+        try {
+          await sendQuick({ body, phone, images: [...images] });
+          form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
+        } catch (failed) { error.textContent = failed.message; button.disabled = false; }
+      });
+    },
+  };
+}
+
+export async function reviewQuickPage() {
+  const title = t('quick.review');
+  const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/quan-tri' })}${content}`, mount });
+  if (getUser() && getUser().role !== 'admin') await loadProfile();
+  if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
+  const rows = await listQuick();
+  return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
+      <p class="muted small">${timeAgo(r.created_at)} · ${r.phone}</p><blockquote>${r.body}</blockquote>
+      <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
+      <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>
+        <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`)
+    : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
+  (root) => root.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-drop]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    try { await deleteQuick(b.dataset.drop); refresh(); } catch (error) { toast(error.message, 'error'); b.disabled = false; }
+  }));
+}
