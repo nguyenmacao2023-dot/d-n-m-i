@@ -15,7 +15,7 @@ export function writeDraft(key, userId, values) {
   writeStore(`draft:${key}`, { userId, values });
 }
 export const clearDraft = (key) => writeStore(`draft:${key}`, null);
-export function clearDrafts() { ['listing', 'listing-edit', 'post', 'store'].forEach(clearDraft); writeStore(LEFT, true); }
+export function clearDrafts() { ['listing', 'listing-edit', 'post', 'store'].forEach(clearDraft); clearGuestDraft('quick'); writeStore(LEFT, true); }
 /* Khách viết trước, đăng nhập sau: giữ trong phiên của thẻ này (sessionStorage), đóng thẻ là hết, nên máy dùng chung không để lại số điện thoại. */
 const GUEST = 'ctm17:guest-draft:';
 export function writeGuestDraft(key, values) {

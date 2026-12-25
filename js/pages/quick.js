@@ -8,10 +8,12 @@ import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
 import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
+import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
+import { canInvite } from '../services/push.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
-import { topBar, notice, emptyState } from '../ui/components.js';
+import { topBar, notice, emptyState, pushInvite } from '../ui/components.js';
 
 /** Hỏi lại người gửi: nhắn trong web (câu soạn sẵn nằm trong ô nhập, người duyệt tự bấm gửi), hoặc chép để dán nơi khác. */
 export function askButtons(message, userId) {
@@ -45,6 +47,11 @@ export async function quickPage(_, query) {
       // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
       if (query.cach === 'chu') requestAnimationFrame(() => form.elements.body.focus({ preventScroll: true })); // sau khi khung trang đặt con trỏ xong
       if (query.cach === 'anh' && navigator.userActivation?.isActive) form.querySelector('[data-shots] input[type=file]').click();
+      // Giữ chữ đang gõ trong thẻ này: lỡ bấm ra ngoài rồi quay lại không phải gõ lại.
+      const KEPT = ['body', 'phone', 'seller', 'source'];
+      const kept = readGuestDraft('quick');
+      for (const name of KEPT) if (kept?.[name]) form.elements[name].value = kept[name];
+      form.addEventListener('input', () => writeGuestDraft('quick', Object.fromEntries(KEPT.map((name) => [name, form.elements[name].value]))));
       const button = form.querySelector('[type=submit]');
       const error = form.querySelector('[role=alert]');
       const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });
@@ -67,7 +74,10 @@ export async function quickPage(_, query) {
           if (account && !getUser()) await quickSignIn();
           await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
           writeMine();
-          form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p><a class="btn btn-primary btn-block" href="#/">${t('nav.home')}</a>`);
+          clearGuestDraft('quick');
+          // Câu hỏi lại nằm ở "Yêu cầu đang chờ": không chỉ trước thì người gửi không biết mà tìm.
+          const invite = account && await canInvite().catch(() => false);
+          form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p>${account && html`<p data-next>${t('quick.next')}</p>${pushInvite(invite)}<a class="btn btn-primary btn-block" href="#/tai-khoan/tin-nhan">${t('quick.openMessages')}</a>`}<a class="btn ${account ? 'btn-quiet' : 'btn-primary'} btn-block" href="#/">${t('nav.home')}</a>`);
         } catch (failed) { error.textContent = failed.message; button.disabled = false; }
       });
     },

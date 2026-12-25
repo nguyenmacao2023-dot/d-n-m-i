@@ -193,6 +193,8 @@ export default {
   'quick.tellRejected': 'Discarded. The sender does not know yet.',
   'quick.postedText': 'Your listing "{title}" is now on Chợ Việt Macao: {url}',
   'quick.rejectedText': 'Hi, we could not post what you sent because ',
+  'quick.next': 'If we need more details, an admin will message you under Messages, in "Pending requests". Please check back.',
+  'quick.openMessages': 'Open messages',
   'quick.title': 'Quick post',
   'quick.intro': 'One tap to log in and send. It goes live after review; if we need more details, an admin messages you here. Your phone number is shown to people viewing the listing.',
   'quick.body': 'Your post',

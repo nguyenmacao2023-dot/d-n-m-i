@@ -193,6 +193,8 @@ export default {
   'quick.tellRejected': 'Đã bỏ tin. Người gửi chưa biết.',
   'quick.postedText': 'Tin "{title}" của bạn đã được đăng trên Chợ Việt Macao: {url}',
   'quick.rejectedText': 'Chào bạn, tin bạn gửi chưa đăng được vì ',
+  'quick.next': 'Nếu cần hỏi thêm, quản trị viên sẽ nhắn bạn ở mục Tin nhắn, phần "Yêu cầu đang chờ". Thỉnh thoảng vào xem nhé.',
+  'quick.openMessages': 'Mở Tin nhắn',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Đăng nhập một chạm là gửi được. Tin được duyệt rồi mới hiện lên web, cần hỏi thêm thì quản trị viên nhắn bạn ngay trong web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',
