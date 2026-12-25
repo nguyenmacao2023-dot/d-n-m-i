@@ -1438,6 +1438,7 @@ export default {
   'push.notYet': '你尚未允许通知',
   'push.failed': '此浏览器无法开启通知。请重试，或使用 Chrome 并关闭无痕模式。',
   'push.none': '此浏览器不支持通知。请使用 Chrome、Edge 或 Firefox 打开本网站。',
+  'push.app': '此版本的应用在关闭时还不能接收通知，之后的版本会加入。',
   'push.install': '在 iPhone 和 iPad 上，需先将应用添加到主屏幕才能接收通知。',
   'push.install1': '用 Safari 打开本页面，点击“分享”按钮。',
   'push.install2': '选择“添加到主屏幕”。',

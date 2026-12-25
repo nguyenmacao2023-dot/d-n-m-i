@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chợ Việt</string>
+    <string name="offline_title">暂时无法打开</string>
+    <string name="offline_text">请检查 Wi-Fi 或移动网络，然后点“重试”。</string>
+    <string name="retry">重试</string>
+    <string name="no_app">手机上没有可打开此链接的应用。</string>
+    <string name="saved_photo">照片已保存到相册。</string>
+    <string name="saved_file">已保存到“下载”。</string>
+    <string name="save_failed">未能保存，请重试。</string>
+    <string name="pick_photo">选择照片</string>
+    <string name="pick_file">选择文件</string>
+    <string name="update_title">有新版本</string>
+    <string name="update_text">新版本 %1$s 已发布。下载后直接覆盖安装，账号和数据都会保留。</string>
+    <string name="update_yes">更新</string>
+    <string name="later">以后再说</string>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+</resources>

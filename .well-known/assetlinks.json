@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.chovietmacao.app",
+      "sha256_cert_fingerprints": ["8B:05:36:BD:C9:02:2C:71:17:AE:73:FF:40:B2:5E:41:E4:E8:0C:32:B9:F8:F7:B1:8E:86:C1:02:4A:5B:D7:9C"]
+    }
+  }
+]

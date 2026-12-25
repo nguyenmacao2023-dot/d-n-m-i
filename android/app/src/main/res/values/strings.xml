@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chợ Việt</string>
+    <string name="offline_title">Chưa mở được chợ</string>
+    <string name="offline_text">Bạn kiểm tra lại Wi-Fi hoặc 4G rồi bấm Thử lại.</string>
+    <string name="retry">Thử lại</string>
+    <string name="no_app">Máy chưa có ứng dụng mở được liên kết này.</string>
+    <string name="saved_photo">Đã lưu ảnh vào Thư viện ảnh.</string>
+    <string name="saved_file">Đã lưu vào mục Tải về.</string>
+    <string name="save_failed">Chưa lưu được. Bạn thử lại nhé.</string>
+    <string name="pick_photo">Chọn ảnh</string>
+    <string name="pick_file">Chọn tệp</string>
+    <string name="update_title">Có bản mới</string>
+    <string name="update_text">Đã có bản %1$s. Tải về rồi cài đè lên, tài khoản và dữ liệu vẫn còn.</string>
+    <string name="update_yes">Cập nhật</string>
+    <string name="later">Để sau</string>
+    <string name="ok">Đồng ý</string>
+    <string name="cancel">Hủy</string>
+</resources>

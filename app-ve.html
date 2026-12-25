@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="theme-color" content="#eff6f8">
+  <title>Chợ Việt Macao</title>
+  <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; box-sizing: border-box; text-align: center; font: 17px/1.5 system-ui, sans-serif; background: #eff6f8; color: #16202e; }
+    h1 { margin: 0; font-size: 22px; } p { margin: 0; max-width: 32ch; color: #4b5768; }
+    a { color: #08764d; } .open { min-width: 200px; margin: 12px 0; padding: 15px 24px; border-radius: 14px; background: #08764d; color: #fff; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <!-- App Android mở trang đăng nhập Google ở trình duyệt; xong thì Supabase đưa về đây, trang này gọi app mở lại. -->
+  <img src="assets/brand/icon.svg" width="88" height="88" alt="">
+  <h1 data-t="title">Đang quay về app Chợ Việt</h1>
+  <p data-t="text">Nếu app chưa tự mở, bạn bấm nút dưới đây.</p>
+  <a class="open" data-open data-t="open" href="./">Mở app Chợ Việt</a>
+  <a data-t="web" href="./">Dùng bản web</a>
+  <script type="module" src="js/app-ve.js"></script>
+</body>
+</html>

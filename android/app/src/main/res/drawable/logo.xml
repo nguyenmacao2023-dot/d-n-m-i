@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vẽ lại từ assets/brand/icon.svg. Khung 108, phần chắc chắn nhìn thấy là vòng tròn 66 ở giữa. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.36" android:scaleY="1.36" android:translateX="21.36" android:translateY="20.7">
+        <path android:pathData="M16,18v-4a8,8 0,0 1,16 0v4" android:strokeColor="#08764D" android:strokeWidth="3" />
+        <path android:fillColor="#0B8A5A" android:pathData="M9.5,16h29l2.3,22.2A4.3,4.3 0,0 1,36.5 43h-25a4.3,4.3 0,0 1,-4.3 -4.8z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M12,20h24l1.6,17.5a2.5,2.5 0,0 1,-2.5 2.7H12.9a2.5,2.5 0,0 1,-2.5 -2.7z" />
+        <path android:fillColor="#FFC93C" android:pathData="M24,22c-4,4.5 -4,10 0,14.5 4,-4.5 4,-10 0,-14.5z" />
+        <path android:fillColor="#FF9D1C" android:pathData="M17,25.5c-1.5,5.5 0.8,9.5 6,11.5 -0.2,-5.5 -2,-9.5 -6,-11.5zM31,25.5c1.5,5.5 -0.8,9.5 -6,11.5 0.2,-5.5 2,-9.5 6,-11.5z" />
+        <path android:fillColor="#FFB13D" android:pathData="M12.2,30.5c0.8,4.5 4.5,7 9.8,6.8 -2,-4 -5.3,-6.5 -9.8,-6.8zM35.8,30.5c-0.8,4.5 -4.5,7 -9.8,6.8 2,-4 5.3,-6.5 9.8,-6.8z" />
+    </group>
+</vector>

@@ -1,0 +1,50 @@
+plugins { id 'com.android.application' }
+
+// Chìa khóa ký nằm ngoài mã nguồn: đường dẫn tới tệp khoa.properties (storeFile, storePassword, keyAlias, keyPassword) đưa vào bằng -Pkhoa=... hoặc biến KHOA_KY.
+// Không có thì bản release không được ký. Mất chìa khóa thì người dùng phải gỡ app cũ mới cài được bản mới.
+def keyFile = findProperty('khoa') ?: System.getenv('KHOA_KY')
+def keys = new Properties()
+if (keyFile) file(keyFile).withInputStream { keys.load(it) }
+// Trang mà app mở. Bản phát hành luôn là web chính; -Ptrang=... chỉ để thử.
+def home = findProperty('trang') ?: 'https://d-n-m-i-tau.vercel.app/'
+
+android {
+    namespace 'com.chovietmacao.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.chovietmacao.app'
+        minSdk 26
+        targetSdk 36
+        versionCode 1 // tăng mỗi lần phát hành, đồng thời sửa ung-dung.json ở gốc web
+        versionName '0.1'
+        buildConfigField 'String', 'HOME', "\"${home}\""
+        manifestPlaceholders = [homeHost: new URI(home).host]
+    }
+    buildFeatures { buildConfig true }
+    if (keyFile) signingConfigs {
+        release {
+            storeFile file(keys.storeFile)
+            storePassword keys.storePassword
+            keyAlias keys.keyAlias
+            keyPassword keys.keyPassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keyFile) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { warningsAsErrors false; abortOnError true }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    testImplementation 'junit:junit:4.13.2'
+}

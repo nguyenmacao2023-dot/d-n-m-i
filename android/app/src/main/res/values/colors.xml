@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#EFF6F8</color>
+    <color name="icon_ground">#E8F7F0</color>
+    <color name="ink">#16202E</color>
+    <color name="ink_soft">#4B5768</color>
+    <color name="green">#08764D</color>
+    <color name="white">#FFFFFF</color>
+</resources>

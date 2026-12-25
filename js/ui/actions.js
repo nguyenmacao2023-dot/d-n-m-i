@@ -19,6 +19,7 @@ import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
+import { isOurApp } from '../core/device.js';
 import { buddyActions } from './buddy.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
@@ -253,7 +254,7 @@ const handlers = {
   push: async () => {
     const state = neverAsked() ? 'off' : await pushState();
     if (state === 'on') { await disablePush(); toast(t('push.disabled')); } else if (state === 'off') { await enablePush(); toast(t('push.enabled')); } else {
-      openSheet(t('push.title'), html`<p class="sheet-text">${t({ install: 'push.install', blocked: 'push.blockedHelp' }[state] ?? 'push.none')}</p>${state === 'install' && html`<ol class="steps-list"><li>${t('push.install1')}</li><li>${t('push.install2')}</li><li>${t('push.install3')}</li></ol>`}`);
+      openSheet(t('push.title'), html`<p class="sheet-text">${t({ install: 'push.install', blocked: 'push.blockedHelp' }[state] ?? (isOurApp ? 'push.app' : 'push.none'))}</p>${state === 'install' && html`<ol class="steps-list"><li>${t('push.install1')}</li><li>${t('push.install2')}</li><li>${t('push.install3')}</li></ol>`}`);
       return;
     }
     refresh();

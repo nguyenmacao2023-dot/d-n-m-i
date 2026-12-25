@@ -1438,6 +1438,7 @@ export default {
   'push.notYet': 'You have not allowed notifications yet',
   'push.failed': 'This browser could not turn on notifications. Try again, or use Chrome outside incognito mode.',
   'push.none': 'This browser cannot receive notifications. Open the site in Chrome, Edge or Firefox.',
+  'push.app': 'This version of the app cannot receive notifications while closed yet. That is coming in a later version.',
   'push.install': 'On iPhone and iPad, notifications only work once the app is on your Home Screen.',
   'push.install1': 'Open this page in Safari and tap Share.',
   'push.install2': 'Choose “Add to Home Screen”.',

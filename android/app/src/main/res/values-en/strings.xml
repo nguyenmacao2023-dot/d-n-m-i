@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chợ Việt</string>
+    <string name="offline_title">Could not open the market</string>
+    <string name="offline_text">Check your Wi-Fi or mobile data, then tap Try again.</string>
+    <string name="retry">Try again</string>
+    <string name="no_app">No app on this phone can open this link.</string>
+    <string name="saved_photo">Photo saved to your gallery.</string>
+    <string name="saved_file">Saved to Downloads.</string>
+    <string name="save_failed">Could not save. Please try again.</string>
+    <string name="pick_photo">Choose a photo</string>
+    <string name="pick_file">Choose a file</string>
+    <string name="update_title">New version available</string>
+    <string name="update_text">Version %1$s is out. Download it and install over this one. Your account and data stay.</string>
+    <string name="update_yes">Update</string>
+    <string name="later">Later</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+</resources>

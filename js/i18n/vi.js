@@ -1438,6 +1438,7 @@ export default {
   'push.notYet': 'Bạn chưa cho phép thông báo',
   'push.failed': 'Trình duyệt này không bật được thông báo. Hãy thử lại, hoặc dùng Chrome và tắt chế độ ẩn danh.',
   'push.none': 'Trình duyệt này không nhận được thông báo. Hãy mở trang bằng Chrome, Edge hoặc Firefox.',
+  'push.app': 'Bản app này chưa nhận được thông báo khi đang đóng. Phần này sẽ có ở bản app sau.',
   'push.install': 'Trên iPhone và iPad, thông báo chỉ hoạt động khi ứng dụng nằm trên Màn hình chính.',
   'push.install1': 'Mở trang này bằng Safari, bấm nút Chia sẻ.',
   'push.install2': 'Chọn “Thêm vào MH chính”.',
