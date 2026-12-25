@@ -6,6 +6,7 @@ import { readStore, writeStore } from '../core/storage.js';
 import { openSheet } from './overlay.js';
 import { stopSpeaking, isSpeaking } from './speak.js';
 import { live } from './cat.js';
+import { play } from './sound.js';
 
 const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select';
 const SLEEP_AFTER = 45000;
@@ -82,6 +83,7 @@ function closeMenu(focus = false) {
 function openMenu() {
   hush();
   act('wave', 1800);
+  play('meow');
   menu.hidden = shade.hidden = false;
   pet.setAttribute('aria-expanded', 'true');
   besides(menu);
@@ -102,7 +104,7 @@ function rest(on) {
   writeStore('senRest', on);
   wrap.classList.toggle('is-resting', on);
   if (on) say(t('sen.restSay'), 2500);
-  else { act('wave', 2200); say(t('sen.woke'), 2500); }
+  else { act('wave', 2200); play('meow'); say(t('sen.woke'), 2500); }
 }
 const CHOICES = [
   ['help', '❓', help],
@@ -124,7 +126,7 @@ function draggable() {
   });
   pet.addEventListener('pointermove', (e) => {
     if (!start || (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8)) return;
-    if (!moved) { moved = dragging = true; closeMenu(); if (resting) rest(false); say(t('sen.carried'), 0); }
+    if (!moved) { moved = dragging = true; play('squeak'); closeMenu(); if (resting) rest(false); say(t('sen.carried'), 0); }
     const x = Math.min(Math.max(e.clientX - start.dx, 0), innerWidth - pet.offsetWidth);
     const y = Math.min(Math.max(e.clientY - start.dy, 4), innerHeight - pet.offsetHeight);
     Object.assign(pet.style, { left: `${x}px`, top: `${y}px`, right: 'auto', bottom: 'auto' });

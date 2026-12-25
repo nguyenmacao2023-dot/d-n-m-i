@@ -91,7 +91,7 @@ export default [
     const page = await x.open('#/');
     await menu(page, 'play');
     await page.locator('#sheet [data-game]').first().waitFor();
-    x.same(await page.locator('#sheet [data-game]').count(), 4, 'Số trò');
+    x.same(await page.locator('#sheet [data-game]').count(), 10, 'Số trò');
     await page.click('#sheet [data-game=feed]');
     for (let i = 0; i < 3; i++) await page.locator('#sheet .sen-fish').first().click();
     await page.getByText('Sen no rồi').waitFor();
@@ -107,9 +107,56 @@ export default [
     await page.click('#sheet [data-game=quiz]');
     await page.click('#sheet .sen-option[data-ok="0"] >> nth=0');
     await page.getByText('Chưa đúng').waitFor();
+    x.same(await page.locator('#sheet [data-next]:visible').count(), 0, 'Chưa trả lời đúng đã có nút câu tiếp');
     await page.click('#sheet .sen-option[data-ok="1"]');
     await page.getByText('Đúng rồi').waitFor();
     await page.click('#sheet [data-next]');
     x.same(await page.locator('#sheet .sen-option:not([disabled])').count(), 3, 'Câu mới');
+  }],
+  ['tiếng: mỗi âm thanh đều nghe được; tắt tiếng được nhớ', async (x) => {
+    const page = await x.open('#/');
+    const loud = await page.evaluate(async () => {
+      const { SOUNDS } = await import('/js/ui/sound.js');
+      const out = {};
+      for (const name of Object.keys(SOUNDS)) {
+        const ctx = new OfflineAudioContext(1, 44100 * 2, 44100);
+        SOUNDS[name](ctx, ctx.destination, 0);
+        const data = (await ctx.startRendering()).getChannelData(0);
+        out[name] = data.reduce((m, v) => Math.max(m, Math.abs(v)), 0) > 0.05;
+      }
+      return out;
+    });
+    x.same(Object.entries(loud).filter(([, ok]) => !ok), [], 'Âm thanh câm');
+    await menu(page, 'play');
+    await page.click('#sheet [data-sound]');
+    await page.getByText('Đang tắt tiếng').waitFor();
+    await page.reload();
+    await menu(page, 'play');
+    await page.getByText('Đang tắt tiếng').waitFor();
+  }],
+  ['chơi thêm: đoán bát, lật thẻ, tắm, đàn, bắt chuột, bong bóng', async (x) => {
+    const page = await x.open('#/');
+    const game = async (id) => { if (await page.locator('#sheet [data-back]').count()) await page.click('#sheet [data-back]'); else await menu(page, 'play'); await page.click(`#sheet [data-game=${id}]`); };
+    await game('cups');
+    await page.getByText('Cá ở bát nào?').waitFor();
+    await page.click('#sheet .sen-cup[data-fish="1"]');
+    await page.getByText('Sen được ăn cá').waitFor();
+    await game('memory');
+    x.same(await page.locator('#sheet [data-again]:visible').count(), 0, 'Chưa xong đã có nút chơi lại');
+    const faces = await page.locator('#sheet .sen-tile').evaluateAll((list) => list.map((c) => c.dataset.face));
+    for (const face of new Set(faces)) for (const i of faces.flatMap((f, n) => (f === face ? [n] : []))) await page.locator('#sheet .sen-tile').nth(i).click();
+    await page.getByText('Xong sau 6 lượt').waitFor();
+    await game('bath');
+    for (let i = 0; i < 12; i++) await page.locator('#sheet .sen-suds').first().dispatchEvent('click');
+    await page.getByText('Sen thơm tho rồi').waitFor();
+    await game('piano');
+    x.same(await page.locator('#sheet .sen-key').count(), 8, 'Số phím');
+    await page.locator('#sheet .sen-key').nth(3).click();
+    await game('mouse');
+    await page.locator('#sheet .sen-target').first().dispatchEvent('click');
+    await page.getByText('Được 1 ·').waitFor();
+    await game('bubble');
+    await page.locator('#sheet .sen-target').first().dispatchEvent('click');
+    await page.getByText('Được 1 ·').waitFor();
   }],
 ];
