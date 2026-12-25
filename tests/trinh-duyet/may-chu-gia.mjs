@@ -506,6 +506,13 @@ export function createServer({ categories = {} } = {}) {
   Object.assign(RPC, {
     submit_quick_post: (a, me) => { quick.push({ user_id: me?.id ?? me, id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
     admin_quick_posts: () => quick,
+    hand_over_listing: ({ p_listing, p_quick }, me) => {
+      const from = quick.find((r) => r.id === p_quick); const l = db.listings.find((x) => x.id === p_listing);
+      const admin = me?.id ?? me;
+      if (!from?.user_id || from.user_id === admin || l?.owner_id !== admin) return false;
+      l.owner_id = from.user_id; delete l.category_data.proxy; delete l.category_data.seller;
+      return true;
+    },
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
   });
 

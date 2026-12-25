@@ -18,7 +18,7 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite } from '../services/quick.js';
+import { listQuick, deleteQuick, handOver, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite } from '../services/quick.js';
 import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { listingPreview } from './listing.js';
@@ -95,6 +95,8 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}${askButtons(quick.ai.askMessage, quick.user_id)}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${t(listing ? 'draft.editRestored' : 'draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
       ${copied && notice(copied)}
+      ${quick?.user_id && quick.user_id !== author.id && hasFeature('nhanhTaiKhoan') && html`<div class="field"><label class="check anon-box"><input type="checkbox" name="handover" ${quick.seller ? '' : 'checked'}><span>${t('quick.handover')}</span></label>
+        <small>${t('quick.handoverHint')} <a class="text-link" href="#/nguoi-dung/${quick.user_id}">${t('chat.viewProfile')}</a></small></div>`}
       ${!listing && !quick && !isDemo && hasFeature('anDanh') && html`<div class="field" data-anon><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${v.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.listingHint')}</small></div>`}
       ${listing?.isAnon && notice(t('anon.editing'))}
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
@@ -471,7 +473,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick && form.elements.handover?.checked) await handOver(id, quick.id).then((done) => { if (!done) throw new Error(t('quick.handoverFailed')); }).catch((error) => toast(error.message, 'error')); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
           if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;

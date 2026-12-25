@@ -21,4 +21,18 @@ export default [
     await page.locator('.chat-write textarea').waitFor();
     x.same(await page.locator('.chat-write textarea').inputValue(), 'Bạn bán giá bao nhiêu?', 'Câu hỏi không nằm sẵn trong ô nhập');
   }],
+  ['duyệt tin: đứng tên người gửi, bỏ chọn thì vẫn đăng hộ', async (x) => {
+    for (const keep of [true, false]) {
+      x.s.quick.push(row('nội dung', { ...draft('ready'), title: keep ? 'Bán quạt còn mới' : 'Bán ghế còn mới', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] }));
+      const page = await x.open(`#/dang-tin?nhanh=${x.s.quick.at(-1).id}`, { user: WHO.sep });
+      const box = page.locator('[data-post] [name=handover]');
+      await box.waitFor();
+      x.same(await box.isChecked(), true, 'Mặc định phải đứng tên người gửi');
+      if (!keep) await box.uncheck();
+      await page.click('[data-post] [type=submit]');
+      await x.until(() => x.s.quick.length === 0, 'Tin chờ chưa được gỡ');
+      const made = x.s.db.listings.find((l) => l.title === (keep ? 'Bán quạt còn mới' : 'Bán ghế còn mới'));
+      x.same([made.owner_id, Boolean(made.category_data.proxy)], keep ? [WHO.lan, false] : [WHO.sep, true], 'Sai chủ tin');
+    }
+  }],
 ];
