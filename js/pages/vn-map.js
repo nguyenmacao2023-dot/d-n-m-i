@@ -15,7 +15,7 @@ import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showD
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
-import { loadDirectory } from '../services/noi.js';
+import { loadDirectory, pinNote } from '../services/noi.js';
 import { createMap, preloadMap } from '../ui/map-view.js';
 
 const PAGE = 12;
@@ -38,7 +38,7 @@ const openTag = (p) => p.isOpen !== null && html`<span class="${p.isOpen ? 'is-o
 const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<button class="btn ${cls}" data-go="${p.id}">${icon('navigation')}${t('contact.directions')}</button>`
   : p.address ? html`<a class="btn ${cls}" href="${directionsUrl({ address: p.address, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a>` : '');
 const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}">${t('vm.details')}</a>`;
-const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.near && html`<small>${t('nv.near')}</small>`}${statusTag(p)}`;
+const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.near && html`<small>${pinNote(p)}</small>`}${statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
   ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`

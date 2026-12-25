@@ -8,7 +8,7 @@ import { topBar } from '../ui/components.js';
 import { PLACES, getPlace } from '../data/places.js';
 import { metres } from '../services/bus.js';
 import { kindIcon } from '../services/vn-map.js';
-import { loadDirectory, directory, inDirectory, otherName, kindOf, sourcesOf } from '../services/noi.js';
+import { loadDirectory, directory, inDirectory, otherName, kindOf, pinNote, sourcesOf } from '../services/noi.js';
 import { openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -36,7 +36,7 @@ export async function listedPage(id) {
       ${p.award && html`<p class="noi-award">${icon('star')}${t(`noi.award.${p.award}`)}</p>`}
       ${at && html`<a class="all-link" href="#/dia-diem/${at.id}"><span class="all-icon">${icon('store')}</span><span><b>${t('noi.inside', { name: at.name })}</b></span>${icon('chevron-right')}</a>`}
       <p class="vm-state">${trustOf(p)}<span>${t(`vm.about.${p.status}`)}</span></p>
-      ${spot ? html`<div class="btn-row"><a class="btn btn-quiet" href="#/ban-do?chon=${p.id}">${icon('map-pin')}${t('nv.map')}</a><button class="btn btn-primary" data-directions>${icon('navigation')}${t('contact.directions')}</button></div>${p.near && html`<p class="bus-hint">${t('nv.near')}</p>`}`
+      ${spot ? html`<div class="btn-row"><a class="btn btn-quiet" href="#/ban-do?chon=${p.id}">${icon('map-pin')}${t('nv.map')}</a><button class="btn btn-primary" data-directions>${icon('navigation')}${t('contact.directions')}</button></div>${p.near && html`<p class="bus-hint">${pinNote(p)}</p>`}`
     : html`<p class="notice">${icon('map-pin')}<span>${t('nv.noPoint')}</span></p>${p.address && html`<a class="btn btn-quiet btn-block" href="${directionsUrl({ address: `${p.address}, Macau`, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('noi.byAddress')}</a>`}`}
       <dl class="facts card law-facts">${fact(t('nv.type'), p.cats.map((c) => t(`noi.cat.${c}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('place.address'), p.address && html`<span lang="${/\p{Script=Han}/u.test(p.address) ? 'zh-Hant' : 'pt'}">${p.address}</span>`)}
         ${fact(t('place.hours'), '')}${fact(t('place.price'), '')}${fact(t('nv.rating'), '')}${fact(t('nv.checked'), formatDate(p.checked))}</dl>

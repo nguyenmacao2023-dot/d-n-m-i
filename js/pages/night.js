@@ -12,7 +12,7 @@ import { metres, inMacao } from '../services/bus.js';
 import { getEvents, checkEvents } from '../services/events.js';
 import { statusOf, current, macaoDay, addDays } from '../core/event-time.js';
 import { titleOf } from './events.js';
-import { loadDirectory } from '../services/noi.js';
+import { loadDirectory, pinNote } from '../services/noi.js';
 import { CATS, CAT_IDS, catIcon, allNight, findNight, filterNight, stateOf, closureOf, closesAt } from '../services/night.js';
 
 const PATH = '/macao-ve-dem';
@@ -142,7 +142,7 @@ export async function nightMapPage() {
       let items = [];
       const chosen = (id) => {
         const v = items.find((x) => x.id === id);
-        $('[data-chosen]').innerHTML = v ? String(html`<div class="card nv-picked"><b>${v.title}</b><small>${t(`nv.cat.${v.kind}`)}${v.near && ` · ${t('nv.near')}`}</small>
+        $('[data-chosen]').innerHTML = v ? String(html`<div class="card nv-picked"><b>${v.title}</b><small>${t(`nv.cat.${v.kind}`)}${v.near && ` · ${pinNote(v)}`}</small>
           <p class="nv-tags">${v.kind === 'su-kien' ? html`<span class="evt-status is-${v.status}">${t(`evt.status.${v.status}`)}</span>` : html`${stateTag(v)}${trustTag(v)}`}</p>
           <div class="btn-row"><a class="btn btn-quiet" href="${v.href}">${t('nv.details')}</a><button class="btn btn-primary" data-go="${v.id}">${icon('navigation')}${t('contact.directions')}</button></div></div>`) : '';
       };
@@ -196,7 +196,7 @@ export async function nightPlacePage({ id }) {
       <p class="place-about">${v.text}</p>
       ${closed && html`<p class="notice notice-warn">${icon('alert')}<span>${t('nv.closure', { from: formatDate(closed.from), to: formatDate(closed.to) })}</span></p>`}
       ${v.conflict && html`<p class="notice notice-warn">${icon('alert')}<span>${t('nv.conflict')}</span></p>`}
-      ${at ? html`<div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><button class="btn btn-primary" data-directions>${icon('navigation')}${t('contact.directions')}</button></div>${v.near && html`<p class="bus-hint">${t('nv.near')}</p>`}` : html`<p class="notice">${icon('map-pin')}<span>${t('nv.noPoint')}</span></p>`}
+      ${at ? html`<div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><button class="btn btn-primary" data-directions>${icon('navigation')}${t('contact.directions')}</button></div>${v.near && html`<p class="bus-hint">${pinNote(v)}</p>`}` : html`<p class="notice">${icon('map-pin')}<span>${t('nv.noPoint')}</span></p>`}
       <dl class="facts card law-facts">${fact(t('nv.type'), v.cats.map((c) => t(`nv.cat.${c}`)).join(', '))}${fact(t('field.area'), areaName(v.area))}
         ${fact(t('place.address'), (v.address[0] || v.address[1]) && html`${v.address[0] && html`<span lang="zh-Hant">${v.address[0]}</span><br>`}${v.address[1]}`)}
         ${fact(t('place.hours'), v.hoursText && html`<span lang="${/\p{Script=Han}/u.test(v.hoursText) ? 'zh-Hant' : 'en'}">${v.hoursText}</span>`)}${fact(t('place.price'), v.price)}${v.age && fact(t('nv.age'), v.age)}

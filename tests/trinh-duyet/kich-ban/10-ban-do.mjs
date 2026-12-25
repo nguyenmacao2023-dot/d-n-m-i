@@ -131,7 +131,7 @@ export default [
     const quick = page.getByRole('navigation', { name: x.t('vm.quick') }).getByRole('link');
     x.same(await quick.count(), 11, 'Số lối mở nhanh');
     const list = (await quick.allInnerTexts()).map((s) => s.trim());
-    await only(page, 'viet'); x.same(await count(page), 33, 'Chỉ Cộng đồng Việt, chưa có cửa hàng nào: 11 nơi, 17 quán Việt trong danh mục và 5 nơi mẫu của bản Preview');
+    await only(page, 'viet'); x.same(await count(page), 32, 'Chỉ Cộng đồng Việt, chưa có cửa hàng nào: 11 nơi, 16 quán Việt còn mở trong danh mục và 5 nơi mẫu của bản Preview');
     await only(page, 'co-quan'); for (const name of list) x.ok(await onMap(page, name), `Cơ quan & y tế thiếu ${name}`);
     await quick.first().click(); await x.ready(page);
     x.ok((await hash(page)).startsWith('#/co-quan/'), 'Mở nhanh không tới trang cơ quan');

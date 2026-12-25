@@ -30,6 +30,16 @@ test('đã xác minh thì phải có vị trí, hai bản ghi dữ liệu mở v
     for (const s of N.sourcesOf(p)) assert.match(s.url, /^https?:\/\//);
   }
 });
+test('ghim nói rõ chính xác tới đâu: đúng nơi, tòa nhà hay chỉ con phố; mã nguồn nào cũng dẫn đúng trang', () => {
+  for (const r of ROWS) { assert.ok([0, 1, 2].includes(r[9]), r[0]); if (!r[7]) assert.equal(r[9], 0, r[0]); }
+  const row = (n) => N.inDirectory(ROWS.find((r) => r[9] === n && r[7])[0]);
+  assert.equal(N.pinNote(row(0)), '');
+  assert.notEqual(N.pinNote(row(1)), N.pinNote(row(2)));
+  for (const n of [1, 2]) assert.ok(N.toMap(row(n)).near && N.toMap(row(n)).street === (n === 2));
+  for (const p of all) for (const ref of p.refs) assert.match(ref, /^([nwr]\d+|[0-9a-f]{24}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/, p.id);
+  const fsq = all.find((p) => p.refs.some((r) => /^[0-9a-f]{24}$/.test(r)));
+  assert.ok(N.sourcesOf(fsq).some((s) => s.label === 'Foursquare OS Places' && s.url.startsWith('https://foursquare.com/')));
+});
 test('không ghi giờ mở, giá, đánh giá hay ảnh khi chưa có nguồn', () => {
   for (const p of all) for (const x of [N.toMap(p), N.toNight(p)].filter(Boolean)) assert.ok(!x.photo && !x.openingHours && !x.hours && !x.price && !x.phone && !x.isOpen, p.id);
 });
