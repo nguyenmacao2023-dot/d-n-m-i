@@ -340,13 +340,28 @@
 .invite .btn-row { width: 100%; }
 .flyer .menu-list { margin-top: 0; }
 .flyer .menu-list small { display: block; color: var(--text-2); font-weight: 400; font-size: 13px; }
-/* Trợ lý Sen nổi ở góc màn hình. Ẩn ở nơi nó sẽ che nút: thanh hành động, ô soạn tin, bản đồ, bàn phím đang mở. */
-.buddy { position: fixed; z-index: 19; right: max(10px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 30px); display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
-.buddy svg { width: 58px; height: 58px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 6px 16px rgb(3 40 28 / .3); }
-.buddy span { margin-top: -8px; padding: 1px 10px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 700; position: relative; }
-.bare .buddy, .has-action-bar .buddy, .keyboard-open .buddy, body:has(.comment-bar, .vm-stage) .buddy { display: none; }
-.has-fab .buddy { bottom: calc(var(--nav-h) + var(--safe-b) + 74px); }
-.home-foot { padding-bottom: 90px; }
+/* Trợ lý Sen nằm trong thanh đầu trang, cạnh chuông: không nổi trên nội dung nên không che nút hay ô nhập. Trang có thanh hành động, ô soạn tin, bản đồ thì không hiện. */
+.buddy { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0; border: 0; border-radius: 21px; background: none; color: var(--accent); font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; }
+.buddy svg { flex: none; width: 42px; height: 42px; border-radius: 50%; }
+.buddy span { display: none; }
+.page-head .buddy { padding-right: 13px; border: 1px solid var(--line); background: var(--surface); }
+.page-head .buddy svg { width: 40px; height: 40px; }
+.page-head .buddy span { display: inline; }
+.page-head-actions:has(> :nth-child(3)) .buddy { padding: 0; border: 0; background: none; }
+.page-head-actions:has(> :nth-child(3)) .buddy span { display: none; }
+.page-head-actions:has(> :nth-child(3)) .buddy svg { width: 42px; height: 42px; }
+/* Máy hẹp: không đủ chỗ cho chữ thì chỉ còn hình, để tên trang vẫn nằm một dòng. */
+@media (max-width: 379px) { .page-head .buddy { gap: 5px; padding-right: 10px; font-size: 13px; } :root:not([data-mode='advanced']) .page-head:has(.buddy) h1 { font-size: 21px; white-space: nowrap; } :root:not([data-mode='advanced']) .page-head:has(.page-head-actions > :nth-child(3)) h1 { font-size: 20px; } }
+@media (max-width: 339px) { .page-head .buddy { padding: 0; border: 0; background: none; } .page-head .buddy svg { width: 42px; height: 42px; } .page-head .buddy span { display: none; } }
+@media (max-width: 379px) { [data-mode='advanced'] .page-head .buddy { padding: 0; border: 0; background: none; } [data-mode='advanced'] .page-head .buddy svg { width: 42px; height: 42px; } [data-mode='advanced'] .page-head .buddy span { display: none; } }
+/* Thanh có thêm nút khác cạnh Sen: tên trang dài thì xuống hai dòng chứ không bị cắt. */
+@media (max-width: 520px) {
+  .topbar:has(.buddy + *) .topbar-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.2; white-space: normal; }
+  .topbar:has(.buddy + * + *) { gap: 4px; } .topbar:has(.buddy + * + *) .topbar-actions { gap: 2px; } .topbar:has(.buddy + * + *) .topbar-title { font-size: 16px; }
+}
+@media (max-width: 359px) { .topbar:has(.buddy + * + *) .topbar-title { font-size: 14.5px; } }
+.bare .buddy, .has-action-bar .buddy, body:has(.comment-bar, .vm-stage) .buddy { display: none; }
+.home-foot { padding-bottom: 76px; }
 .guide-search { width: 100%; min-height: 54px; margin-bottom: 12px; padding: 0 16px; border: 2px solid var(--accent-line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
 .guide-none { font-size: 17px; }
 .buddy-hello { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 17px; }

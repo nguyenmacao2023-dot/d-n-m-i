@@ -1,4 +1,5 @@
-// Trợ lý "Sen": hình nhỏ nằm ở góc màn hình, bấm vào là hỏi được ngay tại trang đang xem. Hướng dẫn soạn sẵn, đọc thành tiếng được; bật tính năng sen thì trò chuyện được.
+// Trợ lý "Sen": hình nhỏ ở thanh trên cùng của mọi trang, bấm vào là hỏi được ngay tại trang đang xem. Hướng dẫn soạn sẵn, đọc thành tiếng được; bật tính năng sen thì trò chuyện được.
+// Nằm trong thanh đầu trang chứ không nổi trên nội dung, nên không che nút hay ô nhập nào (tests/trinh-duyet/kich-ban/32-sen.mjs).
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { openSheet } from './overlay.js';
@@ -13,13 +14,13 @@ async function ask() {
   const chat = chatOn();
   const el = openSheet(t('buddy.title'), html`<div class="buddy-hello">${FACE}<p>${t(chat ? 'sen.hello' : 'buddy.hello')}</p></div>${chatBox()}${topicList(last, !chat)}<a class="btn btn-quiet btn-block guide-more" href="#/tai-khoan/tro-giup">${t('guide.more')}</a>`, 'is-buddy');
   el.querySelectorAll('[data-topic]').forEach((d) => d.addEventListener('toggle', () => { if (d.open) last = d.dataset.topic; }));
+  // Đóng bảng hay sang trang khác thì thôi đọc. Đăng ký lại cùng một hàm không bị nhân đôi.
+  el.addEventListener('close', stopSpeaking);
+  window.addEventListener('hashchange', stopSpeaking);
   mountGuide(el);
   mountChat(el);
 }
 
-export function initBuddy() {
-  document.body.insertAdjacentHTML('beforeend', String(html`<button type="button" class="buddy" aria-label="${t('buddy.title')}">${FACE}<span>${t('buddy.name')}</span></button>`));
-  document.querySelector('.buddy').addEventListener('click', () => ask().catch(console.error));
-  document.getElementById('sheet').addEventListener('close', stopSpeaking);
-  window.addEventListener('hashchange', stopSpeaking);
-}
+/** Nút Sen đặt trong thanh đầu trang. Chữ chỉ hiện ở đầu các trang chính, nơi có đủ chỗ (css/pages.css). */
+export const buddyButton = () => html`<button type="button" class="buddy" data-action="buddy" aria-label="${t('buddy.title')}">${FACE}<span aria-hidden="true">${t('buddy.title')}</span></button>`;
+export const buddyActions = { buddy: () => ask().catch(console.error) };
