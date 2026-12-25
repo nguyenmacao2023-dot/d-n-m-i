@@ -4,6 +4,7 @@
 
 - Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
 - Production: `main` đang ở `7a831ed` từ ngày 25/12/2026, gồm tên mới Chợ Việt Macao (`65a242e`) và các tính năng cùng ngày; chủ dự án đã duyệt; Vercel báo dựng xong. Quay lại bản ngay trước: trong Vercel chọn bản dựng của `65a242e` (đã có tên mới). Không cần đổi database khi quay lại.
+- Edge Function `push` trên Production: phiên bản 6, ngày 25/12/2026, ghim theo commit `7a831ed` (chỉ đổi tên web trong thông báo thử). Quay lại: triển khai lại với commit `15d5c0a`, giữ `verify_jwt` tắt. Staging chưa cập nhật. Hàm `account` không đổi.
 - Edge Function và cấu hình Vercel: **không đổi gì**.
 - Database staging và Production: đã chạy `supabase/proposals/security_fixes.sql` ngày 24/12/2026 (`v17_security_fixes`). Bản Preview dùng database này. Hoàn tác: `security_fixes_rollback.sql`.
 - Đọc theo thứ tự: [AUDIT_REPORT.md](AUDIT_REPORT.md) (tìm thấy gì), [FIXES_AND_TESTS.md](FIXES_AND_TESTS.md) (đã sửa gì, thử ra sao), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (còn gì, cần ai quyết).
