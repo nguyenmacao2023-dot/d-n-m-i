@@ -76,4 +76,14 @@ export default [
     x.ok((await note.innerText()).includes('Gửi lúc'), 'Không ghi giờ gửi');
     await x.until(async () => (await page.locator('[data-post] img[src^="data:image/jpeg"], [data-post] img[src^="blob:"]').count()) === 1, 'Không tách được ảnh');
   }],
+  ['bản viết sẵn: hiện ở danh sách chờ và điền thẳng vào form', async (x) => {
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'nội dung gốc', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString(),
+      draft: { verdict: 'ready', category: 'thanh-ly', title: 'Bán vali cỡ lớn', description: 'Vali còn tốt.', price: '200', currency: 'MOP', warnings: ['Xem lại khu vực'] } });
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    x.ok((await page.locator('#main').innerText()).includes('Claude đã viết sẵn'), 'Danh sách không báo đã viết sẵn');
+    await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
+    await page.locator('[data-post] [name=title]').waitFor();
+    x.same(await page.inputValue('[data-post] [name=title]'), 'Bán vali cỡ lớn', 'Không điền bản viết sẵn');
+    x.same(await page.inputValue('[data-post] [name=price]'), '200', 'Không điền giá');
+  }],
 ];

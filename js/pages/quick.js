@@ -6,7 +6,7 @@ import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { getUser, loadProfile } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
-import { sendQuick, listQuick, deleteQuick } from '../services/quick.js';
+import { sendQuick, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { toast } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, notice, emptyState } from '../ui/components.js';
@@ -64,6 +64,7 @@ export async function reviewQuickPage() {
   return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone}${r.seller && ` · ${r.seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
+      ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>

@@ -16,7 +16,7 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick, draftQuick, cropShots, findCrops } from '../services/quick.js';
+import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, readQuickDraft } from '../services/quick.js';
 import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
@@ -385,10 +385,11 @@ export async function postPage(_, query) {
     const quick = rows.find((r) => r.id === query.nhanh);
     if (quick) {
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
-      const ai = await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
+      const ai = quick.draft ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
       ai.warnings = [...duplicateWarnings(quick, rows), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
-      const crops = ai.basic ? (quick.images.length ? [] : await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; })) : ai.crops;
+      const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length;
+      const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : ai.crops;
       const cut = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
       return listingForm({ title, user, quick: { ...quick, ai, images: [...quick.images, ...cut].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone, seller: quick.seller ?? '', source: quick.source ?? '' } });
     }
