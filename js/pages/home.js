@@ -12,7 +12,6 @@ import { TOPICS } from '../services/rules.js';
 import { getArea } from '../ui/actions.js';
 import { dayBanner, mountDayBanner, dragTrack, bannerCredits } from '../ui/day-banner.js';
 import { gemGrid, pageHead, secHead } from '../ui/sketch.js';
-import { buddyButton } from '../ui/buddy.js';
 import { todayChips, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { quickCard, quickPost, mountQuickPost } from '../ui/post-types.js';
 import { installBar } from '../ui/install-bar.js';
@@ -111,7 +110,7 @@ export async function homePage() {
   return {
     title: CONFIG.appName, nav: 'home',
     body: full ? html`<div class="market is-full">${installBar()}
-      <header class="market-top"><div class="market-head"><a class="market-brand" href="#/"><img src="assets/brand/icon-192.png" alt="" width="40" height="40"><span><b>Chợ Việt Macao</b><small>${t('hr.tag')}</small></span></a><div class="page-head-actions">${buddyButton()}${bellButton()}</div></div>
+      <header class="market-top"><div class="market-head"><a class="market-brand" href="#/"><img src="assets/brand/icon-192.png" alt="" width="40" height="40"><span><b>Chợ Việt Macao</b><small>${t('hr.tag')}</small></span></a><div class="page-head-actions">${bellButton()}</div></div>
         <h1 class="sr-only">Chợ Việt Macao</h1>
         ${dayBanner()}${todayChips()}</header>
       ${search}
