@@ -1,5 +1,5 @@
 -- Đăng nhanh không cần tài khoản: tin nằm chờ, chỉ quản trị viên đọc được và đăng lên.
--- CHƯA áp dụng ở đâu. Chạy trên staging trước. Hoàn tác: quick_posts_rollback.sql
+-- Đủ bộ gồm bảy tệp, chạy theo thứ tự: quick_posts, shots, source, draft, phone, split, limit. Hoàn tác cả bộ: quick_posts_rollback.sql
 create table public.quick_posts (
   id uuid primary key default gen_random_uuid(),
   body text not null check (char_length(body) between 10 and 3000),

@@ -1,7 +1,7 @@
 // Đăng nhanh (#/dang-nhanh) cho người gửi, và danh sách chờ duyệt (#/duyet-tin) cho quản trị viên.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isDemo } from '../core/config.js';
+import { isDemo, hasFeature } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { refresh } from '../core/router.js';
 import { getUser, loadProfile } from '../services/session.js';
@@ -17,7 +17,7 @@ export async function quickPage(_, query) {
     title, nav: 'post',
     body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
       <p class="notice">${t('quick.intro')}</p>
-      ${!isDemo && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
+      ${!isDemo && hasFeature('vietTin') && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
       <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
       <div class="field" data-photos><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>
@@ -68,7 +68,7 @@ export async function reviewQuickPage() {
   return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
-      ${!r.draft && html`<p class="notice"><span>${t('quick.waiting')}</span></p>`}
+      ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>

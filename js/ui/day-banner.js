@@ -40,19 +40,21 @@ export function dragTrack(track, onMove) {
   const items = () => [...track.children];
   const middle = (el) => el.offsetLeft + el.offsetWidth / 2 - track.offsetLeft;
   const index = () => { const at = track.scrollLeft + track.clientWidth / 2; const far = items().map((el) => Math.abs(middle(el) - at)); return far.indexOf(Math.min(...far)); };
-  const go = (i, smooth = true) => { const el = items()[i]; if (el) track.scrollTo({ left: middle(el) - track.clientWidth / 2, behavior: smooth && !calm() ? 'smooth' : 'instant' }); };
+  let aim = -1; // thẻ đang trượt tới; -1 là đang đứng yên hoặc người dùng tự vuốt
+  const go = (i, smooth = true) => { const el = items()[i]; if (el) aim = i; if (el) track.scrollTo({ left: middle(el) - track.clientWidth / 2, behavior: smooth && !calm() ? 'smooth' : 'instant' }); };
   let last = -1;
   let width = track.clientWidth;
   const tell = () => {
-    if (track.clientWidth !== width) { width = track.clientWidth; if (last >= 0) { go(last, false); return; } } // xoay máy hoặc đổi cỡ cửa sổ: giữ đúng thẻ đang xem
+    if (track.clientWidth !== width) { width = track.clientWidth; if (last >= 0) go(aim >= 0 ? aim : last, false); } // xoay máy, đổi cỡ cửa sổ, tin vừa tải xong: giữ đúng thẻ đang xem hoặc vừa bấm
     const i = index();
+    if (i === aim) aim = -1;
     if (i !== last) { last = i; onMove(i); }
   };
   track.addEventListener('scroll', tell, { passive: true });
   new ResizeObserver(tell).observe(track);
   // Kéo bằng chuột. Màn hình cảm ứng đã vuốt được sẵn.
   let from = null;
-  track.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) from = { x: e.clientX, left: track.scrollLeft, moved: false, at: index() }; });
+  track.addEventListener('pointerdown', (e) => { aim = -1; if (e.pointerType === 'mouse' && e.button === 0) from = { x: e.clientX, left: track.scrollLeft, moved: false, at: index() }; });
   const move = (e) => {
     if (!from) return;
     const by = e.clientX - from.x;
