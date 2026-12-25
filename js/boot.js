@@ -7,6 +7,9 @@ if (location.hostname !== 'd-n-m-i-tau.vercel.app') {
   document.head.append(rule);
 }
 
+// Lời mời cài của Chrome có thể tới trước khi ứng dụng tải xong: giữ lại cho services/install.js.
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); globalThis.installOffer = e; }, { once: true });
+
 // Tô đúng buổi ngay từ đầu để không chớp nền sáng lúc đêm. Lỗi ở đây thì giữ giao diện sáng.
 try { (await import('./core/theme.js')).applyTheme(); } catch (error) { console.error(error); }
 

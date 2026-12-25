@@ -17,6 +17,7 @@ import { countUnread } from './services/marketplace.js';
 import { countMessages, onRead, resendAll } from './services/chat.js';
 import { initRealtime, onPing } from './services/realtime.js';
 import { initPush } from './services/push.js';
+import { startInstall } from './ui/install-bar.js';
 import { openGate } from './ui/auth.js';
 import { homePage } from './pages/home.js';
 import { functionsPage, livingPage, storesPage, ratesPage } from './pages/functions.js';
@@ -341,6 +342,7 @@ if (oauth) {
   toast(oauth.error ?? t('auth.signedIn'), oauth.error ? 'error' : 'ok');
 }
 // Bấm liên kết trong email (xác nhận tài khoản, đặt lại mật khẩu) thì quay về đây kèm phiên đăng nhập.
+startInstall(); // trước mọi việc phải đợi: trình duyệt chỉ báo cho cài một lần
 const isEmailLink = /^#(access_token|error)=/.test(location.hash);
 if (isEmailLink && isDemo) { writeStore('demo', false); location.reload(); await new Promise(() => {}); }
 // Đang ở tài khoản khác hay chưa đăng nhập thì đều phải hỏi. Đóng bảng bằng cách nào khác nút đồng ý cũng là không đổi.

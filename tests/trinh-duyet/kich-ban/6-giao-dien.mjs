@@ -87,7 +87,7 @@ export default [
   ...['night', 'evening'].map((time) => [`nền tối (${time}): chữ đạt tương phản ở mọi trang, kiểu Cơ bản và Nâng cao`, async (x) => {
     const chat = furnish(x);
     const page = await x.open('#/', { user: WHO.lan, store: { theme: 'dark', mode: time === 'night' ? 'advanced' : 'basic' } });
-    await tour(x, page, hashes(x, chat), async () => { await page.evaluate((v) => { document.documentElement.dataset.time = v; }, time); return (await page.evaluate(contrast)).low; });
+    await tour(x, page, hashes(x, chat), async () => { await page.waitForFunction(() => !document.querySelector('#main[aria-busy=true], #main [data-results][aria-busy=true]')); /* đang tải lại thì danh sách mờ đi */ await page.evaluate((v) => { document.documentElement.dataset.time = v; }, time); return (await page.evaluate(contrast)).low; });
   }]),
   ...['zh-CN', 'en'].map((lang) => [`đổi ngôn ngữ sang ${lang}: giao diện đổi, tải lại vẫn giữ, không sót tiếng Việt ở thanh dưới`, async (x) => {
     const page = await x.open('#/tai-khoan/cai-dat');

@@ -18,7 +18,7 @@ import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
-import { install, installState } from '../services/install.js';
+import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
@@ -271,14 +271,7 @@ const handlers = {
   },
   /* Bài soạn sẵn để dán vào nhóm Facebook, Zalo. */
   advert: async (el) => { const l = await getListing(el.dataset.id); if (!l) throw new Error(t('error.notFound')); const { openAdvert } = await import('./advert.js'); openAdvert(l, shareUrl(`#/tin/${l.id}`)); },
-  /* Cài lên màn hình chính: trình duyệt cho hỏi thì hỏi luôn, không thì chỉ cách làm bằng tay. */
-  install: async () => {
-    const state = installState();
-    const answer = state === 'ready' ? await install() : null;
-    if (answer) { toast(t('install.done')); refresh(); }
-    if (answer !== null) return; // false: người dùng vừa từ chối
-    openSheet(t('install.title'), state === 'ios' ? html`<ol class="first-steps">${['push.install1', 'push.install2'].map((k) => html`<li>${t(k)}</li>`)}</ol>` : html`<p class="sheet-text">${t('install.other')}</p>`);
-  },
+  ...installActions,
   'manage-listing': (el) => openManage(el.dataset.id),
   /* Đăng tin mới giống tin cũ. Đang có nháp khác thì hỏi trước, vì mỗi người chỉ có một nháp. */
   'copy-listing': ({ dataset: d }) => {

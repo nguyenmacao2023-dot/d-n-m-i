@@ -89,3 +89,14 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 - Chưa đi thử ngoài phố. Đường lấy từ OpenStreetMap nên có thể thiếu lối mới mở hoặc đường tạm đóng.
 - Không dùng được khi mất mạng nếu máy chưa từng mở bảng Chỉ đường.
 - Người dùng báo nút Google Maps "không hoạt động" trên điện thoại. Liên kết đúng và mở được trên Chromium; chưa tái hiện được lỗi trên máy thật nên chưa rõ nguyên nhân.
+
+## Mời cài ứng dụng (25/12/2026)
+
+Mã: `js/services/install.js`, `js/ui/install-bar.js`, `js/core/device.js`. Bài thử: `tests/trinh-duyet/kich-ban/30-moi-cai.mjs`.
+
+- Dải mời chỉ ở đầu trang Chợ, trên điện thoại và máy tính bảng. Người vào thẳng một tin từ liên kết chia sẻ chưa thấy cho tới khi sang trang Chợ.
+- Mở từ biểu tượng ngoài màn hình chính (`navigator.standalone` trên iPhone, `display-mode: standalone` trên máy khác) thì không mời.
+- iPhone tách bộ nhớ của Safari và của ứng dụng đã cài: đã cài mà vẫn vào bằng Safari thì còn thấy dải mời, trừ khi đã bấm "Mình đã cài xong" (thôi hẳn) hoặc ✕ (nghỉ 7 ngày). Trang web không có cách nào hỏi iPhone xem đã cài chưa.
+- Chrome trên Android chỉ cho trang hỏi cài sau khi người dùng đã chạm vào trang và xem khoảng 30 giây. Bấm "Cài" sớm hơn thì hiện ba bước làm tay; đang đọc mà Chrome cho phép thì nút "Cài ngay" hiện thêm.
+- Cài từ bản Preview thì biểu tượng mở bản Preview, không phải bản chính thức.
+- Chưa thử trên iPhone và Android thật; bài thử giả lập hai cách nhận biết và lời mời của Chrome.

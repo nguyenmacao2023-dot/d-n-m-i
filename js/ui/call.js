@@ -1,6 +1,7 @@
 // Màn hình gọi thoại và kết nối giữa hai máy. Tiếng nói đi thẳng từ máy này sang máy kia (WebRTC, luôn mã hóa), hoặc qua máy chủ trung chuyển khi hai mạng không cho nối thẳng; không đi qua và không được lưu ở máy chủ của chợ.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { isApple } from '../core/device.js';
 import { pathsOf, hasRelay, isReadyToSend, speakerRoutes } from '../core/call.js';
 import { icon } from './icons.js';
 import { avatar } from './components.js';
@@ -165,7 +166,6 @@ async function findSpeaker(c) {
   }
   draw();
 }
-const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function connect(c, servers) {
   const pc = new RTCPeerConnection({ iceServers: servers });
   c.pc = pc;

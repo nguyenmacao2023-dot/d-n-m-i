@@ -14,6 +14,7 @@ import { dayBanner, mountDayBanner, dragTrack, bannerCredits } from '../ui/day-b
 import { gemGrid, pageHead, secHead } from '../ui/sketch.js';
 import { todayChips, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { quickCard, quickPost, mountQuickPost } from '../ui/post-types.js';
+import { installBar } from '../ui/install-bar.js';
 import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, bellButton, laterBox, fillLater, priceText, favoriteButton } from '../ui/components.js';
 import { shopCard } from './functions.js';
 import { getMode } from '../core/mode.js';
@@ -106,7 +107,7 @@ export async function homePage() {
       <div data-listings>${listings ?? waiting(full)}</div>`;
   return {
     title: CONFIG.appName, nav: 'home',
-    body: full ? html`<div class="market is-full">
+    body: full ? html`<div class="market is-full">${installBar()}
       <header class="market-top"><div class="market-head"><a class="market-brand" href="#/"><img src="assets/brand/icon-192.png" alt="" width="40" height="40"><span><b>Chợ Việt Macao</b><small>${t('hr.tag')}</small></span></a>${bellButton()}</div>
         <h1 class="sr-only">Chợ Việt Macao</h1>
         ${dayBanner()}${todayChips()}</header>
@@ -119,7 +120,7 @@ export async function homePage() {
       ${laterBox('talks')}
       ${laterBox('shops')}
       ${laterBox('news')}
-      ${foot}</div>` : html`<div class="market">
+      ${foot}</div>` : html`<div class="market">${installBar()}
       ${pageHead(t('nav.market'), bellButton())}
       ${dayBanner()}
       ${search}

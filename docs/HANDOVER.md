@@ -45,7 +45,7 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | Mở một danh mục chưa có tin, bấm "Báo khi có tin mới" | Khách được mời đăng nhập, xong là chuông bật; trang Tìm kiếm đã lưu có mục đó |
 | Mở tin của mình, bấm "Chép bài rao" rồi dán vào Facebook | Đủ tên, giá, khu vực, liên kết; không có số điện thoại của phần liên hệ |
 | Mở "Tờ rơi có mã QR", quét bằng máy khác | Mở đúng tin; lưu ảnh và gửi qua Zalo được |
-| Cá nhân, Mời bạn bè, "Cài lên màn hình chính" | Android hỏi cài; iPhone hiện hai bước làm tay |
+| Đầu trang Chợ (điện thoại, máy tính bảng) và Cá nhân, Mời bạn bè | Android hỏi cài, hoặc chỉ ba bước khi Chrome chưa cho hỏi; iPhone chỉ ba bước; trong Facebook, WeChat, Zalo chỉ cách mở ra trình duyệt. Mở từ biểu tượng ngoài màn hình chính thì không mời |
 | Trang Thời tiết | Có cảnh báo thì hiện cảnh báo; không đọc được thì nói là chưa đọc được |
 
 ## Khi sửa tiếp
