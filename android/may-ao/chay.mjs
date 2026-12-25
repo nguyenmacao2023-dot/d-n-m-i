@@ -56,6 +56,13 @@ const step = async (name, run) => {
   }
 };
 
+process.on('uncaughtException', (error) => {
+  console.log(`HỎNG lúc khởi động: ${error.stack.slice(0, 1500)}`);
+  try { shot('hong-khoi-dong'); } catch { /* máy ảo đang bận */ }
+  writeFileSync(join(OUT, 'logcat.txt'), sh('logcat -d -t 3000'));
+  process.exit(1);
+});
+
 const web = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
@@ -76,7 +83,7 @@ const tapLink = async (page, attrs) => {
 };
 
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0');
-console.log('Máy ảo: Android', sh('getprop ro.build.version.release'), '|', sh('dumpsys webviewupdate | grep -i "current webview"'));
+console.log('Máy ảo: Android', sh('getprop ro.build.version.release'), '|', sh('dumpsys webviewupdate | grep -m1 -i "current webview package"'));
 adb('install', '-r', '-t', APK);
 adb('reverse', 'tcp:8123', 'tcp:8123');
 sh(`am start -W -n ${APP}/.MainActivity`);
@@ -87,7 +94,7 @@ const view = await device.webView({ pkg: APP }, { timeout: 60000 });
 const page = await view.page();
 const context = page.context();
 context.setDefaultTimeout(20000);
-await until(() => page.url().startsWith('http'), 'Trang trong app');
+await until(() => page.url().startsWith('http'), 'Trang trong app').catch(async (error) => { throw new Error(`${error.message}, đang ở ${page.url()} | ${await page.evaluate(() => `${location.href} ${document.readyState} ${document.body?.innerText.slice(0, 200)}`).catch((e) => e.message)}`); });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await context.route(/supabase\.co/, (r) => server.handle(r));

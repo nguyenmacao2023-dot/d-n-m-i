@@ -31,7 +31,9 @@ jobs:
           keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/tam.p12" -alias tam -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Tam" -storepass tam-thoi
           printf 'storeFile=%s\nstorePassword=tam-thoi\nkeyAlias=tam\nkeyPassword=tam-thoi\n' "$RUNNER_TEMP/tam.p12" > "$RUNNER_TEMP/khoa.properties"
           set -o pipefail
-          { ./gradlew -q testReleaseUnitTest lintRelease assembleRelease "-Pkhoa=$RUNNER_TEMP/khoa.properties" && ./gradlew -q assembleDebug -Ptrang=http://localhost:8123/; } 2>&1 | tee "$RUNNER_TEMP/dung.txt"
+          mkdir -p "$RUNNER_TEMP/robolectric" # Maven Central hay chặn máy của GitHub: lấy từ bản sao của Google
+          for v in 9-robolectric-4913185-2-i7 14-robolectric-10818077-i7; do curl -sSfL --retry 3 -o "$RUNNER_TEMP/robolectric/android-all-instrumented-$v.jar" "https://maven-central.storage-download.googleapis.com/maven2/org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar"; done
+          { ./gradlew -q testReleaseUnitTest lintRelease assembleRelease "-Pkhoa=$RUNNER_TEMP/khoa.properties" "-Probolectric=$RUNNER_TEMP/robolectric" && ./gradlew -q assembleDebug -Ptrang=http://localhost:8123/; } 2>&1 | tee "$RUNNER_TEMP/dung.txt"
       - name: Mở máy ảo
         timeout-minutes: 10
         run: |
