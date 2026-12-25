@@ -1,7 +1,7 @@
 // Đăng nhanh không cần tài khoản (supabase/proposals/quick_posts.sql).
 import { t } from '../core/i18n.js';
 import * as api from './supabase.js';
-import { guessQuick } from './quick-rules.js';
+import { guessTyped } from './quick-rules.js';
 import { findPhotos } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
@@ -53,10 +53,8 @@ export async function helpWrite(typed) {
   } catch (error) {
     if (error.status === 429) throw new api.ApiError(t('help.limit'), error);
     if (![404, 503].includes(error.status)) throw error;
-    const { values } = guessQuick(typed);
-    // Bỏ số điện thoại rồi thì chữ "gọi", "sđt" còn trơ lại ở cuối tiêu đề.
-    const title = values.title.replace(/[\s,.;:-]*(?<!\p{L})(?:gọi(?: số| mình| em)?|sđt|sdt|số điện thoại|liên hệ|lh|alo|alô)[\s,.;:-]*$/iu, '');
-    return { ai: false, values: { category: values.category, title, price: values.price, currency: values.currency, area: values.area, attributes: values.attributes }, warnings: [], phone };
+    const values = guessTyped(typed);
+    return { ai: false, values: { category: values.category, title: values.title, price: values.price, currency: values.currency, area: values.area, attributes: values.attributes }, warnings: [], phone };
   }
 }
 

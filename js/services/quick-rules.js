@@ -132,3 +132,40 @@ export function duplicateWarnings(post, others) {
   if (same.some((o) => o.phone !== post.phone)) out.push('Nội dung giống tin của số điện thoại khác: coi chừng chép bài để lừa.');
   return out;
 }
+
+/* Nút "Viết giúp mình" khi chưa có AI: người đăng hay gõ không dấu và ghi giá như nói ("1800 một tháng"). */
+const PLAIN = [ // chỉ những cụm bỏ dấu rồi vẫn khó hiểu nhầm
+  ['viec-lam', 'tuyen|tim viec|viec lam|phu bep|phu quan|giup viec|luong'],
+  ['tim-tro', 'phong|giuong|o ghep|share nha|cho thue nha|tim tro'],
+  ['am-thuc', 'chan ga|banh chung|banh mi|banh|bun dau|do an|suat|tra sua|xoi|com hop'],
+  ['ve-may-bay', 've may bay|ve bay'],
+  ['gui-do', 'gui do|gui hang'],
+  ['sua-chuyen-nha', 'chuyen nha|sua dien|sua nuoc|sua may lanh'],
+  ['lam-dep', 'nail|lam mong|noi mi|cat toc|goi dau'],
+  ['cong-nghe', 'iphone|ipad|laptop|samsung|oppo|xiaomi|tai nghe|tivi'],
+  ['thanh-ly', 'thanh ly|pass lai|nhuong lai|do cu|tu lanh|ban hoc|may giat|vali|noi com|quat|ghe|xe day'],
+];
+const SPOKEN = /(?<![\d.,])(\d[\d.,]*)\s*(?:k\s+)?(?:\/|một|mot|mỗi|moi|1)?\s*(?:tháng|thang|giờ|gio|h|cái|cai|suất|suat|ngày|ngay|chục|chuc|kg|cân|can)(?![\p{L}])/iu;
+export function guessTyped(text) {
+  const { values } = guessQuick(text);
+  const clean = String(text ?? '').normalize('NFC').replace(PHONE, ' ');
+  const plain = clean.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  if (!values.category) {
+    const [slug, n] = PLAIN.map(([s, list]) => [s, (plain.match(words(list)) ?? []).length]).sort((a, b) => b[1] - a[1])[0];
+    if (n) values.category = slug;
+  }
+  if (!values.price) {
+    const found = readPriceFrom(clean);
+    // Số đứng trước "tháng", "giờ", "cái"... Số nhỏ là số lượng ("3 suất"), không phải giá.
+    const spoken = [...clean.matchAll(new RegExp(SPOKEN.source, 'giu'))].map((m) => m[1].replace(/[.,]/g, '')).filter((n) => Number(n) >= 10);
+    // Đồ thanh lý chỉ ghi một con số thì đó là giá.
+    const bare = values.category === 'thanh-ly' ? clean.match(/(?<![\p{L}\d.,/])\d{2,6}(?![\p{L}\d.,/])/gu) ?? [] : [];
+    const price = found.price || (spoken.length === 1 ? spoken[0] : bare.length === 1 ? bare[0] : '');
+    if (price) Object.assign(values, { price, currency: found.price ? found.currency : 'MOP' });
+  }
+  // Bỏ số điện thoại rồi thì chữ "gọi", "alo", "ai lấy" còn trơ lại ở cuối tiêu đề.
+  const tail = /[\s,.;:-]*(?<!\p{L})(?:gọi(?: số| mình| em)?|goi|sđt|sdt|số điện thoại|liên hệ|lien he|lh|alo|alô|ib|inbox|ai lấy|ai lay|ai cần|ai can)(?: em| mình| nhé)?[\s,.;:-]*$/iu;
+  while (tail.test(values.title)) values.title = values.title.replace(tail, '');
+  values.title &&= values.title[0].toLocaleUpperCase('vi') + values.title.slice(1);
+  return values;
+}

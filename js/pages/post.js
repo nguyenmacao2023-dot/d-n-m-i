@@ -346,10 +346,20 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       });
       /* Viết giúp: thay tiêu đề, mô tả (hoàn tác được); các ô khác chỉ điền khi còn trống; không đụng ô đã gõ. */
       const helpButton = form.querySelector('[data-help-write]');
+      let filled = []; // ô nút này đã điền lần trước: ô nào người đăng chưa sửa thì trả lại trước khi điền tiếp
+      const unfill = () => {
+        for (const { el, was, set } of filled.reverse()) {
+          if (!el.isConnected || el.value !== set) continue;
+          el.value = was;
+          el.dispatchEvent(new Event(el.name === 'category' ? 'change' : 'input', { bubbles: true }));
+        }
+        filled = [];
+      };
       helpButton?.addEventListener('click', async () => {
         const note = form.querySelector('[data-help-note]');
         const undo = form.querySelector('[data-help-undo]');
         const { title: heading, description: body } = form.elements;
+        unfill();
         const typed = [heading.value, body.value].map((x) => x.trim()).filter(Boolean).join('\n');
         if (typed.length < 5) { toast(t('help.empty'), 'error'); body.focus(); return; }
         if (!getUser()) { toast(t('help.login'), 'error'); return; }
@@ -359,10 +369,10 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const done = await helpWrite(typed);
           if (!form.isConnected) return;
           const before = { title: heading.value, description: body.value };
-          const put = (el, value, force = false) => { if (el && value && (force || !el.value)) { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+          const put = (el, value, force = false) => { if (el && value && (force || !el.value)) { const was = el.value; el.value = value; filled.push({ el, was, set: el.value }); el.dispatchEvent(new Event('input', { bubbles: true })); } };
           const { values } = done;
           const select = form.elements.category;
-          if (!select.value && values.category) { select.value = values.category; select.dispatchEvent(new Event('change', { bubbles: true })); }
+          if (!select.value && values.category) { select.value = values.category; filled.push({ el: select, was: '', set: select.value }); select.dispatchEvent(new Event('change', { bubbles: true })); }
           if (select.value === values.category) {
             for (const [key, value] of Object.entries(values.attributes ?? {})) {
               const boxes = [...form.querySelectorAll(`[data-field="${key}"] input[type=checkbox]`)];
@@ -378,7 +388,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           note.firstElementChild.textContent = [t(done.ai ? 'help.done' : 'help.basic'), ...done.warnings.map((w) => `• ${w}`)].join('\n');
           note.hidden = false;
           undo.hidden = !done.ai;
-          undo.onclick = () => { put(heading, before.title, true); put(body, before.description, true); heading.value = before.title; body.value = before.description; note.hidden = true; };
+          undo.onclick = () => { filled = filled.filter((f) => f.el !== heading && f.el !== body); put(heading, before.title, true); put(body, before.description, true); heading.value = before.title; body.value = before.description; note.hidden = true; };
           keepDraft();
         } catch (error) {
           if (error instanceof AuthRequiredError) toast(t('help.login'), 'error'); else toast(error.message, 'error');
