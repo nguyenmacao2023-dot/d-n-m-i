@@ -32,7 +32,7 @@ export async function quickPage() {
       const error = form.querySelector('[role=alert]');
       const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });
       // Ảnh màn hình giữ cỡ lớn hơn để chữ còn đọc được, và không quá cỡ AI nhận (để khung cắt khớp điểm ảnh).
-      const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 2, maxSide: 1560, button });
+      const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 6, maxSide: 1560, button });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
@@ -64,6 +64,7 @@ export async function reviewQuickPage() {
   return page(rows.length ? rows.map((r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
+      ${!r.draft && html`<p class="notice"><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>

@@ -3,6 +3,7 @@
 //   node scripts/xu-ly-tin-cho.mjs save tep.json  lưu bản viết: { "<id>": { verdict, category, ... } }
 // Cần biến môi trường QUICK_USER, QUICK_PASS (tài khoản quản trị); sau proxy thì thêm NODE_USE_ENV_PROXY=1.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { splitParts } from './tach-tin.mjs';
 import { CATEGORIES } from '../js/data/categories.js';
 
 const URL_ = 'https://orxwmpcytgmdqzpwbwqy.supabase.co';
@@ -35,6 +36,10 @@ if (mode === 'list') {
   const categories = CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
   console.log(JSON.stringify(posts.length ? { posts, categories } : { posts }));
 } else if (mode === 'save') {
-  for (const [id, draft] of Object.entries(JSON.parse(readFileSync(file, 'utf8')))) await call('/rest/v1/rpc/save_quick_draft', { p_id: id, p_draft: draft });
+  for (const [id, draft] of Object.entries(JSON.parse(readFileSync(file, 'utf8')))) {
+    if (draft.posts?.length > 1) { await call('/rest/v1/rpc/split_quick_post', { p_id: id, p_parts: splitParts(draft.posts) }); continue; }
+    const { shots, ...one } = draft.posts?.[0] ?? draft;
+    await call('/rest/v1/rpc/save_quick_draft', { p_id: id, p_draft: one });
+  }
   console.log('ok');
 }
