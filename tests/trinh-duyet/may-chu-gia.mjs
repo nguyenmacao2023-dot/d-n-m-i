@@ -470,9 +470,18 @@ export function createServer({ categories = {} } = {}) {
     ws.onClose(() => { sockets.delete(s); });
   }
 
+  // Đăng nhanh (supabase/proposals/quick_posts.sql).
+  PUBLIC_RPC.add('submit_quick_post');
+  const quick = [];
+  Object.assign(RPC, {
+    submit_quick_post: (a) => { quick.push({ id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, created_at: new Date().toISOString() }); return null; },
+    admin_quick_posts: () => quick,
+    delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
+  });
+
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, accounts, unsupported, log, rings, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, accounts, unsupported, log, rings, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),
