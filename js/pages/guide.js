@@ -13,11 +13,13 @@ const go = (id, href) => {
   return !isDemo && !getUser() && html`<button class="btn btn-primary btn-block" data-action="login">${t(`guide.${id}.go`)}${icon('arrow-right')}</button>`;
 };
 
+export const topicList = (open = '') => html`<div class="faq card guide">${TOPICS.map(([id, n, href]) => html`<details name="guide" data-topic="${id}" ${id === open ? 'open' : ''}><summary>${t(`guide.${id}.q`)}${icon('chevron-right')}</summary><ol>${steps(id, n)}</ol>${go(id, href)}</details>`)}</div>`;
+
 export async function guidePage() {
   return {
     title: t('guide.title'), nav: 'home',
     body: html`${topBar({ title: t('guide.title'), back: '#/' })}<p class="guide-intro">${t('guide.intro')}</p>
-      <div class="faq card guide">${TOPICS.map(([id, n, href]) => html`<details name="guide"><summary>${t(`guide.${id}.q`)}${icon('chevron-right')}</summary><ol>${steps(id, n)}</ol>${go(id, href)}</details>`)}</div>
+      ${topicList()}
       <a class="btn btn-quiet btn-block guide-more" href="#/tai-khoan/tro-giup">${t('guide.more')}</a>`,
   };
 }
