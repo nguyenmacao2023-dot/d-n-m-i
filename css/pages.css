@@ -340,3 +340,21 @@
 .invite .btn-row { width: 100%; }
 .flyer .menu-list { margin-top: 0; }
 .flyer .menu-list small { display: block; color: var(--text-2); font-weight: 400; font-size: 13px; }
+/* Trợ lý Sen nổi ở góc màn hình. Ẩn ở nơi nó sẽ che nút: thanh hành động, ô soạn tin, bản đồ, bàn phím đang mở. */
+.buddy { position: fixed; z-index: 19; right: max(10px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 30px); display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.buddy svg { width: 58px; height: 58px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 6px 16px rgb(3 40 28 / .3); }
+.buddy span { margin-top: -8px; padding: 1px 10px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 700; position: relative; }
+.bare .buddy, .has-action-bar .buddy, .keyboard-open .buddy, body:has(.comment-bar, .vm-stage) .buddy { display: none; }
+.has-fab .buddy { bottom: calc(var(--nav-h) + var(--safe-b) + 74px); }
+.home-foot { padding-bottom: 90px; }
+.guide-search { width: 100%; min-height: 54px; margin-bottom: 12px; padding: 0 16px; border: 2px solid var(--accent-line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+.guide-none { font-size: 17px; }
+.buddy-hello { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 17px; }
+.buddy-hello svg { flex: none; width: 56px; height: 56px; }
+.guide-open { margin-bottom: 14px; min-height: 58px; font-size: 17px; }
+.guide-intro { font-size: 17px; margin: 0 0 12px; }
+.guide summary { min-height: 64px; font-size: 18px; }
+.guide ol { margin: 0; padding: 0 18px 14px 40px; font-size: 17px; line-height: 1.55; }
+.guide li { margin-bottom: 8px; }
+.guide .btn { width: calc(100% - 28px); margin: 0 14px 16px; min-height: 54px; font-size: 16px; }
+.guide-more { margin-top: 14px; }
