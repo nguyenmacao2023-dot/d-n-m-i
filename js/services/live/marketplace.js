@@ -61,7 +61,7 @@ async function toListings(rows) {
     return { id: r.id, ownerId: r.owner_id, storeId: r.store_id, category: r.category_id, title: r.title, description: r.description ?? '', price: r.price, currency: r.currency, priceUnit: r.price_unit ?? '',
       area: r.area ?? store?.area, available: r.is_available, featured: r.is_featured, isHidden: r.is_hidden, status: r.status, favoriteCount: r.favorite_count, isFavorited: favorites.has(r.id),
       publishedAt: r.published_at ?? r.created_at, expiresAt: r.expires_at, attributes: cleanAttributes(r.category_id, r.category_data), place: cleanPlace(r.category_data?.place), seller: cleanSeller(r.category_data?.seller), source: cleanSource(r.category_data?.source), images: r.listing_images.sort((a, b) => a.sort_order - b.sort_order).map((i) => listingPhoto(i.storage_path)),
-      store, sellerName: store?.name ?? r.owner?.display_name ?? t('member'), sellerIsPublic: Boolean(r.owner?.is_public), sellerAvatar: store ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
+      store, sellerName: (!store && r.category_data?.proxy && cleanSeller(r.category_data.seller)) || (store?.name ?? r.owner?.display_name ?? t('member')), proxyBy: !store && r.category_data?.proxy && cleanSeller(r.category_data.seller) ? r.owner?.display_name ?? t('member') : '', sellerIsPublic: !r.category_data?.proxy && Boolean(r.owner?.is_public), sellerAvatar: store || r.category_data?.proxy ? null : personPhoto(r.owner?.avatar_url), contacts: {}, commentCount: r.post?.comment_count ?? 0 };
   });
 }
 
@@ -268,11 +268,11 @@ export async function saveListing(input, id = null) {
   const [old] = id ? await api.select('listings', [['select', 'category_data,listing_images(storage_path)'], ['id', `eq.${id}`], ['owner_id', `eq.${me.id}`]]) : [];
   if (id && !old) throw new Error(t('error.listingGone'));
   assertValid(validateListing(input, { isNew: !id, old: old?.category_data }));
-  const { category, attributes, place, seller, source, ...fields } = listingFields(input);
+  const { category, attributes, place, seller, proxy, source, ...fields } = listingFields(input);
   const target = id ?? input.draftId ?? crypto.randomUUID();
   const before = old?.listing_images.map((r) => r.storage_path) ?? [];
   await storeWithPhotos('listing-images', input.images ?? [], async (paths) => {
-    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: { ...attributes, ...(place && { place }), ...(seller && { seller }), ...(source && { source }) } }, p_images: paths });
+    await api.rpc('save_listing', { p_id: target, p_data: { ...fields, store_id: input.storeId || null, category_id: category, category_data: { ...attributes, ...(place && { place }), ...(seller && { seller }), ...(proxy && { proxy }), ...(source && { source }) } }, p_images: paths });
     await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
   });
   return target;

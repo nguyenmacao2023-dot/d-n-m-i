@@ -153,6 +153,8 @@ export default {
   'quick.swipe': 'Vuốt ngang để xem {n} ảnh',
   'quick.postedUnknown': 'Không rõ giờ bài gốc',
   'quick.waiting': 'Chưa viết. Claude tự viết và tách bài vào phút 19 mỗi giờ.',
+  'listing.via': '{name} đăng hộ',
+  'quick.guestSeller': 'Người đăng ẩn danh',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Không cần tài khoản. Tin được duyệt rồi mới hiện lên web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

@@ -91,20 +91,23 @@ export async function labelPhotos(photos, items, currency) {
     const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
     const ctx = canvas.getContext('2d');
     ctx.drawImage(img, 0, 0);
-    let size = Math.round(img.width / 15);
+    // Trang tin cắt bớt trên dưới, che phần đáy bằng thẻ tên tin và bên phải bằng ảnh nhỏ: đặt nhãn gọn ngay dưới giữa ảnh.
+    const room = img.width * 0.72;
+    let size = Math.round(img.width / 20);
     const texts = lines.map((i) => `${i.name} · ${money(i, currency)}`);
     ctx.font = `bold ${size}px sans-serif`;
     const widest = Math.max(...texts.map((x) => ctx.measureText(x).width));
-    if (widest > img.width * 0.92) size = Math.floor(size * img.width * 0.92 / widest);
-    const band = size * 1.5 * texts.length + size * 0.5;
-    // Khung ảnh trên tin là 4:3 và cắt đều trên dưới: đặt dòng giá ở đáy phần còn nhìn thấy.
-    const bottom = (img.height + Math.min(img.height, img.width * 0.75)) / 2;
-    ctx.fillStyle = 'rgba(0,0,0,.65)';
-    ctx.fillRect(0, bottom - band, img.width, band);
+    if (widest > room) size = Math.floor(size * room / widest);
     ctx.font = `bold ${size}px sans-serif`;
+    const width = Math.max(...texts.map((x) => ctx.measureText(x).width)) + size;
+    const band = size * 1.4 * texts.length + size * 0.4;
+    const center = img.width * 0.43;
+    const bottom = Math.min(img.height, img.height / 2 + img.width * 0.16);
+    ctx.fillStyle = 'rgba(0,0,0,.68)';
+    ctx.fillRect(center - width / 2, bottom - band, width, band);
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
-    texts.forEach((x, k) => ctx.fillText(x, img.width / 2, bottom - band + size * 1.5 * (k + 1) - size * 0.1));
+    texts.forEach((x, k) => ctx.fillText(x, center, bottom - band + size * 1.4 * (k + 1) - size * 0.15));
     return canvas.toDataURL('image/jpeg', 0.85);
   }));
 }

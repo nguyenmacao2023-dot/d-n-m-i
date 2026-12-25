@@ -153,6 +153,8 @@ export default {
   'quick.swipe': '左右滑动查看 {n} 张照片',
   'quick.postedUnknown': '原帖时间不明',
   'quick.waiting': '尚未撰写。Claude 每小时第 19 分钟自动撰写并拆分。',
+  'listing.via': '{name} 代发',
+  'quick.guestSeller': '匿名发布者',
   'quick.title': '快速发布',
   'quick.intro': '无需账号。信息经审核后才会显示。联系电话会提供给看信息的人。',
   'quick.body': '信息内容',

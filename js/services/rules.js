@@ -83,7 +83,7 @@ export function listingFields(input) {
     if (f.preset && value === f.preset && value === f.fallback) continue; // giá trị ngầm không cần ghi: mở tin cũ rồi lưu lại thì dữ liệu không đổi
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
-  return { seller: cleanSeller(input.seller), source: cleanSource(input.source), category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
+  return { seller: cleanSeller(input.seller), proxy: Boolean(input.proxy) && Boolean(cleanSeller(input.seller)), source: cleanSource(input.source), category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
     price: price === 0 && category.noFree ? null : price, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 

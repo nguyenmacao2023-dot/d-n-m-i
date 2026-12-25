@@ -90,4 +90,15 @@ export default [
     const seen = await page.locator('[data-preview]').innerText();
     x.ok(seen.includes('Bán vali cỡ lớn') && seen.includes('200') && seen.includes('Vali còn tốt.') && seen.includes('Bài gốc đăng: khoảng 20:51'), 'Xem trước thiếu nội dung');
   }],
+  ['tin đăng hộ: hiện tên người bán, không dẫn tới hồ sơ hay nhắn tin cho người đăng hộ', async (x) => {
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'nội dung gốc', phone: '66123456', images: [], shots: [], seller: '', created_at: new Date().toISOString(),
+      draft: { verdict: 'ready', category: 'thanh-ly', title: 'Bán vali cỡ lớn', description: 'Vali còn tốt.', price: '200', currency: 'MOP', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] } });
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.locator('[data-post] [name=title]').waitFor();
+    await page.click('[data-post] [type=submit]');
+    await page.locator('.detail-desc').waitFor();
+    const card = await page.locator('.ad-seller').innerText();
+    x.ok(card.includes('Người đăng ẩn danh') && card.includes('đăng hộ'), 'Thẻ người đăng không ghi tên người bán: ' + card);
+    x.same(await page.locator('.ad-seller a').count(), 0, 'Vẫn dẫn tới hồ sơ người đăng hộ');
+  }],
 ];

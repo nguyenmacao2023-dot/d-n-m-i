@@ -20,8 +20,9 @@ import { mountAmounts } from '../ui/amount-input.js';
 import { listQuick, deleteQuick, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft } from '../services/quick.js';
 import { guessQuick, duplicateWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
-import { facts } from './listing.js';
-import { topBar, guestState, notice, categoryNotes, notFound, priceText, photo } from '../ui/components.js';
+import { listingPreview } from './listing.js';
+import { mountGallery } from '../ui/viewer.js';
+import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
 const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const options = (list, value) => list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`);
@@ -62,23 +63,13 @@ const moreFields = (c, v = {}, isNew = true) => html`${splitFields(c, isNew).mor
 function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
     .map((f) => [f.key, f.type === 'checks' ? l.attributes[f.key] : f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
-  return { category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
+  return { proxy: Boolean(l.proxyBy), category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
 }
 
 /** Tin sẽ trông thế nào sau khi đăng, dựng từ đúng những gì đang có trong form. */
-function preview(input, images) {
-  const category = getCategory(input.category);
-  const l = { ...input, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString() };
-  return html`<article class="detail" data-preview>
-    ${images.length > 0 && html`<div class="gallery"><div class="gallery-track" tabindex="0">${images.map((src) => html`<div class="gallery-item">${photo(src, '')}</div>`)}</div></div>${images.length > 1 && html`<p class="muted small">${t('quick.swipe', { n: images.length })}</p>`}`}
-    <div class="detail-main">
-      <div class="detail-title"><h1>${input.title}</h1></div>
-      <div class="detail-price">${category && priceText(l)}</div>
-      <p class="detail-desc">${input.description}</p>
-      ${input.seller && html`<p>${t('source.seller')}: <b>${input.seller}</b></p>`}
-      ${input.phone && html`<p>${t('form.phone')}: <b>${input.phone}</b></p>`}
-      ${category && facts(l, category)}
-    </div></article>`;
+function preview(input, images, by) {
+  return listingPreview({ ...input, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
+    sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' });
 }
 
 const GUEST = { id: 'khach', displayName: '' }; // khách viết trước, bấm Đăng tin mới cần tài khoản
@@ -252,7 +243,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         const data = Object.fromEntries(entries);
         const attributes = Object.fromEntries((getCategory(data.category)?.fields ?? []).map((f) => [f.key, f.type === 'checks' ? entries.getAll(f.key) : data[f.key]]));
         const { category, title: name, description, area, place, phone, seller, source, price = '', currency, storeId = '' } = data;
-        return { seller, source, category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
+        return { seller, proxy: Boolean(v.proxy), source, category, storeId, title: name, description, area, place: { name: place, ...spot, exact: isRoom() && mode === 'exact' && agreed }, draftId, isSent, linkName, phone, price, currency, attributes };
       };
       const show = (errors) => form.querySelectorAll('[data-field]').forEach((el) => {
         const message = errors[el.dataset.field] ?? '';
@@ -378,7 +369,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         saved = false;
       });
       paintPrice();
-      form.querySelector('[data-see]')?.addEventListener('click', () => openSheet(t('quick.preview'), preview(read(), [...images])));
+      form.querySelector('[data-see]')?.addEventListener('click', () => mountGallery(openSheet(t('quick.preview'), preview(read(), [...images], user.displayName)).querySelector('.gallery')));
       // Tin của cửa hàng dùng thông tin liên hệ của cửa hàng, nên không hỏi số lần nữa.
       const storeOf = () => stores.find((s) => s.id === form.elements.storeId?.value);
       const paintStore = () => { const usesStore = Boolean(storeOf()?.contacts.phone); form.querySelector('[data-field=phone]').hidden = usesStore; form.querySelector('[data-store-phone]').hidden = !usesStore; };
@@ -459,7 +450,7 @@ export async function postPage(_, query) {
       const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length;
       const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : ai.crops;
       const cut = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
-      return listingForm({ title, user, quick: { ...quick, ai, images: [...await labelPhotos(quick.images.length ? quick.images : cut, ai.items ?? [], ai.values.currency).catch(() => (quick.images.length ? quick.images : cut)), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || (ai.seller ?? ''), source: quick.source ?? '' } });
+      return listingForm({ title, user, quick: { ...quick, ai, images: [...await labelPhotos(quick.images.length ? quick.images : cut, ai.items ?? [], ai.values.currency).catch(() => (quick.images.length ? quick.images : cut)), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' } });
     }
   }
   // Vừa viết lúc chưa đăng nhập (đăng nhập bằng Google thì trang đã tải lại): mở đúng phần vừa viết, kể cả ảnh.

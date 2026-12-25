@@ -153,6 +153,8 @@ export default {
   'quick.swipe': 'Swipe to see {n} photos',
   'quick.postedUnknown': 'Original post time unknown',
   'quick.waiting': 'Not drafted yet. Claude drafts and splits posts at minute 19 of every hour.',
+  'listing.via': 'Posted by {name} on their behalf',
+  'quick.guestSeller': 'Anonymous poster',
   'quick.title': 'Quick post',
   'quick.intro': 'No account needed. Posts appear after review. People viewing the post can get your phone number to contact you.',
   'quick.body': 'Your post',
