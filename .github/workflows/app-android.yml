@@ -30,8 +30,8 @@ jobs:
         run: |
           keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/tam.p12" -alias tam -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Tam" -storepass tam-thoi
           printf 'storeFile=%s\nstorePassword=tam-thoi\nkeyAlias=tam\nkeyPassword=tam-thoi\n' "$RUNNER_TEMP/tam.p12" > "$RUNNER_TEMP/khoa.properties"
-          ./gradlew --no-daemon -q testReleaseUnitTest lintRelease assembleRelease "-Pkhoa=$RUNNER_TEMP/khoa.properties"
-          ./gradlew --no-daemon -q assembleDebug -Ptrang=http://localhost:8123/
+          set -o pipefail
+          { ./gradlew -q testReleaseUnitTest lintRelease assembleRelease "-Pkhoa=$RUNNER_TEMP/khoa.properties" && ./gradlew -q assembleDebug -Ptrang=http://localhost:8123/; } 2>&1 | tee "$RUNNER_TEMP/dung.txt"
       - name: Mở máy ảo
         timeout-minutes: 10
         run: |
@@ -49,14 +49,14 @@ jobs:
           sleep 10
       - name: Thử trên máy ảo
         run: |
-          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/npm" playwright-core@1.56.1 > /dev/null
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/npm" playwright-core@1.63.0 > /dev/null
           NODE_PATH="$RUNNER_TEMP/npm/node_modules" timeout 600 node android/may-ao/chay.mjs android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/anh" android/app/build/outputs/apk/release/app-release.apk 2>&1 | tee "$RUNNER_TEMP/nhat-ky.txt"
           exit "${PIPESTATUS[0]}"
       - name: Cất ảnh chụp màn hình
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/anh"
-          cp "$RUNNER_TEMP/nhat-ky.txt" "$RUNNER_TEMP/may-ao.txt" "$RUNNER_TEMP/anh/" 2>/dev/null || true
+          for f in nhat-ky may-ao dung; do cp "$RUNNER_TEMP/$f.txt" "$RUNNER_TEMP/anh/" 2>/dev/null || true; done
           cp android/app/build/reports/lint-results-release.txt "$RUNNER_TEMP/anh/" 2>/dev/null || true
           export GIT_INDEX_FILE="$RUNNER_TEMP/index"
           git --work-tree="$RUNNER_TEMP/anh" add -A .

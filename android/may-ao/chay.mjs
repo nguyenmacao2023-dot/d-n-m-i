@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { seed, WHO, TIN } from '../../tests/trinh-duyet/may-chu-gia.mjs';
 import { loadApp } from '../../tests/trinh-duyet/khung.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright-core');
+const { _android: android } = createRequire(import.meta.url)('playwright-core');
 const ROOT = normalize(fileURLToPath(new URL('../..', import.meta.url))).replace(/\/$/, '');
 const [APK, OUT = 'anh'] = process.argv.slice(2);
 const APP = 'com.chovietmacao.app';
@@ -31,6 +31,16 @@ const screen = () => sh('uiautomator dump /sdcard/man-hinh.xml >/dev/null 2>&1; 
 async function press(pattern, what) {
   const [, x1, y1, x2, y2] = await until(() => screen().split('<node').find((n) => pattern.test(n))?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/), what);
   sh(`input tap ${(Number(x1) + Number(x2)) / 2} ${(Number(y1) + Number(y2)) / 2}`);
+}
+/** Chạm đúng chỗ của một phần tử trong trang bằng thao tác chạm của máy, không qua trình duyệt. */
+let corner = null;
+async function tap(target) {
+  await target.waitFor();
+  await target.scrollIntoViewIfNeeded();
+  await wait(300);
+  corner ??= await until(() => /class="android.webkit.WebView"[^>]*?bounds="\[(\d+),(\d+)\]/.exec(screen())?.slice(1).map(Number), 'Khung trang trên màn hình');
+  const [x, y] = await target.evaluate((el) => { const r = el.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; });
+  sh(`input tap ${Math.round(corner[0] + x)} ${Math.round(corner[1] + y)}`);
 }
 async function backToApp() {
   for (let i = 0; i < 4 && !inApp(); i++) { sh('input keyevent 4'); await wait(1200); }
@@ -61,7 +71,7 @@ const go = async (page, hash) => { await page.evaluate((h) => { location.hash = 
 /** Nút giả nằm đè lên trang, để chạm bằng tay thật vào một địa chỉ bất kỳ. */
 const tapLink = async (page, attrs) => {
   await page.evaluate((a) => { document.getElementById('thu')?.remove(); const x = document.createElement('a'); Object.entries({ id: 'thu', style: 'position:fixed;inset:30% 20%;z-index:2147483647;background:#c00', ...a }).forEach(([k, v]) => x.setAttribute(k, v)); document.body.append(x); }, attrs);
-  await page.locator('#thu').tap();
+  await tap(page.locator('#thu'));
   await page.evaluate(() => document.getElementById('thu')?.remove()).catch(() => {});
 };
 
@@ -72,12 +82,12 @@ adb('reverse', 'tcp:8123', 'tcp:8123');
 sh(`am start -W -n ${APP}/.MainActivity`);
 await until(inApp, 'Mở app');
 const pid = await until(() => /^\d+/.exec(sh(`pidof ${APP}`))?.[0], 'App chạy');
-adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
-let browser;
-await until(async () => { browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null); return browser; }, 'Nối vào trang trong app');
-const [context] = browser.contexts();
+const [device] = await android.devices();
+const view = await device.webView({ pkg: APP }, { timeout: 60000 });
+const page = await view.page();
+const context = page.context();
 context.setDefaultTimeout(20000);
-const page = await until(() => context.pages().find((p) => p.url().startsWith('http')), 'Trang trong app');
+await until(() => page.url().startsWith('http'), 'Trang trong app');
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await context.route(/supabase\.co/, (r) => server.handle(r));
@@ -98,7 +108,7 @@ await step('Kiểu Nâng cao và nền tối: thanh trạng thái đổi theo', 
   await restart({ mode: 'basic', theme: 'light' });
 });
 await step('Nút Quay lại: về trang trước, ở trang đầu thì thu app xuống chứ không thoát', async () => {
-  await page.locator('#nav a').nth(1).tap();
+  await tap(page.locator('#nav a').nth(1));
   await until(() => page.url().includes('#/') && page.evaluate(() => location.hash.length > 3), 'Sang trang khác');
   const away = page.url();
   sh('input keyevent 4');
@@ -111,13 +121,13 @@ await step('Nút Quay lại: về trang trước, ở trang đầu thì thu app 
 await step('Lưu ảnh tờ rơi vào Thư viện ảnh', async () => {
   await go(page, `#/to-roi/tin/${TIN.nha}`);
   await page.locator('#main [data-flyer] img').waitFor();
-  await page.locator('#main [data-save]:visible').tap();
+  await tap(page.locator('#main [data-save]:visible'));
   const file = await until(() => sh('ls -l "/sdcard/Pictures/Cho Viet Macao/"').split('\n').find((l) => l.includes('.jpg')), 'Ảnh trong máy');
   shot('3-luu-anh');
   return file;
 });
 await step('Chia sẻ ảnh mở bảng chia sẻ của máy', async () => {
-  await page.locator('#main [data-send]:visible').tap();
+  await tap(page.locator('#main [data-send]:visible'));
   await until(() => !inApp(), 'Bảng chia sẻ');
   await wait(2000);
   shot('4-chia-se');
@@ -129,8 +139,7 @@ await step('Đăng nhanh: bấm chọn ảnh thì mở bảng chọn; hủy thì
   await go(page, '#/dang-nhanh?cach=chu');
   await page.locator('#main textarea').first().fill('Bán xe đạp, còn mới');
   const label = page.locator('#main label:has(input[type=file]):visible').last();
-  await label.scrollIntoViewIfNeeded();
-  await label.tap();
+  await tap(label);
   await until(() => !inApp(), 'Bảng chọn ảnh');
   await wait(2000);
   shot('5-chon-anh');
@@ -142,7 +151,7 @@ await step('Đăng nhanh: bấm chọn ảnh thì mở bảng chọn; hủy thì
 await step('Bàn phím hiện lên không che ô đang viết', async () => {
   const box = page.locator('#main textarea').first();
   const before = await page.evaluate(() => innerHeight);
-  await box.tap();
+  await tap(box);
   await until(() => /mInputShown=true/.test(sh('dumpsys input_method | grep -m1 mInputShown')), 'Bàn phím');
   await wait(1200);
   shot('6-ban-phim');
@@ -226,7 +235,7 @@ await step('Mất mạng: hiện màn hình của app, có mạng lại bấm Th
   same(/id\/retry/.test(screen()), false, 'Màn hình mất mạng phải ẩn');
   shot('13-vao-lai');
 });
-await browser.close();
+await device.close();
 
 /* Bản phát hành (đã rút gọn mã) mở web chính: chỉ mở và chụp. */
 const release = process.argv[4];
