@@ -38,6 +38,13 @@ android {
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            // Máy không vào thẳng Maven Central: tải sẵn android-all-instrumented-*.jar vào một thư mục rồi thêm -Probolectric=<thư mục>.
+            all { if (project.hasProperty('robolectric')) { systemProperty 'robolectric.offline', 'true'; systemProperty 'robolectric.dependency.dir', project.property('robolectric') } }
+        }
+    }
     lint { warningsAsErrors false; abortOnError true }
 }
 
@@ -47,4 +54,5 @@ dependencies {
     implementation 'androidx.core:core:1.16.0'
     implementation 'androidx.webkit:webkit:1.14.0'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.15.1'
 }
