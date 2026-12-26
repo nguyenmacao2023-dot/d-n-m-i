@@ -6,6 +6,8 @@ import { toast } from './overlay.js';
 const synth = globalThis.speechSynthesis;
 const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
 let reading = null; // nút đang đọc
+let current = null; // câu đang chờ đọc
+const START_WAIT = 4000; // máy thiếu giọng hay im luôn, không báo gì
 
 export const canSpeak = () => Boolean(synth && globalThis.SpeechSynthesisUtterance);
 export const speakButton = () => canSpeak() && html`<button type="button" class="btn btn-quiet sen-speak" data-speak aria-pressed="false">🔊 <span>${t('sen.listen')}</span></button>`;
@@ -14,6 +16,7 @@ const paint = (button, on) => { button.setAttribute('aria-pressed', String(on));
 export function stopSpeaking() {
   if (reading) paint(reading, false);
   reading = null;
+  current = null;
   synth?.cancel();
 }
 
@@ -29,8 +32,19 @@ export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = 
   if (voices.length && !voice) { if (!quiet) toast(t('sen.noVoice'), 'error'); return false; }
   const say = new SpeechSynthesisUtterance(text);
   Object.assign(say, { lang: code, rate: 0.9, ...(voice && { voice }) });
-  say.onend = say.onerror = () => onEnd?.();
+  let started = false;
+  const silent = () => { // không phát được tiếng nào: nói ra bằng chữ
+    if (current !== say) return;
+    current = null;
+    if (!quiet) toast(t('sen.noVoice'), 'error');
+    onEnd?.();
+  };
+  say.onstart = () => { started = true; };
+  say.onend = () => onEnd?.();
+  say.onerror = () => (started ? onEnd?.() : silent());
+  current = say;
   synth.speak(say);
+  setTimeout(() => { if (!started && !synth.speaking) silent(); }, START_WAIT);
   return true;
 }
 export const isSpeaking = () => Boolean(synth?.speaking);
