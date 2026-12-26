@@ -84,7 +84,7 @@ export function matchCrops(said, found, width, height) {
 
 /** prints: { ratio, dots } của từng ảnh, dots là điểm ảnh RGBA thu nhỏ. Trả về số các ảnh giữ lại (keep) và chỗ mới của từng ảnh (place). */
 export function keepFirst(prints) {
-  const same = (a, b) => Math.abs(a.ratio / b.ratio - 1) < 0.06 && a.dots.reduce((sum, v, i) => sum + Math.abs(v - b.dots[i]), 0) / a.dots.length < 6;
+  const same = (a, b) => Math.abs(a.ratio / b.ratio - 1) < 0.06 && a.dots.reduce((sum, v, i) => sum + Math.abs(v - b.dots[i]), 0) / a.dots.length < 12; // đo thật: ảnh trùng lệch 3 đến 8, ảnh khác nhau từ 25
   const keep = [];
   const place = prints.map((print, i) => {
     const at = keep.findIndex((k) => same(prints[k], print));
