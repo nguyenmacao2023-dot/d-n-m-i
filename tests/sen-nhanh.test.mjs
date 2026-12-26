@@ -88,3 +88,17 @@ test('câu đời thường không bị hiểu lầm', () => {
   for (const q of ['nóng muốn chết', 'mệt muốn chết luôn']) assert.ok(!inDespair(q), q);
   for (const [q, kind] of [['kể chuyện cười đi', 'joke'], ['tôi buồn quá', 'sad'], ['sen đẹp quá', 'praise'], ['sen ăn cơm chưa', 'eaten'], ['thế còn chỗ nào nữa không', 'more']]) assert.equal(dataKind(q), kind, q);
 });
+
+test('câu trên nút gợi ý phải được hiểu đúng', () => {
+  assert.equal(dataKind('Thời tiết thế nào'), 'weather');
+  assert.equal(dataKind('Mai trời thế nào'), 'weather');
+  assert.equal(dataKind('Có phòng trọ không'), 'room');
+  assert.equal(dataKind('Sen làm được gì'), 'who');
+  assert.equal(dataKind('Còn nữa không'), 'more');
+  assert.ok(isEmergency('Số khẩn cấp'));
+  assert.ok(parseMoney('500 pataca bằng bao nhiêu tiền Việt'));
+  assert.equal(pickNumber('Mở cái đầu tiên'), 1);
+  assert.deepEqual(refine('Rẻ hơn không'), { sort: 'gia_tang' });
+  assert.deepEqual(refine('Ở Taipa thì sao'), { area: 'taipa' });
+  assert.equal(countdownTo('Còn mấy ngày nữa đến Tết'), 'lny-1');
+});

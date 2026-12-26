@@ -68,7 +68,7 @@ export function pickNumber(text) {
 }
 
 /* ----- khẩn cấp, câu tiếng Quảng, tìm đồ, xe buýt, cơ quan ----- */
-export const isEmergency = (text) => /\b(cap cuu|cuu thuong|cuu hoa|chay nha|so khan cap|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan|danh|ngat)|danh (toi|minh)|kho tho|ngat xiu|dot quy|dau tim|chay mau nhieu|(nha|phong|bep) (toi |minh )?(bi |dang )chay)\b/.test(plain(text));
+export const isEmergency = (text) => /\b(so dien thoai khan cap|cap cuu|cuu thuong|cuu hoa|chay nha|so khan cap|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan|danh|ngat)|danh (toi|minh)|kho tho|ngat xiu|dot quy|dau tim|chay mau nhieu|(nha|phong|bep) (toi |minh )?(bi |dang )chay)\b/.test(plain(text));
 /** Nói không muốn sống: đáp nhẹ nhàng và đưa số gọi ngay. Không bắt "nóng muốn chết". */
 export const inDespair = (text) => /\b(khong (con )?muon song|muon tu (tu|sat)|chan song)\b|^(sen oi )?(toi|minh|tui|em) muon chet\b/.test(plain(text));
 

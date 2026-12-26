@@ -34,7 +34,7 @@ function weatherLines() {
   if (!data) return [];
   const d = describe(data);
   const { tomorrow } = getForecast();
-  return [t('sen.data.now', { temp: degrees(data.temp), sky: d.both.toLowerCase(), time: weatherTime(data.observedAt) }),
+  return [t('sen.data.now', { temp: degrees(data.temp), sky: d.both.toLowerCase(), time: weatherTime(data.observedAt) }).replace(/[,，]\s*(?=[.。]|$)/, ''), // không rõ trời thì bỏ luôn dấu phẩy
     alerts?.warnings.length ? `${t('weather.warning')}: ${alerts.warnings.map(warningName).join('; ')}` : '',
     tomorrow ? t('sen.data.tomorrow', { low: degrees(tomorrow.temp.low), high: degrees(tomorrow.temp.high) }) : ''].filter(Boolean);
 }
@@ -47,7 +47,14 @@ function list(intro, items, more) {
   last = { intro, items, more, from: 0 };
   return page();
 }
-const page = () => reply(last.intro, last.items.slice(last.from, last.from + 3), last.more);
+// Gợi ý câu hỏi nối: chỉ đưa câu mà lúc này Sen làm được.
+const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${name}`));
+function page() {
+  const found = last.items.length > last.from;
+  const listing = /#\/danh-muc\//.test(last.more.href);
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more),
+    next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
+}
 
 async function money({ amount, from, to }) {
   if (!getRates().data) await refreshRates().catch(() => {});
@@ -126,11 +133,11 @@ const ANSWERS = {
     if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
     if (!getWeather().data) await refreshWeather().catch(() => {});
     const lines = weatherLines();
-    return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }] };
+    return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }], next: chips('tomorrow') };
   },
   async holiday() {
     const today = todayInMacao();
-    return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }] };
+    return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }], next: chips('tet') };
   },
   hello: () => text_(t('sen.data.hello')),
   thanks: () => text_(t('sen.data.thanks')),
