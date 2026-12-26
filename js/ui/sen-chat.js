@@ -4,7 +4,8 @@ import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen } from '../services/supabase.js';
-import { TOPICS } from '../data/guide.js';
+import { TOPICS, LABELS } from '../data/guide.js';
+import { quickTopic } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakButton } from './speak.js';
 
@@ -22,9 +23,23 @@ export const errorKey = (error) => (error.status === 429 ? 'sen.limit' : [404, 5
 function forUser() {
   if (owner !== (getUser()?.id ?? null)) { history = []; owner = getUser()?.id ?? null; }
 }
+// Câu quen: lấy đúng các bước hướng dẫn của ứng dụng, đáp ngay (chỉ tiếng Việt).
+function quickAnswer(text) {
+  const id = lang === 'vi' && quickTopic(text);
+  const topic = id && TOPICS.find((x) => x.id === id && (!x.feature || hasFeature(x.feature)));
+  if (!topic) return null;
+  const names = Object.fromEntries(Object.entries(LABELS).map(([name, key]) => [name, t(key)]));
+  const steps = Array.from({ length: topic.steps }, (_, i) => `${i + 1}. ${t(`guide.${id}.${i + 1}`, names)}`);
+  return { content: [t('sen.quickIntro'), ...steps].join('\n'), topic: id };
+}
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
 export async function askQuestion(text) {
   forUser();
+  const quick = quickAnswer(text);
+  if (quick) {
+    history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
+    return history.at(-1);
+  }
   const sent = [...history, { role: 'user', content: text }].slice(-7).map(({ role, content }) => ({ role, content }));
   const { reply, topic } = await askSen({ messages: sent, lang });
   history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });

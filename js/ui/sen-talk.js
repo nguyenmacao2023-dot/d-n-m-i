@@ -17,6 +17,7 @@ const WAKE = {
   'zh-CN': /^\s*(?:嘿|喂)?\s*(?:小莲|小连|小蓮)[\s，,。.！!？?]*/u,
 };
 const QUIET_OFF = 120000; // 2 phút không hỏi gì thì tự tắt
+const HUNG = 15000; // đang nghe liên tục mà chừng này không có gì: mở lại micro
 const MIC_WAIT = 12000; // bấm micro mà quá lâu không có gì: trình duyệt trong Zalo, Messenger… hay im luôn, không báo lỗi
 const STOP = { vi: /^(thôi|thôi nhé|tắt đi|tắt mic|dừng lại|tạm biệt( sen)?)$/iu, en: /^(stop|stop listening|goodbye|bye)$/iu, 'zh-CN': /^(停|别听了|再见)$/u };
 // Một tiếng lẻ ("ừ", tiếng ồn) thì không gửi, đỡ tốn lượt hỏi.
@@ -42,9 +43,10 @@ export const isListening = () => Boolean(ears);
 
 export function stopListening(note) {
   if (!ears) return;
-  const { rec, timer } = ears;
+  const { rec, timer, watch } = ears;
   ears = null;
   clearTimeout(timer);
+  clearTimeout(watch);
   rec.abort();
   stopSpeaking();
   hold(null);
@@ -77,7 +79,14 @@ function listen() {
     if (session.fails > 4) return stopListening('sen.micError');
     setTimeout(() => { if (ears === session && session.rec === rec) listen(); }, 300);
   };
-  try { rec.start(); } catch { /* đang khởi động */ }
+  // Có máy để micro treo, không báo gì: lâu không nghe thấy gì thì mở lại.
+  const again = () => { if (ears === session && session.rec === rec && !session.paused) { rec.abort(); listen(); } };
+  const awake = () => { clearTimeout(session.watch); session.watch = setTimeout(again, HUNG); };
+  const onresult = rec.onresult;
+  rec.onresult = (e) => { awake(); onresult(e); };
+  awake();
+  // Micro cũ chưa đóng hẳn thì start() báo lỗi: thử lại, đừng đứng im.
+  try { rec.start(); } catch { setTimeout(again, 500); }
 }
 function heard(text) {
   const named = afterWake(text); // vẫn gọi "Sen ơi" được, nhưng không bắt buộc
@@ -95,7 +104,6 @@ async function reply(question) {
   const resume = () => { if (ears === session && session.paused) { session.paused = false; hold(null); listen(); } };
   hold('think');
   say(html`<p>“${question}”</p><p class="muted">${t('sen.thinking')}</p>`, 0);
-  speakText(t('sen.wait'), { quiet: true }); // lên tiếng ngay để người hỏi biết Sen đã nghe
   try {
     const answer = await askQuestion(question);
     if (ears !== session) return;
@@ -103,8 +111,11 @@ async function reply(question) {
     const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer.topic)}<button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
     box.querySelector('[data-hush]').onclick = () => { stopSpeaking(); hush(); resume(); };
     if (!speakText(answer.content, { onEnd: resume })) resume();
-    // Có máy không báo đã đọc xong: nghe lại sau một lúc.
-    else setTimeout(function check() { if (ears === session && session.paused) isSpeaking() ? setTimeout(check, 1000) : resume(); }, 2000);
+    // Có máy không báo đã đọc xong, hoặc cứ báo đang đọc mãi: quá thời gian đủ đọc thì vẫn nghe lại.
+    else {
+      const until = Date.now() + 3000 + answer.content.length * 100;
+      setTimeout(function check() { if (ears === session && session.paused) isSpeaking() && Date.now() < until ? setTimeout(check, 1000) : resume(); }, 2000);
+    }
   } catch (error) {
     if (ears !== session) return;
     stopSpeaking();
@@ -116,7 +127,7 @@ export function startListening() {
   if (!Recognition || !chatOn() || !getUser()) return;
   stopListening();
   stopSpeaking();
-  ears = { rec: null, paused: false, timer: 0, fails: 0 };
+  ears = { rec: null, paused: false, timer: 0, watch: 0, fails: 0 };
   quietTimer();
   showMic(() => stopListening('sen.listenStopped'));
   const box = say(html`<p><b>${t('sen.listening')}</b></p><p class="muted">${t('sen.wakeHint')}</p><button type="button" class="btn btn-danger" data-off>${t('sen.listenOff')}</button>`, 8000);
