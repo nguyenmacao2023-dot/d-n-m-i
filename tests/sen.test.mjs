@@ -52,3 +52,12 @@ test('AI lỗi, trả sai dạng hoặc bịa mã việc', async () => {
   model = says('{"reply":"ok","topic":"bia-ra"}');
   assert.equal((await ask()).topic, '');
 });
+
+test('thông tin hôm nay được đưa cho AI, cắt ngắn', async () => {
+  reset();
+  calls = [];
+  await handler(new Request('http://sen', { method: 'POST', headers: { authorization: 'Bearer nguoi-dung' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'nay sao' }], now: `Trời mưa ${'x'.repeat(2000)}` }) }));
+  const system = JSON.parse(calls[1].init.body).messages[0].content;
+  assert.match(system, /THÔNG TIN HÔM NAY: Trời mưa x{500,}/);
+  assert.ok(!system.includes('x'.repeat(600)));
+});

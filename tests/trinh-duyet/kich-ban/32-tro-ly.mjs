@@ -48,6 +48,16 @@ export default [
     x.same(x.s.state.senAsked, undefined, 'Câu quen mà vẫn gọi máy chủ');
     x.same(await page.locator('#sheet .sen-bot a.sen-go').getAttribute('href'), '#/xe-buyt', 'Sai nút mở trang');
   }],
+  ['hỏi lễ tết, quán ăn, phòng trọ: đáp bằng dữ liệu của ứng dụng, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    for (const [i, q, href] of [[0, 'nay có lễ tết gì không', '#/lich'], [1, 'ở đây có quán ăn nào không', '#/macao-ve-dem?nhom=an'], [2, 'có phòng trọ gì không', '#/danh-muc/tim-tro']]) {
+      await ask(page, q);
+      await page.locator('#sheet .sen-bot [data-said]').nth(i).waitFor();
+      x.same(await page.locator('#sheet .sen-bot').nth(i).locator(`a[href="${href}"]`).count(), 1, `Thiếu nút mở trang: ${q}`);
+    }
+    x.same(x.s.state.senAsked, undefined, 'Câu hỏi dữ liệu mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });
