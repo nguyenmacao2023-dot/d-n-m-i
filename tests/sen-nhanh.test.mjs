@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -32,4 +32,73 @@ test('đổi tiền, lọc phòng, mở trang, chọn số, chào hỏi', () => 
   assert.equal(pickNumber('mở cái số 3'), 3);
   assert.equal(pickNumber('tôi có hai cái tủ'), null);
   for (const [q, kind] of [['chào sen', 'hello'], ['cảm ơn nha', 'thanks'], ['sen làm được gì', 'who'], ['hôm nay thứ mấy', 'date'], ['còn nữa không', 'more']]) assert.equal(dataKind(q), kind, q);
+});
+
+test('khẩn cấp, tiếng Quảng, tìm đồ, xe buýt, cơ quan', () => {
+  for (const q of ['gọi cấp cứu số nào', 'số cảnh sát là mấy', 'mình bị mất trộm', 'chay nha']) assert.ok(isEmergency(q), q);
+  assert.ok(!isEmergency('cảnh báo mưa'));
+  assert.equal(phraseAsked('cảm ơn tiếng Quảng nói sao'), 'cam on');
+  assert.equal(phraseAsked('bao nhiêu tiền nói bằng tiếng quảng thế nào'), 'bao nhieu tien');
+  assert.equal(phraseAsked('cảm ơn nha'), null);
+  assert.equal(itemWanted('Có ai bán tủ lạnh cũ không?'), 'tủ lạnh');
+  assert.equal(itemWanted('mình muốn mua xe đạp'), 'xe đạp');
+  for (const q of ['mình muốn bán tủ', 'ai bán', 'mở bản đồ']) assert.equal(itemWanted(q), null, q);
+  for (const q of ['có ai bán tủ lạnh không', 'cần mua máy lạnh không']) assert.equal(dataKind(q), null, q);
+  assert.equal(busAsked('xe buýt 26A đi đâu'), '26a');
+  assert.equal(busAsked('tuyến số 3'), '3');
+  assert.equal(busAsked('xe 5 chỗ'), null);
+  assert.equal(officeAsked('cục lao động ở đâu vậy'), 'cuc lao dong');
+  assert.equal(officeAsked('nút đăng ở đâu'), 'nut dang');
+  assert.equal(officeAsked('cái đó ở đâu'), null);
+});
+
+test('nói lại, hỏi nối, đếm ngày, tính nhẩm', () => {
+  assert.equal(sayAgain('nói lại đi'), 'again');
+  assert.equal(sayAgain('mình chưa nghe rõ'), null);
+  assert.equal(sayAgain('chưa nghe rõ'), 'again');
+  assert.equal(sayAgain('Sen ơi nói chậm thôi nha'), 'slow');
+  assert.equal(sayAgain('đọc nhanh lên'), 'fast');
+  assert.equal(sayAgain('làm ơn nói chậm hơn tiếng quảng'), null);
+  assert.deepEqual(refine('còn ở Taipa thì sao'), { area: 'taipa' });
+  assert.deepEqual(refine('dưới 3000 thì sao'), { max: 3000 });
+  assert.deepEqual(refine('có cái nào rẻ hơn không'), { sort: 'gia_tang' });
+  for (const q of ['ở Taipa', 'thời tiết thế nào']) assert.equal(refine(q) && dataKind(q), null, q);
+  assert.equal(countdownTo('còn mấy ngày nữa đến Tết'), 'lny-1');
+  assert.equal(countdownTo('bao giờ tới trung thu vậy'), 'mid-autumn');
+  assert.equal(countdownTo('tết dương lịch còn bao lâu'), null);
+  assert.equal(countdownTo('còn bao lâu nữa đến tết dương lịch'), 'new-year');
+  assert.equal(countdownTo('tết này đi đâu'), null);
+  assert.deepEqual(sum('250 nhân 8 bằng bao nhiêu'), { a: 250, op: '×', b: 8, value: 2000 });
+  assert.equal(sum('1.000 chia 3').value, 333.33);
+  for (const q of ['5 chia 0', 'phòng 2 người', 'xe 26a', '2 cộng đồng']) assert.equal(sum(q), null, q);
+});
+
+// Những câu từng hiểu sai khi thử bằng lời nói đời thường.
+test('câu đời thường không bị hiểu lầm', () => {
+  for (const q of ['tôi bán áo mưa', 'áo mưa mua ở đâu']) assert.notEqual(dataKind(q), 'weather', q);
+  for (const q of ['trời hôm nay thế nào', 'ngoài trời có mưa không sen', 'mai có mưa không']) assert.equal(dataKind(q), 'weather', q);
+  assert.notEqual(dataKind('công an ở đâu'), 'food');
+  assert.equal(officeAsked('công an ở đâu'), 'canh sat');
+  assert.equal(officeAsked('chỗ đó ở đâu'), null);
+  assert.equal(officeAsked('thư viện chợ đỏ ở đâu'), 'thu vien cho do');
+  assert.equal(phraseAsked('tiếng hoa khó quá'), null);
+  for (const q of ['con tôi bị ngất', 'tôi khó thở quá', 'có người đánh tôi', 'nhà tôi bị cháy']) assert.ok(isEmergency(q), q);
+  assert.ok(!isEmergency('cơm bị cháy'));
+  for (const q of ['tôi không muốn sống nữa', 'mình muốn chết']) assert.ok(inDespair(q), q);
+  for (const q of ['nóng muốn chết', 'mệt muốn chết luôn']) assert.ok(!inDespair(q), q);
+  for (const [q, kind] of [['kể chuyện cười đi', 'joke'], ['tôi buồn quá', 'sad'], ['sen đẹp quá', 'praise'], ['sen ăn cơm chưa', 'eaten'], ['thế còn chỗ nào nữa không', 'more']]) assert.equal(dataKind(q), kind, q);
+});
+
+test('câu trên nút gợi ý phải được hiểu đúng', () => {
+  assert.equal(dataKind('Thời tiết thế nào'), 'weather');
+  assert.equal(dataKind('Mai trời thế nào'), 'weather');
+  assert.equal(dataKind('Có phòng trọ không'), 'room');
+  assert.equal(dataKind('Sen làm được gì'), 'who');
+  assert.equal(dataKind('Còn nữa không'), 'more');
+  assert.ok(isEmergency('Số khẩn cấp'));
+  assert.ok(parseMoney('500 pataca bằng bao nhiêu tiền Việt'));
+  assert.equal(pickNumber('Mở cái đầu tiên'), 1);
+  assert.deepEqual(refine('Rẻ hơn không'), { sort: 'gia_tang' });
+  assert.deepEqual(refine('Ở Taipa thì sao'), { area: 'taipa' });
+  assert.equal(countdownTo('Còn mấy ngày nữa đến Tết'), 'lny-1');
 });

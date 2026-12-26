@@ -1,9 +1,9 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
-import { t } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber } from '../core/sen-nhanh.js';
+import { t, lang } from '../core/i18n.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
-import { formatNumber, clockIn } from '../core/format.js';
+import { clockIn } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { toLunar, todayInMacao } from '../core/lunar.js';
 import { eventsFrom } from '../data/holidays.js';
@@ -12,8 +12,15 @@ import { describe, warningName, degrees, weatherTime } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
 import { allNight, filterNight } from './night.js';
 import { searchListings } from './marketplace.js';
-import { inMacao, metres } from './bus.js';
+import { inMacao, metres, loadBus, signName } from './bus.js';
+import { PHRASES } from '../data/phrases.js';
+import { SOS_LINES, officesNamed } from '../data/gov-places.js';
+import { nearVi } from '../core/jyutping.js';
+import { fold } from '../core/format.js';
 
+// Số viết theo ngôn ngữ đang dùng: giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
+const number = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
+const formatNumber = (n) => number.format(n);
 function position() {
   return new Promise((done) => {
     if (!navigator.geolocation) return done(null);
@@ -27,7 +34,7 @@ function weatherLines() {
   if (!data) return [];
   const d = describe(data);
   const { tomorrow } = getForecast();
-  return [t('sen.data.now', { temp: degrees(data.temp), sky: d.both.toLowerCase(), time: weatherTime(data.observedAt) }),
+  return [t('sen.data.now', { temp: degrees(data.temp), sky: d.both.toLowerCase(), time: weatherTime(data.observedAt) }).replace(/[,，]\s*(?=[.。]|$)/, ''), // không rõ trời thì bỏ luôn dấu phẩy
     alerts?.warnings.length ? `${t('weather.warning')}: ${alerts.warnings.map(warningName).join('; ')}` : '',
     tomorrow ? t('sen.data.tomorrow', { low: degrees(tomorrow.temp.low), high: degrees(tomorrow.temp.high) }) : ''].filter(Boolean);
 }
@@ -40,7 +47,14 @@ function list(intro, items, more) {
   last = { intro, items, more, from: 0 };
   return page();
 }
-const page = () => reply(last.intro, last.items.slice(last.from, last.from + 3), last.more);
+// Gợi ý câu hỏi nối: chỉ đưa câu mà lúc này Sen làm được.
+const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${name}`));
+function page() {
+  const found = last.items.length > last.from;
+  const listing = /#\/danh-muc\//.test(last.more.href);
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more),
+    next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
+}
 
 async function money({ amount, from, to }) {
   if (!getRates().data) await refreshRates().catch(() => {});
@@ -57,19 +71,81 @@ function goTo(href) {
   return text_(t('sen.data.opening'), [{ href, title: t('sen.data.openNow') }]);
 }
 
+const sos = () => text_(t('sen.data.sos'), SOS_LINES.slice(0, 3).map(([number]) => ({ href: `tel:${number}`, title: t('sen.data.call', { n: number }) })));
+
+// Chọn câu có nghĩa gần nhất với lời hỏi: chung nhiều chữ nhất, câu ngắn hơn thắng.
+function phrase(wanted) {
+  const words = wanted.split(' ').filter(Boolean);
+  const all = [{ href: '#/cau-noi', title: t('sen.data.openPhrases') }];
+  if (!words.length) return text_(t('sen.data.phraseAsk'), all);
+  const best = PHRASES.flatMap((g) => g.list).map((p) => {
+    const meaning = fold(p[2]).replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    const hit = words.filter((w) => meaning.includes(w)).length;
+    return { p, hit, score: hit / words.length + hit / meaning.length };
+  }).sort((a, b) => b.score - a.score)[0];
+  if (best.hit / words.length < 0.6) return text_(t('sen.data.noPhrase'), all);
+  const [zh, sound, vi] = best.p;
+  return text_(t('sen.data.phrase', { vi, zh, sound: nearVi(sound) }), all);
+}
+
+async function selling(q) {
+  const { items } = await searchListings({ q, available: true, pageSize: 12 });
+  const found = items.map((x) => ({ href: `#/tin/${x.id}`, title: x.title, sub: areaName(x.area) }));
+  const more = { href: `#/kham-pha?q=${encodeURIComponent(q)}`, title: t('sen.data.more') };
+  return list(t(found.length ? 'sen.data.selling' : 'sen.data.noneSelling', { q }), found, more);
+}
+
+async function bus(number) {
+  const { routes } = await loadBus();
+  const route = routes.find((r) => fold(r.id) === number);
+  if (!route) return text_(t('sen.data.noBus', { n: number.toUpperCase() }), [{ href: '#/xe-buyt', title: t('sen.data.openBus') }]);
+  const { from, to } = route.dirs[0];
+  const name = (zh) => signName(zh) || zh;
+  return text_(t(route.loop ? 'sen.data.busLoop' : 'sen.data.bus', { n: route.id, from: name(from), to: name(to) }), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`, title: t('sen.data.openRoute') }]);
+}
+
+function office(name) {
+  const [first] = officesNamed(name);
+  if (!first) return null;
+  const phone = first.tel?.[0]?.[0];
+  const cards = [{ href: first.href, title: t('sen.data.openOffice') }, ...(phone ? [{ href: `tel:${phone.replace(/[^\d+]/g, '')}`, title: t('sen.data.call', { n: phone }) }] : [])];
+  return text_(t('sen.data.office', { name: first.name, address: [first.addr?.[0]].flat()[0] ?? '' }), cards);
+}
+
+async function tomorrowWeather() {
+  if (!getForecast().tomorrow) await refreshWeather().catch(() => {});
+  const { tomorrow } = getForecast();
+  const card = [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }];
+  if (!tomorrow) return text_(t('sen.data.noWeather'), card);
+  return text_(t('sen.data.tomorrow', { low: degrees(tomorrow.temp.low), high: degrees(tomorrow.temp.high) }), card);
+}
+
+function countdown(id) {
+  const today = todayInMacao();
+  const event = eventsFrom(today).find((e) => e.id === id);
+  if (!event) return null;
+  return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
+}
+
+let jokes = 0;
 const ANSWERS = {
-  async weather() {
+  async weather(text) {
+    if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
     if (!getWeather().data) await refreshWeather().catch(() => {});
     const lines = weatherLines();
-    return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }] };
+    return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }], next: chips('tomorrow') };
   },
   async holiday() {
     const today = todayInMacao();
-    return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }] };
+    return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }], next: chips('tet') };
   },
   hello: () => text_(t('sen.data.hello')),
   thanks: () => text_(t('sen.data.thanks')),
   who: () => text_(t('sen.data.who')),
+  joke: () => text_(t(`sen.data.joke${++jokes % 3}`)),
+  sad: () => text_(t('sen.data.sad'), [{ href: '#/cong-dong', title: t('sen.data.openCommunity') }]),
+  praise: () => text_(t('sen.data.praise')),
+  eaten: () => text_(t('sen.data.eaten')),
   date: () => {
     const today = todayInMacao();
     return text_(t('sen.data.date', { time: clockIn('Asia/Macau', new Date()), day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
@@ -91,18 +167,39 @@ const ANSWERS = {
   room: (text) => listings('tim-tro', 'sen.data.room', filtersOf(text)),
   job: (text) => listings('viec-lam', 'sen.data.job', filtersOf(text)),
 };
+// Nhớ lần tìm gần nhất để hỏi nối: "còn ở Taipa thì sao", "rẻ hơn không".
+let search = null; // { category, key, filters }
 async function listings(category, key, filters) {
+  search = { category, key, filters };
   const { items } = await searchListings({ category, available: true, pageSize: 12, ...filters });
-  const found = items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [areaName(l.area), l.price ? `${l.price} ${l.currency}` : ''].filter(Boolean).join(', ') }));
-  const none = Object.keys(filters).length ? 'sen.data.noneMatch' : 'sen.data.none';
+  const found = items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [areaName(l.area), l.price ? `${formatNumber(l.price)} ${l.currency}` : ''].filter(Boolean).join(', ') }));
+  const none = filters.area || filters.max ? 'sen.data.noneMatch' : 'sen.data.none';
   return list(t(found.length ? key : none), found, { href: `#/danh-muc/${category}`, title: t('sen.data.more') });
 }
 
 /** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). */
 export async function dataAnswer(text) {
   try {
+    if (inDespair(text)) return { ...sos(), content: t('sen.data.despair') };
+    if (isEmergency(text)) return sos(); // khẩn cấp đi trước mọi thứ
+    const wanted = phraseAsked(text);
+    if (wanted !== null) return phrase(wanted);
+    const number = busAsked(text);
+    if (number) return await bus(number);
+    const where = officeAsked(text);
+    const found = where && !dataKind(text) && office(where);
+    if (found) return found;
+    const item = itemWanted(text);
+    if (item && !['food', 'room', 'job'].includes(dataKind(text))) return await selling(item);
+    const event = countdownTo(text);
+    const counted = event && countdown(event);
+    if (counted) return counted;
+    const math = sum(text);
+    if (math) return text_(t('sen.data.sum', { a: formatNumber(math.a), op: math.op, b: formatNumber(math.b), value: formatNumber(math.value) }));
+    const narrowed = search && !dataKind(text) && refine(text);
+    if (narrowed) return await listings(search.category, search.key, { ...search.filters, ...narrowed });
     const pick = last && pickNumber(text);
-    if (pick) { const item = last.items[last.from + pick - 1]; if (item) return goTo(item.href); }
+    if (pick) { const chosen = last.items[last.from + pick - 1]; if (chosen) return goTo(chosen.href); }
     const href = pageToOpen(text);
     if (href) return goTo(href);
     const exchange = parseMoney(text);
