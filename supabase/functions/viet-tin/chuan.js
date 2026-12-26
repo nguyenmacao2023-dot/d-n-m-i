@@ -24,6 +24,13 @@ function fixThousand(price, source) {
 }
 const WRONG_K = 'AI đọc nhầm giá ghi tắt (kiểu 1k6) thành tiền Việt, web đã sửa ô giá. Xem lại giá trong phần mô tả.';
 
+// Bài bán nhiều món: AI đôi khi tự cộng giá thành một tổng mà người bán không hề nói. Tổng tự cộng thì bỏ trống, giá từng món vẫn giữ.
+const digits = (v) => Number(v.replace(/\D/g, ''));
+function withoutSum(price, items, source) {
+  const total = items.reduce((sum, i) => sum + digits(i.price), 0);
+  return items.length > 1 && total && digits(price) === total && !source.replace(/(\d)[.,](?=\d{3})/g, '$1').includes(String(total)) ? '' : price;
+}
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
 export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString()) {
   let posts;
@@ -33,13 +40,14 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const shot = (i) => Number.isInteger(i) && i >= 0 && i < shotCount;
   const source = (p) => [p.title, p.description, ...objects(p.items).map((i) => i.name)].map(text).join('\n');
   const isWrongK = (p) => [p.price, ...objects(p.items).map((i) => i.price)].map(text).some((v) => fixThousand(v, source(p)) !== v);
+  const items = (p) => objects(p.items).map((i) => ({ name: text(i.name), price: fixThousand(text(i.price), source(p)), unit: text(i.unit), photo: Number(i.photo) || 0 }));
   return posts.map((p) => ({
     verdict: VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
     ask_message: text(p.ask_message), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
     category: slugs.includes(p.category) ? p.category : '',
-    title: text(p.title), description: text(p.description), price: fixThousand(text(p.price), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
+    title: text(p.title), description: text(p.description), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
-    items: objects(p.items).map((i) => ({ name: text(i.name), price: fixThousand(text(i.price), source(p)), unit: text(i.unit), photo: Number(i.photo) || 0 })),
+    items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
     warnings: [...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter(Boolean)],
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
