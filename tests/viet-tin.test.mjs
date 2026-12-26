@@ -85,3 +85,8 @@ test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', ()
   const read = (key, value) => readPosts(JSON.stringify({ posts: [{ attributes: [{ key, value }] }] }), [], 0, '2026-12-26T08:00:00Z')[0].attributes[0].value;
   assert.deepEqual([read('moveIn', '2026-01-01'), read('moveIn', '2026-12-20'), read('travelDate', '2027-01-03'), read('other', '2026-01-01')], ['2027-01-01', '2026-12-20', '2027-01-03', '2026-01-01']);
 });
+
+test('"1k6" bị nhân nghìn hai lần thì sửa lại theo chữ trong bài, giá khác giữ nguyên', () => {
+  const read = (title, price) => { const [p] = readPosts(JSON.stringify({ posts: [{ title, price, items: [{ name: title, price }] }] }), [], 0); return [p.price, p.items[0].price]; };
+  for (const [title, price, want] of [['Ở ghép 1k6/tháng', '1600000', '1600'], ['Phòng 9k', 9000000, '9000'], ['Phòng 1k6', '1600', '1600'], ['Vé 1600000 VND', '1600000', '1600000'], ['iPhone 12k5', '12500', '12500'], ['Loa 100kg', '100000', '100000']]) assert.deepEqual(read(title, price), [want, want], title);
+});
