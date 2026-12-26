@@ -1,0 +1,29 @@
+// Model gọi qua nơi bán lại không bị ép theo khuôn: đọc JSON trong câu trả lời và chỉ giữ đúng những trường, kiểu mà web dùng.
+
+const AREAS = ['', 'peninsula', 'taipa', 'cotai', 'coloane'];
+const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
+const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+const list = (v) => (Array.isArray(v) ? v : []);
+const objects = (v) => list(v).filter((x) => x && typeof x === 'object');
+
+/** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
+export function readPosts(reply, slugs, shotCount) {
+  let posts;
+  try { posts = JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')).posts; } catch { return null; }
+  posts = objects(posts);
+  if (!posts.length) return null;
+  const shot = (i) => Number.isInteger(i) && i >= 0 && i < shotCount;
+  return posts.map((p) => ({
+    verdict: VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
+    ask_message: text(p.ask_message), posted_at: text(p.posted_at), seller: text(p.seller), phone: text(p.phone),
+    category: slugs.includes(p.category) ? p.category : '',
+    title: text(p.title), description: text(p.description), price: text(p.price), currency: text(p.currency) || 'MOP',
+    area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
+    items: objects(p.items).map((i) => ({ name: text(i.name), price: text(i.price), unit: text(i.unit), photo: Number(i.photo) || 0 })),
+    attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : text(a.value) })),
+    warnings: list(p.warnings).map(text).filter(Boolean),
+    crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
+      .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
+    shots: list(p.shots).filter(shot),
+  }));
+}

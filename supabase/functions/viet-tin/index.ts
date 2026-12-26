@@ -1,13 +1,20 @@
 // Viết bài từ một tin đăng nhanh: chọn danh mục, điền trường, viết tiêu đề và mô tả, cảnh báo. Một lần gửi nhiều bài thì tách thành nhiều tin chờ.
 // Hai cách gọi: {mine: true} do người gửi, ngay sau khi gửi (viết ngầm, lưu vào tin chờ của chính họ); {id} do quản trị viên khi mở tin chưa viết.
-// Secret cần đặt: ANTHROPIC_API_KEY. Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
+// Secret cần đặt: ANTHROPIC_API_KEY (gọi thẳng Claude), hoặc khi chưa có thì DEEPSEEK_API_KEY dùng chung với Sen (gọi qua nơi bán lại XAI247;
+// tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL, mặc định minimax-m4). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
+// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange } from "./tach.js";
+import { readPosts } from "./chuan.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
+const XAI_KEY = Deno.env.get("DEEPSEEK_API_KEY");
+const XAI_API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
+const XAI_MODEL = Deno.env.get("VIET_TIN_XAI_MODEL") ?? "minimax-m4";
+const READY = Boolean(KEY || XAI_KEY);
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const DAILY = Number(Deno.env.get("VIET_TIN_DAILY") ?? 50);
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
@@ -76,28 +83,57 @@ async function table(method: string, query: string, body?: unknown) {
 type Post = { id: string; body: string; images: string[]; shots: string[]; created_at: string };
 type Category = { slug: string };
 
-/** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
-async function write(post: Post, categories: Category[]) {
-  const image = (src: string) => {
-    const [, media_type, data] = /^data:(image\/\w+);base64,(.*)$/.exec(src)!;
-    return { type: "image", source: { type: "base64", media_type, data } };
-  };
-  const images = [
-    ...post.images.map(image),
-    ...(post.shots ?? []).flatMap((src: string, i: number) => [{ type: "text", text: `Ảnh chụp màn hình số ${i}:` }, image(src)]),
-  ];
-  const one = schemaFor(categories.map((c) => c.slug));
+/** Khuôn câu trả lời, ghi bằng chữ cho nơi không ép được theo lược đồ. */
+const FORMAT = `\nTrả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu:
+{"posts":[{"shots":[0],"verdict":"ready","ask_message":"","posted_at":"","seller":"","phone":"","items":[{"name":"","price":"","unit":"","photo":0}],"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[],"crops":[{"shot":0,"x1":0,"y1":0,"x2":0,"y2":0}]}]}
+price chỉ là con số. currency là một trong MOP, HKD, CNY, USD, VND. area là một trong "", "peninsula", "taipa", "cotai", "coloane". crops dùng đúng bốn khóa x1, y1, x2, y2, mỗi ảnh món đồ một khung. Món đã có trong items thì description không ghi lại giá.`;
+
+type Part = { text: string } | { image: string };
+
+async function askClaude(parts: Part[], slugs: string[]) {
   const client = new Anthropic({ apiKey: KEY, timeout: 120000, maxRetries: 1 });
   const reply = await client.beta.messages.create({
     model: MODEL, max_tokens: 16000, system: SYSTEM,
     // Haiku chưa có chuyển mô hình dự phòng phía máy chủ.
     ...(MODEL.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
-    output_config: { effort: "medium", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["posts"], properties: { posts: { type: "array", items: one } } } } },
-    messages: [{ role: "user", content: [...images, { type: "text", text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` }] }],
+    output_config: { effort: "medium", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["posts"], properties: { posts: { type: "array", items: schemaFor(slugs) } } } } },
+    messages: [{ role: "user", content: parts.map((p) => {
+      if ("text" in p) return { type: "text", text: p.text };
+      const [, media_type, data] = /^data:(image\/\w+);base64,(.*)$/.exec(p.image)!;
+      return { type: "image", source: { type: "base64", media_type, data } };
+    }) }],
   });
   const text = reply.content.find((b: { type: string }) => b.type === "text");
-  if (reply.stop_reason !== "end_turn" || text?.type !== "text") return null;
-  return arrange(JSON.parse(text.text).posts, (post.shots ?? []).length);
+  return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
+}
+
+async function askReseller(parts: Part[], slugs: string[], shotCount: number) {
+  const res = await fetch(`${XAI_API}/chat/completions`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${XAI_KEY}`, "content-type": "application/json" },
+    signal: AbortSignal.timeout(120000),
+    body: JSON.stringify({
+      model: XAI_MODEL, max_tokens: 8000, thinking: { type: "disabled" }, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: SYSTEM + FORMAT }, { role: "user", content: parts.map((p) => ("text" in p ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.image } })) }],
+    }),
+  });
+  // Không ghi nội dung tin vào nhật ký, chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
+  if (!res.ok) throw new Error(`ai ${res.status}`);
+  const choice = (await res.json())?.choices?.[0];
+  return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount) : null;
+}
+
+/** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
+async function write(post: Post, categories: Category[]) {
+  const shots = post.shots ?? [];
+  const parts: Part[] = [
+    ...post.images.map((image) => ({ image })),
+    ...shots.flatMap((image, i) => [{ text: `Ảnh chụp màn hình số ${i}:` }, { image }]),
+    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
+  ];
+  const slugs = categories.map((c) => c.slug);
+  const posts = KEY ? await askClaude(parts, slugs) : await askReseller(parts, slugs, shots.length);
+  return posts ? arrange(posts, shots.length) : null;
 }
 
 /** Viết ngầm sau khi đã trả lời người gửi. Hỏng thì tin vẫn nằm chờ, quản trị viên mở ra là viết lại. */
@@ -124,7 +160,7 @@ Deno.serve(async (req) => {
     const who = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: ANON, authorization: `Bearer ${token}` } });
     const user = who.ok ? (await who.json())?.id : null;
     if (!user) return answer(403, { code: "denied" });
-    if (!KEY) return answer(503, { code: "not_ready" });
+    if (!READY) return answer(503, { code: "not_ready" });
     const since = (ms: number) => new Date(Date.now() - ms).toISOString();
     if ((await table("GET", `select=id&ai_tried_at=gt.${since(86400000)}&limit=${DAILY}`)).length >= DAILY) return answer(429, { code: "limit" });
     // Đánh dấu trước khi gọi AI: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
@@ -138,7 +174,7 @@ Deno.serve(async (req) => {
   if (!rows) return answer(403, { code: "denied" });
   const post = rows.find((r: { id: string }) => r.id === input.id);
   if (!post) return answer(404, { code: "gone" });
-  if (!KEY) return answer(503, { code: "not_ready" });
+  if (!READY) return answer(503, { code: "not_ready" });
   try {
     const done = await write(post, input.categories);
     if (done?.parts) {
