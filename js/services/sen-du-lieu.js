@@ -194,6 +194,8 @@ function banter(line) {
   const { line: ask, next } = invite();
   return { ...text_(`${line} ${ask}`), next };
 }
+/** Câu vừa rồi đi thẳng tới AI: lời rủ trước đó hết hiệu lực. */
+export const forgetOffer = () => { offer = null; };
 /** AI vừa rủ một việc: nhớ lại để "ừ" là làm, và đưa thành nút. Không phải câu tra cứu thì bỏ. */
 export function propose(text) {
   if (!text || pageToOpen(text) || pickNumber(text)) return [];

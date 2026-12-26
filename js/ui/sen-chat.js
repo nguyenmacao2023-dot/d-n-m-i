@@ -5,7 +5,7 @@ import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen } from '../services/supabase.js';
 import { TOPICS, LABELS } from '../data/guide.js';
-import { quickTopic, sayAgain } from '../core/sen-nhanh.js';
+import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canSpeak, setPace } from './speak.js';
 
@@ -61,15 +61,25 @@ export async function askQuestion(text, onWait) {
   }
   // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
   const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
-  const quick = (await facts?.dataAnswer(text)) ?? quickAnswer(text);
+  const chatty = Boolean(facts) && isSmallTalk(text);
+  if (chatty) facts.forgetOffer();
+  const quick = chatty ? null : (await facts?.dataAnswer(text)) ?? quickAnswer(text);
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
   }
   // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
-  const sent = [...history, { role: 'user', content: text }].slice(-7).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
+  const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
   onWait?.();
-  const { reply, topic, look, offer } = await askAgain({ messages: sent, lang, now: facts?.todayFacts() });
+  let ai;
+  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts() }); } catch (error) {
+    // Tán gẫu mà AI bận hay hết lượt thì vẫn có câu soạn sẵn để đáp.
+    const spare = chatty && await facts.dataAnswer(text);
+    if (!spare) throw error;
+    history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
+    return history.at(-1);
+  }
+  const { reply, topic, look, offer } = ai;
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
