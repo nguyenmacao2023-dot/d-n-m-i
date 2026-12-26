@@ -1,7 +1,7 @@
 // Viết bài từ một tin đăng nhanh: chọn danh mục, điền trường, viết tiêu đề và mô tả, cảnh báo. Một lần gửi nhiều bài thì tách thành nhiều tin chờ.
 // Hai cách gọi: {mine: true} do người gửi, ngay sau khi gửi (viết ngầm, lưu vào tin chờ của chính họ); {id} do quản trị viên khi mở tin chưa viết.
 // Secret cần đặt: ANTHROPIC_API_KEY (gọi thẳng Claude), hoặc khi chưa có thì DEEPSEEK_API_KEY dùng chung với Sen (gọi qua nơi bán lại XAI247;
-// tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL, mặc định minimax-m4). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
+// tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons } from "./tach.js";
@@ -13,8 +13,9 @@ const KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
 const XAI_KEY = Deno.env.get("DEEPSEEK_API_KEY");
 const XAI_API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
-const XAI_MODEL = Deno.env.get("VIET_TIN_XAI_MODEL") ?? "minimax-m4";
-// VIET_TIN_XAI_MODEL đặt tên gpt-… thì gọi GPT bằng khóa SEN_GPT_KEY (khóa GPT dùng chung với Sen); GPT lỗi thì quay về minimax-m4.
+const XAI_MODEL = Deno.env.get("VIET_TIN_XAI_MODEL") ?? (Deno.env.get("SEN_GPT_KEY") ? "gpt-6.1-sol" : "minimax-m4");
+// Có khóa SEN_GPT_KEY (khóa GPT dùng chung với Sen) thì GPT là model chính; GPT lỗi hay hết gói thì quay về minimax-m4.
+// VIET_TIN_XAI_MODEL đổi được model khác.
 const GPT_KEY = Deno.env.get("SEN_GPT_KEY") ?? XAI_KEY;
 const READY = Boolean(KEY || XAI_KEY);
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
