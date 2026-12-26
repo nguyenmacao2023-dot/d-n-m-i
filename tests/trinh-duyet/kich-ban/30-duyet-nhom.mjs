@@ -58,4 +58,12 @@ export default [
     await page.click('#sheet [data-action=chat]');
     await page.waitForFunction((t) => document.querySelector('.chat-write textarea')?.value === t.trim(), x.t('quick.rejectedText'));
   }],
+  ['tin tìm phòng không có ảnh: tự ghim mốc Chợ Đỏ và vẽ ảnh minh họa', async (x) => {
+    x.s.quick.push(row('một', { ...draft('ready'), category: 'tim-tro', title: 'Cần thuê phòng khu chợ Hồng Cai Sỉ', description: 'Tìm phòng tầm 2000.', price: '2000', crops: [], attributes: [{ key: 'roomKind', value: 'Cần thuê' }] }));
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.locator('[data-post]').waitFor();
+    x.same(await page.inputValue('[data-post] [name=place]'), 'Chợ Đỏ (Hồng Cai Sỉ)', 'Chưa gắn vị trí');
+    x.same(await page.inputValue('[data-post] [name=area]'), 'peninsula', 'Chưa chọn khu vực');
+    x.same(await page.locator('[data-post] img[src^="data:image/jpeg"]').count(), 1, 'Chưa có ảnh minh họa');
+  }],
 ];

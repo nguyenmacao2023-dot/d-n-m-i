@@ -1,4 +1,5 @@
 // Đăng nhanh không cần tài khoản (supabase/proposals/quick_posts.sql).
+import { PLACE_MARKS } from '../data/moc-macao.js';
 import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
@@ -139,3 +140,33 @@ export async function labelPhotos(photos, items, currency) {
     return canvas.toDataURL('image/jpeg', 0.85);
   }));
 }
+
+const plain = (v) => ` ${v.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+
+/** Mốc đầu tiên được nhắc trong tin: tên, khu vực, tọa độ; không nhắc mốc nào thì null. */
+export function findPlace(text) {
+  const hay = plain(text);
+  const found = PLACE_MARKS.find(([, names]) => names.some((n) => (/\p{Script=Han}/u.test(n) ? text.includes(n) : hay.includes(plain(n)))));
+  return found ? { name: found[0], area: found[2], lat: found[3][0], lng: found[3][1] } : null;
+}
+
+/** Tin không có ảnh: vẽ một ảnh tượng trưng theo danh mục, ghi rõ là ảnh minh họa. Không lấy ảnh ngoài nên không vướng bản quyền, không lộ mặt ai. */
+export function illustration({ symbol, heading, lines }) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 960, height: 720 });
+  const ctx = canvas.getContext('2d');
+  const fill = ctx.createLinearGradient(0, 0, 960, 720);
+  fill.addColorStop(0, '#fdf3e1');
+  fill.addColorStop(1, '#dcefe4');
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, 960, 720);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const write = (value, y, size, color, weight = 700) => { ctx.font = `${weight} ${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.fillText(value, 480, y, 860); };
+  write(symbol, 215, 170, '#000');
+  write(heading, 385, 68, '#0b6b45');
+  lines.filter(Boolean).slice(0, 2).forEach((line, i) => write(line, 470 + i * 66, 46, '#20303f', 500));
+  // Trang tin che phần đáy ảnh, nên ghi chú đặt ở trên.
+  write('Ảnh minh họa', 60, 30, '#667085', 500);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+

@@ -39,6 +39,7 @@ Người bán: seller là tên người đăng đúng như trên ảnh màn hìn
 Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
 ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
+Cách nói của người Việt ở Macao: "phòng tường" là Phòng riêng; "giường trên", "giường dưới" là giường tầng; "chợ Đỏ", "Hồng Cai Sỉ", "Ba Đèn", "Areia Preta", "San Ma Lo" đều ở bán đảo (area peninsula). Điền mọi trường của danh mục mà bài cho biết rõ.
 Sau đó, từ tin gốc và ảnh, hãy:
 1. Chọn đúng một danh mục trong danh sách được cấp.
 2. Điền các trường của danh mục đó. Trường có lựa chọn thì chỉ dùng đúng nguyên văn một lựa chọn; trường chọn nhiều thì cách nhau bằng dấu phẩy.
