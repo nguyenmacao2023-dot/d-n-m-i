@@ -5,7 +5,7 @@ Sen là chú mèo nhỏ nổi trên màn hình (`js/ui/cat.js` vẽ, `js/ui/budd
 | Lựa chọn | Mã | Trạng thái |
 | --- | --- | --- |
 | **Hỗ trợ**: hướng dẫn soạn sẵn, nút đọc | `js/pages/guide.js`, `js/ui/speak.js` | Chạy trên máy, không tốn tiền |
-| **Nói chuyện**: gõ, bấm để nói, nghe liên tục "Sen ơi" | `js/ui/sen-talk.js`, `js/ui/sen-chat.js` | Bật trên web chính (`LIVE_READY.sen`); cần đăng nhập |
+| **Nói chuyện**: gõ, bấm để nói, trò chuyện liên tục (không cần gọi tên) | `js/ui/sen-talk.js`, `js/ui/sen-chat.js` | Bật trên web chính (`LIVE_READY.sen`); cần đăng nhập |
 | **Chơi**: cho ăn, vuốt ve, ném len, đố tiếng Quảng | `js/ui/sen-play.js` | Chạy trên máy |
 | **Cho nghỉ** | `js/ui/buddy.js` | Chạy trên máy |
 
