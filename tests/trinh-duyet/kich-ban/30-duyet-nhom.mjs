@@ -99,4 +99,39 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
     x.same([x.s.lessons.length, x.s.lessons[1].changed, x.s.lessons[1].p_final.title], [2, true, 'Bán ghế gỗ còn rất tốt'], 'Chưa ghi chỗ đã sửa');
   }],
+  ['thiếu vài ô thì điền ngay trên thẻ; nhiều tin đủ thì đăng một lượt', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push(row('một', good), row('hai', { ...good, title: 'Bán ghế còn tốt', description: 'Ghế gỗ chắc chắn, qua Cotai lấy giúp mình.' }), row('ba', { ...good, title: 'Bán tủ còn tốt', description: 'Tủ ba ngăn, gần chợ Đỏ, tự chở giúp.', attributes: [] }));
+    x.s.quick[1].phone = '66999888';
+    x.s.quick[2].phone = '';
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    await page.locator('[data-fill]').waitFor();
+    const before = x.s.db.listings.length;
+    const card = page.locator('article', { has: page.locator('[data-fill]') });
+    await card.locator('[data-publish]').click();
+    x.same(x.s.db.listings.length, before, 'Chưa điền mà đã đăng');
+    await card.locator('[name=phone]').fill('6311 1222');
+    await card.locator('[name=condition]').selectOption({ index: 1 });
+    page.once('dialog', (d) => d.accept());
+    await page.click('[data-publish-all]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-publish-all]').length === 0);
+    x.same(x.s.db.listings.length - before, 2, 'Đăng một lượt hai tin đủ');
+    await card.locator('[name=phone]').fill('6311 1222');
+    await card.locator('[name=condition]').selectOption({ index: 1 });
+    page.once('dialog', (d) => d.accept());
+    await card.locator('[data-publish]').click();
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    x.same([x.s.db.listings.length - before, x.s.quick.length], [3, 0], 'Điền nốt rồi đăng');
+  }],
+  ['bot hỏi người gửi ngay trong trang Đăng nhanh, trả lời thì gửi về tin chờ', async (x) => {
+    x.s.quick.push(row('pass ghế', { ...draft('ask', 'Bạn bán giá bao nhiêu?'), title: 'Pass ghế gỗ', warnings: ['Nghi ngờ nội bộ'] }));
+    const page = await x.open('#/dang-nhanh', { user: WHO.lan });
+    await page.locator('[data-answer]').waitFor();
+    const text = await page.locator('[data-mine-list]').innerText();
+    x.ok(text.includes('Bạn bán giá bao nhiêu?') && !text.includes('Nghi ngờ nội bộ'), 'Câu hỏi cho người gửi');
+    await page.fill('[data-answer] [name=answer]', '100 mop');
+    await page.click('[data-answer] [type=submit]');
+    await page.getByText(x.t('quick.mineWriting')).waitFor();
+    x.ok(x.s.quick[0].body.includes('Người gửi trả lời: 100 mop'), 'Chưa nhận câu trả lời');
+  }],
 ];

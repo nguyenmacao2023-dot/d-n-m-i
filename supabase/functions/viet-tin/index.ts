@@ -2,7 +2,7 @@
 // Hai cách gọi: {mine: true} do người gửi, ngay sau khi gửi (viết ngầm, lưu vào tin chờ của chính họ); {id} do quản trị viên khi mở tin chưa viết.
 // Secret cần đặt: ANTHROPIC_API_KEY (gọi thẳng Claude), hoặc khi chưa có thì DEEPSEEK_API_KEY dùng chung với Sen (gọi qua nơi bán lại XAI247;
 // tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL, mặc định minimax-m4). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
-// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
+// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange } from "./tach.js";
 import { readPosts } from "./chuan.js";
@@ -42,6 +42,7 @@ Ngày giờ: posted_at là ngày giờ bài gốc được đăng, ghi theo gi�
 Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số.
 Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
+Dòng bắt đầu bằng "Người gửi trả lời:" ở cuối tin là chính người gửi bổ sung: dùng để điền các trường còn thiếu (giá, cọc, số điện thoại, loại phòng…), không hỏi lại điều đã trả lời, không chép nguyên câu đó vào description.
 ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
 Cách nói của người Việt ở Macao: "phòng tường" là Phòng riêng; "giường trên", "giường dưới" là giường tầng; "chợ Đỏ", "Hồng Cai Sỉ", "Ba Đèn", "Areia Preta", "San Ma Lo" đều ở bán đảo (area peninsula). Điền mọi trường của danh mục mà bài cho biết rõ.
 Sau đó, từ tin gốc và ảnh, hãy:
@@ -184,7 +185,7 @@ Deno.serve(async (req) => {
     const since = (ms: number) => new Date(Date.now() - ms).toISOString();
     if ((await table("GET", `select=id&ai_tried_at=gt.${since(86400000)}&limit=${DAILY}`)).length >= DAILY) return answer(429, { code: "limit" });
     // Đánh dấu trước khi gọi AI: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
-    const mine = await table("PATCH", `user_id=eq.${user}&draft=is.null&ai_tried_at=is.null&created_at=gt.${since(600000)}`, { ai_tried_at: new Date().toISOString() });
+    const mine = await table("PATCH", `user_id=eq.${user}&draft=is.null&ai_tried_at=is.null&or=(created_at.gt.${since(600000)},answered_at.gt.${since(600000)})`, { ai_tried_at: new Date().toISOString() });
     if (mine.length) EdgeRuntime.waitUntil(writeMine(mine.slice(0, 2), input.categories));
     return answer(202, { queued: Math.min(mine.length, 2) });
   }

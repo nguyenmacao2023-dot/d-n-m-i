@@ -10,7 +10,7 @@ import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
 import { prepareQuick, publishInput, afterPublish, learn, lessonStats } from '../services/quick-publish.js';
 import { toTell } from '../ui/post-types.js';
-import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
+import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite } from '../services/push.js';
@@ -27,13 +27,62 @@ export function askButtons(message, userId) {
     ${message && html`<button type="button" class="btn btn-small btn-quiet" data-action="copy" data-text="${message}">${icon('copy')}${t('quick.askCopy')}</button>`}</div>`;
 }
 
+/** Ô còn thiếu của một bản viết, theo đúng luật của form đăng tin. */
+const missingOf = (row) => {
+  const ai = readQuickDraft(row.draft);
+  if (ai.verdict !== 'ready' && ai.verdict !== 'ask') return { ai, errors: {} };
+  return { ai, errors: validateListing(publishInput({ values: { ...ai.values, phone: row.phone || ai.phone }, images: [] }), { isNew: true }) };
+};
+
+/** Tin mình đã gửi đang chờ: bot hỏi gì thì trả lời ngay tại đây. Không cho người gửi xem cảnh báo dành cho người duyệt. */
+function mountMine(box) {
+  let timer = 0;
+  let tries = 0;
+  const item = (r) => {
+    const made = r.draft && missingOf(r);
+    const asks = made ? [made.ai.askMessage, ...Object.values(made.errors)].filter(Boolean) : [];
+    return html`<article class="card" data-mine="${r.id}"><p><b>${made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
+      <p class="muted small">${timeAgo(r.created_at)} · ${t(r.draft ? 'quick.mineWaiting' : 'quick.mineWriting')}</p>
+      ${asks.length > 0 && r.answers < 3 && html`<form class="form" data-answer="${r.id}"><p class="notice"><span><b>${t('quick.botAsks')}</b><br>${asks.map((a) => html`${a}<br>`)}</span></p>
+        <label class="field"><span>${t('quick.reply')}</span><textarea name="answer" rows="2" maxlength="500" required></textarea></label>
+        <button class="btn btn-primary btn-block" type="submit">${t('quick.replySend')}</button></form>`}</article>`;
+  };
+  const load = async () => {
+    const rows = await myQuick().catch(() => []);
+    if (!box.isConnected) return;
+    // Đang gõ dở thì không vẽ lại, kẻo mất chữ.
+    if (![...box.querySelectorAll('textarea')].some((x) => x.value)) box.innerHTML = rows.length ? String(html`<h2 class="quick-group">${t('quick.mine')} (${rows.length})</h2>${rows.map(item)}`) : '';
+    clearTimeout(timer);
+    if (rows.some((r) => !r.draft) && tries++ < 24) timer = setTimeout(load, 5000);
+  };
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target.closest('[data-answer]');
+    const answer = form.elements.answer.value.trim();
+    const button = form.querySelector('[type=submit]');
+    if (!answer || button.disabled) return;
+    button.disabled = true;
+    try {
+      await answerQuick(form.dataset.answer, answer);
+      writeMine();
+      form.elements.answer.value = '';
+      toast(t('quick.replySent'));
+      tries = 0;
+      await load();
+    } catch (error) { toast(error.message, 'error'); button.disabled = false; }
+  });
+  const watch = () => { tries = 0; return load(); };
+  watch();
+  return watch;
+}
+
 export async function quickPage(_, query) {
   const title = t('quick.title');
   const account = hasFeature('nhanhTaiKhoan');
   const guest = !isDemo && account && !getUser();
   return {
     title, nav: 'post',
-    body: html`${topBar({ title, back: '#/' })}<form class="form card" novalidate data-quick>
+    body: html`${topBar({ title, back: '#/' })}<div data-mine-list></div><form class="form card" novalidate data-quick>
       <p class="notice">${t(account ? 'quick.intro' : 'quick.introOpen')}</p>
       ${!isDemo && hasFeature('vietTin') && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
@@ -48,6 +97,7 @@ export async function quickPage(_, query) {
       ${guest && html`<p class="muted small quick-note">${t('fast.note')}</p><button type="button" class="text-btn" data-action="login">${t('fast.haveAccount')}</button>`}</form>`,
     mount(root) {
       const form = root.querySelector('[data-quick]');
+      const watchMine = !isDemo && getUser() ? mountMine(root.querySelector('[data-mine-list]')) : null;
       // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
       if (query.cach === 'chu') requestAnimationFrame(() => form.elements.body.focus({ preventScroll: true })); // sau khi khung trang đặt con trỏ xong
       if (query.cach === 'anh' && navigator.userActivation?.isActive) form.querySelector('[data-shots] input[type=file]').click();
@@ -79,6 +129,8 @@ export async function quickPage(_, query) {
           await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
           writeMine();
           clearGuestDraft('quick');
+          // Bot viết xong thì câu hỏi (nếu có) hiện ngay phía trên, không phải đi tìm.
+          if (getUser()) (watchMine ?? mountMine(root.querySelector('[data-mine-list]')))();
           // Câu hỏi lại nằm ở "Yêu cầu đang chờ": không chỉ trước thì người gửi không biết mà tìm.
           const invite = account && await canInvite().catch(() => false);
           form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p>${account && html`<p data-next>${t('quick.next')}</p>${pushInvite(invite)}<a class="btn btn-primary btn-block" href="#/tai-khoan/tin-nhan">${t('quick.openMessages')}</a>`}<a class="btn ${account ? 'btn-quiet' : 'btn-primary'} btn-block" href="#/">${t('nav.home')}</a>`);
@@ -86,6 +138,28 @@ export async function quickPage(_, query) {
       });
     },
   };
+}
+
+/** Ô điền ngay trên thẻ cho một lỗi của form; không điền kiểu này được thì null. */
+function fillField(key, input) {
+  if (key === 'phone') return { key, label: t('form.phone'), type: 'tel' };
+  if (key === 'price') return { key, label: getCategory(input.category)?.priceLabel ?? t('quick.price'), type: 'number' };
+  const f = getCategory(input.category)?.fields.find((x) => x.key === key);
+  return f && f.type !== 'checks' ? f : null;
+}
+const fillControl = (f) => html`<label class="field"><span>${f.label}</span>${f.type === 'select'
+  ? html`<select name="${f.key}"><option value=""></option>${f.options.map((o) => html`<option value="${o}">${o}</option>`)}</select>`
+  : html`<input name="${f.key}" type="${f.type === 'number' ? 'text' : f.type}" ${f.type === 'number' ? html`inputmode="numeric"` : ''} maxlength="120" placeholder="${f.placeholder ?? ''}">`}</label>`;
+/** Bản đăng sau khi ghép những ô người duyệt vừa điền. */
+function filled(input, card) {
+  const out = { ...input, attributes: { ...input.attributes } };
+  for (const el of card.querySelectorAll('[data-fill] [name]')) {
+    const value = el.value.trim();
+    if (el.name === 'phone') out.phone = value.replace(/[ .-]/g, '');
+    else if (el.name === 'price') out.price = value.replace(/[ .,]/g, '');
+    else out.attributes[el.name] = value;
+  }
+  return out;
 }
 
 export async function reviewQuickPage() {
@@ -103,19 +177,24 @@ export async function reviewQuickPage() {
     try {
       const made = await prepareQuick(r, ai);
       const input = publishInput(made);
-      // Đăng một chạm chỉ cho tin bot xét đăng được, đủ mọi ô và không trùng tin nào.
-      const missing = Object.values(validateListing(input, { isNew: true }));
-      const ok = ai.verdict === 'ready' && !missing.length && !duplicateWarnings(r, rows).length;
-      ready.set(r.id, { made, input, ok, missing });
+      const errors = validateListing(input, { isNew: true });
+      const missing = Object.values(errors);
+      const unique = !duplicateWarnings(r, rows).length;
+      // Thiếu vài ô gõ hay chọn được thì điền ngay trên thẻ rồi đăng; thiếu thứ khác thì mở form.
+      const fields = Object.keys(errors).map((key) => fillField(key, input));
+      const fillable = unique && fields.length > 0 && fields.every(Boolean);
+      const ok = unique && ai.verdict === 'ready' && !missing.length;
+      ready.set(r.id, { made, input, ok, missing, fillable, fields });
     } catch (error) { console.warn(error); }
   }));
-  const preview = ({ made: { values, images }, missing }) => {
+  const preview = ({ made: { values, images }, missing, fillable, fields }) => {
     const place = values.place?.name;
     return html`<div class="quick-preview" data-preview>${images[0] && html`<img src="${images[0]}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`}
       <h3>${values.title}</h3>${values.price && html`<p><b>${Number(values.price).toLocaleString('vi-VN')} ${values.currency}</b></p>`}
       <p class="muted small">${[getCategory(values.category)?.name, place, values.phone || t('quick.noPhone')].filter(Boolean).join(' · ')}</p>
       <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details>
-      ${missing.length > 0 && html`<p class="small" data-missing><b>${t('quick.missing')}</b> ${missing.join(' · ')}</p>`}</div>`;
+      ${missing.length > 0 && html`<p class="small" data-missing><b>${t(fillable ? 'quick.fill' : 'quick.missing')}</b> ${missing.join(' · ')}</p>`}
+      ${fillable && html`<div class="form" data-fill>${fields.map(fillControl)}</div>`}</div>`;
   };
   const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
@@ -129,14 +208,25 @@ export async function reviewQuickPage() {
       ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
-      ${ready.get(r.id)?.ok && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}">${t('quick.publishNow')}</button>`}
+      ${(ready.get(r.id)?.ok || ready.get(r.id)?.fillable) && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}">${t('quick.publishNow')}</button>`}
       <div class="btn-row"><a class="btn btn-small ${ready.get(r.id)?.ok ? 'btn-quiet' : 'btn-primary'}" href="#/dang-tin?nhanh=${r.id}">${t(ready.get(r.id)?.ok ? 'quick.edit' : 'admin.approve')}</a>
         <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`;
+  const sure = () => rows.filter((r) => ready.get(r.id)?.ok);
+  /** Đăng một tin chờ, ghi bài học, trả tin cho người gửi. */
+  const publish = async (quick, input) => {
+    const id = await saveListing(input);
+    const other = quick.user_id && quick.user_id !== getUser().id;
+    await learn(ready.get(quick.id).made.values, input);
+    if (other) toTell.set(id, quick.user_id);
+    for (const message of await afterPublish(id, quick, other && !quick.seller && hasFeature('chuyenTin'))) toast(message, 'error');
+    return id;
+  };
   // Chia theo việc người duyệt phải làm: đăng được, phải hỏi, chờ bot, nên bỏ.
   const groupOf = (r) => { if (!r.draft) return 'waiting'; const { verdict } = readQuickDraft(r.draft); return verdict === 'ready' || verdict === 'ask' ? verdict : 'skip'; };
   const groups = ['ready', 'ask', 'waiting', 'skip'].map((key) => ({ key, list: rows.filter((r) => groupOf(r) === key) })).filter((g) => g.list.length);
   const score = stats?.total > 0 && html`<p class="muted small" data-score>${t('quick.score', { total: stats.total, same: stats.same })}</p>`;
   return page(rows.length ? [score, ...groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
+      ${key === 'ready' && sure().length > 1 && html`<button type="button" class="btn btn-primary btn-block" data-publish-all>${t('quick.publishAll', { n: sure().length })}</button>`}
       ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)]
     : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
   (root) => root.addEventListener('click', async (e) => {
@@ -149,20 +239,30 @@ export async function reviewQuickPage() {
       refresh();
       return;
     }
+    const many = e.target.closest('[data-publish-all]');
+    if (many && !many.disabled) {
+      const list = sure();
+      if (!confirm(`${t('quick.publishAllAsk', { n: list.length })}\n\n${list.map((r) => `• ${ready.get(r.id).input.title}`).join('\n')}`)) return;
+      many.disabled = true;
+      many.textContent = t('form.uploading');
+      let done = 0;
+      try { for (const r of list) { await publish(r, ready.get(r.id).input); done += 1; } } catch (error) { toast(error.message, 'error'); }
+      if (done) toast(t('quick.publishedN', { n: done }));
+      refresh();
+      return;
+    }
     const go = e.target.closest('[data-publish]');
     if (go) {
       if (go.disabled) return;
       const quick = rows.find((r) => r.id === go.dataset.publish);
-      const { input } = ready.get(quick.id);
+      const input = filled(ready.get(quick.id).input, go.closest('article'));
+      const errors = Object.values(validateListing(input, { isNew: true }));
+      if (errors.length) { toast(errors.join(' · '), 'error'); return; }
       if (!confirm(t('quick.publishAsk', { title: input.title }))) return;
       go.disabled = true;
       go.textContent = t('form.uploading');
       try {
-        const id = await saveListing(input);
-        const other = quick.user_id && quick.user_id !== getUser().id;
-        await learn(ready.get(quick.id).made.values, ready.get(quick.id).made.values);
-        if (other) toTell.set(id, quick.user_id);
-        for (const message of await afterPublish(id, quick, other && !quick.seller && hasFeature('chuyenTin'))) toast(message, 'error');
+        const id = await publish(quick, input);
         toast(t('listing.published'));
         navigate(`#/tin/${id}`);
       } catch (error) { toast(error.message, 'error'); go.disabled = false; go.textContent = t('quick.publishNow'); }
