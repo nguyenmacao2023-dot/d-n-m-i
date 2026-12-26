@@ -522,7 +522,7 @@ export async function postPage(_, query) {
       ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
       // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
-      const own = !ai.crops.length && (ai.basic || quick.draft) && !quick.images.length && ai.verdict !== 'not_listing';
+      const own = !ai.crops.length && (ai.basic || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && ai.verdict !== 'not_listing';
       const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : ai.crops;
       const cut = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
       return listingForm({ title, user, quick: { ...quick, ai, images: [...await labelPhotos(quick.images.length ? quick.images : cut, ai.items ?? [], ai.values.currency).catch(() => (quick.images.length ? quick.images : cut)), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages) }, values: { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' } });
