@@ -61,7 +61,7 @@ export default [
   ['đổi tiền, mở trang giúp: làm ngay, không gọi AI', async (x) => {
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
     await talk(page);
-    await ask(page, 'chào sen');
+    await ask(page, 'cảm ơn sen');
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
     await ask(page, 'mở bản đồ giúp mình');
     await page.waitForFunction(() => location.hash === '#/ban-do');
@@ -199,7 +199,17 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/co-quan'));
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
-  ['trêu Sen: đùa lại rồi rủ, "ừ" thì làm luôn; xin gợi ý thì ra thứ có thật', async (x) => {
+  ['tán gẫu: AI đáp, không lấy câu soạn sẵn', async (x) => {
+    x.s.state.sen = { reply: 'A, khách quý ghé!', topic: '', look: '', offer: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'chào sen');
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(await page.locator('#sheet .sen-bot [data-said]').textContent(), 'A, khách quý ghé!', 'Không hiện câu của AI');
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'chào sen', 'Câu chào không tới AI');
+  }],
+  ['AI bận, trêu Sen: câu dự phòng đùa lại rồi rủ, "ừ" thì làm luôn; xin gợi ý thì ra thứ có thật', async (x) => {
+    x.allow(/functions\/v1\/sen/);
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
     await talk(page);
     const said = page.locator('#sheet .sen-bot [data-said]');
@@ -212,6 +222,7 @@ export default [
     await ask(page, 'sen có yêu anh không');
     await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
     x.same(await said.last().textContent() === first, false, 'Trêu lại nghe y một câu');
+    x.s.state.senAsked = undefined;
     await ask(page, 'gợi ý cho mình đi');
     await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 4);
     x.same(/1\. .+ăn thử nha/.test(await said.last().textContent()), true, 'Gợi ý không có quán nào');

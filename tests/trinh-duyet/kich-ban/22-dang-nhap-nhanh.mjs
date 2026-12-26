@@ -27,7 +27,9 @@ export default [
     await x.go(page, '#/tai-khoan/cai-dat');
     await page.locator('#main [data-action=ask-reset]').click();
     await page.locator('#sheet[open] .notice-warn').waitFor();
+    const reloaded = page.waitForEvent('load'); // xóa xong trang tự tải lại
     await page.locator('#sheet [data-action=reset]').click();
+    await reloaded;
     await page.waitForFunction(() => !localStorage.getItem('ctm17:device-account'));
     await x.go(page, '#/tai-khoan');
     await quick(page).click();
