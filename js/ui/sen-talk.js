@@ -108,7 +108,7 @@ async function reply(question) {
     const answer = await askQuestion(question);
     if (ears !== session) return;
     hold(null);
-    const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer.topic)}<button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
+    const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer)}<button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
     box.querySelector('[data-hush]').onclick = () => { stopSpeaking(); hush(); resume(); };
     if (!speakText(answer.content, { onEnd: resume })) resume();
     // Có máy không báo đã đọc xong, hoặc cứ báo đang đọc mãi: quá thời gian đủ đọc thì vẫn nghe lại.

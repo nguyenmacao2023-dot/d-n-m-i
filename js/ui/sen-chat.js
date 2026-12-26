@@ -35,18 +35,21 @@ function quickAnswer(text) {
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
 export async function askQuestion(text) {
   forUser();
-  const quick = quickAnswer(text);
+  // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
+  const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
+  const quick = (await facts?.dataAnswer(text)) ?? quickAnswer(text);
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
   }
   const sent = [...history, { role: 'user', content: text }].slice(-7).map(({ role, content }) => ({ role, content }));
-  const { reply, topic } = await askSen({ messages: sent, lang });
+  const { reply, topic } = await askSen({ messages: sent, lang, now: facts?.todayFacts() });
   history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
   return history.at(-1);
 }
-export const openLink = (id) => [link(id), tour(id)];
-const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${link(m.topic)}${tour(m.topic)}${speakButton()}</div>`);
+const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
+export const openLink = (answer) => [cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${openLink(m)}${speakButton()}</div>`);
 
 export function chatBox() {
   if (!chatOn()) return false;
