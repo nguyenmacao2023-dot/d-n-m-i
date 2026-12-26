@@ -30,8 +30,9 @@ export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = 
   const voice = voices.find((v) => norm(v) === code.toLowerCase()) ?? (code === 'zh-HK' ? voices.find((v) => norm(v).startsWith('yue')) : voices.find((v) => norm(v).startsWith(code.slice(0, 2))));
   // Danh sách giọng có khi chưa nạp xong (rỗng): cứ để máy tự chọn theo lang.
   if (voices.length && !voice) { if (!quiet) toast(t('sen.noVoice'), 'error'); return false; }
-  const say = new SpeechSynthesisUtterance(text);
-  Object.assign(say, { lang: code, rate: 0.9, ...(voice && { voice }) });
+  // Không đọc biểu tượng và dấu ngã điệu đà thành tiếng.
+  const say = new SpeechSynthesisUtterance(text.replace(/[\p{Extended_Pictographic}\uFE0F~]/gu, ''));
+  Object.assign(say, { lang: code, rate: code === 'zh-HK' ? 0.9 : 1, pitch: code === 'zh-HK' ? 1 : 1.3, ...(voice && { voice }) });
   let started = false;
   const silent = () => { // không phát được tiếng nào: nói ra bằng chữ
     if (current !== say) return;
