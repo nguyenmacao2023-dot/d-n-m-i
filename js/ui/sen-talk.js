@@ -4,8 +4,8 @@ import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { getUser, onSessionChange } from '../services/session.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
-import { speak, speakText, stopSpeaking, isSpeaking, speakWait, finishSpeaking } from './speak.js';
-import { chatOn, chatBox, mountChat, askQuestion, voiceError, openLink, spokenText } from './sen-chat.js';
+import { speak, speakText, stopSpeaking, isSpeaking, speakWait, speakEarly } from './speak.js';
+import { chatOn, chatBox, mountChat, askQuestion, voiceError, openLink, spokenText, warmUp } from './sen-chat.js';
 import { live } from './cat.js';
 import { say, hush, hold, act, showMic } from './buddy.js';
 
@@ -19,6 +19,7 @@ const WAKE = {
 const QUIET_OFF = 120000; // 2 phút không hỏi gì thì tự tắt
 const HUNG = 15000; // đang nghe liên tục mà chừng này không có gì: mở lại micro
 const MIC_WAIT = 12000; // bấm micro mà quá lâu không có gì: trình duyệt trong Zalo, Messenger… hay im luôn, không báo lỗi
+const PAUSE = 1500; // nói xong mà máy chưa chốt câu: chừng này không có thêm chữ thì gửi luôn
 const STOP = { vi: /^(thôi|thôi nhé|tắt đi|tắt mic|dừng lại|tạm biệt( sen)?)$/iu, en: /^(stop|stop listening|goodbye|bye)$/iu, 'zh-CN': /^(停|别听了|再见)$/u };
 // Một tiếng lẻ ("ừ", tiếng ồn) thì không gửi, đỡ tốn lượt hỏi.
 const tooShort = (text) => (lang === 'zh-CN' ? text.length < 3 : text.split(/\s+/).length < 2);
@@ -43,7 +44,8 @@ export const isListening = () => Boolean(ears);
 
 export function stopListening(note) {
   if (!ears) return;
-  const { rec, timer, watch } = ears;
+  const { rec, timer, watch, pause } = ears;
+  clearTimeout(pause);
   ears = null;
   clearTimeout(timer);
   clearTimeout(watch);
@@ -67,8 +69,12 @@ function listen() {
     for (let i = e.resultIndex; i < e.results.length; i++) {
       if (ears !== session || session.paused) return;
       const text = e.results[i][0].transcript.trim();
-      if (e.results[i].isFinal) heard(text);
-      else if (text) say(html`<p class="muted">“${text}…”</p>`, 4000); // hiện chữ ngay khi đang nói
+      if (e.results[i].isFinal) { clearTimeout(session.pause); heard(text); }
+      else if (text) {
+        say(html`<p class="muted">“${text}…”</p>`, 4000); // hiện chữ ngay khi đang nói
+        clearTimeout(session.pause);
+        session.pause = setTimeout(() => { if (ears === session && session.rec === rec && !session.paused && !tooShort(text)) heard(text); }, PAUSE);
+      }
     }
   };
   rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error) && ears === session) { stopListening(); micProblem(e.error); } };
@@ -100,11 +106,12 @@ function heard(text) {
 async function reply(question) {
   const session = ears;
   session.paused = true; // không nghe lại chính giọng Sen
+  clearTimeout(session.pause);
   session.rec.abort();
   const resume = () => { if (ears === session && session.paused) { session.paused = false; hold(null); listen(); } };
   // Đọc xong thì nghe tiếp.
   const tell = (text, quiet = false) => {
-    if (!speakText(text, { onEnd: resume, quiet })) return resume();
+    if (!speakText(text, { onEnd: resume, quiet, rest: true })) return resume();
     // Có máy không báo đã đọc xong, hoặc cứ báo đang đọc mãi: quá thời gian đủ đọc thì vẫn nghe lại.
     const until = Date.now() + 3000 + text.length * 100;
     setTimeout(function check() { if (ears === session && session.paused) isSpeaking() && Date.now() < until ? setTimeout(check, 1000) : resume(); }, 2000);
@@ -112,8 +119,11 @@ async function reply(question) {
   hold('think');
   say(html`<p>“${question}”</p><p class="muted">${t('sen.thinking')}</p>`, 0);
   try {
-    const answer = await askQuestion(question, speakWait);
-    await finishSpeaking();
+    const answer = await askQuestion(question, { onWait: speakWait, onText: (part) => {
+      if (ears !== session) return;
+      say(html`<p class="sen-said">${part}</p>`, 0);
+      speakEarly(part);
+    } });
     if (ears !== session) return;
     hold(null);
     const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer)}<button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
@@ -129,8 +139,6 @@ async function reply(question) {
   } catch (error) {
     if (ears !== session) return;
     hold(null);
-    await finishSpeaking();
-    if (ears !== session) return;
     say(voiceError(error), 8000);
     tell(voiceError(error), true); // im lặng thì người đang nói chuyện tưởng Sen bị treo
   }
@@ -140,6 +148,7 @@ export function startListening() {
   stopListening();
   stopSpeaking();
   ears = { rec: null, paused: false, timer: 0, watch: 0, fails: 0 };
+  warmUp();
   quietTimer();
   showMic(() => stopListening('sen.listenStopped'));
   const box = say(html`<p><b>${t('sen.listening')}</b></p><p class="muted">${t('sen.wakeHint')}</p><button type="button" class="btn btn-danger" data-off>${t('sen.listenOff')}</button>`, 8000);
@@ -152,6 +161,7 @@ onSessionChange(() => stopListening());
 /* ----- bảng nói chuyện ----- */
 export function openTalk() {
   stopListening();
+  warmUp();
   const on = chatOn(), signed = Boolean(getUser());
   const voice = on && signed && Recognition;
   const el = openSheet(t('sen.menu.talk'), html`<div class="sen-stage" aria-hidden="true"></div>
@@ -168,19 +178,18 @@ export function openTalk() {
   mountChat(el, {
     onState: (s) => { state = s; },
     onWait: () => { if (spoken) speakWait(); },
-    onFail: async (text) => {
+    onText: (part) => { if (spoken && form.isConnected) speakEarly(part); },
+    onFail: (text) => {
       if (!spoken) return;
       spoken = false;
-      await finishSpeaking();
-      if (form.isConnected) speakText(text, { quiet: true });
+      if (form.isConnected) speakText(text, { quiet: true, rest: true });
     },
-    onReply: async (bubble) => {
+    onReply: (bubble) => {
       if (!spoken) return; // hỏi bằng giọng thì đọc luôn câu trả lời
       spoken = false;
-      await finishSpeaking();
       if (!bubble.isConnected) return; // đã đóng bảng trong lúc chờ
       const button = bubble.querySelector('[data-speak]');
-      if (button) speak(button, spokenText(bubble));
+      if (button) speak(button, spokenText(bubble), { rest: true });
       else toast(t('sen.noVoice'), 'error'); // trình duyệt này không biết đọc
     },
   });
@@ -200,9 +209,28 @@ export function openTalk() {
   mic?.addEventListener('click', () => {
     if (rec) return rec.stop();
     stopSpeaking();
-    rec = recognizer();
+    rec = recognizer(true);
     got = false;
-    rec.onresult = (e) => { const text = e.results[0][0].transcript.trim(); if (!text || !form.isConnected) return; got = true; form.elements.q.value = text.slice(0, 500); spoken = true; form.requestSubmit(); };
+    const heardBy = rec;
+    let pause = 0;
+    const send = (text) => {
+      clearTimeout(pause);
+      if (got || rec !== heardBy || !form.isConnected) return;
+      got = true;
+      form.elements.q.value = text.slice(0, 500);
+      spoken = true;
+      form.requestSubmit();
+      heardBy.abort();
+    };
+    rec.onresult = (e) => {
+      const text = [...e.results].map((r) => r[0].transcript).join(' ').trim();
+      if (!text || got) return;
+      if (e.results[e.results.length - 1].isFinal) return send(text);
+      if (form.isConnected) form.elements.q.value = text.slice(0, 500); // hiện chữ ngay khi đang nói
+      clearTimeout(pause);
+      clearTimeout(waiting);
+      pause = setTimeout(() => send(text), PAUSE);
+    };
     rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') { got = true; micProblem(e.error); } }; // đã báo lỗi riêng
     rec.onend = settle;
     mic.setAttribute('aria-pressed', 'true');

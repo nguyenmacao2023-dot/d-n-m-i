@@ -7,6 +7,7 @@ const synth = globalThis.speechSynthesis;
 const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
 let reading = null; // nút đang đọc
 let current = null; // câu đang chờ đọc
+let early = ''; // câu đầu đã đọc trước, trong lúc AI còn viết phần sau
 // Người nghe bảo "nói chậm" thì chậm tới khi đóng ứng dụng.
 let pace = 1;
 export const setPace = (slow) => { pace = slow ? 0.75 : 1; };
@@ -20,12 +21,29 @@ export function stopSpeaking() {
   if (reading) paint(reading, false);
   reading = null;
   current = null;
+  early = '';
   synth?.cancel();
 }
 
-/** Đọc một đoạn; `code` là mã giọng (mặc định theo ngôn ngữ ứng dụng). Trả về false nếu máy không đọc được. */
-export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false } = {}) {
-  stopSpeaking();
+/** AI đang viết: đọc luôn câu đầu tiên khi nó đã trọn, sau câu "đợi Sen xíu". */
+export function speakEarly(text) {
+  const first = !early && text.match(/^[^]{12,}?(?:[^\d\s][.!?…](?=\s)|\n)/)?.[0];
+  if (first && speakText(first, { quiet: true, queue: true })) early = first;
+}
+/** Đọc phần còn lại của câu trả lời, nối tiếp phần đang đọc (`queue`), không cắt ngang. */
+function speakRest(text, options) {
+  const said = text.startsWith(early) ? early : '';
+  early = '';
+  const rest = text.slice(said.length);
+  if (rest.trim()) return speakText(rest, { ...options, queue: true });
+  finishSpeaking(20000).then(() => options.onEnd?.());
+  return true;
+}
+
+/** Đọc một đoạn; `queue`: đọc nối sau phần đang đọc; `rest`: bỏ phần speakEarly đã đọc; `code` là mã giọng (mặc định theo ngôn ngữ ứng dụng). Trả về false nếu máy không đọc được. */
+export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false, queue = false, rest = false } = {}) {
+  if (rest) return speakRest(text, { code, onEnd, quiet });
+  if (!queue) stopSpeaking();
   if (!canSpeak()) return false;
   const voices = synth.getVoices();
   const norm = (v) => v.lang.replace('_', '-').toLowerCase();
@@ -56,17 +74,17 @@ export const isSpeaking = () => Boolean(synth?.speaking);
 let fillers = 0;
 /** Phải chờ AI thì lên tiếng ngay cho người nghe biết là đã nghe; máy không đọc được thì thôi. */
 export const speakWait = () => speakText(t(`sen.wait${fillers++ % 3}`), { quiet: true });
-/** Chờ nói nốt câu đang dở: có máy Android nuốt câu sau nếu cắt ngang câu trước. */
-export async function finishSpeaking(max = 2000) {
+/** Chờ nói nốt câu đang dở. */
+async function finishSpeaking(max = 2000) {
   for (const until = Date.now() + max; isSpeaking() && Date.now() < until;) await new Promise((done) => setTimeout(done, 100));
 }
 
 /** Bấm lần nữa vào nút đang đọc thì dừng. */
-export function speak(button, text) {
+export function speak(button, text, { rest = false } = {}) {
   const again = reading === button;
-  stopSpeaking();
+  if (!rest) stopSpeaking();
   if (again) return;
-  if (!speakText(text, { onEnd: () => { if (reading === button) { paint(button, false); reading = null; } } })) return;
+  if (!speakText(text, { rest, onEnd: () => { if (reading === button) { paint(button, false); reading = null; } } })) return;
   reading = button;
   paint(button, true);
 }

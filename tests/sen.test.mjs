@@ -13,7 +13,12 @@ globalThis.fetch = async (url, init) => {
   calls.push({ url: String(url), init });
   return String(url).includes('/rpc/use_sen') ? allowed() : model();
 };
-const says = (content, finish = 'stop') => () => Response.json({ choices: [{ finish_reason: finish, message: { content } }] });
+// AI trả chữ dần, mỗi mẩu vài ký tự, có khi cắt ngang một dòng.
+const says = (content) => () => {
+  const all = [...(content.match(/[^]{1,7}/g) ?? []).map((c) => `data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\n`), 'data: [DONE]\n\n'].join('');
+  const bytes = new TextEncoder().encode(all);
+  return new Response(new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += 50) c.enqueue(bytes.slice(i, i + 50)); c.close(); } }));
+};
 await import('../supabase/functions/sen/index.ts');
 
 const ask = async (messages = [{ role: 'user', content: 'xem xe buyt' }]) => {
@@ -70,4 +75,50 @@ test('AI nhờ ứng dụng tra dữ liệu: chỉ nhận chữ, cắt ngắn', 
   assert.equal((await ask()).look.length, 80);
   model = says('{"reply":"ok","look":{"a":1}}');
   assert.equal((await ask()).look, '');
+});
+
+const askStream = async (messages = [{ role: 'user', content: 'xem xe buyt' }]) => {
+  calls = [];
+  const res = await handler(new Request('http://sen', { method: 'POST', headers: { authorization: 'Bearer nguoi-dung' }, body: JSON.stringify({ messages, stream: true }) }));
+  return { status: res.status, rows: (await res.text()).trim().split('\n').map((r) => JSON.parse(r)) };
+};
+
+test('trả chữ dần: ghép các mẩu lại đúng bằng câu trọn, kể cả xuống dòng, ngoặc kép, biểu tượng', async () => {
+  reset();
+  const reply = 'Vào "Chợ" nha 🐱\n1. Bấm Đăng tin.\n2. Xong!';
+  model = says(JSON.stringify({ reply, topic: 'bus', look: 'thời tiết' }).replace('ấ', '\\u1ea5'));
+  const { rows } = await askStream();
+  assert.ok(rows.length > 3);
+  assert.equal(rows.slice(0, -1).map((r) => r.t).join(''), reply);
+  assert.deepEqual(rows.at(-1).done, { reply, topic: 'bus', look: 'thời tiết', offer: '' });
+});
+
+test('đánh thức hàm: không tính lượt, không gọi AI', async () => {
+  reset();
+  calls = [];
+  const res = await handler(new Request('http://sen', { method: 'POST', body: JSON.stringify({ warm: true }) }));
+  assert.equal(res.status, 204);
+  assert.equal(calls.length, 0);
+});
+
+test('lượt đầu hỏng thì gọi lại một lần', async () => {
+  reset();
+  let n = 0;
+  model = () => (n++ ? says('{"reply":"Lần hai"}')() : new Response('{}', { status: 500 }));
+  assert.equal((await ask()).reply, 'Lần hai');
+  assert.equal(calls.length, 3);
+});
+
+test('AI im quá 5 giây: gọi thêm một lượt, lượt nào có chữ trước thì lấy, lượt kia bị ngắt', async (x) => {
+  reset();
+  x.mock.timers.enable({ apis: ['setTimeout'] });
+  let n = 0;
+  model = () => (n++ ? says('{"reply":"Lượt nhanh"}')() : new Promise((_, no) => { const s = calls.at(-1).init.signal; s.addEventListener('abort', () => no(s.reason)); }));
+  const asked = ask();
+  while (calls.length < 2) await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  x.mock.timers.tick(5000);
+  assert.equal((await asked).reply, 'Lượt nhanh');
+  assert.equal(calls[1].init.signal.aborted, true);
+  assert.equal(calls[2].init.signal.aborted, false);
 });

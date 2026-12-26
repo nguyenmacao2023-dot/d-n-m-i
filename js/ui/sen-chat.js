@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
-import { askSen } from '../services/supabase.js';
+import { askSen, wakeSen } from '../services/supabase.js';
 import { TOPICS, LABELS } from '../data/guide.js';
 import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
@@ -40,16 +40,23 @@ function withLead(reply, found) {
   const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
+const CHAT_WAIT = 4000; // tán gẫu mà AI im chừng này thì dùng câu soạn sẵn, đừng để người ta chờ
 // AI thỉnh thoảng trả lời hỏng: hỏi lại đúng một lần, trừ khi lần đầu đã chờ lâu.
-async function askAgain(body) {
+async function askAgain(body, options) {
   const began = Date.now();
-  try { return await askSen(body); } catch (error) {
+  try { return await askSen(body, options); } catch (error) {
     if (error.status !== 502 || Date.now() - began > 8000) throw error;
-    return askSen(body);
+    return askSen(body, options);
   }
 }
-/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI. */
-export async function askQuestion(text, onWait) {
+/** Mở bảng trò chuyện: tải dữ liệu và đánh thức máy chủ trước, câu đầu khỏi chờ. */
+export function warmUp() {
+  if (!chatOn() || !getUser()) return;
+  if (lang === 'vi') import('../services/sen-du-lieu.js').catch(() => {});
+  if (!isDemo) wakeSen();
+}
+/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
+export async function askQuestion(text, { onWait, onText } = {}) {
   forUser();
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
   const asked = lang === 'vi' ? sayAgain(text) : null;
@@ -72,7 +79,7 @@ export async function askQuestion(text, onWait) {
   const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
   onWait?.();
   let ai;
-  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts() }); } catch (error) {
+  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts() }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // Tán gẫu mà AI bận hay hết lượt thì vẫn có câu soạn sẵn để đáp.
     const spare = chatty && await facts.dataAnswer(text);
     if (!spare) throw error;
@@ -113,8 +120,8 @@ export function chatBox() {
     <p class="muted small">${t('sen.note')}</p></div>`;
 }
 
-/** `onState` báo 'thinking' | 'idle'; `onWait` khi phải chờ AI; `onReply` nhận ô câu trả lời mới; `onFail` nhận lời báo lỗi. */
-export function mountChat(root, { onState, onWait, onReply, onFail } = {}) {
+/** `onState` báo 'thinking' | 'idle'; `onWait` khi phải chờ AI; `onText` nhận chữ AI đang viết dở; `onReply` nhận ô câu trả lời mới; `onFail` nhận lời báo lỗi. */
+export function mountChat(root, { onState, onWait, onText, onReply, onFail } = {}) {
   const form = root.querySelector('.sen-form');
   if (!form) return;
   const log = root.querySelector('.sen-log');
@@ -144,7 +151,13 @@ export function mountChat(root, { onState, onWait, onReply, onFail } = {}) {
     const wait = add(html`<div class="sen-bot" role="status">${t('sen.thinking')}</div>`);
     onState?.('thinking');
     try {
-      const answer = await askQuestion(text, onWait);
+      const answer = await askQuestion(text, { onWait, onText: (part) => {
+        wait.setAttribute('aria-live', 'off'); // máy đọc màn hình chỉ đọc câu trọn, không đọc từng mẩu
+        wait.classList.add('is-typing');
+        wait.textContent = part;
+        wait.scrollIntoView({ block: 'nearest' });
+        onText?.(part);
+      } });
       wait.remove();
       onReply?.(add(bubble(answer)));
       tries.innerHTML = String(html`${suggestions()}`);

@@ -31,16 +31,17 @@ window.addEventListener('storage', (e) => {
 
 // Địa chỉ không nằm trong HOSTS của core/config.js: dừng trước khi có yêu cầu nào được gửi.
 function needDatabase() { if (!SUPABASE_URL) throw new ApiError(t('error.noDatabase'), { code: 'blocked' }); }
-async function send(path, { method = 'GET', body, headers = {}, token, timeout = 20000, keepalive = false } = {}) {
+async function send(path, { method = 'GET', body, headers = {}, token, timeout = 20000, keepalive = false, stop, onText } = {}) {
   needDatabase();
   const isFile = body instanceof Blob;
   let response;
   try {
     response = await fetch(SUPABASE_URL + path, {
-      method, keepalive, signal: AbortSignal.timeout(timeout), body: isFile || body === undefined ? body : JSON.stringify(body),
+      method, keepalive, signal: stop?.signal ?? AbortSignal.timeout(timeout), body: isFile || body === undefined ? body : JSON.stringify(body),
       headers: { apikey: SUPABASE_KEY, ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': isFile ? body.type : 'application/json' }), ...headers },
     });
   } catch { throw new ApiError(t('error.network'), { code: 'network' }); }
+  if (onText && response.ok && response.headers.get('content-type')?.includes('ndjson')) return { data: await readLines(response, onText), response };
   let text;
   try { text = await response.text(); } catch { throw new ApiError(t('error.network'), { code: 'network' }); } // đứt mạng khi đang nhận câu trả lời
   let data = null;
@@ -49,6 +50,28 @@ async function send(path, { method = 'GET', body, headers = {}, token, timeout =
   const code = data?.error_code ?? data?.code ?? data?.statusCode ?? '';
   console.warn('Supabase', response.status, code, data?.message ?? data?.msg ?? '');
   throw new ApiError(messageFor(response.status, String(code)), { status: response.status, code: String(code) });
+}
+
+/** Câu trả lời tới dần, mỗi dòng một JSON: { t } là chữ vừa thêm, { done } là kết quả trọn. */
+async function readLines(response, onText) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let left = '', text = '', result = null;
+  try {
+    for (let end = false; !end;) {
+      const { value, done } = await reader.read();
+      end = done;
+      const lines = (left + decoder.decode(value, { stream: !done })).split('\n');
+      left = lines.pop();
+      for (const row of lines) {
+        const part = row && JSON.parse(row);
+        if (part?.t) { text += part.t; onText(text); }
+        if (part?.done) result = part.done;
+      }
+    }
+  } catch { throw new ApiError(t('error.network'), { code: 'network' }); }
+  if (!result) throw new ApiError(t('error.server'), { status: 502, code: 'ai_failed' });
+  return result;
 }
 
 // Lỗi của Supabase là tiếng Anh kỹ thuật; đổi thành câu người dùng hiểu được.
@@ -236,7 +259,16 @@ export const pushKey = async () => (await send('/functions/v1/push', { method: '
 export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 90000 })).data;
 
 /** AI viết giúp người đăng (functions/viet-giup), cần đăng nhập. */
-export const askSen = async (body) => (await authed('/functions/v1/sen', { method: 'POST', body, timeout: 60000 })).data;
+/** Hỏi Sen. `onText` nhận phần chữ đã có mỗi khi có thêm; quá `firstBy` mili giây mà chưa có chữ nào thì thôi chờ. */
+export async function askSen(body, { onText = () => {}, firstBy } = {}) {
+  const stop = new AbortController();
+  const timers = [setTimeout(() => stop.abort(), 40000), firstBy && setTimeout(() => stop.abort(), firstBy)];
+  try {
+    return (await authed('/functions/v1/sen', { method: 'POST', body: { ...body, stream: true }, stop, onText: (text) => { clearTimeout(timers[1]); onText(text); } })).data;
+  } finally { timers.forEach(clearTimeout); }
+}
+/** Đánh thức hàm Sen trước khi người ta kịp hỏi. */
+export const wakeSen = () => authed('/functions/v1/sen', { method: 'POST', body: { warm: true }, timeout: 8000 }).catch(() => {});
 export const writeHelp = async (body) => (await authed('/functions/v1/viet-giup', { method: 'POST', body, timeout: 60000 })).data;
 
 /** Mã dùng tạm cho máy chủ trung chuyển cuộc gọi (functions/turn). */
