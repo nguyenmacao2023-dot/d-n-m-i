@@ -1,5 +1,6 @@
 // Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Trả lời bằng DeepSeek. Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4-flash).
+// Trả lời bằng DeepSeek. Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4-flash),
+// SEN_API_URL (địa chỉ gốc nếu khóa mua qua nơi bán lại; mặc định https://api.deepseek.com).
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
 import { KNOWLEDGE, TOPIC_IDS } from "./kien-thuc.ts";
 
@@ -7,6 +8,7 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
 const MODEL = Deno.env.get("SEN_MODEL") ?? "deepseek-v4-flash";
+const API = (Deno.env.get("SEN_API_URL") ?? "https://api.deepseek.com").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
@@ -44,7 +46,7 @@ Deno.serve(async (req) => {
     return code === "PT429" ? answer(429, { code: "limit" }) : answer(403, { code: "denied" });
   }
   try {
-    const res = await fetch("https://api.deepseek.com/chat/completions", {
+    const res = await fetch(`${API}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
       signal: AbortSignal.timeout(40000),
