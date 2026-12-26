@@ -1,17 +1,21 @@
 // Một lần gửi có nhiều bài: chia kết quả AI thành từng tin. Dùng chung với bài thử (tests/viet-tin.test.mjs).
 
-/** posts: mỗi bài một bản viết, kèm shots (số các ảnh màn hình chứa bài đó). Trả về { one } hoặc { parts }.
-    Bài nào không chỉ ra ảnh thì không tách được (tin tách ra phải có ảnh màn hình của nó): giữ một tin và nhắc người duyệt. */
-export function arrange(posts, shotCount) {
-  const list = (posts ?? []).slice(0, 10).map(({ shots, ...draft }) => {
+const squash = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
+
+/** posts: mỗi bài một bản viết, kèm shots (số các ảnh màn hình chứa bài đó) hoặc goc (đoạn chữ của bài đó khi gửi chỉ có chữ).
+    Trả về { one } hoặc { parts, one }: one dùng khi database không tách được.
+    Bài nào không chỉ ra ảnh, cũng không chép đúng đoạn chữ của mình thì không tách: giữ một tin và nhắc người duyệt. */
+export function arrange(posts, shotCount, body = '') {
+  const list = (posts ?? []).slice(0, 10).map(({ shots, goc, ...draft }) => {
     const used = [...new Set(shots?.length ? shots : (draft.crops ?? []).map((c) => c.shot))].filter((i) => Number.isInteger(i) && i >= 0 && i < shotCount).sort((a, b) => a - b);
-    return { shots: used, draft };
+    // Đoạn chữ phải đúng là nằm trong bài gửi, để AI không tự đặt ra "bài gốc".
+    const text = shotCount === 0 && squash(goc).length >= 10 && squash(body).includes(squash(goc)) ? String(goc).trim().slice(0, 3000) : '';
+    return { shots: used, text, draft };
   });
   if (!list.length) return {};
   if (list.length === 1) return { one: list[0].draft };
-  if (list.some((p) => !p.shots.length)) {
-    const [{ draft }] = list;
-    return { one: { ...draft, warnings: [...(draft.warnings ?? []), `Lần gửi này có ${list.length} bài nhưng chưa tự tách được: hãy xem bài gốc.`] } };
-  }
-  return { parts: list.map(({ shots, draft }) => ({ shots, draft: { ...draft, crops: (draft.crops ?? []).filter((c) => shots.includes(c.shot)).map((c) => ({ ...c, shot: shots.indexOf(c.shot) })) } })) };
+  const [{ draft }] = list;
+  const one = { ...draft, warnings: [...(draft.warnings ?? []), `Lần gửi này có ${list.length} bài nhưng chưa tự tách được: hãy xem bài gốc.`] };
+  if (list.some((p) => !p.shots.length && !p.text)) return { one };
+  return { one, parts: list.map(({ shots, text, draft }) => ({ shots, ...(text && { body: text }), draft: { ...draft, crops: (draft.crops ?? []).filter((c) => shots.includes(c.shot)).map((c) => ({ ...c, shot: shots.indexOf(c.shot) })) } })) };
 }
