@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { getUser, onSessionChange } from '../services/session.js';
-import { SERVER_ENABLED, SOURCES, targetOf, hasWords, canTranslateHere, translateHere, closeModels, hasConsent, setConsent, translateOnServer } from '../services/translate.js';
+import { serverOn, SOURCES, targetOf, hasWords, canTranslateHere, translateHere, closeModels, hasConsent, setConsent, translateOnServer } from '../services/translate.js';
 
 /** Tên ngôn ngữ theo giao diện đang chọn. */
 function nameOf(code) {
@@ -32,7 +32,7 @@ const PANEL = {
   pair: (s, text) => html`<p class="tr-note">${t('chat.trPair', { from: nameOf(s.from), to: nameOf(targetOf(lang)) })}</p><div class="btn-row">${copyButton(text)}${other()}</div>`,
   none: (s, text) => html`<p class="tr-note">${t('chat.trNone')}</p>${copyButton(text)}`,
   error: () => html`<p class="tr-note">${t('chat.trError')}</p>${button('again', t('action.retry'))}`,
-  ask: () => html`<p class="tr-note">${t('chat.trAsk')}</p>${button('agree', t('chat.trAgree'))}`, // chỉ khi SERVER_ENABLED
+  ask: () => html`<p class="tr-note">${t('chat.trAsk')}</p>${button('agree', t('chat.trAgree'))}`, // chỉ khi serverOn()
 };
 
 let current = null; // mỗi lúc chỉ mở một cuộc trò chuyện
@@ -82,7 +82,7 @@ export function mountTranslate(list, { textOf, around }) {
     let next;
     try {
       next = canTranslateHere() ? await translateHere(text, targetOf(lang), { from, signal: job.signal, onStep }) : { status: 'none' };
-      if (SERVER_ENABLED && ['none', 'pair'].includes(next.status) && mine()) {
+      if (serverOn() && ['none', 'pair'].includes(next.status) && mine()) {
         const userId = getUser()?.id;
         next = hasConsent(userId) ? await translateOnServer(id, lang, { userId, signal: job.signal }) : { status: 'ask' };
       }

@@ -15,6 +15,15 @@ function nextDate(key, value, sentAt) {
   return Date.parse(next) - Date.parse(sentAt) < 366 * 86400000 ? next : value;
 }
 
+// "1k6" là 1600, nhưng AI đôi khi nhân nghìn hai lần (1600000). Chữ trong bài có ghi kiểu này thì lấy theo chữ.
+const SHORT = /(?<![\p{L}\d.,])(\d{1,3})k(\d)?(?![\p{L}\d])/giu;
+function fixThousand(price, source) {
+  const n = Number(price.replace(/\D/g, ''));
+  const hit = [...source.matchAll(SHORT)].map(([, a, b = 0]) => a * 1000 + b * 100).find((v) => v && n === v * 1000);
+  return hit ? String(hit) : price;
+}
+const WRONG_K = 'AI đọc nhầm giá ghi tắt (kiểu 1k6) thành tiền Việt, web đã sửa ô giá. Xem lại giá trong phần mô tả.';
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
 export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString()) {
   let posts;
@@ -22,15 +31,17 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   posts = objects(posts);
   if (!posts.length) return null;
   const shot = (i) => Number.isInteger(i) && i >= 0 && i < shotCount;
+  const source = (p) => [p.title, p.description, ...objects(p.items).map((i) => i.name)].map(text).join('\n');
+  const isWrongK = (p) => [p.price, ...objects(p.items).map((i) => i.price)].map(text).some((v) => fixThousand(v, source(p)) !== v);
   return posts.map((p) => ({
     verdict: VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
     ask_message: text(p.ask_message), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
     category: slugs.includes(p.category) ? p.category : '',
-    title: text(p.title), description: text(p.description), price: text(p.price), currency: text(p.currency) || 'MOP',
+    title: text(p.title), description: text(p.description), price: fixThousand(text(p.price), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
-    items: objects(p.items).map((i) => ({ name: text(i.name), price: text(i.price), unit: text(i.unit), photo: Number(i.photo) || 0 })),
+    items: objects(p.items).map((i) => ({ name: text(i.name), price: fixThousand(text(i.price), source(p)), unit: text(i.unit), photo: Number(i.photo) || 0 })),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
-    warnings: list(p.warnings).map(text).filter(Boolean),
+    warnings: [...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter(Boolean)],
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
     shots: list(p.shots).filter(shot),

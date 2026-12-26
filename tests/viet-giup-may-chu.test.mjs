@@ -1,0 +1,55 @@
+// Hàm viet-giup (máy chủ) gọi DeepSeek qua XAI247: chạy thẳng tệp thật với mạng giả.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { readHelp } from '../supabase/functions/viet-giup/chuan.js';
+
+const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', DEEPSEEK_API_KEY: 'khoa' };
+let handler;
+globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
+registerHooks({ load: (url, context, next) => (url.endsWith('/functions/viet-giup/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
+let calls, allowed, model;
+globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init }); return String(url).includes('/rpc/') ? allowed() : model(); };
+await import('../supabase/functions/viet-giup/index.ts');
+
+const GOOD = { category: 'thanh-ly', title: 'Thanh lý bàn học', description: 'Bàn học cũ ở Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], warnings: [] };
+const says = (content, finish = 'stop') => () => Response.json({ choices: [{ finish_reason: finish, message: { content } }] });
+const reset = () => { calls = []; allowed = () => new Response(null, { status: 204 }); model = says(JSON.stringify(GOOD)); };
+const ask = async (body = { text: 'ban hoc cu 100 o taipa', categories: [{ slug: 'thanh-ly', name: 'Thanh lý', fields: [] }] }, token = 'nguoi-dung') => {
+  calls = [];
+  const res = await handler(new Request('http://x', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }));
+  return { status: res.status, body: await res.json() };
+};
+
+test('viết được: trừ lượt trước, rồi gọi XAI247 bằng khóa máy chủ', async () => {
+  reset();
+  assert.deepEqual(await ask(), { status: 200, body: GOOD });
+  assert.deepEqual(calls.map((c) => c.url), ['http://db/rest/v1/rpc/use_ai_help', 'https://xai247.xyz/v1/chat/completions']);
+  assert.equal(calls[0].init.headers.authorization, 'Bearer nguoi-dung');
+  assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
+  const sent = JSON.parse(calls[1].init.body);
+  assert.equal(sent.model, 'deepseek-v4.1-flash');
+  assert.match(sent.messages[0].content, /JSON/);
+  assert.match(sent.messages[1].content, /ban hoc cu 100 o taipa/);
+});
+test('hết lượt, chưa đăng nhập hay gõ quá ngắn thì không gọi AI', async () => {
+  const no = async (want, ...args) => { const r = await ask(...args); assert.deepEqual([r.status, r.body.code, calls.filter((c) => c.url.includes('xai247')).length], [...want, 0]); };
+  reset(); allowed = () => Response.json({ code: 'PT429' }, { status: 429 });
+  await no([429, 'limit']);
+  allowed = () => Response.json({ code: '42501' }, { status: 403 });
+  await no([403, 'denied']);
+  await no([400, 'bad_request'], undefined, null);
+  await no([400, 'bad_request'], { text: 'ban', categories: [{ slug: 'x' }] });
+});
+test('AI lỗi, bị cắt giữa chừng hoặc trả sai dạng thì báo lỗi, không trả nửa vời', async () => {
+  reset(); model = () => new Response('{}', { status: 402 });
+  assert.deepEqual(await ask(), { status: 502, body: { code: 'ai_failed' } });
+  for (const bad of [says('không phải JSON'), says(JSON.stringify(GOOD), 'length'), says('{"title":"chỉ có tiêu đề"}'), () => Response.json({})]) { model = bad; assert.deepEqual(await ask(), { status: 502, body: { code: 'no_answer' } }); }
+});
+test('làm sạch: danh mục, khu, tiền lạ bị bỏ; giá chỉ còn số; tối đa ba lời nhắc', () => {
+  const got = readHelp(JSON.stringify({ ...GOOD, category: 'bia', area: 'zhuhai', currency: 'BTC', price: '1,800 MOP', attributes: [{ key: 'a', value: ['x', 'y'] }, { key: 'b' }, null, 'c'], warnings: ['1', '', '2', '3', '4'], thua: '<script>' }), ['thanh-ly']);
+  assert.deepEqual(got, { ...GOOD, category: '', area: '', currency: 'MOP', price: '1800', attributes: [{ key: 'a', value: 'x, y' }], warnings: ['1', '2', '3'] });
+  assert.equal(readHelp('[]', []), null);
+  assert.equal(readHelp('null', []), null);
+  assert.deepEqual(readHelp(JSON.stringify({ ...GOOD, attributes: {}, warnings: 'x' }), ['thanh-ly']).warnings, []);
+});

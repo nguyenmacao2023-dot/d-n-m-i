@@ -87,10 +87,7 @@ test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', ()
   assert.deepEqual([read('moveIn', '2026-01-01'), read('moveIn', '2026-12-20'), read('travelDate', '2027-01-03'), read('other', '2026-01-01')], ['2027-01-01', '2026-12-20', '2027-01-03', '2026-01-01']);
 });
 
-test('nút Viết giúp cũng dùng được nơi bán lại', async () => {
-  await import('../supabase/functions/viet-giup/index.ts');
-  ai.posts = [{ title: 'Bán quạt', category: 'thanh-ly', price: '80', seller: 'không trả ra' }];
-  const res = await handler(new Request('http://fn', { method: 'POST', headers: { authorization: 'Bearer u1' }, body: JSON.stringify({ text: 'ban quat 80', categories: [{ slug: 'thanh-ly' }] }) }));
-  const out = await res.json();
-  assert.deepEqual([res.status, out.title, out.category, out.price, out.seller], [200, 'Bán quạt', 'thanh-ly', '80', undefined]);
+test('"1k6" bị nhân nghìn hai lần thì sửa lại theo chữ trong bài, giá khác giữ nguyên', () => {
+  const read = (title, price) => { const [p] = readPosts(JSON.stringify({ posts: [{ title, price, currency: 'VND', items: [{ name: title, price }] }] }), [], 0); return [p.price, p.items[0].price, p.currency, p.warnings.length]; };
+  for (const [title, price, want, currency = 'VND', warned = 0] of [['Ở ghép 1k6/tháng', '1600000', '1600', 'MOP', 1], ['Phòng 9k', 9000000, '9000', 'MOP', 1], ['Phòng 1k6', '1600', '1600'], ['Vé 1600000 VND', '1600000', '1600000'], ['iPhone 12k5', '12500', '12500'], ['Loa 100kg', '100000', '100000']]) assert.deepEqual(read(title, price), [want, want, currency, warned], title);
 });

@@ -1,9 +1,10 @@
 // Dịch một tin nhắn khi người đọc tự bấm. Đường chính: bộ dịch có sẵn của trình duyệt, chạy trên máy, nội dung không gửi đi đâu.
 // Không lưu gì ở đây: bản dịch do js/ui/translate.js giữ trong bộ nhớ của trang đang mở.
 import { readStore, writeStore } from '../core/storage.js';
+import { isDemo, hasFeature } from '../core/config.js';
 
-/** Đường dự phòng qua Edge Function `dich` (Microsoft Azure). ĐANG TẮT: chưa có yêu cầu mạng nào. Chỉ bật khi chủ dự án duyệt, hàm đã triển khai và chính sách quyền riêng tư đã cập nhật. */
-export const SERVER_ENABLED = false;
+/** Đường dự phòng qua Edge Function `dich` (AI DeepSeek qua XAI247) cho máy không tự dịch được. Chỉ gửi khi người đọc đã đồng ý. Trên web chính bật bằng LIVE_READY.dich. */
+export const serverOn = () => !isDemo && hasFeature('dich');
 
 const TARGET = { vi: 'vi', 'zh-CN': 'zh', en: 'en' }; // ngôn ngữ giao diện -> mã của trình duyệt (zh là giản thể)
 export const targetOf = (lang) => TARGET[lang] ?? 'vi';
@@ -126,13 +127,13 @@ export async function translateHere(text, to, { from = null, signal, onStep } = 
   }
 }
 
-/* ---- Đường dự phòng, đang tắt ---- */
-const CONSENT = 'dich-dong-y'; // mã người đã đồng ý gửi tin cho Microsoft, để người dùng chung máy phải tự đồng ý lại
+/* ---- Đường dự phòng qua máy chủ ---- */
+const CONSENT = 'dich-dong-y-ai'; // mã người đã đồng ý gửi tin cho AI, để người dùng chung máy phải tự đồng ý lại. Đổi nơi nhận tin thì đổi tên khóa này để hỏi lại.
 export const hasConsent = (userId) => Boolean(userId) && readStore(CONSENT, null) === userId;
 export const setConsent = (userId) => writeStore(CONSENT, userId);
 /** Chỉ gửi mã tin; máy chủ tự đọc nội dung bằng quyền của người gọi. */
 export async function translateOnServer(messageId, lang, { userId, signal } = {}) {
-  if (!SERVER_ENABLED || !hasConsent(userId)) throw new Error('Đường dịch qua máy chủ đang tắt');
+  if (!serverOn() || !hasConsent(userId)) throw new Error('Đường dịch qua máy chủ đang tắt');
   const [{ accessToken }, { SUPABASE_URL, SUPABASE_KEY }] = await Promise.all([import('./supabase.js'), import('../core/config.js')]);
   const response = await wait(accessToken().then((token) => fetch(`${SUPABASE_URL}/functions/v1/dich`, { method: 'POST', signal, headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ message_id: messageId, to: lang }) })), signal, TIMEOUT);
   const data = await response.json().catch(() => null);

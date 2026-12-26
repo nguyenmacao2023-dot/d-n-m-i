@@ -5,12 +5,15 @@ import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen } from '../services/supabase.js';
 import { TOPICS } from '../data/guide.js';
+import { TOURS } from '../data/tours.js';
 import { speak, speakButton } from './speak.js';
 
 export const chatOn = () => !isDemo && hasFeature('sen');
 let history = []; // { role, content, topic }
 let owner = null; // cuộc trò chuyện của ai: đổi tài khoản thì xóa
 
+// Việc nào có đường dẫn từng bước thì mời luôn (bấm vào do buddy.js xử lý).
+const tour = (id) => TOURS[id] && html`<button type="button" class="btn btn-quiet sen-go" data-tour="${id}">👉 ${t('sen.tour.start')}</button>`;
 const link = (id) => {
   const topic = TOPICS.find((x) => x.id === id && x.href?.startsWith('#/') && (!x.feature || hasFeature(x.feature)));
   return topic && html`<a class="btn btn-primary sen-go" href="${topic.href}">${t(`guide.${topic.id}.go`)}</a>`;
@@ -27,8 +30,8 @@ export async function askQuestion(text) {
   history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
   return history.at(-1);
 }
-export const openLink = (id) => link(id);
-const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${link(m.topic)}${speakButton()}</div>`);
+export const openLink = (id) => [link(id), tour(id)];
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${link(m.topic)}${tour(m.topic)}${speakButton()}</div>`);
 
 export function chatBox() {
   if (!chatOn()) return false;
