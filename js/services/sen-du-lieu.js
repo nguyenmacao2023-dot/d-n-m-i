@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { formatNumber, clockIn } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -12,7 +12,11 @@ import { describe, warningName, degrees, weatherTime } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
 import { allNight, filterNight } from './night.js';
 import { searchListings } from './marketplace.js';
-import { inMacao, metres } from './bus.js';
+import { inMacao, metres, loadBus, signName } from './bus.js';
+import { PHRASES } from '../data/phrases.js';
+import { SOS_LINES, officesNamed } from '../data/gov-places.js';
+import { nearVi } from '../core/jyutping.js';
+import { fold } from '../core/format.js';
 
 function position() {
   return new Promise((done) => {
@@ -55,6 +59,47 @@ async function money({ amount, from, to }) {
 function goTo(href) {
   setTimeout(() => { location.hash = href; }, 900); // để kịp đọc câu Sen nói
   return text_(t('sen.data.opening'), [{ href, title: t('sen.data.openNow') }]);
+}
+
+const sos = () => text_(t('sen.data.sos'), SOS_LINES.slice(0, 3).map(([number]) => ({ href: `tel:${number}`, title: t('sen.data.call', { n: number }) })));
+
+// Chọn câu có nghĩa gần nhất với lời hỏi: chung nhiều chữ nhất, câu ngắn hơn thắng.
+function phrase(wanted) {
+  const words = wanted.split(' ').filter(Boolean);
+  const all = [{ href: '#/cau-noi', title: t('sen.data.openPhrases') }];
+  if (!words.length) return text_(t('sen.data.phraseAsk'), all);
+  const best = PHRASES.flatMap((g) => g.list).map((p) => {
+    const meaning = fold(p[2]).replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+    const hit = words.filter((w) => meaning.includes(w)).length;
+    return { p, hit, score: hit / words.length + hit / meaning.length };
+  }).sort((a, b) => b.score - a.score)[0];
+  if (best.hit / words.length < 0.6) return text_(t('sen.data.noPhrase'), all);
+  const [zh, sound, vi] = best.p;
+  return text_(t('sen.data.phrase', { vi, zh, sound: nearVi(sound) }), all);
+}
+
+async function selling(q) {
+  const { items } = await searchListings({ q, available: true, pageSize: 12 });
+  const found = items.map((x) => ({ href: `#/tin/${x.id}`, title: x.title, sub: areaName(x.area) }));
+  const more = { href: `#/kham-pha?q=${encodeURIComponent(q)}`, title: t('sen.data.more') };
+  return list(t(found.length ? 'sen.data.selling' : 'sen.data.noneSelling', { q }), found, more);
+}
+
+async function bus(number) {
+  const { routes } = await loadBus();
+  const route = routes.find((r) => fold(r.id) === number);
+  if (!route) return text_(t('sen.data.noBus', { n: number.toUpperCase() }), [{ href: '#/xe-buyt', title: t('sen.data.openBus') }]);
+  const { from, to } = route.dirs[0];
+  const name = (zh) => signName(zh) || zh;
+  return text_(t(route.loop ? 'sen.data.busLoop' : 'sen.data.bus', { n: route.id, from: name(from), to: name(to) }), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`, title: t('sen.data.openRoute') }]);
+}
+
+function office(name) {
+  const [first] = officesNamed(name);
+  if (!first) return null;
+  const phone = first.tel?.[0]?.[0];
+  const cards = [{ href: first.href, title: t('sen.data.openOffice') }, ...(phone ? [{ href: `tel:${phone.replace(/[^\d+]/g, '')}`, title: t('sen.data.call', { n: phone }) }] : [])];
+  return text_(t('sen.data.office', { name: first.name, address: [first.addr?.[0]].flat()[0] ?? '' }), cards);
 }
 
 const ANSWERS = {
@@ -101,8 +146,18 @@ async function listings(category, key, filters) {
 /** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). */
 export async function dataAnswer(text) {
   try {
+    if (isEmergency(text)) return sos(); // khẩn cấp đi trước mọi thứ
+    const wanted = phraseAsked(text);
+    if (wanted !== null) return phrase(wanted);
+    const number = busAsked(text);
+    if (number) return await bus(number);
+    const where = officeAsked(text);
+    const found = where && !dataKind(text) && office(where);
+    if (found) return found;
+    const item = itemWanted(text);
+    if (item && !['food', 'room', 'job'].includes(dataKind(text))) return await selling(item);
     const pick = last && pickNumber(text);
-    if (pick) { const item = last.items[last.from + pick - 1]; if (item) return goTo(item.href); }
+    if (pick) { const chosen = last.items[last.from + pick - 1]; if (chosen) return goTo(chosen.href); }
     const href = pageToOpen(text);
     if (href) return goTo(href);
     const exchange = parseMoney(text);
