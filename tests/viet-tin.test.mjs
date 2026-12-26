@@ -91,3 +91,8 @@ test('"1k6" bị nhân nghìn hai lần thì sửa lại theo chữ trong bài, 
   const read = (title, price) => { const [p] = readPosts(JSON.stringify({ posts: [{ title, price, currency: 'VND', items: [{ name: title, price }] }] }), [], 0); return [p.price, p.items[0].price, p.currency, p.warnings.length]; };
   for (const [title, price, want, currency = 'VND', warned = 0] of [['Ở ghép 1k6/tháng', '1600000', '1600', 'MOP', 1], ['Phòng 9k', 9000000, '9000', 'MOP', 1], ['Phòng 1k6', '1600', '1600'], ['Vé 1600000 VND', '1600000', '1600000'], ['iPhone 12k5', '12500', '12500'], ['Loa 100kg', '100000', '100000']]) assert.deepEqual(read(title, price), [want, want, currency, warned], title);
 });
+
+test('bài nhiều món: giá do AI tự cộng thì bỏ trống, giá trọn bộ người bán có ghi thì giữ', () => {
+  const read = (description, price, items) => readPosts(JSON.stringify({ posts: [{ title: 'Pass đồ', description, price, items: items.map((p) => ({ name: 'món', price: p })) }] }), [], 0)[0].price;
+  assert.deepEqual([read('Xe 2k3, máy 1k8', '4100', ['2300', '1800']), read('Lấy cả hai 4.100', '4100', ['2300', '1800']), read('Trọn bộ 4000', '4000', ['2300', '1800']), read('Quạt 80', '80', ['80'])], ['', '4100', '4000', '80']);
+});
