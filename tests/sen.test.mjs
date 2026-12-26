@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', DEEPSEEK_API_KEY: 'khoa' };
 let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
-registerHooks({ load: (url, context, next) => (url.endsWith('/functions/sen/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
+registerHooks({ load: (url, context, next) => (/\/functions\/sen\/index\.ts(\?|$)/.test(url) ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
 
 let calls, allowed, model;
 globalThis.fetch = async (url, init) => {
@@ -32,6 +32,21 @@ test('hỏi được: kiểm lượt trước, rồi gọi DeepSeek với khóa 
   assert.equal(body.model, 'deepseek-v4.1-flash');
   assert.match(body.messages[0].content, /JSON/);
   assert.equal(body.messages.at(-1).content, 'xem xe buyt');
+});
+
+test('đặt SEN_MODEL là GPT: gọi GPT với khóa riêng, lỗi thì quay về DeepSeek', async () => {
+  Object.assign(env, { SEN_MODEL: 'gpt-6.1-sol', SEN_GPT_KEY: 'khoa-gpt' });
+  await import('../supabase/functions/sen/index.ts?gpt');
+  const dung = () => calls.filter((c) => c.url.endsWith('/chat/completions')).map((c) => ({ key: c.init.headers.authorization, ...JSON.parse(c.init.body) }));
+  reset();
+  model = says('```json\n{"reply":"Chào","topic":""}\n```');
+  assert.equal((await ask()).reply, 'Chào');
+  assert.deepEqual(dung().map((b) => [b.model, b.key]), [['gpt-6.1-sol', 'Bearer khoa-gpt']]);
+  assert.ok(!('thinking' in dung()[0]) && !('temperature' in dung()[0]) && !('max_tokens' in dung()[0]));
+  let lan = 0;
+  model = () => (lan++ ? says('{"reply":"Từ DeepSeek"}')() : new Response('{}', { status: 402 }));
+  assert.equal((await ask()).reply, 'Từ DeepSeek');
+  assert.deepEqual(dung().map((b) => [b.model, b.key]), [['gpt-6.1-sol', 'Bearer khoa-gpt'], ['deepseek-v4.1-flash', 'Bearer khoa']]);
 });
 
 test('hết lượt hoặc không được phép thì không gọi AI', async () => {

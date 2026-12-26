@@ -1,5 +1,7 @@
 // Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Trả lời bằng model DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4.1-flash),
+// Trả lời bằng model DeepSeek hoặc GPT (SEN_MODEL bắt đầu bằng "gpt-"), gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz).
+// GPT lỗi (hết gói, sai khóa, quá lâu) thì tự quay về DeepSeek. Khóa riêng cho gói GPT thì đặt SEN_GPT_KEY; không đặt thì dùng chung DEEPSEEK_API_KEY.
+// Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4.1-flash),
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
@@ -8,7 +10,10 @@ import { KNOWLEDGE, TOPIC_IDS } from "./kien-thuc.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
-const MODEL = Deno.env.get("SEN_MODEL") ?? "deepseek-v4.1-flash";
+const FLASH = "deepseek-v4.1-flash";
+const MODEL = Deno.env.get("SEN_MODEL") ?? FLASH;
+const GPT_KEY = Deno.env.get("SEN_GPT_KEY") ?? KEY;
+const isGpt = (model: string) => model.startsWith("gpt-");
 const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
@@ -75,39 +80,55 @@ Deno.serve(async (req) => {
   }
   // Thời tiết, ngày lễ do ứng dụng gửi kèm; cắt ngắn để giữ tiền mỗi lượt.
   const now = typeof input.now === "string" ? `\n\nTHÔNG TIN HÔM NAY: ${input.now.slice(0, 600)}` : "";
-  try {
-    // AI thỉnh thoảng trả rỗng hoặc JSON hỏng: gọi lại một lần.
-    for (let lan = 0; lan < 2; lan++) {
+  const system = `${SYSTEM}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.${now}`;
+  // GPT thử một lần rồi quay về DeepSeek. DeepSeek thì thử hai lần, vì thỉnh thoảng trả rỗng hoặc JSON hỏng.
+  const tries = isGpt(MODEL) ? [MODEL, FLASH] : [MODEL, MODEL];
+  let failed = "no_answer";
+  for (const [lan, model] of tries.entries()) {
+    const gpt = isGpt(model);
+    const key = gpt ? GPT_KEY : KEY;
+    const other = tries[lan + 1] !== undefined && tries[lan + 1] !== model;
+    try {
       const res = await fetch(`${API}/chat/completions`, {
         method: "POST",
-        headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
-        signal: AbortSignal.timeout(40000),
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        signal: AbortSignal.timeout(gpt ? 30000 : 40000),
         body: JSON.stringify({
-          model: MODEL, max_tokens: 1500,
-          temperature: 1.1, // hơi cao hơn mặc định cho câu chữ bớt lặp; cao nữa thì nói lộn xộn
-          thinking: { type: "disabled" }, // câu hỏi ngắn: không cần nghĩ lâu, đỡ tốn
+          model,
+          // GPT không nhận các tham số riêng của DeepSeek, nên chỉ gửi phần chung.
+          ...(gpt ? {} : {
+            max_tokens: 1500,
+            temperature: 1.1, // hơi cao hơn mặc định cho câu chữ bớt lặp; cao nữa thì nói lộn xộn
+            thinking: { type: "disabled" }, // câu hỏi ngắn: không cần nghĩ lâu, đỡ tốn
+          }),
           response_format: { type: "json_object" },
-          messages: [{ role: "system", content: `${SYSTEM}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.${now}` }, ...messages],
+          messages: [{ role: "system", content: system }, ...messages],
         }),
       });
       // Không ghi nội dung câu hỏi vào nhật ký; chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
       if (!res.ok) {
         const why = (await res.json().catch(() => null))?.error;
-        console.error(`ai ${res.status} ${why?.code ?? why?.type ?? ""}`);
+        console.error(`ai ${model} ${res.status} ${why?.code ?? why?.type ?? ""}`);
         // Thường là sai tên model: ghi tên các model nơi bán đang có để đặt lại SEN_MODEL.
-        const list = await fetch(`${API}/models`, { headers: { authorization: `Bearer ${KEY}` } }).then((r) => r.json()).catch(() => null);
-        console.error(`models ${(list?.data ?? []).map((m: { id: string }) => m.id).filter((id: string) => /deepseek/i.test(id)).join(" ")}`);
-        return answer(502, { code: "ai_failed" });
+        const list = await fetch(`${API}/models`, { headers: { authorization: `Bearer ${key}` } }).then((r) => r.json()).catch(() => null);
+        console.error(`models ${(list?.data ?? []).map((m: { id: string }) => m.id).filter((id: string) => /deepseek|gpt/i.test(id)).join(" ")}`);
+        failed = "ai_failed";
+        if (other) continue;
+        break;
       }
       const choice = (await res.json())?.choices?.[0];
       let out = null;
-      try { if (choice?.finish_reason === "stop") out = JSON.parse(choice.message.content); } catch { /* JSON hỏng: gọi lại */ }
-      if (typeof out?.reply !== "string" || !out.reply.trim()) continue;
-      return answer(200, { reply: out.reply, topic: TOPIC_IDS.includes(out.topic) ? out.topic : "", look: line(out.look), offer: line(out.offer) });
+      // Có model bọc JSON trong dấu ``` dù đã dặn.
+      try { if (choice?.finish_reason === "stop") out = JSON.parse(choice.message.content.replace(/^\s*```(?:json)?|```\s*$/g, "")); } catch { /* JSON hỏng: gọi lại */ }
+      if (typeof out?.reply !== "string" || !out.reply.trim()) { failed = "no_answer"; continue; }
+      const body = { reply: out.reply, topic: TOPIC_IDS.includes(out.topic) ? out.topic : "", look: line(out.look), offer: line(out.offer) };
+      // Đầu đáp cho biết model nào đã trả lời, để thử xem GPT có chạy thật không.
+      return Response.json(body, { headers: { ...CORS, "x-sen-model": model } });
+    } catch {
+      console.error(`sen failed ${model}`);
+      failed = "ai_failed";
+      if (!other) break;
     }
-    return answer(502, { code: "no_answer" });
-  } catch {
-    console.error("sen failed");
-    return answer(502, { code: "ai_failed" });
   }
+  return answer(502, { code: failed });
 });
