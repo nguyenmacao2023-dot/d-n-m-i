@@ -1,0 +1,65 @@
+Máy ảo: Android 16 | Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Mở app: trang Chợ hiện đủ, không mời cài nữa, trang nhận ra cầu nối
+ĐẠT  Kiểu Nâng cao và nền tối: thanh trạng thái đổi theo
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Warning: Activity not started, its current task has been brought to the front
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Nút Quay lại: về trang trước, ở trang đầu thì thu app xuống chứ không thoát
+ls: /sdcard/Pictures/Cho Viet Macao/: No such file or directory
+ĐẠT  Lưu ảnh tờ rơi vào Thư viện ảnh: "-rwxrwx--- 1 u0_a211 media_rw 194018 2026-12-26 00:13 cho-viet-macao.jpg"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Chia sẻ ảnh mở bảng chia sẻ của máy: "com.android.intentresolver/.ChooserActivityLauncher"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Đăng nhanh: bấm chọn ảnh thì mở bảng chọn; hủy thì trang còn nguyên: "com.android.intentresolver/.ChooserActivityLauncher"
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+ĐẠT  Bàn phím hiện lên không che ô đang viết, 5 lần liền: [2944,2152,2016,1914,2181]
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Micro: chỉ hỏi khi cần, cho phép thì ghi được
+ĐẠT  Vị trí: từ chối thì trang nhận lỗi, app không hỏng
+ĐẠT  Đọc thành tiếng bằng giọng của máy: "1 giọng, thử en-US"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Bấm số điện thoại thì mở ứng dụng gọi, có sẵn số: "com.google.android.dialer/com.android.dialer.main.impl.MainActivity"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Liên kết trang khác mở ra ngoài, trang trong app giữ nguyên: "com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Đăng nhập Google mở trình duyệt, không mở trong app: "com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity"
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ĐẠT  Xong ở trình duyệt thì app mở lại đúng trang đang dở
+ĐẠT  Xoay ngang rồi dọc: chữ đang viết còn nguyên
+ĐẠT  Không có lỗi JavaScript nào
+ĐẠT  Mất mạng: hiện màn hình của app, có mạng lại bấm Thử lại là vào
+ĐẠT  Bản cài thật mở được web chính
+
+18/18 đạt
