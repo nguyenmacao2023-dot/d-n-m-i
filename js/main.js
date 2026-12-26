@@ -113,6 +113,7 @@ route('/ma-khoi-phuc', later('./pages/account.js', 'recoveryPage'));
 route('/xoa-tai-khoan', later('./pages/delete-account.js', 'deleteAccountPage'));
 route('/dang-nhanh', hasFeature('dangNhanh') ? later('./pages/quick.js', 'quickPage') : later('./pages/post.js', 'postPage'));
 route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
+if (hasFeature('dangNhanh')) route('/nhap-tin', later('./pages/quick.js', 'manyQuickPage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.

@@ -67,7 +67,18 @@ export async function helpWrite(typed) {
 }
 
 /** Vừa gửi xong thì nhờ AI viết luôn (máy chủ viết ngầm). Không được thì thôi: quản trị viên mở tin là viết. */
-export const writeMine = () => { if (hasFeature('vietTin')) api.writePost({ mine: true, categories: categoryList() }).catch(() => {}); };
+export const writeMine = async () => { if (hasFeature('vietTin')) await api.writePost({ mine: true, categories: categoryList() }).catch(() => {}); };
+
+/** Mỗi ảnh chụp thành một tin chờ. Gửi lần lượt và nhờ AI viết ngay sau từng tin: máy chủ chỉ viết hai tin mỗi lần gọi. */
+export async function sendShots(shots, onSent) {
+  for (const shot of shots) {
+    await sendQuick({ body: '', phone: '', images: [], shots: [shot], seller: '', source: '' });
+    await writeMine();
+    onSent();
+  }
+}
+/** Mã các tin đang chờ mà AI chưa viết: chỉ lấy chữ, không tải ảnh. */
+export const unwrittenQuick = async () => (await api.rpc('admin_quick_posts?select=id,draft', {})).filter((r) => !r.draft).map((r) => r.id);
 
 /** Nhờ AI viết ngay (cần khóa API trên máy chủ). */
 export async function draftQuick(id) {
