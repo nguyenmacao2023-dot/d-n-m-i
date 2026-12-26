@@ -195,6 +195,8 @@ export default {
   'quick.rejectedText': 'Hi, we could not post what you sent because ',
   'quick.next': 'If we need more details, an admin will message you under Messages, in "Pending requests". Please check back.',
   'quick.openMessages': 'Open messages',
+  'quick.rewrite': 'Ask AI to rewrite',
+  'quick.askPhone': 'Hi, I would like to post "{title}" on Chợ Việt Macao for you. Could you share a phone number so people can reach you?',
   'quick.title': 'Quick post',
   'quick.intro': 'One tap to log in and send. It goes live after review; if we need more details, an admin messages you here. Your phone number is shown to people viewing the listing.',
   'quick.body': 'Your post',

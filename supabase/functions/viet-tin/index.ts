@@ -27,6 +27,7 @@ Trước hết chọn verdict:
 - "not_listing": không phải tin rao. Người đang TÌM hay CẦN phòng, việc làm, mua đồ, thuê dịch vụ là tin rao hợp lệ (tin tìm), không bao giờ là "not_listing", kể cả viết như lời chào hỏi hay đặt trên ảnh nền màu. not_listing chỉ dành cho (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
 - "reject": không nên đăng (nghi lừa đảo, hàng giả, hàng cấm, đổi hoặc chuyển tiền chui, mua bán giấy tờ hay chỉ tiêu lao động, nội dung người lớn, cờ bạc, bôi nhọ hay đăng thông tin riêng của người khác). Nêu lý do trong warnings.
 Ngày không ghi năm ("vào ở từ 1/1", "bay ngày 3/1") là lần sắp tới kể từ ngày gửi tin.
+Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao.
 Đồ thất lạc, đồ nhặt được là tin rao (rao-vat). Giữ đúng chiều: "đánh rơi", "mất" là người đăng đang tìm đồ; "nhặt được" là đang tìm chủ. Không chép họ tên, số giấy tờ ghi trên đồ vật vào tiêu đề hay mô tả.
 Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người tìm phòng, tìm việc (đừng viết thành cho thuê, tuyển người); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
 Dấu hiệu lừa việc làm ("reject"): đòi phí để được đi làm, giữ hộ chiếu, mời sang Campuchia hay Myanmar lương cao. Link lạ, rút gọn hoặc Telegram kèm lời giục giã: ghi vào warnings.
@@ -137,7 +138,9 @@ async function write(post: Post, categories: Category[]) {
     { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
   ];
   const slugs = categories.map((c) => c.slug);
-  const posts = KEY ? await askClaude(parts, slugs) : await askReseller(parts, slugs, shots.length, post.created_at);
+  // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
+  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at);
+  const posts = KEY ? await askClaude(parts, slugs) : await reseller().catch(() => null) ?? await reseller();
   return posts ? arrange(posts, shots.length) : null;
 }
 

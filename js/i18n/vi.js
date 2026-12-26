@@ -195,6 +195,8 @@ export default {
   'quick.rejectedText': 'Chào bạn, tin bạn gửi chưa đăng được vì ',
   'quick.next': 'Nếu cần hỏi thêm, quản trị viên sẽ nhắn bạn ở mục Tin nhắn, phần "Yêu cầu đang chờ". Thỉnh thoảng vào xem nhé.',
   'quick.openMessages': 'Mở Tin nhắn',
+  'quick.rewrite': 'AI viết lại',
+  'quick.askPhone': 'Chào bạn, mình muốn đăng giúp tin "{title}" lên Chợ Việt Macao. Bạn cho mình xin số điện thoại để người cần liên hệ nhé.',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Đăng nhập một chạm là gửi được. Tin được duyệt rồi mới hiện lên web, cần hỏi thêm thì quản trị viên nhắn bạn ngay trong web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

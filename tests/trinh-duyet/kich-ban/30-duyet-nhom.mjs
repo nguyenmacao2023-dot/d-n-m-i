@@ -66,4 +66,15 @@ export default [
     x.same(await page.inputValue('[data-post] [name=area]'), 'peninsula', 'Chưa chọn khu vực');
     x.same(await page.locator('[data-post] img[src^="data:image/jpeg"]').count(), 1, 'Chưa có ảnh minh họa');
   }],
+  ['bài không có số thì soạn sẵn lời xin số; bấm AI viết lại thì lấy bản mới', async (x) => {
+    x.s.quick.push({ ...row('một', { ...draft('ready'), title: 'Bản cũ', phone: '', ask_message: '' }), phone: '' });
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.locator('[data-post]').waitFor();
+    x.ok((await page.locator('[data-post] .notice-warn').first().innerText()).includes(x.t('quick.askPhone', { title: 'Bản cũ' })), 'Chưa soạn lời xin số');
+    x.s.log.length = 0;
+    await page.click('[data-rewrite]');
+    await page.waitForFunction(() => location.hash.includes('lai=1') && document.querySelector('[data-post] [name=title]'));
+    await page.waitForTimeout(300);
+    x.ok(x.s.log.some((l) => JSON.stringify(l).includes('viet-tin')), 'Chưa gọi AI viết lại');
+  }],
 ];

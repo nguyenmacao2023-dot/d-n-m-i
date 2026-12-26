@@ -195,6 +195,8 @@ export default {
   'quick.rejectedText': '你好，你发送的信息暂时无法发布，原因是',
   'quick.next': '如需补充信息，管理员会在“消息”的“待处理请求”里给你留言，请记得查看。',
   'quick.openMessages': '打开消息',
+  'quick.rewrite': '让 AI 重写',
+  'quick.askPhone': '你好，我想帮你把“{title}”发布到澳门越南市场。请给一个联系电话，方便需要的人找你。',
   'quick.title': '快速发布',
   'quick.intro': '一键登录即可发送。审核后才会发布；如需补充信息，管理员会在网站内给你发消息。电话号码会显示给查看信息的人，方便联系。',
   'quick.body': '信息内容',
