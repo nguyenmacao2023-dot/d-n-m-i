@@ -427,7 +427,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/viet-tin') if (quick.some((r) => r.body.startsWith('Hỏi'))) return { json: { verdict: 'not_listing', ask_message: '', category: 'cho-viet', title: 'Hỏi thẻ xanh', description: 'Câu hỏi.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [], crops: [] } };
     if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', posted_at: '3 phút', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
-    if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; state.senAsked = body; return state.sen ? { json: state.sen } : { status: 503, json: { code: 'not_ready' } }; }
+    if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; if (body.warm) return { status: 204 }; state.senAsked = body; return state.sen ? { lines: [...(state.sen.reply.match(/[^]{1,9}/gu) ?? []).map((t) => ({ t })), { done: state.sen }] } : { status: 503, json: { code: 'not_ready' } }; }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
@@ -487,7 +487,7 @@ export function createServer({ categories = {} } = {}) {
     entry.status = out.status ?? 200;
     if (fault?.kind === 'slow') await new Promise((done) => { setTimeout(done, fault.ms); });
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
-    await route.fulfill(out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
+    await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
   const state = { live: true, hasSearches: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {

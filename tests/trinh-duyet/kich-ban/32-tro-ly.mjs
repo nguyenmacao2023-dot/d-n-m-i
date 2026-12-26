@@ -199,11 +199,38 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/co-quan'));
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
-  ['tán gẫu: AI đáp, không lấy câu soạn sẵn', async (x) => {
+  ['AI viết tới đâu hiện tới đó, đọc luôn câu đầu; xong thì đọc nốt phần còn lại, không lặp', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => {
+      window.said = [];
+      speechSynthesis.speak = (u) => { window.said.push(u.text); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 20); };
+      speechSynthesis.getVoices = () => [];
+      const real = window.fetch;
+      window.fetch = (url, init) => {
+        if (!String(url).includes('/functions/v1/sen') || init.body.includes('"warm"')) return real(url, init);
+        const body = new ReadableStream({ start(c) { window.write = (v) => c.enqueue(new TextEncoder().encode(`${JSON.stringify(v)}\n`)); window.finish = () => c.close(); } });
+        return Promise.resolve(new Response(body, { headers: { 'content-type': 'application/x-ndjson' } }));
+      };
+    });
+    await talk(page);
+    await page.click('#sheet [data-mic]');
+    // Máy chưa chốt câu (isFinal = false) nhưng người ta đã nói xong: vẫn gửi.
+    await page.evaluate(() => window.mics.at(-1).onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'một câu thật là lạ' }], { isFinal: false })] }));
+    await page.waitForFunction(() => window.write);
+    x.same(await page.locator('#sheet .sen-me').textContent(), 'một câu thật là lạ', 'Gửi sai câu nghe được');
+    await page.evaluate(() => window.write({ t: 'Câu đầu tiên xong rồi. Câu thứ' }));
+    await page.locator('#sheet .sen-bot.is-typing', { hasText: 'Câu thứ' }).waitFor();
+    await page.waitForFunction(() => window.said.length === 2);
+    x.same(await page.evaluate(() => window.said[1]), 'Câu đầu tiên xong rồi.', 'Không đọc sớm câu đầu');
+    await page.evaluate(() => { window.write({ t: ' hai.' }); window.write({ done: { reply: 'Câu đầu tiên xong rồi. Câu thứ hai.', topic: '', look: '', offer: '' } }); window.finish(); });
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    await page.waitForFunction(() => window.said.length === 3);
+    x.same(await page.evaluate(() => window.said[2].trim()), 'Câu thứ hai.', 'Đọc lặp hoặc đọc thiếu');
+  }],
+  ['tán gẫu: chào thì đáp ngay, khen thì AI đáp', async (x) => {
     x.s.state.sen = { reply: 'A, khách quý ghé!', topic: '', look: '', offer: '' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
     await talk(page);
-    // Lời chào đáp ngay, không chờ máy chủ.
     await ask(page, 'chào sen');
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
     x.same(x.s.state.senAsked, undefined, 'Câu chào mà phải chờ AI');
