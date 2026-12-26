@@ -210,6 +210,7 @@ function rememberFocus() {
   };
 }
 
+let leaving = null;
 function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 }) {
   const typing = samePage ? main.querySelector('.comment-bar textarea')?.value : ''; // đang gõ bình luận thì giữ chữ
   const finding = samePage && document.activeElement?.matches('#main [data-search] input') ? document.activeElement.value : null; // đang gõ tìm cũng vậy
@@ -228,7 +229,10 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   document.body.classList.toggle('has-action-bar', Boolean(main.querySelector('.action-bar')));
   document.body.classList.toggle('has-comment-bar', Boolean(main.querySelector('.comment-bar')));
   if (!main.querySelector('.qp')) document.body.classList.remove('fab-away'); // rời trang Chợ thì nút Đăng nổi phải trở lại, không chờ bộ theo dõi báo
-  view.mount?.(main);
+  // main dùng chung cho mọi trang: trang nào gắn sự kiện thẳng vào nó thì gắn kèm signal, sang trang khác là tự gỡ. Không thì vào lại trang, một lần bấm chạy hai lượt.
+  leaving?.abort();
+  leaving = new AbortController();
+  view.mount?.(main, leaving.signal);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
   const search = finding === null ? null : main.querySelector('[data-search] input');
   if (search && search.value !== finding) { search.value = finding; search.dispatchEvent(new Event('input', { bubbles: true })); } // kết quả vừa vẽ là của chữ cũ: tìm lại

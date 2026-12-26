@@ -44,4 +44,18 @@ export default [
     await x.go(page, '#/ban-do');
     x.same(await page.locator('[class*=is-nv-]').count(), 0, 'Bản đồ chung có ghim của Macao về đêm');
   }],
+  ['vào lại trang lần hai, lần ba: bấm một lần chỉ chạy một lượt', async (x) => {
+    const page = await x.open('#/macao-ve-dem');
+    for (const time of [1, 2, 3]) {
+      await page.locator('#main [data-toggle=mo]').waitFor();
+      await page.locator('#main [data-more]').click();
+      await page.waitForFunction(() => location.hash.includes('xem='));
+      x.same(await page.evaluate(() => location.hash), '#/macao-ve-dem?xem=2', `Xem thêm, lần ${time}`);
+      await page.locator('#main [data-toggle=mo]').click();
+      await page.waitForFunction(() => !location.hash.includes('xem='));
+      x.same(await page.locator('#main [data-toggle=mo]').getAttribute('aria-pressed'), 'true', `Lọc Đang mở cửa, lần ${time}`);
+      await x.go(page, '#/');
+      await x.go(page, '#/macao-ve-dem');
+    }
+  }],
 ];
