@@ -17,7 +17,7 @@ export default [
     await page.waitForFunction(() => document.querySelector('form [name=category]').value === 'viec-lam');
     x.same(await page.locator('form [name=title]').inputValue(), 'Cần tuyển 1 bạn phụ quán, lương 60 một giờ', 'Bấm lần hai vẫn giữ ô cũ');
     x.same(await page.locator('form [name=area]').inputValue(), '', 'Khu vực của câu cũ còn lại');
-    x.ok((await page.locator('[data-help-note]').innerText()).includes('AI chưa được bật'), 'Không báo là chưa có AI');
+    x.ok((await page.locator('[data-help-note]').innerText()).includes(x.t('help.basic')), 'Không báo là chưa có AI');
   }],
   ['có AI: viết lại tiêu đề, mô tả, chọn ô, và lấy lại được chữ cũ', async (x) => {
     x.s.state.help = { category: 'thanh-ly', title: 'Thanh lý bàn học cũ tại Taipa', description: 'Bàn học đã qua sử dụng.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], warnings: ['Nên ghi kích thước bàn.'] };
