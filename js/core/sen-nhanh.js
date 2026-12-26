@@ -23,10 +23,59 @@ export function quickTopic(text) {
   return found.length === 1 ? found[0] : null;
 }
 
+const plain = (text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
+
+/* ----- đổi tiền ----- */
+const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$)\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b/], ['USD', /\b(usd|do la my|do my)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
+const UNIT = { nghin: 1e3, ngan: 1e3, k: 1e3, trieu: 1e6, tr: 1e6 };
+/** "500 pataca bằng bao nhiêu tiền Việt" → { amount: 500, from: 'MOP', to: 'VND' }; không phải câu đổi tiền thì null. */
+export function parseMoney(text) {
+  const typed = text.toLowerCase().replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/(?<![\p{L}])tệ(?![\p{L}])/gu, 'cny');
+  const said = fold(typed).replace(/[^a-z0-9.$]+/g, ' ');
+  if (!/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/.test(said)) return null;
+  const found = said.match(/(\d+(?:\.\d+)?)\s*(nghin|ngan|k|trieu|tr)?\b/);
+  if (!found) return null;
+  const amount = Number(found[1]) * (UNIT[found[2]] ?? 1);
+  const at = MONEY.map(([code, re]) => [code, said.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]).map(([code]) => code);
+  // "2 triệu bằng bao nhiêu pataca": không nói đồng gì thì số nghìn, triệu là tiền Việt.
+  if (found[2] && found[2] !== 'k' && at.length === 1 && at[0] !== 'VND' && said.search(MONEY.find(([c]) => c === at[0])[1]) > said.search(/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/)) at.unshift('VND');
+  const [from, to = from === 'VND' ? 'MOP' : 'VND'] = at;
+  return from && from !== to && amount > 0 && amount < 1e12 ? { amount, from, to } : null;
+}
+
+/* ----- lọc phòng, việc ----- */
+/** Khu vực và giá trần người hỏi nói tới: "phòng ở taipa dưới 3000". */
+export function filtersOf(text) {
+  const said = plain(text.replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1'));
+  const area = [['taipa', /\b(taipa|dam tu)\b/], ['cotai', /\bcotai\b/], ['coloane', /\bcoloane\b/], ['peninsula', /\b(ban dao)\b/]].find(([, re]) => re.test(said))?.[0];
+  const max = said.match(/\b(duoi|toi da|khong qua|tam|khoang) (\d{3,6})\b/)?.[2];
+  return { ...(area && { area }), ...(max && { max: Number(max) }) };
+}
+
+/* ----- mở trang ----- */
+const PAGES = [['#/xe-buyt', 'xe buyt|xe bus'], ['#/ban-do', 'ban do'], ['#/thoi-tiet', 'thoi tiet'], ['#/lich', 'lich'], ['#/ty-gia', 'ty gia'], ['#/dang-tin', 'dang tin'], ['#/danh-muc/tim-tro', 'phong tro|tim tro'], ['#/danh-muc/viec-lam', 'viec lam'],
+  ['#/tai-khoan/cai-dat', 'cai dat'], ['#/thong-bao', 'thong bao'], ['#/tai-khoan/tin-nhan', 'tin nhan'], ['#/macao-ve-dem', 'quan an'], ['#/tai-khoan', 'tai khoan|trang toi'], ['#/', 'trang chu|cho']];
+const OPEN = '^(?:sen oi )?(?:mo|dua (?:minh|toi|tui) (?:toi|den|vao)|chuyen (?:sang|toi)|vao) (?:trang |muc |phan )?';
+/** "mở bản đồ giúp mình" → '#/ban-do'. Câu dài hay câu hỏi cách làm thì không tính. */
+export function pageToOpen(text) {
+  const said = plain(text);
+  return PAGES.find(([, words]) => new RegExp(`${OPEN}(?:${words})(?: (?:ra|giup|cho|di|len|nha|nhe|a|minh|toi))*$`).test(said))?.[0] ?? null;
+}
+/** "cái thứ hai", "mở cái số 2" → 2. */
+export function pickNumber(text) {
+  const found = plain(text).match(/^(?:sen oi )?(?:mo |xem )?(?:cai|quan|phong|tin)(?: thu| so)? (1|2|3|mot|nhat|dau tien|hai|ba)\b(?: .{0,12})?$/)?.[1];
+  return found ? { mot: 1, nhat: 1, 'dau tien': 1, hai: 2, ba: 3 }[found] ?? Number(found) : null;
+}
+
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
   const typed = text.toLowerCase();
+  if (/^(xin chao|chao|chao sen|chao ban|hello|hi|sen oi)( a| nha| nhe)?$/.test(said)) return 'hello';
+  if (/^(cam on|cam on sen|cam on ban|thanks|thank you)( nha| nhe| a| nhieu)*$/.test(said)) return 'thanks';
+  if (/\b(sen la ai|ban la ai|(sen|ban) (lam|giup) duoc (gi|nhung gi))\b/.test(said)) return 'who';
+  if (/\b(hom nay|nay|bay gio) (la )?(thu may|ngay may|ngay bao nhieu|may gio)\b|^may gio roi/.test(said)) return 'date';
+  if (/^(con (nua|cai|quan|phong|tin) (nua )?khong|con nua khong|xem them|them nua( di)?|co cai khac khong)( a| sen)?$/.test(said)) return 'more';
   // Đang hỏi cách làm, hay muốn đăng tin: không phải hỏi dữ liệu.
   if (/\b(lam sao|lam the nao|cach|cho thue|dang tin|dang bai)\b/.test(said) || /đăng|sửa|xóa/.test(typed)) return null;
   if (/\b(thoi tiet|troi (mua|nang|nong|lanh|the nao)|bao so|nhiet do|may do)\b/.test(said) || /mưa|nóng không|lạnh không/.test(typed)) return 'weather';
