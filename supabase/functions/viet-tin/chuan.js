@@ -69,7 +69,8 @@ const noSpelt = (v) => { const hit = speltPhone(v); return hit ? v.split('\n').m
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
 export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString(), hasPhone = false) {
   let posts;
-  try { posts = JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')).posts; } catch { return null; }
+  let seen;
+  try { ({ posts, thay: seen } = JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, ''))); } catch { return null; }
   posts = objects(posts);
   if (!posts.length) return null;
   const shot = (i) => Number.isInteger(i) && i >= 0 && i < shotCount;
@@ -80,7 +81,8 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const accuse = (p) => ACCUSE.test(`${source(p)}\n${text(p.goc)}`);
   // Vừa rao vừa nhắc chuyện lừa đảo thì để người duyệt xem; chỉ có tố cáo thì loại.
   const blamed = (p) => accuse(p) && (!slugs.includes(p.category) || ['tin-tuc-luat', 'rao-vat'].includes(p.category));
-  return posts.map((p) => ({
+  const count = Math.min(10, list(seen).map(text).filter(Boolean).length);
+  const out = posts.map((p) => ({
     verdict: accuse(p) && ['ready', 'ask'].includes(p.verdict) ? (blamed(p) ? 'reject' : 'ask') : gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
     ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: blamed(p) ? '' : speltPhone(text(p.phone))?.number || text(p.phone).replace(/[^\d+ .-]/g, '').trim() || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
     category: slugs.includes(p.category) ? p.category : '',
@@ -94,4 +96,15 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
     shots: list(p.shots).filter(shot), goc: text(p.goc),
   }));
+  // Số bài AI đếm được, để biết nó có bỏ sót bài nào không.
+  return Object.defineProperty(out, 'count', { value: count });
+}
+
+/** AI thấy nhiều bài hơn số bài nó viết: số bài bị bỏ sót. */
+export const missed = (posts) => Math.max(0, (posts?.count ?? 0) - (posts?.length ?? 0));
+/** Hỏi lại vẫn thiếu thì nói thẳng cho người duyệt, và không coi lần gửi này là chỉ có một bài. */
+export function noteMissed(posts) {
+  const n = missed(posts);
+  if (n) posts[0] = { ...posts[0], more: true, warnings: [`Ảnh có ${posts.count} bài nhưng bot mới viết được ${posts.length}: xem ảnh gốc, gửi riêng bài còn thiếu.`, ...posts[0].warnings] };
+  return posts;
 }

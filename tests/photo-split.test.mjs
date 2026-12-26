@@ -72,3 +72,8 @@ test('chỉ có một ảnh, AI khoanh món ở giữa thì lấy trọn ảnh',
   assert.deepEqual(matchCrops(said, [box(0, 431, 989, 1033)], 989, 2064), [box(0, 431, 989, 1033)]);
   assert.deepEqual(matchCrops(said, [box(0, 300, 989, 2000)], 989, 2064), said);
 });
+
+test('AI chỉ khung theo ảnh thu nhỏ cả hai chiều vẫn về đúng ảnh', () => {
+  const real = [box(0, 431, 654, 1206), box(661, 431, 989, 815), box(661, 822, 989, 1206)];
+  assert.deepEqual(matchCrops([box(0, 330, 462, 800), box(466, 330, 679, 520)], real, 989, 2064), real.slice(0, 2));
+});

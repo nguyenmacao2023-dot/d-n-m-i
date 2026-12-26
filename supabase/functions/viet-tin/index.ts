@@ -5,7 +5,7 @@
 // Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons } from "./tach.js";
-import { readPosts } from "./chuan.js";
+import { readPosts, missed, noteMissed } from "./chuan.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -97,7 +97,8 @@ type Category = { slug: string };
 
 /** Khuôn câu trả lời, ghi bằng chữ cho nơi không ép được theo lược đồ. */
 const FORMAT = `\nTrả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu:
-{"posts":[{"shots":[0],"goc":"","verdict":"ready","ask_message":"","posted_at":"","seller":"","phone":"","items":[{"name":"","price":"","unit":"","photo":0}],"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[],"crops":[{"shot":0,"x1":0,"y1":0,"x2":0,"y2":0}]}]}
+{"thay":["tên người đăng: ý chính"],"posts":[{"shots":[0],"goc":"","verdict":"ready","ask_message":"","posted_at":"","seller":"","phone":"","items":[{"name":"","price":"","unit":"","photo":0}],"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[],"crops":[{"shot":0,"x1":0,"y1":0,"x2":0,"y2":0}]}]}
+Làm thay trước tiên: nhìn hết mọi ảnh từ trên xuống dưới, mỗi bài đăng thấy được ghi một dòng, kể cả bài ngắn không có ảnh; bình luận không phải bài; nhiều ảnh chụp cùng một bài chỉ ghi một dòng. Sau đó posts phải có đúng chừng ấy phần tử, theo đúng thứ tự đó.
 price chỉ là con số. currency là một trong MOP, HKD, CNY, USD, VND. area là một trong "", "peninsula", "taipa", "cotai", "coloane". crops dùng đúng bốn khóa x1, y1, x2, y2, mỗi ảnh món đồ một khung. Món đã có trong items thì description không ghi lại giá.`;
 
 type Part = { text: string } | { image: string };
@@ -149,6 +150,15 @@ async function lessons() {
 // Chỉ báo là đã có số, không gửi chính số đó cho AI.
 const HAS_PHONE = "\n\nNgười gửi đã điền số điện thoại liên hệ ở ô riêng, web tự hiện số đó: ask_message không hỏi số, warnings không báo thiếu số.";
 
+/** Gọi lại đúng một lần khi câu trả lời hỏng, hoặc AI đếm được nhiều bài hơn số bài nó viết; lấy lần viết được nhiều bài hơn. */
+async function full(ask: () => Promise<ReturnType<typeof readPosts>>) {
+  const first = await ask().catch(() => null);
+  if (!first) return await ask();
+  if (!missed(first)) return first;
+  const second = await ask().catch(() => null);
+  return noteMissed(second && second.length > first.length ? second : first);
+}
+
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
 async function write(post: Post, categories: Category[]) {
   const shots = post.shots ?? [];
@@ -160,7 +170,7 @@ async function write(post: Post, categories: Category[]) {
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
   const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone));
-  const posts = KEY ? await askClaude(parts, slugs) : await reseller().catch(() => null) ?? await reseller();
+  const posts = KEY ? await askClaude(parts, slugs) : await full(reseller);
   return posts ? arrange(posts, shots.length, post.body) : null;
 }
 

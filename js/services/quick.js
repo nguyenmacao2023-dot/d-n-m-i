@@ -153,7 +153,7 @@ function mostlyPlain(img, { x1, y1, x2, y2 }) {
 }
 
 /** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
-export async function snapCrops(shots, crops) {
+export async function snapCrops(shots, crops, alone = false) {
   if (!crops?.length) return crops ?? [];
   const [found, flat] = await Promise.all([findCrops(shots), findCrops(shots, true)]);
   const out = crops.map((c) => [c]);
@@ -172,7 +172,10 @@ export async function snapCrops(shots, crops) {
     // Không khớp ảnh nào mà chỗ AI chỉ gần như một màu (chữ trên nền trơn) thì AI chỉ nhầm: bỏ khung đó.
     said.forEach((c, n) => { out[crops.indexOf(c)] = right === said && mostlyPlain(img, c) ? [] : [{ ...right[n], shot }]; });
   }
-  return out.flat();
+  const all = out.flat();
+  // Cả lần gửi chỉ có một bài: ảnh dò được mà AI bỏ sót cũng là của bài này, xếp vào cuối để số ảnh của từng món không đổi.
+  const same = (a, b) => a.shot === b.shot && Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 0.3 * (b.x2 - b.x1) && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 0.3 * (b.y2 - b.y1);
+  return alone && all.length ? [...all, ...found.filter((f) => !all.some((c) => same(c, f)))] : all;
 }
 
 /** Ghi tên món và giá lên đúng ảnh mà bản viết chỉ (photo: số thứ tự ảnh, từ 1). Ảnh không rõ món nào thì để nguyên. */

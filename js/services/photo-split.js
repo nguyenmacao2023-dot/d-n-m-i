@@ -78,8 +78,11 @@ export function findPhotos(data, width, height, loose = false) {
 export function matchCrops(said, found, width, height) {
   if (!said.length || found.length < said.length) return said;
   let best = { cost: Infinity };
-  for (let k = 0.5; k <= 1.06; k += 0.02) {
-    const cost = (c, f) => (Math.abs(c.x1 - f.x1) + Math.abs(c.x2 - f.x2)) / width + (Math.abs(c.y1 / k - f.y1) + Math.abs(c.y2 / k - f.y2)) / height;
+  // AI có khi chỉ theo ảnh đã thu nhỏ: co chiều dọc, hoặc co cả hai chiều như nhau.
+  for (let step = 0; step < 58; step++) {
+    const k = 0.5 + (step >> 1) * 0.02;
+    const kx = step % 2 ? k : 1;
+    const cost = (c, f) => (Math.abs(c.x1 / kx - f.x1) + Math.abs(c.x2 / kx - f.x2)) / width + (Math.abs(c.y1 / k - f.y1) + Math.abs(c.y2 / k - f.y2)) / height;
     const left = [...found];
     let total = 0;
     const picked = said.map((c) => { const f = left.reduce((a, b) => (cost(c, b) < cost(c, a) ? b : a)); left.splice(left.indexOf(f), 1); total += cost(c, f); return f; });

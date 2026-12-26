@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { arrange, pickLessons } from '../supabase/functions/viet-tin/tach.js';
-import { readPosts } from '../supabase/functions/viet-tin/chuan.js';
+import { readPosts, missed, noteMissed } from '../supabase/functions/viet-tin/chuan.js';
 
 const ai = { posts: [], calls: 0 };
 globalThis.fakeAi = ai;
@@ -165,4 +165,13 @@ test('AI chép số bằng chữ vào ô số thì web tự đổi; tên gọi �
   assert.equal(read({ phone: '+852 9123 4567' }).phone, '+852 9123 4567');
   assert.equal(read({ phone: '6655 1407 (chị Phụng)' }).phone, '6655 1407');
   assert.equal(read({ description: 'Nhặt được ví. Ai quen biết anh Khoa xin báo giúp.' }).description, 'Nhặt được ví. Ai quen biết chủ đồ xin báo giúp.');
+});
+
+test('AI thấy bốn bài mà chỉ viết một thì phải báo, không im lặng mất tin', () => {
+  const read = (thay, n) => readPosts(JSON.stringify({ thay, posts: Array.from({ length: n }, () => ({ title: 'A' })) }), [], 1);
+  const four = ['a', 'b', 'c', 'd'];
+  assert.equal(missed(read(four, 1)), 3); assert.equal(missed(read(four, 4)), 0); assert.equal(missed(read(undefined, 1)), 0);
+  const { one } = arrange(noteMissed(read(four, 1)), 1);
+  assert.match(one.warnings[0], /4 bài/); assert.equal(one.alone, false);
+  assert.equal(arrange(read(['a'], 1), 1).one.alone, true);
 });

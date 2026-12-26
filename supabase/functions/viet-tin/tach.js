@@ -14,7 +14,7 @@ export function arrange(posts, shotCount, body = '') {
   });
   if (!list.length) return {};
   // alone: cả lần gửi chỉ có một bài, nên ảnh nào dò được trong ảnh màn hình cũng là của bài này.
-  if (list.length === 1) return { one: { ...list[0].draft, alone: true } };
+  if (list.length === 1) return { one: { ...list[0].draft, alone: !list[0].draft.more } };
   // AI hay quên ghi bài nằm ở ảnh nào: lấy các ảnh chưa bài nào nhận, không còn ảnh thừa thì kèm mọi ảnh. Thừa ảnh còn hơn mất bài.
   const taken = new Set(list.flatMap((p) => p.shots));
   const every = Array.from({ length: shotCount }, (_, i) => i);
