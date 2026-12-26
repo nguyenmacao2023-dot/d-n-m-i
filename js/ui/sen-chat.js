@@ -59,11 +59,21 @@ const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-
 export const openLink = (answer) => [cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
 const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${openLink(m)}${speakButton()}</div>`);
 
+// Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
+const STARTERS = ['weather', 'room', 'money', 'sos', 'who'];
+function suggestions() {
+  if (lang !== 'vi') return '';
+  const answered = history.findLast((m) => m.role === 'assistant');
+  const next = answered?.next?.length ? answered.next : STARTERS.map((name) => t(`sen.chip.${name}`));
+  return next.map((q) => html`<button type="button" class="chip" data-try="${q}">${q}</button>`);
+}
+
 export function chatBox() {
   if (!chatOn()) return false;
   forUser();
   if (!getUser()) return html`<div class="sen-chat"><p>${t('sen.signIn')}</p><button type="button" class="btn btn-primary btn-block" data-action="quick-login">${t('fast.button')}</button></div>`;
   return html`<div class="sen-chat"><div class="sen-log" role="log" aria-live="polite">${history.map(bubble)}</div>
+    <div class="chips chips-wrap sen-try">${suggestions()}</div>
     <form class="sen-form" novalidate><input name="q" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="${t('sen.ask')}" placeholder="${t('sen.ask')}"><button class="btn btn-primary">${t('sen.send')}</button></form>
     <p class="muted small">${t('sen.note')}</p></div>`;
 }
@@ -76,6 +86,13 @@ export function mountChat(root, { onState, onReply } = {}) {
   const add = (content) => { log.insertAdjacentHTML('beforeend', String(content)); log.lastElementChild.scrollIntoView({ block: 'nearest' }); return log.lastElementChild; };
   log.addEventListener('click', (e) => { const b = e.target.closest('[data-speak]'); if (b) speak(b, b.parentElement.querySelector('[data-said]').textContent); });
   let busy = false;
+  const tries = root.querySelector('.sen-try');
+  tries.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-try]');
+    if (!b || busy) return;
+    form.elements.q.value = b.dataset.try;
+    form.requestSubmit();
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = form.elements.q;
@@ -90,6 +107,10 @@ export function mountChat(root, { onState, onReply } = {}) {
       const answer = await askQuestion(text);
       wait.remove();
       onReply?.(add(bubble(answer)));
+      tries.innerHTML = String(html`${suggestions()}`);
+      // Kéo cho thấy nút gợi ý, nhưng câu trả lời dài thì vẫn ưu tiên câu trả lời.
+      tries.scrollIntoView({ block: 'nearest' });
+      log.lastElementChild.scrollIntoView({ block: 'nearest' });
     } catch (error) {
       wait.textContent = t(errorKey(error));
       if (!input.value) input.value = text; // giữ câu hỏi để gửi lại
