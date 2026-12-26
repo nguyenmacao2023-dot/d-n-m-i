@@ -367,6 +367,8 @@ export default {
   'sen.data.openRoute': '查看站点',
   'sen.data.office': '{name} 地址：{address}',
   'sen.data.openOffice': '查看详情',
+  'sen.data.countdown': '{name} 在 {day}，{left}。',
+  'sen.data.sum': '{a} {op} {b} = {value}',
   'sen.data.weather': '澳门天气：',
   'sen.data.now': '{time}：{temp}，{sky}。',
   'sen.data.tomorrow': '明天 {low} 至 {high}。',

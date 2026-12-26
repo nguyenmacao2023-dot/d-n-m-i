@@ -5,9 +5,9 @@ import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen } from '../services/supabase.js';
 import { TOPICS, LABELS } from '../data/guide.js';
-import { quickTopic } from '../core/sen-nhanh.js';
+import { quickTopic, sayAgain } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
-import { speak, speakButton } from './speak.js';
+import { speak, speakButton, setPace } from './speak.js';
 
 export const chatOn = () => !isDemo && hasFeature('sen');
 let history = []; // { role, content, topic }
@@ -35,6 +35,14 @@ function quickAnswer(text) {
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
 export async function askQuestion(text) {
   forUser();
+  // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
+  const asked = lang === 'vi' ? sayAgain(text) : null;
+  if (asked) setPace(asked === 'slow');
+  const before = asked && history.findLast((m) => m.role === 'assistant');
+  if (before) {
+    history.push({ role: 'user', content: text }, before);
+    return before;
+  }
   // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
   const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
   const quick = (await facts?.dataAnswer(text)) ?? quickAnswer(text);

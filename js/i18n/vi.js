@@ -367,6 +367,8 @@ export default {
   'sen.data.openRoute': 'Xem các trạm',
   'sen.data.office': 'Dạ {name} ở: {address}',
   'sen.data.openOffice': 'Xem chi tiết',
+  'sen.data.countdown': 'Dạ {name} rơi vào {day}, {left} ạ~',
+  'sen.data.sum': 'Dạ {a} {op} {b} = {value} ạ~',
   'sen.data.weather': 'Dạ, thời tiết Macao đây ạ~',
   'sen.data.now': 'Lúc {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Ngày mai từ {low} đến {high} ạ.',

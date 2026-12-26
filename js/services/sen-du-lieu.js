@@ -1,9 +1,9 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
-import { t } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked } from '../core/sen-nhanh.js';
+import { t, lang } from '../core/i18n.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
-import { formatNumber, clockIn } from '../core/format.js';
+import { clockIn } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { toLunar, todayInMacao } from '../core/lunar.js';
 import { eventsFrom } from '../data/holidays.js';
@@ -18,6 +18,9 @@ import { SOS_LINES, officesNamed } from '../data/gov-places.js';
 import { nearVi } from '../core/jyutping.js';
 import { fold } from '../core/format.js';
 
+// Số viết theo ngôn ngữ đang dùng: giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
+const number = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
+const formatNumber = (n) => number.format(n);
 function position() {
   return new Promise((done) => {
     if (!navigator.geolocation) return done(null);
@@ -102,8 +105,24 @@ function office(name) {
   return text_(t('sen.data.office', { name: first.name, address: [first.addr?.[0]].flat()[0] ?? '' }), cards);
 }
 
+async function tomorrowWeather() {
+  if (!getForecast().tomorrow) await refreshWeather().catch(() => {});
+  const { tomorrow } = getForecast();
+  const card = [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }];
+  if (!tomorrow) return text_(t('sen.data.noWeather'), card);
+  return text_(t('sen.data.tomorrow', { low: degrees(tomorrow.temp.low), high: degrees(tomorrow.temp.high) }), card);
+}
+
+function countdown(id) {
+  const today = todayInMacao();
+  const event = eventsFrom(today).find((e) => e.id === id);
+  if (!event) return null;
+  return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
+}
+
 const ANSWERS = {
-  async weather() {
+  async weather(text) {
+    if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
     if (!getWeather().data) await refreshWeather().catch(() => {});
     const lines = weatherLines();
     return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }] };
@@ -136,10 +155,13 @@ const ANSWERS = {
   room: (text) => listings('tim-tro', 'sen.data.room', filtersOf(text)),
   job: (text) => listings('viec-lam', 'sen.data.job', filtersOf(text)),
 };
+// Nhớ lần tìm gần nhất để hỏi nối: "còn ở Taipa thì sao", "rẻ hơn không".
+let search = null; // { category, key, filters }
 async function listings(category, key, filters) {
+  search = { category, key, filters };
   const { items } = await searchListings({ category, available: true, pageSize: 12, ...filters });
-  const found = items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [areaName(l.area), l.price ? `${l.price} ${l.currency}` : ''].filter(Boolean).join(', ') }));
-  const none = Object.keys(filters).length ? 'sen.data.noneMatch' : 'sen.data.none';
+  const found = items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [areaName(l.area), l.price ? `${formatNumber(l.price)} ${l.currency}` : ''].filter(Boolean).join(', ') }));
+  const none = filters.area || filters.max ? 'sen.data.noneMatch' : 'sen.data.none';
   return list(t(found.length ? key : none), found, { href: `#/danh-muc/${category}`, title: t('sen.data.more') });
 }
 
@@ -156,6 +178,13 @@ export async function dataAnswer(text) {
     if (found) return found;
     const item = itemWanted(text);
     if (item && !['food', 'room', 'job'].includes(dataKind(text))) return await selling(item);
+    const event = countdownTo(text);
+    const counted = event && countdown(event);
+    if (counted) return counted;
+    const math = sum(text);
+    if (math) return text_(t('sen.data.sum', { a: formatNumber(math.a), op: math.op, b: formatNumber(math.b), value: formatNumber(math.value) }));
+    const narrowed = search && !dataKind(text) && refine(text);
+    if (narrowed) return await listings(search.category, search.key, { ...search.filters, ...narrowed });
     const pick = last && pickNumber(text);
     if (pick) { const chosen = last.items[last.from + pick - 1]; if (chosen) return goTo(chosen.href); }
     const href = pageToOpen(text);

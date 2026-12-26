@@ -367,6 +367,8 @@ export default {
   'sen.data.openRoute': 'See stops',
   'sen.data.office': '{name} is at: {address}',
   'sen.data.openOffice': 'Details',
+  'sen.data.countdown': '{name} is on {day}, {left}.',
+  'sen.data.sum': '{a} {op} {b} = {value}',
   'sen.data.weather': 'Macao weather:',
   'sen.data.now': 'At {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Tomorrow {low} to {high}.',
