@@ -34,7 +34,7 @@ test('hỏi được: kiểm lượt trước, rồi gọi DeepSeek với khóa 
   assert.equal(calls[1].url, 'https://xai247.xyz/v1/chat/completions');
   assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
   const body = JSON.parse(calls[1].init.body);
-  assert.equal(body.model, 'deepseek-v4.1-flash');
+  assert.equal(body.model, 'glm-5.4');
   assert.match(body.messages[0].content, /JSON/);
   assert.equal(body.messages.at(-1).content, 'xem xe buyt');
 });
@@ -101,15 +101,15 @@ test('đánh thức hàm: không tính lượt, không gọi AI', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('lượt đầu hỏng thì gọi lại một lần', async () => {
+test('model chính hỏng thì gọi model dự phòng', async () => {
   reset();
   let n = 0;
   model = () => (n++ ? says('{"reply":"Lần hai"}')() : new Response('{}', { status: 500 }));
   assert.equal((await ask()).reply, 'Lần hai');
-  assert.equal(calls.length, 3);
+  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['glm-5.4', 'deepseek-v4.1-flash']);
 });
 
-test('AI im quá 5 giây: gọi thêm một lượt, lượt nào có chữ trước thì lấy, lượt kia bị ngắt', async (x) => {
+test('AI im quá 3,5 giây: gọi thêm model dự phòng, bên nào có chữ trước thì lấy, lượt kia bị ngắt', async (x) => {
   reset();
   x.mock.timers.enable({ apis: ['setTimeout'] });
   let n = 0;
@@ -117,7 +117,7 @@ test('AI im quá 5 giây: gọi thêm một lượt, lượt nào có chữ trư
   const asked = ask();
   while (calls.length < 2) await new Promise(setImmediate);
   await new Promise(setImmediate);
-  x.mock.timers.tick(5000);
+  x.mock.timers.tick(3500);
   assert.equal((await asked).reply, 'Lượt nhanh');
   assert.equal(calls[1].init.signal.aborted, true);
   assert.equal(calls[2].init.signal.aborted, false);

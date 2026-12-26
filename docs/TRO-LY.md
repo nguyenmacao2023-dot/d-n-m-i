@@ -23,7 +23,7 @@ Làm trên staging trước, rồi mới làm trên Production.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
 Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
-Trả lời bằng model DeepSeek qua XAI247 (`https://xai247.xyz/v1`), model mặc định `deepseek-v4.1-flash`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi bằng secret `SEN_MODEL`.
+Trả lời qua XAI247 (`https://xai247.xyz/v1`): model chính `glm-5.4`, dự phòng `deepseek-v4.1-flash`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi model chính bằng secret `SEN_MODEL`.
 
 ## Dạy Sen việc mới
 
@@ -42,6 +42,6 @@ Câu không khớp luật nào thì tới AI. AI trả thêm `look`: một câu 
 ## Tốc độ trả lời
 
 - Hàm `sen` trả chữ dần khi ứng dụng gửi `stream: true`; ứng dụng bản cũ vẫn nhận trọn câu một lần.
-- AI im quá 5 giây thì hàm gọi thêm một lượt, lượt nào có chữ trước thì lấy. Tán gẫu quá 4 giây chưa có chữ thì ứng dụng dùng câu soạn sẵn.
+- Model chính là `glm-5.4`. Nó lỗi, hoặc im quá 3,5 giây, thì hàm gọi thêm `deepseek-v4.1-flash`, bên nào có chữ trước thì lấy. Tán gẫu quá 4 giây chưa có chữ thì ứng dụng dùng câu soạn sẵn.
 - Mở bảng trò chuyện là ứng dụng gửi `{ warm: true }` để đánh thức hàm; việc này không tính lượt.
 - Khi nói chuyện: ngừng nói 1,5 giây là gửi luôn, và Sen đọc câu đầu ngay khi câu đó viết xong.

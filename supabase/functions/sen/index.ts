@@ -1,5 +1,5 @@
 // Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Trả lời bằng model DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4.1-flash),
+// Trả lời bằng model GLM, dự phòng là DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (model chính, mặc định glm-5.4),
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
@@ -8,14 +8,16 @@ import { KNOWLEDGE, TOPIC_IDS } from "./kien-thuc.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
-const MODEL = Deno.env.get("SEN_MODEL") ?? "deepseek-v4.1-flash";
+// Đo 26/12/2026 trên cùng nơi bán: GLM viết nhanh gấp ba DeepSeek, hiểu câu ngang nhau. Hai model khác nhau thì ít khi treo cùng lúc.
+const MODEL = Deno.env.get("SEN_MODEL") ?? "glm-5.4";
+const BACKUP = "deepseek-v4.1-flash";
 const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-max-age": "86400" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 const line = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 80) : "");
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
 
-const HEDGE = 5000; // chừng này chưa có chữ nào thì gọi thêm một lượt, bên nào có chữ trước thì lấy
+const HEDGE = 3500; // chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy
 /** Phần "reply" đã nhận được, dù JSON chưa trọn. */
 function soFar(raw: string) {
   const part = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\[^])*)/)?.[1];
@@ -26,13 +28,13 @@ function soFar(raw: string) {
 }
 type Answer = { raw: () => string; more: () => Promise<boolean> };
 /** Gọi AI, xong khi chữ đầu tiên của câu trả lời đã tới. Trả rỗng hay lỗi thì ném mã lỗi. */
-async function open(messages: unknown[], signal: AbortSignal): Promise<Answer> {
+async function open(model: string, messages: unknown[], signal: AbortSignal): Promise<Answer> {
   const res = await fetch(`${API}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
     signal,
     body: JSON.stringify({
-      model: MODEL, max_tokens: 1500, stream: true,
+      model, max_tokens: 1500, stream: true,
       temperature: 1.1, // hơi cao hơn mặc định cho câu chữ bớt lặp; cao nữa thì nói lộn xộn
       thinking: { type: "disabled" }, // câu hỏi ngắn: không cần nghĩ lâu, đỡ tốn
       response_format: { type: "json_object" },
@@ -42,7 +44,7 @@ async function open(messages: unknown[], signal: AbortSignal): Promise<Answer> {
   // Không ghi nội dung câu hỏi vào nhật ký; chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
   if (!res.ok) {
     const why = (await res.json().catch(() => null))?.error;
-    console.error(`ai ${res.status} ${why?.code ?? why?.type ?? ""}`);
+    console.error(`ai ${model} ${res.status} ${why?.code ?? why?.type ?? ""}`);
     throw new Error("ai_failed");
   }
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -61,10 +63,10 @@ async function open(messages: unknown[], signal: AbortSignal): Promise<Answer> {
   if (!soFar(raw).trim()) throw new Error("no_answer");
   return { raw: () => raw, more };
 }
-/** Lượt đầu hỏng thì gọi lại; lượt đầu lâu quá thì gọi thêm một lượt chạy đua. */
+/** Model chính hỏng thì gọi model dự phòng; model chính lâu quá thì cho hai bên chạy đua. */
 async function quickest(messages: unknown[], quit: AbortSignal) {
   const stops = [new AbortController(), new AbortController()];
-  const run = async (i: number) => ({ i, answer: await open(messages, AbortSignal.any([stops[i].signal, quit])) });
+  const run = async (i: number) => ({ i, answer: await open(i ? BACKUP : MODEL, messages, AbortSignal.any([stops[i].signal, quit])) });
   const first = run(0);
   let timer = 0;
   const early = await Promise.race([first.catch(() => null), new Promise<null>((done) => { timer = setTimeout(() => done(null), HEDGE); })]);
