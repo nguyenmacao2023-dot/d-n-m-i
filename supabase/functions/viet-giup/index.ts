@@ -1,11 +1,14 @@
 // Viết giúp người đăng: từ vài chữ gõ vội thành tiêu đề, mô tả và các ô của tin. Người đăng nhập nào cũng dùng được, 5 lần một ngày.
 // Trả lời bằng model DeepSeek qua nơi bán lại XAI247, dùng chung khóa với Sen. Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: VIET_GIUP_MODEL, SEN_API_URL (địa chỉ gốc, dùng chung với Sen).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư. Cần ai_help.sql.
+// Mỗi người 5 lần một ngày (use_ai_help), cả web tối đa VIET_GIUP_DAILY lần (mặc định 200), vì tạo tài khoản mới rất dễ.
 import { readHelp } from "./chuan.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); // chỉ để đếm lượt
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
+const DAILY = Number(Deno.env.get("VIET_GIUP_DAILY")) || 200;
 const MODEL = Deno.env.get("VIET_GIUP_MODEL") ?? "deepseek-v4.1-flash";
 const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
@@ -34,7 +37,7 @@ const FORMAT = `Trả về đúng một đối tượng JSON, không thêm chữ
 {"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[]}
 currency là một trong MOP, HKD, CNY, USD, VND. area là một trong "", "peninsula" (bán đảo Macao), "taipa", "cotai", "coloane".`;
 
-const rpc = (name: string, token: string) => fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: ANON, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+const rpc = (name: string, token: string, key = ANON, args = {}) => fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(args) });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -50,6 +53,9 @@ Deno.serve(async (req) => {
     const code = (await allowed.json().catch(() => null))?.code;
     return code === "PT429" ? answer(429, { code: "limit" }) : answer(403, { code: "denied" });
   }
+  // Hết lượt chung hoặc không đếm được: coi như chưa có AI, web tự điền vài ô bằng quy tắc.
+  const room = await rpc("account_throttle", SERVICE!, SERVICE, { p_key: "viet-giup:all", p_max: DAILY, p_seconds: 86400 });
+  if (!room.ok || await room.json() !== true) { console.warn("viet-giup daily cap"); return answer(503, { code: "not_ready" }); }
   try {
     const res = await fetch(`${API}/chat/completions`, {
       method: "POST",

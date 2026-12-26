@@ -4,17 +4,17 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readHelp } from '../supabase/functions/viet-giup/chuan.js';
 
-const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', DEEPSEEK_API_KEY: 'khoa' };
+const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa' };
 let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
 registerHooks({ load: (url, context, next) => (url.endsWith('/functions/viet-giup/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
-let calls, allowed, model;
-globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init }); return String(url).includes('/rpc/') ? allowed() : model(); };
+let calls, allowed, room, model;
+globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init }); return String(url).includes('account_throttle') ? room() : String(url).includes('/rpc/') ? allowed() : model(); };
 await import('../supabase/functions/viet-giup/index.ts');
 
 const GOOD = { category: 'thanh-ly', title: 'Thanh lý bàn học', description: 'Bàn học cũ ở Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], warnings: [] };
 const says = (content, finish = 'stop') => () => Response.json({ choices: [{ finish_reason: finish, message: { content } }] });
-const reset = () => { calls = []; allowed = () => new Response(null, { status: 204 }); model = says(JSON.stringify(GOOD)); };
+const reset = () => { calls = []; allowed = () => new Response(null, { status: 204 }); room = () => Response.json(true); model = says(JSON.stringify(GOOD)); };
 const ask = async (body = { text: 'ban hoc cu 100 o taipa', categories: [{ slug: 'thanh-ly', name: 'Thanh lý', fields: [] }] }, token = 'nguoi-dung') => {
   calls = [];
   const res = await handler(new Request('http://x', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }));
@@ -24,10 +24,12 @@ const ask = async (body = { text: 'ban hoc cu 100 o taipa', categories: [{ slug:
 test('viết được: trừ lượt trước, rồi gọi XAI247 bằng khóa máy chủ', async () => {
   reset();
   assert.deepEqual(await ask(), { status: 200, body: GOOD });
-  assert.deepEqual(calls.map((c) => c.url), ['http://db/rest/v1/rpc/use_ai_help', 'https://xai247.xyz/v1/chat/completions']);
+  assert.deepEqual(calls.map((c) => c.url), ['http://db/rest/v1/rpc/use_ai_help', 'http://db/rest/v1/rpc/account_throttle', 'https://xai247.xyz/v1/chat/completions']);
   assert.equal(calls[0].init.headers.authorization, 'Bearer nguoi-dung');
-  assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
-  const sent = JSON.parse(calls[1].init.body);
+  assert.equal(calls[1].init.headers.authorization, 'Bearer may-chu');
+  assert.deepEqual(JSON.parse(calls[1].init.body), { p_key: 'viet-giup:all', p_max: 200, p_seconds: 86400 });
+  assert.equal(calls[2].init.headers.authorization, 'Bearer khoa');
+  const sent = JSON.parse(calls[2].init.body);
   assert.equal(sent.model, 'deepseek-v4.1-flash');
   assert.match(sent.messages[0].content, /JSON/);
   assert.match(sent.messages[1].content, /ban hoc cu 100 o taipa/);
@@ -38,6 +40,10 @@ test('hết lượt, chưa đăng nhập hay gõ quá ngắn thì không gọi A
   await no([429, 'limit']);
   allowed = () => Response.json({ code: '42501' }, { status: 403 });
   await no([403, 'denied']);
+  reset(); room = () => Response.json(false);
+  await no([503, 'not_ready']);
+  room = () => new Response('', { status: 500 });
+  await no([503, 'not_ready']);
   await no([400, 'bad_request'], undefined, null);
   await no([400, 'bad_request'], { text: 'ban', categories: [{ slug: 'x' }] });
 });
