@@ -162,6 +162,21 @@ export default [
     await page.waitForTimeout(1200);
     x.same(await page.evaluate(() => location.hash), '#/', 'AI tự mở trang');
   }],
+  ['hỏi bằng giọng: phải chờ AI thì Sen lên tiếng trước, câu có sẵn thì đáp thẳng', async (x) => {
+    x.s.state.sen = { reply: 'Dạ câu trả lời.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => { window.said.push(u.text); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 20); }; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    const hear = async (text, n) => {
+      await page.click('#sheet [data-mic]');
+      await page.evaluate((text) => window.hear(text), text);
+      await page.waitForFunction((n) => window.said.length === n, n);
+    };
+    await hear('một câu thật là lạ', 2);
+    x.same(await page.evaluate(() => window.said[0].startsWith('Dạ, ') && window.said[1]), 'Dạ câu trả lời.', 'Không lên tiếng trước khi chờ AI');
+    await hear('cảm ơn sen', 3);
+    x.same(await page.evaluate(() => window.said[2].includes('không có chi')), true, 'Câu có sẵn mà vẫn bắt chờ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

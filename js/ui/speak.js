@@ -53,6 +53,14 @@ export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = 
 }
 export const isSpeaking = () => Boolean(synth?.speaking);
 
+let fillers = 0;
+/** Phải chờ AI thì lên tiếng ngay cho người nghe biết là đã nghe; máy không đọc được thì thôi. */
+export const speakWait = () => speakText(t(`sen.wait${fillers++ % 3}`), { quiet: true });
+/** Chờ nói nốt câu đang dở: có máy Android nuốt câu sau nếu cắt ngang câu trước. */
+export async function finishSpeaking(max = 2000) {
+  for (const until = Date.now() + max; isSpeaking() && Date.now() < until;) await new Promise((done) => setTimeout(done, 100));
+}
+
 /** Bấm lần nữa vào nút đang đọc thì dừng. */
 export function speak(button, text) {
   const again = reading === button;

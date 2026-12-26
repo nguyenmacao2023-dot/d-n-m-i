@@ -38,8 +38,8 @@ function withLead(reply, found) {
   const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
-/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
-export async function askQuestion(text) {
+/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI. */
+export async function askQuestion(text, onWait) {
   forUser();
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
   const asked = lang === 'vi' ? sayAgain(text) : null;
@@ -58,6 +58,7 @@ export async function askQuestion(text) {
   }
   // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
   const sent = [...history, { role: 'user', content: text }].slice(-7).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
+  onWait?.();
   const { reply, topic, look } = await askSen({ messages: sent, lang, now: facts?.todayFacts() });
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
@@ -92,8 +93,8 @@ export function chatBox() {
     <p class="muted small">${t('sen.note')}</p></div>`;
 }
 
-/** `onState` báo 'thinking' | 'idle'; `onReply` nhận ô câu trả lời mới. */
-export function mountChat(root, { onState, onReply } = {}) {
+/** `onState` báo 'thinking' | 'idle'; `onWait` khi phải chờ AI; `onReply` nhận ô câu trả lời mới. */
+export function mountChat(root, { onState, onWait, onReply } = {}) {
   const form = root.querySelector('.sen-form');
   if (!form) return;
   const log = root.querySelector('.sen-log');
@@ -123,7 +124,7 @@ export function mountChat(root, { onState, onReply } = {}) {
     const wait = add(html`<div class="sen-bot" role="status">${t('sen.thinking')}</div>`);
     onState?.('thinking');
     try {
-      const answer = await askQuestion(text);
+      const answer = await askQuestion(text, onWait);
       wait.remove();
       onReply?.(add(bubble(answer)));
       tries.innerHTML = String(html`${suggestions()}`);
