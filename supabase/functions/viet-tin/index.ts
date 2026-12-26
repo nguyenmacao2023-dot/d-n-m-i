@@ -44,7 +44,7 @@ Ngày giờ: posted_at là ngày giờ bài gốc được đăng, ghi theo gi�
 Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số. Số Hồng Kông (+852), Trung Quốc (+86), Việt Nam (+84), số Whatsapp hay Zalo cũng điền vào phone, giữ cả mã nước.
 Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
-ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
+ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng. Bình luận của người khác ("còn không ạ", trả giá, chen bán hàng) không phải lý do để hỏi lại hay đổi verdict.
 Cách nói của người Việt ở Macao: "phòng tường" là Phòng riêng; "giường trên", "giường dưới" là giường tầng; "chợ Đỏ", "Hồng Cai Sỉ", "Ba Đèn", "Areia Preta", "San Ma Lo" đều ở bán đảo (area peninsula). Điền mọi trường của danh mục mà bài cho biết rõ.
 Sau đó, từ tin gốc và ảnh, hãy:
 1. Chọn đúng một danh mục trong danh sách được cấp.
