@@ -89,7 +89,9 @@ function phrase(wanted) {
   }).sort((a, b) => b.score - a.score)[0];
   if (best.hit / words.length < 0.6) return text_(t('sen.data.noPhrase'), all);
   const [zh, sound, vi] = best.p;
-  return text_(t('sen.data.phrase', { vi, zh, sound: nearVi(sound) }), all);
+  // `say`: bản đọc bằng giọng tiếng Việt, bỏ chữ Hán. `yue`: phần đọc bằng giọng Quảng Đông.
+  const near = nearVi(sound);
+  return { ...text_(t('sen.data.phrase', { vi, zh, sound: near }), all), say: t('sen.data.phraseSay', { vi, sound: near }), yue: zh };
 }
 
 async function selling(q) {

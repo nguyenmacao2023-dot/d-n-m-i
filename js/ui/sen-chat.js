@@ -7,7 +7,7 @@ import { askSen } from '../services/supabase.js';
 import { TOPICS, LABELS } from '../data/guide.js';
 import { quickTopic, sayAgain } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
-import { speak, speakButton, setPace } from './speak.js';
+import { speak, speakText, speakButton, canSpeak, setPace } from './speak.js';
 
 export const chatOn = () => !isDemo && hasFeature('sen');
 let history = []; // { role, content, topic }
@@ -57,8 +57,11 @@ export async function askQuestion(text) {
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
-export const openLink = (answer) => [cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
-const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${openLink(m)}${speakButton()}</div>`);
+const cantonese = (zh) => zh && canSpeak() && html`<button type="button" class="btn btn-quiet sen-go" data-yue="${zh}">🔊 ${t('sen.data.hearYue')}</button>`;
+export const openLink = (answer) => [cantonese(answer.yue), cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
+/** Chữ để đọc của một ô trả lời. */
+export const spokenText = (bubble) => { const p = bubble.querySelector('[data-said]'); return p.dataset.say || p.textContent; };
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}</div>`);
 
 // Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
 const STARTERS = ['brief', 'weather', 'room', 'money', 'papers', 'sos', 'who'];
@@ -85,7 +88,12 @@ export function mountChat(root, { onState, onReply } = {}) {
   if (!form) return;
   const log = root.querySelector('.sen-log');
   const add = (content) => { log.insertAdjacentHTML('beforeend', String(content)); log.lastElementChild.scrollIntoView({ block: 'nearest' }); return log.lastElementChild; };
-  log.addEventListener('click', (e) => { const b = e.target.closest('[data-speak]'); if (b) speak(b, b.parentElement.querySelector('[data-said]').textContent); });
+  log.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speak]');
+    if (b) speak(b, spokenText(b.parentElement));
+    const yue = e.target.closest('[data-yue]');
+    if (yue) speakText(yue.dataset.yue, { code: 'zh-HK' });
+  });
   let busy = false;
   const tries = root.querySelector('.sen-try');
   tries.addEventListener('click', (e) => {

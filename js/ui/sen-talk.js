@@ -5,7 +5,7 @@ import { html } from '../core/html.js';
 import { getUser, onSessionChange } from '../services/session.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { speak, speakText, stopSpeaking, isSpeaking } from './speak.js';
-import { chatOn, chatBox, mountChat, askQuestion, errorKey, openLink } from './sen-chat.js';
+import { chatOn, chatBox, mountChat, askQuestion, errorKey, openLink, spokenText } from './sen-chat.js';
 import { live } from './cat.js';
 import { say, hush, hold, act, showMic } from './buddy.js';
 
@@ -110,7 +110,14 @@ async function reply(question) {
     hold(null);
     const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer)}<button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
     box.querySelector('[data-hush]').onclick = () => { stopSpeaking(); hush(); resume(); };
-    if (!speakText(answer.content, { onEnd: resume })) resume();
+    // Bấm nghe tiếng Quảng: micro nghỉ trong lúc phát, kẻo nghe lại chính nó.
+    box.querySelector('[data-yue]')?.addEventListener('click', (e) => {
+      session.paused = true;
+      session.rec.abort();
+      if (!speakText(e.currentTarget.dataset.yue, { code: 'zh-HK', onEnd: resume })) resume();
+      else setTimeout(resume, 8000);
+    });
+    if (!speakText(answer.say ?? answer.content, { onEnd: resume })) resume();
     // Có máy không báo đã đọc xong, hoặc cứ báo đang đọc mãi: quá thời gian đủ đọc thì vẫn nghe lại.
     else {
       const until = Date.now() + 3000 + answer.content.length * 100;
@@ -159,7 +166,7 @@ export function openTalk() {
       if (!spoken) return; // hỏi bằng giọng thì đọc luôn câu trả lời
       spoken = false;
       const button = bubble.querySelector('[data-speak]');
-      if (button) speak(button, bubble.querySelector('[data-said]').textContent);
+      if (button) speak(button, spokenText(bubble));
       else toast(t('sen.noVoice'), 'error'); // trình duyệt này không biết đọc
     },
   });
