@@ -13,12 +13,34 @@ const text = (key) => {
   return found[1].replace(/\\(.)/g, '$1');
 };
 
+// Những thứ khác trong ứng dụng, ngoài các việc có hướng dẫn từng bước. Tên nút lấy từ chữ giao diện; {khóa} được thay bằng chữ đó.
+const MORE = [
+  'Mục “{nav.me}” có: {me.posts}, {me.saved}, {store.mine}, {follow.following}, {settings.language}, {settings.title}, {me.help}, {saved.title}, {seen.title}, {account.messages}, {nav.notifications}, {invite.title}, công tắc {me.advanced}. Nút {account.logout} ở cuối trang.',
+  'Sửa, xóa, ẩn, đánh dấu đã bán hoặc gia hạn tin của mình: vào “{nav.me}” → “{me.posts}”, mở tin rồi mở “{listing.manage}”. Tin cá nhân hiện 60 ngày, sau đó bấm “{listing.renewLong}”.',
+  'Lưu một tin để xem lại: bấm hình trái tim trên tin. Xem lại ở “{nav.me}” → “{me.saved}”.',
+  'Muốn được báo khi có tin mới đúng thứ đang tìm: tìm trước, bấm “{saved.save}”. Xem lại ở “{nav.me}” → “{saved.title}”.',
+  'Nhắn tin: người chưa từng trò chuyện thì người kia phải chấp nhận rồi hai bên mới nhắn tiếp được.',
+  'Gọi thoại: mở cuộc trò chuyện, bấm hình điện thoại ở góc trên. Chỉ hiện khi hai bên đã nhắn tin được. Bật hay tắt nhận cuộc gọi: “{nav.me}” → “{settings.title}” → “{call.setting}”.',
+  'Thông báo: hình chuông ở góc trên. Bật thông báo trên điện thoại: “{nav.me}” → “{settings.title}” → “{push.title}”. iPhone phải đưa app ra màn hình chính trước.',
+  'Sửa tên, ảnh đại diện: “{nav.me}” → “{settings.title}” → “{profile.edit}”. Đổi mật khẩu và mã khôi phục cũng ở “{settings.title}” (chỉ tài khoản có tên đăng nhập).',
+  'Xóa tài khoản: “{nav.me}” → “{settings.title}” → “{delete.title}”.',
+  'Tin xấu, lừa đảo: mở tin, bấm “{action.report}”. Không chuyển tiền cọc cho người chưa xác minh.',
+  'Mở cửa hàng: tài khoản thường vào “{nav.me}” bấm “{store.mine}” để xin làm thương gia, quản trị viên duyệt.',
+  'Mục “{nav.livingShort}” có: {live.rates}, {live.pay}, {live.split}, {live.remit}, {live.bus}, {live.map}, {live.gov}, {live.sights}, {live.expiry}, {live.phrases}, {live.law}, {live.events}. Ở đó cũng xem được thời tiết và lịch âm.',
+  'Ứng dụng KHÔNG chuyển tiền và không giữ tiền của ai; ai hỏi app có gửi tiền được không thì nói ngay điều này (đây là câu hỏi về ứng dụng, đừng từ chối). “{live.remit}” chỉ giúp so tỷ giá và phí do bạn tự hỏi rồi nhập vào, xem nơi nào người nhà nhận được nhiều nhất.',
+  'Chữ nhỏ khó đọc: ứng dụng chưa có nút chỉnh cỡ chữ. Có thể dùng hai ngón tay kéo ra để phóng to trang, hoặc tăng cỡ chữ trong phần Cài đặt của điện thoại hay trình duyệt.',
+  'Mục “{nav.explore}”: đọc và viết bài cho cộng đồng, bình luận.',
+  'Muốn ít hoặc nhiều hình: đổi giữa “{mode.basic}” và “{mode.advanced}” ở trang “{nav.me}”. Chức năng giống nhau.',
+  'Về Sen: kéo chú mèo đi chỗ khác được; bấm vào mèo có “{sen.menu.help}”, “{sen.menu.talk}”, “{sen.menu.play}”, “{sen.menu.rest}”. Trong “{sen.menu.help}” có nút “{sen.tour.start}” để khoanh đúng nút cần bấm.',
+];
+
 export function knowledge() {
   const names = Object.fromEntries(Object.entries(LABELS).map(([name, key]) => [name, text(key)]));
   const fill = (s) => s.replace(/\{(\w+)\}/g, (all, name) => names[name] ?? all);
   const topics = TOPICS.map((x) => `## ${x.id}: ${text(`guide.${x.id}.q`)}${x.feature ? ' (có thể chưa mở; không thấy nút thì dùng cách đăng tin thường)' : ''}\n${Array.from({ length: x.steps }, (_, i) => `${i + 1}. ${fill(text(`guide.${x.id}.${i + 1}`))}`).join('\n')}`);
   const faq = [1, 2, 3, 4, 5].map((n) => `- ${text(`faq.q${n}`)} ${text(`faq.a${n}`)}`);
-  return [`Thanh dưới cùng có: ${[names.market, names.living, text('nav.explore'), text('account.messages'), names.me].join(', ')}. Nút "${names.post}" nổi ở góc dưới bên phải để đăng tin.`, ...topics, '## Câu hỏi thường gặp', ...faq].join('\n\n');
+  const more = MORE.map((line) => `- ${line.replace(/\{([\w.]+)\}/g, (all, key) => text(key))}`);
+  return [`Thanh dưới cùng có: ${[names.market, names.living, text('nav.explore'), text('account.messages'), names.me].join(', ')}. Nút "${names.post}" nổi ở góc dưới bên phải để đăng tin.`, ...topics, '## Câu hỏi thường gặp', ...faq, '## Những thứ khác trong ứng dụng', ...more].join('\n\n');
 }
 export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\n`;
 
