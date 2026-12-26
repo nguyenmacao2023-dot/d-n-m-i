@@ -230,4 +230,32 @@ export default [
     await page.locator('[name=title]').waitFor();
     x.same([await page.locator('[name=title]').inputValue(), whole], ['Bán bàn còn tốt', 0], 'Mở form sửa một tin thì không tải ảnh của mọi tin');
   }],
+  ['thẻ duyệt cho xem mọi ảnh sẽ đăng: bỏ ảnh hỏng, đổi ảnh bìa rồi đăng đúng những ảnh còn lại', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    const page = await x.open('#/tai-khoan', { user: WHO.sep });
+    const images = await page.evaluate(() => [300, 400, 500].map((width) => { const c = Object.assign(document.createElement('canvas'), { width, height: 300 }); const g = c.getContext('2d'); g.fillStyle = '#8ab'; g.fillRect(0, 0, width, 300); return c.toDataURL('image/jpeg'); }));
+    x.s.quick.push({ ...row('', good), images });
+    await x.go(page, '#/duyet-tin');
+    const wide = () => page.locator('.quick-cut img').evaluateAll((list) => list.map((i) => i.naturalWidth));
+    await page.locator('[data-cut]').nth(2).waitFor();
+    x.same(await wide(), [300, 400, 500], 'Đủ ảnh, đúng thứ tự');
+    await page.locator('[data-cut="0"]').click();
+    x.same(await wide(), [400, 500], 'Bỏ ảnh đầu');
+    await page.locator('[data-cover="1"]').click();
+    x.same([await wide(), await page.locator('.quick-lead img').evaluate((i) => i.naturalWidth)], [[500, 400], 500], 'Đổi ảnh bìa');
+    page.once('dialog', (d) => d.accept());
+    await page.locator('[data-publish]').click();
+    await x.until(() => x.s.db.listings.some((l) => l.title === 'Bán bàn còn tốt'), 'Chưa đăng');
+    const id = x.s.db.listings.find((l) => l.title === 'Bán bàn còn tốt').id;
+    x.same(x.s.db.listing_images.filter((i) => i.listing_id === id).length, 2, 'Ảnh đã bỏ vẫn bị đăng');
+  }],
+  ['nhiều món: không món nào có giá thì chỉ kê tên, có giá thì mới đề bảng giá', async (x) => {
+    const item = (name, price) => ({ name, price, unit: '', photo: 0 });
+    x.s.quick.push(row('phở', { ...draft('ready'), items: [item('Phở tái', ''), item('Phở nạm', '')] }), row('bánh', { ...draft('ready'), title: 'Tin khác', items: [item('Bánh mì', '25'), item('Bánh bao', '')] }));
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    await page.locator('[data-preview] details p').nth(1).waitFor({ state: 'attached' });
+    const [plain, priced] = await page.locator('[data-preview] details p').evaluateAll((list) => list.map((p) => p.textContent));
+    x.ok(plain.includes('GỒM CÓ\n• Phở tái\n• Phở nạm') && !/hỏi giá|BẢNG GIÁ/.test(plain), `Không giá: ${plain}`);
+    x.ok(/BẢNG GIÁ\n• Bánh mì: .*25.*\n• Bánh bao: hỏi giá/.test(priced), `Có giá: ${priced}`);
+  }],
 ];

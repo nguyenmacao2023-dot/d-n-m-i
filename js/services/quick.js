@@ -49,7 +49,9 @@ export function readQuickDraft(ai) {
   const currency = ['MOP', 'HKD', 'CNY', 'USD', 'VND'].includes(ai.currency) ? ai.currency : 'MOP';
   const items = (ai.items ?? []).map((i) => ({ name: text(i.name).trim().slice(0, 80), price: text(i.price).replace(/\D/g, ''), unit: text(i.unit).trim().slice(0, 12), photo: Number(i.photo) || 0 })).filter((i) => i.name).slice(0, 20);
   // Bảng giá do web tự xếp, mỗi món một dòng. Nhiều món thì không chọn một giá chung.
-  const table = items.length > 1 ? `\n\nBẢNG GIÁ\n${items.map((i) => `• ${i.name}: ${i.price ? money(i, currency) : 'hỏi giá'}`).join('\n')}` : '';
+  // Không món nào có giá thì chỉ kê tên món, không đề "bảng giá".
+  const priced = items.some((i) => i.price);
+  const table = items.length > 1 ? `\n\n${priced ? 'BẢNG GIÁ' : 'GỒM CÓ'}\n${items.map((i) => `• ${i.name}${priced ? `: ${i.price ? money(i, currency) : 'hỏi giá'}` : ''}`).join('\n')}` : '';
   // Ghi giờ bài gốc ngay trong tin, để người xem biết tin còn mới hay đã cũ.
   const posted = text(ai.posted_at).trim();
   const when = posted ? `\n\n🕒 Bài gốc đăng: ${posted}` : '';

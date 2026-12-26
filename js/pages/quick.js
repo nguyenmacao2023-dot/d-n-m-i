@@ -244,6 +244,7 @@ export async function reviewQuickPage() {
   const preview = ({ made: { values, images }, missing, fillable, fields, loading }) => {
     const place = values.place?.name;
     return html`<div class="quick-preview" data-preview><div class="quick-lead">${loading ? icon('image-off') : images[0] && html`<img src="${images[0]}" alt="">`}</div>
+      ${images.length > 1 && html`<p class="muted small">${t('quick.cuts', { n: images.length })}</p><div class="quick-cuts">${images.map((src, i) => html`<div><button type="button" class="quick-cut" data-cover="${i}" aria-label="${t('quick.cutCover', { n: i + 1 })}"><img src="${src}" alt=""></button><button type="button" class="quick-cut-off" data-cut="${i}" aria-label="${t('quick.cutOff', { n: i + 1 })}">${icon('x')}</button></div>`)}</div>`}
       <h3>${values.title}</h3>${values.price && html`<p><b>${Number(values.price).toLocaleString('vi-VN')} ${values.currency}</b></p>`}
       <p class="muted small">${[getCategory(values.category)?.name, place, values.phone || t('quick.noPhone')].filter(Boolean).join(' · ')}</p>
       <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details>
@@ -345,6 +346,15 @@ export async function reviewQuickPage() {
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-fresh]')) { refresh(); return; }
     const again = e.target.closest('[data-again]');
+    const cut = e.target.closest('[data-cut], [data-cover]');
+    if (cut) {
+      const r = rows.find((x) => x.id === cut.closest('[data-quick]').dataset.quick);
+      const { images } = ready.get(r.id).input; // cùng một mảng với bản xem trước
+      const [photo] = images.splice(Number(cut.dataset.cut ?? cut.dataset.cover), 1);
+      if (cut.dataset.cover) images.unshift(photo);
+      redraw(r);
+      return;
+    }
     if (again) { const r = rows.find((x) => x.id === again.dataset.again); r.failed = false; redraw(r); loadPhotos(r); return; }
     const all = e.target.closest('[data-drop-all]');
     if (all && !all.disabled) {
