@@ -3,19 +3,23 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { CONFIG, areaName, shortAreaName, PRIVACY_URL } from '../core/config.js';
+import { CONFIG, isDemo, areaName, shortAreaName, PRIVACY_URL } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { getCategory, availabilityOf, isOverdue } from '../data/categories.js';
 import { searchListings, listStores, listListings } from '../services/marketplace.js';
 import { listFeed } from '../services/social.js';
 import { TOPICS } from '../services/rules.js';
+import { getUser } from '../services/session.js';
+import { toldSearches } from '../services/searches.js';
+import { photosOf } from '../data/place-photos.js';
+import { civicPhoto } from '../data/civic-photos.js';
 import { getArea } from '../ui/actions.js';
 import { dayBanner, mountDayBanner, dragTrack, bannerCredits } from '../ui/day-banner.js';
 import { gemGrid, pageHead, secHead } from '../ui/sketch.js';
 import { todayChips, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { quickCard, quickPost, mountQuickPost } from '../ui/post-types.js';
 import { installBar } from '../ui/install-bar.js';
-import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, firstListing, errorState, bellButton, laterBox, fillLater, priceText, favoriteButton } from '../ui/components.js';
+import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, laterBox, fillLater, priceText, favoriteButton } from '../ui/components.js';
 import { shopCard } from './functions.js';
 import { getMode } from '../core/mode.js';
 import { searchName, countNew } from './browse.js';
@@ -64,6 +68,20 @@ function mountSpots(root) {
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-spot]'); if (b) view.go((view.index() + Number(b.dataset.spot) + marks.length) % marks.length); });
 }
 
+/* Cả chợ chưa có tin nào: hỏi người xem đang cần gì để báo khi có tin, và mời dùng những phần đã có thật. Có tin đầu tiên là khối này tự nhường chỗ.
+   Không nhắc lại lời mời đăng tin: hai khối phía trên đã mời rồi. */
+const NEEDS = [['tim-tro', 'tile.rooms'], ['viec-lam', 'tile.jobs'], ['am-thuc', 'tile.food'], ['thanh-ly', 'tile.used'], ['gui-do', 'tile.send']];
+const READY = [['#/ban-do', 'open.map', photosOf('vong-xoay-ba-ngon-den')[0]], ['#/xe-buyt', 'open.bus', civicPhoto('gt-barra')], ['#/dia-diem', 'open.sights', photosOf('tan-tich-thanh-phaolo')[0]], ['#/co-quan', 'open.offices', civicPhoto('co-dich-vu-tong-hop')]];
+async function openSoon() {
+  const told = await toldSearches();
+  const canTell = told || (!isDemo && !getUser()); // khách bấm thì được mời đăng nhập rồi bật luôn (actions.js: watch)
+  const need = ([slug, label]) => { const hash = `#/danh-muc/${slug}`; const inner = html`${icon(told?.has(hash) ? 'check' : canTell ? 'bell' : categoryIcon(slug))}${t(label)}`;
+    return canTell && !told?.has(hash) ? html`<button class="chip" data-action="watch" data-id="${hash}">${inner}</button>` : html`<a class="chip ${told?.has(hash) ? 'is-on' : ''}" href="${told?.has(hash) ? '#/tim-kiem-da-luu' : hash}">${inner}</a>`; };
+  return html`<section class="block open-need"><h2>${t('open.title')}</h2><p>${t(canTell ? 'open.text' : 'open.textPlain')}</p><div class="chips chips-wrap">${NEEDS.map(need)}</div></section>
+    <section class="block open-ready">${secHead(t('open.ready'), '#/song-o-macao', t('list.viewAll'))}<div class="photo-grid">${READY.map(([href, key, pic]) => html`<article class="photo-card">${photo(pic.small, '')}<div><h3><a class="stretched" href="${href}">${t(key)}</a></h3><p>${t(`${key}Text`)}</p></div></article>`)}</div>
+      <p class="photo-by">${t('open.photoBy')} ${READY.map(([, , p], i) => html`${i ? ' · ' : ''}${p.by}, <a href="${p.page}" target="_blank" rel="noopener">${p.license}</a>`)}</p></section>`;
+}
+
 async function loadListings(full) {
   const area = getArea();
   const [featured, recent] = await Promise.all([full ? searchListings({ featured: true, area, pageSize: FEATURED }) : { items: [] }, searchListings({ area, pageSize: LATEST + FEATURED })]);
@@ -71,10 +89,11 @@ async function loadListings(full) {
   const taken = new Set(featured.items.map((l) => l.id));
   const fresh = recent.items.filter((l) => !taken.has(l.id));
   const latest = (fresh.length ? fresh : recent.items).slice(0, LATEST);
+  if (!latest.length && !area) return openSoon();
   const picked = featured.items.length > 2 ? [featured.items.at(-1), ...featured.items.slice(0, -1)] : featured.items;
   return html`${picked.length > 0 && spots(picked)}
     ${latestBlock(full, latest.length ? html`<div class="${full ? 'photo-grid' : 'item-list'}">${latest.map(full ? photoCard : itemRow)}</div>`
-      : !area ? firstListing() : emptyState({ title: t('home.emptyArea'), text: t('home.emptyAreaText'), action: html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` }))}`;
+      : emptyState({ title: t('home.emptyArea'), text: t('home.emptyAreaText'), action: html`<button class="btn btn-primary" data-action="area">${t('area.change')}</button>` }))}`;
 }
 const latestBlock = (full, content) => html`<section class="block latest">${secHead(t(full ? 'home.latestNear' : 'home.latestShort'), '#/kham-pha?tab=mua-ban', t('list.viewAll'))}
   ${content}
