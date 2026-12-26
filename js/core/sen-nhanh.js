@@ -134,6 +134,28 @@ export function itemWanted(text) {
 /** "xe buýt 26A đi đâu", "tuyến số 3" → '26a', '3'. */
 export const busAsked = (text) => plain(spokenNumbers(text)).match(/\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (mt\d|n\d[a-z]?|\d{1,3}[a-z]?)\b/)?.[1] ?? null;
 
+/* ----- thủ tục (data/gov-tasks.js) ----- */
+const CARD = '(the xanh|the lao dong|the di lam|blue card)';
+const TASK = [
+  ['khieu-nai-lao-dong', /\b((no|quyt|giam|giu) luong|(khong|chua) (chiu )?tra luong|khieu nai (chu|cong ty|lao dong))\b/],
+  ['hoi-lao-dong', /\b(bi (duoi|cho nghi|sa thai)( viec)?|quyen loi (lao dong|nguoi lao dong)|luat lao dong)\b/],
+  ['the-xanh-gia-han', new RegExp(`\\bgia han (cai )?${CARD}|\\b${CARD}\\b.*\\b(gia han|(sap |bi )?het han)\\b|\\bhet han ${CARD}`)],
+  ['the-xanh-mat', new RegExp(`\\b(mat|roi|hong|gay|lam lai|cap lai) (cai )?${CARD}\\b|\\b${CARD}\\b.*\\b(bi (mat|hong|gay|roi)|mat (roi|tieu)|rot)\\b`)],
+  ['the-xanh-moi', new RegExp(`\\b(lam|xin|xin cap) (cai )?${CARD}\\b`)],
+  ['mat-ho-chieu', /\b(mat|roi|that lac) (cai )?ho chieu\b|\bho chieu\b.*\b(bi mat|mat roi|bi roi)\b/],
+  ['xin-o-them', /\b(gia han|het han) (visa|luu tru|tam tru)\b|\bvisa\b.*\b(gia han|het han)\b|\bxin o them\b/],
+  ['dua-gia-dinh', /\b(dua|bao lanh|don|xin cho) (ca )?(vo|chong|con|gia dinh)\b.*\b(sang|qua|o cung)\b/],
+  ['sinh-con', /\b(sinh (con|em be)|khai sinh)\b/], ['ly-lich-macao', /\bly lich tu phap\b/], ['cong-chung', /\b(cong chung|chung thuc|sao y)\b/], ['apostille', /\b(apostille|hop phap hoa)\b/],
+  ['mot-cua', /\b(tai khoan|app|ung dung) mot cua\b/], ['the-vang', /\b(the vang|the kham benh)\b/], ['chup-phoi', /\b(chup phoi|kham lao)\b/], ['kham-chuyen-khoa', /\bchuyen khoa\b/],
+  ['kham-tram-y-te', /\b(cho nao|o dau|noi nao|muon|can|di|lam sao)\b.*\b(kham benh|kham bac si|gap bac si)\b|\b(kham benh|kham bac si|gap bac si)\b.*\b(o dau|cho nao|noi nao|lam sao|the nao)\b|\btram y te\b/],
+  ['trinh-bao', /\bbi lua\b/], ['the-thu-vien', /\bthe thu vien\b/],
+];
+/** "gia hạn thẻ xanh cần giấy tờ gì" → 'the-xanh-gia-han'. Hỏi ngày hết hạn của mình, mua bán hay lừa đảo ngay trong ứng dụng thì null. */
+export function taskAsked(text) {
+  const said = plain(text).replace(/\bmat (bao (lau|nhieu)|may)\b/g, 'ton $1');
+  if (/\b(con (bao lau|may ngay|bao nhieu ngay)|(khi nao|bao gio|ngay nao) (thi )?het han|het han (khi nao|bao gio|ngay nao)|may ngay nua|tren (nay|day|app|ung dung)|ban|mua)\b/.test(said)) return null;
+  return TASK.find(([, re]) => re.test(said))?.[0] ?? null;
+}
 /** "cục lao động ở đâu" → 'cuc lao dong'. Chỉ nhận câu hỏi địa chỉ, số điện thoại, giờ làm. */
 export function officeAsked(text) {
   const said = plain(text);
@@ -195,6 +217,26 @@ export const briefAsked = (text) => /^(sen oi )?(hom nay (co gi|the nao)( moi| h
 
 /** "có tin nhắn mới không", "ai nhắn cho mình không". */
 export const inboxAsked = (text) => /^(sen oi )?((xem |kiem tra )?(giup (minh|toi) )?((minh|toi) )?(co )?(tin nhan|thong bao)( nao)?( moi)? (khong|ko|chua)|(co )?ai nhan( tin)?( cho (minh|toi))? (khong|ko|chua))( sen| vay| a| nhi)*$/.test(plain(text));
+
+/* ----- trêu Sen, xin gợi ý ----- */
+const TEASE = [
+  ['love', /\b(sen|em) (co )?(yeu|thuong|thich|nho) (anh|em|toi|minh|tui|chi|chu|ai)\b|^(anh|toi|minh|tui|chi) (yeu|thuong|thich|nho|me) sen\b|\b(sen|em) (co|da co) (nguoi yeu|bo|chong|ban trai) (chua|khong|ko)|\b(lam nguoi yeu|lam vo|lay|cuoi) (anh|toi|minh|tui)\b.*\b(di|nha|nhe|khong|ko)$|^(yeu|cuoi) sen\b/],
+  ['age', /\b(sen|em) (nay |nam nay )?(may|bao nhieu) tuoi\b/],
+  ['home', /\b(nha (cua )?(sen|em)|(sen|em) (o|song)) (o )?(dau|cho nao)\b|\b(sen|em) que (o )?dau\b/],
+  ['doing', /^(sen|em)( oi)?( sen| em)? (dang )?(lam gi|lam chi)( do| day| the| vay)*$/],
+  ['human', /\b(sen|em) (la|co phai( la)?) (nguoi|robot|may|ai that|con nguoi)\b/],
+  ['scold', /^(con )?sen (nay )?((sao )?(ma )?(ngu|dot|khung|do hoi|vo dung|xau|lam mom|noi nhieu|cham|luoi|beo|map|dien|chanh|kieu))( (qua|the|vay|ghe|lam|a|nhi|di|kinh|luon))*$/],
+];
+/** Người ta trêu Sen: 'love' | 'age' | 'home' | 'doing' | 'human' | 'scold', hoặc null. */
+export function teaseAsked(text) {
+  const said = plain(text).replace(/^sen oi /, '');
+  if (said.split(' ').length > 9 || /ngủ/i.test(text)) return null; // "sen ngủ chưa" không phải chê
+  return TEASE.find(([, re]) => re.test(said))?.[0] ?? null;
+}
+/** "gợi ý gì đi", "chán quá", "rảnh quá không biết làm gì". */
+export const suggestAsked = (text) => /^(sen oi )?((sen )?(goi y|de xuat)( (gi|giup|cho|toi|minh|tui|xem|thu|mot chut|may cai))*|(hom nay |toi nay |cuoi tuan |gio |bay gio )?(nen |nay )?(lam gi|choi gi|di dau( choi)?)( (bay gio|gio|hom nay|toi nay|cuoi tuan|cho vui|cho do chan))*|((toi|minh|tui) )?(dang )?(chan|ranh)( qua| ghe| lam)?( (khong|chang|cha) biet (lam gi|di dau|choi gi))?)( (di|sen|nha|nhe|nhi|a|day|vay|ta))*$/.test(plain(text));
+/** Đồng ý với lời Sen vừa rủ. */
+export const saidYes = (text) => /^((da|vang|u|uh|um|uhm|o|co|ok|oke|okay|duoc|dong y|tim di|kiem di|xem di|lam di|di)( (sen|em|di|nha|nhe|a|luon|tim|kiem|xem|thu|chu|giup|minh))*)$/.test(plain(text));
 
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {

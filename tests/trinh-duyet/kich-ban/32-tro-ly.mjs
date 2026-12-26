@@ -137,6 +137,96 @@ export default [
     x.same(/\p{Script=Han}/u.test(said[0][1]), false, 'Giọng Việt đọc cả chữ Hán');
     x.same(/^\p{Script=Han}+$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
   }],
+  ['hôm nay có gì: ngày, thời tiết, rồi mới tới ngày lễ sắp tới', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'hôm nay có gì');
+    const text = await page.locator('#sheet .sen-bot [data-said]').textContent();
+    x.same(text.includes('Sắp tới có:'), false, 'Câu dẫn ngày lễ đứng trước thời tiết');
+    x.same(/\nSắp tới: /.test(text), true, 'Thiếu dòng ngày lễ sắp tới');
+  }],
+  ['AI hiểu ý rồi nhờ ứng dụng tra: hiện dữ liệu thật dưới lời dẫn, AI không tự mở trang được', async (x) => {
+    x.s.state.sen = { reply: 'Dạ thương quá, để Sen tìm chỗ ăn nha~', topic: '', look: 'quán ăn' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'bụng cồn cào mà chả biết tính sao');
+    await page.locator('#sheet .sen-bot a[href^="#/macao-ve-dem"]').first().waitFor();
+    x.same((await page.locator('#sheet .sen-bot [data-said]').textContent()).startsWith('Dạ thương quá'), true, 'Mất lời dẫn của AI');
+    x.s.state.sen = { reply: 'Dạ có chỗ đầu tiên ạ.', topic: '', look: 'quán ăn' };
+    await ask(page, 'trong mấy chỗ đó chỗ nào ổn');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    x.same(await page.locator('#sheet .sen-bot [data-said]').last().textContent(), 'Dạ có chỗ đầu tiên ạ.', 'Hiện lại y nguyên danh sách');
+    x.s.state.sen = { reply: 'Dạ.', topic: '', look: 'mở bản đồ' };
+    await ask(page, 'câu gì đó rất lạ');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
+    await page.waitForTimeout(1200);
+    x.same(await page.evaluate(() => location.hash), '#/', 'AI tự mở trang');
+  }],
+  ['hỏi bằng giọng: phải chờ AI thì Sen lên tiếng trước, câu có sẵn thì đáp thẳng', async (x) => {
+    x.s.state.sen = { reply: 'Dạ câu trả lời.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => { window.said.push(u.text); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 20); }; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    const hear = async (text, n) => {
+      await page.click('#sheet [data-mic]');
+      await page.evaluate((text) => window.hear(text), text);
+      await page.waitForFunction((n) => window.said.length === n, n);
+    };
+    await hear('một câu thật là lạ', 2);
+    x.same(await page.evaluate(() => window.said[0].startsWith('Dạ, ') && window.said[1]), 'Dạ câu trả lời.', 'Không lên tiếng trước khi chờ AI');
+    await hear('cảm ơn sen', 3);
+    x.same(await page.evaluate(() => window.said[2].includes('không có chi')), true, 'Câu có sẵn mà vẫn bắt chờ');
+  }],
+  ['trò chuyện liên tục mà AI lỗi: Sen nói ra, rồi nghe tiếp chứ không im', async (x) => {
+    x.allow(/503/);
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => { window.said.push(u.text); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 20); }; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    await page.click('#sheet [data-always]');
+    await hearing(page);
+    await page.evaluate(() => window.hear('một câu thật là lạ'));
+    await page.waitForFunction(() => window.said.length === 2);
+    x.same(await page.evaluate(() => window.said[1] === document.querySelector('.sen-bubble').textContent), true, 'Lời báo lỗi không được đọc lên');
+    await hearing(page);
+  }],
+  ['hỏi thủ tục: đọc lại đúng dữ liệu gov.mo, có nguồn, ngày xem và nút mở', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'gia hạn thẻ xanh cần giấy tờ gì');
+    const said = page.locator('#sheet .sen-bot [data-said]');
+    x.same(/Thẻ cũ bản gốc.*\n[^]*gov\.mo/.test(await said.textContent()), true, 'Thiếu giấy tờ hoặc nguồn');
+    await page.click('#sheet .sen-bot a[href="#/co-quan?viec=the-xanh-gia-han"]');
+    await page.waitForFunction(() => location.hash.startsWith('#/co-quan'));
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
+  ['trêu Sen: đùa lại rồi rủ, "ừ" thì làm luôn; xin gợi ý thì ra thứ có thật', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    const said = page.locator('#sheet .sen-bot [data-said]');
+    await ask(page, 'sen có yêu anh không');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 1);
+    const first = await said.last().textContent();
+    x.same(/nha\?$/.test(first.trim()), true, `Đùa xong không rủ gì: ${first}`);
+    await ask(page, 'ừ');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    await ask(page, 'sen có yêu anh không');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
+    x.same(await said.last().textContent() === first, false, 'Trêu lại nghe y một câu');
+    await ask(page, 'gợi ý cho mình đi');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 4);
+    x.same(/1\. .+ăn thử nha/.test(await said.last().textContent()), true, 'Gợi ý không có quán nào');
+    x.same(await page.locator('#sheet .sen-bot').last().locator('a[href*="#/"]').count() > 1, true, 'Gợi ý không bấm được');
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+    // AI rủ: chưa làm gì cho tới khi người ta đồng ý.
+    x.s.state.sen = { reply: 'Dạ mèo tinh nghịch thôi~ Xem quán ăn nha?', topic: '', look: '', offer: 'quán ăn' };
+    await ask(page, 'mèo gì mà biết nói');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 5);
+    x.same(await said.last().textContent(), 'Dạ mèo tinh nghịch thôi~ Xem quán ăn nha?', 'Chưa đồng ý mà đã đưa danh sách');
+    await page.locator('#sheet [data-try="Quán ăn"]').waitFor();
+    await ask(page, 'ừ kiếm đi');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 6);
+    x.same(/1\. /.test(await said.last().textContent()), true, 'Đồng ý rồi mà không tìm quán');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

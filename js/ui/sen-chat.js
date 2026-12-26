@@ -20,6 +20,8 @@ const link = (id) => {
   return topic && html`<a class="btn btn-primary sen-go" href="${topic.href}">${t(`guide.${topic.id}.go`)}</a>`;
 };
 export const errorKey = (error) => (error.status === 429 ? 'sen.limit' : [404, 503].includes(error.status) ? 'sen.notReady' : 'sen.error');
+/** Lời báo lỗi khi đang nói chuyện: không nhắc tới nút bấm. */
+export const voiceError = (error) => t(error.status === 429 ? 'sen.voiceLimit' : 'sen.voiceError');
 function forUser() {
   if (owner !== (getUser()?.id ?? null)) { history = []; owner = getUser()?.id ?? null; }
 }
@@ -32,8 +34,22 @@ function quickAnswer(text) {
   const steps = Array.from({ length: topic.steps }, (_, i) => `${i + 1}. ${t(`guide.${id}.${i + 1}`, names)}`);
   return { content: [t('sen.quickIntro'), ...steps].join('\n'), topic: id };
 }
-/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
-export async function askQuestion(text) {
+// Lời dẫn của AI đứng trước kết quả tra được; bỏ chữ "Dạ" thứ hai cho khỏi lặp.
+function withLead(reply, found) {
+  if (!found.content) return { ...found, content: reply };
+  const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
+  return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
+}
+// AI thỉnh thoảng trả lời hỏng: hỏi lại đúng một lần, trừ khi lần đầu đã chờ lâu.
+async function askAgain(body) {
+  const began = Date.now();
+  try { return await askSen(body); } catch (error) {
+    if (error.status !== 502 || Date.now() - began > 8000) throw error;
+    return askSen(body);
+  }
+}
+/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI. */
+export async function askQuestion(text, onWait) {
   forUser();
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
   const asked = lang === 'vi' ? sayAgain(text) : null;
@@ -52,8 +68,13 @@ export async function askQuestion(text) {
   }
   // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
   const sent = [...history, { role: 'user', content: text }].slice(-7).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
-  const { reply, topic } = await askSen({ messages: sent, lang, now: facts?.todayFacts() });
-  history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
+  onWait?.();
+  const { reply, topic, look, offer } = await askAgain({ messages: sent, lang, now: facts?.todayFacts() });
+  let found = look && facts ? await facts.lookUp(look) : null;
+  // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
+  const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
+  if (again) found = { ...found, content: '', say: '' };
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(reply, found) : { content: look && facts ? `${reply}\n${t('sen.data.lookFail')}` : reply, topic, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
@@ -82,8 +103,8 @@ export function chatBox() {
     <p class="muted small">${t('sen.note')}</p></div>`;
 }
 
-/** `onState` báo 'thinking' | 'idle'; `onReply` nhận ô câu trả lời mới. */
-export function mountChat(root, { onState, onReply } = {}) {
+/** `onState` báo 'thinking' | 'idle'; `onWait` khi phải chờ AI; `onReply` nhận ô câu trả lời mới; `onFail` nhận lời báo lỗi. */
+export function mountChat(root, { onState, onWait, onReply, onFail } = {}) {
   const form = root.querySelector('.sen-form');
   if (!form) return;
   const log = root.querySelector('.sen-log');
@@ -113,7 +134,7 @@ export function mountChat(root, { onState, onReply } = {}) {
     const wait = add(html`<div class="sen-bot" role="status">${t('sen.thinking')}</div>`);
     onState?.('thinking');
     try {
-      const answer = await askQuestion(text);
+      const answer = await askQuestion(text, onWait);
       wait.remove();
       onReply?.(add(bubble(answer)));
       tries.innerHTML = String(html`${suggestions()}`);
@@ -122,6 +143,7 @@ export function mountChat(root, { onState, onReply } = {}) {
       log.lastElementChild.scrollIntoView({ block: 'nearest' });
     } catch (error) {
       wait.textContent = t(errorKey(error));
+      onFail?.(voiceError(error));
       if (!input.value) input.value = text; // giữ câu hỏi để gửi lại
     } finally {
       busy = false;
