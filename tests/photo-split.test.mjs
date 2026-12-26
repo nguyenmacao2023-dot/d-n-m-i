@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findPhotos, matchCrops } from '../js/services/photo-split.js';
+import { findPhotos, matchCrops, keepFirst } from '../js/services/photo-split.js';
 
 /** Màn hình giả nền trắng; noise: ảnh nhiều chi tiết, ngược lại là nền phẳng. */
 function screen(blocks, width = 360, height = 700) {
@@ -45,4 +45,9 @@ test('ảnh phẳng chỉ nhận khi AI đã nói có ảnh', () => {
   for (let y = 200; y < 400; y++) data.fill(20, y * w * 4, (y + 1) * w * 4);
   assert.equal(findPhotos(data, w, h).length, 0);
   assert.deepEqual(findPhotos(data, w, h, true).map((b) => [b.y1, b.y2]), [[200, 400]]);
+});
+
+test('bỏ ảnh lặp và đánh lại số', () => {
+  const p = (v, ratio = 1.5) => ({ ratio, dots: Array(64).fill(v) });
+  assert.deepEqual(keepFirst([p(10), p(90), p(12), p(10, 0.7)]), { keep: [0, 1, 3], place: [0, 1, 0, 2] });
 });
