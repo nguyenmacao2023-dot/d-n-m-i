@@ -143,6 +143,17 @@ export function sum(text) {
   return Number.isFinite(value) && Math.abs(value) < 1e15 ? { a, op, b, value } : null;
 }
 
+/* ----- giấy tờ của mình, bản tin hôm nay ----- */
+const PAPER = [['the-lao-dong', /\b(the xanh|the lao dong|blue card)\b/], ['luu-tru', /\b(visa|tam tru|luu tru)\b/], ['ho-chieu', /\bho chieu\b/], ['bang-lai', /\bbang lai\b/], ['hop-dong-lam', /\bhop dong lam\b/], ['hop-dong-nha', /\bhop dong (nha|thue)\b/]];
+/** "thẻ xanh của tôi còn bao lâu" → { kind: 'the-lao-dong' }; hỏi cách làm thủ tục thì null. */
+export function paperAsked(text) {
+  const said = plain(text);
+  const kind = PAPER.find(([, re]) => re.test(said))?.[0];
+  if ((!kind && !/\bgiay to\b/.test(said)) || /\b(lam sao|lam the nao|o dau|gia han|thu tuc|mat bao lau)\b/.test(said)) return null;
+  return /\b(cua (toi|minh|tui|em)|con (bao lau|may ngay|bao nhieu ngay|han)|(khi nao|bao gio|ngay nao) (thi )?het han|het han (khi nao|bao gio|ngay nao))\b/.test(said) ? (kind ? { kind } : {}) : null;
+}
+export const briefAsked = (text) => /^(sen oi )?(hom nay (co gi|the nao)( moi| hay)?( khong| ko)?|ban tin( hom nay| sang)?|tom tat hom nay|chao buoi sang)( sen| vay| a| nhe| nha)*$/.test(plain(text));
+
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim();

@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, paperAsked, briefAsked, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -101,4 +101,13 @@ test('câu trên nút gợi ý phải được hiểu đúng', () => {
   assert.deepEqual(refine('Rẻ hơn không'), { sort: 'gia_tang' });
   assert.deepEqual(refine('Ở Taipa thì sao'), { area: 'taipa' });
   assert.equal(countdownTo('Còn mấy ngày nữa đến Tết'), 'lny-1');
+});
+
+test('giấy tờ của mình và bản tin hôm nay', () => {
+  assert.deepEqual(paperAsked('Giấy tờ của tôi còn bao lâu'), {});
+  assert.deepEqual(paperAsked('thẻ xanh của mình khi nào hết hạn'), { kind: 'the-lao-dong' });
+  assert.deepEqual(paperAsked('còn mấy ngày nữa tôi hết hạn visa'), { kind: 'luu-tru' });
+  for (const q of ['hết hạn visa thì làm sao', 'gia hạn thẻ xanh ở đâu', 'làm thẻ xanh mất bao lâu', 'tôi bị mất hộ chiếu']) assert.equal(paperAsked(q), null, q);
+  for (const q of ['Hôm nay có gì', 'bản tin hôm nay', 'chào buổi sáng sen']) assert.ok(briefAsked(q), q);
+  for (const q of ['hôm nay có gì ngon', 'hôm nay trời thế nào']) assert.ok(!briefAsked(q), q);
 });

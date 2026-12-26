@@ -103,6 +103,19 @@ export default [
     x.same(await page.locator('#sheet .sen-me').textContent(), 'Thời tiết thế nào', 'Câu trên nút không được gửi');
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
+  ['hạn giấy tờ của mình: đáp trên máy, và không gửi kèm cho AI ở câu sau', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(async () => (await import('./js/core/mine.js')).writePapers([{ id: 'a', kind: 'ho-chieu', date: '2030-05-06', name: 'BIMAT' }]));
+    await talk(page);
+    await ask(page, 'giấy tờ của tôi còn bao lâu');
+    await page.locator('#sheet .sen-bot').filter({ hasText: 'BIMAT' }).waitFor();
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+    await ask(page, 'kể về ứng dụng này đi');
+    await page.locator('#sheet .sen-bot').filter({ hasText: 'Dạ.' }).last().waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot').length === 2);
+    x.same(JSON.stringify(x.s.state.senAsked).includes('BIMAT'), false, 'Hạn giấy tờ bị gửi lên máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

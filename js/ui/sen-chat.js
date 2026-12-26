@@ -50,7 +50,8 @@ export async function askQuestion(text) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
   }
-  const sent = [...history, { role: 'user', content: text }].slice(-7).map(({ role, content }) => ({ role, content }));
+  // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
+  const sent = [...history, { role: 'user', content: text }].slice(-7).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
   const { reply, topic } = await askSen({ messages: sent, lang, now: facts?.todayFacts() });
   history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
   return history.at(-1);
@@ -60,7 +61,7 @@ export const openLink = (answer) => [cardLinks(answer.cards), link(answer.topic)
 const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said>${m.content}</p>${openLink(m)}${speakButton()}</div>`);
 
 // Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
-const STARTERS = ['weather', 'room', 'money', 'sos', 'who'];
+const STARTERS = ['brief', 'weather', 'room', 'money', 'papers', 'sos', 'who'];
 function suggestions() {
   if (lang !== 'vi') return '';
   const answered = history.findLast((m) => m.role === 'assistant');
