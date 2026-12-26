@@ -199,6 +199,34 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/co-quan'));
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
+  ['trêu Sen: đùa lại rồi rủ, "ừ" thì làm luôn; xin gợi ý thì ra thứ có thật', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    const said = page.locator('#sheet .sen-bot [data-said]');
+    await ask(page, 'sen có yêu anh không');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 1);
+    const first = await said.last().textContent();
+    x.same(/nha\?$/.test(first.trim()), true, `Đùa xong không rủ gì: ${first}`);
+    await ask(page, 'ừ');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    await ask(page, 'sen có yêu anh không');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
+    x.same(await said.last().textContent() === first, false, 'Trêu lại nghe y một câu');
+    await ask(page, 'gợi ý cho mình đi');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 4);
+    x.same(/1\. .+ăn thử nha/.test(await said.last().textContent()), true, 'Gợi ý không có quán nào');
+    x.same(await page.locator('#sheet .sen-bot').last().locator('a[href*="#/"]').count() > 1, true, 'Gợi ý không bấm được');
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+    // AI rủ: chưa làm gì cho tới khi người ta đồng ý.
+    x.s.state.sen = { reply: 'Dạ mèo tinh nghịch thôi~ Xem quán ăn nha?', topic: '', look: '', offer: 'quán ăn' };
+    await ask(page, 'mèo gì mà biết nói');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 5);
+    x.same(await said.last().textContent(), 'Dạ mèo tinh nghịch thôi~ Xem quán ăn nha?', 'Chưa đồng ý mà đã đưa danh sách');
+    await page.locator('#sheet [data-try="Quán ăn"]').waitFor();
+    await ask(page, 'ừ kiếm đi');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 6);
+    x.same(/1\. /.test(await said.last().textContent()), true, 'Đồng ý rồi mà không tìm quán');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

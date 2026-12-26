@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -10,7 +10,7 @@ import { eventsFrom } from '../data/holidays.js';
 import { getWeather, refreshWeather, getForecast } from './weather.js';
 import { describe, warningName, degrees, weatherTime } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
-import { allNight, filterNight } from './night.js';
+import { allNight, filterNight, stateOf } from './night.js';
 import { searchListings, countUnread } from './marketplace.js';
 import { countMessages } from './chat.js';
 import { inMacao, metres, loadBus, signName } from './bus.js';
@@ -171,7 +171,48 @@ async function inbox() {
   return text_(t(messages || notices ? 'sen.data.inbox' : 'sen.data.noInbox', { messages, notices }), cards);
 }
 
-let jokes = 0;
+/* ----- trêu qua trêu lại, rồi khéo rủ dùng thử ứng dụng ----- */
+const turn = {};
+/** Các câu `key0`, `key1`… lần lượt, để hỏi lại không nghe y một câu. */
+const vary = (key, n) => { turn[key] = ((turn[key] ?? Math.floor(Math.random() * n)) + 1) % n; return t(`${key}${turn[key]}`); };
+// Lời rủ đang chờ trả lời: người ta "ừ" thì Sen làm luôn. Chỉ có hiệu lực cho đúng câu kế tiếp.
+let offer = null;
+function nextOffer() {
+  const hour = Number(clockIn('Asia/Macau', new Date()).slice(0, 2));
+  const { data } = getWeather();
+  const meal = (hour >= 10 && hour < 13) || (hour >= 17 && hour < 22);
+  const names = [meal && 'food', data && (data.temp < 15 || data.temp > 31) && 'weather', 'suggest', 'tet', 'room', !meal && 'food'].filter(Boolean);
+  turn.offer = ((turn.offer ?? -1) + 1) % names.length;
+  return names[turn.offer];
+}
+function invite() {
+  const name = nextOffer();
+  offer = t(`sen.chip.${name}`);
+  return { line: t(`sen.offer.${name}`), next: chips(name, name !== 'suggest' && 'suggest', name !== 'brief' && 'brief') };
+}
+function banter(line) {
+  const { line: ask, next } = invite();
+  return { ...text_(`${line} ${ask}`), next };
+}
+/** AI vừa rủ một việc: nhớ lại để "ừ" là làm, và đưa thành nút. Không phải câu tra cứu thì bỏ. */
+export function propose(text) {
+  if (!text || pageToOpen(text) || pickNumber(text)) return [];
+  offer = text;
+  return [text[0].toUpperCase() + text.slice(1), ...chips('suggest')];
+}
+/** Gợi ý từ dữ liệu thật lúc này: một quán ăn, vài tin mới, một dịp sắp tới. */
+async function suggest() {
+  const [fresh] = await Promise.all([searchListings({ available: true, pageSize: 2 }).catch(() => ({ items: [] })), getWeather().data ? null : refreshWeather().catch(() => {})]);
+  const eats = filterNight(allNight(), { nhom: 'an' }, null).filter((v) => !['shut', 'closed'].includes(stateOf(v))); // đừng rủ tới quán đang đóng
+  const places = eats.length ? [eats[(turn.eat = ((turn.eat ?? Math.floor(Math.random() * eats.length)) + 1) % eats.length)]] : [];
+  const items = [...places.map((v) => ({ href: v.href, title: v.title, sub: [t('sen.data.tryEat'), areaName(v.area)].filter(Boolean).join(', ') })),
+    ...fresh.items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [t('sen.data.justIn'), l.price ? `${formatNumber(l.price)} ${l.currency}` : ''].filter(Boolean).join(', ') }))];
+  const { data } = getWeather();
+  const mood = !data ? 'any' : data.temp < 15 ? 'cold' : data.temp > 31 ? 'hot' : 'any';
+  const found = list(t(`sen.data.suggest.${mood}`, { temp: data ? degrees(data.temp) : '' }), items, { href: '#/kham-pha', title: t('sen.data.more') });
+  return { ...found, next: chips('suggest', 'food', 'brief') };
+}
+
 const ANSWERS = {
   async weather(text) {
     if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
@@ -183,13 +224,13 @@ const ANSWERS = {
     const today = todayInMacao();
     return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }], next: chips('tet') };
   },
-  hello: () => text_(t('sen.data.hello')),
+  hello: () => banter(vary('sen.data.hello', 3)),
   thanks: () => text_(t('sen.data.thanks')),
   who: () => text_(t('sen.data.who')),
-  joke: () => text_(t(`sen.data.joke${++jokes % 3}`)),
+  joke: () => banter(vary('sen.data.joke', 5)),
   sad: () => text_(t('sen.data.sad'), [{ href: '#/cong-dong', title: t('sen.data.openCommunity') }]),
-  praise: () => text_(t('sen.data.praise')),
-  eaten: () => text_(t('sen.data.eaten')),
+  praise: () => banter(vary('sen.data.praise', 3)),
+  eaten: () => banter(vary('sen.data.eaten', 2)),
   date: () => {
     const today = todayInMacao();
     return text_(t('sen.data.date', { time: clockIn('Asia/Macau', new Date()), day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
@@ -226,6 +267,12 @@ export async function dataAnswer(text) {
   try {
     if (inDespair(text)) return { ...sos(), content: t('sen.data.despair') };
     if (isEmergency(text)) return sos(); // khẩn cấp đi trước mọi thứ
+    const offered = offer;
+    offer = null;
+    if (offered && saidYes(text)) return await dataAnswer(offered);
+    const teased = teaseAsked(text);
+    if (teased) return banter(vary(`sen.tease.${teased}`, 3));
+    if (suggestAsked(text)) return await suggest();
     const wanted = phraseAsked(text);
     if (wanted !== null) return phrase(wanted);
     const number = busAsked(text);
@@ -267,5 +314,5 @@ export const lookUp = async (look) => (pageToOpen(look) || pickNumber(look) ? nu
 /** Vài dòng về hôm nay gửi kèm cho AI, để AI trò chuyện đúng ngày giờ, thời tiết. */
 export function todayFacts() {
   const today = todayInMacao();
-  return [`Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].join(' ').slice(0, 600);
+  return [`VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].join(' ').slice(0, 600);
 }

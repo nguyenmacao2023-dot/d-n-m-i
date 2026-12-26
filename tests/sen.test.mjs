@@ -25,7 +25,7 @@ const reset = () => { allowed = () => new Response(null, { status: 204 }); model
 
 test('hỏi được: kiểm lượt trước, rồi gọi DeepSeek với khóa máy chủ', async () => {
   reset();
-  assert.deepEqual(await ask(), { status: 200, reply: 'Bấm Đời sống', topic: 'bus', look: '' });
+  assert.deepEqual(await ask(), { status: 200, reply: 'Bấm Đời sống', topic: 'bus', look: '', offer: '' });
   assert.equal(calls[1].url, 'https://xai247.xyz/v1/chat/completions');
   assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
   const body = JSON.parse(calls[1].init.body);

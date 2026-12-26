@@ -69,12 +69,12 @@ export async function askQuestion(text, onWait) {
   // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
   const sent = [...history, { role: 'user', content: text }].slice(-7).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
   onWait?.();
-  const { reply, topic, look } = await askAgain({ messages: sent, lang, now: facts?.todayFacts() });
+  const { reply, topic, look, offer } = await askAgain({ messages: sent, lang, now: facts?.todayFacts() });
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
   if (again) found = { ...found, content: '', say: '' };
-  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(reply, found) : { content: look && facts ? `${reply}\n${t('sen.data.lookFail')}` : reply, topic }) });
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(reply, found) : { content: look && facts ? `${reply}\n${t('sen.data.lookFail')}` : reply, topic, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);

@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, teaseAsked, suggestAsked, saidYes, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -94,7 +94,7 @@ test('các dạng câu tra cứu dặn AI dùng đều được hiểu', async (
   const source = await readFile(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
   const forms = [...source.match(/^look: .*$/m)[0].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\[([^\]/]+)[^\]]*\]/g, '$1'));
   assert.ok(forms.length > 12);
-  for (const q of forms) assert.ok(isEmergency(q) || phraseAsked(q) || busAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q), q);
+  for (const q of forms) assert.ok(isEmergency(q) || suggestAsked(q) || phraseAsked(q) || busAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q), q);
   for (const q of forms) assert.ok(!pageToOpen(q) && !pickNumber(q), q);
 });
 
@@ -141,4 +141,13 @@ test('hỏi thủ tục thì ra đúng việc', async () => {
     assert.ok(TASKS.some((x) => x.id === id), id);
   }
   for (const q of ['thẻ xanh của tôi khi nào hết hạn', 'còn mấy ngày nữa tôi hết hạn visa', 'lương bao nhiêu', 'bao giờ trả lương', 'bị lừa trên app này thì sao', 'đau bụng uống thuốc gì', 'tôi làm việc mệt quá']) assert.equal(taskAsked(q), null, q);
+});
+
+test('trêu Sen, xin gợi ý, đồng ý lời rủ', () => {
+  for (const [q, kind] of [['sen có yêu anh không', 'love'], ['Sen ơi, em có người yêu chưa', 'love'], ['làm người yêu anh nha', 'love'], ['anh yêu sen', 'love'], ['sen mấy tuổi rồi', 'age'], ['nhà sen ở đâu', 'home'], ['sen đang làm gì đấy', 'doing'], ['sen là người hay robot', 'human'], ['sen ngu quá', 'scold'], ['con sen này xấu thế', 'scold']]) assert.equal(teaseAsked(q), kind, q);
+  for (const q of ['sen ngủ chưa', 'phòng trọ ở đâu', 'mua nhẫn cưới ở đâu', 'em tôi mấy hôm nay bị ốm', 'cục lao động ở đâu', 'người yêu mình thích ăn phở']) assert.equal(teaseAsked(q), null, q);
+  for (const q of ['gợi ý cho mình đi', 'chán quá', 'rảnh quá không biết làm gì', 'cuối tuần đi đâu chơi', 'sen gợi ý gì đi']) assert.ok(suggestAsked(q), q);
+  for (const q of ['làm gì khi bị nợ lương', 'chán việc này rồi muốn đổi việc', 'đi đâu để gia hạn visa']) assert.ok(!suggestAsked(q), q);
+  for (const q of ['ừ', 'ok sen', 'được đi em', 'Ừ tìm đi', 'có']) assert.ok(saidYes(q), q);
+  for (const q of ['không', 'có phòng trọ không', 'thôi', 'ừ mà cái này là gì']) assert.ok(!saidYes(q), q);
 });
