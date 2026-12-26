@@ -49,7 +49,8 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
-    warnings: [...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter(Boolean)],
+    // Số Macao đủ 8 chữ số mà AI vẫn kêu thiếu chữ số thì bỏ lời kêu đó.
+    warnings: [...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
     shots: list(p.shots).filter(shot),

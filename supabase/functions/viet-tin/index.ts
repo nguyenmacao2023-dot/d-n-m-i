@@ -130,13 +130,24 @@ async function askReseller(parts: Part[], slugs: string[], shotCount: number, se
   return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount, sentAt) : null;
 }
 
+/** Vài chỗ quản trị viên đã sửa gần đây, để bot viết theo. Chưa có bảng hay lỗi thì viết như thường. */
+async function lessons() {
+  try {
+    const res = await fetch(`${URL_}/rest/v1/quick_lessons?select=bot,final&changed=is.true&order=created_at.desc&limit=6`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
+    const rows = res.ok ? await res.json() : [];
+    return rows.length ? `\n\nVí dụ những lần người duyệt đã sửa bản viết (bot: bản cũ, sua: bản đã đăng). Học cách họ thích viết và chọn danh mục; không chép nội dung sang bài này.\n<vi_du>\n${JSON.stringify(rows.map((r: { bot: unknown; final: unknown }) => ({ bot: r.bot, sua: r.final }))).slice(0, 6000)}\n</vi_du>` : "";
+  } catch {
+    return "";
+  }
+}
+
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
 async function write(post: Post, categories: Category[]) {
   const shots = post.shots ?? [];
   const parts: Part[] = [
     ...post.images.map((image) => ({ image })),
     ...shots.flatMap((image, i) => [{ text: `Ảnh chụp màn hình số ${i}:` }, { image }]),
-    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
+    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}${await lessons()}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
   ];
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.

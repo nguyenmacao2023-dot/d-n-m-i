@@ -506,6 +506,7 @@ export function createServer({ categories = {} } = {}) {
   // Web chính vẫn nhận khách; bản thử nghiệm đăng nhập trước khi gửi (bài 16 kiểm user_id).
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
+  const lessons = [];
   Object.assign(RPC, {
     submit_quick_post: (a, me) => { quick.push({ user_id: me?.id ?? me, id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
     admin_quick_posts: () => quick,
@@ -516,12 +517,14 @@ export function createServer({ categories = {} } = {}) {
       l.owner_id = from.user_id; delete l.category_data.proxy; delete l.category_data.seller;
       return true;
     },
+    add_quick_lesson: (a) => { lessons.push({ ...a, changed: JSON.stringify(a.p_bot) !== JSON.stringify(a.p_final) }); return null; },
+    quick_lesson_stats: () => ({ total: lessons.length, same: lessons.filter((x) => !x.changed).length }),
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
   });
 
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, quick, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),
