@@ -8,12 +8,23 @@ import { findPhotos, matchCrops, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
-export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts', {}) : []);
+// Danh sách chỉ lấy chữ: mỗi ảnh chụp vài trăm KB, tải kèm thì ba mươi tin trên mạng chậm là quá giờ, trang không mở được.
+export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id,body,phone,created_at,seller,source,draft,user_id', {}) : []);
+const photos = new Map();
+/** Ảnh của một tin chờ. Ảnh tin chờ không đổi nên nhớ lại: đăng xong một tin rồi quay về danh sách thì không tải lại. */
+export async function quickPhotos(id) {
+  if (!photos.has(id)) {
+    const [row] = await api.rpc(`admin_quick_posts?select=images,shots&id=eq.${id}`, {}, { timeout: 60000 });
+    if (photos.size >= 40) photos.delete(photos.keys().next().value);
+    photos.set(id, { images: row?.images ?? [], shots: row?.shots ?? [] });
+  }
+  return photos.get(id);
+}
 // Chỉ lấy mã tin để đếm, không tải ảnh. Lỗi thì coi như 0 để trang vẫn mở.
 export const countQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id', {}).then((rows) => rows.length, () => 0) : 0);
 /** Cho tin vừa đăng đứng tên người gửi tin chờ. Trả về false nếu không chuyển. */
 export const handOver = (listing, quick) => api.rpc('hand_over_listing', { p_listing: listing, p_quick: quick });
-export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
+export const deleteQuick = async (id) => { await api.rpc('delete_quick_post', { p_id: id }); photos.delete(id); };
 
 /** Tin chờ của chính mình, và câu trả lời cho điều bot hỏi. */
 export const myQuick = async () => (hasFeature('botHoi') ? api.rpc('my_quick_posts', {}) : []);

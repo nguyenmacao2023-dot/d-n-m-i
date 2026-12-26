@@ -18,7 +18,7 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, draftQuick, readQuickDraft, helpWrite } from '../services/quick.js';
+import { listQuick, quickPhotos, draftQuick, readQuickDraft, helpWrite } from '../services/quick.js';
 import { prepareQuick, afterPublish, learn } from '../services/quick-publish.js';
 import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
@@ -517,6 +517,7 @@ export async function postPage(_, query) {
     const rows = await listQuick();
     const quick = rows.find((r) => r.id === query.nhanh);
     if (quick) {
+      Object.assign(quick, await quickPhotos(quick.id));
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       // lai=1: người duyệt nhờ AI viết lại. Viết lại hỏng thì giữ bản cũ.
       const ai = quick.draft && !query.lai ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return quick.draft ? readQuickDraft(quick.draft) : guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ

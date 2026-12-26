@@ -10,7 +10,7 @@ import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
 import { prepareQuick, publishInput, afterPublish, learn, lessonStats, recentListings } from '../services/quick-publish.js';
 import { toTell, leftToReview } from '../ui/post-types.js';
-import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
+import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings, postedTwin } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite, closePush } from '../services/push.js';
@@ -222,11 +222,13 @@ export async function reviewQuickPage() {
   const stats = await lessonStats();
   const posted = rows.some((r) => r.draft) ? await recentListings() : [];
   const twins = new Map(rows.map((r) => [r.id, postedTwin(r, posted)]));
-  await Promise.all(rows.filter((r) => r.draft).map(async (r) => {
-    const ai = readQuickDraft(r.draft);
-    if (ai.verdict !== 'ready' && ai.verdict !== 'ask') return;
+  /** Dựng bản xem trước cho một tin AI đã viết. Chưa có ảnh thì dựng từ chữ: thẻ hiện đủ ngay, chỉ nút đăng phải chờ ảnh. */
+  const prepare = async (r) => {
+    const ai = r.draft && readQuickDraft(r.draft);
+    if (!ai || (ai.verdict !== 'ready' && ai.verdict !== 'ask')) return;
+    const loading = !r.shots;
     try {
-      const made = await prepareQuick(r, ai);
+      const made = await prepareQuick(loading ? { ...r, images: [], shots: [] } : r, loading ? { ...ai, crops: [] } : ai);
       const input = publishInput(made);
       const errors = validateListing(input, { isNew: true });
       const missing = Object.values(errors);
@@ -235,12 +237,13 @@ export async function reviewQuickPage() {
       const fields = Object.keys(errors).map((key) => fillField(key, input));
       const fillable = unique && fields.length > 0 && fields.every(Boolean);
       const ok = unique && ai.verdict === 'ready' && !missing.length;
-      ready.set(r.id, { made, input, ok, missing, fillable, fields });
+      ready.set(r.id, { made, input, ok, missing, fillable, fields, loading });
     } catch (error) { console.warn(error); }
-  }));
-  const preview = ({ made: { values, images }, missing, fillable, fields }) => {
+  };
+  await Promise.all(rows.map(prepare));
+  const preview = ({ made: { values, images }, missing, fillable, fields, loading }) => {
     const place = values.place?.name;
-    return html`<div class="quick-preview" data-preview>${images[0] && html`<img src="${images[0]}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`}
+    return html`<div class="quick-preview" data-preview><div class="quick-lead">${loading ? icon('image-off') : images[0] && html`<img src="${images[0]}" alt="">`}</div>
       <h3>${values.title}</h3>${values.price && html`<p><b>${Number(values.price).toLocaleString('vi-VN')} ${values.currency}</b></p>`}
       <p class="muted small">${[getCategory(values.category)?.name, place, values.phone || t('quick.noPhone')].filter(Boolean).join(' · ')}</p>
       <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details>
@@ -251,7 +254,7 @@ export async function reviewQuickPage() {
   const notesOf = (r) => (r.draft ? readQuickDraft(r.draft).warnings : []);
   const oneTap = (r) => ready.get(r.id)?.ok || ready.get(r.id)?.fillable;
   const flagsOf = (r) => [...duplicateWarnings(r, rows), ...ageWarnings(r)];
-  const card = (r) => html`<article class="card admin-card">
+  const card = (r) => html`<article class="card admin-card" data-quick="${r.id}">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}${r.body && html`<blockquote>${r.body}</blockquote>`}
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
@@ -260,15 +263,23 @@ export async function reviewQuickPage() {
       ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
       ${ready.has(r.id) && preview(ready.get(r.id))}
       ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
+      ${!r.shots && html`<p class="muted small quick-shots-note" data-loading>${t(r.failed ? 'quick.photosFailed' : 'quick.photosLoading')} ${r.failed && html`<button type="button" class="btn btn-small btn-quiet" data-again="${r.id}">${t('quick.photosAgain')}</button>`}</p>${!r.body && html`<div class="quick-shots"><div class="quick-wait"></div></div>`}`}
       ${r.shots?.length > 0 && html`<p class="muted small quick-shots-note">${t('quick.original')}</p><div class="quick-shots" data-photos>${r.shots.map((src, i) => photoButton(html`<img src="${src}" alt="">`, t('post.photoN', { n: i + 1 })))}</div>`}
-      <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
+      <div class="compose-media">${(r.images ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       ${flagsOf(r).map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
       ${twins.get(r.id) && html`<p class="notice notice-warn" data-twin><span>${t('quick.twin')} <a href="#/tin/${twins.get(r.id).id}">${twins.get(r.id).title}</a></span></p>`}
       ${notesOf(r).length > 0 && html`<div class="notice notice-warn" data-notes><div><b>${t('quick.notes')}</b>${notesOf(r).map((w) => html`<p>• ${w}</p>`)}</div></div>`}
-      ${oneTap(r) && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}">${t('quick.publishNow')}</button>`}
+      ${oneTap(r) && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}"${ready.get(r.id).loading ? html` disabled` : ''}>${t('quick.publishNow')}</button>`}
       <div class="btn-row"><a class="btn btn-small ${oneTap(r) ? 'btn-quiet' : 'btn-primary'}" href="#/dang-tin?nhanh=${r.id}">${t(oneTap(r) ? 'quick.edit' : 'admin.approve')}</a>
         <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`;
-  const sure = () => rows.filter((r) => ready.get(r.id)?.ok);
+  const sure = () => rows.filter((r) => ready.get(r.id)?.ok && !ready.get(r.id).loading);
+  // Có mặt ngay từ đầu, chờ ảnh về đủ mới bấm được: hiện ra sau thì đẩy cả danh sách đi, dễ bấm nhầm.
+  const manyButton = () => {
+    const able = rows.filter((r) => ready.get(r.id)?.ok);
+    const busy = able.some((r) => !r.shots && !r.failed);
+    const n = busy ? able.length : sure().length;
+    return able.length > 1 ? html`<button type="button" class="btn btn-primary btn-block" data-publish-all${busy || !n ? html` disabled` : ''}>${t('quick.publishAll', { n })}</button>` : '';
+  };
   /** Đăng một tin chờ, ghi bài học, trả tin cho người gửi. */
   const publish = async (quick, input) => {
     const id = await saveListing(input);
@@ -284,7 +295,7 @@ export async function reviewQuickPage() {
   const score = stats?.total > 0 && html`<p class="muted small" data-score>${t('quick.score', { total: stats.total, same: stats.same })}</p>`;
   const many = hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/nhap-tin">${icon('image-plus')}${t('many.title')}</a><div data-news role="status"></div>`;
   return page([many, ...(rows.length ? [score, ...groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
-      ${key === 'ready' && sure().length > 1 && html`<button type="button" class="btn btn-primary btn-block" data-publish-all>${t('quick.publishAll', { n: sure().length })}</button>`}
+      ${key === 'ready' && html`<div data-many-slot>${manyButton()}</div>`}
       ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)]
     : [emptyState({ iconName: 'flag', title: t('quick.none'), text: '' })])],
   (root, signal) => {
@@ -300,12 +311,41 @@ export async function reviewQuickPage() {
     if (!left) group.remove(); else group.querySelector('h2').textContent = `${t(`quick.group.${group.dataset.group}`)} (${left})`;
     const all = group.querySelector('[data-drop-all]');
     if (all) all.textContent = t('quick.dropAll', { n: left });
-    const many = group.querySelector('[data-publish-all]');
-    if (many) { if (sure().length > 1) many.textContent = t('quick.publishAll', { n: sure().length }); else many.remove(); }
+    offerMany();
     return null;
   };
+  const offerMany = () => { const slot = root.querySelector('[data-many-slot]'); if (slot) slot.innerHTML = String(manyButton()); };
+  /** Vẽ lại một thẻ tại chỗ. Đang đọc cả tin hay đang điền dở thì giữ nguyên. */
+  const redraw = (r) => {
+    const at = () => root.querySelector(`[data-quick="${r.id}"]`);
+    const old = at();
+    if (!old || signal.aborted) return;
+    const fill = old.querySelector('[data-fill]');
+    const typing = fill?.contains(document.activeElement) ? document.activeElement : null;
+    const open = old.querySelector('details')?.open;
+    old.outerHTML = String(card(r));
+    if (open) at().querySelector('details')?.setAttribute('open', '');
+    if (fill) at().querySelector('[data-fill]')?.replaceWith(fill);
+    typing?.focus({ preventScroll: true });
+  };
+  /** Ảnh của một tin về tới thì vẽ lại đúng thẻ đó. Hỏng thì mời tải lại, các tin khác vẫn đi tiếp. */
+  const loadPhotos = async (r) => {
+    try {
+      Object.assign(r, await quickPhotos(r.id));
+      if (signal.aborted) return;
+      await prepare(r);
+    } catch (error) { console.warn(error); r.failed = true; }
+    redraw(r);
+    offerMany();
+  };
+  // Tải theo đúng thứ tự trên màn hình, ba tin một lúc.
+  const queue = groups.flatMap((g) => g.list);
+  const next = async () => { for (let r = queue.shift(); r && !signal.aborted; r = queue.shift()) await loadPhotos(r); };
+  for (let i = 0; i < 3; i++) next();
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-fresh]')) { refresh(); return; }
+    const again = e.target.closest('[data-again]');
+    if (again) { const r = rows.find((x) => x.id === again.dataset.again); r.failed = false; redraw(r); loadPhotos(r); return; }
     const all = e.target.closest('[data-drop-all]');
     if (all && !all.disabled) {
       const ids = [...all.parentElement.querySelectorAll('[data-drop]')].map((x) => x.dataset.drop);

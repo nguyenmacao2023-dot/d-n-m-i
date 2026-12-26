@@ -447,7 +447,11 @@ export function createServer({ categories = {} } = {}) {
       if (!RPC[m[1]]) throw new Unsupported(`hàm ${m[1]}`);
       if (!me && !PUBLIC_RPC.has(m[1])) throw new DbError('42501', 'permission denied for function', 401);
       if (m[1].startsWith('admin_') && !isAdmin(me)) throw new DbError('42501');
-      return { json: RPC[m[1]](body ?? {}, me) };
+      const out = RPC[m[1]](body ?? {}, me);
+      // Hàm trả về nhiều dòng thì nhận bộ lọc id và chọn cột trên địa chỉ, như máy chủ thật.
+      const [one, cols] = [u.searchParams.get('id')?.slice(3), u.searchParams.get('select')?.split(',')];
+      if (!Array.isArray(out) || (!one && !cols)) return { json: out };
+      return { json: out.filter((r) => !one || r.id === one).map((r) => (cols ? Object.fromEntries(cols.map((k) => [k, r[k] ?? null])) : r)) };
     }
     if ((m = /^\/rest\/v1\/(\w+)$/.exec(path))) {
       const table = m[1];

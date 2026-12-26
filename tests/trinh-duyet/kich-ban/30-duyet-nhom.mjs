@@ -184,4 +184,50 @@ export default [
     await page.waitForFunction(() => document.querySelectorAll('[data-publish]').length === 2);
     x.same([x.s.db.listings.length - before, x.s.quick.map((q) => q.draft.title)], [1, ['Bán bàn còn tốt', 'Bán tủ còn tốt']], 'Chỉ đăng tin đã chọn');
   }],
+  ['nhiều tin, mạng chậm: chữ hiện trước, ảnh về sau không đẩy nút đi, chữ đang điền còn nguyên; hỏng một ảnh thì tải lại được', async (x) => {
+    const shot = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="900"><rect width="400" height="900" fill="#8ab"/></svg>');
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push({ ...row('', good), shots: [shot] }, { ...row('', { ...good, title: 'Bán ghế còn tốt', description: 'Ghế gỗ chắc chắn, qua Cotai lấy giúp mình.' }), shots: [shot], phone: '' }, { ...row('', { ...good, title: 'Bán tủ còn tốt', description: 'Tủ ba ngăn, gần chợ Đỏ, tự chở giúp.' }), shots: [shot], phone: '66999888' });
+    x.allow(/admin_quick_posts\?select=images|kết nối/i); // cố tình làm hỏng một lần tải ảnh
+    const page = await x.open('#/tai-khoan', { user: WHO.sep });
+    const waiting = new Map();
+    let whole = 0;
+    let broken = true;
+    await page.route('**/rest/v1/rpc/admin_quick_posts*', async (route) => {
+      const u = new URL(route.request().url());
+      const id = u.searchParams.get('id')?.slice(3);
+      if (!id) { if (/shots|images/.test(u.search) || !u.searchParams.get('select')) whole += 1; await route.fallback(); return; }
+      await new Promise((go) => waiting.set(id, go));
+      if (id === x.s.quick[0].id && broken) { await route.abort(); return; }
+      await route.fallback();
+    });
+    await x.go(page, '#/duyet-tin');
+    const [one, two] = x.s.quick.map((q) => page.locator(`[data-quick="${q.id}"]`));
+    await one.locator('[data-preview] h3').waitFor();
+    x.same([whole, await one.locator('[data-publish]').isDisabled(), await page.locator('[data-publish-all]').isDisabled()], [0, true, true], 'Danh sách không tải ảnh; chưa có ảnh thì chưa đăng được');
+    await two.locator('[name=phone]').fill('6311 1222');
+    const drop = () => two.locator('[data-drop]').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+    const before = await drop();
+    for (const go of waiting.values()) go();
+    await two.locator('.quick-shots img').waitFor();
+    x.same(await two.locator('[name=phone]').inputValue(), '6311 1222', 'Ảnh về làm mất chữ đang điền');
+    x.ok(await two.locator('[name=phone]').evaluate((el) => el === document.activeElement), 'Ảnh về làm mất con trỏ đang gõ');
+    await one.locator('[data-again]').waitFor();
+    x.ok(await one.locator('[data-publish]').isDisabled(), 'Ảnh hỏng thì chưa đăng được');
+    x.ok((await page.locator('[data-publish-all]').innerText()).includes('(1)'), 'Chỉ mời đăng tin đã đủ ảnh');
+    broken = false;
+    await one.locator('[data-again]').click();
+    await page.waitForTimeout(150);
+    waiting.get(x.s.quick[0].id)();
+    await one.locator('.quick-shots img').waitFor();
+    x.ok(Math.abs(await drop() - before) <= 12, `Nút bị đẩy đi ${await drop() - before} px khi ảnh về`);
+    const asked = waiting.size; waiting.clear();
+    await x.go(page, '#/tai-khoan');
+    await x.go(page, '#/duyet-tin');
+    await one.locator('.quick-shots img').waitFor();
+    x.same([asked, waiting.size], [3, 0], 'Quay lại trang thì không tải lại ảnh');
+    await x.go(page, `#/dang-tin?nhanh=${x.s.quick[0].id}`);
+    await page.locator('[name=title]').waitFor();
+    x.same([await page.locator('[name=title]').inputValue(), whole], ['Bán bàn còn tốt', 0], 'Mở form sửa một tin thì không tải ảnh của mọi tin');
+  }],
 ];
