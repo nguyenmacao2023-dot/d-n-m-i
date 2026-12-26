@@ -20,5 +20,7 @@ export async function shrinkImage(file, maxSide = 1000, { square = false } = {})
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, (bitmap.width - w) / 2, (bitmap.height - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL('image/jpeg', 0.78);
+  const out = canvas.toDataURL('image/jpeg', 0.78);
+  // Database nhận tối đa khoảng 700 nghìn ký tự một ảnh chụp: ảnh nét mà nặng quá thì lùi về cỡ cũ.
+  return maxSide > 1560 && out.length > 680000 ? shrinkImage(file, 1560, { square }) : out;
 }

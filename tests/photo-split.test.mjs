@@ -42,7 +42,8 @@ test('dò không đủ ảnh hoặc khớp quá xa thì giữ khung AI', () => {
 
 test('ảnh phẳng chỉ nhận khi AI đã nói có ảnh', () => {
   const [w, h] = [360, 700]; const data = new Uint8Array(w * h * 4).fill(255);
-  for (let y = 200; y < 400; y++) data.fill(20, y * w * 4, (y + 1) * w * 4);
+  for (let y = 200; y < 400; y++) data.fill(y < 260 ? 90 : 20, y * w * 4, (y + 1) * w * 4);
+  data.fill(200, 450 * w * 4, 690 * w * 4); // nền trang xám trống, không phải ảnh
   assert.equal(findPhotos(data, w, h).length, 0);
   assert.deepEqual(findPhotos(data, w, h, true).map((b) => [b.y1, b.y2]), [[200, 400]]);
 });
