@@ -203,10 +203,14 @@ export default [
     x.s.state.sen = { reply: 'A, khách quý ghé!', topic: '', look: '', offer: '' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
     await talk(page);
+    // Lời chào đáp ngay, không chờ máy chủ.
     await ask(page, 'chào sen');
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
-    x.same(await page.locator('#sheet .sen-bot [data-said]').textContent(), 'A, khách quý ghé!', 'Không hiện câu của AI');
-    x.same(x.s.state.senAsked.messages.at(-1).content, 'chào sen', 'Câu chào không tới AI');
+    x.same(x.s.state.senAsked, undefined, 'Câu chào mà phải chờ AI');
+    await ask(page, 'sen xinh quá');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    x.same(await page.locator('#sheet .sen-bot [data-said]').last().textContent(), 'A, khách quý ghé!', 'Không hiện câu của AI');
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'sen xinh quá', 'Câu khen không tới AI');
   }],
   ['AI bận, trêu Sen: câu dự phòng đùa lại rồi rủ, "ừ" thì làm luôn; xin gợi ý thì ra thứ có thật', async (x) => {
     x.allow(/functions\/v1\/sen/);

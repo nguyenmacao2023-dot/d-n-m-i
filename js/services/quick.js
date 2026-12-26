@@ -163,6 +163,19 @@ function mostlyPlain(img, { x1, y1, x2, y2 }) {
   return Math.max(...seen.values()) / 6400 > 0.8;
 }
 
+/** Khung này phần lớn là nền trang (trắng, xám rất nhạt) hay một màu: chữ và khoảng trống chứ không phải ảnh chụp đồ. */
+function mostlyPage(img, box) {
+  if (mostlyPlain(img, box)) return true;
+  const { x1, y1, x2, y2 } = box;
+  const ctx = Object.assign(document.createElement('canvas'), { width: 80, height: 80 }).getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, x1, y1, x2 - x1, y2 - y1, 0, 0, 80, 80);
+  const { data } = ctx.getImageData(0, 0, 80, 80);
+  let pale = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232) pale++;
+  return pale / 6400 > 0.55;
+}
+
 /** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
 export async function snapCrops(shots, crops, alone = false) {
   if (!crops?.length) return crops ?? [];
@@ -180,8 +193,12 @@ export async function snapCrops(shots, crops, alone = false) {
     const rows = right === said && matchRows(said, found.filter((f) => f.shot === shot), img.width, img.height);
     if (rows) { said.forEach((c, n) => { out[crops.indexOf(c)] = n ? [] : rows.map((r) => ({ ...r, shot, grid: true })); }); continue; }
     if (right === said) right = match(flat);
-    // Không khớp ảnh nào mà chỗ AI chỉ gần như một màu (chữ trên nền trơn) thì AI chỉ nhầm: bỏ khung đó.
-    said.forEach((c, n) => { out[crops.indexOf(c)] = right === said && mostlyPlain(img, c) ? [] : [{ ...right[n], shot }]; });
+    // Không khớp ảnh nào mà chỗ AI chỉ toàn nền với chữ thì AI chỉ nhầm chỗ: bỏ khung đó.
+    const wrong = right === said ? said.filter((c) => mostlyPage(img, c)) : [];
+    // Cả lần gửi chỉ có một bài: ảnh dò được trong ảnh màn hình này đáng tin hơn khung AI chỉ sai. Số ảnh của từng món khi đó không còn đúng.
+    const here = found.filter((f) => f.shot === shot);
+    if (wrong.length && alone && here.length) { said.forEach((c, n) => { out[crops.indexOf(c)] = n ? [] : here.map((f) => ({ ...f, grid: true })); }); continue; }
+    said.forEach((c, n) => { out[crops.indexOf(c)] = wrong.includes(c) ? [] : [{ ...right[n], shot }]; });
   }
   const all = out.flat();
   // Cả lần gửi chỉ có một bài: ảnh dò được mà AI bỏ sót cũng là của bài này, xếp vào cuối để số ảnh của từng món không đổi.

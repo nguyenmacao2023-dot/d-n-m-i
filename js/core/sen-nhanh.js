@@ -239,7 +239,7 @@ export const suggestAsked = (text) => /^(sen oi )?((sen )?(goi y|de xuat)( (gi|g
 export const saidYes = (text) => /^((da|vang|u|uh|um|uhm|o|co|ok|oke|okay|duoc|dong y|tim di|kiem di|xem di|lam di|di)( (sen|em|di|nha|nhe|a|luon|tim|kiem|xem|thu|chu|giup|minh))*)$/.test(plain(text));
 
 /** Tán gẫu (chào, trêu, khen, chuyện cười, than buồn): để AI đáp cho đỡ lặp. Khẩn cấp, tuyệt vọng thì không. */
-export const isSmallTalk = (text) => !inDespair(text) && !isEmergency(text) && Boolean(teaseAsked(text) || ['hello', 'joke', 'sad', 'praise', 'eaten'].includes(dataKind(text)));
+export const isSmallTalk = (text) => !inDespair(text) && !isEmergency(text) && Boolean(teaseAsked(text) || ['joke', 'sad', 'praise', 'eaten'].includes(dataKind(text)));
 
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {
