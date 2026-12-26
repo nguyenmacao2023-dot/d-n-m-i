@@ -13,7 +13,7 @@ import { toTell } from '../ui/post-types.js';
 import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
-import { canInvite } from '../services/push.js';
+import { canInvite, closePush } from '../services/push.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
@@ -164,9 +164,12 @@ function filled(input, card) {
 
 export async function reviewQuickPage() {
   const title = t('quick.review');
-  const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/quan-tri' })}${content}`, mount });
+  let invite = false; // mời quản trị viên bật thông báo trên máy này
+  const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/quan-tri' })}${pushInvite(invite, t('quick.pushTitle'))}${content}`, mount });
   if (getUser() && getUser().role !== 'admin') await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
+  closePush('quick');
+  invite = await canInvite().catch(() => false);
   const rows = await listQuick();
   // Tin bot đã viết: dựng sẵn đúng như khi đăng, để xem và bấm đăng ngay tại danh sách.
   const ready = new Map();

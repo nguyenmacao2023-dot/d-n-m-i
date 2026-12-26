@@ -11,6 +11,7 @@ const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/
 const TO: Record<string, string> = { vi: "tiếng Việt có dấu", "zh-CN": "tiếng Trung giản thể", en: "tiếng Anh" };
 const MAX = 2000; // bằng giới hạn một tin nhắn
 const HOUR = 3600;
+const DAILY = Number(Deno.env.get("DICH_DAILY")) || 1000; // cả web một ngày, vì tạo tài khoản mới rất dễ
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -76,6 +77,7 @@ Deno.serve(async (req) => {
     if (text.length > MAX) throw new Refuse(413, "too_long");
     await limit(`dich:${me.id}`, 30, HOUR);
     await limit(`dich-ngay:${me.id}`, 100, 24 * HOUR);
+    await limit("dich-ca-web", DAILY, 24 * HOUR);
     return json(200, await translate(text, body.to));
   } catch (error) {
     if (error instanceof Refuse) return json(error.status, { error_code: error.code });
