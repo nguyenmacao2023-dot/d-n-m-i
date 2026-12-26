@@ -189,6 +189,16 @@ export default [
     x.same(await page.evaluate(() => window.said[1] === document.querySelector('.sen-bubble').textContent), true, 'Lời báo lỗi không được đọc lên');
     await hearing(page);
   }],
+  ['hỏi thủ tục: đọc lại đúng dữ liệu gov.mo, có nguồn, ngày xem và nút mở', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'gia hạn thẻ xanh cần giấy tờ gì');
+    const said = page.locator('#sheet .sen-bot [data-said]');
+    x.same(/Thẻ cũ bản gốc.*\n[^]*gov\.mo/.test(await said.textContent()), true, 'Thiếu giấy tờ hoặc nguồn');
+    await page.click('#sheet .sen-bot a[href="#/co-quan?viec=the-xanh-gia-han"]');
+    await page.waitForFunction(() => location.hash.startsWith('#/co-quan'));
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

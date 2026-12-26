@@ -134,8 +134,28 @@ export function itemWanted(text) {
 /** "xe buýt 26A đi đâu", "tuyến số 3" → '26a', '3'. */
 export const busAsked = (text) => plain(spokenNumbers(text)).match(/\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (mt\d|n\d[a-z]?|\d{1,3}[a-z]?)\b/)?.[1] ?? null;
 
-/** Bị nợ, quỵt lương: nơi cần tới là Cục Lao động. */
-export const wageTrouble = (text) => /\b((no|quyt|giam|giu) luong|(khong|chua) (chiu )?tra luong)\b/.test(plain(text));
+/* ----- thủ tục (data/gov-tasks.js) ----- */
+const CARD = '(the xanh|the lao dong|the di lam|blue card)';
+const TASK = [
+  ['khieu-nai-lao-dong', /\b((no|quyt|giam|giu) luong|(khong|chua) (chiu )?tra luong|khieu nai (chu|cong ty|lao dong))\b/],
+  ['hoi-lao-dong', /\b(bi (duoi|cho nghi|sa thai)( viec)?|quyen loi (lao dong|nguoi lao dong)|luat lao dong)\b/],
+  ['the-xanh-gia-han', new RegExp(`\\bgia han (cai )?${CARD}|\\b${CARD}\\b.*\\b(gia han|(sap |bi )?het han)\\b|\\bhet han ${CARD}`)],
+  ['the-xanh-mat', new RegExp(`\\b(mat|roi|hong|gay|lam lai|cap lai) (cai )?${CARD}\\b|\\b${CARD}\\b.*\\b(bi (mat|hong|gay|roi)|mat (roi|tieu)|rot)\\b`)],
+  ['the-xanh-moi', new RegExp(`\\b(lam|xin|xin cap) (cai )?${CARD}\\b`)],
+  ['mat-ho-chieu', /\b(mat|roi|that lac) (cai )?ho chieu\b|\bho chieu\b.*\b(bi mat|mat roi|bi roi)\b/],
+  ['xin-o-them', /\b(gia han|het han) (visa|luu tru|tam tru)\b|\bvisa\b.*\b(gia han|het han)\b|\bxin o them\b/],
+  ['dua-gia-dinh', /\b(dua|bao lanh|don|xin cho) (ca )?(vo|chong|con|gia dinh)\b.*\b(sang|qua|o cung)\b/],
+  ['sinh-con', /\b(sinh (con|em be)|khai sinh)\b/], ['ly-lich-macao', /\bly lich tu phap\b/], ['cong-chung', /\b(cong chung|chung thuc|sao y)\b/], ['apostille', /\b(apostille|hop phap hoa)\b/],
+  ['mot-cua', /\b(tai khoan|app|ung dung) mot cua\b/], ['the-vang', /\b(the vang|the kham benh)\b/], ['chup-phoi', /\b(chup phoi|kham lao)\b/], ['kham-chuyen-khoa', /\bchuyen khoa\b/],
+  ['kham-tram-y-te', /\b(cho nao|o dau|noi nao|muon|can|di|lam sao)\b.*\b(kham benh|kham bac si|gap bac si)\b|\b(kham benh|kham bac si|gap bac si)\b.*\b(o dau|cho nao|noi nao|lam sao|the nao)\b|\btram y te\b/],
+  ['trinh-bao', /\bbi lua\b/], ['the-thu-vien', /\bthe thu vien\b/],
+];
+/** "gia hạn thẻ xanh cần giấy tờ gì" → 'the-xanh-gia-han'. Hỏi ngày hết hạn của mình, mua bán hay lừa đảo ngay trong ứng dụng thì null. */
+export function taskAsked(text) {
+  const said = plain(text).replace(/\bmat (bao (lau|nhieu)|may)\b/g, 'ton $1');
+  if (/\b(con (bao lau|may ngay|bao nhieu ngay)|(khi nao|bao gio|ngay nao) (thi )?het han|het han (khi nao|bao gio|ngay nao)|may ngay nua|tren (nay|day|app|ung dung)|ban|mua)\b/.test(said)) return null;
+  return TASK.find(([, re]) => re.test(said))?.[0] ?? null;
+}
 /** "cục lao động ở đâu" → 'cuc lao dong'. Chỉ nhận câu hỏi địa chỉ, số điện thoại, giờ làm. */
 export function officeAsked(text) {
   const said = plain(text);

@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, wageTrouble, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -15,7 +15,8 @@ import { searchListings, countUnread } from './marketplace.js';
 import { countMessages } from './chat.js';
 import { inMacao, metres, loadBus, signName } from './bus.js';
 import { PHRASES } from '../data/phrases.js';
-import { SOS_LINES, officesNamed } from '../data/gov-places.js';
+import { SOS_LINES, officesNamed, getOffice } from '../data/gov-places.js';
+import { TASKS } from '../data/gov-tasks.js';
 import { nearVi } from '../core/jyutping.js';
 import { fold } from '../core/format.js';
 import { readPapers } from '../core/mine.js';
@@ -92,6 +93,19 @@ function phrase(wanted) {
   // `say`: bản đọc bằng giọng tiếng Việt, bỏ chữ Hán. `yue`: phần đọc bằng giọng Quảng Đông.
   const near = nearVi(sound);
   return { ...text_(t('sen.data.phrase', { vi, zh, sound: near }), all), say: t('sen.data.phraseSay', { vi, sound: near }), yue: zh };
+}
+
+// Thủ tục chép từ gov.mo (data/gov-tasks.js): Sen chỉ đọc lại, không thêm lời khuyên.
+function task(id) {
+  const x = TASKS.find((one) => one.id === id);
+  if (!x) return null;
+  const place = x.at.map(getOffice).find(Boolean);
+  const phone = place?.tel?.[0]?.[0];
+  const head = [t('sen.data.task', { title: x.title }), x.who, x.docs.length ? t('sen.data.taskDocs', { docs: x.docs.join('; ') }) : '', x.fee ? t('sen.data.taskFee', { fee: x.fee }) : '', place ? t('sen.data.taskPlace', { name: place.name }) : ''].filter(Boolean);
+  const checked = x.checked.split('-').reverse().join('/');
+  return { ...text_([...head, ...x.steps.map((step, i) => `${i + 1}. ${step}`), t('sen.data.taskSource', { date: checked })].join('\n'),
+    [{ href: `#/co-quan?viec=${id}`, title: t('sen.data.openTask') }, ...(phone ? [{ href: `tel:${phone.replace(/[^\d+]/g, '')}`, title: t('sen.data.call', { n: phone }) }] : [])]),
+  say: [...head, t('sen.data.taskSay')].join(' \n') }; // các bước dài: để người nghe tự xem trên màn hình
 }
 
 async function selling(q) {
@@ -218,10 +232,10 @@ export async function dataAnswer(text) {
     if (number) return await bus(number);
     if (inboxAsked(text)) return await inbox();
     if (briefAsked(text)) return await brief();
+    const job = taskAsked(text);
+    if (job) return task(job);
     const paper = paperAsked(text);
     if (paper) return papers(paper);
-    const wages = wageTrouble(text) && office('cuc lao dong');
-    if (wages) return { ...wages, content: `${t('sen.data.wages')}\n${wages.content}` };
     const where = officeAsked(text);
     const found = where && !dataKind(text) && office(where);
     if (found) return found;

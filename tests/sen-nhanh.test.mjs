@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, wageTrouble, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -94,7 +94,7 @@ test('các dạng câu tra cứu dặn AI dùng đều được hiểu', async (
   const source = await readFile(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
   const forms = [...source.match(/^look: .*$/m)[0].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\[([^\]/]+)[^\]]*\]/g, '$1'));
   assert.ok(forms.length > 12);
-  for (const q of forms) assert.ok(isEmergency(q) || phraseAsked(q) || busAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q), q);
+  for (const q of forms) assert.ok(isEmergency(q) || phraseAsked(q) || busAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q), q);
   for (const q of forms) assert.ok(!pageToOpen(q) && !pickNumber(q), q);
 });
 
@@ -132,7 +132,13 @@ test('số nói bằng chữ và hỏi tin nhắn mới', () => {
   for (const q of ['mở tin nhắn', 'làm sao gửi tin nhắn', 'tin nhắn không gửi được']) assert.ok(!inboxAsked(q), q);
 });
 
-test('bị nợ lương thì nhận ra', () => {
-  for (const q of ['chủ nợ lương thì tới chỗ nào', 'chủ không chịu trả lương']) assert.ok(wageTrouble(q), q);
-  for (const q of ['lương bao nhiêu', 'tính lương làm thêm', 'bao giờ trả lương']) assert.ok(!wageTrouble(q), q);
+test('hỏi thủ tục thì ra đúng việc', async () => {
+  const { TASKS } = await import('../js/data/gov-tasks.js');
+  for (const [q, id] of [['gia hạn thẻ xanh cần giấy tờ gì', 'the-xanh-gia-han'], ['thẻ xanh sắp hết hạn thì làm sao', 'the-xanh-gia-han'], ['tôi bị mất thẻ xanh', 'the-xanh-mat'], ['cái thẻ đi làm của mình rớt đâu mất tiêu', 'the-xanh-mat'], ['làm thẻ xanh mất bao lâu', 'the-xanh-moi'],
+    ['hộ chiếu của tôi bị mất rồi', 'mat-ho-chieu'], ['hết hạn visa thì làm sao', 'xin-o-them'], ['muốn đưa vợ con sang ở cùng', 'dua-gia-dinh'], ['chủ nợ lương thì tới chỗ nào', 'khieu-nai-lao-dong'], ['chủ không chịu trả lương', 'khieu-nai-lao-dong'],
+    ['tôi bị đuổi việc', 'hoi-lao-dong'], ['ở đây có chỗ nào khám bệnh công không', 'kham-tram-y-te'], ['công chứng giấy tờ ở đâu', 'cong-chung'], ['tôi bị lừa mất tiền', 'trinh-bao']]) {
+    assert.equal(taskAsked(q), id, q);
+    assert.ok(TASKS.some((x) => x.id === id), id);
+  }
+  for (const q of ['thẻ xanh của tôi khi nào hết hạn', 'còn mấy ngày nữa tôi hết hạn visa', 'lương bao nhiêu', 'bao giờ trả lương', 'bị lừa trên app này thì sao', 'đau bụng uống thuốc gì', 'tôi làm việc mệt quá']) assert.equal(taskAsked(q), null, q);
 });
