@@ -148,6 +148,7 @@ export default [
     await page.locator('[data-answer]').waitFor();
     const text = await page.locator('[data-mine-list]').innerText();
     x.ok(text.includes('Bạn bán giá bao nhiêu?') && !text.includes('Nghi ngờ nội bộ'), 'Câu hỏi cho người gửi');
+    x.ok(!/Hãy (?:chọn|nhập)/.test(text), 'Bot đã hỏi thì không lặp lại lời của form');
     await page.fill('[data-answer] [name=answer]', '100 mop');
     await page.click('[data-answer] [type=submit]');
     await page.getByText(x.t('quick.mineWriting')).waitFor();

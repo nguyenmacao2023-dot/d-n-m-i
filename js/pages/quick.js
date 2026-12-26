@@ -42,7 +42,8 @@ function mountMine(box) {
   let tries = 0;
   const item = (r) => {
     const made = r.draft && missingOf(r);
-    const asks = made ? [made.ai.askMessage, ...Object.values(made.errors)].filter(Boolean) : [];
+    // Bot đã hỏi thành câu thì chỉ hiện câu đó: lời của form ("Hãy chọn…") vô nghĩa ở nơi chỉ có một ô trả lời.
+    const asks = made ? (made.ai.askMessage ? [made.ai.askMessage] : Object.values(made.errors)) : [];
     return html`<article class="card admin-card" data-mine="${r.id}" style="margin-bottom:12px"><p><b>${made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
       <p class="muted small">${timeAgo(r.created_at)} · ${t(r.draft ? 'quick.mineWaiting' : 'quick.mineWriting')}</p>
       ${asks.length > 0 && r.answers < 3 && html`<form class="form" data-answer="${r.id}"><p class="notice"><span><b>${t('quick.botAsks')}</b><br>${asks.map((a) => html`${a}<br>`)}</span></p>
