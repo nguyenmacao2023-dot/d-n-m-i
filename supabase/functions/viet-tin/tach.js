@@ -4,7 +4,7 @@ const squash = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 
 /** posts: mỗi bài một bản viết, kèm shots (số các ảnh màn hình chứa bài đó) hoặc goc (đoạn chữ của bài đó khi gửi chỉ có chữ).
     Trả về { one } hoặc { parts, one }: one dùng khi database không tách được.
-    Bài nào không chỉ ra ảnh, cũng không chép đúng đoạn chữ của mình thì không tách: giữ một tin và nhắc người duyệt. */
+    Gửi chỉ có chữ mà bài nào không chép đúng đoạn chữ của mình thì không tách: giữ một tin và nhắc người duyệt. */
 export function arrange(posts, shotCount, body = '') {
   const list = (posts ?? []).slice(0, 10).map(({ shots, goc, ...draft }) => {
     const used = [...new Set(shots?.length ? shots : (draft.crops ?? []).map((c) => c.shot))].filter((i) => Number.isInteger(i) && i >= 0 && i < shotCount).sort((a, b) => a - b);
@@ -14,6 +14,11 @@ export function arrange(posts, shotCount, body = '') {
   });
   if (!list.length) return {};
   if (list.length === 1) return { one: list[0].draft };
+  // AI hay quên ghi bài nằm ở ảnh nào: lấy các ảnh chưa bài nào nhận, không còn ảnh thừa thì kèm mọi ảnh. Thừa ảnh còn hơn mất bài.
+  const taken = new Set(list.flatMap((p) => p.shots));
+  const every = Array.from({ length: shotCount }, (_, i) => i);
+  const spare = every.filter((i) => !taken.has(i));
+  for (const p of list) if (!p.shots.length && !p.text) p.shots = spare.length ? spare : every;
   const [{ draft }] = list;
   const one = { ...draft, warnings: [...(draft.warnings ?? []), `Lần gửi này có ${list.length} bài nhưng chưa tự tách được: hãy xem bài gốc.`] };
   if (list.some((p) => !p.shots.length && !p.text)) return { one };

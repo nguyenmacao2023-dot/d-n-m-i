@@ -40,6 +40,10 @@ const GONE_NOTE = 'Bài gốc báo đã bán hoặc đã hết, hỏi lại trư
 const FOUND = /nhặt được|đánh rơi|thất lạc/i;
 const hideName = (v, all) => (FOUND.test(all) ? v.replace(/[ ,]*(?:(?:mang|ghi|có|đứng) )?tên(?: là|:)? ["“]?\p{Lu}[\p{L}]*(?: \p{Lu}[\p{L}]*)+["”]?/gu, '') : v);
 
+// Web hiện số riêng: bỏ dòng chỉ để ghi số ("Liên hệ: 6655 1203") nếu AI vẫn chép vào mô tả. Dòng có nội dung khác thì giữ.
+const contactLine = /^[\s•*-]*(?:(?:liên hệ|lh|gọi|đt|sđt|điện thoại|số điện thoại|zalo|whatsapp|inbox|hoặc|qua|số|mình|:|\/|,|\.)\s*)*\+?\d(?:[ .-]?\d){7,}[\s.]*$/iu;
+const noContact = (v) => v.split('\n').filter((line) => !contactLine.test(line)).join('\n').trim();
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
 export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString()) {
   let posts;
@@ -55,7 +59,7 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
     verdict: gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
     ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
     category: slugs.includes(p.category) ? p.category : '',
-    title: hideName(text(p.title), source(p)), description: hideName(text(p.description), source(p)), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
+    title: hideName(text(p.title), source(p)), description: noContact(hideName(text(p.description), source(p))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),

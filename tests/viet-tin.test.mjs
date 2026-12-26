@@ -114,3 +114,15 @@ test('đồ nhặt được: giấu tên trên giấy tờ, tin khác giữ nguy
   assert.equal(read('Nhặt được ví, trong có thẻ xanh mang tên NGUYEN VAN KHOA. Ai mất gọi mình'), 'Nhặt được ví, trong có thẻ xanh. Ai mất gọi mình');
   assert.equal(read('Quán ăn tên Cô Tám Macao'), 'Quán ăn tên Cô Tám Macao');
 });
+
+test('AI quên ghi ảnh của một bài thì vẫn tách, không mất bài', () => {
+  const p = (title, shots) => ({ title, shots, crops: [], warnings: [] });
+  assert.deepEqual(arrange([p('A', [0]), p('B', [])], 1).parts.map((x) => x.shots), [[0], [0]]);
+  assert.deepEqual(arrange([p('A', [0]), p('B', []), p('C', [2])], 3).parts.map((x) => x.shots), [[0], [1], [2]]);
+  assert.equal(arrange([p('A', []), p('B', [])], 0, 'hai bài').parts, undefined);
+});
+test('bỏ dòng chỉ ghi số điện thoại trong mô tả', () => {
+  const read = (description) => readPosts(JSON.stringify({ posts: [{ title: 'Tin', description }] }), [], 0)[0].description;
+  assert.equal(read('Tuyển phụ bếp.\nLiên hệ: 6655 1203'), 'Tuyển phụ bếp.');
+  assert.equal(read('Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500'), 'Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500');
+});
