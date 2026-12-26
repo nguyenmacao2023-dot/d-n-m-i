@@ -17,13 +17,13 @@ Nghe liên tục chỉ chạy khi ứng dụng đang mở trên màn hình.
 Làm trên staging trước, rồi mới làm trên Production.
 
 1. Chạy `supabase/proposals/sen_chat.sql` (hoàn tác: `sen_chat_rollback.sql`).
-2. Đặt secret `ANTHROPIC_API_KEY` trong Supabase. Không đưa khóa vào kho mã.
+2. Đặt secret `DEEPSEEK_API_KEY` trong Supabase. Không đưa khóa vào kho mã.
 3. Cài hàm: `supabase functions deploy sen`.
 4. Hỏi thử trên bản staging: câu gõ không dấu, câu ngoài lề, câu về tính năng không có.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
 Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
-Model mặc định `claude-haiku-5-5`, đổi bằng secret `SEN_MODEL`.
+Trả lời bằng DeepSeek, model mặc định `deepseek-v4-flash`, đổi bằng secret `SEN_MODEL`.
 
 ## Dạy Sen việc mới
 
