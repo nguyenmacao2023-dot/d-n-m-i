@@ -150,3 +150,11 @@ test('số điện thoại viết bằng chữ thì đổi ra số và bỏ kh�
   assert.equal(read('Gọi sáu sáu năm năm 1407', '66551111').phone, '66551111');
   for (const v of ['Cọc một tháng, thuê ba năm, phòng bốn người, hai giường', 'Giá 1200, 1400, 1600', 'Mở 7 8 9 10 11 12 13 giờ']) { assert.equal(read(v).phone, '', v); assert.equal(read(v).description, v); }
 });
+
+test('bài tố cáo người khác không bao giờ được đăng ngay', () => {
+  const read = (description, category) => readPosts(JSON.stringify({ posts: [{ verdict: 'ready', title: 'Tin', description, category, phone: '66551409' }] }), ['tin-tuc-luat', 'tim-tro'], 0)[0];
+  const p = read('Cẩn thận Trần Văn Bảy lừa em 5000 tiền cọc', 'tin-tuc-luat');
+  assert.equal(p.verdict, 'reject'); assert.equal(p.phone, ''); assert.match(p.warnings[0], /tố cáo/);
+  assert.equal(read('Cho thuê phòng. Dạo này nhiều người bị lừa cọc, xem phòng rồi hãy cọc', 'tim-tro').verdict, 'ask');
+  for (const v of ['Bán hàng uy tín, không lừa đảo', 'Cho thuê phòng, tránh lừa đảo xin gặp trực tiếp']) assert.equal(read(v, 'tim-tro').verdict, 'ready', v);
+});

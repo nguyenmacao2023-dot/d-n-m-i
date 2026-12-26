@@ -45,7 +45,7 @@ export function readQuickDraft(ai) {
   // Không phải tin rao thì không chọn sẵn danh mục, để không lỡ tay đăng vào chợ.
   const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000 - when.length) + when,
     price: items.length > 1 ? '' : text(ai.price).replace(/\D/g, ''), currency, area: text(ai.area), attributes };
-  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], postedAt: text(ai.posted_at) };
+  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], alone: ai.alone === true, postedAt: text(ai.posted_at) };
 }
 
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
@@ -141,6 +141,17 @@ export async function findCrops(shots, loose = false) {
   return out;
 }
 
+/** Vùng này có trên 80% là đúng một màu không. */
+function mostlyPlain(img, { x1, y1, x2, y2 }) {
+  const ctx = Object.assign(document.createElement('canvas'), { width: 80, height: 80 }).getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, x1, y1, x2 - x1, y2 - y1, 0, 0, 80, 80);
+  const { data } = ctx.getImageData(0, 0, 80, 80);
+  const seen = new Map();
+  for (let i = 0; i < data.length; i += 4) { const key = (data[i] >> 3) * 1024 + (data[i + 1] >> 3) * 32 + (data[i + 2] >> 3); seen.set(key, (seen.get(key) ?? 0) + 1); }
+  return Math.max(...seen.values()) / 6400 > 0.8;
+}
+
 /** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
 export async function snapCrops(shots, crops) {
   if (!crops?.length) return crops ?? [];
@@ -152,6 +163,8 @@ export async function snapCrops(shots, crops) {
     const img = new Image();
     img.src = src;
     await img.decode();
+    // Dò không thấy ảnh nào mà chỗ AI chỉ gần như một màu (chữ trên nền trơn) thì AI chỉ nhầm: bỏ khung đó.
+    if (![...found, ...flat].some((f) => f.shot === shot)) { for (const c of said) if (mostlyPlain(img, c)) out[crops.indexOf(c)] = []; continue; }
     const match = (list) => matchCrops(said, list.filter((f) => f.shot === shot), img.width, img.height);
     let right = match(found);
     // Một khung cho cả hàng ảnh ghép thì trả về từng ảnh (grid): số ảnh của từng món khi đó không còn đúng.

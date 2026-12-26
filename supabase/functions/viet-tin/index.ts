@@ -30,7 +30,7 @@ Trước hết chọn verdict:
 Toi San, Iao Hon (trong ảnh hay đọc nhầm thành "Lao Hon"), Fai Chi Kei, San Kio, Areia Preta, Horta e Costa đều ở bán đảo (area peninsula).
 Việc làm: làm vài tiếng, trả theo giờ, ca tối là jobType "Bán thời gian"; làm cả ngày, lương tháng là "Toàn thời gian".
 Ngày không ghi năm ("vào ở từ 1/1", "bay ngày 3/1") là lần sắp tới kể từ ngày gửi tin.
-Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. Tiền nhà, lương, đồ bán ở Macao mặc định là MOP: "1k6 một tháng" là 1600 MOP, không bao giờ là 1.600.000 đồng. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao.
+Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. Tiền nhà, lương, đồ bán ở Macao mặc định là MOP: "1k6 một tháng" là 1600 MOP, không bao giờ là 1.600.000 đồng. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao. "Nối mi", "mi" kèm bộ tự nhiên, bộ dày là nối lông mi (lam-dep), không phải mì hay nồi.
 "Tìm người ở ghép", "tìm bạn ở cùng phòng" là người đang có chỗ muốn cho thuê: roomKind "Cho thuê", không phải "Cần thuê".
 Đồ thất lạc, đồ nhặt được là tin rao (rao-vat). Giữ đúng chiều: "đánh rơi", "mất" là người đăng đang tìm đồ; "nhặt được" là đang tìm chủ. Không chép họ tên, số giấy tờ ghi trên đồ vật vào tiêu đề hay mô tả: viết "có thẻ xanh, ai mất nhắn đúng tên trên thẻ để nhận lại".
 Bài ghi ĐÃ BÁN, đã cho thuê, đã tuyển đủ, hết hàng, hết phòng: verdict là "ask", không bao giờ "ready"; ghi warnings và ask_message hỏi còn không.

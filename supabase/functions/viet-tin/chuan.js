@@ -36,6 +36,10 @@ const GONE = /(?<!\p{L})(?<!(?:chưa|không|nếu|khi|là|sẽ)\s)(?:đã (?:bá
 const GONE_ASK = 'Chào bạn, bài của bạn có ghi là đã hết. Bạn còn không ạ, để mình đăng giúp lên web?';
 const GONE_NOTE = 'Bài gốc báo đã bán hoặc đã hết, hỏi lại trước khi đăng.';
 
+// Bài tố một người lừa đảo: đăng ra là bôi nhọ, lại kèm số và mặt người ta. Không bao giờ cho đăng ngay, và không lấy số người bị tố làm số liên hệ.
+const ACCUSE = /(?<!(?:không|chống|tránh|phòng|chẳng|đừng)\s)(?<!\p{L})(?:lừa (?:đảo|em|mình|tôi|chị|anh|tao|bạn|tiền|cọc|mất|lấy|\d)|bị lừa|kẻ lừa|quỵt|bùng (?:tiền|nợ|cọc)|chiếm đoạt)/iu;
+const ACCUSE_NOTE = 'Bài tố cáo một người, có thể là bôi nhọ: không nên đăng.';
+
 // Đồ nhặt được: tên trên giấy tờ là của người khác, đăng ra thì kẻ gian nhận vơ được. Bỏ cụm "tên NGUYEN VAN A".
 const FOUND = /nhặt được|đánh rơi|thất lạc/i;
 const hideName = (v, all) => (FOUND.test(all) ? v.replace(/[ ,]*(?:(?:mang|ghi|có|đứng) )?tên(?: là|:)? ["“]?\p{Lu}[\p{L}]*(?: \p{Lu}[\p{L}]*)+["”]?/gu, '') : v);
@@ -73,16 +77,19 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const isWrongK = (p) => [p.price, ...objects(p.items).map((i) => i.price)].map(text).some((v) => fixThousand(v, source(p)) !== v);
   const items = (p) => objects(p.items).map((i) => ({ name: text(i.name), price: fixThousand(text(i.price), source(p)), unit: text(i.unit), photo: Number(i.photo) || 0 }));
   const gone = (p) => p.verdict === 'ready' && GONE.test(`${text(p.title)}\n${text(p.description)}\n${text(p.goc)}`);
+  const accuse = (p) => ACCUSE.test(`${source(p)}\n${text(p.goc)}`);
+  // Vừa rao vừa nhắc chuyện lừa đảo thì để người duyệt xem; chỉ có tố cáo thì loại.
+  const blamed = (p) => accuse(p) && (!slugs.includes(p.category) || ['tin-tuc-luat', 'rao-vat'].includes(p.category));
   return posts.map((p) => ({
-    verdict: gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
-    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone) || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
+    verdict: accuse(p) && ['ready', 'ask'].includes(p.verdict) ? (blamed(p) ? 'reject' : 'ask') : gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
+    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: blamed(p) ? '' : text(p.phone) || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
     category: slugs.includes(p.category) ? p.category : '',
     title: hideName(text(p.title), source(p)), description: noContact(noSpelt(noLabel(hideName(text(p.description), source(p))))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
     // Số Macao đủ 8 chữ số mà AI vẫn kêu thiếu chữ số thì bỏ lời kêu đó.
-    warnings: [...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(hasPhone && NO_PHONE.test(w)) && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
+    warnings: [...(accuse(p) ? [ACCUSE_NOTE] : []), ...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(hasPhone && NO_PHONE.test(w)) && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
     shots: list(p.shots).filter(shot), goc: text(p.goc),
