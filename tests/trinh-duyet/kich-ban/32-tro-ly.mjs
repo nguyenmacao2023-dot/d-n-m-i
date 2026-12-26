@@ -83,6 +83,18 @@ export default [
     await say('có ai bán tủ lạnh không', 'tủ lạnh');
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
+  ['tính nhẩm, đếm ngày, nói lại: đáp ngay, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    const say = async (q, has, n) => {
+      await ask(page, q);
+      await page.waitForFunction(([has, n]) => { const all = [...document.querySelectorAll('#sheet .sen-bot')]; return all.length === n && all.at(-1).textContent.includes(has); }, [has, n]);
+    };
+    await say('250 nhân 8 bằng bao nhiêu', '2.000', 1);
+    await say('nói chậm thôi', '2.000', 2);
+    await say('còn mấy ngày nữa đến tết', 'Tết Nguyên đán', 3);
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

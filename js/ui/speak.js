@@ -7,6 +7,9 @@ const synth = globalThis.speechSynthesis;
 const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
 let reading = null; // nút đang đọc
 let current = null; // câu đang chờ đọc
+// Người nghe bảo "nói chậm" thì chậm tới khi đóng ứng dụng.
+let pace = 1;
+export const setPace = (slow) => { pace = slow ? 0.75 : 1; };
 const START_WAIT = 4000; // máy thiếu giọng hay im luôn, không báo gì
 
 export const canSpeak = () => Boolean(synth && globalThis.SpeechSynthesisUtterance);
@@ -32,7 +35,7 @@ export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = 
   if (voices.length && !voice) { if (!quiet) toast(t('sen.noVoice'), 'error'); return false; }
   // Không đọc biểu tượng và dấu ngã điệu đà thành tiếng.
   const say = new SpeechSynthesisUtterance(text.replace(/[\p{Extended_Pictographic}\uFE0F~]/gu, ''));
-  Object.assign(say, { lang: code, rate: code === 'zh-HK' ? 0.9 : 1, pitch: code === 'zh-HK' ? 1 : 1.3, ...(voice && { voice }) });
+  Object.assign(say, { lang: code, rate: (code === 'zh-HK' ? 0.9 : 1) * pace, pitch: code === 'zh-HK' ? 1 : 1.3, ...(voice && { voice }) });
   let started = false;
   const silent = () => { // không phát được tiếng nào: nói ra bằng chữ
     if (current !== say) return;

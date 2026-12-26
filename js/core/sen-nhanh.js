@@ -101,6 +101,43 @@ export function officeAsked(text) {
   return name.includes(' ') || /^(dsal|dsi|dspa|cpsp|psp|dsat|dsedj)$/.test(name) ? name : null;
 }
 
+/* ----- nói lại, hỏi nối tiếp, đếm ngày, tính nhẩm ----- */
+/** "nói lại đi" → 'again'; "nói chậm thôi" → 'slow'; "nói nhanh lên" → 'fast'. */
+export function sayAgain(text) {
+  const said = plain(text).replace(/^sen (oi )?/, '').replace(/( (di|nhe|nha|a|sen|cho (minh|toi)( nghe)?|giup (minh|toi)))+$/, '');
+  if (/^(noi|doc) cham( (hon|lai|thoi|mot chut|chut))*$/.test(said)) return 'slow';
+  if (/^(noi|doc) nhanh( (hon|len|lai|mot chut|chut))*$/.test(said)) return 'fast';
+  return /^((noi|doc|nhac) lai( (lan nua|cau (vua roi|do|nay)))?|(chua|khong) nghe (ro|duoc|thay)( gi)?|gi co|sao co)$/.test(said) ? 'again' : null;
+}
+/** Sau khi xem phòng, việc: "còn ở Taipa thì sao", "rẻ hơn không", "dưới 3000 thì sao". */
+export function refine(text) {
+  const said = plain(text);
+  if (said.split(' ').length > 8) return null;
+  const cheaper = /\b(re hon|re nhat|gia re|cai nao re)\b/.test(said);
+  const filters = filtersOf(text);
+  if (!cheaper && !(Object.keys(filters).length && /^(sen oi )?(con |the |vay )?(o |khu |duoi |toi da |khong qua |tam |khoang )|\bthi sao\b/.test(said))) return null;
+  return { ...filters, ...(cheaper && { sort: 'gia_tang' }) };
+}
+const EVENTS = [['lny-1', /\btet( nguyen dan| am| am lich| ta)?$/], ['new-year', /\btet (duong lich|tay)$/], ['mid-autumn', /\btrung thu$/], ['vn-national', /\b(quoc khanh( viet nam)?|2 thang 9)$/], ['dragon-boat', /\btet doan ngo$/], ['christmas-eve', /\b(noel|giang sinh)$/], ['macao-sar', /\bthanh lap (dac khu|macao)$/], ['hung-kings', /\bgio to( hung vuong)?$/], ['ong-tao', /\bong (cong )?(ong )?tao$/]];
+/** "còn mấy ngày nữa đến Tết" → 'lny-1'. */
+export function countdownTo(text) {
+  const said = plain(text).replace(/( (nua|vay|nhi|a|sen|nhe|nha|the))+$/, '');
+  if (!/\b(may ngay|bao nhieu ngay|bao lau|khi nao|bao gio)\b/.test(said)) return null;
+  const rest = said.replace(/ (la )?(khi nao|bao gio|ngay may)$/, '');
+  return EVENTS.find(([, re]) => re.test(rest))?.[0] ?? null;
+}
+/** "250 nhân 8 bằng bao nhiêu" → { a: 250, op: '×', b: 8, value: 2000 }. */
+export function sum(text) {
+  const said = text.toLowerCase().replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/[?=]/g, ' ').trim();
+  const m = said.match(/^(?:sen ơi,? )?(?:tính (?:giúp |cho )?(?:mình |tôi )?)?(\d+(?:\.\d+)?) *(cộng|trừ|nhân|chia|\+|-|x|×|\*|\/|:) *(?:cho |với )?(\d+(?:\.\d+)?)(?: +(?:bằng|là|được))?(?: +(?:bao nhiêu|mấy))?(?: +(?:vậy|nhỉ|đi))?$/);
+  if (!m) return null;
+  const [a, b] = [Number(m[1]), Number(m[3])];
+  const op = { cộng: '+', '+': '+', trừ: '−', '-': '−', nhân: '×', x: '×', '×': '×', '*': '×' }[m[2]] ?? '÷';
+  if (op === '÷' && b === 0) return null;
+  const value = Math.round({ '+': a + b, '−': a - b, '×': a * b, '÷': a / b }[op] * 100) / 100;
+  return Number.isFinite(value) && Math.abs(value) < 1e15 ? { a, op, b, value } : null;
+}
+
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim();

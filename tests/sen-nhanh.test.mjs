@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -50,4 +50,25 @@ test('khẩn cấp, tiếng Quảng, tìm đồ, xe buýt, cơ quan', () => {
   assert.equal(officeAsked('cục lao động ở đâu vậy'), 'cuc lao dong');
   assert.equal(officeAsked('nút đăng ở đâu'), 'nut dang');
   assert.equal(officeAsked('cái đó ở đâu'), 'cai do');
+});
+
+test('nói lại, hỏi nối, đếm ngày, tính nhẩm', () => {
+  assert.equal(sayAgain('nói lại đi'), 'again');
+  assert.equal(sayAgain('mình chưa nghe rõ'), null);
+  assert.equal(sayAgain('chưa nghe rõ'), 'again');
+  assert.equal(sayAgain('Sen ơi nói chậm thôi nha'), 'slow');
+  assert.equal(sayAgain('đọc nhanh lên'), 'fast');
+  assert.equal(sayAgain('làm ơn nói chậm hơn tiếng quảng'), null);
+  assert.deepEqual(refine('còn ở Taipa thì sao'), { area: 'taipa' });
+  assert.deepEqual(refine('dưới 3000 thì sao'), { max: 3000 });
+  assert.deepEqual(refine('có cái nào rẻ hơn không'), { sort: 'gia_tang' });
+  for (const q of ['ở Taipa', 'thời tiết thế nào']) assert.equal(refine(q) && dataKind(q), null, q);
+  assert.equal(countdownTo('còn mấy ngày nữa đến Tết'), 'lny-1');
+  assert.equal(countdownTo('bao giờ tới trung thu vậy'), 'mid-autumn');
+  assert.equal(countdownTo('tết dương lịch còn bao lâu'), null);
+  assert.equal(countdownTo('còn bao lâu nữa đến tết dương lịch'), 'new-year');
+  assert.equal(countdownTo('tết này đi đâu'), null);
+  assert.deepEqual(sum('250 nhân 8 bằng bao nhiêu'), { a: 250, op: '×', b: 8, value: 2000 });
+  assert.equal(sum('1.000 chia 3').value, 333.33);
+  for (const q of ['5 chia 0', 'phòng 2 người', 'xe 26a', '2 cộng đồng']) assert.equal(sum(q), null, q);
 });
