@@ -81,7 +81,7 @@ export default [
     x.s.quick.push({ id: crypto.randomUUID(), body: 'nội dung gốc', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString(),
       draft: { verdict: 'ready', posted_at: 'khoảng 20:51 ngày 25/12/2026', category: 'thanh-ly', title: 'Bán vali cỡ lớn', description: 'Vali còn tốt.', price: '200', currency: 'MOP', warnings: ['Xem lại khu vực'] } });
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
-    x.ok((await page.locator('#main').innerText()).includes('Claude đã viết sẵn'), 'Danh sách không báo đã viết sẵn');
+    x.ok((await page.locator('#main').innerText()).includes('AI đã viết sẵn'), 'Danh sách không báo đã viết sẵn');
     x.ok((await page.locator('#main').innerText()).includes('20:51 ngày 25/12/2026'), 'Danh sách không ghi giờ bài gốc');
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
     await page.locator('[data-post] [name=title]').waitFor();

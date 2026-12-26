@@ -15,7 +15,7 @@ export function readPosts(reply, slugs, shotCount) {
   const shot = (i) => Number.isInteger(i) && i >= 0 && i < shotCount;
   return posts.map((p) => ({
     verdict: VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
-    ask_message: text(p.ask_message), posted_at: text(p.posted_at), seller: text(p.seller), phone: text(p.phone),
+    ask_message: text(p.ask_message), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
     category: slugs.includes(p.category) ? p.category : '',
     title: text(p.title), description: text(p.description), price: text(p.price), currency: text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
