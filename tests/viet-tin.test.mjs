@@ -21,6 +21,7 @@ const shot = 'data:image/png;base64,AAAA';
 let db; let split; const reseller = [];
 globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
   const u = new URL(url);
+  if (u.pathname === '/rest/v1/rpc/use_ai_help') return new Response(null, { status: 204 });
   if (u.hostname === 'xai247.xyz') { reseller.push(JSON.parse(body)); return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '```json\n' + JSON.stringify({ posts: ai.posts }) + '\n```' } }] })); }
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status });
   if (u.pathname === '/auth/v1/user') return headers.authorization === 'Bearer u1' ? json({ id: 'u1' }) : json({}, 401);
@@ -83,4 +84,12 @@ test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trườ
 test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', () => {
   const read = (key, value) => readPosts(JSON.stringify({ posts: [{ attributes: [{ key, value }] }] }), [], 0, '2026-12-26T08:00:00Z')[0].attributes[0].value;
   assert.deepEqual([read('moveIn', '2026-01-01'), read('moveIn', '2026-12-20'), read('travelDate', '2027-01-03'), read('other', '2026-01-01')], ['2027-01-01', '2026-12-20', '2027-01-03', '2026-01-01']);
+});
+
+test('nút Viết giúp cũng dùng được nơi bán lại', async () => {
+  await import('../supabase/functions/viet-giup/index.ts');
+  ai.posts = [{ title: 'Bán quạt', category: 'thanh-ly', price: '80', seller: 'không trả ra' }];
+  const res = await handler(new Request('http://fn', { method: 'POST', headers: { authorization: 'Bearer u1' }, body: JSON.stringify({ text: 'ban quat 80', categories: [{ slug: 'thanh-ly' }] }) }));
+  const out = await res.json();
+  assert.deepEqual([res.status, out.title, out.category, out.price, out.seller], [200, 'Bán quạt', 'thanh-ly', '80', undefined]);
 });
