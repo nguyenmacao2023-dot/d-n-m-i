@@ -34,6 +34,7 @@ export default [
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
     x.same(await page.locator('#sheet .sen-bot img').count(), 0, 'Câu trả lời bị chèn thành HTML');
     x.same(x.s.state.senAsked.messages.at(-1).content, 'xe buyt o dau', 'Gửi sai câu hỏi');
+    x.same(await page.locator('#sheet .sen-bot [data-tour=bus]').count(), 1, 'Thiếu nút dẫn từng bước');
     await page.click('#sheet .sen-bot a.sen-go');
     await page.waitForFunction(() => location.hash === '#/xe-buyt');
     await talk(page);
