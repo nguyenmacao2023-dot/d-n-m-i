@@ -4,16 +4,31 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped } from './quick-rules.js';
-import { findPhotos, matchCrops, keepFirst } from './photo-split.js';
+import { findPhotos, matchCrops, matchRows, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
-export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts', {}) : []);
+// Danh sách chỉ lấy chữ: mỗi ảnh chụp vài trăm KB, tải kèm thì ba mươi tin trên mạng chậm là quá giờ, trang không mở được.
+export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id,body,phone,created_at,seller,source,draft,user_id', {}) : []);
+const photos = new Map();
+/** Ảnh của một tin chờ. Ảnh tin chờ không đổi nên nhớ lại: đăng xong một tin rồi quay về danh sách thì không tải lại. */
+export async function quickPhotos(id) {
+  if (!photos.has(id)) {
+    const [row] = await api.rpc(`admin_quick_posts?select=images,shots&id=eq.${id}`, {}, { timeout: 60000 });
+    if (photos.size >= 40) photos.delete(photos.keys().next().value);
+    photos.set(id, { images: row?.images ?? [], shots: row?.shots ?? [] });
+  }
+  return photos.get(id);
+}
 // Chỉ lấy mã tin để đếm, không tải ảnh. Lỗi thì coi như 0 để trang vẫn mở.
 export const countQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id', {}).then((rows) => rows.length, () => 0) : 0);
 /** Cho tin vừa đăng đứng tên người gửi tin chờ. Trả về false nếu không chuyển. */
 export const handOver = (listing, quick) => api.rpc('hand_over_listing', { p_listing: listing, p_quick: quick });
-export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
+export const deleteQuick = async (id) => { await api.rpc('delete_quick_post', { p_id: id }); photos.delete(id); };
+
+/** Tin chờ của chính mình, và câu trả lời cho điều bot hỏi. */
+export const myQuick = async () => (hasFeature('botHoi') ? api.rpc('my_quick_posts', {}) : []);
+export const answerQuick = (id, answer) => api.rpc('answer_quick_post', { p_id: id, p_text: answer });
 
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
 const text = (v) => String(v ?? '');
@@ -41,7 +56,7 @@ export function readQuickDraft(ai) {
   // Không phải tin rao thì không chọn sẵn danh mục, để không lỡ tay đăng vào chợ.
   const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000 - when.length) + when,
     price: items.length > 1 ? '' : text(ai.price).replace(/\D/g, ''), currency, area: text(ai.area), attributes };
-  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], postedAt: text(ai.posted_at) };
+  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], alone: ai.alone === true, postedAt: text(ai.posted_at) };
 }
 
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
@@ -137,11 +152,22 @@ export async function findCrops(shots, loose = false) {
   return out;
 }
 
+/** Vùng này có trên 80% là đúng một màu không. */
+function mostlyPlain(img, { x1, y1, x2, y2 }) {
+  const ctx = Object.assign(document.createElement('canvas'), { width: 80, height: 80 }).getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, x1, y1, x2 - x1, y2 - y1, 0, 0, 80, 80);
+  const { data } = ctx.getImageData(0, 0, 80, 80);
+  const seen = new Map();
+  for (let i = 0; i < data.length; i += 4) { const key = (data[i] >> 3) * 1024 + (data[i + 1] >> 3) * 32 + (data[i + 2] >> 3); seen.set(key, (seen.get(key) ?? 0) + 1); }
+  return Math.max(...seen.values()) / 6400 > 0.8;
+}
+
 /** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
-export async function snapCrops(shots, crops) {
+export async function snapCrops(shots, crops, alone = false) {
   if (!crops?.length) return crops ?? [];
   const [found, flat] = await Promise.all([findCrops(shots), findCrops(shots, true)]);
-  const out = [...crops];
+  const out = crops.map((c) => [c]);
   for (const [shot, src] of shots.entries()) {
     const said = crops.filter((c) => c.shot === shot);
     if (!said.length) continue;
@@ -150,10 +176,17 @@ export async function snapCrops(shots, crops) {
     await img.decode();
     const match = (list) => matchCrops(said, list.filter((f) => f.shot === shot), img.width, img.height);
     let right = match(found);
+    // Một khung cho cả hàng ảnh ghép thì trả về từng ảnh (grid): số ảnh của từng món khi đó không còn đúng.
+    const rows = right === said && matchRows(said, found.filter((f) => f.shot === shot), img.width, img.height);
+    if (rows) { said.forEach((c, n) => { out[crops.indexOf(c)] = n ? [] : rows.map((r) => ({ ...r, shot, grid: true })); }); continue; }
     if (right === said) right = match(flat);
-    said.forEach((c, n) => { out[crops.indexOf(c)] = { ...right[n], shot }; });
+    // Không khớp ảnh nào mà chỗ AI chỉ gần như một màu (chữ trên nền trơn) thì AI chỉ nhầm: bỏ khung đó.
+    said.forEach((c, n) => { out[crops.indexOf(c)] = right === said && mostlyPlain(img, c) ? [] : [{ ...right[n], shot }]; });
   }
-  return out;
+  const all = out.flat();
+  // Cả lần gửi chỉ có một bài: ảnh dò được mà AI bỏ sót cũng là của bài này, xếp vào cuối để số ảnh của từng món không đổi.
+  const same = (a, b) => a.shot === b.shot && Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 0.3 * (b.x2 - b.x1) && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 0.3 * (b.y2 - b.y1);
+  return alone && all.length ? [...all, ...found.filter((f) => !all.some((c) => same(c, f)))] : all;
 }
 
 /** Ghi tên món và giá lên đúng ảnh mà bản viết chỉ (photo: số thứ tự ảnh, từ 1). Ảnh không rõ món nào thì để nguyên. */

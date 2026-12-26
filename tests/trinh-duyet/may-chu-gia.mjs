@@ -447,7 +447,11 @@ export function createServer({ categories = {} } = {}) {
       if (!RPC[m[1]]) throw new Unsupported(`hàm ${m[1]}`);
       if (!me && !PUBLIC_RPC.has(m[1])) throw new DbError('42501', 'permission denied for function', 401);
       if (m[1].startsWith('admin_') && !isAdmin(me)) throw new DbError('42501');
-      return { json: RPC[m[1]](body ?? {}, me) };
+      const out = RPC[m[1]](body ?? {}, me);
+      // Hàm trả về nhiều dòng thì nhận bộ lọc id và chọn cột trên địa chỉ, như máy chủ thật.
+      const [one, cols] = [u.searchParams.get('id')?.slice(3), u.searchParams.get('select')?.split(',')];
+      if (!Array.isArray(out) || (!one && !cols)) return { json: out };
+      return { json: out.filter((r) => !one || r.id === one).map((r) => (cols ? Object.fromEntries(cols.map((k) => [k, r[k] ?? null])) : r)) };
     }
     if ((m = /^\/rest\/v1\/(\w+)$/.exec(path))) {
       const table = m[1];
@@ -517,6 +521,8 @@ export function createServer({ categories = {} } = {}) {
       l.owner_id = from.user_id; delete l.category_data.proxy; delete l.category_data.seller;
       return true;
     },
+    my_quick_posts: (a, me) => quick.filter((q) => q.user_id === (me?.id ?? me)).map((q) => ({ answers: 0, draft: null, ...q })),
+    answer_quick_post: (a) => { const q = quick.find((x) => x.id === a.p_id); Object.assign(q, { body: `${q.body}\n\nNgười gửi trả lời: ${a.p_text}`, draft: null, answers: (q.answers ?? 0) + 1 }); return null; },
     add_quick_lesson: (a) => { lessons.push({ ...a, changed: JSON.stringify(a.p_bot) !== JSON.stringify(a.p_final) }); return null; },
     quick_lesson_stats: () => ({ total: lessons.length, same: lessons.filter((x) => !x.changed).length }),
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },

@@ -1,9 +1,10 @@
+import { guessQuick } from '../js/services/quick-rules.js';
 // Hàm viet-tin chạy thật bằng Node, với database và AI giả.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { arrange } from '../supabase/functions/viet-tin/tach.js';
-import { readPosts } from '../supabase/functions/viet-tin/chuan.js';
+import { arrange, pickLessons } from '../supabase/functions/viet-tin/tach.js';
+import { readPosts, missed, noteMissed } from '../supabase/functions/viet-tin/chuan.js';
 
 const ai = { posts: [], calls: 0 };
 globalThis.fakeAi = ai;
@@ -70,6 +71,13 @@ test('bài không chỉ ra ảnh thì không tách, nhắc người duyệt', ()
   assert.match(out.one.warnings[0], /2 bài/);
 });
 
+test('chỉ có chữ mà nhiều bài: tách khi chép đúng đoạn chữ, bịa đoạn chữ thì không', () => {
+  const body = '1. Pass xe đẩy 200.\n\n2. Cần tìm phòng tầm 3k.';
+  const good = arrange([{ title: 'A', goc: '1. Pass xe đẩy 200.' }, { title: 'B', goc: '2. Cần tìm   phòng tầm 3k.' }], 0, body);
+  assert.deepEqual(good.parts.map((p) => [p.body, p.shots, p.draft.title, 'goc' in p.draft]), [['1. Pass xe đẩy 200.', [], 'A', false], ['2. Cần tìm   phòng tầm 3k.', [], 'B', false]]);
+  assert.equal(arrange([{ title: 'A', goc: '1. Pass xe đẩy 200.' }, { title: 'B', goc: 'Bán nhà giá rẻ lắm' }], 0, body).parts, undefined);
+});
+
 test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trường đúng kiểu', async () => {
   delete env.ANTHROPIC_API_KEY; env.DEEPSEEK_API_KEY = 'd'; env.VIET_TIN_DAILY = '50';
   await import('../supabase/functions/viet-tin/index.ts?ban-lai'); // đọc lại secret
@@ -118,4 +126,52 @@ test('bỏ dòng chỉ ghi số điện thoại trong mô tả', () => {
   const read = (description) => readPosts(JSON.stringify({ posts: [{ title: 'Tin', description }] }), [], 0)[0].description;
   assert.equal(read('Tuyển phụ bếp.\nLiên hệ: 6655 1203'), 'Tuyển phụ bếp.');
   assert.equal(read('Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500'), 'Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500');
+});
+
+test('bài học: mỗi danh mục tối đa hai, mới nhất trước', () => {
+  const rows = ['thanh-ly', 'thanh-ly', 'thanh-ly', 'tim-tro'].map((category, n) => ({ n, final: { category } }));
+  assert.deepEqual(pickLessons(rows).map((r) => r.n), [0, 1, 3]);
+  assert.deepEqual(pickLessons([]), []);
+});
+
+test('người gửi trả lời bot: mô tả không còn nhãn, đã điền số ở ô riêng thì không kêu thiếu số', () => {
+  const reply = JSON.stringify({ posts: [{ verdict: 'ready', title: 'Cho thuê phòng', description: 'Phòng gần chợ Đỏ.\n\nNgười gửi trả lời: Giá 3200, cọc 1 tháng', warnings: ['Thiếu số điện thoại liên hệ', 'Bài đăng không có số điện thoại, cần liên hệ qua inbox', 'Không rõ ngày có thể vào ở'] }] });
+  const [p] = readPosts(reply, [], 0, undefined, true);
+  assert.equal(p.description, 'Phòng gần chợ Đỏ.\n\nGiá 3200, cọc 1 tháng');
+  assert.deepEqual(p.warnings, ['Không rõ ngày có thể vào ở']);
+  assert.equal(readPosts(reply, [], 0)[0].warnings.length, 3);
+  assert.ok(!guessQuick('Pass ghế gỗ\n\nNgười gửi trả lời: 100 mop').values.description.includes('Người gửi trả lời'));
+});
+
+test('số điện thoại viết bằng chữ thì đổi ra số và bỏ khỏi mô tả', () => {
+  const read = (description, phone = '') => readPosts(JSON.stringify({ posts: [{ title: 'Tin', description, phone }] }), [], 0)[0];
+  const p = read('Pass ghế xoay ở Coloane.\nLiên hệ: số sáu sáu năm năm 1407 (chị Phụng).');
+  assert.equal(p.phone, '66551407'); assert.equal(p.description, 'Pass ghế xoay ở Coloane.');
+  assert.equal(read('Gọi sáu sáu năm năm 1407', '66551111').phone, '66551111');
+  for (const v of ['Cọc một tháng, thuê ba năm, phòng bốn người, hai giường', 'Giá 1200, 1400, 1600', 'Mở 7 8 9 10 11 12 13 giờ']) { assert.equal(read(v).phone, '', v); assert.equal(read(v).description, v); }
+});
+
+test('bài tố cáo người khác không bao giờ được đăng ngay', () => {
+  const read = (description, category) => readPosts(JSON.stringify({ posts: [{ verdict: 'ready', title: 'Tin', description, category, phone: '66551409' }] }), ['tin-tuc-luat', 'tim-tro'], 0)[0];
+  const p = read('Cẩn thận Trần Văn Bảy lừa em 5000 tiền cọc', 'tin-tuc-luat');
+  assert.equal(p.verdict, 'reject'); assert.equal(p.phone, ''); assert.match(p.warnings[0], /tố cáo/);
+  assert.equal(read('Cho thuê phòng. Dạo này nhiều người bị lừa cọc, xem phòng rồi hãy cọc', 'tim-tro').verdict, 'ask');
+  for (const v of ['Bán hàng uy tín, không lừa đảo', 'Cho thuê phòng, tránh lừa đảo xin gặp trực tiếp']) assert.equal(read(v, 'tim-tro').verdict, 'ready', v);
+});
+
+test('AI chép số bằng chữ vào ô số thì web tự đổi; tên gọi ở bài nhặt đồ cũng giấu', () => {
+  const read = (p) => readPosts(JSON.stringify({ posts: [{ title: 'Tin', ...p }] }), [], 0)[0];
+  assert.equal(read({ phone: 'sáu sáu năm năm 1407' }).phone, '66551407');
+  assert.equal(read({ phone: '+852 9123 4567' }).phone, '+852 9123 4567');
+  assert.equal(read({ phone: '6655 1407 (chị Phụng)' }).phone, '6655 1407');
+  assert.equal(read({ description: 'Nhặt được ví. Ai quen biết anh Khoa xin báo giúp.' }).description, 'Nhặt được ví. Ai quen biết chủ đồ xin báo giúp.');
+});
+
+test('AI thấy bốn bài mà chỉ viết một thì phải báo, không im lặng mất tin', () => {
+  const read = (thay, n) => readPosts(JSON.stringify({ thay, posts: Array.from({ length: n }, () => ({ title: 'A' })) }), [], 1);
+  const four = ['a', 'b', 'c', 'd'];
+  assert.equal(missed(read(four, 1)), 3); assert.equal(missed(read(four, 4)), 0); assert.equal(missed(read(undefined, 1)), 0);
+  const { one } = arrange(noteMissed(read(four, 1)), 1);
+  assert.match(one.warnings[0], /4 bài/); assert.equal(one.alone, false);
+  assert.equal(arrange(read(['a'], 1), 1).one.alone, true);
 });

@@ -78,7 +78,8 @@ function timeWarnings(text, sentAt, now) {
 
 export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   const text = String(body ?? '').normalize('NFC').trim();
-  const clean = text.replace(PHONE, '').replace(/[ \t]{2,}/g, ' ').trim();
+  // Câu người gửi trả lời bot nằm cuối bài kèm nhãn: chỉ bỏ nhãn, không để nhãn lên tin đăng.
+  const clean = text.replace(PHONE, '').replace(/^Người gửi trả lời: */gmu, '').replace(/[ \t]{2,}/g, ' ').trim();
   const risks = RISKS.filter(([, re]) => re.test(text));
   const scored = CATEGORY.map(([slug, list]) => [slug, (clean.match(words(list)) ?? []).length]).sort((a, b) => b[1] - a[1]);
   const selling = (clean.match(SELL) ?? []).length > 0;
@@ -183,4 +184,11 @@ export function guessTyped(text) {
   while (tail.test(values.title)) values.title = values.title.replace(tail, '');
   values.title &&= values.title[0].toLocaleUpperCase('vi') + values.title.slice(1);
   return values;
+}
+
+/** Tin đang đăng trên chợ có nội dung giống tin chờ này: cùng một bài gửi lại thì không đăng thêm lần nữa. */
+export function postedTwin(post, listings) {
+  const plain = (text) => String(text ?? '').split(/\n+(?:BẢNG GIÁ|🕒)/)[0];
+  const written = post.draft ? `${post.draft.title ?? ''} ${post.draft.description ?? ''}` : '';
+  return listings.find((l) => alike(written, `${l.title} ${plain(l.description)}`) || alike(post.body, plain(l.description))) ?? null;
 }

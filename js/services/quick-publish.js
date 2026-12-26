@@ -9,11 +9,13 @@ import { cropShots, dropTwins, findCrops, snapCrops, labelPhotos, findPlace, ill
 /** Điền sẵn chữ, vị trí và ảnh cho một tin chờ. */
 export async function prepareQuick(quick, ai) {
   // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
+  // AI quên chỉ ảnh mà cả lần gửi chỉ có một bài (alone) thì cũng tự dò.
   // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
-  const own = !ai.crops.length && (ai.basic || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && ai.verdict !== 'not_listing';
-  const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops).catch(() => ai.crops);
+  const own = !ai.crops.length && (ai.basic || ai.alone || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && !['not_listing', ...(ai.alone ? ['reject'] : [])].includes(ai.verdict);
+  const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops, ai.alone).catch(() => ai.crops);
   const pieces = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
-  const { images: cut, items } = await dropTwins(pieces, ai.items ?? []).catch(() => ({ images: pieces, items: ai.items ?? [] }));
+  const listed = (ai.items ?? []).map((i) => (crops.some((c) => c.grid) ? { ...i, photo: 0 } : i));
+  const { images: cut, items } = await dropTwins(pieces, listed).catch(() => ({ images: pieces, items: listed }));
   const chosen = quick.images.length ? quick.images : cut;
   const images = [...await labelPhotos(chosen, quick.images.length ? ai.items ?? [] : items, ai.values.currency).catch(() => chosen), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
   const values = { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' };
@@ -39,6 +41,9 @@ export function publishInput({ values, images }) {
 const LEARNT = ['category', 'title', 'description', 'price', 'area'];
 // Bài học chỉ giữ chữ của tin, không giữ số điện thoại.
 const lesson = (v) => Object.fromEntries(LEARNT.map((key) => [key, String(v?.[key] ?? '').replace(/\r/g, '').replace(/\+?\d(?:[ .-]?\d){7,}/g, '').trim().slice(0, 1500)]));
+
+/** Chữ của các tin mới đăng, để so trùng. Lỗi thì coi như không có, trang duyệt vẫn mở. */
+export const recentListings = () => api.select('listings', [['select', 'id,title,description'], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ['order', 'published_at.desc'], ['limit', '200']]).catch(() => []);
 
 /** Ghi lại bot viết gì và đã đăng gì, để lần sau bot viết theo. Chưa cài bảng này thì thôi, không chặn việc đăng. */
 export const learn = (bot, final) => (hasFeature('vietTin') ? api.rpc('add_quick_lesson', { p_bot: lesson(bot), p_final: lesson(final) }).catch((error) => console.warn(error)) : Promise.resolve());
