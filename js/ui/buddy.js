@@ -52,9 +52,9 @@ function place() {
    Đã được kéo tới chỗ nào thì ở yên chỗ đó. */
 const PRESSABLE = '#main :is(a, button, input, select, textarea, summary, [role=button])';
 const HIDDEN_SHARE = 0.15; // che chưa tới chừng này của một nút (góc thẻ tin lớn) thì vẫn đọc và bấm được
-let dodgeTimer;
+let dodgeTimer, held = false;
 function dodge() {
-  if (dragging || resting || !pet.getClientRects().length || readStore('senSpot', null)) return;
+  if (held || dragging || resting || !pet.getClientRects().length || readStore('senSpot', null)) return;
   if (wrap.classList.contains('is-tucked') || !menu.hidden || !bubble.hidden || !mic.hidden) { dodgeSoon(1000); return; }
   const size = pet.offsetWidth, right = innerWidth - parseFloat(getComputedStyle(pet).right);
   const floor = lowest(false), home = floor + (document.querySelector('.has-fab') ? 0 : 24);
@@ -156,6 +156,9 @@ const CHOICES = [
 /* ----- kéo bằng ngón tay ----- */
 function draggable() {
   let start = null, moved = false;
+  // Đang bị chạm hay chuột đã tới nơi thì mèo đứng yên cho người ta nắm; buông ra rồi mới né tiếp.
+  pet.addEventListener('pointerenter', () => { held = true; });
+  pet.addEventListener('pointerleave', () => { held = false; dodgeSoon(); });
   pet.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     e.preventDefault(); // không cho trình duyệt bôi đen rồi kéo chữ, làm đứt cú kéo

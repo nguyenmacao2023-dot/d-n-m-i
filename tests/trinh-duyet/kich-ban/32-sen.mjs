@@ -19,8 +19,7 @@ const faults = () => {
 const menu = async (page, id) => { await page.click('.sen-pet'); await page.click(`.sen-menu [data-sen=${id}]`); };
 const box = (page) => page.locator('.sen-pet').boundingBox();
 async function drag(page, x, y) {
-  const r = await box(page);
-  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.locator('.sen-pet').hover(); // chạm tới là mèo đứng yên
   await page.mouse.down();
   await page.mouse.move(x, y, { steps: 6 });
   await page.mouse.up();
