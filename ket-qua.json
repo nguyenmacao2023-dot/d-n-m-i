@@ -1,0 +1,88 @@
+[
+  {
+    "name": "Mở app: trang Chợ hiện đủ, không mời cài nữa, trang nhận ra cầu nối",
+    "ok": true
+  },
+  {
+    "name": "Kiểu Nâng cao và nền tối: thanh trạng thái đổi theo",
+    "ok": true
+  },
+  {
+    "name": "Nút Quay lại: về trang trước, ở trang đầu thì thu app xuống chứ không thoát",
+    "ok": true
+  },
+  {
+    "name": "Lưu ảnh tờ rơi vào Thư viện ảnh",
+    "ok": true,
+    "note": "-rwxrwx--- 1 u0_a188 media_rw 189245 2026-12-26 00:12 cho-viet-macao.jpg"
+  },
+  {
+    "name": "Chia sẻ ảnh mở bảng chia sẻ của máy",
+    "ok": true,
+    "note": "com.android.intentresolver/.ChooserActivity"
+  },
+  {
+    "name": "Đăng nhanh: bấm chọn ảnh thì mở bảng chọn; hủy thì trang còn nguyên",
+    "ok": true,
+    "note": "com.android.intentresolver/.ChooserActivity"
+  },
+  {
+    "name": "Bàn phím hiện lên không che ô đang viết, 5 lần liền",
+    "ok": true,
+    "note": [
+      2025,
+      1527,
+      1944,
+      1404,
+      1244
+    ]
+  },
+  {
+    "name": "Micro: chỉ hỏi khi cần, cho phép thì ghi được",
+    "ok": true
+  },
+  {
+    "name": "Vị trí: từ chối thì trang nhận lỗi, app không hỏng",
+    "ok": true
+  },
+  {
+    "name": "Đọc thành tiếng bằng giọng của máy",
+    "ok": true,
+    "note": "1 giọng, thử en-US"
+  },
+  {
+    "name": "Bấm số điện thoại thì mở ứng dụng gọi, có sẵn số",
+    "ok": true,
+    "note": "com.google.android.dialer/com.android.dialer.main.impl.MainActivity"
+  },
+  {
+    "name": "Liên kết trang khác mở ra ngoài, trang trong app giữ nguyên",
+    "ok": true,
+    "note": "com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity"
+  },
+  {
+    "name": "Đăng nhập Google mở trình duyệt, không mở trong app",
+    "ok": true,
+    "note": "com.android.chrome/com.google.android.apps.chrome.IntentDispatcher"
+  },
+  {
+    "name": "Xong ở trình duyệt thì app mở lại đúng trang đang dở",
+    "ok": true
+  },
+  {
+    "name": "Xoay ngang rồi dọc: chữ đang viết còn nguyên",
+    "ok": true
+  },
+  {
+    "name": "Không có lỗi JavaScript nào",
+    "ok": true
+  },
+  {
+    "name": "Mất mạng: hiện màn hình của app, có mạng lại bấm Thử lại là vào",
+    "ok": true
+  },
+  {
+    "name": "Bản cài thật mở được web chính",
+    "ok": true
+  }
+]

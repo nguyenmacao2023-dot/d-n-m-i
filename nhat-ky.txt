@@ -1,0 +1,57 @@
+Máy ảo: Android 14 | Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Mở app: trang Chợ hiện đủ, không mời cài nữa, trang nhận ra cầu nối
+ĐẠT  Kiểu Nâng cao và nền tối: thanh trạng thái đổi theo
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Warning: Activity not started, its current task has been brought to the front
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Nút Quay lại: về trang trước, ở trang đầu thì thu app xuống chứ không thoát
+ls: /sdcard/Pictures/Cho Viet Macao/: No such file or directory
+ĐẠT  Lưu ảnh tờ rơi vào Thư viện ảnh: "-rwxrwx--- 1 u0_a188 media_rw 189245 2026-12-26 00:12 cho-viet-macao.jpg"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Chia sẻ ảnh mở bảng chia sẻ của máy: "com.android.intentresolver/.ChooserActivity"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Đăng nhanh: bấm chọn ảnh thì mở bảng chọn; hủy thì trang còn nguyên: "com.android.intentresolver/.ChooserActivity"
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+Failed to write while dumping service input_method: Broken pipe
+ĐẠT  Bàn phím hiện lên không che ô đang viết, 5 lần liền: [2025,1527,1944,1404,1244]
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Micro: chỉ hỏi khi cần, cho phép thì ghi được
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Vị trí: từ chối thì trang nhận lỗi, app không hỏng
+ĐẠT  Đọc thành tiếng bằng giọng của máy: "1 giọng, thử en-US"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Bấm số điện thoại thì mở ứng dụng gọi, có sẵn số: "com.google.android.dialer/com.android.dialer.main.impl.MainActivity"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Liên kết trang khác mở ra ngoài, trang trong app giữ nguyên: "com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity"
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Đăng nhập Google mở trình duyệt, không mở trong app: "com.android.chrome/com.google.android.apps.chrome.IntentDispatcher"
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ĐẠT  Xong ở trình duyệt thì app mở lại đúng trang đang dở
+ĐẠT  Xoay ngang rồi dọc: chữ đang viết còn nguyên
+ĐẠT  Không có lỗi JavaScript nào
+ĐẠT  Mất mạng: hiện màn hình của app, có mạng lại bấm Thử lại là vào
+Failed to write while dumping service activity: Broken pipe
+ĐẠT  Bản cài thật mở được web chính
+
+18/18 đạt
