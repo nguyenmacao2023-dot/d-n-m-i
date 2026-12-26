@@ -15,6 +15,10 @@ export const countQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_
 export const handOver = (listing, quick) => api.rpc('hand_over_listing', { p_listing: listing, p_quick: quick });
 export const deleteQuick = (id) => api.rpc('delete_quick_post', { p_id: id });
 
+/** Tin chờ của chính mình, và câu trả lời cho điều bot hỏi. */
+export const myQuick = async () => (hasFeature('botHoi') ? api.rpc('my_quick_posts', {}) : []);
+export const answerQuick = (id, answer) => api.rpc('answer_quick_post', { p_id: id, p_text: answer });
+
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
 const text = (v) => String(v ?? '');
 

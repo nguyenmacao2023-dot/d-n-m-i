@@ -116,4 +116,71 @@ export default [
     await page.locator('#sheet.is-viewer .gallery-item img').first().waitFor();
     x.same(await page.locator('#sheet.is-viewer .gallery-item').count(), 2, 'Vuốt được sang ảnh kia');
   }],
+  ['thiếu vài ô thì điền ngay trên thẻ; nhiều tin đủ thì đăng một lượt', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push(row('một', good), row('hai', { ...good, title: 'Bán ghế còn tốt', description: 'Ghế gỗ chắc chắn, qua Cotai lấy giúp mình.' }), row('ba', { ...good, title: 'Bán tủ còn tốt', description: 'Tủ ba ngăn, gần chợ Đỏ, tự chở giúp.', attributes: [] }));
+    x.s.quick[1].phone = '66999888';
+    x.s.quick[2].phone = '';
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    await page.locator('[data-fill]').waitFor();
+    const before = x.s.db.listings.length;
+    const card = page.locator('article', { has: page.locator('[data-fill]') });
+    await card.locator('[data-publish]').click();
+    x.same(x.s.db.listings.length, before, 'Chưa điền mà đã đăng');
+    x.same(await card.locator('.btn-primary').count(), 1, 'Thẻ điền thiếu chỉ có một nút chính, nút kia là Sửa rồi đăng');
+    await card.locator('[name=phone]').fill('6311 1222');
+    await card.locator('[name=condition]').selectOption({ index: 1 });
+    await page.click('[data-publish-all]');
+    x.same(await page.locator('.quick-pick input:checked').count(), 2, 'Tin không có lời nhắc thì được chọn sẵn');
+    await page.click('.quick-pick [type=submit]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-publish-all]').length === 0);
+    x.same(x.s.db.listings.length - before, 2, 'Đăng một lượt hai tin đủ');
+    await card.locator('[name=phone]').fill('6311 1222');
+    await card.locator('[name=condition]').selectOption({ index: 1 });
+    page.once('dialog', (d) => d.accept());
+    await card.locator('[data-publish]').click();
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    x.same([x.s.db.listings.length - before, x.s.quick.length], [3, 0], 'Điền nốt rồi đăng');
+  }],
+  ['bot hỏi người gửi ngay trong trang Đăng nhanh, trả lời thì gửi về tin chờ', async (x) => {
+    x.s.quick.push(row('pass ghế', { ...draft('ask', 'Bạn bán giá bao nhiêu?'), title: 'Pass ghế gỗ', warnings: ['Nghi ngờ nội bộ'] }));
+    const page = await x.open('#/dang-nhanh', { user: WHO.lan });
+    await page.locator('[data-answer]').waitFor();
+    const text = await page.locator('[data-mine-list]').innerText();
+    x.ok(text.includes('Bạn bán giá bao nhiêu?') && !text.includes('Nghi ngờ nội bộ'), 'Câu hỏi cho người gửi');
+    await page.fill('[data-answer] [name=answer]', '100 mop');
+    await page.click('[data-answer] [type=submit]');
+    await page.getByText(x.t('quick.mineWriting')).waitFor();
+    x.ok(x.s.quick[0].body.includes('Người gửi trả lời: 100 mop'), 'Chưa nhận câu trả lời');
+  }],
+  ['bài đã đăng rồi mà gửi lại thì báo trùng và không cho đăng một chạm', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng rất tốt, lấy tại Taipa, gọi trước khi qua.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push(row('một', good));
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    page.once('dialog', (d) => d.accept());
+    await page.click('[data-publish]');
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    x.s.quick.push(row('hai', good));
+    await x.go(page, '#/duyet-tin');
+    await page.locator('[data-twin]').waitFor();
+    x.same(await page.locator('[data-publish]').count(), 0, 'Vẫn cho đăng trùng');
+  }],
+  ['đăng nhiều tin một lượt: tin có lời nhắc thì không chọn sẵn, chỉ đăng đúng tin đã chọn', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push(row('một', good), row('hai', { ...good, title: 'Bán ghế còn tốt', description: 'Ghế gỗ chắc chắn, qua Cotai lấy giúp mình.', warnings: ['Ảnh không giống ghế'] }), row('ba', { ...good, title: 'Bán tủ còn tốt', description: 'Tủ ba ngăn, gần chợ Đỏ, tự chở giúp.', warnings: ['Giá có vẻ quá thấp'] }));
+    x.s.quick.forEach((q, i) => { q.phone = `6699988${i}`; });
+    const page = await x.open('#/duyet-tin', { user: WHO.sep, width: 320, height: 640 });
+    const before = x.s.db.listings.length;
+    await page.click('[data-publish-all]');
+    const pick = page.locator('.quick-pick');
+    x.same(await pick.locator('label', { has: page.locator('input:checked') }).allInnerTexts().then((all) => all.map((a) => a.split('\n')[0])), ['Bán bàn còn tốt'], 'Chọn sẵn');
+    x.ok((await pick.innerText()).includes('Ảnh không giống ghế'), 'Phải thấy lời nhắc ngay trong bảng chọn');
+    x.same(await page.evaluate(() => document.querySelector('#sheet').scrollWidth - document.querySelector('#sheet').clientWidth), 0, 'Tràn ngang ở 320 px');
+    await pick.locator('input').first().uncheck();
+    x.ok(await pick.locator('[type=submit]').isDisabled(), 'Chưa chọn tin nào thì không bấm đăng được');
+    await pick.locator('label', { hasText: 'Bán ghế còn tốt' }).click();
+    await pick.locator('[type=submit]').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-publish]').length === 2);
+    x.same([x.s.db.listings.length - before, x.s.quick.map((q) => q.draft.title)], [1, ['Bán bàn còn tốt', 'Bán tủ còn tốt']], 'Chỉ đăng tin đã chọn');
+  }],
 ];

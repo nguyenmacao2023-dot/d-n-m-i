@@ -343,4 +343,9 @@ fieldset.field.checks .check span { min-height: 44px; display: inline-flex; alig
 .quick-shots .photo-btn { aspect-ratio: 3 / 4; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .quick-shots img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .quick-shots-note { margin-top: 12px; }
+.quick-pick { display: grid; gap: 4px; }
+.quick-pick .consent { align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.quick-pick span { min-width: 0; overflow-wrap: anywhere; }
+.quick-pick small { display: block; margin-top: 4px; }
+.quick-pick .btn { margin-top: 12px; }
 .ask-row { flex-wrap: wrap; margin: 6px 0; }

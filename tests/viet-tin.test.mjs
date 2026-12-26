@@ -70,6 +70,13 @@ test('bài không chỉ ra ảnh thì không tách, nhắc người duyệt', ()
   assert.match(out.one.warnings[0], /2 bài/);
 });
 
+test('chỉ có chữ mà nhiều bài: tách khi chép đúng đoạn chữ, bịa đoạn chữ thì không', () => {
+  const body = '1. Pass xe đẩy 200.\n\n2. Cần tìm phòng tầm 3k.';
+  const good = arrange([{ title: 'A', goc: '1. Pass xe đẩy 200.' }, { title: 'B', goc: '2. Cần tìm   phòng tầm 3k.' }], 0, body);
+  assert.deepEqual(good.parts.map((p) => [p.body, p.shots, p.draft.title, 'goc' in p.draft]), [['1. Pass xe đẩy 200.', [], 'A', false], ['2. Cần tìm   phòng tầm 3k.', [], 'B', false]]);
+  assert.equal(arrange([{ title: 'A', goc: '1. Pass xe đẩy 200.' }, { title: 'B', goc: 'Bán nhà giá rẻ lắm' }], 0, body).parts, undefined);
+});
+
 test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trường đúng kiểu', async () => {
   delete env.ANTHROPIC_API_KEY; env.DEEPSEEK_API_KEY = 'd'; env.VIET_TIN_DAILY = '50';
   await import('../supabase/functions/viet-tin/index.ts?ban-lai'); // đọc lại secret
