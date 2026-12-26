@@ -68,12 +68,15 @@ export function pickNumber(text) {
 }
 
 /* ----- khẩn cấp, câu tiếng Quảng, tìm đồ, xe buýt, cơ quan ----- */
-export const isEmergency = (text) => /\b(cap cuu|cuu thuong|cuu hoa|chay nha|so khan cap|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan))\b/.test(plain(text));
+export const isEmergency = (text) => /\b(cap cuu|cuu thuong|cuu hoa|chay nha|so khan cap|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan|danh|ngat)|danh (toi|minh)|kho tho|ngat xiu|dot quy|dau tim|chay mau nhieu|(nha|phong|bep) (toi |minh )?(bi |dang )chay)\b/.test(plain(text));
+/** Nói không muốn sống: đáp nhẹ nhàng và đưa số gọi ngay. Không bắt "nóng muốn chết". */
+export const inDespair = (text) => /\b(khong (con )?muon song|muon tu (tu|sat)|chan song)\b|^(sen oi )?(toi|minh|tui|em) muon chet\b/.test(plain(text));
 
 /** "cảm ơn tiếng Quảng nói sao" → 'cam on'; không hỏi tiếng Quảng thì null. */
 export function phraseAsked(text) {
   const said = plain(text);
-  if (!/\btieng (quang|hoa|macao|ma cao)\b/.test(said)) return null;
+  // Than khó, hỏi chỗ học thì không phải hỏi một câu.
+  if (!/\btieng (quang|hoa|macao|ma cao)\b/.test(said) || /\b(kho (qua|lam|the)|hoc tieng|lop tieng)\b/.test(said)) return null;
   return said.replace(/\b(sen oi|trong|bang|sang|tieng (quang dong|quang|hoa|macao|ma cao)|noi (the nao|nhu the nao|lam sao|sao|la gi)|(the nao|nhu the nao|lam sao|la gi)$|cau|noi|doc|day|chi|cho|minh|toi|voi|nhe|nha|a)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
@@ -97,7 +100,9 @@ export function officeAsked(text) {
   const said = plain(text);
   const ask = /\b(o dau|dia chi|so dien thoai|may gio (mo|dong|lam)( cua| viec)?|gio lam viec)\b/g;
   if (!ask.test(said)) return null;
-  const name = said.replace(ask, ' ').replace(/\b(sen oi|cho (minh|toi) (hoi|biet)|cua|thi|la|o|vay|nhi|khong|a|nhe|nha)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  let name = said.replace(ask, ' ').replace(/\b(sen oi|cho (minh|toi) (hoi|biet)|cua|thi|la|o|vay|nhi|khong|a|nhe|nha)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(cho|cai) (do|nay|kia)$/.test(name)) return null; // "chỗ đó ở đâu" không phải "Thư viện Chợ Đỏ"
+  name = name.replace(/\bcong an\b/g, 'canh sat'); // trên sổ cơ quan ghi "Cảnh sát"
   return name.includes(' ') || /^(dsal|dsi|dspa|cpsp|psp|dsat|dsedj)$/.test(name) ? name : null;
 }
 
@@ -147,11 +152,16 @@ export function dataKind(text) {
   if (/\b(sen la ai|ban la ai|(sen|ban) (lam|giup) duoc (gi|nhung gi))\b/.test(said)) return 'who';
   if (/\b(hom nay|nay|bay gio) (la )?(thu may|ngay may|ngay bao nhieu|may gio)\b|^may gio roi/.test(said)) return 'date';
   if (/^(con (nua|cai|quan|phong|tin) (nua )?khong|con nua khong|xem them|them nua( di)?|co cai khac khong)( a| sen)?$/.test(said)) return 'more';
+  if (/^(the )?con (cho|quan|cai|phong) nao (nua|khac) (khong|ko)( a| sen)?$/.test(said)) return 'more';
+  if (/\b(ke (chuyen|truyen)( cuoi| vui)?|noi chuyen vui)\b/.test(said)) return 'joke';
+  if (/^(sen oi )?(toi|minh|tui|em)? ?(dang )?(buon|co don|nho nha|met)( qua| lam| ghe)?( sen)?( oi| a)?$/.test(said)) return 'sad';
+  if (/^sen (xinh|de thuong|dep|gioi|cute|ngoan)( qua| lam| the| ghe)?( a| nha)?$/.test(said)) return 'praise';
+  if (/^sen (an com|an|ngu)( com)? chua\b/.test(said)) return 'eaten';
   // Đang hỏi cách làm, hay muốn đăng tin: không phải hỏi dữ liệu.
   if (/\b(lam sao|lam the nao|cach|cho thue|dang tin|dang bai)\b/.test(said) || /đăng|sửa|xóa/.test(typed)) return null;
-  if (/\b(thoi tiet|troi (mua|nang|nong|lanh|the nao)|bao so|nhiet do|may do)\b/.test(said) || /(?<!tủ |máy |bình )(mưa|nóng không|lạnh không)/.test(typed)) return 'weather';
+  if (/\b(thoi tiet|troi ((hom nay|bay gio|nay|mai) )?(co )?(mua|nang|nong|lanh|the nao|ra sao)|bao so|nhiet do|may do)\b/.test(said) || (/(?<!tủ |máy |bình |áo )(mưa|nóng không|lạnh không)/.test(typed) && !/\b(ban|mua o dau)\b/.test(said))) return 'weather';
   if (/\b(le gi|le tet|ngay le|nghi le|co le|tet|am lich|ngay ram|mung may)\b/.test(said)) return 'holiday';
-  if (/\b(quan an|nha hang|quan pho|quan com|quan bun|an gi|an o dau|cho an|an ngon|doi bung)\b/.test(said)) return 'food';
+  if (/\b(quan an|nha hang|quan pho|quan com|quan bun|an gi|(?<!cong )an o dau|cho an|an ngon|doi bung)\b/.test(said)) return 'food';
   if (/\b(phong tro|nha tro|co tro|tro gi|tim tro|o ghep|tim phong|thue phong|thue nha)\b/.test(said)) return 'room';
   if (/\b(viec lam|tim viec|co viec gi|tuyen nguoi nao)\b/.test(said)) return 'job';
   return null;

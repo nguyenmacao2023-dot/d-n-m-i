@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -120,6 +120,7 @@ function countdown(id) {
   return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
 }
 
+let jokes = 0;
 const ANSWERS = {
   async weather(text) {
     if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
@@ -134,6 +135,10 @@ const ANSWERS = {
   hello: () => text_(t('sen.data.hello')),
   thanks: () => text_(t('sen.data.thanks')),
   who: () => text_(t('sen.data.who')),
+  joke: () => text_(t(`sen.data.joke${++jokes % 3}`)),
+  sad: () => text_(t('sen.data.sad'), [{ href: '#/cong-dong', title: t('sen.data.openCommunity') }]),
+  praise: () => text_(t('sen.data.praise')),
+  eaten: () => text_(t('sen.data.eaten')),
   date: () => {
     const today = todayInMacao();
     return text_(t('sen.data.date', { time: clockIn('Asia/Macau', new Date()), day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
@@ -168,6 +173,7 @@ async function listings(category, key, filters) {
 /** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). */
 export async function dataAnswer(text) {
   try {
+    if (inDespair(text)) return { ...sos(), content: t('sen.data.despair') };
     if (isEmergency(text)) return sos(); // khẩn cấp đi trước mọi thứ
     const wanted = phraseAsked(text);
     if (wanted !== null) return phrase(wanted);
