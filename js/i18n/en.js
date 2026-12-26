@@ -420,6 +420,8 @@ export default {
   'sen.wait0': 'One moment',
   'sen.wait1': 'Let me see',
   'sen.wait2': 'Let me think',
+  'sen.voiceError': 'I could not answer just now. Please ask me again.',
+  'sen.voiceLimit': 'I have used up today’s long answers. You can still use the rest of the app.',
   'sen.data.weather': 'Macao weather:',
   'sen.data.now': 'At {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Tomorrow {low} to {high}.',

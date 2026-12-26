@@ -177,6 +177,18 @@ export default [
     await hear('cảm ơn sen', 3);
     x.same(await page.evaluate(() => window.said[2].includes('không có chi')), true, 'Câu có sẵn mà vẫn bắt chờ');
   }],
+  ['trò chuyện liên tục mà AI lỗi: Sen nói ra, rồi nghe tiếp chứ không im', async (x) => {
+    x.allow(/503/);
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => { window.said.push(u.text); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 20); }; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    await page.click('#sheet [data-always]');
+    await hearing(page);
+    await page.evaluate(() => window.hear('một câu thật là lạ'));
+    await page.waitForFunction(() => window.said.length === 2);
+    x.same(await page.evaluate(() => window.said[1] === document.querySelector('.sen-bubble').textContent), true, 'Lời báo lỗi không được đọc lên');
+    await hearing(page);
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

@@ -420,6 +420,8 @@ export default {
   'sen.wait0': '请稍等',
   'sen.wait1': '我看看',
   'sen.wait2': '让我想想',
+  'sen.voiceError': '我现在答不上来，请再问一次。',
+  'sen.voiceLimit': '今天的回答次数用完了，其他功能仍可使用。',
   'sen.data.weather': '澳门天气：',
   'sen.data.now': '{time}：{temp}，{sky}。',
   'sen.data.tomorrow': '明天 {low} 至 {high}。',

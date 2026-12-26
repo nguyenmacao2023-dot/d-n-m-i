@@ -420,6 +420,8 @@ export default {
   'sen.wait0': 'Dạ, đợi Sen xíu nha',
   'sen.wait1': 'Dạ, để Sen xem nè',
   'sen.wait2': 'Dạ, Sen nghĩ chút nha',
+  'sen.voiceError': 'Dạ Sen chưa nghĩ ra được lúc này, bạn hỏi lại Sen nha.',
+  'sen.voiceLimit': 'Dạ hôm nay Sen hết lượt trả lời câu khó rồi. Bạn vẫn hỏi được thời tiết, phòng trọ, quán ăn, đổi tiền nha.',
   'sen.data.weather': 'Dạ, thời tiết Macao đây ạ~',
   'sen.data.now': 'Lúc {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Ngày mai từ {low} đến {high} ạ.',
