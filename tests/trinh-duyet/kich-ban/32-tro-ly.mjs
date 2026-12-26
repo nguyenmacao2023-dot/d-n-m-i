@@ -17,7 +17,7 @@ const fakeMic = () => {
 };
 const talk = async (page) => { await page.click('.sen-pet'); await page.click('.sen-menu [data-sen=talk]'); await page.locator('#sheet .sen-stage').waitFor(); };
 const ask = async (page, text) => { await page.fill('#sheet .sen-form input', text); await page.click('#sheet .sen-form button'); };
-const hearing = (page) => page.waitForFunction(() => window.mics.at(-1)?.on && window.mics.at(-1).continuous);
+const hearing = (page) => page.waitForFunction(() => window.mics.at(-1)?.on && window.mics.at(-1).interimResults);
 
 export default [
   ['khách: được mời đăng nhập, không gửi được câu hỏi', async (x) => {
@@ -75,26 +75,29 @@ export default [
     await page.getByText('Máy chưa đọc được tiếng Việt').waitFor();
     x.same(await page.locator('#sheet .sen-bot [data-said]').textContent(), 'Bấm nút Đăng.', 'Mất câu trả lời chữ');
   }],
-  ['nghe liên tục: chỉ câu gọi "Sen ơi" mới gửi, vẫn lướt trang, tắt được', async (x) => {
+  ['trò chuyện liên tục: nói là gửi, không cần gọi tên, trả lời xong nghe tiếp, nói "thôi" thì tắt', async (x) => {
     x.s.state.sen = { reply: 'Vào Đời sống rồi bấm Xe buýt.', topic: 'bus' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { speechSynthesis.speak = (u) => setTimeout(() => { u.onstart?.(); u.onend?.(); }, 50); speechSynthesis.getVoices = () => []; });
     await talk(page);
     await page.click('#sheet [data-always]');
     await page.locator('.sen-mic').waitFor();
     await hearing(page);
     await x.go(page, '#/danh-muc/viec-lam');
     x.same(await page.locator('.sen-mic:visible').count(), 1, 'Chuyển trang thì mất micro');
-    await page.evaluate(() => window.hear('hôm nay trời đẹp quá'));
-    await page.getByText('Muốn hỏi thì gọi').waitFor();
-    await page.evaluate(() => window.hear('sen đỏ nở rồi'));
-    x.same(x.s.state.senAsked, undefined, 'Chuyện không gọi Sen mà vẫn gửi đi');
-    await page.evaluate(() => window.hear('Sen ơi, xe buýt xem ở đâu'));
+    await page.evaluate(() => window.hear('ừ'));
+    x.same(x.s.state.senAsked, undefined, 'Một tiếng lẻ mà cũng gửi');
+    await hearing(page);
+    await page.evaluate(() => window.hear('xe buýt xem ở đâu'));
     await page.locator('.sen-bubble .sen-said').waitFor();
-    x.same(x.s.state.senAsked.messages.at(-1).content, 'xe buýt xem ở đâu', 'Chưa bỏ lời gọi');
-    await page.click('.sen-bubble a.sen-go');
-    await page.waitForFunction(() => location.hash === '#/xe-buyt');
-    await page.click('.sen-mic');
-    x.same(await page.locator('.sen-mic:visible').count(), 0, 'Không tắt được');
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'xe buýt xem ở đâu', 'Gửi sai câu nói');
+    await hearing(page);
+    await page.evaluate(() => window.hear('Sen ơi, rồi làm gì nữa'));
+    await page.waitForFunction(() => document.querySelector('.sen-bubble .sen-said'));
+    await hearing(page);
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'rồi làm gì nữa', 'Chưa bỏ lời gọi');
+    await page.evaluate(() => window.hear('thôi'));
+    await page.locator('.sen-mic').waitFor({ state: 'hidden' });
     x.same(await page.evaluate(() => window.mics.filter((m) => m.on).length), 0, 'Micro còn mở');
   }],
 ];

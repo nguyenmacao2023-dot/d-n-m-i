@@ -1,4 +1,4 @@
-// Nói chuyện với Sen: bấm micro để nói, gõ chữ, hoặc bật "nghe liên tục" rồi vừa lướt app vừa gọi "Sen ơi".
+// Nói chuyện với Sen: bấm micro để nói, gõ chữ, hoặc bật "trò chuyện liên tục" rồi nói qua lại, không cần gọi tên, vẫn lướt app được.
 // Đổi giọng nói thành chữ là việc của trình duyệt (âm thanh có thể được gửi tới Google hoặc Apple); câu chữ mới gửi cho Sen.
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
@@ -16,9 +16,11 @@ const WAKE = {
   en: /^\s*(?:hey|hi|ok|okay)[\s,]+(?:sen|san|zen)(?![\p{L}])[\s,.!?]*/iu,
   'zh-CN': /^\s*(?:嘿|喂)?\s*(?:小莲|小连|小蓮)[\s，,。.！!？?]*/u,
 };
-const QUIET_OFF = 120000; // 2 phút không ai gọi thì tự tắt
+const QUIET_OFF = 120000; // 2 phút không hỏi gì thì tự tắt
 const MIC_WAIT = 12000; // bấm micro mà quá lâu không có gì: trình duyệt trong Zalo, Messenger… hay im luôn, không báo lỗi
-const FOLLOW = 8000; // chỉ gọi tên rồi ngừng: câu kế tiếp trong chừng này là câu hỏi
+const STOP = { vi: /^(thôi|thôi nhé|tắt đi|tắt mic|dừng lại|tạm biệt( sen)?)$/iu, en: /^(stop|stop listening|goodbye|bye)$/iu, 'zh-CN': /^(停|别听了|再见)$/u };
+// Một tiếng lẻ ("ừ", tiếng ồn) thì không gửi, đỡ tốn lượt hỏi.
+const tooShort = (text) => (lang === 'zh-CN' ? text.length < 3 : text.split(/\s+/).length < 2);
 
 /** Tách lời gọi khỏi câu nghe được. null: không gọi Sen; '': mới gọi tên. */
 export function afterWake(text, code = lang) {
@@ -26,15 +28,16 @@ export function afterWake(text, code = lang) {
   return found ? text.slice(found[0].length).trim() : null;
 }
 
-function recognizer(continuous) {
+// Mỗi lần nghe một câu (continuous = false): máy chốt câu nhanh hơn, ít bị đơ hơn trên Android.
+function recognizer(interimResults = false) {
   const rec = new Recognition();
-  Object.assign(rec, { lang: VOICE[lang] ?? 'vi-VN', continuous, interimResults: false, maxAlternatives: 1 });
+  Object.assign(rec, { lang: VOICE[lang] ?? 'vi-VN', continuous: false, interimResults, maxAlternatives: 1 });
   return rec;
 }
 const micProblem = (code) => toast(t(['not-allowed', 'service-not-allowed'].includes(code) ? 'sen.micDenied' : 'sen.micError'), 'error');
 
 /* ----- nghe liên tục ----- */
-let ears = null; // { rec, paused, followUntil, timer, fails }
+let ears = null; // { rec, paused, timer, fails }
 export const isListening = () => Boolean(ears);
 
 export function stopListening(note) {
@@ -59,10 +62,15 @@ function listen() {
   const began = Date.now();
   session.rec = rec;
   rec.onresult = (e) => {
-    for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal && ears === session && !session.paused) heard(e.results[i][0].transcript.trim());
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (ears !== session || session.paused) return;
+      const text = e.results[i][0].transcript.trim();
+      if (e.results[i].isFinal) heard(text);
+      else if (text) say(html`<p class="muted">“${text}…”</p>`, 4000); // hiện chữ ngay khi đang nói
+    }
   };
   rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error) && ears === session) { stopListening(); micProblem(e.error); } };
-  // Trình duyệt tự ngừng sau một lúc im lặng: mở lại. Ngắt liên tục ngay khi mở thì máy này không nghe được.
+  // Nghe xong một câu hay im lặng một lúc thì trình duyệt tự ngừng: mở lại. Ngắt liên tục ngay khi mở thì máy này không nghe được.
   rec.onend = () => {
     if (ears !== session || session.paused || session.rec !== rec) return;
     session.fails = Date.now() - began < 1000 ? session.fails + 1 : 0;
@@ -72,15 +80,12 @@ function listen() {
   try { rec.start(); } catch { /* đang khởi động */ }
 }
 function heard(text) {
-  let question = afterWake(text);
-  if (question === null && Date.now() < ears.followUntil) question = text;
-  if (question === null) { // chuyện người khác nói: bỏ, không gửi đi đâu; nhắc một lần là phải gọi tên
-    if (!ears.hinted) { ears.hinted = true; say(t('sen.wakeFirst', { text: text.slice(0, 80) }), 6000); }
-    return;
-  }
+  const named = afterWake(text); // vẫn gọi "Sen ơi" được, nhưng không bắt buộc
+  if (named === '') { quietTimer(); act('wave'); return say(t('sen.yes'), 6000); }
+  const question = named ?? text;
+  if (STOP[lang]?.test(question.replace(/[.!?。！？]+$/u, ''))) return stopListening('sen.listenStopped');
+  if (named === null && tooShort(question)) return;
   quietTimer();
-  if (!question) { ears.followUntil = Date.now() + FOLLOW; act('wave'); return say(t('sen.yes'), FOLLOW); }
-  ears.followUntil = 0;
   reply(question.slice(0, 500));
 }
 async function reply(question) {
@@ -90,6 +95,7 @@ async function reply(question) {
   const resume = () => { if (ears === session && session.paused) { session.paused = false; hold(null); listen(); } };
   hold('think');
   say(html`<p>“${question}”</p><p class="muted">${t('sen.thinking')}</p>`, 0);
+  speakText(t('sen.wait'), { quiet: true }); // lên tiếng ngay để người hỏi biết Sen đã nghe
   try {
     const answer = await askQuestion(question);
     if (ears !== session) return;
@@ -101,6 +107,7 @@ async function reply(question) {
     else setTimeout(function check() { if (ears === session && session.paused) isSpeaking() ? setTimeout(check, 1000) : resume(); }, 2000);
   } catch (error) {
     if (ears !== session) return;
+    stopSpeaking();
     say(t(errorKey(error)), 4000);
     resume();
   }
@@ -109,7 +116,7 @@ export function startListening() {
   if (!Recognition || !chatOn() || !getUser()) return;
   stopListening();
   stopSpeaking();
-  ears = { rec: null, paused: false, followUntil: 0, timer: 0, fails: 0 };
+  ears = { rec: null, paused: false, timer: 0, fails: 0 };
   quietTimer();
   showMic(() => stopListening('sen.listenStopped'));
   const box = say(html`<p><b>${t('sen.listening')}</b></p><p class="muted">${t('sen.wakeHint')}</p><button type="button" class="btn btn-danger" data-off>${t('sen.listenOff')}</button>`, 8000);
@@ -127,8 +134,8 @@ export function openTalk() {
   const el = openSheet(t('sen.menu.talk'), html`<div class="sen-stage" aria-hidden="true"></div>
     ${!on && html`<p class="sen-soon">${t('sen.soon')}</p>`}
     ${voice && html`<p class="sen-state" role="status"></p><button type="button" class="sen-bigmic" data-mic aria-pressed="false" aria-label="${t('sen.press')}">🎤</button><p class="sen-hint">${t('sen.press')}</p>`}
-    ${chatBox()}
-    ${voice && html`<button type="button" class="btn btn-quiet btn-block" data-always>${t('sen.always')}</button><p class="muted small">${t('sen.alwaysNote')}</p>`}`, 'is-buddy is-talk');
+    ${voice && html`<button type="button" class="btn btn-primary btn-block" data-always>${t('sen.always')}</button><p class="muted small">${t('sen.alwaysNote')}</p>`}
+    ${chatBox()}`, 'is-buddy is-talk');
   let state = 'idle', rec = null, spoken = false;
   live(el.querySelector('.sen-stage'), () => (state === 'listening' || state === 'thinking' ? 'think' : isSpeaking() ? 'talk' : state));
   setTimeout(() => { if (state === 'wave') state = 'idle'; }, 2500);
@@ -161,7 +168,7 @@ export function openTalk() {
   mic?.addEventListener('click', () => {
     if (rec) return rec.stop();
     stopSpeaking();
-    rec = recognizer(false);
+    rec = recognizer();
     got = false;
     rec.onresult = (e) => { const text = e.results[0][0].transcript.trim(); if (!text || !form.isConnected) return; got = true; form.elements.q.value = text.slice(0, 500); spoken = true; form.requestSubmit(); };
     rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') { got = true; micProblem(e.error); } }; // đã báo lỗi riêng
