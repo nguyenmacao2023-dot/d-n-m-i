@@ -162,11 +162,11 @@ export function illustration({ symbol, heading, lines }) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const write = (value, y, size, color, weight = 700) => { ctx.font = `${weight} ${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.fillText(value, 480, y, 860); };
-  write(symbol, 215, 170, '#000');
-  write(heading, 385, 68, '#0b6b45');
-  lines.filter(Boolean).slice(0, 2).forEach((line, i) => write(line, 470 + i * 66, 46, '#20303f', 500));
+  write(symbol, 270, 150, '#000');
+  write(heading, 415, 66, '#0b6b45');
+  lines.filter(Boolean).slice(0, 2).forEach((line, i) => write(line, 495 + i * 62, 44, '#20303f', 500));
   // Trang tin che phần đáy ảnh, nên ghi chú đặt ở trên.
-  write('Ảnh minh họa', 60, 30, '#667085', 500);
+  write('Ảnh minh họa', 145, 30, '#667085', 500);
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
