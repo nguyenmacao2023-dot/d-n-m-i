@@ -7,7 +7,9 @@ const faults = () => {
   const pet = [...document.querySelectorAll('.sen-pet')].filter((e) => e.getClientRects().length);
   if (pet.length !== 1) return [`thấy ${pet.length} con mèo`];
   const a = pet[0].getBoundingClientRect(), bad = [];
-  if (a.left < 0 || a.right > innerWidth + 0.5 || a.top < 0 || a.bottom > innerHeight) bad.push('ra ngoài màn hình');
+  // Nép né nút thì được khuất tối đa nửa người ở mép phải; còn lại phải nằm trọn trong màn hình.
+  const peek = document.querySelector('.sen').classList.contains('is-peek') ? a.width / 2 : 0;
+  if (a.left < 0 || a.right > innerWidth + peek + 0.5 || a.top < 0 || a.bottom > innerHeight) bad.push('ra ngoài màn hình');
   for (const e of document.querySelectorAll('.bottom-nav, .has-fab .nav-post')) {
     const b = e.getBoundingClientRect();
     if (b.width && getComputedStyle(e).visibility !== 'hidden' && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) bad.push(`đè lên ${e.className || 'nút Đăng'}`);
@@ -53,7 +55,7 @@ export default [
         await page.waitForTimeout(700);
         await still();
         for (const name of await covered()) bad.push(`${hash} cuộn ${y}: ${name}`);
-        for (const wrong of await page.evaluate(faults)) if (wrong !== 'ra ngoài màn hình') bad.push(`${hash} cuộn ${y}: ${wrong}`);
+        for (const wrong of await page.evaluate(faults)) bad.push(`${hash} cuộn ${y}: ${wrong}`);
       }
     }
     x.same(bad, [], 'Mèo che nút');
