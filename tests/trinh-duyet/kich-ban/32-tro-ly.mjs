@@ -30,32 +30,40 @@ export default [
     x.s.state.sen = { reply: 'Bạn bấm mục Đời sống.\nRồi bấm Xe buýt. <img src=x>', topic: 'bus' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
     await talk(page);
-    await ask(page, 'xe buyt o dau');
+    await ask(page, 'muon xem gio xe chay');
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
     x.same(await page.locator('#sheet .sen-bot img').count(), 0, 'Câu trả lời bị chèn thành HTML');
-    x.same(x.s.state.senAsked.messages.at(-1).content, 'xe buyt o dau', 'Gửi sai câu hỏi');
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'muon xem gio xe chay', 'Gửi sai câu hỏi');
     x.same(await page.locator('#sheet .sen-bot [data-tour=bus]').count(), 1, 'Thiếu nút dẫn từng bước');
     await page.click('#sheet .sen-bot a.sen-go');
     await page.waitForFunction(() => location.hash === '#/xe-buyt');
     await talk(page);
     x.same(await page.locator('#sheet .sen-me').count(), 1, 'Mất cuộc trò chuyện');
   }],
+  ['câu hỏi quen: đáp ngay trên máy, không gọi máy chủ', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'xem xe buýt ở đâu');
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(x.s.state.senAsked, undefined, 'Câu quen mà vẫn gọi máy chủ');
+    x.same(await page.locator('#sheet .sen-bot a.sen-go').getAttribute('href'), '#/xe-buyt', 'Sai nút mở trang');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });
     await talk(page);
-    await ask(page, 'đăng tin thế nào');
+    await ask(page, 'chỉ mình với nhé');
     await page.getByText('Sen chưa trò chuyện được lúc này').waitFor();
-    x.same(await page.locator('#sheet .sen-form input').inputValue(), 'đăng tin thế nào', 'Mất câu vừa gõ');
+    x.same(await page.locator('#sheet .sen-form input').inputValue(), 'chỉ mình với nhé', 'Mất câu vừa gõ');
   }],
   ['bấm micro rồi nói: câu nói được gửi đi', async (x) => {
     x.s.state.sen = { reply: 'Bấm nút Đăng.', topic: 'post' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
     await talk(page);
     await page.click('#sheet [data-mic]');
-    await page.evaluate(() => window.hear('cho thuê phòng thì làm sao'));
+    await page.evaluate(() => window.hear('giúp mình việc này với'));
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
-    x.same(x.s.state.senAsked.messages.at(-1).content, 'cho thuê phòng thì làm sao', 'Gửi sai câu nói');
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'giúp mình việc này với', 'Gửi sai câu nói');
   }],
   ['bấm micro mà không nghe được gì: nói ra, không im', async (x) => {
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
@@ -71,7 +79,7 @@ export default [
     await page.evaluate(() => { speechSynthesis.speak = () => {}; speechSynthesis.getVoices = () => []; });
     await talk(page);
     await page.click('#sheet [data-mic]');
-    await page.evaluate(() => window.hear('đăng tin thế nào'));
+    await page.evaluate(() => window.hear('chỉ mình với nhé'));
     await page.getByText('Máy chưa đọc được tiếng Việt').waitFor();
     x.same(await page.locator('#sheet .sen-bot [data-said]').textContent(), 'Bấm nút Đăng.', 'Mất câu trả lời chữ');
   }],
@@ -88,9 +96,9 @@ export default [
     await page.evaluate(() => window.hear('ừ'));
     x.same(x.s.state.senAsked, undefined, 'Một tiếng lẻ mà cũng gửi');
     await hearing(page);
-    await page.evaluate(() => window.hear('xe buýt xem ở đâu'));
+    await page.evaluate(() => window.hear('mình muốn biết giờ xe chạy'));
     await page.locator('.sen-bubble .sen-said').waitFor();
-    x.same(x.s.state.senAsked.messages.at(-1).content, 'xe buýt xem ở đâu', 'Gửi sai câu nói');
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'mình muốn biết giờ xe chạy', 'Gửi sai câu nói');
     await hearing(page);
     await page.evaluate(() => window.hear('Sen ơi, rồi làm gì nữa'));
     await page.waitForFunction(() => document.querySelector('.sen-bubble .sen-said'));
