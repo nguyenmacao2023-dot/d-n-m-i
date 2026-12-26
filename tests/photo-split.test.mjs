@@ -51,3 +51,10 @@ test('bỏ ảnh lặp và đánh lại số', () => {
   const p = (v, ratio = 1.5) => ({ ratio, dots: Array(64).fill(v) });
   assert.deepEqual(keepFirst([p(10), p(90), p(12), p(10, 0.7)]), { keep: [0, 1, 3], place: [0, 1, 0, 2] });
 });
+
+test('khung AI lệch góc nhưng nằm trong một ảnh thì lấy ảnh đó, không lấy vùng quá to', () => {
+  const said = [box(178, 367, 720, 748)];
+  assert.deepEqual(matchCrops(said, [box(0, 276, 721, 629), box(0, 947, 721, 1504)], 721, 1505), [box(0, 276, 721, 629)]);
+  const small = [box(300, 500, 500, 650)];
+  assert.deepEqual(matchCrops(small, [box(0, 232, 721, 1504), box(0, 0, 721, 120)], 721, 1505), small);
+});
