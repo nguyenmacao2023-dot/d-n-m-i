@@ -31,6 +31,15 @@ function withoutSum(price, items, source) {
   return items.length > 1 && total && digits(price) === total && !source.replace(/(\d)[.,](?=\d{3})/g, '$1').includes(String(total)) ? '' : price;
 }
 
+// Bài đã báo hết hàng thì không được cho đăng ngay, dù AI chấm "ready". Chỉ bắt cụm nói dứt khoát, chừa câu hỏi và phủ định.
+const GONE = /(?<!\p{L})(?<!(?:chưa|không|nếu|khi|là|sẽ)\s)(?:đã (?:bán|cho thuê|thuê|pass|tuyển đủ|có người (?:lấy|thuê|mua))|bán rồi|cho thuê rồi|hết (?:hàng|phòng)|tuyển đủ rồi)(?!\p{L})(?!\s+(?:được|\d|cho|hơn|qua|từ|là|thì|hoặc|trả|gọi|ib|inbox))/iu;
+const GONE_ASK = 'Chào bạn, bài của bạn có ghi là đã hết. Bạn còn không ạ, để mình đăng giúp lên web?';
+const GONE_NOTE = 'Bài gốc báo đã bán hoặc đã hết, hỏi lại trước khi đăng.';
+
+// Đồ nhặt được: tên trên giấy tờ là của người khác, đăng ra thì kẻ gian nhận vơ được. Bỏ cụm "tên NGUYEN VAN A".
+const FOUND = /nhặt được|đánh rơi|thất lạc/i;
+const hideName = (v, all) => (FOUND.test(all) ? v.replace(/[ ,]*(?:(?:mang|ghi|có|đứng) )?tên(?: là|:)? ["“]?\p{Lu}[\p{L}]*(?: \p{Lu}[\p{L}]*)+["”]?/gu, '') : v);
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
 export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString()) {
   let posts;
@@ -41,16 +50,17 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const source = (p) => [p.title, p.description, ...objects(p.items).map((i) => i.name)].map(text).join('\n');
   const isWrongK = (p) => [p.price, ...objects(p.items).map((i) => i.price)].map(text).some((v) => fixThousand(v, source(p)) !== v);
   const items = (p) => objects(p.items).map((i) => ({ name: text(i.name), price: fixThousand(text(i.price), source(p)), unit: text(i.unit), photo: Number(i.photo) || 0 }));
+  const gone = (p) => p.verdict === 'ready' && GONE.test(`${text(p.title)}\n${text(p.description)}\n${text(p.goc)}`);
   return posts.map((p) => ({
-    verdict: VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
-    ask_message: text(p.ask_message), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
+    verdict: gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
+    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
     category: slugs.includes(p.category) ? p.category : '',
-    title: text(p.title), description: text(p.description), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
+    title: hideName(text(p.title), source(p)), description: hideName(text(p.description), source(p)), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
     // Số Macao đủ 8 chữ số mà AI vẫn kêu thiếu chữ số thì bỏ lời kêu đó.
-    warnings: [...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
+    warnings: [...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
     shots: list(p.shots).filter(shot),

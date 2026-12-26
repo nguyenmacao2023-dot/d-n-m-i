@@ -31,7 +31,7 @@ for (const e of exams) {
 const answers = await page.evaluate(async (all) => {
   const q = await import('/js/services/quick.js');
   const api = await import('/js/services/supabase.js');
-  const { snapCrops } = await import('/js/services/quick.js');
+  const { snapCrops, cropShots, dropTwins } = await import('/js/services/quick.js');
   const { CATEGORIES } = await import('/js/data/categories.js');
   const categories = CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
   const seen = new Set((await q.listQuick()).map((r) => r.id));
@@ -50,7 +50,7 @@ const answers = await page.evaluate(async (all) => {
           const raw = await api.writePost({ id: e.row.id, categories });
           const at = Date.parse(e.row.created_at);
           const rows = raw.split ? (await q.listQuick()).filter((r) => Date.parse(r.created_at) - at >= 0 && Date.parse(r.created_at) - at < 12).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)) : [{ draft: raw, shots: e.row.shots }];
-          out[e.n] = { drafts: await Promise.all(rows.map(async (r) => ({ ...r.draft, said: r.draft.crops, crops: snapCrops ? await snapCrops(r.shots, r.draft.crops) : r.draft.crops }))) };
+          out[e.n] = { drafts: await Promise.all(rows.map(async (r) => { const crops = await snapCrops(r.shots, r.draft.crops); return { ...r.draft, said: r.draft.crops, crops, kept: (await dropTwins(await cropShots(r.shots, crops))).images.length }; })) };
         } catch (error) { out[e.n] = { error: `${error.status ?? ''} ${error.message}` }; }
       }
     }));
@@ -85,6 +85,10 @@ for (const [n, { exam, i, real }] of exams.entries()) {
     if (typeof want.when === 'string') check(`${at}giờ gốc`, got.posted_at.includes(want.when), got.posted_at);
     if (typeof want.when === 'number') { const hour = 16 - want.when; // đồng hồ trong ảnh là 16:42
       check(`${at}giờ gốc`, new RegExp(`\\b0?${hour}(:|h| giờ)`).test(got.posted_at), got.posted_at); }
+    if (want.cur) check(`${at}tiền`, got.currency === want.cur, got.currency);
+    if (want.hide) check(`${at}giấu tên`, !want.hide.test(`${got.title} ${got.description}`), got.description);
+    if (want.title) check(`${at}tiêu đề`, want.title.test(got.title), got.title);
+    if (want.once) check(`${at}không lặp ảnh`, got.kept === 1, got.kept);
     if (want.note) check(`${at}nhắc phần thiếu`, want.note.test(`${got.ask_message} ${got.warnings.join(' ')}`), got.warnings);
     for (const [key, part] of Object.entries(want.a ?? {})) { const v = got.attributes.find((x) => x.key === key)?.value ?? ''; check(`${at}${key}`, v.includes(part), v); }
   }

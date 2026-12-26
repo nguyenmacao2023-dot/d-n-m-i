@@ -81,3 +81,14 @@ export function matchCrops(said, found, width, height) {
   // Số ảnh khớp đúng thì chỉ cần không quá vô lý; dò ra nhiều hơn thì phải khớp chặt.
   return best.cost < (found.length === said.length ? 0.6 : 0.2) ? best.picked : said;
 }
+
+/** prints: { ratio, dots } của từng ảnh, dots là điểm ảnh RGBA thu nhỏ. Trả về số các ảnh giữ lại (keep) và chỗ mới của từng ảnh (place). */
+export function keepFirst(prints) {
+  const same = (a, b) => Math.abs(a.ratio / b.ratio - 1) < 0.06 && a.dots.reduce((sum, v, i) => sum + Math.abs(v - b.dots[i]), 0) / a.dots.length < 6;
+  const keep = [];
+  const place = prints.map((print, i) => {
+    const at = keep.findIndex((k) => same(prints[k], print));
+    return at >= 0 ? at : keep.push(i) - 1;
+  });
+  return { keep, place };
+}

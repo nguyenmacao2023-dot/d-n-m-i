@@ -4,7 +4,7 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped } from './quick-rules.js';
-import { findPhotos, matchCrops } from './photo-split.js';
+import { findPhotos, matchCrops, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
@@ -92,6 +92,20 @@ export async function cropShots(shots, crops) {
     out.push(canvas.toDataURL('image/jpeg', 0.82));
   }
   return out;
+}
+
+/** Chụp hai lần một bài hay dính cùng một ảnh: bỏ ảnh lặp, đánh lại số ảnh của từng món. Trả về { images, items }. */
+export async function dropTwins(images, items = []) {
+  const prints = await Promise.all(images.map(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const ctx = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, 16, 16);
+    return { ratio: img.width / img.height, dots: ctx.getImageData(0, 0, 16, 16).data };
+  }));
+  const { keep, place } = keepFirst(prints);
+  return { images: keep.map((i) => images[i]), items: items.map((item) => ({ ...item, photo: item.photo ? (place[item.photo - 1] ?? -1) + 1 : 0 })) };
 }
 
 /** Khi chưa có AI: tìm khung các ảnh trong ảnh màn hình, cùng dạng với crops của AI. Dò trên bản thu nhỏ cho nhanh. */
