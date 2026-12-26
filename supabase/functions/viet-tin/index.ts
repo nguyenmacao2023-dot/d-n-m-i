@@ -14,6 +14,8 @@ const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
 const XAI_KEY = Deno.env.get("DEEPSEEK_API_KEY");
 const XAI_API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const XAI_MODEL = Deno.env.get("VIET_TIN_XAI_MODEL") ?? "minimax-m4";
+// VIET_TIN_XAI_MODEL đặt tên gpt-… thì gọi GPT bằng khóa SEN_GPT_KEY (khóa GPT dùng chung với Sen); GPT lỗi thì quay về minimax-m4.
+const GPT_KEY = Deno.env.get("SEN_GPT_KEY") ?? XAI_KEY;
 const READY = Boolean(KEY || XAI_KEY);
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const DAILY = Number(Deno.env.get("VIET_TIN_DAILY") ?? 50);
@@ -120,13 +122,15 @@ async function askClaude(parts: Part[], slugs: string[]) {
   return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
 }
 
-async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string, hasPhone: boolean) {
+async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string, hasPhone: boolean, model = XAI_MODEL) {
+  const gpt = model.startsWith("gpt-");
   const res = await fetch(`${XAI_API}/chat/completions`, {
     method: "POST",
-    headers: { authorization: `Bearer ${XAI_KEY}`, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${gpt ? GPT_KEY : XAI_KEY}`, "content-type": "application/json" },
     signal: AbortSignal.timeout(120000),
     body: JSON.stringify({
-      model: XAI_MODEL, max_tokens: 8000, thinking: { type: "disabled" }, response_format: { type: "json_object" },
+      // GPT không nhận max_tokens và thinking.
+      model, ...(gpt ? {} : { max_tokens: 8000, thinking: { type: "disabled" } }), response_format: { type: "json_object" },
       messages: [{ role: "system", content: SYSTEM + FORMAT }, { role: "user", content: parts.map((p) => ("text" in p ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.image } })) }],
     }),
   });
@@ -170,7 +174,12 @@ async function write(post: Post, categories: Category[]) {
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
   const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone));
-  const posts = KEY ? await askClaude(parts, slugs) : await full(reseller);
+  const spare = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), "minimax-m4");
+  const posts = KEY ? await askClaude(parts, slugs) : await full(reseller).then((out) => out ?? Promise.reject(new Error("ai empty"))).catch((error) => {
+    if (!XAI_MODEL.startsWith("gpt-")) throw error;
+    console.error(`viet-tin ${XAI_MODEL}: ${error.message}`);
+    return full(spare);
+  });
   return posts ? arrange(posts, shots.length, post.body) : null;
 }
 
