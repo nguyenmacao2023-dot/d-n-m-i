@@ -55,11 +55,10 @@ Dưới tin chữ của người kia có nút **Dịch**. Chỉ dịch khi bấm
 
 ### Đường máy chủ: cho máy không tự dịch được
 
-`supabase/functions/dich` dịch bằng DeepSeek qua XAI247, dùng chung khóa `DEEPSEEK_API_KEY` với Sen. Preview dùng được; web chính bật bằng `LIVE_READY.dich` trong `js/core/config.js`, đang tắt. Muốn bật trên web chính cần đủ:
+`supabase/functions/dich` dịch bằng DeepSeek qua XAI247, dùng chung khóa `DEEPSEEK_API_KEY` với Sen. Bật trên web chính từ 26/12/2026, chủ dự án đã đồng ý gửi nội dung những tin người dùng bấm Dịch cho XAI247 và DeepSeek.
 
-1. Chủ dự án đồng ý gửi nội dung những tin người dùng bấm Dịch cho XAI247 và DeepSeek.
-2. Triển khai hàm trên Production (khóa đã có sẵn vì Sen đang dùng).
-3. Đổi `dich` thành `true` rồi đẩy mã. Trang Quyền riêng tư đã nói rõ ở cả ba ngôn ngữ. Đổi nơi nhận tin thì sửa trang đó, câu `chat.trAsk` và tên khóa `CONSENT` để hỏi lại mọi người.
+- Tắt gấp: đổi `dich` thành `false` trong `LIVE_READY` (`js/core/config.js`) rồi đẩy mã; hàm trên máy chủ để nguyên.
+- Đổi nơi nhận tin thì sửa trang Quyền riêng tư (ba ngôn ngữ), câu `chat.trAsk` và tên khóa `CONSENT` để hỏi lại mọi người.
 
 Hàm chỉ nhận mã tin và ngôn ngữ đích, đọc tin bằng phiên của người gọi nên RLS quyết định quyền; không đọc được thì trả 404. Giới hạn 30 lượt mỗi giờ và 100 lượt mỗi ngày cho mỗi người, đếm bằng `account_throttle` có sẵn. Việc đếm này có ghi vào bảng `private.throttle` (mã người đã băm, số lượt), không ghi nội dung. Chưa có mức trần theo số ký tự cho cả ứng dụng. Lần đầu dùng, giao diện hỏi đồng ý và cho rút lại.
 

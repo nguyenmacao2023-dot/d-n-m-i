@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { WHO, TIN } from '../may-chu-gia.mjs';
 import { LIVE } from '../khung.mjs';
 
-const MISSING = /anon|ai_help|functions\/v1\/(viet-|dich)/;
+const MISSING = /anon|functions\/v1\/viet-tin/;
 const QUICK = /quick_post|quick_draft/;
 const clean = (x, not = MISSING) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => not.test(r)), [], 'Lệnh mà database thật chưa có');
 /** [thẻ Đăng tin nhanh, câu nói về AI, ô đăng ẩn danh]. */
@@ -71,11 +71,16 @@ export default [
     await page.locator('#main form[data-post]').waitFor();
     clean(x, QUICK); clean(x);
   }],
-  ['web chính: nút Viết giúp mình đoán bằng quy tắc có sẵn, không gọi máy chủ AI', async (x) => {
+  ['web chính: nút Viết giúp mình gọi AI; AI chưa sẵn sàng thì đoán bằng quy tắc có sẵn', async (x) => {
+    x.allow(/503/);
     const page = await x.open('#/dang-tin', { host: LIVE, user: WHO.lan });
     await page.locator('#main [name=description]').fill('cho thue phong gan cho Do 3200 mop mot thang');
     await page.locator('#main [data-help-write]').click();
     await page.locator('#main [data-help-note]').getByText(x.t('help.basic')).waitFor();
+    x.s.state.help = { category: 'tim-tro', title: 'Cho thuê phòng gần chợ Đỏ', description: 'Phòng gần chợ Đỏ.', price: '3200', currency: 'MOP', area: 'peninsula', attributes: [], warnings: [] };
+    await page.locator('#main [data-help-write]').click();
+    await page.locator('#main [data-help-note]').getByText(x.t('help.done')).waitFor();
+    x.same(await page.locator('#main [name=title]').inputValue(), 'Cho thuê phòng gần chợ Đỏ', 'Tiêu đề AI viết');
     clean(x);
   }],
 ];

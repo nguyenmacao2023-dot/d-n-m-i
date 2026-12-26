@@ -104,6 +104,6 @@ Mã: `js/services/install.js`, `js/ui/install-bar.js`, `js/core/device.js`. Bài
 ## Ẩn danh và AI trên web chính (26/12/2026)
 
 - Đăng tin nhanh đã bật trên web chính. Quản trị viên phải tự mở `#/duyet-tin` để xem: có số đỏ ở trang Tôi và trang Quản trị, chưa có thông báo đẩy khi có tin chờ mới. Hàng chờ nhận tối đa 100 tin hoặc 150 MB ảnh, một số điện thoại 5 tin một ngày, tin không ghi số tổng cộng 30 tin một ngày; ai đó cố tình gửi rác vẫn có thể làm đầy hàng chờ, khi đó khách khác thấy báo gửi quá nhiều cho tới lúc dọn.
-- Đăng ẩn danh, AI viết giúp và AI viết sẵn tin chờ đang ẩn trên web chính vì Production chưa có bảng và hàm; xem `LIVE_READY` trong `js/core/config.js` và mục Production trong [HANDOVER.md](HANDOVER.md). Cần chủ dự án duyệt riêng việc chạy SQL.
+- Đăng ẩn danh và AI viết sẵn tin chờ đang ẩn trên web chính vì Production chưa có bảng và hàm; xem `LIVE_READY` trong `js/core/config.js` và mục Production trong [HANDOVER.md](HANDOVER.md). Cần chủ dự án duyệt riêng việc chạy SQL.
 - `anonymous_posts.sql` sửa các hàm và chính sách đang dùng (bình luận, lượt thích, báo cáo, tin đăng) và chưa có tệp hoàn tác: phải viết tệp hoàn tác và thử trên staging trước.
 - Bảng `private.anon_authors` (giữ người đăng thật) chưa bật RLS. Quyền của `anon` và `authenticated` đã bị thu hồi và lược đồ `private` không mở ra API, nhưng nên bật thêm: `alter table private.anon_authors enable row level security;`
