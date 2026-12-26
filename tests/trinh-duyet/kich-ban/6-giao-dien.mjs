@@ -49,6 +49,12 @@ const at = (page, widths) => async () => {
 const half = (list, n) => list.filter((_, i) => i % 2 === n);
 const label = (page) => page.evaluate(() => { const e = document.activeElement; return `${e.tagName} ${e.getAttribute('aria-label') ?? e.textContent.trim().slice(0, 30)}`; });
 
+// Đang tải lại thì danh sách mờ đi: đo lúc đó ra độ tương phản sai. Chờ cả phần hiện dần sau khi tải xong.
+const settled = async (page) => {
+  await page.waitForFunction(() => !document.querySelector('#main[aria-busy=true], #main [data-results][aria-busy=true]'));
+  await page.evaluate(() => Promise.all(document.querySelector('#main').getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))));
+};
+
 export default [
   ...[0, 1].map((n) => [`không tràn ngang, không lỗi console ở mọi trang, 320 tới 1280 (chủ tin, tiếng Việt, phần ${n + 1})`, async (x) => {
     const chat = furnish(x);
@@ -81,13 +87,13 @@ export default [
     const chat = furnish(x);
     const page = await x.open('#/', { user: WHO.lan });
     let checked = 0;
-    await tour(x, page, hashes(x, chat), async () => { const r = await page.evaluate(contrast); checked += r.checked; return r.low; });
+    await tour(x, page, hashes(x, chat), async () => { await settled(page); const r = await page.evaluate(contrast); checked += r.checked; return r.low; });
     x.ok(checked > 800, `Chỉ đo được ${checked} đoạn chữ, phép đo có vấn đề`);
   }],
   ...['night', 'evening'].map((time) => [`nền tối (${time}): chữ đạt tương phản ở mọi trang, kiểu Cơ bản và Nâng cao`, async (x) => {
     const chat = furnish(x);
     const page = await x.open('#/', { user: WHO.lan, store: { theme: 'dark', mode: time === 'night' ? 'advanced' : 'basic' } });
-    await tour(x, page, hashes(x, chat), async () => { await page.waitForFunction(() => !document.querySelector('#main[aria-busy=true], #main [data-results][aria-busy=true]')); /* đang tải lại thì danh sách mờ đi */ await page.evaluate((v) => { document.documentElement.dataset.time = v; }, time); return (await page.evaluate(contrast)).low; });
+    await tour(x, page, hashes(x, chat), async () => { await settled(page); await page.evaluate((v) => { document.documentElement.dataset.time = v; }, time); return (await page.evaluate(contrast)).low; });
   }]),
   ...['zh-CN', 'en'].map((lang) => [`đổi ngôn ngữ sang ${lang}: giao diện đổi, tải lại vẫn giữ, không sót tiếng Việt ở thanh dưới`, async (x) => {
     const page = await x.open('#/tai-khoan/cai-dat');
