@@ -103,6 +103,40 @@ export default [
     x.same(await page.locator('#sheet .sen-me').textContent(), 'Thời tiết thế nào', 'Câu trên nút không được gửi');
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
+  ['hạn giấy tờ của mình: đáp trên máy, và không gửi kèm cho AI ở câu sau', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(async () => (await import('./js/core/mine.js')).writePapers([{ id: 'a', kind: 'ho-chieu', date: '2030-05-06', name: 'BIMAT' }]));
+    await talk(page);
+    await ask(page, 'giấy tờ của tôi còn bao lâu');
+    await page.locator('#sheet .sen-bot').filter({ hasText: 'BIMAT' }).waitFor();
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+    await ask(page, 'kể về ứng dụng này đi');
+    await page.locator('#sheet .sen-bot').filter({ hasText: 'Dạ.' }).last().waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot').length === 2);
+    x.same(JSON.stringify(x.s.state.senAsked).includes('BIMAT'), false, 'Hạn giấy tờ bị gửi lên máy chủ');
+  }],
+  ['số nói bằng chữ và tin nhắn mới: đáp ngay, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'hai trăm nhân ba bằng bao nhiêu');
+    await page.locator('#sheet .sen-bot').filter({ hasText: '600' }).waitFor();
+    await ask(page, 'có tin nhắn mới không');
+    await page.locator('#sheet .sen-bot a[href="#/tai-khoan/tin-nhan"]').waitFor();
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
+  ['câu tiếng Quảng: giọng Việt không đọc chữ Hán, có nút nghe bằng giọng Quảng Đông', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => { window.said.push([u.lang, u.text]); u.onstart?.(); u.onend?.(); }; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    await ask(page, 'cảm ơn tiếng quảng nói sao');
+    await page.click('#sheet .sen-bot [data-speak]');
+    await page.click('#sheet .sen-bot [data-yue]');
+    const said = await page.evaluate(() => window.said);
+    x.same(said.map((s) => s[0]).join(), 'vi-VN,zh-HK', 'Sai giọng đọc');
+    x.same(/\p{Script=Han}/u.test(said[0][1]), false, 'Giọng Việt đọc cả chữ Hán');
+    x.same(/^\p{Script=Han}+$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

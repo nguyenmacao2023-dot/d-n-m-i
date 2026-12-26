@@ -206,6 +206,6 @@ export function initBuddy() {
   if (!resting) {
     let greeted = false;
     try { greeted = sessionStorage.getItem('senHi') === '1'; sessionStorage.setItem('senHi', '1'); } catch { /* bộ nhớ bị chặn thì chào lại cũng được */ }
-    if (!greeted) { act('wave', 3500); setTimeout(() => { if (menu.hidden && !document.querySelector('dialog[open]')) { besides(bubble); say(t('sen.greet'), 4000); } }, 900); }
+    if (!greeted) { act('wave', 3500); setTimeout(() => { if (menu.hidden && bubble.hidden && mic.hidden && !document.querySelector('dialog[open]')) { besides(bubble); say(t('sen.greet'), 4000); } }, 900); }
   }
 }

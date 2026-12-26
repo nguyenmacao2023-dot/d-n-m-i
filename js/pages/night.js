@@ -85,7 +85,7 @@ export async function nightPage() {
       <div class="chips" data-toggles>${toggles()}</div>
       <p class="notice">${icon('info')}<span>${t('nv.disclaimer')}</span></p>
       <div data-results>${results()}</div>`,
-    mount(root) {
+    mount(root, signal) {
       const $ = (q) => root.querySelector(q);
       const paint = () => { $('[data-results]').innerHTML = String(results()); $('[data-chips]').innerHTML = String(chips()); $('[data-toggles]').innerHTML = String(toggles()); };
       const show = (patch) => { replaceRoute(href(patch)); paint(); };
@@ -107,7 +107,7 @@ export async function nightPage() {
         const toggle = e.target.closest('[data-toggle]');
         if (toggle) { show({ [toggle.dataset.toggle]: !state()[toggle.dataset.toggle] }); return; }
         if (e.target.closest('[data-more]')) show({ xem: state().xem + 1 });
-      });
+      }, { signal });
       checkEvents().then(() => { if (input.isConnected) $('[data-results]').innerHTML = String(results()); });
     },
   };
@@ -136,7 +136,7 @@ export async function nightMapPage() {
       <p class="bus-hint" data-count role="status"></p><p class="notice notice-warn" data-note role="status" hidden></p>
       <div data-chosen aria-live="polite"></div>
       <a class="all-link" href="#/ban-do"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('nv.generalMap')}</b><small>${t('nv.generalMapText')}</small></span>${icon('chevron-right')}</a>`,
-    mount(root) {
+    mount(root, signal) {
       const $ = (q) => root.querySelector(q);
       let view = null;
       let items = [];
@@ -161,7 +161,7 @@ export async function nightMapPage() {
         if (e.target.closest('[data-none]')) { set([]); return; }
         const go = e.target.closest('[data-go]');
         if (go) { const v = items.find((x) => x.id === go.dataset.go); openDirections({ lat: v.lat, lng: v.lng, name: v.title }); }
-      });
+      }, { signal });
       const tiles = (ok) => { const note = $('[data-note]'); if (!note) return; note.hidden = ok; note.textContent = ok ? '' : t('nv.tilesBad'); };
       (async () => {
         try {

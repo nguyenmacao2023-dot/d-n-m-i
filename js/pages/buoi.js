@@ -79,7 +79,7 @@ export async function dayPage({ buoi }) {
       <p class="notice">${icon('info')}<span>${t('day.note')}</span></p>
       <div data-results>${results()}</div>
       <a class="all-link" href="#/su-kien"><span class="all-icon">${icon('calendar')}</span><span><b>${t('nv.allEvents')}</b><small>${t('nv.allEventsText')}</small></span>${icon('chevron-right')}</a>`,
-    mount(root) {
+    mount(root, signal) {
       const $ = (q) => root.querySelector(q);
       const show = (next) => { replaceRoute(href(next)); $('[data-results]').innerHTML = String(results()); $('[data-chips]').innerHTML = String(chips()); };
       const input = $('[data-day-search] input');
@@ -91,7 +91,7 @@ export async function dayPage({ buoi }) {
         const chip = e.target.closest('[data-nhom]');
         if (chip) { e.preventDefault(); show({ nhom: chip.dataset.nhom }); if (chip.closest('.by-head')) window.scrollTo({ top: 0, behavior: 'instant' }); return; }
         if (e.target.closest('[data-more]')) show({ xem: state().xem + 1 });
-      });
+      }, { signal });
     },
   };
 }

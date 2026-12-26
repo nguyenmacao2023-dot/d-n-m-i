@@ -138,3 +138,14 @@
   .func-group:last-child .func-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
 
+/* Chợ chưa có tin rao nào (pages/home.js, openSoon) */
+.open-need { padding: 16px 14px; border: 1px solid var(--accent-line); border-radius: 20px; background: var(--accent-soft); }
+.open-need h2 { font-size: 17px; }
+.open-need > p { margin: 4px 0 12px; color: var(--text-soft); }
+.open-need .chips { justify-content: flex-start; }
+.open-need .chip { background: var(--surface); }
+.open-need .chip.is-on { border-color: var(--accent); }
+.open-ready .photo-card { height: 148px; }
+.open-ready .photo-card h3 { font-size: 14px; line-height: 1.3; white-space: normal; color: #fff; }
+.open-ready .photo-card p { font-size: 12px; line-height: 1.35; }
+@media (min-width: 760px) { .open-ready .photo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

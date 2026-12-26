@@ -44,6 +44,7 @@ export function mountPhotos(form, initial, { max, maxSide, button, cover = false
     draw();
   });
   form.addEventListener('reset', () => { media.length = 0; draw(); }); // viết lại từ đầu thì bỏ cả ảnh
+  media.redraw = draw; // trang tự bỏ ảnh đã gửi xong thì gọi để vẽ lại
   draw();
   return media;
 }

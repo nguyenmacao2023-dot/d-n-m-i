@@ -1,9 +1,9 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
-import { clockIn } from '../core/format.js';
+import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { toLunar, todayInMacao } from '../core/lunar.js';
 import { eventsFrom } from '../data/holidays.js';
@@ -11,12 +11,16 @@ import { getWeather, refreshWeather, getForecast } from './weather.js';
 import { describe, warningName, degrees, weatherTime } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
 import { allNight, filterNight } from './night.js';
-import { searchListings } from './marketplace.js';
+import { searchListings, countUnread } from './marketplace.js';
+import { countMessages } from './chat.js';
 import { inMacao, metres, loadBus, signName } from './bus.js';
 import { PHRASES } from '../data/phrases.js';
 import { SOS_LINES, officesNamed } from '../data/gov-places.js';
 import { nearVi } from '../core/jyutping.js';
 import { fold } from '../core/format.js';
+import { readPapers } from '../core/mine.js';
+import { paperState } from '../core/papers.js';
+import { paperName, paperLeft } from '../ui/papers.js';
 
 // Số viết theo ngôn ngữ đang dùng: giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
 const number = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
@@ -85,7 +89,9 @@ function phrase(wanted) {
   }).sort((a, b) => b.score - a.score)[0];
   if (best.hit / words.length < 0.6) return text_(t('sen.data.noPhrase'), all);
   const [zh, sound, vi] = best.p;
-  return text_(t('sen.data.phrase', { vi, zh, sound: nearVi(sound) }), all);
+  // `say`: bản đọc bằng giọng tiếng Việt, bỏ chữ Hán. `yue`: phần đọc bằng giọng Quảng Đông.
+  const near = nearVi(sound);
+  return { ...text_(t('sen.data.phrase', { vi, zh, sound: near }), all), say: t('sen.data.phraseSay', { vi, sound: near }), yue: zh };
 }
 
 async function selling(q) {
@@ -125,6 +131,30 @@ function countdown(id) {
   const event = eventsFrom(today).find((e) => e.id === id);
   if (!event) return null;
   return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
+}
+
+// Hạn giấy tờ chỉ nằm trên máy này: câu trả lời mang dấu `private` để không bao giờ gửi kèm cho AI.
+const paperLine = (p) => `${paperName(p)}: ${paperLeft(p).toLowerCase()}`;
+function papers({ kind }) {
+  const mine = readPapers().filter((p) => !kind || p.kind === kind);
+  const card = [{ href: '#/giay-to', title: t('sen.data.openPapers') }];
+  if (!mine.length) return text_(t('sen.data.noPapers'), card);
+  return { ...text_([t('sen.data.papers'), ...mine.slice(0, 5).map(paperLine)].join('\n'), card), private: true };
+}
+async function brief() {
+  await Promise.all([getWeather().data ? null : refreshWeather().catch(() => {}), getRates().data ? null : refreshRates().catch(() => {})]);
+  const today = todayInMacao();
+  const { data } = getRates();
+  const due = readPapers().filter((p) => paperState(p, isoToday()) !== 'ok').slice(0, 2);
+  const lines = [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...weatherLines(), ...holidayLines(today, 1),
+    data ? t('sen.data.money', { from: '1 MOP', to: `${formatNumber(Math.round(vndPer(data, 'MOP')))} VND` }).split('~')[0] : '', ...due.map(paperLine)];
+  return { ...text_(lines.filter(Boolean).join('\n'), [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }, { href: '#/giay-to', title: t('sen.data.openPapers') }]), private: due.length > 0, next: chips('tomorrow', 'tet') };
+}
+
+async function inbox() {
+  const [messages, notices] = await Promise.all([countMessages(), countUnread()]);
+  const cards = [{ href: '#/tai-khoan/tin-nhan', title: t('sen.data.openInbox') }, { href: '#/thong-bao', title: t('sen.data.openNotices') }];
+  return text_(t(messages || notices ? 'sen.data.inbox' : 'sen.data.noInbox', { messages, notices }), cards);
 }
 
 let jokes = 0;
@@ -186,6 +216,10 @@ export async function dataAnswer(text) {
     if (wanted !== null) return phrase(wanted);
     const number = busAsked(text);
     if (number) return await bus(number);
+    if (inboxAsked(text)) return await inbox();
+    if (briefAsked(text)) return await brief();
+    const paper = paperAsked(text);
+    if (paper) return papers(paper);
     const where = officeAsked(text);
     const found = where && !dataKind(text) && office(where);
     if (found) return found;

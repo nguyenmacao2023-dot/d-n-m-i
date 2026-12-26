@@ -87,3 +87,6 @@ test('liên kết người khác gửi không âm thầm đổi phiên đang đ�
 test('số lượt thích âm không làm hỏng thứ tự dòng tin', () => {
   assert.ok(Number.isFinite(score({ author: {}, likeCount: -5, commentCount: 0, createdAt: new Date().toISOString() })));
 });
+test('Vercel chỉ bỏ qua các nhánh làm việc claude/: main và preview-ui vẫn dựng', () => {
+  assert.deepEqual(JSON.parse(read('vercel.json')).git, { deploymentEnabled: { 'claude/*': false } });
+});

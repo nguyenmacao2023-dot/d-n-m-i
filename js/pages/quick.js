@@ -9,8 +9,8 @@ import { cleanSeller, cleanSource, validateListing } from '../services/rules.js'
 import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
 import { prepareQuick, publishInput, afterPublish, learn, lessonStats, recentListings } from '../services/quick-publish.js';
-import { toTell } from '../ui/post-types.js';
-import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
+import { toTell, leftToReview } from '../ui/post-types.js';
+import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings, postedTwin } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite, closePush } from '../services/push.js';
@@ -163,12 +163,54 @@ function filled(input, card) {
   return out;
 }
 
+const MANY = 10; // máy chủ giữ tối đa 30 tin không có số điện thoại một ngày
+const isAdmin = async () => { if (getUser() && getUser().role !== 'admin') await loadProfile(); return getUser()?.role === 'admin'; };
+const adminOnly = () => emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') });
+
+/** Đưa nhiều bài lên một lượt (#/nhap-tin), cho quản trị viên: mỗi ảnh chụp thành một tin chờ riêng. */
+export async function manyQuickPage() {
+  const title = t('many.title');
+  const page = (body, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/duyet-tin' })}${body}`, mount });
+  if (!await isAdmin()) return page(adminOnly());
+  return page(html`<form class="form card" novalidate data-many>
+      <p class="notice">${t('many.intro')}</p>
+      <div class="field" data-shots>${photoPicker(t('many.pick'))}<small>${t('many.hint', { n: MANY })}</small></div>
+      <label class="consent"><input type="checkbox" name="allowed"><span>${t('many.allowed')}</span></label>
+      <em class="error" role="alert"></em>
+      <button class="btn btn-primary btn-block" type="submit">${t('many.send')}</button></form>`, (root) => {
+    const form = root.querySelector('[data-many]');
+    const button = form.querySelector('[type=submit]');
+    const error = form.querySelector('[role=alert]');
+    const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: MANY, maxSide: 1560, button });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (button.disabled) return;
+      error.textContent = !shots.length ? t('many.none') : !form.elements.allowed.checked ? t('many.needAllowed') : '';
+      if (error.textContent) return;
+      const total = shots.length;
+      const say = () => { button.textContent = t('many.sending', { n: total - shots.length + 1, total }); };
+      button.disabled = true;
+      say();
+      try {
+        // Gửi xong ảnh nào thì bỏ ảnh đó khỏi ô: mất mạng giữa chừng, bấm gửi lại cũng không thành hai tin.
+        await sendShots([...shots], () => { shots.shift(); shots.redraw(); if (shots.length) say(); });
+        toast(t('many.done', { n: total }));
+        if (form.isConnected) navigate('#/duyet-tin');
+      } catch (failed) {
+        const sent = total - shots.length;
+        error.textContent = `${sent ? `${t('many.partly', { n: sent, left: shots.length })} ` : ''}${failed.message}`;
+        button.disabled = false;
+        button.textContent = t('many.send');
+      }
+    });
+  });
+}
+
 export async function reviewQuickPage() {
   const title = t('quick.review');
   let invite = false; // mời quản trị viên bật thông báo trên máy này
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/quan-tri' })}${pushInvite(invite, t('quick.pushTitle'))}${content}`, mount });
-  if (getUser() && getUser().role !== 'admin') await loadProfile();
-  if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
+  if (!await isAdmin()) return page(adminOnly());
   closePush('quick');
   invite = await canInvite().catch(() => false);
   const rows = await listQuick();
@@ -204,7 +246,7 @@ export async function reviewQuickPage() {
   };
   const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
-      ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
+      ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}${r.body && html`<blockquote>${r.body}</blockquote>`}
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
@@ -232,11 +274,30 @@ export async function reviewQuickPage() {
   const groupOf = (r) => { if (!r.draft) return 'waiting'; const { verdict } = readQuickDraft(r.draft); return verdict === 'ready' || verdict === 'ask' ? verdict : 'skip'; };
   const groups = ['ready', 'ask', 'waiting', 'skip'].map((key) => ({ key, list: rows.filter((r) => groupOf(r) === key) })).filter((g) => g.list.length);
   const score = stats?.total > 0 && html`<p class="muted small" data-score>${t('quick.score', { total: stats.total, same: stats.same })}</p>`;
-  return page(rows.length ? [score, ...groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
+  const many = hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/nhap-tin">${icon('image-plus')}${t('many.title')}</a><div data-news role="status"></div>`;
+  return page([many, ...(rows.length ? [score, ...groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
       ${key === 'ready' && sure().length > 1 && html`<button type="button" class="btn btn-primary btn-block" data-publish-all>${t('quick.publishAll', { n: sure().length })}</button>`}
       ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)]
-    : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
-  (root) => root.addEventListener('click', async (e) => {
+    : [emptyState({ iconName: 'flag', title: t('quick.none'), text: '' })])],
+  (root, signal) => {
+  watchDrafts(root.querySelector('[data-news]'), rows);
+  // Bỏ một thẻ khỏi danh sách tại chỗ: không phải tải lại ảnh của mọi tin còn lại.
+  const takeOut = (id) => {
+    rows.splice(rows.findIndex((r) => r.id === id), 1);
+    const at = root.querySelector(`[data-drop="${id}"]`)?.closest('article');
+    const group = at?.closest('[data-group]');
+    at?.remove();
+    const left = group?.querySelectorAll('article').length;
+    if (!rows.length || !group) return refresh();
+    if (!left) group.remove(); else group.querySelector('h2').textContent = `${t(`quick.group.${group.dataset.group}`)} (${left})`;
+    const all = group.querySelector('[data-drop-all]');
+    if (all) all.textContent = t('quick.dropAll', { n: left });
+    const many = group.querySelector('[data-publish-all]');
+    if (many) { if (sure().length > 1) many.textContent = t('quick.publishAll', { n: sure().length }); else many.remove(); }
+    return null;
+  };
+  root.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-fresh]')) { refresh(); return; }
     const all = e.target.closest('[data-drop-all]');
     if (all && !all.disabled) {
       const ids = [...all.parentElement.querySelectorAll('[data-drop]')].map((x) => x.dataset.drop);
@@ -271,6 +332,10 @@ export async function reviewQuickPage() {
       try {
         const id = await publish(quick, input);
         toast(t('listing.published'));
+        // Tin mình tự đưa lên thì ở lại duyệt tiếp; tin của người khác thì sang trang tin, ở đó có nút báo người gửi.
+        const other = quick.user_id && quick.user_id !== getUser().id;
+        if (!other && rows.length > 1) { await takeOut(quick.id); return; }
+        leftToReview.set(id, rows.length - 1);
         navigate(`#/tin/${id}`);
       } catch (error) { toast(error.message, 'error'); go.disabled = false; go.textContent = t('quick.publishNow'); }
       return;
@@ -281,9 +346,26 @@ export async function reviewQuickPage() {
     const sender = rows.find((r) => r.id === b.dataset.drop)?.user_id;
     try {
       await deleteQuick(b.dataset.drop);
-      await refresh();
+      await takeOut(b.dataset.drop);
       // Bỏ tin rồi thì người gửi không biết: mời nhắn, lý do để người duyệt tự viết.
       if (sender && sender !== getUser()?.id) openSheet(t('quick.tellRejected'), html`<button type="button" class="btn btn-primary btn-block" data-action="chat" data-user="${sender}" data-text="${t('quick.rejectedText')}">${icon('message-circle')}${t('quick.tell')}</button>`);
     } catch (error) { toast(error.message, 'error'); b.disabled = false; }
-  }));
+  }, { signal });
+  });
+}
+
+/** Đang có tin chờ AI viết thì hỏi lại đều đặn. Trang chưa có gì để xem thì tự mở lại, đang xem dở thì chỉ hiện nút. */
+function watchDrafts(box, rows) {
+  const fresh = () => rows.filter((r) => !r.draft && Date.now() - Date.parse(r.created_at) < 600000).map((r) => r.id);
+  if (!hasFeature('vietTin') || !box || !fresh().length) return;
+  const timer = setInterval(async () => {
+    if (!box.isConnected || !fresh().length) { clearInterval(timer); return; }
+    if (document.hidden) return;
+    const still = await unwrittenQuick().catch(() => null); // mất mạng thì lần sau hỏi lại
+    if (!still || !box.isConnected) return;
+    const n = fresh().filter((id) => !still.includes(id)).length;
+    if (!n) return;
+    if (rows.every((r) => !r.draft)) { clearInterval(timer); refresh(); return; }
+    box.innerHTML = String(html`<button type="button" class="btn btn-primary btn-block" data-fresh>${t('many.fresh', { n })}</button>`);
+  }, 6000);
 }

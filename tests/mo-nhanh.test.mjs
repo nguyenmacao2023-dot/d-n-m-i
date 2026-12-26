@@ -55,3 +55,14 @@ test('trang chủ không kéo theo danh sách địa điểm nặng', async () =
   const { eager } = await import('../tools/tai-truoc.mjs');
   assert.deepEqual(eager().filter((f) => /data\/(places|place-more|night-places|gov-places)\.js|ui\/(call|chat-tools)\.js/.test(f)), []);
 });
+
+test('trang nào gắn sự kiện thẳng vào root dùng chung cũng phải kèm signal để tự gỡ khi sang trang', () => {
+  for (const file of readdirSync(new URL('../js/pages/', import.meta.url))) {
+    const lines = readFileSync(new URL(`../js/pages/${file}`, import.meta.url), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (!line.includes('root.addEventListener(')) return;
+      const end = lines.slice(i + 1).find((l) => l.startsWith(`${/^ */.exec(line)[0]}}`)) ?? line;
+      assert.match(end, /\{ signal \}\);$/, `${file}:${i + 1}`);
+    });
+  }
+});
