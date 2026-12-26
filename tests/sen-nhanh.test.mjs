@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -32,4 +32,22 @@ test('đổi tiền, lọc phòng, mở trang, chọn số, chào hỏi', () => 
   assert.equal(pickNumber('mở cái số 3'), 3);
   assert.equal(pickNumber('tôi có hai cái tủ'), null);
   for (const [q, kind] of [['chào sen', 'hello'], ['cảm ơn nha', 'thanks'], ['sen làm được gì', 'who'], ['hôm nay thứ mấy', 'date'], ['còn nữa không', 'more']]) assert.equal(dataKind(q), kind, q);
+});
+
+test('khẩn cấp, tiếng Quảng, tìm đồ, xe buýt, cơ quan', () => {
+  for (const q of ['gọi cấp cứu số nào', 'số cảnh sát là mấy', 'mình bị mất trộm', 'chay nha']) assert.ok(isEmergency(q), q);
+  assert.ok(!isEmergency('cảnh báo mưa'));
+  assert.equal(phraseAsked('cảm ơn tiếng Quảng nói sao'), 'cam on');
+  assert.equal(phraseAsked('bao nhiêu tiền nói bằng tiếng quảng thế nào'), 'bao nhieu tien');
+  assert.equal(phraseAsked('cảm ơn nha'), null);
+  assert.equal(itemWanted('Có ai bán tủ lạnh cũ không?'), 'tủ lạnh');
+  assert.equal(itemWanted('mình muốn mua xe đạp'), 'xe đạp');
+  for (const q of ['mình muốn bán tủ', 'ai bán', 'mở bản đồ']) assert.equal(itemWanted(q), null, q);
+  for (const q of ['có ai bán tủ lạnh không', 'cần mua máy lạnh không']) assert.equal(dataKind(q), null, q);
+  assert.equal(busAsked('xe buýt 26A đi đâu'), '26a');
+  assert.equal(busAsked('tuyến số 3'), '3');
+  assert.equal(busAsked('xe 5 chỗ'), null);
+  assert.equal(officeAsked('cục lao động ở đâu vậy'), 'cuc lao dong');
+  assert.equal(officeAsked('nút đăng ở đâu'), 'nut dang');
+  assert.equal(officeAsked('cái đó ở đâu'), 'cai do');
 });

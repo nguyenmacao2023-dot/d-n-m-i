@@ -67,6 +67,40 @@ export function pickNumber(text) {
   return found ? { mot: 1, nhat: 1, 'dau tien': 1, hai: 2, ba: 3 }[found] ?? Number(found) : null;
 }
 
+/* ----- khẩn cấp, câu tiếng Quảng, tìm đồ, xe buýt, cơ quan ----- */
+export const isEmergency = (text) => /\b(cap cuu|cuu thuong|cuu hoa|chay nha|so khan cap|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan))\b/.test(plain(text));
+
+/** "cảm ơn tiếng Quảng nói sao" → 'cam on'; không hỏi tiếng Quảng thì null. */
+export function phraseAsked(text) {
+  const said = plain(text);
+  if (!/\btieng (quang|hoa|macao|ma cao)\b/.test(said)) return null;
+  return said.replace(/\b(sen oi|trong|bang|sang|tieng (quang dong|quang|hoa|macao|ma cao)|noi (the nao|nhu the nao|lam sao|sao|la gi)|(the nao|nhu the nao|lam sao|la gi)$|cau|noi|doc|day|chi|cho|minh|toi|voi|nhe|nha|a)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** "có ai bán tủ lạnh không" → 'tủ lạnh' (giữ dấu để tìm cho đúng). */
+export function itemWanted(text) {
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const said = words.map(fold).join(' ');
+  const lead = said.match(/^(?:sen oi )?(?:(?:minh|toi|tui|em) )?(?:(?:co ai|ai|co cho nao|cho nao|o dau) (?:dang )?ban|(?:can|muon|tim) mua|tim do|tim mon|co ban) /)?.[0];
+  if (!lead) return null;
+  const rest = words.slice(lead.trim().split(' ').length);
+  while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen)$/.test(fold(rest.at(-1)))) rest.pop();
+  while (rest.length && /^(cai|chiec|mot)$/.test(fold(rest[0]))) rest.shift();
+  return rest.length && rest.length <= 5 ? rest.join(' ') : null;
+}
+
+/** "xe buýt 26A đi đâu", "tuyến số 3" → '26a', '3'. */
+export const busAsked = (text) => plain(text).match(/\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (mt\d|n\d[a-z]?|\d{1,3}[a-z]?)\b/)?.[1] ?? null;
+
+/** "cục lao động ở đâu" → 'cuc lao dong'. Chỉ nhận câu hỏi địa chỉ, số điện thoại, giờ làm. */
+export function officeAsked(text) {
+  const said = plain(text);
+  const ask = /\b(o dau|dia chi|so dien thoai|may gio (mo|dong|lam)( cua| viec)?|gio lam viec)\b/g;
+  if (!ask.test(said)) return null;
+  const name = said.replace(ask, ' ').replace(/\b(sen oi|cho (minh|toi) (hoi|biet)|cua|thi|la|o|vay|nhi|khong|a|nhe|nha)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return name.includes(' ') || /^(dsal|dsi|dspa|cpsp|psp|dsat|dsedj)$/.test(name) ? name : null;
+}
+
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -78,7 +112,7 @@ export function dataKind(text) {
   if (/^(con (nua|cai|quan|phong|tin) (nua )?khong|con nua khong|xem them|them nua( di)?|co cai khac khong)( a| sen)?$/.test(said)) return 'more';
   // Đang hỏi cách làm, hay muốn đăng tin: không phải hỏi dữ liệu.
   if (/\b(lam sao|lam the nao|cach|cho thue|dang tin|dang bai)\b/.test(said) || /đăng|sửa|xóa/.test(typed)) return null;
-  if (/\b(thoi tiet|troi (mua|nang|nong|lanh|the nao)|bao so|nhiet do|may do)\b/.test(said) || /mưa|nóng không|lạnh không/.test(typed)) return 'weather';
+  if (/\b(thoi tiet|troi (mua|nang|nong|lanh|the nao)|bao so|nhiet do|may do)\b/.test(said) || /(?<!tủ |máy |bình )(mưa|nóng không|lạnh không)/.test(typed)) return 'weather';
   if (/\b(le gi|le tet|ngay le|nghi le|co le|tet|am lich|ngay ram|mung may)\b/.test(said)) return 'holiday';
   if (/\b(quan an|nha hang|quan pho|quan com|quan bun|an gi|an o dau|cho an|an ngon|doi bung)\b/.test(said)) return 'food';
   if (/\b(phong tro|nha tro|co tro|tro gi|tim tro|o ghep|tim phong|thue phong|thue nha)\b/.test(said)) return 'room';

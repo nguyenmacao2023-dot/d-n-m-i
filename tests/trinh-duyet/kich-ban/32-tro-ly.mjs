@@ -67,6 +67,22 @@ export default [
     await page.waitForFunction(() => location.hash === '#/ban-do');
     x.same(x.s.state.senAsked, undefined, 'Câu lệnh mà vẫn gọi máy chủ');
   }],
+  ['số khẩn cấp, tiếng Quảng, xe buýt, cơ quan, tìm đồ: đáp ngay, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    const last = page.locator('#sheet .sen-bot').last();
+    const say = async (q, has) => {
+      await ask(page, q);
+      await page.waitForFunction((has) => [...document.querySelectorAll('#sheet .sen-bot')].at(-1)?.textContent.includes(has), has);
+    };
+    await say('gọi cấp cứu số nào', '120');
+    x.same(await last.locator('a[href="tel:999"]').count(), 1, 'Thiếu nút gọi 999');
+    await say('cảm ơn tiếng quảng nói sao', '唔該');
+    await say('cục lao động ở đâu', 'Cục Lao động');
+    await say('tuyến số 3 đi đâu', 'tuyến 3');
+    await say('có ai bán tủ lạnh không', 'tủ lạnh');
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });
