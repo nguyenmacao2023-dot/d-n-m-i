@@ -25,6 +25,8 @@ const inApp = () => top().startsWith(APP);
 async function until(check, what, ms = 30000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Error(`${what} (đợi ${ms / 1000} giây)`); await wait(400); } }
 const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: cần ${JSON.stringify(want)}, nhận được ${JSON.stringify(got)}`); };
 const screen = () => sh('rm -f /sdcard/man-hinh.xml; uiautomator dump /sdcard/man-hinh.xml >/dev/null 2>&1; cat /sdcard/man-hinh.xml 2>/dev/null');
+/** Hỏi thẳng app xem màn hình mất mạng đang hiện (V) hay ẩn (G): uiautomator không trả lời khi con trỏ trong ô đang nhấp nháy. */
+const offline = () => /\{\w+ ([VGI])/.exec(sh(`dumpsys activity ${APP}/.MainActivity | grep -m1 "app:id/offline"`))?.[1];
 /** Chạm vào nút của máy (không phải của trang) theo mã hoặc chữ. */
 async function press(pattern, what) {
   const [, x1, y1, x2, y2] = await until(() => screen().split('<node').find((n) => pattern.test(n))?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/), what);
@@ -247,12 +249,14 @@ await step('Không có lỗi JavaScript nào', async () => same(errors, [], 'L�
 await step('Mất mạng: hiện màn hình của app, có mạng lại bấm Thử lại là vào', async () => {
   web.kill();
   await page.evaluate(() => { setTimeout(() => location.reload(), 50); });
-  await until(() => /id\/retry/.test(screen()), 'Màn hình mất mạng');
+  await until(() => offline() === 'V', 'Màn hình mất mạng');
+  await wait(1000);
   shot('12-mat-mang');
   await serve();
   await press(/id\/retry/, 'Nút Thử lại');
   await until(() => page.evaluate(() => document.querySelector('#nav a') && location.host).catch(() => ''), 'Vào lại');
-  await until(() => { const now = screen(); return now.includes('android.webkit.WebView') && !/id\/retry/.test(now); }, 'Màn hình mất mạng phải ẩn');
+  await until(() => offline() === 'G', 'Màn hình mất mạng phải ẩn');
+  await wait(1500);
   shot('13-vao-lai');
 });
 await device.close();

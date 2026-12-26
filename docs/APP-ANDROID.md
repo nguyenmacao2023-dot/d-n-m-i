@@ -10,6 +10,7 @@ Thư mục `android/`. App là một cửa sổ (WebView) mở web chính `https
 | Cửa sổ, quyền micro và vị trí, chọn ảnh, chụp ảnh, màn hình mất mạng | `MainActivity.java` |
 | Chia sẻ, lưu ảnh, mở tệp lịch | `Files.java` |
 | Bù những hàm WebView không có (`navigator.share`, tải `blob:`, `wakeLock`, chép) | `assets/cau-noi.js`, thử bằng `tests/trinh-duyet/kich-ban/33-app-android.mjs` |
+| Đọc thành tiếng bằng giọng của máy (câu tiếng Quảng, Sen) | `Speech.java`, trang gọi qua `speechSynthesis` như trên Chrome |
 | Báo có bản mới | `Update.java` đọc `ung-dung.json` ở gốc web |
 
 App tự khai `ChoVietApp/<bản>` trong User-Agent; trang nhận biết bằng `isOurApp` (`js/core/device.js`). Quyền chỉ hỏi lúc người dùng bấm việc cần tới. App không xin quyền đọc bộ nhớ, danh bạ hay camera (chụp ảnh nhờ ứng dụng Máy ảnh).
@@ -31,7 +32,15 @@ cd android
 
 Bản thử mở trang chạy trên máy tính: `./gradlew assembleDebug -Ptrang=http://localhost:8123/`, rồi `adb reverse tcp:8123 tcp:8123`.
 
-Phát hành bản mới: tăng `versionCode` và `versionName` trong `android/app/build.gradle`, dựng, đưa tệp lên nơi tải, sửa `ung-dung.json`.
+## Thử
+
+- Phần mã: `./gradlew testReleaseUnitTest lintRelease`.
+- Cầu nối với trang: `node tests/trinh-duyet/chay.mjs "app Android"`.
+- Trên máy ảo: `.github/workflows/app-android.yml` tự chạy khi đẩy lên nhánh `app-android`, trên Android 14 và 16, dùng database giả lập; riêng bước cuối mở bản cài thật vào web chính, chỉ xem. Bài thử là `android/may-ao/chay.mjs`. Ảnh chụp và nhật ký nằm ở `git fetch origin refs/anh/app-android-34` (và `-36`).
+
+## Phát hành
+
+Tăng `versionCode` và `versionName` trong `android/app/build.gradle`, dựng, đưa tệp lên nơi tải, sửa `ung-dung.json`.
 
 ## Chìa khóa ký
 
@@ -39,6 +48,7 @@ Không bao giờ đưa vào kho mã này (kho công khai). `khoa.properties` g�
 
 ## Chưa có
 
+- Nói chuyện với Sen bằng micro: WebView không đổi giọng nói thành chữ được, nên trang không hiện nút này trong app. Gõ chữ vẫn dùng được.
 - Thông báo khi app đang đóng và chuông cuộc gọi (cần Firebase, thêm chỗ lưu trong database).
 - Đăng nhập bằng app Facebook (cần Facebook SDK và ứng dụng Meta ở chế độ công khai).
 - Giữ cuộc gọi khi chuyển sang ứng dụng khác: Android ngắt micro của app chạy nền nếu không có dịch vụ chạy nổi.
