@@ -1,5 +1,5 @@
 // Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Trả lời bằng model DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4-flash),
+// Trả lời bằng model DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4.1-flash),
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
@@ -8,7 +8,7 @@ import { KNOWLEDGE, TOPIC_IDS } from "./kien-thuc.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
-const MODEL = Deno.env.get("SEN_MODEL") ?? "deepseek-v4-flash";
+const MODEL = Deno.env.get("SEN_MODEL") ?? "deepseek-v4.1-flash";
 const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });

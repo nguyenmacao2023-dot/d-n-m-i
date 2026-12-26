@@ -29,7 +29,7 @@ test('hỏi được: kiểm lượt trước, rồi gọi DeepSeek với khóa 
   assert.equal(calls[1].url, 'https://xai247.xyz/v1/chat/completions');
   assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
   const body = JSON.parse(calls[1].init.body);
-  assert.equal(body.model, 'deepseek-v4-flash');
+  assert.equal(body.model, 'deepseek-v4.1-flash');
   assert.match(body.messages[0].content, /JSON/);
   assert.equal(body.messages.at(-1).content, 'xem xe buyt');
 });

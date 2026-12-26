@@ -23,7 +23,7 @@ Làm trên staging trước, rồi mới làm trên Production.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
 Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
-Trả lời bằng model DeepSeek qua XAI247 (`https://xai247.xyz/v1`), model mặc định `deepseek-v4-flash`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi bằng secret `SEN_MODEL`.
+Trả lời bằng model DeepSeek qua XAI247 (`https://xai247.xyz/v1`), model mặc định `deepseek-v4.1-flash`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi bằng secret `SEN_MODEL`.
 
 ## Dạy Sen việc mới
 
