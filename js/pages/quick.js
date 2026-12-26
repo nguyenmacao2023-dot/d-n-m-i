@@ -111,7 +111,7 @@ export async function quickPage(_, query) {
       const error = form.querySelector('[role=alert]');
       const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });
       // Ảnh màn hình giữ cỡ lớn hơn để chữ còn đọc được, và không quá cỡ AI nhận (để khung cắt khớp điểm ảnh).
-      const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 6, maxSide: 1560, button });
+      const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 6, maxSide: SHOT, button });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
@@ -163,6 +163,7 @@ function filled(input, card) {
   return out;
 }
 
+const SHOT = 2200; // cạnh dài ảnh chụp màn hình: nhỏ hơn thì bot đọc sai dấu trong tên người
 const MANY = 10; // máy chủ giữ tối đa 30 tin không có số điện thoại một ngày
 const isAdmin = async () => { if (getUser() && getUser().role !== 'admin') await loadProfile(); return getUser()?.role === 'admin'; };
 const adminOnly = () => emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') });
@@ -181,7 +182,7 @@ export async function manyQuickPage() {
     const form = root.querySelector('[data-many]');
     const button = form.querySelector('[type=submit]');
     const error = form.querySelector('[role=alert]');
-    const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: MANY, maxSide: 1560, button });
+    const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: MANY, maxSide: SHOT, button });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (button.disabled) return;

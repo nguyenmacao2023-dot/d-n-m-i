@@ -4,7 +4,7 @@
 // tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL, mặc định minimax-m4). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
-import { arrange } from "./tach.js";
+import { arrange, pickLessons } from "./tach.js";
 import { readPosts } from "./chuan.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -43,7 +43,7 @@ Ví dụ cách xét:
 - "Xin chào mọi người, mình muốn tìm phòng tường tầm giá 2000 khu chợ Hồng Cai Sỉ" -> ready, tim-tro, tin cần thuê phòng; price 2000.
 - "Thẻ xanh sắp hết hạn, về quê rồi quay lại có bị làm khó không ạ" -> not_listing.
 Ngày giờ: posted_at là ngày giờ bài gốc được đăng, ghi theo giờ Macao dạng "khoảng 20:51 ngày 25/12/2026". Ảnh chỉ ghi "18 phút" hay "4 giờ" thì lấy giờ trên thanh trạng thái của ảnh màn hình (không thấy thì lấy giờ gửi) trừ đi, ví dụ thanh trạng thái 15:41 và bài ghi "44 phút" thì là khoảng 14:57; ảnh ghi ngày thì ghi "ngày 09/12/2026"; không thấy gì thì rỗng. Không chép nguyên "18 phút". Web tự thêm dòng này vào mô tả, không lặp lại. So với lúc gửi tin được cho bên dưới: tin theo ngày (sáng mai, hôm nay, còn vài suất) hay nhắc một ngày đã qua mà có thể hết hạn thì ghi vào warnings; chắc chắn đã hết hạn thì verdict là "ask".
-Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số. Số Hồng Kông (+852), Trung Quốc (+86), Việt Nam (+84), số Whatsapp hay Zalo cũng điền vào phone, giữ cả mã nước.
+Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). Chép đúng từng dấu tiếng Việt trong tên, nhìn kỹ dấu nặng, móc, ngã, sắc; không đổi thành tên quen hơn. Bài chia sẻ lại thì seller là người viết bài gốc nằm trong khung, không phải người chia sẻ. phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số. Số Hồng Kông (+852), Trung Quốc (+86), Việt Nam (+84), số Whatsapp hay Zalo cũng điền vào phone, giữ cả mã nước.
 Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
 Dòng bắt đầu bằng "Người gửi trả lời:" ở cuối tin là chính người gửi bổ sung: dùng để điền các trường còn thiếu (giá, cọc, số điện thoại, loại phòng…), không hỏi lại điều đã trả lời, không chép nguyên câu đó vào description.
@@ -138,9 +138,9 @@ async function askReseller(parts: Part[], slugs: string[], shotCount: number, se
 /** Vài chỗ quản trị viên đã sửa gần đây, để bot viết theo. Chưa có bảng hay lỗi thì viết như thường. */
 async function lessons() {
   try {
-    const res = await fetch(`${URL_}/rest/v1/quick_lessons?select=bot,final&changed=is.true&order=created_at.desc&limit=6`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
-    const rows = res.ok ? await res.json() : [];
-    return rows.length ? `\n\nVí dụ những lần người duyệt đã sửa bản viết (bot: bản cũ, sua: bản đã đăng). Học cách họ thích viết và chọn danh mục; không chép nội dung sang bài này.\n<vi_du>\n${JSON.stringify(rows.map((r: { bot: unknown; final: unknown }) => ({ bot: r.bot, sua: r.final }))).slice(0, 6000)}\n</vi_du>` : "";
+    const res = await fetch(`${URL_}/rest/v1/quick_lessons?select=bot,final&changed=is.true&order=created_at.desc&limit=40`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
+    const rows = pickLessons(res.ok ? await res.json() : []);
+    return rows.length ? `\n\nVí dụ những lần người duyệt đã sửa bản viết (bot: bản cũ, sua: bản đã đăng). Học cách họ thích viết và chọn danh mục; không chép nội dung sang bài này.\n<vi_du>\n${JSON.stringify(rows.map((r: { bot: unknown; final: unknown }) => ({ bot: r.bot, sua: r.final }))).slice(0, 9000)}\n</vi_du>` : "";
   } catch {
     return "";
   }

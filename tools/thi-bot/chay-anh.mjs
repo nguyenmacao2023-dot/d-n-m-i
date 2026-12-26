@@ -7,7 +7,7 @@ import { ANH } from './anh.mjs';
 const { chromium } = createRequire(import.meta.url)(`${process.env.NODE_PATH}/playwright`);
 const [url, dir, ...only] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
-const SCALE = 1.75; // ảnh thật được thu về cạnh dài 1560
+const SCALE = Number(process.env.SCALE ?? 2.4); // ảnh thật được thu về cạnh dài 2200, rộng khoảng 990
 const browser = await chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } });
 const draw = await browser.newPage({ viewport: { width: 412, height: 860 }, deviceScaleFactor: SCALE });
 const page = await (await browser.newContext()).newPage();

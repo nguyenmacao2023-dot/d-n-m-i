@@ -24,3 +24,9 @@ export function arrange(posts, shotCount, body = '') {
   if (list.some((p) => !p.shots.length && !p.text)) return { one };
   return { one, parts: list.map(({ shots, text, draft }) => ({ shots, ...(text && { body: text }), draft: { ...draft, crops: (draft.crops ?? []).filter((c) => shots.includes(c.shot)).map((c) => ({ ...c, shot: shots.indexOf(c.shot) })) } })) };
 }
+
+/** Chọn bài học cho AI xem: mới nhất trước, mỗi danh mục tối đa 2, tất cả tối đa 8. Sửa nhiều tin bán đồ thì cách viết tin phòng vẫn còn. */
+export function pickLessons(rows) {
+  const used = {};
+  return rows.filter(({ final }) => { const key = final?.category ?? ''; used[key] = (used[key] ?? 0) + 1; return used[key] <= 2; }).slice(0, 8);
+}

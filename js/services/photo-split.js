@@ -52,6 +52,14 @@ export function findPhotos(data, width, height, loose = false) {
     return edges / total > 0.1 && flat / total < 0.7; // nền màu có chữ phẳng trên 70%
   };
 
+  /** Vùng trống một màu (nền trang dưới bài): đo thật từ 98% một màu, ảnh món đồ nhiều nhất khoảng 15%. */
+  const plain = ({ x1, y1, x2, y2 }) => {
+    const seen = new Map();
+    let total = 0;
+    for (let y = y1; y < y2; y += 5) for (let x = x1; x < x2; x += 5) { const i = (y * width + x) * 4; const key = (data[i] >> 3) * 1024 + (data[i + 1] >> 3) * 32 + (data[i + 2] >> 3); seen.set(key, (seen.get(key) ?? 0) + 1); total++; }
+    return Math.max(...seen.values()) / total > 0.95;
+  };
+
   const split = (box, rows, depth) => {
     const parts = bands(box, rows, isDark ? 0.05 : 0.02, 14); // khe ghép ảnh trắng gần như hoàn toàn
     const same = parts.length === 1 && parts[0].x1 === box.x1 && parts[0].x2 === box.x2 && parts[0].y1 === box.y1 && parts[0].y2 === box.y2;
@@ -61,7 +69,7 @@ export function findPhotos(data, width, height, loose = false) {
 
   return bands({ x1: 0, y1: 0, x2: width, y2: height }, true, 0.55) // 0.55: ảnh cao bên trái vẫn liền khi cột bên phải có khe ngang
     .flatMap((block) => split(block, false, 0))
-    .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && (loose || detailed(b)))
+    .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && (loose ? !plain(b) : detailed(b)))
     .slice(0, 6);
 }
 

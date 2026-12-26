@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { arrange } from '../supabase/functions/viet-tin/tach.js';
+import { arrange, pickLessons } from '../supabase/functions/viet-tin/tach.js';
 import { readPosts } from '../supabase/functions/viet-tin/chuan.js';
 
 const ai = { posts: [], calls: 0 };
@@ -125,4 +125,10 @@ test('bỏ dòng chỉ ghi số điện thoại trong mô tả', () => {
   const read = (description) => readPosts(JSON.stringify({ posts: [{ title: 'Tin', description }] }), [], 0)[0].description;
   assert.equal(read('Tuyển phụ bếp.\nLiên hệ: 6655 1203'), 'Tuyển phụ bếp.');
   assert.equal(read('Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500'), 'Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500');
+});
+
+test('bài học: mỗi danh mục tối đa hai, mới nhất trước', () => {
+  const rows = ['thanh-ly', 'thanh-ly', 'thanh-ly', 'tim-tro'].map((category, n) => ({ n, final: { category } }));
+  assert.deepEqual(pickLessons(rows).map((r) => r.n), [0, 1, 3]);
+  assert.deepEqual(pickLessons([]), []);
 });
