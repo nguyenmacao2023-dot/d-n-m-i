@@ -69,7 +69,7 @@ function listen() {
     for (let i = e.resultIndex; i < e.results.length; i++) {
       if (ears !== session || session.paused) return;
       const text = e.results[i][0].transcript.trim();
-      if (e.results[i].isFinal) { clearTimeout(session.pause); heard(text); }
+      if (e.results[i].isFinal) { clearTimeout(session.pause); heard(text, e.results[i][0].confidence); }
       else if (text) {
         say(html`<p class="muted">“${text}…”</p>`, 4000); // hiện chữ ngay khi đang nói
         clearTimeout(session.pause);
@@ -94,12 +94,13 @@ function listen() {
   // Micro cũ chưa đóng hẳn thì start() báo lỗi: thử lại, đừng đứng im.
   try { rec.start(); } catch { setTimeout(again, 500); }
 }
-function heard(text) {
+function heard(text, sure) {
   const named = afterWake(text); // vẫn gọi "Sen ơi" được, nhưng không bắt buộc
   if (named === '') { quietTimer(); act('wave'); return say(t('sen.yes'), 6000); }
   const question = named ?? text;
   if (STOP[lang]?.test(question.replace(/[.!?。！？]+$/u, ''))) return stopListening('sen.listenStopped');
-  if (named === null && tooShort(question)) return;
+  // Đang nghe liên tục: câu máy nghe không chắc (tivi, người khác nói) thì bỏ, kẻo Sen đáp lung tung. 0 là máy không chấm điểm.
+  if (named === null && (tooShort(question) || (sure > 0 && sure < 0.5))) return;
   quietTimer();
   reply(question.slice(0, 500));
 }
