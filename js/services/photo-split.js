@@ -1,20 +1,34 @@
-// Tự tìm các ảnh trong ảnh chụp màn hình mà không cần AI: ảnh chiếm gần hết bề ngang trên nền trắng, các ảnh ghép cách nhau bằng khe trắng.
+// Tự tìm các ảnh trong ảnh chụp màn hình mà không cần AI: ảnh chiếm gần hết bề ngang trên nền trắng (hoặc nền tối), các ảnh ghép cách nhau bằng khe màu nền.
 const MIN = 0.16; // cạnh nhỏ nhất của một ảnh, so với bề ngang màn hình
 
-/** data: điểm ảnh RGBA. Trả về các khung { x1, y1, x2, y2 } theo thứ tự từ trên xuống, trái sang phải. */
-export function findPhotos(data, width, height) {
-  const white = (x, y) => { const i = (y * width + x) * 4; return data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232; };
+/** data: điểm ảnh RGBA. loose: nhận cả ảnh phẳng (đồ trên nền trơn), chỉ dùng khi AI đã nói ở đó có ảnh. Trả về các khung { x1, y1, x2, y2 } theo thứ tự từ trên xuống, trái sang phải. */
+export function findPhotos(data, width, height, loose = false) {
+  // Giao diện tối: nền trang và nền bài là hai màu xám đậm. Lấy đúng hai màu gặp nhiều nhất, để vùng tối trong ảnh không bị coi là nền.
+  const dark = new Map();
+  let light = 0;
+  for (let i = 0; i < data.length; i += 28) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    if (r > 232 && g > 232 && b > 232) light++;
+    else if (r < 64 && Math.abs(r - g) < 6 && Math.abs(g - b) < 6) dark.set(r, (dark.get(r) ?? 0) + 1);
+  }
+  const all = data.length / 28;
+  const tones = [...dark].sort((a, b) => b[1] - a[1]).filter(([tone, n], i, list) => n > all * 0.04 && !list.slice(0, i).some(([t]) => Math.abs(t - tone) < 5)).slice(0, 2);
+  const isDark = tones.reduce((sum, [, n]) => sum + n, 0) > Math.max(light, all * 0.15);
+  // Khe giữa hai ảnh ghép rất mảnh, thu nhỏ xong bị lem màu ảnh bên cạnh: khi tìm khe (blur) thì nới màu nền ra.
+  const white = isDark
+    ? (x, y, blur = 0) => { const i = (y * width + x) * 4; return tones.some(([tone]) => Math.abs(data[i] - tone) < 5 + blur && Math.abs(data[i + 1] - tone) < 6 + blur && Math.abs(data[i + 2] - tone) < 8 + blur); }
+    : (x, y) => { const i = (y * width + x) * 4; return data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232; };
   const min = Math.round(width * MIN);
 
   /** Cắt một vùng thành các dải không phải khe trắng, theo chiều ngang (rows) hoặc dọc. */
-  const bands = (box, rows, solid) => {
+  const bands = (box, rows, solid, blur = 0) => {
     const [from, to] = rows ? [box.y1, box.y2] : [box.x1, box.x2];
     const [a, b] = rows ? [box.x1, box.x2] : [box.y1, box.y2];
     const out = [];
     let start = null;
     for (let p = from; p <= to; p++) {
       let filled = 0;
-      if (p < to) for (let q = a; q < b; q++) if (!(rows ? white(q, p) : white(p, q))) filled++;
+      if (p < to) for (let q = a; q < b; q++) if (!(rows ? white(q, p, blur) : white(p, q, blur))) filled++;
       const inside = p < to && filled / (b - a) > solid;
       if (inside && start === null) start = p;
       if (!inside && start !== null) {
@@ -39,7 +53,7 @@ export function findPhotos(data, width, height) {
   };
 
   const split = (box, rows, depth) => {
-    const parts = bands(box, rows, 0.02); // khe ghép ảnh trắng gần như hoàn toàn
+    const parts = bands(box, rows, isDark ? 0.05 : 0.02, 14); // khe ghép ảnh trắng gần như hoàn toàn
     const same = parts.length === 1 && parts[0].x1 === box.x1 && parts[0].x2 === box.x2 && parts[0].y1 === box.y1 && parts[0].y2 === box.y2;
     if (depth >= 3 || (same && depth > 0)) return parts;
     return parts.flatMap((part) => split(part, !rows, depth + 1));
@@ -47,6 +61,38 @@ export function findPhotos(data, width, height) {
 
   return bands({ x1: 0, y1: 0, x2: width, y2: height }, true, 0.55) // 0.55: ảnh cao bên trái vẫn liền khi cột bên phải có khe ngang
     .flatMap((block) => split(block, false, 0))
-    .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && detailed(b))
+    .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && (loose || detailed(b)))
     .slice(0, 6);
+}
+
+/** AI đếm đúng số ảnh và thứ tự nhưng hay chỉ lệch chiều dọc. Khớp khung AI chỉ (said) với khung dò được (found) của cùng một ảnh màn hình,
+    giữ thứ tự; mỗi khung AI nhận đúng một khung dò. Khớp không ra thì trả lại khung AI. height: chiều cao ảnh màn hình. */
+export function matchCrops(said, found, width, height) {
+  if (!said.length || found.length < said.length) return said;
+  let best = { cost: Infinity };
+  for (let k = 0.5; k <= 1.06; k += 0.02) {
+    const cost = (c, f) => (Math.abs(c.x1 - f.x1) + Math.abs(c.x2 - f.x2)) / width + (Math.abs(c.y1 / k - f.y1) + Math.abs(c.y2 / k - f.y2)) / height;
+    const left = [...found];
+    let total = 0;
+    const picked = said.map((c) => { const f = left.reduce((a, b) => (cost(c, b) < cost(c, a) ? b : a)); left.splice(left.indexOf(f), 1); total += cost(c, f); return f; });
+    // Bằng nhau thì tin tọa độ AI nói hơn là co giãn.
+    if (total / said.length + Math.abs(1 - k) * 0.02 < best.cost) best = { cost: total / said.length + Math.abs(1 - k) * 0.02, picked };
+  }
+  // Số ảnh khớp đúng thì chỉ cần không quá vô lý; dò ra nhiều hơn thì phải khớp chặt.
+  if (best.cost < (found.length === said.length ? 0.6 : 0.2)) return best.picked;
+  // AI chỉ lệch một góc nhưng phần lớn vẫn nằm trong đúng một ảnh dò được, cỡ không chênh quá ba lần: lấy ảnh đó.
+  const area = (b) => Math.max(0, b.x2 - b.x1) * Math.max(0, b.y2 - b.y1);
+  const inside = said.map((c) => found.find((f) => area(f) < area(c) * 3 && area({ x1: Math.max(c.x1, f.x1), y1: Math.max(c.y1, f.y1), x2: Math.min(c.x2, f.x2), y2: Math.min(c.y2, f.y2) }) >= area(c) * 0.6));
+  return inside.every(Boolean) && new Set(inside).size === said.length ? inside : said;
+}
+
+/** prints: { ratio, dots } của từng ảnh, dots là điểm ảnh RGBA thu nhỏ. Trả về số các ảnh giữ lại (keep) và chỗ mới của từng ảnh (place). */
+export function keepFirst(prints) {
+  const same = (a, b) => Math.abs(a.ratio / b.ratio - 1) < 0.06 && a.dots.reduce((sum, v, i) => sum + Math.abs(v - b.dots[i]), 0) / a.dots.length < 12; // đo thật: ảnh trùng lệch 3 đến 8, ảnh khác nhau từ 25
+  const keep = [];
+  const place = prints.map((print, i) => {
+    const at = keep.findIndex((k) => same(prints[k], print));
+    return at >= 0 ? at : keep.push(i) - 1;
+  });
+  return { keep, place };
 }
