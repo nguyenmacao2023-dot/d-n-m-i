@@ -1191,7 +1191,7 @@ export default {
   'open.text': '集市刚开张，还没有信息。选择你需要的，一有新信息就通知你。',
   'open.textPlain': '集市刚开张，还没有信息。选择你需要的来查看。',
   'open.ready': '现在就能用',
-  'open.map': '越南人地图',
+  'open.map': '澳门地图',
   'open.mapText': '餐馆、市场、医院、车站',
   'open.bus': '巴士',
   'open.busText': '查路线和车站',

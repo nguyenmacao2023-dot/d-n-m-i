@@ -1191,7 +1191,7 @@ export default {
   'open.text': 'Chợ mới mở, chưa có tin rao nào. Chọn thứ bạn cần, có tin là ứng dụng báo cho bạn.',
   'open.textPlain': 'Chợ mới mở, chưa có tin rao nào. Chọn thứ bạn cần để xem.',
   'open.ready': 'Dùng được ngay',
-  'open.map': 'Bản đồ người Việt',
+  'open.map': 'Bản đồ Macao',
   'open.mapText': 'Quán ăn, chợ, bệnh viện, bến xe',
   'open.bus': 'Xe buýt',
   'open.busText': 'Tìm tuyến và trạm',

@@ -1191,7 +1191,7 @@ export default {
   'open.text': 'The market has just opened and has no listings yet. Pick what you need and we will tell you when one appears.',
   'open.textPlain': 'The market has just opened and has no listings yet. Pick what you need to browse.',
   'open.ready': 'Ready to use now',
-  'open.map': 'Vietnamese map',
+  'open.map': 'Macao map',
   'open.mapText': 'Food, markets, hospitals, stations',
   'open.bus': 'Buses',
   'open.busText': 'Find routes and stops',
