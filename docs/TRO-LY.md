@@ -34,3 +34,5 @@ Trả lời bằng model DeepSeek qua XAI247 (`https://xai247.xyz/v1`), model m�
 ## Sen dẫn từng bước
 
 Mỗi việc trong `js/data/tours.js` là một chuỗi bước: số câu hướng dẫn và nút cần khoanh trên trang. Đổi giao diện (đổi nút, đổi trang) thì sửa bộ chọn ở đó; bài thử `32-dan-duong` sẽ báo khi vòng sáng không còn khớp.
+
+Câu Sen đáp ngay trên máy (không qua AI, chỉ tiếng Việt): thời tiết, lễ tết, ngày giờ, đổi tiền, quán ăn, phòng trọ (lọc theo khu, giá trần), việc làm, "còn nữa không", "cái thứ hai", "mở bản đồ…", chào hỏi. Luật nhận câu ở `js/core/sen-nhanh.js`, câu trả lời ở `js/services/sen-du-lieu.js`.

@@ -58,6 +58,15 @@ export default [
     }
     x.same(x.s.state.senAsked, undefined, 'Câu hỏi dữ liệu mà vẫn gọi máy chủ');
   }],
+  ['đổi tiền, mở trang giúp: làm ngay, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'chào sen');
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    await ask(page, 'mở bản đồ giúp mình');
+    await page.waitForFunction(() => location.hash === '#/ban-do');
+    x.same(x.s.state.senAsked, undefined, 'Câu lệnh mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });
