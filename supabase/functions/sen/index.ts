@@ -1,4 +1,4 @@
-// Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
+// Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; database kiểm tra đăng nhập (use_sen), nơi đặt trần số câu nếu cần.
 // Trả lời bằng model GLM, dự phòng là DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (model chính, mặc định glm-5.4),
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.

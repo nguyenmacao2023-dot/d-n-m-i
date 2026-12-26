@@ -22,7 +22,7 @@ Làm trên staging trước, rồi mới làm trên Production.
 4. Hỏi thử trên bản staging: câu gõ không dấu, câu ngoài lề, câu về tính năng không có.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
-Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
+Chỉ người đăng nhập mới trò chuyện được. Không giới hạn số câu từ ngày 26/12/2026 (`sen_khong_gioi_han.sql`); tiền AI theo dõi ở XAI247.
 Trả lời qua XAI247 (`https://xai247.xyz/v1`): model chính `glm-5.4`, dự phòng `deepseek-v4.1-flash`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi model chính bằng secret `SEN_MODEL`.
 
 ## Dạy Sen việc mới
