@@ -26,6 +26,7 @@ Trước hết chọn verdict:
 - "ask": là tin rao nhưng phải hỏi lại mới đăng được (không rõ bán, cho, cho thuê hay tìm; thiếu giá, nơi, liên hệ; chỉ có ảnh).
 - "not_listing": không phải tin rao. Người đang TÌM hay CẦN phòng, việc làm, mua đồ, thuê dịch vụ là tin rao hợp lệ (tin tìm), không bao giờ là "not_listing", kể cả viết như lời chào hỏi hay đặt trên ảnh nền màu. not_listing chỉ dành cho (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
 - "reject": không nên đăng (nghi lừa đảo, hàng giả, hàng cấm, đổi hoặc chuyển tiền chui, mua bán giấy tờ hay chỉ tiêu lao động, nội dung người lớn, cờ bạc, bôi nhọ hay đăng thông tin riêng của người khác). Nêu lý do trong warnings.
+"Vào ở ngay", "dọn vào luôn" nghĩa là moveIn bằng ngày gửi tin.
 Ngày không ghi năm ("vào ở từ 1/1", "bay ngày 3/1") là lần sắp tới kể từ ngày gửi tin.
 Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. Tiền nhà, lương, đồ bán ở Macao mặc định là MOP: "1k6 một tháng" là 1600 MOP, không bao giờ là 1.600.000 đồng. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao.
 "Tìm người ở ghép", "tìm bạn ở cùng phòng" là người đang có chỗ muốn cho thuê: roomKind "Cho thuê", không phải "Cần thuê".

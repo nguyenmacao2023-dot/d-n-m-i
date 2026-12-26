@@ -41,7 +41,7 @@ function mountMine(box) {
   const item = (r) => {
     const made = r.draft && missingOf(r);
     const asks = made ? [made.ai.askMessage, ...Object.values(made.errors)].filter(Boolean) : [];
-    return html`<article class="card" data-mine="${r.id}"><p><b>${made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
+    return html`<article class="card admin-card" data-mine="${r.id}" style="margin-bottom:12px"><p><b>${made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
       <p class="muted small">${timeAgo(r.created_at)} · ${t(r.draft ? 'quick.mineWaiting' : 'quick.mineWriting')}</p>
       ${asks.length > 0 && r.answers < 3 && html`<form class="form" data-answer="${r.id}"><p class="notice"><span><b>${t('quick.botAsks')}</b><br>${asks.map((a) => html`${a}<br>`)}</span></p>
         <label class="field"><span>${t('quick.reply')}</span><textarea name="answer" rows="2" maxlength="500" required></textarea></label>
