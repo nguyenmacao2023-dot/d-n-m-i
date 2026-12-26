@@ -95,6 +95,14 @@ export default [
     await say('còn mấy ngày nữa đến tết', 'Tết Nguyên đán', 3);
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
+  ['nút gợi ý: bấm là hỏi, hiện gợi ý nối theo câu trả lời, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await page.click('#sheet [data-try="Thời tiết thế nào"]');
+    await page.locator('#sheet [data-try="Mai trời thế nào"]').waitFor();
+    x.same(await page.locator('#sheet .sen-me').textContent(), 'Thời tiết thế nào', 'Câu trên nút không được gửi');
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

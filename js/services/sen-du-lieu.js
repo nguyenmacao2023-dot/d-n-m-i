@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -34,7 +34,7 @@ function weatherLines() {
   if (!data) return [];
   const d = describe(data);
   const { tomorrow } = getForecast();
-  return [t('sen.data.now', { temp: degrees(data.temp), sky: d.both.toLowerCase(), time: weatherTime(data.observedAt) }),
+  return [t('sen.data.now', { temp: degrees(data.temp), sky: d.both.toLowerCase(), time: weatherTime(data.observedAt) }).replace(/[,，]\s*(?=[.。]|$)/, ''), // không rõ trời thì bỏ luôn dấu phẩy
     alerts?.warnings.length ? `${t('weather.warning')}: ${alerts.warnings.map(warningName).join('; ')}` : '',
     tomorrow ? t('sen.data.tomorrow', { low: degrees(tomorrow.temp.low), high: degrees(tomorrow.temp.high) }) : ''].filter(Boolean);
 }
@@ -47,7 +47,14 @@ function list(intro, items, more) {
   last = { intro, items, more, from: 0 };
   return page();
 }
-const page = () => reply(last.intro, last.items.slice(last.from, last.from + 3), last.more);
+// Gợi ý câu hỏi nối: chỉ đưa câu mà lúc này Sen làm được.
+const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${name}`));
+function page() {
+  const found = last.items.length > last.from;
+  const listing = /#\/danh-muc\//.test(last.more.href);
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more),
+    next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
+}
 
 async function money({ amount, from, to }) {
   if (!getRates().data) await refreshRates().catch(() => {});
@@ -120,20 +127,25 @@ function countdown(id) {
   return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
 }
 
+let jokes = 0;
 const ANSWERS = {
   async weather(text) {
     if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
     if (!getWeather().data) await refreshWeather().catch(() => {});
     const lines = weatherLines();
-    return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }] };
+    return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }], next: chips('tomorrow') };
   },
   async holiday() {
     const today = todayInMacao();
-    return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }] };
+    return { content: [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...holidayLines(today, 3)].join('\n'), topic: '', cards: [{ href: '#/lich', title: t('sen.data.openCalendar') }], next: chips('tet') };
   },
   hello: () => text_(t('sen.data.hello')),
   thanks: () => text_(t('sen.data.thanks')),
   who: () => text_(t('sen.data.who')),
+  joke: () => text_(t(`sen.data.joke${++jokes % 3}`)),
+  sad: () => text_(t('sen.data.sad'), [{ href: '#/cong-dong', title: t('sen.data.openCommunity') }]),
+  praise: () => text_(t('sen.data.praise')),
+  eaten: () => text_(t('sen.data.eaten')),
   date: () => {
     const today = todayInMacao();
     return text_(t('sen.data.date', { time: clockIn('Asia/Macau', new Date()), day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
@@ -168,6 +180,7 @@ async function listings(category, key, filters) {
 /** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). */
 export async function dataAnswer(text) {
   try {
+    if (inDespair(text)) return { ...sos(), content: t('sen.data.despair') };
     if (isEmergency(text)) return sos(); // khẩn cấp đi trước mọi thứ
     const wanted = phraseAsked(text);
     if (wanted !== null) return phrase(wanted);
