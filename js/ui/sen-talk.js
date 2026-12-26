@@ -12,11 +12,12 @@ import { say, hush, hold, act, showMic } from './buddy.js';
 const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
 const WAKE = {
-  vi: /^\s*(?:này\s+)?(?:sen|xen|sên|xên)\s+(?:ơi|oi)(?![\p{L}])[\s,.!?]*/iu,
+  vi: /^\s*(?:này\s+)?(?:sen|xen|sên|xên|sem|xem)\s+(?:ơi|oi)(?![\p{L}])[\s,.!?]*/iu,
   en: /^\s*(?:hey|hi|ok|okay)[\s,]+(?:sen|san|zen)(?![\p{L}])[\s,.!?]*/iu,
   'zh-CN': /^\s*(?:嘿|喂)?\s*(?:小莲|小连|小蓮)[\s，,。.！!？?]*/u,
 };
 const QUIET_OFF = 120000; // 2 phút không ai gọi thì tự tắt
+const MIC_WAIT = 12000; // bấm micro mà quá lâu không có gì: trình duyệt trong Zalo, Messenger… hay im luôn, không báo lỗi
 const FOLLOW = 8000; // chỉ gọi tên rồi ngừng: câu kế tiếp trong chừng này là câu hỏi
 
 /** Tách lời gọi khỏi câu nghe được. null: không gọi Sen; '': mới gọi tên. */
@@ -73,7 +74,10 @@ function listen() {
 function heard(text) {
   let question = afterWake(text);
   if (question === null && Date.now() < ears.followUntil) question = text;
-  if (question === null) return; // chuyện người khác nói: bỏ, không gửi đi đâu
+  if (question === null) { // chuyện người khác nói: bỏ, không gửi đi đâu; nhắc một lần là phải gọi tên
+    if (!ears.hinted) { ears.hinted = true; say(t('sen.wakeFirst', { text: text.slice(0, 80) }), 6000); }
+    return;
+  }
   quietTimer();
   if (!question) { ears.followUntil = Date.now() + FOLLOW; act('wave'); return say(t('sen.yes'), FOLLOW); }
   ears.followUntil = 0;
@@ -138,31 +142,37 @@ export function openTalk() {
       spoken = false;
       const button = bubble.querySelector('[data-speak]');
       if (button) speak(button, bubble.querySelector('[data-said]').textContent);
+      else toast(t('sen.noVoice'), 'error'); // trình duyệt này không biết đọc
     },
   });
 
   const mic = el.querySelector('[data-mic]');
   const status = el.querySelector('.sen-state');
+  let waiting = 0, got = false;
   const settle = () => {
     rec = null;
+    clearTimeout(waiting);
     if (!mic.isConnected) return;
     mic.setAttribute('aria-pressed', 'false');
     mic.textContent = '🎤';
-    status.textContent = '';
+    status.textContent = got ? '' : t('sen.unheard'); // không nghe được gì thì nói ra, đừng im
     if (state === 'listening') state = 'idle';
   };
   mic?.addEventListener('click', () => {
     if (rec) return rec.stop();
     stopSpeaking();
     rec = recognizer(false);
-    rec.onresult = (e) => { const text = e.results[0][0].transcript.trim(); if (!text || !form.isConnected) return; form.elements.q.value = text.slice(0, 500); spoken = true; form.requestSubmit(); };
-    rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') micProblem(e.error); };
+    got = false;
+    rec.onresult = (e) => { const text = e.results[0][0].transcript.trim(); if (!text || !form.isConnected) return; got = true; form.elements.q.value = text.slice(0, 500); spoken = true; form.requestSubmit(); };
+    rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') { got = true; micProblem(e.error); } }; // đã báo lỗi riêng
     rec.onend = settle;
     mic.setAttribute('aria-pressed', 'true');
     mic.textContent = '⏹';
     status.textContent = t('sen.listening');
     state = 'listening';
-    try { rec.start(); } catch { settle(); micProblem(); }
+    try { rec.start(); } catch { got = true; settle(); return micProblem(); }
+    const mine = rec;
+    waiting = setTimeout(() => { if (rec === mine) { mine.abort(); settle(); } }, MIC_WAIT);
   });
   el.querySelector('[data-always]')?.addEventListener('click', () => { rec?.abort(); closeSheet(); startListening(); });
   el.addEventListener('close', () => { rec?.abort(); stopSpeaking(); }, { once: true });

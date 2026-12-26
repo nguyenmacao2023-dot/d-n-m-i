@@ -5,7 +5,7 @@ Sen là chú mèo nhỏ nổi trên màn hình (`js/ui/cat.js` vẽ, `js/ui/budd
 | Lựa chọn | Mã | Trạng thái |
 | --- | --- | --- |
 | **Hỗ trợ**: hướng dẫn soạn sẵn, nút đọc | `js/pages/guide.js`, `js/ui/speak.js` | Chạy trên máy, không tốn tiền |
-| **Nói chuyện**: gõ, bấm để nói, nghe liên tục "Sen ơi" | `js/ui/sen-talk.js`, `js/ui/sen-chat.js` | **Chưa bật trên web chính** (`LIVE_READY.sen`): hiện lời "sắp trò chuyện được" |
+| **Nói chuyện**: gõ, bấm để nói, nghe liên tục "Sen ơi" | `js/ui/sen-talk.js`, `js/ui/sen-chat.js` | Bật trên web chính (`LIVE_READY.sen`); cần đăng nhập |
 | **Chơi**: cho ăn, vuốt ve, ném len, đố tiếng Quảng | `js/ui/sen-play.js` | Chạy trên máy |
 | **Cho nghỉ** | `js/ui/buddy.js` | Chạy trên máy |
 
@@ -17,16 +17,20 @@ Nghe liên tục chỉ chạy khi ứng dụng đang mở trên màn hình.
 Làm trên staging trước, rồi mới làm trên Production.
 
 1. Chạy `supabase/proposals/sen_chat.sql` (hoàn tác: `sen_chat_rollback.sql`).
-2. Đặt secret `ANTHROPIC_API_KEY` trong Supabase. Không đưa khóa vào kho mã.
+2. Đặt secret `DEEPSEEK_API_KEY` trong Supabase. Không đưa khóa vào kho mã.
 3. Cài hàm: `supabase functions deploy sen`.
 4. Hỏi thử trên bản staging: câu gõ không dấu, câu ngoài lề, câu về tính năng không có.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
 Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
-Model mặc định `claude-haiku-5-5`, đổi bằng secret `SEN_MODEL`.
+Trả lời bằng model DeepSeek qua XAI247 (`https://xai247.xyz/v1`), model mặc định `deepseek-v4.1-flash`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi bằng secret `SEN_MODEL`.
 
 ## Dạy Sen việc mới
 
 1. Thêm một dòng vào `js/data/guide.js` và các khóa `guide.<mã>.*` trong ba tệp `js/i18n`.
 2. Chạy `node tools/sen-kien-thuc.mjs`.
 3. Cài lại hàm `sen` để phần trò chuyện biết việc mới.
+
+## Sen dẫn từng bước
+
+Mỗi việc trong `js/data/tours.js` là một chuỗi bước: số câu hướng dẫn và nút cần khoanh trên trang. Đổi giao diện (đổi nút, đổi trang) thì sửa bộ chọn ở đó; bài thử `32-dan-duong` sẽ báo khi vòng sáng không còn khớp.

@@ -1,13 +1,15 @@
 // Trợ lý Sen: trả lời câu hỏi về cách dùng ứng dụng, và chỉ về chuyện đó. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Secret cần đặt: ANTHROPIC_API_KEY. Tùy chọn: SEN_MODEL (mặc định loại rẻ claude-haiku-5-5).
+// Trả lời bằng model DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (mặc định deepseek-v4.1-flash),
+// SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
+// Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
-import Anthropic from "npm:@anthropic-ai/sdk";
 import { KNOWLEDGE, TOPIC_IDS } from "./kien-thuc.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const KEY = Deno.env.get("ANTHROPIC_API_KEY");
-const MODEL = Deno.env.get("SEN_MODEL") ?? "claude-haiku-5-5";
+const KEY = Deno.env.get("DEEPSEEK_API_KEY");
+const MODEL = Deno.env.get("SEN_MODEL") ?? "deepseek-v4.1-flash";
+const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
@@ -23,7 +25,8 @@ topic: mã của việc khớp nhất trong HƯỚNG DẪN để ứng dụng hi
 HƯỚNG DẪN
 ${KNOWLEDGE}`;
 
-const schema = { type: "object", additionalProperties: false, required: ["reply", "topic"], properties: { reply: { type: "string" }, topic: { type: "string", enum: ["", ...TOPIC_IDS] } } };
+// DeepSeek chỉ bảo đảm trả JSON khi lời dặn có nói tới JSON và đưa mẫu.
+const FORMAT = `Trả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu {"reply": "câu trả lời", "topic": "bus"}. topic là một trong: ${TOPIC_IDS.join(", ")}, hoặc chuỗi rỗng.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -44,21 +47,32 @@ Deno.serve(async (req) => {
     return code === "PT429" ? answer(429, { code: "limit" }) : answer(403, { code: "denied" });
   }
   try {
-    const client = new Anthropic({ apiKey: KEY, timeout: 40000, maxRetries: 1 });
-    const reply = await client.beta.messages.create({
-      model: MODEL, max_tokens: 4000,
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }, { type: "text", text: `Trả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.` }],
-      // Haiku chưa có chuyển mô hình dự phòng phía máy chủ.
-      ...(MODEL.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
-      output_config: { effort: "low", format: { type: "json_schema", schema } },
-      messages,
+    const res = await fetch(`${API}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
+      signal: AbortSignal.timeout(40000),
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 1500,
+        thinking: { type: "disabled" }, // câu hỏi ngắn: không cần nghĩ lâu, đỡ tốn
+        response_format: { type: "json_object" },
+        messages: [{ role: "system", content: `${SYSTEM}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.` }, ...messages],
+      }),
     });
-    const block = reply.content.find((b) => b.type === "text");
-    if (reply.stop_reason !== "end_turn" || block?.type !== "text") return answer(502, { code: "no_answer" });
-    return answer(200, JSON.parse(block.text));
-  } catch (error) {
-    // Không ghi nội dung câu hỏi vào nhật ký.
-    console.error(error instanceof Anthropic.APIError ? `${error.status}` : "sen failed");
+    // Không ghi nội dung câu hỏi vào nhật ký; chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
+    if (!res.ok) {
+      const why = (await res.json().catch(() => null))?.error;
+      console.error(`ai ${res.status} ${why?.code ?? why?.type ?? ""}`);
+      // Thường là sai tên model: ghi tên các model nơi bán đang có để đặt lại SEN_MODEL.
+      const list = await fetch(`${API}/models`, { headers: { authorization: `Bearer ${KEY}` } }).then((r) => r.json()).catch(() => null);
+      console.error(`models ${(list?.data ?? []).map((m: { id: string }) => m.id).filter((id: string) => /deepseek/i.test(id)).join(" ")}`);
+      return answer(502, { code: "ai_failed" });
+    }
+    const choice = (await res.json())?.choices?.[0];
+    const out = choice?.finish_reason === "stop" ? JSON.parse(choice.message.content) : null;
+    if (typeof out?.reply !== "string" || !out.reply.trim()) return answer(502, { code: "no_answer" });
+    return answer(200, { reply: out.reply, topic: TOPIC_IDS.includes(out.topic) ? out.topic : "" });
+  } catch {
+    console.error("sen failed");
     return answer(502, { code: "ai_failed" });
   }
 });
