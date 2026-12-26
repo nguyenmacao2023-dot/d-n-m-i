@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { arrange } from '../supabase/functions/viet-tin/tach.js';
+import { readPosts } from '../supabase/functions/viet-tin/chuan.js';
 
 const ai = { posts: [], calls: 0 };
 globalThis.fakeAi = ai;
@@ -77,4 +78,9 @@ test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trườ
   assert.deepEqual([d.title, d.verdict, d.category, d.area, d.price, d.items, d.warnings, d.crops, ai.calls], ['Ghế', 'ask', '', '', '80', [], ['xem lại'], [{ shot: 0, x1: 1, y1: 2, x2: 30, y2: 40 }], 0]);
   assert.equal(reseller[0].model, 'minimax-m4');
   assert.equal(reseller[0].messages[1].content.filter((c) => c.type === 'image_url').length, 2);
+});
+
+test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', () => {
+  const read = (key, value) => readPosts(JSON.stringify({ posts: [{ attributes: [{ key, value }] }] }), [], 0, '2026-12-26T08:00:00Z')[0].attributes[0].value;
+  assert.deepEqual([read('moveIn', '2026-01-01'), read('moveIn', '2026-12-20'), read('travelDate', '2027-01-03'), read('other', '2026-01-01')], ['2027-01-01', '2026-12-20', '2027-01-03', '2026-01-01']);
 });

@@ -26,6 +26,8 @@ Trước hết chọn verdict:
 - "ask": là tin rao nhưng phải hỏi lại mới đăng được (không rõ bán, cho, cho thuê hay tìm; thiếu giá, nơi, liên hệ; chỉ có ảnh).
 - "not_listing": không phải tin rao. Người đang TÌM hay CẦN phòng, việc làm, mua đồ, thuê dịch vụ là tin rao hợp lệ (tin tìm), không bao giờ là "not_listing", kể cả viết như lời chào hỏi hay đặt trên ảnh nền màu. not_listing chỉ dành cho (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
 - "reject": không nên đăng (nghi lừa đảo, hàng giả, hàng cấm, đổi hoặc chuyển tiền chui, mua bán giấy tờ hay chỉ tiêu lao động, nội dung người lớn, cờ bạc, bôi nhọ hay đăng thông tin riêng của người khác). Nêu lý do trong warnings.
+Ngày không ghi năm ("vào ở từ 1/1", "bay ngày 3/1") là lần sắp tới kể từ ngày gửi tin.
+Đồ thất lạc, đồ nhặt được là tin rao (rao-vat). Giữ đúng chiều: "đánh rơi", "mất" là người đăng đang tìm đồ; "nhặt được" là đang tìm chủ. Không chép họ tên, số giấy tờ ghi trên đồ vật vào tiêu đề hay mô tả.
 Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người tìm phòng, tìm việc (đừng viết thành cho thuê, tuyển người); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
 Dấu hiệu lừa việc làm ("reject"): đòi phí để được đi làm, giữ hộ chiếu, mời sang Campuchia hay Myanmar lương cao. Link lạ, rút gọn hoặc Telegram kèm lời giục giã: ghi vào warnings.
 Ví dụ cách xét:
@@ -110,7 +112,7 @@ async function askClaude(parts: Part[], slugs: string[]) {
   return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
 }
 
-async function askReseller(parts: Part[], slugs: string[], shotCount: number) {
+async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string) {
   const res = await fetch(`${XAI_API}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${XAI_KEY}`, "content-type": "application/json" },
@@ -123,7 +125,7 @@ async function askReseller(parts: Part[], slugs: string[], shotCount: number) {
   // Không ghi nội dung tin vào nhật ký, chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
   if (!res.ok) throw new Error(`ai ${res.status}`);
   const choice = (await res.json())?.choices?.[0];
-  return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount) : null;
+  return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount, sentAt) : null;
 }
 
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
@@ -135,7 +137,7 @@ async function write(post: Post, categories: Category[]) {
     { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
   ];
   const slugs = categories.map((c) => c.slug);
-  const posts = KEY ? await askClaude(parts, slugs) : await askReseller(parts, slugs, shots.length);
+  const posts = KEY ? await askClaude(parts, slugs) : await askReseller(parts, slugs, shots.length, post.created_at);
   return posts ? arrange(posts, shots.length) : null;
 }
 

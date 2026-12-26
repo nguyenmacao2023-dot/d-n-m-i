@@ -6,8 +6,17 @@ const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).
 const list = (v) => (Array.isArray(v) ? v : []);
 const objects = (v) => list(v).filter((x) => x && typeof x === 'object');
 
+// Bài hay ghi "vào ở 1/1" không kèm năm, AI dễ điền năm cũ: ngày sắp tới mà đã lùi quá một tháng thì là năm sau.
+const AHEAD = ['moveIn', 'wantFrom', 'travelDate'];
+function nextDate(key, value, sentAt) {
+  const [, year, rest] = /^(\d{4})(-\d\d-\d\d)$/.exec(value) ?? [];
+  if (!AHEAD.includes(key) || !rest || !(Date.parse(value) < Date.parse(sentAt) - 30 * 86400000)) return value;
+  const next = `${Number(year) + 1}${rest}`;
+  return Date.parse(next) - Date.parse(sentAt) < 366 * 86400000 ? next : value;
+}
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
-export function readPosts(reply, slugs, shotCount) {
+export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString()) {
   let posts;
   try { posts = JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')).posts; } catch { return null; }
   posts = objects(posts);
@@ -20,7 +29,7 @@ export function readPosts(reply, slugs, shotCount) {
     title: text(p.title), description: text(p.description), price: text(p.price), currency: text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: objects(p.items).map((i) => ({ name: text(i.name), price: text(i.price), unit: text(i.unit), photo: Number(i.photo) || 0 })),
-    attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : text(a.value) })),
+    attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
     warnings: list(p.warnings).map(text).filter(Boolean),
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
