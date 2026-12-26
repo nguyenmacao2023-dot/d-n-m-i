@@ -42,7 +42,7 @@ const ACCUSE_NOTE = 'Bài tố cáo một người, có thể là bôi nhọ: kh
 
 // Đồ nhặt được: tên trên giấy tờ là của người khác, đăng ra thì kẻ gian nhận vơ được. Bỏ cụm "tên NGUYEN VAN A".
 const FOUND = /nhặt được|đánh rơi|thất lạc/i;
-const hideName = (v, all) => (FOUND.test(all) ? v.replace(/[ ,]*(?:(?:mang|ghi|có|đứng) )?tên(?: là|:)? ["“]?\p{Lu}[\p{L}]*(?: \p{Lu}[\p{L}]*)+["”]?/gu, '') : v);
+const hideName = (v, all) => (FOUND.test(all) ? v.replace(/[ ,]*(?:(?:mang|ghi|có|đứng) )?tên(?: là|:)? ["“]?\p{Lu}[\p{L}]*(?: \p{Lu}[\p{L}]*)+["”]?/gu, '').replace(/ (?:anh|chị|bạn|em|cô|chú|bác|ông|bà) \p{Lu}\p{L}+(?: \p{Lu}\p{L}+)*/gu, ' chủ đồ') : v);
 
 // Web hiện số riêng: bỏ dòng chỉ để ghi số ("Liên hệ: 6655 1203") nếu AI vẫn chép vào mô tả. Dòng có nội dung khác thì giữ.
 const contactLine = /^[\s•*-]*(?:(?:liên hệ|lh|gọi|đt|sđt|điện thoại|số điện thoại|zalo|whatsapp|inbox|hoặc|qua|số|mình|:|\/|,|\.)\s*)*\+?\d(?:[ .-]?\d){7,}[\s.]*$/iu;
@@ -82,7 +82,7 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const blamed = (p) => accuse(p) && (!slugs.includes(p.category) || ['tin-tuc-luat', 'rao-vat'].includes(p.category));
   return posts.map((p) => ({
     verdict: accuse(p) && ['ready', 'ask'].includes(p.verdict) ? (blamed(p) ? 'reject' : 'ask') : gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
-    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: blamed(p) ? '' : text(p.phone) || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
+    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: blamed(p) ? '' : speltPhone(text(p.phone))?.number || text(p.phone).replace(/[^\d+ .-]/g, '').trim() || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
     category: slugs.includes(p.category) ? p.category : '',
     title: hideName(text(p.title), source(p)), description: noContact(noSpelt(noLabel(hideName(text(p.description), source(p))))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',

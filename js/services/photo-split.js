@@ -90,7 +90,8 @@ export function matchCrops(said, found, width, height) {
   if (best.cost < (found.length === said.length ? 0.6 : 0.2)) return best.picked;
   // AI chỉ lệch một góc nhưng phần lớn vẫn nằm trong đúng một ảnh dò được, cỡ không chênh quá ba lần: lấy ảnh đó.
   const area = (b) => Math.max(0, b.x2 - b.x1) * Math.max(0, b.y2 - b.y1);
-  const inside = said.map((c) => found.find((f) => area(f) < area(c) * 3 && area({ x1: Math.max(c.x1, f.x1), y1: Math.max(c.y1, f.y1), x2: Math.min(c.x2, f.x2), y2: Math.min(c.y2, f.y2) }) >= area(c) * 0.6));
+  const alone = found.length === 1 && said.length === 1; // chỉ dò được một ảnh: AI khoanh món ở giữa thì vẫn là ảnh đó
+  const inside = said.map((c) => found.find((f) => (area(f) < area(c) * 3 || (alone && f.y2 - f.y1 < height * 0.6 && area(f) < area(c) * 8)) && area({ x1: Math.max(c.x1, f.x1), y1: Math.max(c.y1, f.y1), x2: Math.min(c.x2, f.x2), y2: Math.min(c.y2, f.y2) }) >= area(c) * 0.6));
   return inside.every(Boolean) && new Set(inside).size === said.length ? inside : said;
 }
 

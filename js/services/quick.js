@@ -163,15 +163,14 @@ export async function snapCrops(shots, crops) {
     const img = new Image();
     img.src = src;
     await img.decode();
-    // Dò không thấy ảnh nào mà chỗ AI chỉ gần như một màu (chữ trên nền trơn) thì AI chỉ nhầm: bỏ khung đó.
-    if (![...found, ...flat].some((f) => f.shot === shot)) { for (const c of said) if (mostlyPlain(img, c)) out[crops.indexOf(c)] = []; continue; }
     const match = (list) => matchCrops(said, list.filter((f) => f.shot === shot), img.width, img.height);
     let right = match(found);
     // Một khung cho cả hàng ảnh ghép thì trả về từng ảnh (grid): số ảnh của từng món khi đó không còn đúng.
     const rows = right === said && matchRows(said, found.filter((f) => f.shot === shot), img.width, img.height);
     if (rows) { said.forEach((c, n) => { out[crops.indexOf(c)] = n ? [] : rows.map((r) => ({ ...r, shot, grid: true })); }); continue; }
     if (right === said) right = match(flat);
-    said.forEach((c, n) => { out[crops.indexOf(c)] = [{ ...right[n], shot }]; });
+    // Không khớp ảnh nào mà chỗ AI chỉ gần như một màu (chữ trên nền trơn) thì AI chỉ nhầm: bỏ khung đó.
+    said.forEach((c, n) => { out[crops.indexOf(c)] = right === said && mostlyPlain(img, c) ? [] : [{ ...right[n], shot }]; });
   }
   return out.flat();
 }

@@ -66,3 +66,9 @@ test('một khung cho cả hàng ảnh ghép thì tách ra từng ảnh', () => 
   assert.equal(matchRows([box(0, 192, 400, 426)], pair, 989, 2064), null); // khung hẹp: AI chỉ một ảnh thôi
   assert.equal(matchRows([box(0, 192, 945, 426)], [box(0, 431, 989, 912)], 989, 2064), null);
 });
+
+test('chỉ có một ảnh, AI khoanh món ở giữa thì lấy trọn ảnh', () => {
+  const said = [box(225, 420, 620, 770)];
+  assert.deepEqual(matchCrops(said, [box(0, 431, 989, 1033)], 989, 2064), [box(0, 431, 989, 1033)]);
+  assert.deepEqual(matchCrops(said, [box(0, 300, 989, 2000)], 989, 2064), said);
+});

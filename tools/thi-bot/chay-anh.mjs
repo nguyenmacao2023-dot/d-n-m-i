@@ -40,7 +40,7 @@ const answers = await page.evaluate(async (all) => {
   try {
     for (const shots of all) {
       await q.sendQuick({ body: '', phone: '', images: [], shots, seller: '', source: '' });
-      const row = (await q.listQuick()).find((r) => !seen.has(r.id));
+      const row = (await q.listQuick()).find((r) => !seen.has(r.id) && r.shots?.[0] === shots[0]); // có thể có người khác cũng đang gửi thử
       seen.add(row.id); mine.push(row);
     }
     const next = mine.map((row, n) => ({ row, n }));
@@ -50,7 +50,7 @@ const answers = await page.evaluate(async (all) => {
           const raw = await api.writePost({ id: e.row.id, categories });
           const at = Date.parse(e.row.created_at);
           const rows = raw.split ? (await q.listQuick()).filter((r) => Date.parse(r.created_at) - at >= 0 && Date.parse(r.created_at) - at < 12).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)) : [{ draft: raw, shots: e.row.shots }];
-          out[e.n] = { drafts: await Promise.all(rows.map(async (r) => { const crops = r.draft.alone && !r.draft.crops.length && ['ready', 'ask'].includes(r.draft.verdict) ? await findCrops(r.shots) : await snapCrops(r.shots, r.draft.crops); // giống prepareQuick return { ...r.draft, said: r.draft.crops, crops, kept: (await dropTwins(await cropShots(r.shots, crops))).images.length }; })) };
+          out[e.n] = { drafts: await Promise.all(rows.map(async (r) => { const crops = r.draft.alone && !r.draft.crops.length && ['ready', 'ask'].includes(r.draft.verdict) ? await findCrops(r.shots) : await snapCrops(r.shots, r.draft.crops); return { ...r.draft, said: r.draft.crops, crops, kept: (await dropTwins(await cropShots(r.shots, crops))).images.length }; })) };
         } catch (error) { out[e.n] = { error: `${error.status ?? ''} ${error.message}` }; }
       }
     }));

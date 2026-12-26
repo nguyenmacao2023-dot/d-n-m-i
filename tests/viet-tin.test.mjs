@@ -158,3 +158,11 @@ test('bài tố cáo người khác không bao giờ được đăng ngay', () =
   assert.equal(read('Cho thuê phòng. Dạo này nhiều người bị lừa cọc, xem phòng rồi hãy cọc', 'tim-tro').verdict, 'ask');
   for (const v of ['Bán hàng uy tín, không lừa đảo', 'Cho thuê phòng, tránh lừa đảo xin gặp trực tiếp']) assert.equal(read(v, 'tim-tro').verdict, 'ready', v);
 });
+
+test('AI chép số bằng chữ vào ô số thì web tự đổi; tên gọi ở bài nhặt đồ cũng giấu', () => {
+  const read = (p) => readPosts(JSON.stringify({ posts: [{ title: 'Tin', ...p }] }), [], 0)[0];
+  assert.equal(read({ phone: 'sáu sáu năm năm 1407' }).phone, '66551407');
+  assert.equal(read({ phone: '+852 9123 4567' }).phone, '+852 9123 4567');
+  assert.equal(read({ phone: '6655 1407 (chị Phụng)' }).phone, '6655 1407');
+  assert.equal(read({ description: 'Nhặt được ví. Ai quen biết anh Khoa xin báo giúp.' }).description, 'Nhặt được ví. Ai quen biết chủ đồ xin báo giúp.');
+});
