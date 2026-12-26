@@ -94,6 +94,19 @@ export function matchCrops(said, found, width, height) {
   return inside.every(Boolean) && new Set(inside).size === said.length ? inside : said;
 }
 
+/** AI có khi khoanh chung một khung cho cả hàng ảnh ghép. Khớp khung với cả hàng rồi trả về từng ảnh; không phải thì null. */
+export function matchRows(said, found, width, height) {
+  const rows = [];
+  for (const f of found) {
+    const row = rows.find((r) => Math.abs(r[0].y1 - f.y1) < height * 0.01 && Math.abs(r[0].y2 - f.y2) < height * 0.01);
+    if (row) row.push(f); else rows.push([f]);
+  }
+  if (rows.every((r) => r.length === 1) || said.some((c) => c.x2 - c.x1 < width * 0.8)) return null;
+  const whole = rows.map((r) => ({ row: r, x1: Math.min(...r.map((f) => f.x1)), x2: Math.max(...r.map((f) => f.x2)), y1: r[0].y1, y2: r[0].y2 }));
+  const right = matchCrops(said, whole, width, height);
+  return right === said ? null : right.flatMap((r) => r.row);
+}
+
 /** prints: { ratio, dots } của từng ảnh, dots là điểm ảnh RGBA thu nhỏ. Trả về số các ảnh giữ lại (keep) và chỗ mới của từng ảnh (place). */
 export function keepFirst(prints) {
   const same = (a, b) => Math.abs(a.ratio / b.ratio - 1) < 0.06 && a.dots.reduce((sum, v, i) => sum + Math.abs(v - b.dots[i]), 0) / a.dots.length < 12; // đo thật: ảnh trùng lệch 3 đến 8, ảnh khác nhau từ 25

@@ -142,3 +142,11 @@ test('người gửi trả lời bot: mô tả không còn nhãn, đã điền s
   assert.equal(readPosts(reply, [], 0)[0].warnings.length, 3);
   assert.ok(!guessQuick('Pass ghế gỗ\n\nNgười gửi trả lời: 100 mop').values.description.includes('Người gửi trả lời'));
 });
+
+test('số điện thoại viết bằng chữ thì đổi ra số và bỏ khỏi mô tả', () => {
+  const read = (description, phone = '') => readPosts(JSON.stringify({ posts: [{ title: 'Tin', description, phone }] }), [], 0)[0];
+  const p = read('Pass ghế xoay ở Coloane.\nLiên hệ: số sáu sáu năm năm 1407 (chị Phụng).');
+  assert.equal(p.phone, '66551407'); assert.equal(p.description, 'Pass ghế xoay ở Coloane.');
+  assert.equal(read('Gọi sáu sáu năm năm 1407', '66551111').phone, '66551111');
+  for (const v of ['Cọc một tháng, thuê ba năm, phòng bốn người, hai giường', 'Giá 1200, 1400, 1600', 'Mở 7 8 9 10 11 12 13 giờ']) { assert.equal(read(v).phone, '', v); assert.equal(read(v).description, v); }
+});

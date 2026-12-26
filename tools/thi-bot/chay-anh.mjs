@@ -78,7 +78,7 @@ for (const [n, { exam, i, real }] of exams.entries()) {
     if (want.t !== undefined) check(`${at}số`, got.phone.replace(/\D/g, '') === want.t, got.phone);
     if (want.s !== undefined) check(`${at}người bán`, got.seller === want.s, got.seller);
     if (want.k) check(`${at}khu`, got.area === want.k, got.area);
-    if (want.items) check(`${at}số món`, got.items.length === want.items, got.items.length);
+    if (want.items) check(`${at}số món`, [want.items].flat().includes(got.items.length), got.items.length);
     if (want.prices) check(`${at}giá món`, want.prices.every((p, k) => got.items[k]?.price === p), got.items.map((x) => `${x.name} ${x.price}`));
     if (want.crops !== undefined) check(`${at}số khung`, got.crops.length === want.crops, got.crops.length);
     if (want.crops && exam.want.length === 1) check(`${at}khung đúng chỗ`, real.every((r) => got.crops.some((c) => c.shot === r.shot && overlap(c, r) >= 0.75)), real.map((r) => Math.max(0, ...got.crops.filter((c) => c.shot === r.shot).map((c) => overlap(c, r))).toFixed(2)));

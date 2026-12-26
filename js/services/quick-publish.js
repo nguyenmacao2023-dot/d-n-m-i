@@ -13,7 +13,8 @@ export async function prepareQuick(quick, ai) {
   const own = !ai.crops.length && (ai.basic || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && ai.verdict !== 'not_listing';
   const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops).catch(() => ai.crops);
   const pieces = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
-  const { images: cut, items } = await dropTwins(pieces, ai.items ?? []).catch(() => ({ images: pieces, items: ai.items ?? [] }));
+  const listed = (ai.items ?? []).map((i) => (crops.some((c) => c.grid) ? { ...i, photo: 0 } : i));
+  const { images: cut, items } = await dropTwins(pieces, listed).catch(() => ({ images: pieces, items: listed }));
   const chosen = quick.images.length ? quick.images : cut;
   const images = [...await labelPhotos(chosen, quick.images.length ? ai.items ?? [] : items, ai.values.currency).catch(() => chosen), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
   const values = { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' };

@@ -49,6 +49,19 @@ const noLabel = (v) => v.replace(/^[ \t•*-]*Người gửi trả lời[ \t]*:[
 // Người gửi đã điền số ở ô riêng thì lời kêu thiếu số là sai.
 const NO_PHONE = /(?:thiếu|chưa có|không có|không ghi|chưa ghi|không để|không thấy|không rõ)[^.;]*(?:số điện thoại|sđt|số liên hệ)/iu;
 
+// Bài hay viết số bằng chữ để né Facebook: "sáu sáu năm năm 1407". Đủ 8 chữ số, bắt đầu bằng 6 thì là số Macao.
+const WORDS = { không: 0, một: 1, mốt: 1, hai: 2, ba: 3, bốn: 4, tư: 4, năm: 5, lăm: 5, sáu: 6, bảy: 7, bẩy: 7, tám: 8, chín: 9 };
+const SPELT = new RegExp(`(?<![\\p{L}\\d])(?:(?:${Object.keys(WORDS).join('|')})(?!\\p{L})|\\d)(?:[ .,-]*(?:(?:${Object.keys(WORDS).join('|')})(?!\\p{L})|\\d)){7,}`, 'giu');
+function speltPhone(v) {
+  for (const [part] of v.matchAll(SPELT)) {
+    const number = part.toLowerCase().replace(/\p{L}+/gu, (w) => WORDS[w]).replace(/\D/g, '');
+    if (/\p{L}/u.test(part) && /^6\d{7}$/.test(number)) return { part, number };
+  }
+  return null;
+}
+// Bỏ cả câu có số viết bằng chữ khỏi mô tả, giữ các câu khác.
+const noSpelt = (v) => { const hit = speltPhone(v); return hit ? v.split('\n').map((line) => (line.includes(hit.part) ? line.split(/(?<=[.!?])\s+/).filter((said) => !said.includes(hit.part)).join(' ') : line)).filter(Boolean).join('\n') : v; };
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
 export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString(), hasPhone = false) {
   let posts;
@@ -62,9 +75,9 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const gone = (p) => p.verdict === 'ready' && GONE.test(`${text(p.title)}\n${text(p.description)}\n${text(p.goc)}`);
   return posts.map((p) => ({
     verdict: gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
-    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
+    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone) || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
     category: slugs.includes(p.category) ? p.category : '',
-    title: hideName(text(p.title), source(p)), description: noContact(noLabel(hideName(text(p.description), source(p)))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
+    title: hideName(text(p.title), source(p)), description: noContact(noSpelt(noLabel(hideName(text(p.description), source(p))))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),

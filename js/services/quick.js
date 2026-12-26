@@ -4,7 +4,7 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped } from './quick-rules.js';
-import { findPhotos, matchCrops, keepFirst } from './photo-split.js';
+import { findPhotos, matchCrops, matchRows, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
@@ -145,7 +145,7 @@ export async function findCrops(shots, loose = false) {
 export async function snapCrops(shots, crops) {
   if (!crops?.length) return crops ?? [];
   const [found, flat] = await Promise.all([findCrops(shots), findCrops(shots, true)]);
-  const out = [...crops];
+  const out = crops.map((c) => [c]);
   for (const [shot, src] of shots.entries()) {
     const said = crops.filter((c) => c.shot === shot);
     if (!said.length) continue;
@@ -154,10 +154,13 @@ export async function snapCrops(shots, crops) {
     await img.decode();
     const match = (list) => matchCrops(said, list.filter((f) => f.shot === shot), img.width, img.height);
     let right = match(found);
+    // Một khung cho cả hàng ảnh ghép thì trả về từng ảnh (grid): số ảnh của từng món khi đó không còn đúng.
+    const rows = right === said && matchRows(said, found.filter((f) => f.shot === shot), img.width, img.height);
+    if (rows) { said.forEach((c, n) => { out[crops.indexOf(c)] = n ? [] : rows.map((r) => ({ ...r, shot, grid: true })); }); continue; }
     if (right === said) right = match(flat);
-    said.forEach((c, n) => { out[crops.indexOf(c)] = { ...right[n], shot }; });
+    said.forEach((c, n) => { out[crops.indexOf(c)] = [{ ...right[n], shot }]; });
   }
-  return out;
+  return out.flat();
 }
 
 /** Ghi tên món và giá lên đúng ảnh mà bản viết chỉ (photo: số thứ tự ảnh, từ 1). Ảnh không rõ món nào thì để nguyên. */
