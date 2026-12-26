@@ -78,7 +78,8 @@ function timeWarnings(text, sentAt, now) {
 
 export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   const text = String(body ?? '').normalize('NFC').trim();
-  const clean = text.replace(PHONE, '').replace(/[ \t]{2,}/g, ' ').trim();
+  // Câu người gửi trả lời bot nằm cuối bài kèm nhãn: chỉ bỏ nhãn, không để nhãn lên tin đăng.
+  const clean = text.replace(PHONE, '').replace(/^Người gửi trả lời: */gmu, '').replace(/[ \t]{2,}/g, ' ').trim();
   const risks = RISKS.filter(([, re]) => re.test(text));
   const scored = CATEGORY.map(([slug, list]) => [slug, (clean.match(words(list)) ?? []).length]).sort((a, b) => b[1] - a[1]);
   const selling = (clean.match(SELL) ?? []).length > 0;

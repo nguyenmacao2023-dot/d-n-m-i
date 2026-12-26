@@ -44,8 +44,13 @@ const hideName = (v, all) => (FOUND.test(all) ? v.replace(/[ ,]*(?:(?:mang|ghi|c
 const contactLine = /^[\s•*-]*(?:(?:liên hệ|lh|gọi|đt|sđt|điện thoại|số điện thoại|zalo|whatsapp|inbox|hoặc|qua|số|mình|:|\/|,|\.)\s*)*\+?\d(?:[ .-]?\d){7,}[\s.]*$/iu;
 const noContact = (v) => v.split('\n').filter((line) => !contactLine.test(line)).join('\n').trim();
 
+// Câu người gửi trả lời bot được nối vào bài gốc kèm nhãn. AI hay chép cả nhãn vào mô tả: bỏ nhãn, giữ nội dung họ nói.
+const noLabel = (v) => v.replace(/^[ \t•*-]*Người gửi trả lời[ \t]*:[ \t]*/gimu, '');
+// Người gửi đã điền số ở ô riêng thì lời kêu thiếu số là sai.
+const NO_PHONE = /(?:thiếu|chưa có|không có|không ghi|chưa ghi|không để|không thấy|không rõ)[^.;]*(?:số điện thoại|sđt|số liên hệ)/iu;
+
 /** Trả về các bài đã làm sạch, hoặc null nếu câu trả lời không đọc được. */
-export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString()) {
+export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOString(), hasPhone = false) {
   let posts;
   try { posts = JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')).posts; } catch { return null; }
   posts = objects(posts);
@@ -59,12 +64,12 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
     verdict: gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
     ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: text(p.phone),
     category: slugs.includes(p.category) ? p.category : '',
-    title: hideName(text(p.title), source(p)), description: noContact(hideName(text(p.description), source(p))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
+    title: hideName(text(p.title), source(p)), description: noContact(noLabel(hideName(text(p.description), source(p)))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
     area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
     items: items(p),
     attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
     // Số Macao đủ 8 chữ số mà AI vẫn kêu thiếu chữ số thì bỏ lời kêu đó.
-    warnings: [...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
+    warnings: [...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(hasPhone && NO_PHONE.test(w)) && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
     crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
       .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
     shots: list(p.shots).filter(shot), goc: text(p.goc),

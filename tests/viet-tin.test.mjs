@@ -1,3 +1,4 @@
+import { guessQuick } from '../js/services/quick-rules.js';
 // Hàm viet-tin chạy thật bằng Node, với database và AI giả.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -131,4 +132,13 @@ test('bài học: mỗi danh mục tối đa hai, mới nhất trước', () => 
   const rows = ['thanh-ly', 'thanh-ly', 'thanh-ly', 'tim-tro'].map((category, n) => ({ n, final: { category } }));
   assert.deepEqual(pickLessons(rows).map((r) => r.n), [0, 1, 3]);
   assert.deepEqual(pickLessons([]), []);
+});
+
+test('người gửi trả lời bot: mô tả không còn nhãn, đã điền số ở ô riêng thì không kêu thiếu số', () => {
+  const reply = JSON.stringify({ posts: [{ verdict: 'ready', title: 'Cho thuê phòng', description: 'Phòng gần chợ Đỏ.\n\nNgười gửi trả lời: Giá 3200, cọc 1 tháng', warnings: ['Thiếu số điện thoại liên hệ', 'Bài đăng không có số điện thoại, cần liên hệ qua inbox', 'Không rõ ngày có thể vào ở'] }] });
+  const [p] = readPosts(reply, [], 0, undefined, true);
+  assert.equal(p.description, 'Phòng gần chợ Đỏ.\n\nGiá 3200, cọc 1 tháng');
+  assert.deepEqual(p.warnings, ['Không rõ ngày có thể vào ở']);
+  assert.equal(readPosts(reply, [], 0)[0].warnings.length, 3);
+  assert.ok(!guessQuick('Pass ghế gỗ\n\nNgười gửi trả lời: 100 mop').values.description.includes('Người gửi trả lời'));
 });

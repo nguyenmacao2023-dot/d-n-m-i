@@ -92,7 +92,7 @@ async function table(method: string, query: string, body?: unknown) {
   return await res.json();
 }
 
-type Post = { id: string; body: string; images: string[]; shots: string[]; created_at: string };
+type Post = { id: string; body: string; phone?: string; images: string[]; shots: string[]; created_at: string };
 type Category = { slug: string };
 
 /** Khuôn câu trả lời, ghi bằng chữ cho nơi không ép được theo lược đồ. */
@@ -119,7 +119,7 @@ async function askClaude(parts: Part[], slugs: string[]) {
   return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
 }
 
-async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string) {
+async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string, hasPhone: boolean) {
   const res = await fetch(`${XAI_API}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${XAI_KEY}`, "content-type": "application/json" },
@@ -132,7 +132,7 @@ async function askReseller(parts: Part[], slugs: string[], shotCount: number, se
   // Không ghi nội dung tin vào nhật ký, chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
   if (!res.ok) throw new Error(`ai ${res.status}`);
   const choice = (await res.json())?.choices?.[0];
-  return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount, sentAt) : null;
+  return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount, sentAt, hasPhone) : null;
 }
 
 /** Vài chỗ quản trị viên đã sửa gần đây, để bot viết theo. Chưa có bảng hay lỗi thì viết như thường. */
@@ -146,17 +146,20 @@ async function lessons() {
   }
 }
 
+// Chỉ báo là đã có số, không gửi chính số đó cho AI.
+const HAS_PHONE = "\n\nNgười gửi đã điền số điện thoại liên hệ ở ô riêng, web tự hiện số đó: ask_message không hỏi số, warnings không báo thiếu số.";
+
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
 async function write(post: Post, categories: Category[]) {
   const shots = post.shots ?? [];
   const parts: Part[] = [
     ...post.images.map((image) => ({ image })),
     ...shots.flatMap((image, i) => [{ text: `Ảnh chụp màn hình số ${i}:` }, { image }]),
-    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}${await lessons()}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
+    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}${await lessons()}${post.phone ? HAS_PHONE : ""}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
   ];
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
-  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at);
+  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone));
   const posts = KEY ? await askClaude(parts, slugs) : await reseller().catch(() => null) ?? await reseller();
   return posts ? arrange(posts, shots.length, post.body) : null;
 }
