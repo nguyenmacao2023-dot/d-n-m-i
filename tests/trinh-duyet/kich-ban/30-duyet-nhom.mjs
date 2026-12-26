@@ -85,6 +85,7 @@ export default [
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
     await page.locator('[data-publish]').first().waitFor();
     x.same(await page.locator('[data-publish]').count(), 2, 'Chỉ tin đăng được mới có nút Đăng luôn');
+    x.ok((await page.locator('[data-missing]').first().innerText()).includes(x.t('quick.missing')), 'Chưa nói thiếu gì');
     const before = x.s.db.listings.length;
     page.once('dialog', (d) => d.accept());
     await page.locator('[data-publish]').first().click();

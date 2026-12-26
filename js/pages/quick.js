@@ -104,16 +104,18 @@ export async function reviewQuickPage() {
       const made = await prepareQuick(r, ai);
       const input = publishInput(made);
       // Đăng một chạm chỉ cho tin bot xét đăng được, đủ mọi ô và không trùng tin nào.
-      const ok = ai.verdict === 'ready' && !Object.keys(validateListing(input, { isNew: true })).length && !duplicateWarnings(r, rows).length;
-      ready.set(r.id, { made, input, ok });
+      const missing = Object.values(validateListing(input, { isNew: true }));
+      const ok = ai.verdict === 'ready' && !missing.length && !duplicateWarnings(r, rows).length;
+      ready.set(r.id, { made, input, ok, missing });
     } catch (error) { console.warn(error); }
   }));
-  const preview = ({ made: { values, images } }) => {
+  const preview = ({ made: { values, images }, missing }) => {
     const place = values.place?.name;
     return html`<div class="quick-preview" data-preview>${images[0] && html`<img src="${images[0]}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`}
       <h3>${values.title}</h3>${values.price && html`<p><b>${Number(values.price).toLocaleString('vi-VN')} ${values.currency}</b></p>`}
       <p class="muted small">${[getCategory(values.category)?.name, place, values.phone || t('quick.noPhone')].filter(Boolean).join(' · ')}</p>
-      <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details></div>`;
+      <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details>
+      ${missing.length > 0 && html`<p class="small" data-missing><b>${t('quick.missing')}</b> ${missing.join(' · ')}</p>`}</div>`;
   };
   const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>

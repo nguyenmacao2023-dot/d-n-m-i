@@ -202,6 +202,7 @@ export default {
   'quick.readAll': 'Đọc cả tin',
   'quick.publishAsk': 'Đăng công khai tin "{title}"?',
   'quick.score': '30 ngày qua: {total} tin đăng từ Đăng nhanh, {same} tin không phải sửa chữ nào.',
+  'quick.missing': 'Chưa đăng một chạm được vì:',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Đăng nhập một chạm là gửi được. Tin được duyệt rồi mới hiện lên web, cần hỏi thêm thì quản trị viên nhắn bạn ngay trong web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

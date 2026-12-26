@@ -202,6 +202,7 @@ export default {
   'quick.readAll': 'Read it all',
   'quick.publishAsk': 'Publish "{title}" for everyone?',
   'quick.score': 'Last 30 days: {total} quick posts published, {same} without any edit.',
+  'quick.missing': 'One-tap publish needs:',
   'quick.title': 'Quick post',
   'quick.intro': 'One tap to log in and send. It goes live after review; if we need more details, an admin messages you here. Your phone number is shown to people viewing the listing.',
   'quick.body': 'Your post',

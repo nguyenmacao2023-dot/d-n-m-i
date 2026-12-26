@@ -202,6 +202,7 @@ export default {
   'quick.readAll': '查看全文',
   'quick.publishAsk': '公开发布“{title}”？',
   'quick.score': '近30天：快速发布共 {total} 条，其中 {same} 条无需修改。',
+  'quick.missing': '暂不能一键发布：',
   'quick.title': '快速发布',
   'quick.intro': '一键登录即可发送。审核后才会发布；如需补充信息，管理员会在网站内给你发消息。电话号码会显示给查看信息的人，方便联系。',
   'quick.body': '信息内容',
