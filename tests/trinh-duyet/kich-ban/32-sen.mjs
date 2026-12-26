@@ -8,9 +8,9 @@ const faults = () => {
   if (pet.length !== 1) return [`thấy ${pet.length} con mèo`];
   const a = pet[0].getBoundingClientRect(), bad = [];
   if (a.left < 0 || a.right > innerWidth + 0.5 || a.top < 0 || a.bottom > innerHeight) bad.push('ra ngoài màn hình');
-  for (const e of document.querySelectorAll('.bottom-nav, .has-fab .nav-post > span')) {
+  for (const e of document.querySelectorAll('.bottom-nav, .has-fab .nav-post')) {
     const b = e.getBoundingClientRect();
-    if (b.width && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) bad.push(`đè lên ${e.className || 'nút Đăng'}`);
+    if (b.width && getComputedStyle(e).visibility !== 'hidden' && a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5) bad.push(`đè lên ${e.className || 'nút Đăng'}`);
   }
   return bad;
 };
@@ -35,6 +35,36 @@ export default [
       }
     }
     x.same(bad, [], 'Chỗ sai');
+  }]),
+  ...[[360, 740], [390, 844], [412, 915]].map(([width, height]) => [`mèo tự tránh nút trong trang, cả khi cuộn; được kéo đi thì ở yên (${width} px)`, async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, width, height });
+    // Phần của mỗi nút bị mèo che, tính bằng hình thật trên màn hình.
+    const covered = () => page.evaluate(() => {
+      const p = document.querySelector('.sen-pet').getBoundingClientRect(), right = Math.min(p.right, innerWidth);
+      return [...document.querySelectorAll('#main :is(a, button, input, select, summary)')].map((e) => { const r = e.getBoundingClientRect(); const w = Math.min(r.right, right) - Math.max(r.left, p.left), h = Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top); return [w > 0 && h > 0 ? (w * h) / (r.width * r.height) : 0, (e.innerText || e.getAttribute('aria-label') || e.name || '').trim().slice(0, 24)]; }).filter(([n]) => n > 0.3).map(([n, name]) => `${name} ${Math.round(n * 100)}%`);
+    });
+    const still = async () => { let last = ''; await x.until(async () => { const now = JSON.stringify(await box(page)); const same = now === last; last = now; await page.waitForTimeout(180); return same; }, 'Mèo không đứng yên'); };
+    await page.waitForTimeout(5600); // lời chào tắt rồi mới né
+    const bad = [];
+    for (const hash of ['#/', '#/song-o-macao', '#/tai-khoan']) {
+      await x.go(page, hash);
+      for (const y of [0, 260, 700]) {
+        await page.evaluate((to) => scrollTo(0, to), y);
+        await page.waitForTimeout(700);
+        await still();
+        for (const name of await covered()) bad.push(`${hash} cuộn ${y}: ${name}`);
+        for (const wrong of await page.evaluate(faults)) if (wrong !== 'ra ngoài màn hình') bad.push(`${hash} cuộn ${y}: ${wrong}`);
+      }
+    }
+    x.same(bad, [], 'Mèo che nút');
+    await x.go(page, '#/');
+    await page.evaluate(() => scrollTo(0, 0));
+    await still();
+    await drag(page, width - 40, 420);
+    const at = await box(page);
+    await page.evaluate(() => scrollTo(0, 300));
+    await page.waitForTimeout(800);
+    x.ok(Math.abs((await box(page)).y - at.y) < 3, 'Đã kéo tới chỗ khác mà mèo còn tự đi');
   }]),
   ['bản đồ và trang có thanh hành động: không có mèo', async (x) => {
     const page = await x.open(`#/tin/${TIN.nha}`, { user: WHO.lan });

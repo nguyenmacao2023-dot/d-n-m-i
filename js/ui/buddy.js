@@ -33,19 +33,55 @@ const onLeft = () => pet.getBoundingClientRect().left + pet.offsetWidth / 2 < in
 function lowest(left) {
   // Mép dưới thấp nhất: trên thanh điều hướng, và trên nút Đăng nếu ngồi bên phải.
   const nav = document.querySelector('.bottom-nav');
-  const post = !left && document.querySelector('.has-fab .nav-post > span');
+  const post = !left && document.querySelector('.has-fab .nav-post');
   const top = [nav, post].filter(Boolean).filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().top);
   return top.length ? innerHeight - Math.min(...top) + 6 : 10;
 }
 function place() {
   const at = readStore('senSpot', null);
-  Object.assign(pet.style, { left: '', right: '', bottom: '', top: '' });
   pet.classList.toggle('is-left', Boolean(at?.left));
-  if (!at) return;
+  if (!at) { Object.assign(pet.style, { left: '', right: '', top: '' }); dodgeSoon(); return; }
+  wrap.classList.remove('is-peek');
+  Object.assign(pet.style, { left: '', right: '', bottom: '', top: '' });
   pet.style[at.left ? 'left' : 'right'] = 'max(6px, var(--safe-x))'; // tránh vùng tai thỏ khi xoay ngang
   if (at.left) pet.style.right = 'auto';
   pet.style.bottom = `${Math.min(Math.max(at.bottom, lowest(at.left)), Math.max(lowest(at.left), innerHeight - 160))}px`;
 }
+
+/* Né nút trong trang: chưa ai kéo mèo đi thì mèo tự tìm chỗ gần nhất không che nút; hết chỗ trống thì nép nửa người vào mép.
+   Đã được kéo tới chỗ nào thì ở yên chỗ đó. */
+const PRESSABLE = '#main :is(a, button, input, select, textarea, summary, [role=button])';
+const HIDDEN_SHARE = 0.15; // che chưa tới chừng này của một nút (góc thẻ tin lớn) thì vẫn đọc và bấm được
+let dodgeTimer;
+function dodge() {
+  if (dragging || resting || !pet.getClientRects().length || readStore('senSpot', null)) return;
+  if (wrap.classList.contains('is-tucked') || !menu.hidden || !bubble.hidden || !mic.hidden) { dodgeSoon(1000); return; }
+  const size = pet.offsetWidth, right = innerWidth - parseFloat(getComputedStyle(pet).right);
+  const floor = lowest(false), home = floor + (document.querySelector('.has-fab') ? 0 : 24);
+  const boxes = [...document.querySelectorAll(PRESSABLE)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height && r.right > right - size && r.bottom > 0 && r.top < innerHeight);
+  // Từng dòng chữ thật, không tính khoảng trống cuối dòng.
+  const range = document.createRange();
+  const lines = [...document.querySelectorAll('#main :is(p, h1, h2, h3, small)')].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.right > right - size && r.bottom > 0 && r.top < innerHeight; })
+    .flatMap((e) => { range.selectNodeContents(e); return [...range.getClientRects()]; });
+  const overText = (x, bottom) => lines.filter((r) => r.right > x + 6 && r.left < right && r.bottom > innerHeight - bottom - size + 8 && r.top < innerHeight - bottom - 8).length;
+  const covered = (x, bottom) => boxes.reduce((sum, r) => {
+    const wide = Math.min(r.right, right) - Math.max(r.left, x), tall = Math.min(r.bottom, innerHeight - bottom) - Math.max(r.top, innerHeight - bottom - size);
+    const share = wide > 0 && tall > 0 ? (wide * tall) / (r.width * r.height) : 0;
+    return sum + (share > HIDDEN_SHARE ? share : 0);
+  }, 0);
+  let best = null;
+  for (let bottom = floor; bottom <= Math.min(home + 200, innerHeight - 160); bottom += 8) {
+    for (const peek of [false, true]) {
+      const x = right - size * (peek ? 0.52 : 1);
+      const cost = covered(x, bottom) * 1000 + overText(x, bottom) * 90 + Math.abs(bottom - home) + (peek ? 60 : 0);
+      if (!best || cost < best.cost) best = { cost, bottom, peek };
+    }
+  }
+  if (!best) return;
+  pet.style.bottom = `${best.bottom}px`;
+  wrap.classList.toggle('is-peek', best.peek);
+}
+function dodgeSoon(ms = 250) { clearTimeout(dodgeTimer); dodgeTimer = setTimeout(dodge, ms); }
 
 /* ----- lời nói ----- */
 function besides(el) {
@@ -70,6 +106,7 @@ export function hush() { clearTimeout(sayTimer); bubble.hidden = true; }
 /** Chấm micro đỏ trên mèo khi đang nghe liên tục; bấm vào để tắt. */
 export function showMic(onStop) {
   mic.hidden = !onStop;
+  mic.style.bottom = onStop && !readStore('senSpot', null) ? `${innerHeight - pet.getBoundingClientRect().bottom + 40}px` : ''; // mèo né đi đâu thì micro theo đó
   mic.onclick = onStop || null;
 }
 
@@ -189,6 +226,9 @@ export function initBuddy() {
   sheet.addEventListener('close', stopSpeaking);
   window.addEventListener('hashchange', () => { closeMenu(); stopSpeaking(); wrap.classList.remove('is-tucked'); requestAnimationFrame(place); });
   window.addEventListener('resize', () => { closeMenu(); place(); });
+  // Cuộn xong, hay nội dung trang vừa hiện ra, thì xem có đang che nút nào không.
+  addEventListener('scroll', () => dodgeSoon(), { passive: true, capture: true });
+  new ResizeObserver(() => dodgeSoon()).observe(document.getElementById('main'));
 
   // Đang gõ chữ trên trang thì nép sang mép, xong lại ra.
   document.addEventListener('focusin', (e) => { if (e.target.matches(TYPING) && !e.target.closest('dialog')) { wrap.classList.add('is-tucked'); hush(); } });
