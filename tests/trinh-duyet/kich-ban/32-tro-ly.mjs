@@ -145,6 +145,23 @@ export default [
     x.same(text.includes('Sắp tới có:'), false, 'Câu dẫn ngày lễ đứng trước thời tiết');
     x.same(/\nSắp tới: /.test(text), true, 'Thiếu dòng ngày lễ sắp tới');
   }],
+  ['AI hiểu ý rồi nhờ ứng dụng tra: hiện dữ liệu thật dưới lời dẫn, AI không tự mở trang được', async (x) => {
+    x.s.state.sen = { reply: 'Dạ thương quá, để Sen tìm chỗ ăn nha~', topic: '', look: 'quán ăn' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'bụng cồn cào mà chả biết tính sao');
+    await page.locator('#sheet .sen-bot a[href^="#/macao-ve-dem"]').first().waitFor();
+    x.same((await page.locator('#sheet .sen-bot [data-said]').textContent()).startsWith('Dạ thương quá'), true, 'Mất lời dẫn của AI');
+    x.s.state.sen = { reply: 'Dạ có chỗ đầu tiên ạ.', topic: '', look: 'quán ăn' };
+    await ask(page, 'trong mấy chỗ đó chỗ nào ổn');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    x.same(await page.locator('#sheet .sen-bot [data-said]').last().textContent(), 'Dạ có chỗ đầu tiên ạ.', 'Hiện lại y nguyên danh sách');
+    x.s.state.sen = { reply: 'Dạ.', topic: '', look: 'mở bản đồ' };
+    await ask(page, 'câu gì đó rất lạ');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
+    await page.waitForTimeout(1200);
+    x.same(await page.evaluate(() => location.hash), '#/', 'AI tự mở trang');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

@@ -415,6 +415,8 @@ export default {
   'sen.data.hearYue': 'Nghe tiếng Quảng',
   'sen.data.briefHead': 'Dạ hôm nay {day}, âm lịch {lunar} ạ.',
   'sen.data.soon': 'Sắp tới: {name}',
+  'sen.data.lookFail': 'Mà Sen chưa tra được lúc này, bạn thử hỏi lại nha.',
+  'sen.data.wages': 'Dạ thương bạn quá, chuyện này Cục Lao động lo được đó ạ. Bạn giữ lại hợp đồng, tin nhắn, bảng lương rồi tới hỏi nha.',
   'sen.data.weather': 'Dạ, thời tiết Macao đây ạ~',
   'sen.data.now': 'Lúc {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Ngày mai từ {low} đến {high} ạ.',

@@ -25,7 +25,7 @@ const reset = () => { allowed = () => new Response(null, { status: 204 }); model
 
 test('hỏi được: kiểm lượt trước, rồi gọi DeepSeek với khóa máy chủ', async () => {
   reset();
-  assert.deepEqual(await ask(), { status: 200, reply: 'Bấm Đời sống', topic: 'bus' });
+  assert.deepEqual(await ask(), { status: 200, reply: 'Bấm Đời sống', topic: 'bus', look: '' });
   assert.equal(calls[1].url, 'https://xai247.xyz/v1/chat/completions');
   assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
   const body = JSON.parse(calls[1].init.body);
@@ -60,4 +60,14 @@ test('thông tin hôm nay được đưa cho AI, cắt ngắn', async () => {
   const system = JSON.parse(calls[1].init.body).messages[0].content;
   assert.match(system, /THÔNG TIN HÔM NAY: Trời mưa x{500,}/);
   assert.ok(!system.includes('x'.repeat(600)));
+});
+
+test('AI nhờ ứng dụng tra dữ liệu: chỉ nhận chữ, cắt ngắn', async () => {
+  reset();
+  model = says('{"reply":"Để Sen tìm nha","topic":"","look":" quán ăn gần đây "}');
+  assert.equal((await ask()).look, 'quán ăn gần đây');
+  model = says(JSON.stringify({ reply: 'ok', look: 'x'.repeat(500) }));
+  assert.equal((await ask()).look.length, 80);
+  model = says('{"reply":"ok","look":{"a":1}}');
+  assert.equal((await ask()).look, '');
 });

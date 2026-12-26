@@ -134,6 +134,8 @@ export function itemWanted(text) {
 /** "xe buýt 26A đi đâu", "tuyến số 3" → '26a', '3'. */
 export const busAsked = (text) => plain(spokenNumbers(text)).match(/\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (mt\d|n\d[a-z]?|\d{1,3}[a-z]?)\b/)?.[1] ?? null;
 
+/** Bị nợ, quỵt lương: nơi cần tới là Cục Lao động. */
+export const wageTrouble = (text) => /\b((no|quyt|giam|giu) luong|(khong|chua) (chiu )?tra luong)\b/.test(plain(text));
 /** "cục lao động ở đâu" → 'cuc lao dong'. Chỉ nhận câu hỏi địa chỉ, số điện thoại, giờ làm. */
 export function officeAsked(text) {
   const said = plain(text);

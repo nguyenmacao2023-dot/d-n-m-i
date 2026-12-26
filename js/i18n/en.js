@@ -415,6 +415,8 @@ export default {
   'sen.data.hearYue': 'Hear it in Cantonese',
   'sen.data.briefHead': 'Today is {day}, lunar {lunar}.',
   'sen.data.soon': 'Coming up: {name}',
+  'sen.data.lookFail': 'I could not look that up right now. Please try again.',
+  'sen.data.wages': 'The Labour Affairs Bureau handles this. Keep your contract, messages and pay slips, then ask there.',
   'sen.data.weather': 'Macao weather:',
   'sen.data.now': 'At {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Tomorrow {low} to {high}.',

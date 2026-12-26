@@ -32,6 +32,12 @@ function quickAnswer(text) {
   const steps = Array.from({ length: topic.steps }, (_, i) => `${i + 1}. ${t(`guide.${id}.${i + 1}`, names)}`);
   return { content: [t('sen.quickIntro'), ...steps].join('\n'), topic: id };
 }
+// Lời dẫn của AI đứng trước kết quả tra được; bỏ chữ "Dạ" thứ hai cho khỏi lặp.
+function withLead(reply, found) {
+  if (!found.content) return { ...found, content: reply };
+  const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
+  return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
+}
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. */
 export async function askQuestion(text) {
   forUser();
@@ -52,8 +58,12 @@ export async function askQuestion(text) {
   }
   // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
   const sent = [...history, { role: 'user', content: text }].slice(-7).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
-  const { reply, topic } = await askSen({ messages: sent, lang, now: facts?.todayFacts() });
-  history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, topic });
+  const { reply, topic, look } = await askSen({ messages: sent, lang, now: facts?.todayFacts() });
+  let found = look && facts ? await facts.lookUp(look) : null;
+  // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
+  const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
+  if (again) found = { ...found, content: '', say: '' };
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(reply, found) : { content: look && facts ? `${reply}\n${t('sen.data.lookFail')}` : reply, topic }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);

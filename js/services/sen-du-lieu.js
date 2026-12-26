@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, wageTrouble, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -220,6 +220,8 @@ export async function dataAnswer(text) {
     if (briefAsked(text)) return await brief();
     const paper = paperAsked(text);
     if (paper) return papers(paper);
+    const wages = wageTrouble(text) && office('cuc lao dong');
+    if (wages) return { ...wages, content: `${t('sen.data.wages')}\n${wages.content}` };
     const where = officeAsked(text);
     const found = where && !dataKind(text) && office(where);
     if (found) return found;
@@ -244,6 +246,9 @@ export async function dataAnswer(text) {
     return null;
   }
 }
+
+/** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. */
+export const lookUp = async (look) => (pageToOpen(look) || pickNumber(look) ? null : dataAnswer(look));
 
 /** Vài dòng về hôm nay gửi kèm cho AI, để AI trò chuyện đúng ngày giờ, thời tiết. */
 export function todayFacts() {

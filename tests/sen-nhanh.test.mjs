@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, wageTrouble, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -89,6 +89,15 @@ test('câu đời thường không bị hiểu lầm', () => {
   for (const [q, kind] of [['kể chuyện cười đi', 'joke'], ['tôi buồn quá', 'sad'], ['sen đẹp quá', 'praise'], ['sen ăn cơm chưa', 'eaten'], ['thế còn chỗ nào nữa không', 'more']]) assert.equal(dataKind(q), kind, q);
 });
 
+test('các dạng câu tra cứu dặn AI dùng đều được hiểu', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
+  const forms = [...source.match(/^look: .*$/m)[0].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\[([^\]/]+)[^\]]*\]/g, '$1'));
+  assert.ok(forms.length > 12);
+  for (const q of forms) assert.ok(isEmergency(q) || phraseAsked(q) || busAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q), q);
+  for (const q of forms) assert.ok(!pageToOpen(q) && !pickNumber(q), q);
+});
+
 test('câu trên nút gợi ý phải được hiểu đúng', () => {
   assert.equal(dataKind('Thời tiết thế nào'), 'weather');
   assert.equal(dataKind('Mai trời thế nào'), 'weather');
@@ -121,4 +130,9 @@ test('số nói bằng chữ và hỏi tin nhắn mới', () => {
   assert.deepEqual(filtersOf('phòng dưới ba nghìn'), { max: 3000 });
   for (const q of ['có tin nhắn mới không', 'ai nhắn cho mình không', 'kiểm tra giúp mình có thông báo mới chưa']) assert.ok(inboxAsked(q), q);
   for (const q of ['mở tin nhắn', 'làm sao gửi tin nhắn', 'tin nhắn không gửi được']) assert.ok(!inboxAsked(q), q);
+});
+
+test('bị nợ lương thì nhận ra', () => {
+  for (const q of ['chủ nợ lương thì tới chỗ nào', 'chủ không chịu trả lương']) assert.ok(wageTrouble(q), q);
+  for (const q of ['lương bao nhiêu', 'tính lương làm thêm', 'bao giờ trả lương']) assert.ok(!wageTrouble(q), q);
 });
