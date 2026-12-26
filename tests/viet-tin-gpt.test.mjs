@@ -8,7 +8,7 @@ registerHooks({ resolve: (spec, context, next) => (spec === 'npm:@anthropic-ai/s
   : next(spec, context)) });
 
 let handler;
-const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', DEEPSEEK_API_KEY: 'ds', SEN_GPT_KEY: 'gk', VIET_TIN_XAI_MODEL: 'gpt-6.1-sol' };
+const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', DEEPSEEK_API_KEY: 'ds', SEN_GPT_KEY: 'gk' };
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (f) => { handler = f; } };
 await import('../supabase/functions/viet-tin/index.ts');
 
