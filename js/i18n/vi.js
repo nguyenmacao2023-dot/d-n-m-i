@@ -199,6 +199,8 @@ export default {
   'quick.askPhone': 'Chào bạn, mình muốn đăng giúp tin "{title}" lên Chợ Việt Macao. Bạn cho mình xin số điện thoại để người cần liên hệ nhé.',
   'quick.publishNow': 'Đăng luôn',
   'quick.edit': 'Sửa rồi đăng',
+  'quick.original': 'Ảnh chụp gốc. Chạm để xem to.',
+  'quick.notes': 'AI nhắc bạn xem lại:',
   'quick.readAll': 'Đọc cả tin',
   'quick.publishAsk': 'Đăng công khai tin "{title}"?',
   'quick.score': '30 ngày qua: {total} tin đăng từ Đăng nhanh, {same} tin không phải sửa chữ nào.',

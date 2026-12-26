@@ -17,6 +17,7 @@ import { canInvite, closePush } from '../services/push.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
+import { photoButton } from '../ui/viewer.js';
 import { topBar, notice, emptyState, pushInvite } from '../ui/components.js';
 
 /** Hỏi lại người gửi: nhắn trong web (câu soạn sẵn nằm trong ô nhập, người duyệt tự bấm gửi), hoặc chép để dán nơi khác. */
@@ -162,18 +163,21 @@ export async function reviewQuickPage() {
       <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details>
       ${missing.length > 0 && html`<p class="small" data-missing><b>${t('quick.missing')}</b> ${missing.join(' · ')}</p>`}</div>`;
   };
+  // Lời AI nhắc phải nằm ngay trên nút đăng: đăng một chạm thì không mở form sửa, chỗ khác không có lời này.
+  const notesOf = (r) => (r.draft ? readQuickDraft(r.draft).warnings : []);
   const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}${r.body && html`<blockquote>${r.body}</blockquote>`}
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
-      ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
+      ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}${!ready.has(r.id) && html`<br>${readQuickDraft(r.draft).values.title}`}</span></p>`}
       ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
       ${ready.has(r.id) && preview(ready.get(r.id))}
       ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
-      ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
-      <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
+      ${r.shots?.length > 0 && html`<p class="muted small quick-shots-note">${t('quick.original')}</p><div class="quick-shots" data-photos>${r.shots.map((src, i) => photoButton(html`<img src="${src}" alt="">`, t('post.photoN', { n: i + 1 })))}</div>`}
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
+      ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
+      ${notesOf(r).length > 0 && html`<div class="notice notice-warn" data-notes><div><b>${t('quick.notes')}</b>${notesOf(r).map((w) => html`<p>• ${w}</p>`)}</div></div>`}
       ${ready.get(r.id)?.ok && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}">${t('quick.publishNow')}</button>`}
       <div class="btn-row"><a class="btn btn-small ${ready.get(r.id)?.ok ? 'btn-quiet' : 'btn-primary'}" href="#/dang-tin?nhanh=${r.id}">${t(ready.get(r.id)?.ok ? 'quick.edit' : 'admin.approve')}</a>
         <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`;

@@ -199,6 +199,8 @@ export default {
   'quick.askPhone': 'Hi, I would like to post "{title}" on Chợ Việt Macao for you. Could you share a phone number so people can reach you?',
   'quick.publishNow': 'Publish now',
   'quick.edit': 'Edit first',
+  'quick.original': 'Original screenshot. Tap to enlarge.',
+  'quick.notes': 'AI asks you to check:',
   'quick.readAll': 'Read it all',
   'quick.publishAsk': 'Publish "{title}" for everyone?',
   'quick.score': 'Last 30 days: {total} quick posts published, {same} without any edit.',

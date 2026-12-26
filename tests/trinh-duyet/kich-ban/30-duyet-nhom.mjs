@@ -99,4 +99,21 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
     x.same([x.s.lessons.length, x.s.lessons[1].changed, x.s.lessons[1].p_final.title], [2, true, 'Bán ghế gỗ còn rất tốt'], 'Chưa ghi chỗ đã sửa');
   }],
+  ['thẻ duyệt: lời AI nhắc nằm ngay trên nút đăng, tin không nên đăng có lý do; chạm ảnh chụp gốc thì xem được trọn', async (x) => {
+    const shot = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="900"><rect width="400" height="900" fill="#8ab"/></svg>');
+    const good = { ...draft('ready'), title: 'Bán điện thoại Samsung', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'deviceType', value: 'Điện thoại' }, { key: 'condition', value: 'Đã qua sử dụng' }], category: 'cong-nghe', price: '1500', crops: [] };
+    x.s.quick.push({ ...row('', { ...good, warnings: ['Ảnh là iPhone chứ không phải Samsung'] }), shots: [shot, shot] }, { ...row('', { ...draft('reject'), warnings: ['Nghi đổi tiền chui'] }), phone: '66999888' }, { ...row('', { ...good, title: 'Bán quạt điện nhỏ', description: 'Quạt chạy êm, qua Cotai lấy.' }), phone: '63111222' });
+    const page = await x.open('#/duyet-tin', { user: WHO.sep, width: 320, height: 640 });
+    const first = page.locator('[data-group=ready] article').first();
+    await first.locator('[data-publish]').waitFor();
+    x.same(await first.locator('[data-notes] p').allInnerTexts(), ['• Ảnh là iPhone chứ không phải Samsung'], 'Lời AI nhắc');
+    x.ok(await first.evaluate((el) => el.querySelector('[data-notes]').nextElementSibling === el.querySelector('[data-publish]')), 'Lời nhắc phải nằm ngay trên nút đăng');
+    x.same(await first.evaluate((el) => el.innerText.split('Bán điện thoại Samsung').length - 1), 1, 'Tên tin chỉ hiện một lần');
+    x.same(await page.locator('[data-group=ready] article').nth(1).locator('[data-notes]').count(), 0, 'Không có lời nhắc thì không có khung trống');
+    x.same(await page.locator('[data-group=skip] [data-notes] p').allInnerTexts(), ['• Nghi đổi tiền chui'], 'Lý do không nên đăng');
+    x.same(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Tràn ngang ở 320 px');
+    await first.locator('.quick-shots .photo-btn').first().click();
+    await page.locator('#sheet.is-viewer .gallery-item img').first().waitFor();
+    x.same(await page.locator('#sheet.is-viewer .gallery-item').count(), 2, 'Vuốt được sang ảnh kia');
+  }],
 ];

@@ -199,6 +199,8 @@ export default {
   'quick.askPhone': '你好，我想帮你把“{title}”发布到澳门越南市场。请给一个联系电话，方便需要的人找你。',
   'quick.publishNow': '直接发布',
   'quick.edit': '修改后发布',
+  'quick.original': '原始截图，点击放大查看。',
+  'quick.notes': 'AI 提醒你检查：',
   'quick.readAll': '查看全文',
   'quick.publishAsk': '公开发布“{title}”？',
   'quick.score': '近30天：快速发布共 {total} 条，其中 {same} 条无需修改。',
