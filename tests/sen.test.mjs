@@ -122,3 +122,11 @@ test('AI im quá 3,5 giây: gọi thêm model dự phòng, bên nào có chữ t
   assert.equal(calls[1].init.signal.aborted, true);
   assert.equal(calls[2].init.signal.aborted, false);
 });
+
+test('hỏi tiếng nào nhắc AI đáp tiếng đó, kể cả khi ứng dụng để tiếng Việt', async () => {
+  reset();
+  const last = async (content) => { await ask([{ role: 'user', content }]); return JSON.parse(calls[1].init.body).messages.at(-1); };
+  assert.match((await last('I lost my passport')).content, /only in English/);
+  assert.match((await last('你是真人吗')).content, /only in 简体中文/);
+  for (const q of ['cảm ơn tiếng quảng nói sao', 'lam sao doi mat khau', 'the xanh cua my het han', 'ok']) assert.deepEqual(await last(q), { role: 'user', content: q });
+});
