@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { WHO, TIN } from '../may-chu-gia.mjs';
 import { LIVE } from '../khung.mjs';
 
-const MISSING = /anon|functions\/v1\/viet-tin/;
+const MISSING = /anon/;
 const QUICK = /quick_post|quick_draft/;
 const clean = (x, not = MISSING) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => not.test(r)), [], 'Lệnh mà database thật chưa có');
 /** [thẻ Đăng tin nhanh, câu nói về AI, ô đăng ẩn danh]. */
@@ -22,28 +22,31 @@ async function openOff(x, options) {
 }
 
 export default [
-  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách đăng nhập một chạm rồi gửi tin nhanh, không câu nào hứa có AI`, async (x) => {
+  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết`, async (x) => {
     const page = await x.open('#/', { host: LIVE, store: { mode } });
     x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
     for (const hash of ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
     await x.go(page, '#/dang-nhanh?cach=chu');
-    x.same(await shown(page), [0, 0, 0], 'Trang gửi tin nhanh');
+    x.same(await shown(page), [0, 1, 0], 'Trang gửi tin nhanh');
     await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa');
     await page.fill('[data-quick] [name=phone]', '6612 3456');
     await page.click('[data-quick] [type=submit]');
     await page.locator('#main [role=status]').getByText(x.t('quick.done')).waitFor();
     x.same(x.s.quick.map((r) => [r.body, r.phone]), [['Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '66123456']], 'Tin máy chủ nhận');
     x.ok(x.s.quick[0].user_id, 'Tin gửi lên phải có người gửi');
+    await x.until(() => x.s.log.some((r) => r.path.includes('/functions/v1/viet-tin')), 'Gửi xong phải nhờ AI viết');
     clean(x);
   }]),
-  ['web chính: quản trị viên thấy tin chờ, máy đoán bằng quy tắc, đăng xong thì rời hàng chờ', async (x) => {
+  ['web chính: quản trị viên mở tin chờ thì AI viết sẵn, đăng xong thì rời hàng chờ', async (x) => {
     x.s.quick.push({ id: crypto.randomUUID(), body: 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', phone: '66123456', images: [], shots: [], seller: '', source: '', created_at: new Date().toISOString() });
     const page = await x.open('#/quan-tri', { host: LIVE, user: WHO.sep });
     x.same(await page.locator('a[href="#/duyet-tin"] .badge').innerText(), '1', 'Số tin chờ');
     await x.go(page, '#/duyet-tin');
-    x.same(await shown(page), [0, 0, 0], 'Trang duyệt không nói có AI viết sẵn');
+    x.same(await shown(page), [0, 1, 0], 'Trang duyệt báo AI đang viết');
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
-    await page.locator('[data-post] .notice-warn').first().getByText(x.t('quick.aiFailed')).waitFor();
+    await page.locator('[data-post] .notice-warn').first().waitFor();
+    x.same(await page.locator('[data-post]').getByText(x.t('quick.aiFailed')).count(), 0, 'Vẫn báo chưa có AI');
+    x.same(await page.inputValue('[data-post] [name=title]'), 'Thanh lý nồi cơm điện còn mới', 'Tiêu đề AI viết');
     for (const [name, want] of [['category', 'thanh-ly'], ['price', '100'], ['area', 'taipa'], ['phone', '66123456']]) x.same(await page.inputValue(`[data-post] [name=${name}]`), want, `Ô ${name} đoán sẵn`);
     if (await page.locator('[data-post] [name=condition]').count()) await page.selectOption('[data-post] [name=condition]', { index: 1 });
     await page.click('[data-post] [type=submit]');

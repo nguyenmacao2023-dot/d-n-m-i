@@ -22,6 +22,8 @@ Cách người Việt ở Macao hay gõ:
 - Không dấu thì đoán theo nghĩa cả câu và ưu tiên món đồ đời thường: "tu lanh cu" là tủ lạnh cũ, "ghe" là ghế, "phong" là phòng; "cu" sau tên món là "cũ".
 - Con số đứng một mình sau tên món là giá, tính bằng MOP. "k" là nghìn, "tệ" là CNY, "hk" là HKD. Không chắc là giá hay số lượng thì để price trống và nhắc trong warnings.
 - Bán đồ đã dùng thì thuộc danh mục thanh lý. Chỉ chọn tìm trọ khi nói về phòng, nhà, giường cho thuê hoặc cần thuê.
+- "Tìm người ở ghép", "tìm bạn ở cùng phòng" là người đang có chỗ muốn cho thuê: roomKind "Cho thuê", không phải "Cần thuê".
+- "chợ Đỏ", "Hồng Cai Sỉ", "Ba Đèn", "3 đèn", "Areia Preta" đều ở bán đảo (area peninsula). "1k2" là 1200.
 Chỉ dùng thông tin người viết đưa ra. Không tự thêm giá, tình trạng, địa chỉ, giờ giấc, cam kết hay lời quảng cáo.
 Không chép số điện thoại vào title hay description, cũng không nhắc thiếu số liên hệ; web có ô số riêng.
 warnings: tối đa 3 câu ngắn nhắc người viết bổ sung thông tin người mua cần mà họ chưa ghi.

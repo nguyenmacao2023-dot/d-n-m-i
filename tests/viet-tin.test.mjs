@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { arrange } from '../supabase/functions/viet-tin/tach.js';
+import { readPosts } from '../supabase/functions/viet-tin/chuan.js';
 
 const ai = { posts: [], calls: 0 };
 globalThis.fakeAi = ai;
@@ -17,9 +18,11 @@ globalThis.EdgeRuntime = { waitUntil: (p) => waiting.push(p) };
 await import('../supabase/functions/viet-tin/index.ts');
 
 const shot = 'data:image/png;base64,AAAA';
-let db; let split;
+let db; let split; const reseller = [];
 globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
   const u = new URL(url);
+  if (u.pathname === '/rest/v1/rpc/use_ai_help') return new Response(null, { status: 204 });
+  if (u.hostname === 'xai247.xyz') { reseller.push(JSON.parse(body)); return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '```json\n' + JSON.stringify({ posts: ai.posts }) + '\n```' } }] })); }
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status });
   if (u.pathname === '/auth/v1/user') return headers.authorization === 'Bearer u1' ? json({ id: 'u1' }) : json({}, 401);
   if (u.pathname === '/rest/v1/rpc/split_quick_post') { assert.equal(headers.authorization, 'Bearer service'); split = JSON.parse(body); return json(split.p_parts.length); }
@@ -64,4 +67,21 @@ test('bài không chỉ ra ảnh thì không tách, nhắc người duyệt', ()
   const out = arrange([{ title: 'A', shots: [] }, { title: 'B', shots: [] }], 0);
   assert.equal(out.parts, undefined);
   assert.match(out.one.warnings[0], /2 bài/);
+});
+
+test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trường đúng kiểu', async () => {
+  delete env.ANTHROPIC_API_KEY; env.DEEPSEEK_API_KEY = 'd'; env.VIET_TIN_DAILY = '50';
+  await import('../supabase/functions/viet-tin/index.ts?ban-lai'); // đọc lại secret
+  db = [row('a')]; ai.calls = 0;
+  ai.posts = [{ title: 'Ghế', verdict: 'lạ', category: 'bịa', area: 'Khu Đỏ', price: 80, items: 'x', warnings: ['xem lại', null], shots: [0, 9], crops: [{ shot: 0, x1: 1.4, y1: 2, x2: 30, y2: 40 }, { shot: 0, x: 1, w: 2 }] }];
+  await call({ mine: true });
+  const d = db[0].draft;
+  assert.deepEqual([d.title, d.verdict, d.category, d.area, d.price, d.items, d.warnings, d.crops, ai.calls], ['Ghế', 'ask', '', '', '80', [], ['xem lại'], [{ shot: 0, x1: 1, y1: 2, x2: 30, y2: 40 }], 0]);
+  assert.equal(reseller[0].model, 'minimax-m4');
+  assert.equal(reseller[0].messages[1].content.filter((c) => c.type === 'image_url').length, 2);
+});
+
+test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', () => {
+  const read = (key, value) => readPosts(JSON.stringify({ posts: [{ attributes: [{ key, value }] }] }), [], 0, '2026-12-26T08:00:00Z')[0].attributes[0].value;
+  assert.deepEqual([read('moveIn', '2026-01-01'), read('moveIn', '2026-12-20'), read('travelDate', '2027-01-03'), read('other', '2026-01-01')], ['2027-01-01', '2026-12-20', '2027-01-03', '2026-01-01']);
 });

@@ -1,13 +1,20 @@
 // Viết bài từ một tin đăng nhanh: chọn danh mục, điền trường, viết tiêu đề và mô tả, cảnh báo. Một lần gửi nhiều bài thì tách thành nhiều tin chờ.
 // Hai cách gọi: {mine: true} do người gửi, ngay sau khi gửi (viết ngầm, lưu vào tin chờ của chính họ); {id} do quản trị viên khi mở tin chưa viết.
-// Secret cần đặt: ANTHROPIC_API_KEY. Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
+// Secret cần đặt: ANTHROPIC_API_KEY (gọi thẳng Claude), hoặc khi chưa có thì DEEPSEEK_API_KEY dùng chung với Sen (gọi qua nơi bán lại XAI247;
+// tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL, mặc định minimax-m4). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
+// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange } from "./tach.js";
+import { readPosts } from "./chuan.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const MODEL = Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
+const XAI_KEY = Deno.env.get("DEEPSEEK_API_KEY");
+const XAI_API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
+const XAI_MODEL = Deno.env.get("VIET_TIN_XAI_MODEL") ?? "minimax-m4";
+const READY = Boolean(KEY || XAI_KEY);
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const DAILY = Number(Deno.env.get("VIET_TIN_DAILY") ?? 50);
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
@@ -17,24 +24,31 @@ const SYSTEM = `Bạn biên tập tin rao cho web cộng đồng người Việt
 Trước hết chọn verdict:
 - "ready": tin rao rõ ý, đủ để đăng.
 - "ask": là tin rao nhưng phải hỏi lại mới đăng được (không rõ bán, cho, cho thuê hay tìm; thiếu giá, nơi, liên hệ; chỉ có ảnh).
-- "not_listing": không phải tin rao (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
+- "not_listing": không phải tin rao. Người đang TÌM hay CẦN phòng, việc làm, mua đồ, thuê dịch vụ là tin rao hợp lệ (tin tìm), không bao giờ là "not_listing", kể cả viết như lời chào hỏi hay đặt trên ảnh nền màu. not_listing chỉ dành cho (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
 - "reject": không nên đăng (nghi lừa đảo, hàng giả, hàng cấm, đổi hoặc chuyển tiền chui, mua bán giấy tờ hay chỉ tiêu lao động, nội dung người lớn, cờ bạc, bôi nhọ hay đăng thông tin riêng của người khác). Nêu lý do trong warnings.
+Ngày không ghi năm ("vào ở từ 1/1", "bay ngày 3/1") là lần sắp tới kể từ ngày gửi tin.
+Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao.
+"Tìm người ở ghép", "tìm bạn ở cùng phòng" là người đang có chỗ muốn cho thuê: roomKind "Cho thuê", không phải "Cần thuê".
+Đồ thất lạc, đồ nhặt được là tin rao (rao-vat). Giữ đúng chiều: "đánh rơi", "mất" là người đăng đang tìm đồ; "nhặt được" là đang tìm chủ. Không chép họ tên, số giấy tờ ghi trên đồ vật vào tiêu đề hay mô tả.
 Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người tìm phòng, tìm việc (đừng viết thành cho thuê, tuyển người); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
 Dấu hiệu lừa việc làm ("reject"): đòi phí để được đi làm, giữ hộ chiếu, mời sang Campuchia hay Myanmar lương cao. Link lạ, rút gọn hoặc Telegram kèm lời giục giã: ghi vào warnings.
 Ví dụ cách xét:
 - "Còn 3 chân gà + 1 bún đậu, alô em đi đơn liền" -> ask, am-thuc, price rỗng; hỏi giá và khu vực.
 - Ảnh ba chiếc vali, không có chữ -> ask, thanh-ly; hỏi bán hay cho, giá, tình trạng.
 - "Ai bảo dùng Chan.el là phải tốn tiền triệu? Combo 4 món, inbox ngay" -> reject hoặc ask, thuoc-my-pham; đây là tin rao chứ không phải câu hỏi; cảnh báo hàng giả, hàng mẫu.
+- "Xin chào mọi người, mình muốn tìm phòng tường tầm giá 2000 khu chợ Hồng Cai Sỉ" -> ready, tim-tro, tin cần thuê phòng; price 2000.
 - "Thẻ xanh sắp hết hạn, về quê rồi quay lại có bị làm khó không ạ" -> not_listing.
-Ngày giờ: posted_at là ngày giờ bài gốc được đăng, ghi theo giờ Macao dạng "khoảng 20:51 ngày 25/12/2026". Ảnh chỉ ghi "18 phút" hay "4 giờ" thì lấy giờ trên thanh trạng thái của ảnh màn hình (không thấy thì lấy giờ gửi) trừ đi; ảnh ghi ngày thì ghi "ngày 09/12/2026"; không thấy gì thì rỗng. Không chép nguyên "18 phút". Web tự thêm dòng này vào mô tả, không lặp lại. So với lúc gửi tin được cho bên dưới: tin theo ngày (sáng mai, hôm nay, còn vài suất) hay nhắc một ngày đã qua mà có thể hết hạn thì ghi vào warnings; chắc chắn đã hết hạn thì verdict là "ask".
+Ngày giờ: posted_at là ngày giờ bài gốc được đăng, ghi theo giờ Macao dạng "khoảng 20:51 ngày 25/12/2026". Ảnh chỉ ghi "18 phút" hay "4 giờ" thì lấy giờ trên thanh trạng thái của ảnh màn hình (không thấy thì lấy giờ gửi) trừ đi, ví dụ thanh trạng thái 15:41 và bài ghi "44 phút" thì là khoảng 14:57; ảnh ghi ngày thì ghi "ngày 09/12/2026"; không thấy gì thì rỗng. Không chép nguyên "18 phút". Web tự thêm dòng này vào mô tả, không lặp lại. So với lúc gửi tin được cho bên dưới: tin theo ngày (sáng mai, hôm nay, còn vài suất) hay nhắc một ngày đã qua mà có thể hết hạn thì ghi vào warnings; chắc chắn đã hết hạn thì verdict là "ask".
 Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số.
 Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
 ask_message: nếu thiếu gì, soạn sẵn một tin nhắn ngắn, lịch sự, tiếng Việt, để người duyệt gửi hỏi người đăng. Không thiếu thì để rỗng.
+Cách nói của người Việt ở Macao: "phòng tường" là Phòng riêng; "giường trên", "giường dưới" là giường tầng; "chợ Đỏ", "Hồng Cai Sỉ", "Ba Đèn", "Areia Preta", "San Ma Lo" đều ở bán đảo (area peninsula). Điền mọi trường của danh mục mà bài cho biết rõ.
 Sau đó, từ tin gốc và ảnh, hãy:
 1. Chọn đúng một danh mục trong danh sách được cấp.
 2. Điền các trường của danh mục đó. Trường có lựa chọn thì chỉ dùng đúng nguyên văn một lựa chọn; trường chọn nhiều thì cách nhau bằng dấu phẩy.
 3. Viết tiêu đề ngắn (5 đến 120 ký tự) và mô tả tiếng Việt có dấu, rõ ràng, chia dòng dễ đọc.
+Dù verdict là gì cũng luôn viết title và description từ nội dung bài, để người duyệt còn xem và sửa được.
 Chỉ dùng thông tin có trong tin gốc hoặc thấy rõ trong ảnh. Không tự thêm giá, địa chỉ, điều kiện hay lời quảng cáo. Thiếu thì để chuỗi rỗng và ghi vào warnings.
 Không chép số điện thoại vào tiêu đề hay mô tả; web hiện số riêng.
 warnings: những điều người duyệt cần xem lại: thiếu thông tin, dấu hiệu lừa đảo (đòi đặt cọc trước, lương cao bất thường), hàng hoặc dịch vụ có thể bị cấm, ảnh không khớp nội dung.
@@ -76,28 +90,59 @@ async function table(method: string, query: string, body?: unknown) {
 type Post = { id: string; body: string; images: string[]; shots: string[]; created_at: string };
 type Category = { slug: string };
 
-/** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
-async function write(post: Post, categories: Category[]) {
-  const image = (src: string) => {
-    const [, media_type, data] = /^data:(image\/\w+);base64,(.*)$/.exec(src)!;
-    return { type: "image", source: { type: "base64", media_type, data } };
-  };
-  const images = [
-    ...post.images.map(image),
-    ...(post.shots ?? []).flatMap((src: string, i: number) => [{ type: "text", text: `Ảnh chụp màn hình số ${i}:` }, image(src)]),
-  ];
-  const one = schemaFor(categories.map((c) => c.slug));
+/** Khuôn câu trả lời, ghi bằng chữ cho nơi không ép được theo lược đồ. */
+const FORMAT = `\nTrả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu:
+{"posts":[{"shots":[0],"verdict":"ready","ask_message":"","posted_at":"","seller":"","phone":"","items":[{"name":"","price":"","unit":"","photo":0}],"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[],"crops":[{"shot":0,"x1":0,"y1":0,"x2":0,"y2":0}]}]}
+price chỉ là con số. currency là một trong MOP, HKD, CNY, USD, VND. area là một trong "", "peninsula", "taipa", "cotai", "coloane". crops dùng đúng bốn khóa x1, y1, x2, y2, mỗi ảnh món đồ một khung. Món đã có trong items thì description không ghi lại giá.`;
+
+type Part = { text: string } | { image: string };
+
+async function askClaude(parts: Part[], slugs: string[]) {
   const client = new Anthropic({ apiKey: KEY, timeout: 120000, maxRetries: 1 });
   const reply = await client.beta.messages.create({
     model: MODEL, max_tokens: 16000, system: SYSTEM,
     // Haiku chưa có chuyển mô hình dự phòng phía máy chủ.
     ...(MODEL.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
-    output_config: { effort: "medium", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["posts"], properties: { posts: { type: "array", items: one } } } } },
-    messages: [{ role: "user", content: [...images, { type: "text", text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` }] }],
+    output_config: { effort: "medium", format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["posts"], properties: { posts: { type: "array", items: schemaFor(slugs) } } } } },
+    messages: [{ role: "user", content: parts.map((p) => {
+      if ("text" in p) return { type: "text", text: p.text };
+      const [, media_type, data] = /^data:(image\/\w+);base64,(.*)$/.exec(p.image)!;
+      return { type: "image", source: { type: "base64", media_type, data } };
+    }) }],
   });
   const text = reply.content.find((b: { type: string }) => b.type === "text");
-  if (reply.stop_reason !== "end_turn" || text?.type !== "text") return null;
-  return arrange(JSON.parse(text.text).posts, (post.shots ?? []).length);
+  return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
+}
+
+async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string) {
+  const res = await fetch(`${XAI_API}/chat/completions`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${XAI_KEY}`, "content-type": "application/json" },
+    signal: AbortSignal.timeout(120000),
+    body: JSON.stringify({
+      model: XAI_MODEL, max_tokens: 8000, thinking: { type: "disabled" }, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: SYSTEM + FORMAT }, { role: "user", content: parts.map((p) => ("text" in p ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.image } })) }],
+    }),
+  });
+  // Không ghi nội dung tin vào nhật ký, chỉ ghi mã lỗi (401 sai khóa, 402 hết tiền…).
+  if (!res.ok) throw new Error(`ai ${res.status}`);
+  const choice = (await res.json())?.choices?.[0];
+  return choice?.finish_reason === "stop" ? readPosts(choice.message.content, slugs, shotCount, sentAt) : null;
+}
+
+/** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
+async function write(post: Post, categories: Category[]) {
+  const shots = post.shots ?? [];
+  const parts: Part[] = [
+    ...post.images.map((image) => ({ image })),
+    ...shots.flatMap((image, i) => [{ text: `Ảnh chụp màn hình số ${i}:` }, { image }]),
+    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
+  ];
+  const slugs = categories.map((c) => c.slug);
+  // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
+  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at);
+  const posts = KEY ? await askClaude(parts, slugs) : await reseller().catch(() => null) ?? await reseller();
+  return posts ? arrange(posts, shots.length) : null;
 }
 
 /** Viết ngầm sau khi đã trả lời người gửi. Hỏng thì tin vẫn nằm chờ, quản trị viên mở ra là viết lại. */
@@ -124,7 +169,7 @@ Deno.serve(async (req) => {
     const who = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: ANON, authorization: `Bearer ${token}` } });
     const user = who.ok ? (await who.json())?.id : null;
     if (!user) return answer(403, { code: "denied" });
-    if (!KEY) return answer(503, { code: "not_ready" });
+    if (!READY) return answer(503, { code: "not_ready" });
     const since = (ms: number) => new Date(Date.now() - ms).toISOString();
     if ((await table("GET", `select=id&ai_tried_at=gt.${since(86400000)}&limit=${DAILY}`)).length >= DAILY) return answer(429, { code: "limit" });
     // Đánh dấu trước khi gọi AI: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
@@ -138,7 +183,7 @@ Deno.serve(async (req) => {
   if (!rows) return answer(403, { code: "denied" });
   const post = rows.find((r: { id: string }) => r.id === input.id);
   if (!post) return answer(404, { code: "gone" });
-  if (!KEY) return answer(503, { code: "not_ready" });
+  if (!READY) return answer(503, { code: "not_ready" });
   try {
     const done = await write(post, input.categories);
     if (done?.parts) {

@@ -81,7 +81,7 @@ export default [
     x.s.quick.push({ id: crypto.randomUUID(), body: 'nội dung gốc', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString(),
       draft: { verdict: 'ready', posted_at: 'khoảng 20:51 ngày 25/12/2026', category: 'thanh-ly', title: 'Bán vali cỡ lớn', description: 'Vali còn tốt.', price: '200', currency: 'MOP', warnings: ['Xem lại khu vực'] } });
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
-    x.ok((await page.locator('#main').innerText()).includes('Claude đã viết sẵn'), 'Danh sách không báo đã viết sẵn');
+    x.ok((await page.locator('#main').innerText()).includes('AI đã viết sẵn'), 'Danh sách không báo đã viết sẵn');
     x.ok((await page.locator('#main').innerText()).includes('20:51 ngày 25/12/2026'), 'Danh sách không ghi giờ bài gốc');
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
     await page.locator('[data-post] [name=title]').waitFor();
@@ -101,5 +101,19 @@ export default [
     const card = await page.locator('.ad-seller').innerText();
     x.ok(card.includes('Người đăng ẩn danh') && card.includes('đăng hộ'), 'Thẻ người đăng không ghi tên người bán: ' + card);
     x.same(await page.locator('.ad-seller a').count(), 0, 'Vẫn dẫn tới hồ sơ người đăng hộ');
+  }],
+  ['đăng nhanh: thoát ra quay lại vẫn còn chữ; gửi xong chỉ chỗ xem tin nhắn và xóa chữ đã giữ', async (x) => {
+    const page = await x.open('#/dang-nhanh');
+    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
+    await page.fill('[data-quick] [name=phone]', '6612 3456');
+    await x.go(page, '#/');
+    await x.go(page, '#/dang-nhanh');
+    x.same([await page.inputValue('[data-quick] [name=body]'), await page.inputValue('[data-quick] [name=phone]')], ['Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456'], 'Mất chữ đang gõ');
+    await page.click('[data-quick] [type=submit]');
+    await page.locator('[data-next]').waitFor();
+    x.same(await page.locator('[data-quick] a[href="#/tai-khoan/tin-nhan"]').count(), 1, 'Không có lối mở Tin nhắn');
+    await x.go(page, '#/');
+    await x.go(page, '#/dang-nhanh');
+    x.same(await page.inputValue('[data-quick] [name=body]'), '', 'Gửi rồi mà còn chữ cũ');
   }],
 ];
