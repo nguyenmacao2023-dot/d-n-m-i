@@ -1,7 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum, paperAsked, briefAsked } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -11,7 +11,8 @@ import { getWeather, refreshWeather, getForecast } from './weather.js';
 import { describe, warningName, degrees, weatherTime } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
 import { allNight, filterNight } from './night.js';
-import { searchListings } from './marketplace.js';
+import { searchListings, countUnread } from './marketplace.js';
+import { countMessages } from './chat.js';
 import { inMacao, metres, loadBus, signName } from './bus.js';
 import { PHRASES } from '../data/phrases.js';
 import { SOS_LINES, officesNamed } from '../data/gov-places.js';
@@ -148,6 +149,12 @@ async function brief() {
   return { ...text_(lines.filter(Boolean).join('\n'), [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }, { href: '#/giay-to', title: t('sen.data.openPapers') }]), private: due.length > 0, next: chips('tomorrow', 'tet') };
 }
 
+async function inbox() {
+  const [messages, notices] = await Promise.all([countMessages(), countUnread()]);
+  const cards = [{ href: '#/tai-khoan/tin-nhan', title: t('sen.data.openInbox') }, { href: '#/thong-bao', title: t('sen.data.openNotices') }];
+  return text_(t(messages || notices ? 'sen.data.inbox' : 'sen.data.noInbox', { messages, notices }), cards);
+}
+
 let jokes = 0;
 const ANSWERS = {
   async weather(text) {
@@ -207,6 +214,7 @@ export async function dataAnswer(text) {
     if (wanted !== null) return phrase(wanted);
     const number = busAsked(text);
     if (number) return await bus(number);
+    if (inboxAsked(text)) return await inbox();
     if (briefAsked(text)) return await brief();
     const paper = paperAsked(text);
     if (paper) return papers(paper);

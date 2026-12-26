@@ -25,12 +25,50 @@ export function quickTopic(text) {
 
 const plain = (text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
+/* ----- số nói bằng chữ ----- */
+// Micro hay ghi "năm trăm", "hai triệu rưỡi" thành chữ. "không" không tính là số 0: thường là chữ phủ định.
+const DIGIT = { một: 1, mốt: 1, hai: 2, ba: 3, bốn: 4, tư: 4, năm: 5, lăm: 5, nhăm: 5, sáu: 6, bảy: 7, bẩy: 7, tám: 8, chín: 9 };
+const BIG = { nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 };
+const NEAR = /^(cộng|trừ|nhân|chia)$/;
+function valueOf(words) {
+  let total = 0, group = 0, one = null, last = 0, previous = '';
+  for (const w of words) {
+    if (w in DIGIT || /^\d/.test(w)) one = DIGIT[w] ?? Number(w.replace(',', '.'));
+    else if (w === 'mười') { group += 10; one = null; }
+    else if (w === 'mươi') { group += (one ?? 1) * 10; one = null; }
+    else if (w === 'trăm') { group += (one ?? 1) * 100; one = null; last = 100; }
+    else if (w in BIG) { total += (group + (one ?? 0) || 1) * BIG[w]; group = 0; one = null; last = BIG[w]; }
+    else if (w === 'rưỡi') { total += (one ?? 0) + last / 2; one = null; }
+    else last = 0; // linh, lẻ
+    previous = w;
+  }
+  // "hai trăm hai" là 220, "ba triệu hai" là 3 200 000.
+  if (one !== null) group += (previous in DIGIT) && last >= 100 && ['trăm', ...Object.keys(BIG)].includes(words.at(-2)) ? (one * last) / 10 : one;
+  return total + group;
+}
+/** "năm trăm pataca" → "500 pataca". Chữ số đơn chỉ đổi khi đứng cạnh phép tính hoặc sau chữ "tuyến", "số". */
+export function spokenNumbers(text) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  const starts = (w) => w in DIGIT || w === 'mười' || w === 'trăm' || /^\d+(,\d+)?$/.test(w);
+  const goes = (w) => starts(w) || w === 'mươi' || w === 'linh' || w === 'lẻ' || w === 'rưỡi' || w in BIG;
+  for (let i = 0; i < words.length;) {
+    let end = i;
+    if (starts(words[i])) while (end < words.length && goes(words[end])) end++;
+    const run = words.slice(i, end);
+    const real = run.some((w) => w === 'mười' || w === 'mươi' || w === 'trăm' || w in BIG || w === 'rưỡi');
+    const alone = run.length === 1 && run[0] in DIGIT && (NEAR.test(words[i - 1] ?? '') || NEAR.test(words[end] ?? '') || /^(tuyến|số)$/.test(words[i - 1] ?? ''));
+    if (real || alone) { out.push(String(valueOf(run))); i = end; } else { out.push(words[i]); i++; }
+  }
+  return out.join(' ');
+}
+
 /* ----- đổi tiền ----- */
 const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$)\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b/], ['USD', /\b(usd|do la my|do my)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
 const UNIT = { nghin: 1e3, ngan: 1e3, k: 1e3, trieu: 1e6, tr: 1e6 };
 /** "500 pataca bằng bao nhiêu tiền Việt" → { amount: 500, from: 'MOP', to: 'VND' }; không phải câu đổi tiền thì null. */
 export function parseMoney(text) {
-  const typed = text.toLowerCase().replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/(?<![\p{L}])tệ(?![\p{L}])/gu, 'cny');
+  const typed = spokenNumbers(text).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/(?<![\p{L}])tệ(?![\p{L}])/gu, 'cny');
   const said = fold(typed).replace(/[^a-z0-9.$]+/g, ' ');
   if (!/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/.test(said)) return null;
   const found = said.match(/(\d+(?:\.\d+)?)\s*(nghin|ngan|k|trieu|tr)?\b/);
@@ -38,7 +76,8 @@ export function parseMoney(text) {
   const amount = Number(found[1]) * (UNIT[found[2]] ?? 1);
   const at = MONEY.map(([code, re]) => [code, said.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]).map(([code]) => code);
   // "2 triệu bằng bao nhiêu pataca": không nói đồng gì thì số nghìn, triệu là tiền Việt.
-  if (found[2] && found[2] !== 'k' && at.length === 1 && at[0] !== 'VND' && said.search(MONEY.find(([c]) => c === at[0])[1]) > said.search(/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/)) at.unshift('VND');
+  // Hỏi lại câu gốc, vì "2 triệu" lúc này đã đổi thành 2000000.
+  if (/\b(trieu|nghin|ngan|tr)\b/.test(fold(text)) && at.length === 1 && at[0] !== 'VND' && said.search(MONEY.find(([c]) => c === at[0])[1]) > said.search(/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/)) at.unshift('VND');
   const [from, to = from === 'VND' ? 'MOP' : 'VND'] = at;
   return from && from !== to && amount > 0 && amount < 1e12 ? { amount, from, to } : null;
 }
@@ -46,7 +85,7 @@ export function parseMoney(text) {
 /* ----- lọc phòng, việc ----- */
 /** Khu vực và giá trần người hỏi nói tới: "phòng ở taipa dưới 3000". */
 export function filtersOf(text) {
-  const said = plain(text.replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1'));
+  const said = plain(spokenNumbers(text).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1'));
   const area = [['taipa', /\b(taipa|dam tu)\b/], ['cotai', /\bcotai\b/], ['coloane', /\bcoloane\b/], ['peninsula', /\b(ban dao)\b/]].find(([, re]) => re.test(said))?.[0];
   const max = said.match(/\b(duoi|toi da|khong qua|tam|khoang) (\d{3,6})\b/)?.[2];
   return { ...(area && { area }), ...(max && { max: Number(max) }) };
@@ -93,7 +132,7 @@ export function itemWanted(text) {
 }
 
 /** "xe buýt 26A đi đâu", "tuyến số 3" → '26a', '3'. */
-export const busAsked = (text) => plain(text).match(/\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (mt\d|n\d[a-z]?|\d{1,3}[a-z]?)\b/)?.[1] ?? null;
+export const busAsked = (text) => plain(spokenNumbers(text)).match(/\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (mt\d|n\d[a-z]?|\d{1,3}[a-z]?)\b/)?.[1] ?? null;
 
 /** "cục lao động ở đâu" → 'cuc lao dong'. Chỉ nhận câu hỏi địa chỉ, số điện thoại, giờ làm. */
 export function officeAsked(text) {
@@ -133,7 +172,7 @@ export function countdownTo(text) {
 }
 /** "250 nhân 8 bằng bao nhiêu" → { a: 250, op: '×', b: 8, value: 2000 }. */
 export function sum(text) {
-  const said = text.toLowerCase().replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/[?=]/g, ' ').trim();
+  const said = spokenNumbers(text.replace(/[?=]/g, ' ')).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').trim();
   const m = said.match(/^(?:sen ơi,? )?(?:tính (?:giúp |cho )?(?:mình |tôi )?)?(\d+(?:\.\d+)?) *(cộng|trừ|nhân|chia|\+|-|x|×|\*|\/|:) *(?:cho |với )?(\d+(?:\.\d+)?)(?: +(?:bằng|là|được))?(?: +(?:bao nhiêu|mấy))?(?: +(?:vậy|nhỉ|đi))?$/);
   if (!m) return null;
   const [a, b] = [Number(m[1]), Number(m[3])];
@@ -153,6 +192,9 @@ export function paperAsked(text) {
   return /\b(cua (toi|minh|tui|em)|con (bao lau|may ngay|bao nhieu ngay|han)|(khi nao|bao gio|ngay nao) (thi )?het han|het han (khi nao|bao gio|ngay nao))\b/.test(said) ? (kind ? { kind } : {}) : null;
 }
 export const briefAsked = (text) => /^(sen oi )?(hom nay (co gi|the nao)( moi| hay)?( khong| ko)?|ban tin( hom nay| sang)?|tom tat hom nay|chao buoi sang)( sen| vay| a| nhe| nha)*$/.test(plain(text));
+
+/** "có tin nhắn mới không", "ai nhắn cho mình không". */
+export const inboxAsked = (text) => /^(sen oi )?((xem |kiem tra )?(giup (minh|toi) )?((minh|toi) )?(co )?(tin nhan|thong bao)( nao)?( moi)? (khong|ko|chua)|(co )?ai nhan( tin)?( cho (minh|toi))? (khong|ko|chua))( sen| vay| a| nhi)*$/.test(plain(text));
 
 /** Người ta đang hỏi về dữ liệu nào? null: không phải câu hỏi dữ liệu. */
 export function dataKind(text) {

@@ -116,6 +116,15 @@ export default [
     await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot').length === 2);
     x.same(JSON.stringify(x.s.state.senAsked).includes('BIMAT'), false, 'Hạn giấy tờ bị gửi lên máy chủ');
   }],
+  ['số nói bằng chữ và tin nhắn mới: đáp ngay, không gọi AI', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'hai trăm nhân ba bằng bao nhiêu');
+    await page.locator('#sheet .sen-bot').filter({ hasText: '600' }).waitFor();
+    await ask(page, 'có tin nhắn mới không');
+    await page.locator('#sheet .sen-bot a[href="#/tai-khoan/tin-nhan"]').waitFor();
+    x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });
