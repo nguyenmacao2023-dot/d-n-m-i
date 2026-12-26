@@ -78,8 +78,11 @@ export function findPhotos(data, width, height, loose = false) {
 export function matchCrops(said, found, width, height) {
   if (!said.length || found.length < said.length) return said;
   let best = { cost: Infinity };
-  for (let k = 0.5; k <= 1.06; k += 0.02) {
-    const cost = (c, f) => (Math.abs(c.x1 - f.x1) + Math.abs(c.x2 - f.x2)) / width + (Math.abs(c.y1 / k - f.y1) + Math.abs(c.y2 / k - f.y2)) / height;
+  // AI có khi chỉ theo ảnh đã thu nhỏ: co chiều dọc, hoặc co cả hai chiều như nhau.
+  for (let step = 0; step < 58; step++) {
+    const k = 0.5 + (step >> 1) * 0.02;
+    const kx = step % 2 ? k : 1;
+    const cost = (c, f) => (Math.abs(c.x1 / kx - f.x1) + Math.abs(c.x2 / kx - f.x2)) / width + (Math.abs(c.y1 / k - f.y1) + Math.abs(c.y2 / k - f.y2)) / height;
     const left = [...found];
     let total = 0;
     const picked = said.map((c) => { const f = left.reduce((a, b) => (cost(c, b) < cost(c, a) ? b : a)); left.splice(left.indexOf(f), 1); total += cost(c, f); return f; });
@@ -90,8 +93,22 @@ export function matchCrops(said, found, width, height) {
   if (best.cost < (found.length === said.length ? 0.6 : 0.2)) return best.picked;
   // AI chỉ lệch một góc nhưng phần lớn vẫn nằm trong đúng một ảnh dò được, cỡ không chênh quá ba lần: lấy ảnh đó.
   const area = (b) => Math.max(0, b.x2 - b.x1) * Math.max(0, b.y2 - b.y1);
-  const inside = said.map((c) => found.find((f) => area(f) < area(c) * 3 && area({ x1: Math.max(c.x1, f.x1), y1: Math.max(c.y1, f.y1), x2: Math.min(c.x2, f.x2), y2: Math.min(c.y2, f.y2) }) >= area(c) * 0.6));
+  const alone = found.length === 1 && said.length === 1; // chỉ dò được một ảnh: AI khoanh món ở giữa thì vẫn là ảnh đó
+  const inside = said.map((c) => found.find((f) => (area(f) < area(c) * 3 || (alone && f.y2 - f.y1 < height * 0.6 && area(f) < area(c) * 8)) && area({ x1: Math.max(c.x1, f.x1), y1: Math.max(c.y1, f.y1), x2: Math.min(c.x2, f.x2), y2: Math.min(c.y2, f.y2) }) >= area(c) * 0.6));
   return inside.every(Boolean) && new Set(inside).size === said.length ? inside : said;
+}
+
+/** AI có khi khoanh chung một khung cho cả hàng ảnh ghép. Khớp khung với cả hàng rồi trả về từng ảnh; không phải thì null. */
+export function matchRows(said, found, width, height) {
+  const rows = [];
+  for (const f of found) {
+    const row = rows.find((r) => Math.abs(r[0].y1 - f.y1) < height * 0.01 && Math.abs(r[0].y2 - f.y2) < height * 0.01);
+    if (row) row.push(f); else rows.push([f]);
+  }
+  if (rows.every((r) => r.length === 1) || said.some((c) => c.x2 - c.x1 < width * 0.8)) return null;
+  const whole = rows.map((r) => ({ row: r, x1: Math.min(...r.map((f) => f.x1)), x2: Math.max(...r.map((f) => f.x2)), y1: r[0].y1, y2: r[0].y2 }));
+  const right = matchCrops(said, whole, width, height);
+  return right === said ? null : right.flatMap((r) => r.row);
 }
 
 /** prints: { ratio, dots } của từng ảnh, dots là điểm ảnh RGBA thu nhỏ. Trả về số các ảnh giữ lại (keep) và chỗ mới của từng ảnh (place). */

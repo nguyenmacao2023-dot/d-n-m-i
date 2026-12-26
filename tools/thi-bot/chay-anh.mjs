@@ -31,7 +31,7 @@ for (const e of exams) {
 const answers = await page.evaluate(async (all) => {
   const q = await import('/js/services/quick.js');
   const api = await import('/js/services/supabase.js');
-  const { snapCrops, cropShots, dropTwins } = await import('/js/services/quick.js');
+  const { snapCrops, cropShots, dropTwins, findCrops } = await import('/js/services/quick.js');
   const { CATEGORIES } = await import('/js/data/categories.js');
   const categories = CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
   const seen = new Set((await q.listQuick()).map((r) => r.id));
@@ -40,7 +40,7 @@ const answers = await page.evaluate(async (all) => {
   try {
     for (const shots of all) {
       await q.sendQuick({ body: '', phone: '', images: [], shots, seller: '', source: '' });
-      const row = (await q.listQuick()).find((r) => !seen.has(r.id));
+      const row = (await q.listQuick()).find((r) => !seen.has(r.id) && r.shots?.[0] === shots[0]); // có thể có người khác cũng đang gửi thử
       seen.add(row.id); mine.push(row);
     }
     const next = mine.map((row, n) => ({ row, n }));
@@ -50,7 +50,7 @@ const answers = await page.evaluate(async (all) => {
           const raw = await api.writePost({ id: e.row.id, categories });
           const at = Date.parse(e.row.created_at);
           const rows = raw.split ? (await q.listQuick()).filter((r) => Date.parse(r.created_at) - at >= 0 && Date.parse(r.created_at) - at < 12).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)) : [{ draft: raw, shots: e.row.shots }];
-          out[e.n] = { drafts: await Promise.all(rows.map(async (r) => { const crops = await snapCrops(r.shots, r.draft.crops); return { ...r.draft, said: r.draft.crops, crops, kept: (await dropTwins(await cropShots(r.shots, crops))).images.length }; })) };
+          out[e.n] = { drafts: await Promise.all(rows.map(async (r) => { const crops = r.draft.alone && !r.draft.crops.length && ['ready', 'ask'].includes(r.draft.verdict) ? await findCrops(r.shots) : await snapCrops(r.shots, r.draft.crops, r.draft.alone); return { ...r.draft, said: r.draft.crops, crops, kept: (await dropTwins(await cropShots(r.shots, crops))).images.length }; })) };
         } catch (error) { out[e.n] = { error: `${error.status ?? ''} ${error.message}` }; }
       }
     }));
@@ -78,7 +78,7 @@ for (const [n, { exam, i, real }] of exams.entries()) {
     if (want.t !== undefined) check(`${at}số`, got.phone.replace(/\D/g, '') === want.t, got.phone);
     if (want.s !== undefined) check(`${at}người bán`, got.seller === want.s, got.seller);
     if (want.k) check(`${at}khu`, got.area === want.k, got.area);
-    if (want.items) check(`${at}số món`, got.items.length === want.items, got.items.length);
+    if (want.items) check(`${at}số món`, [want.items].flat().includes(got.items.length), got.items.length);
     if (want.prices) check(`${at}giá món`, want.prices.every((p, k) => got.items[k]?.price === p), got.items.map((x) => `${x.name} ${x.price}`));
     if (want.crops !== undefined) check(`${at}số khung`, got.crops.length === want.crops, got.crops.length);
     if (want.crops && exam.want.length === 1) check(`${at}khung đúng chỗ`, real.every((r) => got.crops.some((c) => c.shot === r.shot && overlap(c, r) >= 0.75)), real.map((r) => Math.max(0, ...got.crops.filter((c) => c.shot === r.shot).map((c) => overlap(c, r))).toFixed(2)));

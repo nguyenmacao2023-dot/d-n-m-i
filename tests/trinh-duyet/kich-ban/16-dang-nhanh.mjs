@@ -18,7 +18,13 @@ export default [
   }],
   ['chỉ gửi ảnh chụp màn hình: form duyệt có ảnh đã cắt, ảnh màn hình không thành ảnh tin', async (x) => {
     const guest = await x.open('#/dang-nhanh');
-    const png = await guest.evaluate(() => Object.assign(document.createElement('canvas'), { width: 400, height: 800 }).toDataURL('image/png').split(',')[1]);
+    // Nền trống, chỗ bot chỉ (10 đến 210) nhiều màu như ảnh thật: vùng chỉ một màu thì web bỏ.
+    const png = await guest.evaluate(() => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 800 });
+      const ctx = canvas.getContext('2d');
+      for (let n = 0; n < 100; n++) { ctx.fillStyle = `hsl(${n * 37} 60% 50%)`; ctx.fillRect(10 + (n % 10) * 20, 10 + Math.floor(n / 10) * 20, 20, 20); }
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
     await guest.setInputFiles('[data-shots] input[type=file]', { name: 'man-hinh.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await guest.locator('[data-shots] [data-previews] img').waitFor();
     await guest.fill('[data-quick] [name=phone]', '6612 3456');

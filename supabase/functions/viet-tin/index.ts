@@ -5,7 +5,7 @@
 // Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons } from "./tach.js";
-import { readPosts } from "./chuan.js";
+import { readPosts, missed, noteMissed } from "./chuan.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -30,7 +30,7 @@ Trước hết chọn verdict:
 Toi San, Iao Hon (trong ảnh hay đọc nhầm thành "Lao Hon"), Fai Chi Kei, San Kio, Areia Preta, Horta e Costa đều ở bán đảo (area peninsula).
 Việc làm: làm vài tiếng, trả theo giờ, ca tối là jobType "Bán thời gian"; làm cả ngày, lương tháng là "Toàn thời gian".
 Ngày không ghi năm ("vào ở từ 1/1", "bay ngày 3/1") là lần sắp tới kể từ ngày gửi tin.
-Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. Tiền nhà, lương, đồ bán ở Macao mặc định là MOP: "1k6 một tháng" là 1600 MOP, không bao giờ là 1.600.000 đồng. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao.
+Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "1 lít" hay "1 xị" là 100. Tiền nhà, lương, đồ bán ở Macao mặc định là MOP: "1k6 một tháng" là 1600 MOP, không bao giờ là 1.600.000 đồng. "củ", "triệu" thường là tiền Việt: để currency VND, không chắc thì ghi warnings. "pass" là bán lại đồ đang dùng. "có thẻ" là có thẻ lao động Macao. "Nối mi", "mi" kèm bộ tự nhiên, bộ dày là nối lông mi (lam-dep), không phải mì hay nồi.
 "Tìm người ở ghép", "tìm bạn ở cùng phòng" là người đang có chỗ muốn cho thuê: roomKind "Cho thuê", không phải "Cần thuê".
 Đồ thất lạc, đồ nhặt được là tin rao (rao-vat). Giữ đúng chiều: "đánh rơi", "mất" là người đăng đang tìm đồ; "nhặt được" là đang tìm chủ. Không chép họ tên, số giấy tờ ghi trên đồ vật vào tiêu đề hay mô tả: viết "có thẻ xanh, ai mất nhắn đúng tên trên thẻ để nhận lại".
 Bài ghi ĐÃ BÁN, đã cho thuê, đã tuyển đủ, hết hàng, hết phòng: verdict là "ask", không bao giờ "ready"; ghi warnings và ask_message hỏi còn không.
@@ -43,7 +43,7 @@ Ví dụ cách xét:
 - "Xin chào mọi người, mình muốn tìm phòng tường tầm giá 2000 khu chợ Hồng Cai Sỉ" -> ready, tim-tro, tin cần thuê phòng; price 2000.
 - "Thẻ xanh sắp hết hạn, về quê rồi quay lại có bị làm khó không ạ" -> not_listing.
 Ngày giờ: posted_at là ngày giờ bài gốc được đăng, ghi theo giờ Macao dạng "khoảng 20:51 ngày 25/12/2026". Ảnh chỉ ghi "18 phút" hay "4 giờ" thì lấy giờ trên thanh trạng thái của ảnh màn hình (không thấy thì lấy giờ gửi) trừ đi, ví dụ thanh trạng thái 15:41 và bài ghi "44 phút" thì là khoảng 14:57; ảnh ghi ngày thì ghi "ngày 09/12/2026"; không thấy gì thì rỗng. Không chép nguyên "18 phút". Web tự thêm dòng này vào mô tả, không lặp lại. So với lúc gửi tin được cho bên dưới: tin theo ngày (sáng mai, hôm nay, còn vài suất) hay nhắc một ngày đã qua mà có thể hết hạn thì ghi vào warnings; chắc chắn đã hết hạn thì verdict là "ask".
-Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). Chép đúng từng dấu tiếng Việt trong tên, nhìn kỹ dấu nặng, móc, ngã, sắc; không đổi thành tên quen hơn. Bài chia sẻ lại thì seller là người viết bài gốc nằm trong khung, không phải người chia sẻ. phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số. Số Hồng Kông (+852), Trung Quốc (+86), Việt Nam (+84), số Whatsapp hay Zalo cũng điền vào phone, giữ cả mã nước.
+Người bán: seller là tên người đăng đúng như trên ảnh màn hình (tên ẩn danh tự sinh hay không thấy thì rỗng). Chép đúng từng dấu tiếng Việt trong tên, nhìn kỹ dấu nặng, móc, ngã, sắc; không đổi thành tên quen hơn. Bài chia sẻ lại thì seller là người viết bài gốc nằm trong khung, không phải người chia sẻ. phone là số điện thoại đọc được trong bài hay ảnh, chép từng chữ số; không thấy rõ thì rỗng, tuyệt đối không đoán hay tự đặt số. Số Hồng Kông (+852), Trung Quốc (+86), Việt Nam (+84), số Whatsapp hay Zalo cũng điền vào phone, giữ cả mã nước. Số viết bằng chữ ("sáu sáu năm năm 1407") thì chép nguyên các chữ đó vào phone, không tự đổi ra số.
 Bảng giá: items là từng món hay dịch vụ có trong bài, giữ đúng giá và đơn vị (cái, chục, suất, giờ...). photo là số thứ tự ảnh thật trong ảnh màn hình (đếm từ 1, trái sang phải, trên xuống dưới) chụp đúng món đó (crops cũng liệt kê theo đúng thứ tự này); không chắc chắn thì 0. Đã liệt kê trong items thì không lặp lại bảng giá trong description.
 Trình bày description gọn, đẹp: một câu giới thiệu, rồi thời gian, cách đặt, giao hàng, mỗi ý một dòng.
 Dòng bắt đầu bằng "Người gửi trả lời:" ở cuối tin là chính người gửi bổ sung: dùng để điền các trường còn thiếu (giá, cọc, số điện thoại, loại phòng…), không hỏi lại điều đã trả lời, không chép nguyên câu đó vào description.
@@ -97,7 +97,8 @@ type Category = { slug: string };
 
 /** Khuôn câu trả lời, ghi bằng chữ cho nơi không ép được theo lược đồ. */
 const FORMAT = `\nTrả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu:
-{"posts":[{"shots":[0],"goc":"","verdict":"ready","ask_message":"","posted_at":"","seller":"","phone":"","items":[{"name":"","price":"","unit":"","photo":0}],"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[],"crops":[{"shot":0,"x1":0,"y1":0,"x2":0,"y2":0}]}]}
+{"thay":["tên người đăng: ý chính"],"posts":[{"shots":[0],"goc":"","verdict":"ready","ask_message":"","posted_at":"","seller":"","phone":"","items":[{"name":"","price":"","unit":"","photo":0}],"category":"","title":"","description":"","price":"","currency":"MOP","area":"","attributes":[{"key":"","value":""}],"warnings":[],"crops":[{"shot":0,"x1":0,"y1":0,"x2":0,"y2":0}]}]}
+Làm thay trước tiên: nhìn hết mọi ảnh từ trên xuống dưới, mỗi bài đăng thấy được ghi một dòng, kể cả bài ngắn không có ảnh; bình luận không phải bài; nhiều ảnh chụp cùng một bài chỉ ghi một dòng. Sau đó posts phải có đúng chừng ấy phần tử, theo đúng thứ tự đó.
 price chỉ là con số. currency là một trong MOP, HKD, CNY, USD, VND. area là một trong "", "peninsula", "taipa", "cotai", "coloane". crops dùng đúng bốn khóa x1, y1, x2, y2, mỗi ảnh món đồ một khung. Món đã có trong items thì description không ghi lại giá.`;
 
 type Part = { text: string } | { image: string };
@@ -149,6 +150,15 @@ async function lessons() {
 // Chỉ báo là đã có số, không gửi chính số đó cho AI.
 const HAS_PHONE = "\n\nNgười gửi đã điền số điện thoại liên hệ ở ô riêng, web tự hiện số đó: ask_message không hỏi số, warnings không báo thiếu số.";
 
+/** Gọi lại đúng một lần khi câu trả lời hỏng, hoặc AI đếm được nhiều bài hơn số bài nó viết; lấy lần viết được nhiều bài hơn. */
+async function full(ask: () => Promise<ReturnType<typeof readPosts>>) {
+  const first = await ask().catch(() => null);
+  if (!first) return await ask();
+  if (!missed(first)) return first;
+  const second = await ask().catch(() => null);
+  return noteMissed(second && second.length > first.length ? second : first);
+}
+
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
 async function write(post: Post, categories: Category[]) {
   const shots = post.shots ?? [];
@@ -160,7 +170,7 @@ async function write(post: Post, categories: Category[]) {
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
   const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone));
-  const posts = KEY ? await askClaude(parts, slugs) : await reseller().catch(() => null) ?? await reseller();
+  const posts = KEY ? await askClaude(parts, slugs) : await full(reseller);
   return posts ? arrange(posts, shots.length, post.body) : null;
 }
 

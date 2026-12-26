@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findPhotos, matchCrops, keepFirst } from '../js/services/photo-split.js';
+import { findPhotos, matchCrops, matchRows, keepFirst } from '../js/services/photo-split.js';
 
 /** Màn hình giả nền trắng; noise: ảnh nhiều chi tiết, ngược lại là nền phẳng. */
 function screen(blocks, width = 360, height = 700) {
@@ -58,4 +58,22 @@ test('khung AI lệch góc nhưng nằm trong một ảnh thì lấy ảnh đó,
   assert.deepEqual(matchCrops(said, [box(0, 276, 721, 629), box(0, 947, 721, 1504)], 721, 1505), [box(0, 276, 721, 629)]);
   const small = [box(300, 500, 500, 650)];
   assert.deepEqual(matchCrops(small, [box(0, 232, 721, 1504), box(0, 0, 721, 120)], 721, 1505), small);
+});
+
+test('một khung cho cả hàng ảnh ghép thì tách ra từng ảnh', () => {
+  const pair = [box(0, 431, 492, 912), box(497, 431, 989, 912)];
+  assert.deepEqual(matchRows([box(0, 192, 945, 426)], pair, 989, 2064), pair);
+  assert.equal(matchRows([box(0, 192, 400, 426)], pair, 989, 2064), null); // khung hẹp: AI chỉ một ảnh thôi
+  assert.equal(matchRows([box(0, 192, 945, 426)], [box(0, 431, 989, 912)], 989, 2064), null);
+});
+
+test('chỉ có một ảnh, AI khoanh món ở giữa thì lấy trọn ảnh', () => {
+  const said = [box(225, 420, 620, 770)];
+  assert.deepEqual(matchCrops(said, [box(0, 431, 989, 1033)], 989, 2064), [box(0, 431, 989, 1033)]);
+  assert.deepEqual(matchCrops(said, [box(0, 300, 989, 2000)], 989, 2064), said);
+});
+
+test('AI chỉ khung theo ảnh thu nhỏ cả hai chiều vẫn về đúng ảnh', () => {
+  const real = [box(0, 431, 654, 1206), box(661, 431, 989, 815), box(661, 822, 989, 1206)];
+  assert.deepEqual(matchCrops([box(0, 330, 462, 800), box(466, 330, 679, 520)], real, 989, 2064), real.slice(0, 2));
 });
