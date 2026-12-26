@@ -51,7 +51,10 @@ export async function helpWrite(typed) {
   const phone = OWN_PHONE.exec(typed)?.[0].replace(/[^\d+]/g, '') ?? '';
   try {
     if (!hasFeature('vietGiup')) throw new api.ApiError('', { status: 404 });
-    const ai = await api.writeHelp({ text: typed, categories: categoryList() });
+    // Số điện thoại web tự điền vào ô riêng, không gửi cho AI.
+    const body = typed.replace(new RegExp(OWN_PHONE, 'g'), ' ').trim();
+    if (body.length < 5) throw new api.ApiError(t('help.empty'));
+    const ai = await api.writeHelp({ text: body, categories: categoryList() });
     const { values, warnings } = readQuickDraft({ ...ai, verdict: 'ready' });
     return { ai: true, values, warnings: warnings.slice(0, 3), phone };
   } catch (error) {

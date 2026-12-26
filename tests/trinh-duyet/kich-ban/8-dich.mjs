@@ -1,4 +1,5 @@
 import { TIN, WHO, STAGING } from '../may-chu-gia.mjs';
+import { LIVE } from '../khung.mjs';
 
 /* Dịch tin nhắn. Chromium của bộ thử không có bộ dịch thật, nên Translator và LanguageDetector ở đây là bản giả đúng hình dạng API. */
 const HAN = '还在吗？今晚能看房吗';
@@ -144,15 +145,15 @@ export default [
     await panel(next, HAN).locator('[data-tr-from=zh]').click();
     await panel(next, HAN).getByText('Dịch:').waitFor();
   }],
-  ['máy không có bộ dịch: nói thật, sao chép được, không gửi gì đi', async (x) => {
-    const page = await enter(x, talk(x, HAN), { none: true });
+  ['web chính (chưa bật dịch bằng AI), máy không có bộ dịch: nói thật, sao chép được, không gửi gì đi', async (x) => {
+    const page = await enter(x, talk(x, HAN), { none: true }, { host: LIVE });
     await button(page, HAN).click();
     await panel(page, HAN).getByText(x.t('chat.trNone')).waitFor();
     await panel(page, HAN).locator('[data-action=copy]').click();
     await x.toast(page, x.t('action.copied'));
     x.same(await page.evaluate(() => navigator.clipboard.readText()), HAN, 'Chữ sao chép');
     quiet(x, HAN);
-    const pair = await enter(x, x.s.db.conversations[0].id, { state: 'unavailable' });
+    const pair = await enter(x, x.s.db.conversations[0].id, { state: 'unavailable' }, { host: LIVE });
     await button(pair, HAN).click();
     await panel(pair, HAN).locator('[data-action=copy]').waitFor();
     x.same((await log(pair)).create.length, 0, 'Không có cặp ngôn ngữ mà vẫn tạo bộ dịch');
@@ -181,13 +182,12 @@ export default [
     x.same(small, 0, 'Nút thấp hơn 44 px');
     const none = await enter(x, c, { none: true }, { lang, width: 320 });
     await button(none, 'ok').click();
-    await panel(none, 'ok').getByText(x.t('chat.trNone', {}, lang)).waitFor();
+    await panel(none, 'ok').getByText(x.t('chat.trAsk', {}, lang)).waitFor();
   }]),
-  ['đường máy chủ (bật thử trong bài này): hỏi đồng ý trước, chỉ gửi mã tin, rút lại được', async (x) => {
+  ['máy không tự dịch được: hỏi đồng ý trước, chỉ gửi mã tin, rút lại được', async (x) => {
     const c = talk(x, HAN);
     const page = await x.open('#/', { user: WHO.minh });
     const sent = [];
-    await page.route('**/js/services/translate.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace('SERVER_ENABLED = false', 'SERVER_ENABLED = true') }); });
     await page.route(`https://${STAGING}/functions/v1/dich`, async (route) => {
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; }

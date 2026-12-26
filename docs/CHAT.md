@@ -53,13 +53,13 @@ Dưới tin chữ của người kia có nút **Dịch**. Chỉ dịch khi bấm
 - Tin chỉ có số, emoji hoặc liên kết thì không có nút.
 - File: `js/services/translate.js`, `js/ui/translate.js`.
 
-### Đường máy chủ: viết sẵn, đang tắt
+### Đường máy chủ: cho máy không tự dịch được
 
-`supabase/functions/dich` dịch qua Azure Translator cho máy không có bộ dịch. **Chưa triển khai**, và `SERVER_ENABLED = false` trong `js/services/translate.js` nên không có yêu cầu mạng nào. Muốn bật cần đủ:
+`supabase/functions/dich` dịch bằng DeepSeek qua XAI247, dùng chung khóa `DEEPSEEK_API_KEY` với Sen. Preview dùng được; web chính bật bằng `LIVE_READY.dich` trong `js/core/config.js`, đang tắt. Muốn bật trên web chính cần đủ:
 
-1. Chủ dự án đồng ý gửi nội dung tin cho Microsoft.
-2. Đặt secret `AZURE_TRANSLATOR_KEY`, và `AZURE_TRANSLATOR_REGION` nếu tài nguyên theo vùng. Khóa không bao giờ nằm trong mã hay ở trình duyệt.
-3. Triển khai hàm, thử trên staging, sửa `quyen-rieng-tu.html` cả ba ngôn ngữ, rồi mới đổi hằng số.
+1. Chủ dự án đồng ý gửi nội dung những tin người dùng bấm Dịch cho XAI247 và DeepSeek.
+2. Triển khai hàm trên Production (khóa đã có sẵn vì Sen đang dùng).
+3. Đổi `dich` thành `true` rồi đẩy mã. Trang Quyền riêng tư đã nói rõ ở cả ba ngôn ngữ. Đổi nơi nhận tin thì sửa trang đó, câu `chat.trAsk` và tên khóa `CONSENT` để hỏi lại mọi người.
 
 Hàm chỉ nhận mã tin và ngôn ngữ đích, đọc tin bằng phiên của người gọi nên RLS quyết định quyền; không đọc được thì trả 404. Giới hạn 30 lượt mỗi giờ và 100 lượt mỗi ngày cho mỗi người, đếm bằng `account_throttle` có sẵn. Việc đếm này có ghi vào bảng `private.throttle` (mã người đã băm, số lượt), không ghi nội dung. Chưa có mức trần theo số ký tự cho cả ứng dụng. Lần đầu dùng, giao diện hỏi đồng ý và cho rút lại.
 

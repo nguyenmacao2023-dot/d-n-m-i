@@ -88,26 +88,28 @@ test('dịch hỏng thì lần sau mở bộ dịch mới', async () => {
   assert.equal((await tr.translateHere('还在吗', 'vi')).status, 'done');
   assert.deepEqual([calls.create.length, calls.destroyed], [2, 1]);
 });
-test('đường máy chủ đang tắt: không gọi được dù đã đồng ý', async () => {
-  assert.equal(tr.SERVER_ENABLED, false);
+test('đường máy chủ: chưa đồng ý hoặc người khác đồng ý thì không gọi', async () => {
   tr.setConsent('toi');
   assert.deepEqual([tr.hasConsent('toi'), tr.hasConsent('khac'), tr.hasConsent(undefined)], [true, false, false]);
+  await assert.rejects(tr.translateOnServer('x', 'vi', { userId: 'khac' }));
+  await assert.rejects(tr.translateOnServer('x', 'vi'));
+  tr.setConsent(null);
   await assert.rejects(tr.translateOnServer('x', 'vi', { userId: 'toi' }));
   assert.equal(sent.length, 0);
-  for (const file of ['js/services/translate.js', 'js/ui/translate.js']) assert.doesNotMatch(read(file), /microsofttranslator|Ocp-Apim|AZURE_/, file);
+  for (const file of ['js/services/translate.js', 'js/ui/translate.js']) assert.doesNotMatch(read(file), /https?:\/\/xai247|DEEPSEEK_/, file);
 });
 
-/* Chạy đúng hàm "dich" trong Node, database và Azure giả. */
+/* Chạy đúng hàm "dich" trong Node, database và AI giả. */
 const ID = '11111111-1111-4111-8111-111111111111';
 const EDGE = `
 const plan = JSON.parse(process.argv[2]); const calls = []; const logs = []; let handle;
 console.error = (...x) => logs.push(x.join(' '));
-const env = { SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'cong-khai', SUPABASE_SERVICE_ROLE_KEY: 'sb_bi_mat', AZURE_TRANSLATOR_KEY: 'khoa-azure', AZURE_TRANSLATOR_REGION: 'eastasia', ...plan.env };
+const env = { SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'cong-khai', SUPABASE_SERVICE_ROLE_KEY: 'sb_bi_mat', DEEPSEEK_API_KEY: 'khoa-ai', ...plan.env };
 globalThis.Deno = { env: { get: (k) => env[k] ?? undefined }, serve: (fn) => { handle = fn; } };
 globalThis.fetch = async (url, o = {}) => {
   calls.push({ url, headers: o.headers, body: o.body });
   const reply = (x, status = 200) => new Response(JSON.stringify(x), { status });
-  if (url.startsWith('https://api.cognitive')) return plan.azure ? reply({ error: { message: 'NOI DUNG RIENG' } }, plan.azure) : reply([{ detectedLanguage: { language: 'zh-Hans', score: 1 }, translations: [{ text: 'Còn không?', to: 'vi' }] }]);
+  if (url.startsWith('https://xai247.xyz/')) return plan.ai ? reply({ error: { message: 'NOI DUNG RIENG' } }, plan.ai) : reply({ choices: [{ finish_reason: plan.finish ?? 'stop', message: { content: plan.says ?? '{"text":"Còn không?","from":"zh-Hans"}' } }] });
   if (url === 'http://x/auth/v1/user') return o.headers.Authorization === 'Bearer t' ? reply({ id: 'toi' }) : reply({}, 401);
   if (url.includes('/rpc/account_throttle')) return reply(!plan.full);
   if (url.startsWith('http://x/rest/v1/messages?')) return reply(plan.rows ?? [{ body: 'NOI DUNG RIENG' }]);
@@ -117,40 +119,46 @@ await import(process.argv[1]);
 const r = await handle(new Request('http://x', { method: 'POST', headers: plan.token === null ? {} : { authorization: 'Bearer ' + (plan.token ?? 't') }, body: JSON.stringify(plan.body ?? { message_id: '${ID}', to: 'vi' }) }));
 console.log(JSON.stringify({ status: r.status, body: await r.json(), calls, logs }));`;
 const edge = (plan = {}) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--experimental-transform-types', '--input-type=module', '-e', EDGE, new URL('supabase/functions/dich/index.ts', root).pathname, JSON.stringify(plan)]).toString().trim().split('\n').pop());
-const toAzure = (r) => r.calls.filter((c) => c.url.includes('microsoft'));
+const toAi = (r) => r.calls.filter((c) => c.url.includes('xai247'));
 
-test('hàm "dich": đọc tin bằng phiên người gọi, khóa chỉ đi tới Azure', () => {
+test('hàm "dich": đọc tin bằng phiên người gọi, khóa chỉ đi tới XAI247', () => {
   const r = edge();
   assert.deepEqual([r.status, r.body], [200, { text: 'Còn không?', from: 'zh-Hans' }]);
   const message = r.calls.find((c) => c.url.includes('/rest/v1/messages'));
   assert.equal(message.url, `http://x/rest/v1/messages?select=body&id=eq.${ID}`);
   assert.deepEqual(message.headers, { apikey: 'cong-khai', Authorization: 'Bearer t' });
-  const [azure] = toAzure(r);
-  assert.match(azure.url, /[?&]to=vi$/);
-  assert.equal(azure.headers['Ocp-Apim-Subscription-Key'], 'khoa-azure');
-  assert.equal(azure.headers.Authorization, undefined);
-  assert.equal(JSON.stringify(r.calls.filter((c) => c !== azure)).includes('khoa-azure'), false);
+  const [ai] = toAi(r);
+  assert.equal(ai.url, 'https://xai247.xyz/v1/chat/completions');
+  assert.equal(ai.headers.Authorization, 'Bearer khoa-ai');
+  const asked = JSON.parse(ai.body);
+  assert.equal(asked.model, 'deepseek-v4.1-flash');
+  assert.match(asked.messages[0].content, /sang tiếng Việt có dấu/);
+  assert.equal(asked.messages[1].content, '<tin>\nNOI DUNG RIENG\n</tin>');
+  assert.doesNotMatch(ai.body, /toi"|1111/); // AI không biết ai hỏi và tin nào
+  assert.equal(JSON.stringify(r.calls.filter((c) => c !== ai)).includes('khoa-ai'), false);
   const throttle = r.calls.filter((c) => c.url.includes('account_throttle'));
   assert.equal(throttle.length, 2);
   assert.doesNotMatch(JSON.stringify(throttle.map((c) => c.body)), /toi|RIENG/);
-  assert.match(toAzure(edge({ body: { message_id: ID, to: 'zh-CN' } }))[0].url, /to=zh-Hans$/);
+  assert.match(toAi(edge({ body: { message_id: ID, to: 'zh-CN' } }))[0].body, /sang tiếng Trung giản thể/);
 });
-test('hàm "dich": từ chối trước khi tới Azure', () => {
-  const no = (plan, status, code) => { const r = edge(plan); assert.deepEqual([r.status, r.body, toAzure(r).length], [status, { error_code: code }, 0], JSON.stringify(plan).slice(0, 80)); };
+test('hàm "dich": từ chối trước khi tới AI', () => {
+  const no = (plan, status, code) => { const r = edge(plan); assert.deepEqual([r.status, r.body, toAi(r).length], [status, { error_code: code }, 0], JSON.stringify(plan).slice(0, 80)); };
   no({ rows: [] }, 404, 'not_found'); // RLS không trả dòng nào cho người ngoài
   no({ rows: [{ body: '' }] }, 404, 'not_found');
   no({ rows: [{ body: 'a'.repeat(2001) }] }, 413, 'too_long');
   no({ full: true }, 429, 'too_many');
   no({ token: null }, 401, 'sign_in');
   no({ token: 'gia' }, 401, 'sign_in');
-  no({ env: { AZURE_TRANSLATOR_KEY: '' } }, 503, 'not_ready');
+  no({ env: { DEEPSEEK_API_KEY: '' } }, 503, 'not_ready');
   no({ body: { message_id: ID, to: 'vi', text: 'dịch hộ' } }, 400, 'bad_request');
   no({ body: { text: 'dịch hộ', to: 'vi' } }, 400, 'bad_request');
   no({ body: { message_id: `${ID}&select=*`, to: 'vi' } }, 400, 'bad_request');
   no({ body: { message_id: ID, to: 'toString' } }, 400, 'bad_request');
   no({ body: { message_id: ID, to: 'v'.repeat(600) } }, 400, 'bad_request');
 });
-test('hàm "dich": Azure lỗi thì không lộ chi tiết, nhật ký không có nội dung hay khóa', () => {
-  const r = edge({ azure: 403 });
-  assert.deepEqual([r.status, r.body, r.logs], [502, { error_code: 'server' }, ['dich azure 403']]);
+test('hàm "dich": AI lỗi thì không lộ chi tiết, nhật ký không có nội dung hay khóa', () => {
+  const bad = (plan, log) => { const r = edge(plan); assert.deepEqual([r.status, r.body, r.logs], [502, { error_code: 'server' }, [log]]); };
+  bad({ ai: 403 }, 'dich ai 403');
+  for (const plan of [{ says: 'NOI DUNG RIENG' }, { says: '{"text":" "}' }, { says: 'null' }, { finish: 'length' }]) bad(plan, 'dich ai shape');
+  assert.deepEqual(edge({ says: '{"text":"Chào","from":"tiếng Trung"}' }).body, { text: 'Chào', from: null });
 });
