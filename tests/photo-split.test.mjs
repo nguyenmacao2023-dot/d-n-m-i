@@ -39,3 +39,10 @@ test('dò không đủ ảnh hoặc khớp quá xa thì giữ khung AI', () => {
   assert.deepEqual(matchCrops(said, [], 721, 1505), said);
   assert.deepEqual(matchCrops(said, [box(400, 1200, 721, 1500), box(400, 800, 721, 1100)], 721, 1505), said);
 });
+
+test('ảnh phẳng chỉ nhận khi AI đã nói có ảnh', () => {
+  const [w, h] = [360, 700]; const data = new Uint8Array(w * h * 4).fill(255);
+  for (let y = 200; y < 400; y++) data.fill(20, y * w * 4, (y + 1) * w * 4);
+  assert.equal(findPhotos(data, w, h).length, 0);
+  assert.deepEqual(findPhotos(data, w, h, true).map((b) => [b.y1, b.y2]), [[200, 400]]);
+});
