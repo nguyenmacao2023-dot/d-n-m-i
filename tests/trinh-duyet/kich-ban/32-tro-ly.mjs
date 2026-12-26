@@ -56,6 +56,14 @@ export default [
     await page.locator('#sheet .sen-bot [data-said]').waitFor();
     x.same(x.s.state.senAsked.messages.at(-1).content, 'cho thuê phòng thì làm sao', 'Gửi sai câu nói');
   }],
+  ['bấm micro mà không nghe được gì: nói ra, không im', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await page.click('#sheet [data-mic]');
+    await page.evaluate(() => window.mics.at(-1).abort());
+    await page.getByText('Sen chưa nghe được').waitFor();
+    x.same(x.s.state.senAsked, undefined, 'Không nghe được mà vẫn gửi');
+  }],
   ['nghe liên tục: chỉ câu gọi "Sen ơi" mới gửi, vẫn lướt trang, tắt được', async (x) => {
     x.s.state.sen = { reply: 'Vào Đời sống rồi bấm Xe buýt.', topic: 'bus' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
@@ -66,6 +74,7 @@ export default [
     await x.go(page, '#/danh-muc/viec-lam');
     x.same(await page.locator('.sen-mic:visible').count(), 1, 'Chuyển trang thì mất micro');
     await page.evaluate(() => window.hear('hôm nay trời đẹp quá'));
+    await page.getByText('Muốn hỏi thì gọi').waitFor();
     await page.evaluate(() => window.hear('sen đỏ nở rồi'));
     x.same(x.s.state.senAsked, undefined, 'Chuyện không gọi Sen mà vẫn gửi đi');
     await page.evaluate(() => window.hear('Sen ơi, xe buýt xem ở đâu'));

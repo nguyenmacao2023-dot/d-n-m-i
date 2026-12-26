@@ -284,6 +284,8 @@ export default {
   'buddy.name': 'Sen',
   'buddy.title': 'Hỏi Sen',
   'buddy.hello': 'Mình là Sen. Bạn cần làm gì, bấm vào bên dưới nhé.',
+  'sen.unheard': 'Sen chưa nghe được. Bạn bấm micro nói lại, hoặc gõ chữ. Nếu đang mở trong Zalo, Messenger thì mở bằng Chrome hoặc Safari.',
+  'sen.wakeFirst': 'Sen nghe được: “{text}”. Muốn hỏi thì gọi “Sen ơi” trước nhé.',
   'sen.tour.start': 'Sen dẫn từng bước',
   'sen.tour.step': 'Bước {n}/{total}',
   'sen.tour.next': 'Tiếp',

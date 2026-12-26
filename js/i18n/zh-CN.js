@@ -284,6 +284,8 @@ export default {
   'buddy.name': '小莲',
   'buddy.title': '问小莲',
   'buddy.hello': '我是小莲。你想做什么，点下面就行。',
+  'sen.unheard': '小莲没听清。请再点麦克风说一次，或打字。如果在 Zalo、Messenger 里打开，请改用 Chrome 或 Safari。',
+  'sen.wakeFirst': '小莲听到：“{text}”。要提问请先叫“小莲”。',
   'sen.tour.start': '小莲一步步带我',
   'sen.tour.step': '第 {n}/{total} 步',
   'sen.tour.next': '下一步',

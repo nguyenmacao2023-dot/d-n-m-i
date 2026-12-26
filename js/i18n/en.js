@@ -284,6 +284,8 @@ export default {
   'buddy.name': 'Sen',
   'buddy.title': 'Ask Sen',
   'buddy.hello': 'I am Sen. Tap below what you need to do.',
+  'sen.unheard': 'Sen could not hear you. Tap the mic and try again, or type. Inside Zalo or Messenger, open in Chrome or Safari instead.',
+  'sen.wakeFirst': 'Sen heard: “{text}”. Say “Hey Sen” first to ask.',
   'sen.tour.start': 'Show me step by step',
   'sen.tour.step': 'Step {n} of {total}',
   'sen.tour.next': 'Next',
