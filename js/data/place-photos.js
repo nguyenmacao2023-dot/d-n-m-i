@@ -51,3 +51,4 @@ export const PHOTOS = {
   'wynn-palace': [["LN9267", "CC BY-SA 4.0", "File:Wynn_Palace_26-06-2024.jpg"], ["LN9267", "CC BY-SA 4.0", "File:Wynn_Palace_Cable_Car_No_18_21-05-2019.jpg"], ["LN9267", "CC BY-SA 4.0", "File:Wynn_Palace_Cable_Car_view_21-05-2019(2).jpg"]],
   'xuong-dong-tau-lai-chi-vun': [["LN9267", "CC BY-SA 4.0", "File:Lai_Chi_Vun_Shipyards_03-07-2023(4).jpg"], ["LN9267", "CC BY-SA 4.0", "File:Lai_Chi_Vun_Shipyards_ferry_03-07-2023(2).jpg"], ["LN9267", "CC BY-SA 4.0", "File:Lai_Chi_Vun_Shipyards_03-07-2023(16).jpg"]],
 };
+export const photosOf = (id) => (PHOTOS[id] ?? []).map(([by, license, page], i) => ({ src: `assets/photos/macao/${id}${i ? `-${i + 1}` : ''}.webp`, small: i ? null : `assets/photos/macao/${id}-nho.webp`, by, license, page: `https://commons.wikimedia.org/wiki/${page}` }));

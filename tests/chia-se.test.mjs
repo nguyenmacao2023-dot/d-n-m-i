@@ -80,7 +80,7 @@ test('bài: chỉ hỏi bài công khai', async () => { const r = await call(`/a
 test('chữ của người dùng không chen được mã vào trang', async () => {
   const bad = '"><script>alert(1)</script>$& $\'';
   const r = await call(`/api/page?kind=tin&id=${ID}`, () => [{ title: bad, description: bad, price: null, currency: 'MOP', area: 'x', listing_images: [] }]);
-  assert.equal((r.body.match(/<script/g) ?? []).length, 1);
+  assert.equal((r.body.match(/<script/g) ?? []).length, page.match(/<script/g).length);
   assert.ok(r.body.includes('&lt;script&gt;alert(1)&lt;/script&gt;$&amp; $&#39;'));
 });
 test('không có, đã ẩn: 404, không cho lập chỉ mục, vẫn mở được ứng dụng', async () => { const r = await call(`/api/page?kind=tin&id=${ID}`); assert.equal(r.statusCode, 404); assert.equal(meta(r.body, 'robots'), 'noindex'); assert.ok(r.body.includes('js/boot.js')); assert.equal(r.headers['Cache-Control'], 'no-store'); });
