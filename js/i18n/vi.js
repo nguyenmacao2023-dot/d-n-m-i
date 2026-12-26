@@ -215,6 +215,7 @@ export default {
   'quick.reply': 'Bạn trả lời',
   'quick.replySend': 'Gửi câu trả lời',
   'quick.replySent': 'Đã gửi. Bot đang viết lại tin.',
+  'quick.twin': 'Giống một tin đang đăng trên chợ, kiểm tra trước khi đăng:',
   'quick.title': 'Đăng nhanh',
   'quick.intro': 'Đăng nhập một chạm là gửi được. Tin được duyệt rồi mới hiện lên web, cần hỏi thêm thì quản trị viên nhắn bạn ngay trong web. Số điện thoại sẽ hiện cho người xem tin để họ liên hệ.',
   'quick.body': 'Nội dung tin',

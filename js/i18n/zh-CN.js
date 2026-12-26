@@ -215,6 +215,7 @@ export default {
   'quick.reply': '你的回答',
   'quick.replySend': '发送回答',
   'quick.replySent': '已发送，机器人正在重写。',
+  'quick.twin': '与市场上已发布的信息相似，请先核对：',
   'quick.title': '快速发布',
   'quick.intro': '一键登录即可发送。审核后才会发布；如需补充信息，管理员会在网站内给你发消息。电话号码会显示给查看信息的人，方便联系。',
   'quick.body': '信息内容',

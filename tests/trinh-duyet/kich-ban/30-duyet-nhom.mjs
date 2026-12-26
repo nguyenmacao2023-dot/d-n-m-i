@@ -134,4 +134,16 @@ export default [
     await page.getByText(x.t('quick.mineWriting')).waitFor();
     x.ok(x.s.quick[0].body.includes('Người gửi trả lời: 100 mop'), 'Chưa nhận câu trả lời');
   }],
+  ['bài đã đăng rồi mà gửi lại thì báo trùng và không cho đăng một chạm', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng rất tốt, lấy tại Taipa, gọi trước khi qua.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push(row('một', good));
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    page.once('dialog', (d) => d.accept());
+    await page.click('[data-publish]');
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    x.s.quick.push(row('hai', good));
+    await x.go(page, '#/duyet-tin');
+    await page.locator('[data-twin]').waitFor();
+    x.same(await page.locator('[data-publish]').count(), 0, 'Vẫn cho đăng trùng');
+  }],
 ];

@@ -184,3 +184,10 @@ export function guessTyped(text) {
   values.title &&= values.title[0].toLocaleUpperCase('vi') + values.title.slice(1);
   return values;
 }
+
+/** Tin đang đăng trên chợ có nội dung giống tin chờ này: cùng một bài gửi lại thì không đăng thêm lần nữa. */
+export function postedTwin(post, listings) {
+  const plain = (text) => String(text ?? '').split(/\n+(?:BẢNG GIÁ|🕒)/)[0];
+  const written = post.draft ? `${post.draft.title ?? ''} ${post.draft.description ?? ''}` : '';
+  return listings.find((l) => alike(written, `${l.title} ${plain(l.description)}`) || alike(post.body, plain(l.description))) ?? null;
+}

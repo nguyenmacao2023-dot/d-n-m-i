@@ -39,6 +39,9 @@ const LEARNT = ['category', 'title', 'description', 'price', 'area'];
 // Bài học chỉ giữ chữ của tin, không giữ số điện thoại.
 const lesson = (v) => Object.fromEntries(LEARNT.map((key) => [key, String(v?.[key] ?? '').replace(/\r/g, '').replace(/\+?\d(?:[ .-]?\d){7,}/g, '').trim().slice(0, 1500)]));
 
+/** Chữ của các tin mới đăng, để so trùng. Lỗi thì coi như không có, trang duyệt vẫn mở. */
+export const recentListings = () => api.select('listings', [['select', 'id,title,description'], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ['order', 'published_at.desc'], ['limit', '200']]).catch(() => []);
+
 /** Ghi lại bot viết gì và đã đăng gì, để lần sau bot viết theo. Chưa cài bảng này thì thôi, không chặn việc đăng. */
 export const learn = (bot, final) => (hasFeature('vietTin') ? api.rpc('add_quick_lesson', { p_bot: lesson(bot), p_final: lesson(final) }).catch((error) => console.warn(error)) : Promise.resolve());
 export const lessonStats = () => (hasFeature('vietTin') ? api.rpc('quick_lesson_stats', {}).catch(() => null) : Promise.resolve(null));

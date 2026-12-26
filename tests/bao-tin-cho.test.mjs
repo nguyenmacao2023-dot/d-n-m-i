@@ -52,3 +52,10 @@ test('SQL chỉ gửi con số, không gửi nội dung hay số điện thoại
   const part = sql.slice(sql.indexOf("p_kind = 'quick'"), sql.indexOf("p_kind = 'test'"));
   assert.doesNotMatch(part, /q\.(body|phone|shots|images|draft)/);
 });
+
+test('bot cần hỏi: máy người gửi nhận thông báo mở trang Đăng nhanh', async () => {
+  const p = phone('vi');
+  job = { type: 'quick_ask', text: 'Pass ghế gỗ', ref: 'q1', devices: [p.device] }; await push();
+  const got = p.open(sent[0].init.body);
+  assert.deepEqual([got.title, got.body, got.url, got.tag], ['Bot cần hỏi thêm về tin của bạn', 'Pass ghế gỗ', '#/dang-nhanh', 'ask']);
+});

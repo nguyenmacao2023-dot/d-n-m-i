@@ -8,10 +8,10 @@ import { getUser, loadProfile, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource, validateListing } from '../services/rules.js';
 import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
-import { prepareQuick, publishInput, afterPublish, learn, lessonStats } from '../services/quick-publish.js';
+import { prepareQuick, publishInput, afterPublish, learn, lessonStats, recentListings } from '../services/quick-publish.js';
 import { toTell } from '../ui/post-types.js';
 import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
-import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
+import { duplicateWarnings, ageWarnings, postedTwin } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite, closePush } from '../services/push.js';
 import { toast, openSheet } from '../ui/overlay.js';
@@ -36,6 +36,7 @@ const missingOf = (row) => {
 
 /** Tin mình đã gửi đang chờ: bot hỏi gì thì trả lời ngay tại đây. Không cho người gửi xem cảnh báo dành cho người duyệt. */
 function mountMine(box) {
+  closePush('ask');
   let timer = 0;
   let tries = 0;
   const item = (r) => {
@@ -174,6 +175,8 @@ export async function reviewQuickPage() {
   // Tin bot đã viết: dựng sẵn đúng như khi đăng, để xem và bấm đăng ngay tại danh sách.
   const ready = new Map();
   const stats = await lessonStats();
+  const posted = rows.some((r) => r.draft) ? await recentListings() : [];
+  const twins = new Map(rows.map((r) => [r.id, postedTwin(r, posted)]));
   await Promise.all(rows.filter((r) => r.draft).map(async (r) => {
     const ai = readQuickDraft(r.draft);
     if (ai.verdict !== 'ready' && ai.verdict !== 'ask') return;
@@ -182,7 +185,7 @@ export async function reviewQuickPage() {
       const input = publishInput(made);
       const errors = validateListing(input, { isNew: true });
       const missing = Object.values(errors);
-      const unique = !duplicateWarnings(r, rows).length;
+      const unique = !duplicateWarnings(r, rows).length && !twins.get(r.id);
       // Thiếu vài ô gõ hay chọn được thì điền ngay trên thẻ rồi đăng; thiếu thứ khác thì mở form.
       const fields = Object.keys(errors).map((key) => fillField(key, input));
       const fillable = unique && fields.length > 0 && fields.every(Boolean);
@@ -209,6 +212,7 @@ export async function reviewQuickPage() {
       ${ready.has(r.id) && preview(ready.get(r.id))}
       ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
       ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
+      ${twins.get(r.id) && html`<p class="notice notice-warn" data-twin><span>${t('quick.twin')} <a href="#/tin/${twins.get(r.id).id}">${twins.get(r.id).title}</a></span></p>`}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       ${(ready.get(r.id)?.ok || ready.get(r.id)?.fillable) && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}">${t('quick.publishNow')}</button>`}

@@ -215,6 +215,7 @@ export default {
   'quick.reply': 'Your answer',
   'quick.replySend': 'Send answer',
   'quick.replySent': 'Sent. The bot is rewriting your post.',
+  'quick.twin': 'Looks like a listing already published, check first:',
   'quick.title': 'Quick post',
   'quick.intro': 'One tap to log in and send. It goes live after review; if we need more details, an admin messages you here. Your phone number is shown to people viewing the listing.',
   'quick.body': 'Your post',
