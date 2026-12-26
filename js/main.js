@@ -367,7 +367,11 @@ else if (link) {
 startRouter(render, (hash) => { shownAt = hash; }); // khách vào thẳng trang chủ, không phải qua màn hình giới thiệu hay đăng ký
 initRealtime();
 initPush(navigate);
-if (!isDemo) import('./ui/call.js').then((m) => m.initCalls()).catch((error) => console.warn('Gọi thoại', error.message)); // tải sau để không làm chậm lúc mở ứng dụng
+// Phần gọi thoại tải sau để không làm chậm lúc mở. Khách chưa gọi được nên chờ tới khi đăng nhập, hoặc khi máy rảnh.
+let calls = null;
+const readyCalls = () => { if (!isDemo) calls ??= import('./ui/call.js').then((m) => m.initCalls()).catch((error) => { calls = null; console.warn('Gọi thoại', error.message); }); return calls; };
+if (getUser()) readyCalls();
+onSessionChange((user) => { if (user) readyCalls(); });
 onRead(countChats);
 // Tin nhắn còn kẹt vì mạng: gửi lại khi mở ứng dụng, khi có mạng lại, và khi kênh báo tức thì nối lại được.
 resendAll();
@@ -379,5 +383,5 @@ onPing(async ({ event, conversationId }) => {
 });
 
 // Trang chủ hiện xong và máy rảnh mới tải sẵn các trang hay mở tiếp: bấm vào là có ngay, kể cả khi mạng vừa rớt. Người bật tiết kiệm dữ liệu thì thôi.
-const warm = () => ['listing', 'store', 'post-view', 'person', 'account', 'chat', 'post'].reduce((before, name) => before.then(() => import(`./pages/${name}.js`)).catch(() => {}), Promise.resolve());
+const warm = () => ['listing', 'store', 'post-view', 'person', 'account', 'chat', 'post'].reduce((before, name) => before.then(() => import(`./pages/${name}.js`)).catch(() => {}), Promise.resolve()).then(readyCalls);
 if (!navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(warm), document.readyState === 'complete' ? 1500 : 3000);

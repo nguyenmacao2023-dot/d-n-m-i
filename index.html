@@ -21,23 +21,38 @@
   <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/brand/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <!-- Khung chờ: hiện ngay khi trang vừa tới, không đợi css và js. js/som.js chọn nền theo giờ Macao trước khi vẽ. -->
+  <style>
+    html { background: var(--bg, #eff6f8); } :root[data-time=afternoon] { --bg: #f7f3ec; } :root[data-dark] { --bg: #0a1020; }
+    body { margin: 0; } #main { box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding: 0 14px; }
+    .cho { --khoi: #fff; --chu: #13233a; display: grid; gap: 12px; padding-top: 14px; font: 700 20px/1.3 system-ui, sans-serif; color: var(--chu); }
+    [data-dark] .cho { --khoi: #141e36; --chu: #f7f1e3; }
+    .cho-ten { display: flex; align-items: center; gap: 10px; height: 46px; }
+    .cho i { display: block; height: 138px; border-radius: 16px; background: var(--khoi); animation: cho 1.2s ease-in-out infinite alternate; } .cho i:nth-of-type(2) { height: 52px; }
+    .cho small { font: 400 14px/1.5 system-ui, sans-serif; text-align: center; opacity: 0; animation: cho-lau .4s 5s forwards; }
+    @keyframes cho { to { opacity: .55; } } @keyframes cho-lau { to { opacity: .8; } }
+    @media (prefers-reduced-motion: reduce) { .cho i { animation: none; } }
+  </style>
+  <script src="js/som.js"></script>
+  <!-- Mỗi tệp css ở cuối trang có một dòng ở đây: thiếu thì trình duyệt tải lần lượt từng tệp, chậm thêm gần hai giây. -->
+  <link rel="preload" href="css/fonts.css" as="style">
+  <link rel="preload" href="css/base.css" as="style">
+  <link rel="preload" href="css/components.css" as="style">
+  <link rel="preload" href="css/pages.css" as="style">
+  <link rel="preload" href="css/social.css" as="style">
+  <link rel="preload" href="css/rates.css" as="style">
+  <link rel="preload" href="css/home.css" as="style">
+  <link rel="preload" href="css/today.css" as="style">
+  <link rel="preload" href="css/discover.css" as="style">
+  <link rel="preload" href="css/map.css" as="style">
+  <link rel="preload" href="css/night-section.css" as="style">
+  <link rel="preload" href="css/call.css" as="style">
+  <link rel="preload" href="css/modes.css" as="style">
+  <link rel="preload" href="css/night.css" as="style">
+  <link rel="preload" href="css/mau.css" as="style">
   <link rel="preload" href="assets/fonts/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/pages.css">
-  <link rel="stylesheet" href="css/social.css">
-  <link rel="stylesheet" href="css/rates.css">
-  <link rel="stylesheet" href="css/home.css">
-  <link rel="stylesheet" href="css/today.css">
-  <link rel="stylesheet" href="css/discover.css">
-  <link rel="stylesheet" href="css/map.css">
-  <link rel="stylesheet" href="css/night-section.css">
-  <link rel="stylesheet" href="css/call.css">
-  <link rel="stylesheet" href="css/modes.css">
-  <link rel="stylesheet" href="css/night.css">
-  <link rel="stylesheet" href="css/mau.css">
   <!-- Các tệp cần ngay khi mở, tải cùng lúc cho nhanh. Danh sách do `node tools/tai-truoc.mjs` viết; thiếu dòng chỉ làm chậm, không gây lỗi. -->
+  <link rel="modulepreload" href="js/boot.js">
   <link rel="modulepreload" href="js/core/amount.js">
   <link rel="modulepreload" href="js/core/config.js">
   <link rel="modulepreload" href="js/core/device.js">
@@ -58,9 +73,7 @@
   <link rel="modulepreload" href="js/data/civic-photos.js">
   <link rel="modulepreload" href="js/data/demo-user.js">
   <link rel="modulepreload" href="js/data/holidays.js">
-  <link rel="modulepreload" href="js/data/place-more.js">
   <link rel="modulepreload" href="js/data/place-photos.js">
-  <link rel="modulepreload" href="js/data/places.js">
   <link rel="modulepreload" href="js/i18n/vi.js">
   <link rel="modulepreload" href="js/main.js">
   <link rel="modulepreload" href="js/pages/browse.js">
@@ -111,7 +124,26 @@
   <link rel="modulepreload" href="js/ui/viewer.js">
 </head>
 <body>
-  <main id="main" tabindex="-1"><noscript><h1>Chợ Việt Macao</h1><p>Hãy bật JavaScript để dùng Chợ Việt Macao.</p><ul><li><a href="/danh-muc/viec-lam">Việc làm ở Macao</a></li><li><a href="/danh-muc/tim-tro">Phòng trọ ở Macao</a></li><li><a href="/danh-muc/am-thuc">Món Việt ở Macao</a></li><li><a href="/danh-muc/thanh-ly">Đồ thanh lý ở Macao</a></li><li><a href="/phap-luat">Pháp luật và thủ tục</a></li><li><a href="/ty-gia">Tỷ giá</a></li><li><a href="/xe-buyt">Xe buýt Macao</a></li></ul></noscript></main>
+  <main id="main" tabindex="-1"><noscript><h1>Chợ Việt Macao</h1><p>Hãy bật JavaScript để dùng Chợ Việt Macao.</p><ul><li><a href="/danh-muc/viec-lam">Việc làm ở Macao</a></li><li><a href="/danh-muc/tim-tro">Phòng trọ ở Macao</a></li><li><a href="/danh-muc/am-thuc">Món Việt ở Macao</a></li><li><a href="/danh-muc/thanh-ly">Đồ thanh lý ở Macao</a></li><li><a href="/phap-luat">Pháp luật và thủ tục</a></li><li><a href="/ty-gia">Tỷ giá</a></li><li><a href="/xe-buyt">Xe buýt Macao</a></li></ul></noscript>
+    <div class="cho" data-cho aria-hidden="true"><div class="cho-ten"><img src="assets/brand/icon.svg" alt="" width="40" height="40">Chợ Việt Macao</div><i></i><i></i><i></i><i></i><small>Mạng chậm, vẫn đang tải… · 网络较慢，仍在加载 · Still loading</small></div>
+  </main>
+  <noscript><style>.cho { display: none; }</style></noscript>
+  <!-- Đặt sau khung chờ để trình duyệt vẽ khung chờ trước. Giữ nguyên thứ tự. -->
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/social.css">
+  <link rel="stylesheet" href="css/rates.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/today.css">
+  <link rel="stylesheet" href="css/discover.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/night-section.css">
+  <link rel="stylesheet" href="css/call.css">
+  <link rel="stylesheet" href="css/modes.css">
+  <link rel="stylesheet" href="css/night.css">
+  <link rel="stylesheet" href="css/mau.css">
   <nav id="nav" class="bottom-nav" aria-label="Điều hướng chính"></nav>
   <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

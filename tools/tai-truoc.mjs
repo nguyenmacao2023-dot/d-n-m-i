@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 export const INDEX = new URL('index.html', root);
 export function eager() {
-  const seen = new Set(['js/i18n/vi.js', 'js/core/i18n.js']);
+  const seen = new Set(['js/boot.js', 'js/i18n/vi.js', 'js/core/i18n.js']);
   const visit = (path) => {
     if (seen.has(path) && path !== 'js/core/i18n.js') return;
     seen.add(path);

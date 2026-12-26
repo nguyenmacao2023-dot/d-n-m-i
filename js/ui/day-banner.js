@@ -6,14 +6,14 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { getMode } from '../core/mode.js';
 import { periodAt, PERIODS } from '../core/theme.js';
-import { getPlace } from '../data/places.js';
+import { photosOf } from '../data/place-photos.js'; // không gọi data/places.js: danh sách đó nặng, trang chủ chỉ cần một ảnh
 import { civicPhoto } from '../data/civic-photos.js';
 import { wish } from './today-line.js';
 
 const START = Object.fromEntries(PERIODS);
 /* Ba buổi để đi chơi. "Đêm" gồm cả buổi tối và khuya của giao diện (js/core/theme.js). */
 const TIMES = {
-  morning: { href: '#/macao-theo-gio/sang', hours: [START.morning, START.afternoon], photo: () => getPlace('quang-truong-senado').photo, at: '50% 62%' },
+  morning: { href: '#/macao-theo-gio/sang', hours: [START.morning, START.afternoon], photo: () => photosOf('quang-truong-senado')[0], at: '50% 62%' },
   afternoon: { href: '#/macao-theo-gio/chieu', hours: [START.afternoon, START.evening], photo: () => civicPhoto('dd-londoner'), at: '50% 60%' },
   night: { href: '#/macao-ve-dem', hours: [START.evening, START.morning], photo: () => civicPhoto('dd-studio-city'), at: '50% 40%' },
 };
@@ -25,7 +25,7 @@ export function slidesFor(now = new Date()) {
   return [-1, 0, 1].map((step) => { const key = ORDER[(at + step + 3) % 3]; return { key, ...TIMES[key], isNow: step === 0 }; });
 }
 const hello = () => [t(`hr.hello.${periodAt()}`), wish()].filter(Boolean).join(' · ');
-const slide = ({ key, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" draggable="false">
+const slide = ({ key, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" fetchpriority="${isNow ? 'high' : 'low'}" draggable="false">
   <div class="db-text"><p class="db-hello">${isNow ? hello() : t('hr.hours', { from: `${hours[0]}:00`, to: `${hours[1]}:00` })}</p><h2>${t(`hr.${key}.title`)}</h2><p class="db-note">${t(`hr.${key}.text`)}</p></div></article>`;
 const inner = () => { const list = slidesFor(); return html`<div class="db-track" tabindex="0" role="group" aria-label="${t('hr.label')}">${list.map(slide)}</div>
   <div class="db-bar"><a class="db-go" href="#/"><span></span>${icon('arrow-right')}</a>

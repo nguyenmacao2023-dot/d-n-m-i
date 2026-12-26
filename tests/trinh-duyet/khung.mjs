@@ -132,7 +132,7 @@ export function createTest({ browser, app, origin }) {
       return page;
     },
     /** Trang đã vẽ xong nội dung thật, không còn khung chờ. */
-    ready: (page) => page.waitForFunction(() => { const m = document.getElementById('main'); return m && m.innerText.trim().length > 5 && !m.querySelector('.sk') && document.querySelector('#nav a'); }),
+    ready: (page) => page.waitForFunction(() => { const m = document.getElementById('main'); return m && m.innerText.trim().length > 5 && !m.querySelector('.sk, [data-cho]') && document.querySelector('#nav a'); }),
     async go(page, hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForFunction((h) => location.hash === h, hash); await page.waitForTimeout(110); await test.ready(page); },
     /** Mở phần "Thêm chi tiết" của biểu mẫu tin nếu đang thu gọn. */
     async more(form) { const m = form.locator('[data-more-fields]'); if (!(await m.evaluate((d) => d.open))) await m.locator('summary').click(); },

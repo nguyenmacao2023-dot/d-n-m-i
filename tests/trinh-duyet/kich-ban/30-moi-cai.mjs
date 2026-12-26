@@ -86,13 +86,13 @@ export default [
     for (const width of [390, 1280]) x.same(await (await x.open('#/', { width })).locator(BAR).count(), 0, 'Trình duyệt máy tính');
   }],
   ['mời cài: ba ngôn ngữ, màn hình hẹp 320 px, chữ không tràn, nút đủ lớn, bảng không quá màn hình', async (x) => {
-    await Promise.all(['vi', 'zh-CN', 'en'].flatMap((lang) => [IPHONE, ANDROID, FACEBOOK].map(async (agent) => {
+    for (const lang of ['vi', 'zh-CN', 'en']) await Promise.all([IPHONE, ANDROID, FACEBOOK].map(async (agent) => { // ba trang một lượt: chín trang cùng lúc thì máy nghẽn, trang mở quá 8 giây
       const page = await x.open('#/', { agent, lang, width: 320, height: 640 });
       await tap(page);
       await sheet(page).locator('.ins-steps').waitFor();
       const bad = await page.evaluate((s) => [...document.querySelectorAll(`${s} b, ${s} button, dialog[open] :is(h2, p, li, li span, li small, button:not([hidden]))`)].filter((el) => { const b = el.getBoundingClientRect(); return el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' || b.right > innerWidth + 0.5 || b.left < 0 || (el.matches('button') && b.width > 0 && Math.min(b.width, b.height) < 40); }).map((el) => el.outerHTML.slice(0, 120)), BAR);
       x.same(bad, [], `${lang} ${agent.slice(-30)}`);
       x.same(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'Trang không trượt ngang');
-    })));
+    }));
   }],
 ];
