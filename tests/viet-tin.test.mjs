@@ -21,6 +21,7 @@ const shot = 'data:image/png;base64,AAAA';
 let db; let split; const reseller = [];
 globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
   const u = new URL(url);
+  if (u.pathname === '/rest/v1/quick_lessons') return new Response('[]');
   if (u.pathname === '/rest/v1/rpc/use_ai_help') return new Response(null, { status: 204 });
   if (u.hostname === 'xai247.xyz') { reseller.push(JSON.parse(body)); return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '```json\n' + JSON.stringify({ posts: ai.posts }) + '\n```' } }] })); }
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status });

@@ -18,7 +18,8 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, deleteQuick, handOver, draftQuick, cropShots, findCrops, labelPhotos, readQuickDraft, helpWrite, findPlace, illustration } from '../services/quick.js';
+import { listQuick, draftQuick, readQuickDraft, helpWrite } from '../services/quick.js';
+import { prepareQuick, afterPublish, learn } from '../services/quick-publish.js';
 import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { listingPreview } from './listing.js';
@@ -473,7 +474,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick && form.elements.handover?.checked) await handOver(id, quick.id).then((done) => { if (!done) throw new Error(t('quick.handoverFailed')); }).catch((error) => toast(error.message, 'error')); if (quick) await deleteQuick(quick.id).catch((error) => toast(error.message, 'error')); else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick) { if (quick.draft) await learn(quick.prepared, input); for (const message of await afterPublish(id, quick, form.elements.handover?.checked)) toast(message, 'error'); } else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
           if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;
@@ -523,24 +524,8 @@ export async function postPage(_, query) {
       ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Bài không có số (hay chỉ hẹn inbox): soạn sẵn lời xin số.
       if (!ai.askMessage && !quick.phone && !ai.phone && ['ready', 'ask'].includes(ai.verdict)) ai.askMessage = t('quick.askPhone', { title: ai.values.title });
-      // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
-      // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
-      const own = !ai.crops.length && (ai.basic || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && ai.verdict !== 'not_listing';
-      const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : ai.crops;
-      const cut = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
-      const images = [...await labelPhotos(quick.images.length ? quick.images : cut, ai.items ?? [], ai.values.currency).catch(() => (quick.images.length ? quick.images : cut)), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
-      const values = { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' };
-      // Bài nhắc mốc quen (Chợ Đỏ, Ba Đèn, tên khu) thì ghim sẵn ở mức gần đúng; người duyệt đổi hoặc bỏ được.
-      const place = findPlace(`${values.title}\n${values.description}\n${quick.body ?? ''}`);
-      if (place) Object.assign(values, { area: values.area || place.area, place: { name: place.name, ...nearby(place) } });
-      // Không có ảnh thì vẽ ảnh tượng trưng theo loại tin.
-      const category = getCategory(values.category);
-      if (!images.length && category && ['ready', 'ask'].includes(ai.verdict)) {
-        const wanted = category.variant && values.attributes?.[category.variant.key] === category.variant.value;
-        images.push(illustration({ symbol: category.icon, heading: wanted && category.slug === 'tim-tro' ? 'Cần tìm phòng' : category.name,
-          lines: [values.price && `${Number(values.price).toLocaleString('vi-VN')} ${values.currency}`, place?.name] }));
-      }
-      return listingForm({ title, user, quick: { ...quick, ai, images }, values });
+      const { values, images } = await prepareQuick(quick, ai);
+      return listingForm({ title, user, quick: { ...quick, ai, images, prepared: values }, values });
     }
   }
   // Vừa viết lúc chưa đăng nhập (đăng nhập bằng Google thì trang đã tải lại): mở đúng phần vừa viết, kể cả ảnh.

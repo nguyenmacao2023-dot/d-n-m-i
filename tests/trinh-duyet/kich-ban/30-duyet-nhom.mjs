@@ -77,4 +77,25 @@ export default [
     await page.waitForTimeout(300);
     x.ok(x.s.log.some((l) => JSON.stringify(l).includes('viet-tin')), 'Chưa gọi AI viết lại');
   }],
+  ['đăng một chạm từ danh sách chờ; sửa rồi đăng thì ghi lại chỗ đã sửa', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
+    x.s.quick.push(row('một', good), row('hai', { ...good, title: 'Bán ghế còn tốt', description: 'Ghế gỗ chắc chắn, qua Cotai lấy giúp mình.' }), row('ba', draft('ask')));
+    x.s.quick[1].phone = '66999888';
+    x.s.quick[2].phone = '63111222';
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    await page.locator('[data-publish]').first().waitFor();
+    x.same(await page.locator('[data-publish]').count(), 2, 'Chỉ tin đăng được mới có nút Đăng luôn');
+    const before = x.s.db.listings.length;
+    page.once('dialog', (d) => d.accept());
+    await page.locator('[data-publish]').first().click();
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    x.same([x.s.db.listings.length - before, x.s.quick.length, x.s.lessons.length, x.s.lessons[0].changed], [1, 2, 1, false], 'Đăng một chạm');
+    await x.go(page, '#/duyet-tin');
+    x.same(await page.locator('[data-score]').innerText(), x.t('quick.score', { total: 1, same: 1 }), 'Bảng điểm');
+    await page.click('[data-group=ready] a[href^="#/dang-tin?nhanh="]');
+    await page.fill('[data-post] [name=title]', 'Bán ghế gỗ còn rất tốt');
+    await page.click('[data-post] [type=submit]');
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    x.same([x.s.lessons.length, x.s.lessons[1].changed, x.s.lessons[1].p_final.title], [2, true, 'Bán ghế gỗ còn rất tốt'], 'Chưa ghi chỗ đã sửa');
+  }],
 ];

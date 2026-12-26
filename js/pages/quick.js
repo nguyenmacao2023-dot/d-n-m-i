@@ -3,9 +3,13 @@ import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
-import { refresh } from '../core/router.js';
+import { refresh, navigate } from '../core/router.js';
 import { getUser, loadProfile, quickSignIn } from '../services/session.js';
-import { cleanSeller, cleanSource } from '../services/rules.js';
+import { cleanSeller, cleanSource, validateListing } from '../services/rules.js';
+import { saveListing } from '../services/marketplace.js';
+import { getCategory } from '../data/categories.js';
+import { prepareQuick, publishInput, afterPublish, learn, lessonStats } from '../services/quick-publish.js';
+import { toTell } from '../ui/post-types.js';
 import { sendQuick, writeMine, listQuick, readQuickDraft, deleteQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
@@ -90,6 +94,27 @@ export async function reviewQuickPage() {
   if (getUser() && getUser().role !== 'admin') await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const rows = await listQuick();
+  // Tin bot đã viết: dựng sẵn đúng như khi đăng, để xem và bấm đăng ngay tại danh sách.
+  const ready = new Map();
+  const stats = await lessonStats();
+  await Promise.all(rows.filter((r) => r.draft).map(async (r) => {
+    const ai = readQuickDraft(r.draft);
+    if (ai.verdict !== 'ready' && ai.verdict !== 'ask') return;
+    try {
+      const made = await prepareQuick(r, ai);
+      const input = publishInput(made);
+      // Đăng một chạm chỉ cho tin bot xét đăng được, đủ mọi ô và không trùng tin nào.
+      const ok = ai.verdict === 'ready' && !Object.keys(validateListing(input, { isNew: true })).length && !duplicateWarnings(r, rows).length;
+      ready.set(r.id, { made, input, ok });
+    } catch (error) { console.warn(error); }
+  }));
+  const preview = ({ made: { values, images } }) => {
+    const place = values.place?.name;
+    return html`<div class="quick-preview" data-preview>${images[0] && html`<img src="${images[0]}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">`}
+      <h3>${values.title}</h3>${values.price && html`<p><b>${Number(values.price).toLocaleString('vi-VN')} ${values.currency}</b></p>`}
+      <p class="muted small">${[getCategory(values.category)?.name, place, values.phone || t('quick.noPhone')].filter(Boolean).join(' · ')}</p>
+      <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details></div>`;
+  };
   const card = (r) => html`<article class="card admin-card">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}<blockquote>${r.body}</blockquote>
@@ -97,17 +122,20 @@ export async function reviewQuickPage() {
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}<br>${readQuickDraft(r.draft).values.title}</span></p>`}
       ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
+      ${ready.has(r.id) && preview(ready.get(r.id))}
       ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
       ${[...duplicateWarnings(r, rows), ...ageWarnings(r)].map((w) => html`<p class="notice notice-warn" data-flag><span>${w}</span></p>`)}
       <div class="compose-media">${(r.shots ?? []).map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
       <div class="compose-media">${r.images.map((src) => html`<div><img src="${src}" alt=""></div>`)}</div>
-      <div class="btn-row"><a class="btn btn-small btn-primary" href="#/dang-tin?nhanh=${r.id}">${t('admin.approve')}</a>
+      ${ready.get(r.id)?.ok && html`<button type="button" class="btn btn-primary btn-block" data-publish="${r.id}">${t('quick.publishNow')}</button>`}
+      <div class="btn-row"><a class="btn btn-small ${ready.get(r.id)?.ok ? 'btn-quiet' : 'btn-primary'}" href="#/dang-tin?nhanh=${r.id}">${t(ready.get(r.id)?.ok ? 'quick.edit' : 'admin.approve')}</a>
         <button class="btn btn-small btn-quiet" data-drop="${r.id}">${t('admin.reject')}</button></div></article>`;
   // Chia theo việc người duyệt phải làm: đăng được, phải hỏi, chờ bot, nên bỏ.
   const groupOf = (r) => { if (!r.draft) return 'waiting'; const { verdict } = readQuickDraft(r.draft); return verdict === 'ready' || verdict === 'ask' ? verdict : 'skip'; };
   const groups = ['ready', 'ask', 'waiting', 'skip'].map((key) => ({ key, list: rows.filter((r) => groupOf(r) === key) })).filter((g) => g.list.length);
-  return page(rows.length ? groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
-      ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)
+  const score = stats?.total > 0 && html`<p class="muted small" data-score>${t('quick.score', { total: stats.total, same: stats.same })}</p>`;
+  return page(rows.length ? [score, ...groups.map(({ key, list }) => html`<section data-group="${key}"><h2 class="quick-group">${t(`quick.group.${key}`)} (${list.length})</h2>
+      ${key === 'skip' && html`<button type="button" class="btn btn-small btn-quiet" data-drop-all>${t('quick.dropAll', { n: list.length })}</button>`}${list.map(card)}</section>`)]
     : emptyState({ iconName: 'flag', title: t('quick.none'), text: '' }),
   (root) => root.addEventListener('click', async (e) => {
     const all = e.target.closest('[data-drop-all]');
@@ -117,6 +145,25 @@ export async function reviewQuickPage() {
       all.disabled = true;
       try { for (const id of ids) await deleteQuick(id); } catch (error) { toast(error.message, 'error'); }
       refresh();
+      return;
+    }
+    const go = e.target.closest('[data-publish]');
+    if (go) {
+      if (go.disabled) return;
+      const quick = rows.find((r) => r.id === go.dataset.publish);
+      const { input } = ready.get(quick.id);
+      if (!confirm(t('quick.publishAsk', { title: input.title }))) return;
+      go.disabled = true;
+      go.textContent = t('form.uploading');
+      try {
+        const id = await saveListing(input);
+        const other = quick.user_id && quick.user_id !== getUser().id;
+        await learn(ready.get(quick.id).made.values, ready.get(quick.id).made.values);
+        if (other) toTell.set(id, quick.user_id);
+        for (const message of await afterPublish(id, quick, other && !quick.seller && hasFeature('chuyenTin'))) toast(message, 'error');
+        toast(t('listing.published'));
+        navigate(`#/tin/${id}`);
+      } catch (error) { toast(error.message, 'error'); go.disabled = false; go.textContent = t('quick.publishNow'); }
       return;
     }
     const b = e.target.closest('[data-drop]');
