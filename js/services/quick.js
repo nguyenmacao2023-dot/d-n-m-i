@@ -4,7 +4,7 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped } from './quick-rules.js';
-import { findPhotos } from './photo-split.js';
+import { findPhotos, matchCrops } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
@@ -108,6 +108,23 @@ export async function findCrops(shots) {
     for (const b of findPhotos(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)) {
       out.push({ shot, x1: Math.round(b.x1 / k), y1: Math.round(b.y1 / k), x2: Math.round(b.x2 / k), y2: Math.round(b.y2 / k) });
     }
+  }
+  return out;
+}
+
+/** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
+export async function snapCrops(shots, crops) {
+  if (!crops?.length) return crops ?? [];
+  const found = await findCrops(shots).catch(() => []);
+  const out = [...crops];
+  for (const [shot, src] of shots.entries()) {
+    const said = crops.filter((c) => c.shot === shot);
+    if (!said.length) continue;
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const right = matchCrops(said, found.filter((f) => f.shot === shot), img.width, img.height);
+    said.forEach((c, n) => { out[crops.indexOf(c)] = { ...right[n], shot }; });
   }
   return out;
 }
