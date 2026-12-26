@@ -1,9 +1,9 @@
 // Tự tìm các ảnh trong ảnh chụp màn hình mà không cần AI: ảnh chiếm gần hết bề ngang trên nền trắng (hoặc nền tối), các ảnh ghép cách nhau bằng khe màu nền.
 const MIN = 0.16; // cạnh nhỏ nhất của một ảnh, so với bề ngang màn hình
 
-/** data: điểm ảnh RGBA. Trả về các khung { x1, y1, x2, y2 } theo thứ tự từ trên xuống, trái sang phải. */
-export function findPhotos(data, width, height) {
-  // Giao diện tối: nền là một màu xám đậm. Lấy đúng màu xám đậm gặp nhiều nhất, để vùng tối trong ảnh không bị coi là nền.
+/** data: điểm ảnh RGBA. loose: nhận cả ảnh phẳng (đồ trên nền trơn), chỉ dùng khi AI đã nói ở đó có ảnh. Trả về các khung { x1, y1, x2, y2 } theo thứ tự từ trên xuống, trái sang phải. */
+export function findPhotos(data, width, height, loose = false) {
+  // Giao diện tối: nền trang và nền bài là hai màu xám đậm. Lấy đúng hai màu gặp nhiều nhất, để vùng tối trong ảnh không bị coi là nền.
   const dark = new Map();
   let light = 0;
   for (let i = 0; i < data.length; i += 28) {
@@ -11,22 +11,24 @@ export function findPhotos(data, width, height) {
     if (r > 232 && g > 232 && b > 232) light++;
     else if (r < 64 && Math.abs(r - g) < 6 && Math.abs(g - b) < 6) dark.set(r, (dark.get(r) ?? 0) + 1);
   }
-  const [tone, much] = [...dark].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0]);
-  const isDark = much > light && much > data.length / 28 * 0.15;
+  const all = data.length / 28;
+  const tones = [...dark].sort((a, b) => b[1] - a[1]).filter(([tone, n], i, list) => n > all * 0.04 && !list.slice(0, i).some(([t]) => Math.abs(t - tone) < 5)).slice(0, 2);
+  const isDark = tones.reduce((sum, [, n]) => sum + n, 0) > Math.max(light, all * 0.15);
+  // Khe giữa hai ảnh ghép rất mảnh, thu nhỏ xong bị lem màu ảnh bên cạnh: khi tìm khe (blur) thì nới màu nền ra.
   const white = isDark
-    ? (x, y) => { const i = (y * width + x) * 4; return Math.abs(data[i] - tone) < 7 && Math.abs(data[i + 1] - tone) < 8 && Math.abs(data[i + 2] - tone) < 9; }
+    ? (x, y, blur = 0) => { const i = (y * width + x) * 4; return tones.some(([tone]) => Math.abs(data[i] - tone) < 5 + blur && Math.abs(data[i + 1] - tone) < 6 + blur && Math.abs(data[i + 2] - tone) < 8 + blur); }
     : (x, y) => { const i = (y * width + x) * 4; return data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232; };
   const min = Math.round(width * MIN);
 
   /** Cắt một vùng thành các dải không phải khe trắng, theo chiều ngang (rows) hoặc dọc. */
-  const bands = (box, rows, solid) => {
+  const bands = (box, rows, solid, blur = 0) => {
     const [from, to] = rows ? [box.y1, box.y2] : [box.x1, box.x2];
     const [a, b] = rows ? [box.x1, box.x2] : [box.y1, box.y2];
     const out = [];
     let start = null;
     for (let p = from; p <= to; p++) {
       let filled = 0;
-      if (p < to) for (let q = a; q < b; q++) if (!(rows ? white(q, p) : white(p, q))) filled++;
+      if (p < to) for (let q = a; q < b; q++) if (!(rows ? white(q, p, blur) : white(p, q, blur))) filled++;
       const inside = p < to && filled / (b - a) > solid;
       if (inside && start === null) start = p;
       if (!inside && start !== null) {
@@ -51,7 +53,7 @@ export function findPhotos(data, width, height) {
   };
 
   const split = (box, rows, depth) => {
-    const parts = bands(box, rows, 0.02); // khe ghép ảnh trắng gần như hoàn toàn
+    const parts = bands(box, rows, isDark ? 0.05 : 0.02, 14); // khe ghép ảnh trắng gần như hoàn toàn
     const same = parts.length === 1 && parts[0].x1 === box.x1 && parts[0].x2 === box.x2 && parts[0].y1 === box.y1 && parts[0].y2 === box.y2;
     if (depth >= 3 || (same && depth > 0)) return parts;
     return parts.flatMap((part) => split(part, !rows, depth + 1));
@@ -59,7 +61,7 @@ export function findPhotos(data, width, height) {
 
   return bands({ x1: 0, y1: 0, x2: width, y2: height }, true, 0.55) // 0.55: ảnh cao bên trái vẫn liền khi cột bên phải có khe ngang
     .flatMap((block) => split(block, false, 0))
-    .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && detailed(b))
+    .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && (loose || detailed(b)))
     .slice(0, 6);
 }
 

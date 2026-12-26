@@ -99,7 +99,7 @@ export async function cropShots(shots, crops) {
 }
 
 /** Khi chưa có AI: tìm khung các ảnh trong ảnh màn hình, cùng dạng với crops của AI. Dò trên bản thu nhỏ cho nhanh. */
-export async function findCrops(shots) {
+export async function findCrops(shots, loose = false) {
   const out = [];
   for (const [shot, src] of shots.entries()) {
     const img = new Image();
@@ -109,7 +109,7 @@ export async function findCrops(shots) {
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    for (const b of findPhotos(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)) {
+    for (const b of findPhotos(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, loose)) {
       out.push({ shot, x1: Math.round(b.x1 / k), y1: Math.round(b.y1 / k), x2: Math.round(b.x2 / k), y2: Math.round(b.y2 / k) });
     }
   }
@@ -119,7 +119,7 @@ export async function findCrops(shots) {
 /** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
 export async function snapCrops(shots, crops) {
   if (!crops?.length) return crops ?? [];
-  const found = await findCrops(shots).catch(() => []);
+  const [found, flat] = await Promise.all([findCrops(shots), findCrops(shots, true)]);
   const out = [...crops];
   for (const [shot, src] of shots.entries()) {
     const said = crops.filter((c) => c.shot === shot);
@@ -127,7 +127,9 @@ export async function snapCrops(shots, crops) {
     const img = new Image();
     img.src = src;
     await img.decode();
-    const right = matchCrops(said, found.filter((f) => f.shot === shot), img.width, img.height);
+    const match = (list) => matchCrops(said, list.filter((f) => f.shot === shot), img.width, img.height);
+    let right = match(found);
+    if (right === said) right = match(flat);
     said.forEach((c, n) => { out[crops.indexOf(c)] = { ...right[n], shot }; });
   }
   return out;
