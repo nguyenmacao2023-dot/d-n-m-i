@@ -3,12 +3,11 @@
 // Mô tả (`about`) do ứng dụng viết ngắn; bài giới thiệu dài, loại nơi và mẹo ở place-more.js, ảnh ở place-photos.js. Cách cập nhật: docs/KHAM-PHA-MACAO.md.
 import { lang } from '../core/i18n.js';
 import { fold } from '../core/format.js';
-import { PHOTOS } from './place-photos.js';
+import { photosOf } from './place-photos.js';
 import { MORE } from './place-more.js';
 
 const MGTO = 'https://www.macaotourism.gov.mo/zh-hant/sightseeing/';
 const CHECKED = '2026-12-23';
-const photosOf = (id) => (PHOTOS[id] ?? []).map(([by, license, page], i) => ({ src: `assets/photos/macao/${id}${i ? `-${i + 1}` : ''}.webp`, small: i ? null : `assets/photos/macao/${id}-nho.webp`, by, license, page: `https://commons.wikimedia.org/wiki/${page}` }));
 const FREE = ['Miễn phí', '免费', 'Free'];
 
 // id, khu, vĩ độ, kinh độ, OSM, tên [vi, en, 繁體, 简体], mô tả [vi, zh, en], địa chỉ [chữ Hán, chữ Bồ/Anh hoặc null], còn lại
