@@ -4,17 +4,18 @@ import { hasFeature } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { LIMITS, nearby, cleanPlace } from './rules.js';
 import * as api from './supabase.js';
-import { cropShots, findCrops, labelPhotos, findPlace, illustration, handOver, deleteQuick } from './quick.js';
+import { cropShots, dropTwins, findCrops, snapCrops, labelPhotos, findPlace, illustration, handOver, deleteQuick } from './quick.js';
 
 /** Điền sẵn chữ, vị trí và ảnh cho một tin chờ. */
 export async function prepareQuick(quick, ai) {
   // Chưa có AI thì tự dò ảnh trong ảnh màn hình; người gửi đã chọn ảnh riêng thì không thêm, tránh trùng.
   // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
   const own = !ai.crops.length && (ai.basic || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && ai.verdict !== 'not_listing';
-  const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : ai.crops;
-  const cut = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
+  const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops).catch(() => ai.crops);
+  const pieces = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
+  const { images: cut, items } = await dropTwins(pieces, ai.items ?? []).catch(() => ({ images: pieces, items: ai.items ?? [] }));
   const chosen = quick.images.length ? quick.images : cut;
-  const images = [...await labelPhotos(chosen, ai.items ?? [], ai.values.currency).catch(() => chosen), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
+  const images = [...await labelPhotos(chosen, quick.images.length ? ai.items ?? [] : items, ai.values.currency).catch(() => chosen), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
   const values = { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' };
   // Bài nhắc mốc quen (Chợ Đỏ, Ba Đèn, tên khu) thì ghim sẵn ở mức gần đúng; người duyệt đổi hoặc bỏ được.
   const place = findPlace(`${values.title}\n${values.description}\n${quick.body ?? ''}`);

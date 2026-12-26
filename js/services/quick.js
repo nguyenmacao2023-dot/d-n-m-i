@@ -4,7 +4,7 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped } from './quick-rules.js';
-import { findPhotos } from './photo-split.js';
+import { findPhotos, matchCrops, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
@@ -105,8 +105,22 @@ export async function cropShots(shots, crops) {
   return out;
 }
 
+/** Chụp hai lần một bài hay dính cùng một ảnh: bỏ ảnh lặp, đánh lại số ảnh của từng món. Trả về { images, items }. */
+export async function dropTwins(images, items = []) {
+  const prints = await Promise.all(images.map(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const ctx = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, 16, 16);
+    return { ratio: img.width / img.height, dots: ctx.getImageData(0, 0, 16, 16).data };
+  }));
+  const { keep, place } = keepFirst(prints);
+  return { images: keep.map((i) => images[i]), items: items.map((item) => ({ ...item, photo: item.photo ? (place[item.photo - 1] ?? -1) + 1 : 0 })) };
+}
+
 /** Khi chưa có AI: tìm khung các ảnh trong ảnh màn hình, cùng dạng với crops của AI. Dò trên bản thu nhỏ cho nhanh. */
-export async function findCrops(shots) {
+export async function findCrops(shots, loose = false) {
   const out = [];
   for (const [shot, src] of shots.entries()) {
     const img = new Image();
@@ -116,9 +130,28 @@ export async function findCrops(shots) {
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    for (const b of findPhotos(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)) {
+    for (const b of findPhotos(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, loose)) {
       out.push({ shot, x1: Math.round(b.x1 / k), y1: Math.round(b.y1 / k), x2: Math.round(b.x2 / k), y2: Math.round(b.y2 / k) });
     }
+  }
+  return out;
+}
+
+/** Chỉnh khung AI chỉ về đúng mép ảnh thật trong ảnh màn hình. Dò không ra thì giữ khung của AI. */
+export async function snapCrops(shots, crops) {
+  if (!crops?.length) return crops ?? [];
+  const [found, flat] = await Promise.all([findCrops(shots), findCrops(shots, true)]);
+  const out = [...crops];
+  for (const [shot, src] of shots.entries()) {
+    const said = crops.filter((c) => c.shot === shot);
+    if (!said.length) continue;
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const match = (list) => matchCrops(said, list.filter((f) => f.shot === shot), img.width, img.height);
+    let right = match(found);
+    if (right === said) right = match(flat);
+    said.forEach((c, n) => { out[crops.indexOf(c)] = { ...right[n], shot }; });
   }
   return out;
 }

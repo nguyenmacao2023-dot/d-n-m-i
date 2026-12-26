@@ -96,3 +96,26 @@ test('bài nhiều món: giá do AI tự cộng thì bỏ trống, giá trọn b
   const read = (description, price, items) => readPosts(JSON.stringify({ posts: [{ title: 'Pass đồ', description, price, items: items.map((p) => ({ name: 'món', price: p })) }] }), [], 0)[0].price;
   assert.deepEqual([read('Xe 2k3, máy 1k8', '4100', ['2300', '1800']), read('Lấy cả hai 4.100', '4100', ['2300', '1800']), read('Trọn bộ 4000', '4000', ['2300', '1800']), read('Quạt 80', '80', ['80'])], ['', '4100', '4000', '80']);
 });
+
+test('bài đã bán không được cho đăng ngay, câu gần giống thì không bị bắt nhầm', () => {
+  const read = (description) => readPosts(JSON.stringify({ posts: [{ verdict: 'ready', title: 'Điện thoại', description }] }), [], 0)[0];
+  for (const v of ['❌ĐÃ BÁN❌ máy đẹp', 'Phòng đã cho thuê.', 'Hết hàng rồi nhé']) { const p = read(v); assert.equal(p.verdict, 'ask', v); assert.match(p.warnings[0], /đã hết/); assert.ok(p.ask_message); }
+  for (const v of ['Máy chưa bán, còn mới', 'Shop đã bán được 200 đơn', 'Đã bán 5 năm ở Macao', 'Máy đã dùng 1 năm', 'Hàng đã qua sử dụng']) assert.equal(read(v).verdict, 'ready', v);
+});
+test('đồ nhặt được: giấu tên trên giấy tờ, tin khác giữ nguyên', () => {
+  const read = (description) => readPosts(JSON.stringify({ posts: [{ verdict: 'ready', title: 'Tin', description }] }), [], 0)[0].description;
+  assert.equal(read('Nhặt được ví, trong có thẻ xanh mang tên NGUYEN VAN KHOA. Ai mất gọi mình'), 'Nhặt được ví, trong có thẻ xanh. Ai mất gọi mình');
+  assert.equal(read('Quán ăn tên Cô Tám Macao'), 'Quán ăn tên Cô Tám Macao');
+});
+
+test('AI quên ghi ảnh của một bài thì vẫn tách, không mất bài', () => {
+  const p = (title, shots) => ({ title, shots, crops: [], warnings: [] });
+  assert.deepEqual(arrange([p('A', [0]), p('B', [])], 1).parts.map((x) => x.shots), [[0], [0]]);
+  assert.deepEqual(arrange([p('A', [0]), p('B', []), p('C', [2])], 3).parts.map((x) => x.shots), [[0], [1], [2]]);
+  assert.equal(arrange([p('A', []), p('B', [])], 0, 'hai bài').parts, undefined);
+});
+test('bỏ dòng chỉ ghi số điện thoại trong mô tả', () => {
+  const read = (description) => readPosts(JSON.stringify({ posts: [{ title: 'Tin', description }] }), [], 0)[0].description;
+  assert.equal(read('Tuyển phụ bếp.\nLiên hệ: 6655 1203'), 'Tuyển phụ bếp.');
+  assert.equal(read('Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500'), 'Giao Taipa, đặt trước 1 ngày.\nGiá thuê 7500');
+});
