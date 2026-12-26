@@ -1,9 +1,21 @@
-// Tự tìm các ảnh trong ảnh chụp màn hình mà không cần AI: ảnh chiếm gần hết bề ngang trên nền trắng, các ảnh ghép cách nhau bằng khe trắng.
+// Tự tìm các ảnh trong ảnh chụp màn hình mà không cần AI: ảnh chiếm gần hết bề ngang trên nền trắng (hoặc nền tối), các ảnh ghép cách nhau bằng khe màu nền.
 const MIN = 0.16; // cạnh nhỏ nhất của một ảnh, so với bề ngang màn hình
 
 /** data: điểm ảnh RGBA. Trả về các khung { x1, y1, x2, y2 } theo thứ tự từ trên xuống, trái sang phải. */
 export function findPhotos(data, width, height) {
-  const white = (x, y) => { const i = (y * width + x) * 4; return data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232; };
+  // Giao diện tối: nền là một màu xám đậm. Lấy đúng màu xám đậm gặp nhiều nhất, để vùng tối trong ảnh không bị coi là nền.
+  const dark = new Map();
+  let light = 0;
+  for (let i = 0; i < data.length; i += 28) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    if (r > 232 && g > 232 && b > 232) light++;
+    else if (r < 64 && Math.abs(r - g) < 6 && Math.abs(g - b) < 6) dark.set(r, (dark.get(r) ?? 0) + 1);
+  }
+  const [tone, much] = [...dark].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0]);
+  const isDark = much > light && much > data.length / 28 * 0.15;
+  const white = isDark
+    ? (x, y) => { const i = (y * width + x) * 4; return Math.abs(data[i] - tone) < 7 && Math.abs(data[i + 1] - tone) < 8 && Math.abs(data[i + 2] - tone) < 9; }
+    : (x, y) => { const i = (y * width + x) * 4; return data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232; };
   const min = Math.round(width * MIN);
 
   /** Cắt một vùng thành các dải không phải khe trắng, theo chiều ngang (rows) hoặc dọc. */
@@ -49,4 +61,21 @@ export function findPhotos(data, width, height) {
     .flatMap((block) => split(block, false, 0))
     .filter((b) => b.x2 - b.x1 >= min && b.y2 - b.y1 >= min && detailed(b))
     .slice(0, 6);
+}
+
+/** AI đếm đúng số ảnh và thứ tự nhưng hay chỉ lệch chiều dọc. Khớp khung AI chỉ (said) với khung dò được (found) của cùng một ảnh màn hình,
+    giữ thứ tự; mỗi khung AI nhận đúng một khung dò. Khớp không ra thì trả lại khung AI. height: chiều cao ảnh màn hình. */
+export function matchCrops(said, found, width, height) {
+  if (!said.length || found.length < said.length) return said;
+  let best = { cost: Infinity };
+  for (let k = 0.5; k <= 1.06; k += 0.02) {
+    const cost = (c, f) => (Math.abs(c.x1 - f.x1) + Math.abs(c.x2 - f.x2)) / width + (Math.abs(c.y1 / k - f.y1) + Math.abs(c.y2 / k - f.y2)) / height;
+    const left = [...found];
+    let total = 0;
+    const picked = said.map((c) => { const f = left.reduce((a, b) => (cost(c, b) < cost(c, a) ? b : a)); left.splice(left.indexOf(f), 1); total += cost(c, f); return f; });
+    // Bằng nhau thì tin tọa độ AI nói hơn là co giãn.
+    if (total / said.length + Math.abs(1 - k) * 0.02 < best.cost) best = { cost: total / said.length + Math.abs(1 - k) * 0.02, picked };
+  }
+  // Số ảnh khớp đúng thì chỉ cần không quá vô lý; dò ra nhiều hơn thì phải khớp chặt.
+  return best.cost < (found.length === said.length ? 0.6 : 0.2) ? best.picked : said;
 }
