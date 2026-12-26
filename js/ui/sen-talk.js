@@ -142,6 +142,7 @@ export function openTalk() {
       spoken = false;
       const button = bubble.querySelector('[data-speak]');
       if (button) speak(button, bubble.querySelector('[data-said]').textContent);
+      else toast(t('sen.noVoice'), 'error'); // trình duyệt này không biết đọc
     },
   });
 

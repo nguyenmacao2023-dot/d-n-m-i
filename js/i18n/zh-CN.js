@@ -364,7 +364,7 @@ export default {
   'sen.play.next': '下一题',
   'sen.listen': '听小莲朗读',
   'sen.stop': '停止朗读',
-  'sen.noVoice': '本机没有这种语言的朗读声音',
+  'sen.noVoice': '手机暂时无法朗读。安卓：设置 → 搜索“文字转语音” → 选择 Google 并下载语言。',
   'sen.hello': '我是小莲。直接输入问题，或在下面选择。',
   'sen.ask': '输入你想问的问题',
   'sen.send': '发送',

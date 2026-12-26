@@ -364,7 +364,7 @@ export default {
   'sen.play.next': 'Câu tiếp theo',
   'sen.listen': 'Nghe Sen đọc',
   'sen.stop': 'Dừng đọc',
-  'sen.noVoice': 'Máy này chưa có giọng đọc tiếng Việt',
+  'sen.noVoice': 'Máy chưa đọc được tiếng Việt. Android: Cài đặt → tìm “Chuyển văn bản thành giọng nói” → chọn Google, tải tiếng Việt.',
   'sen.hello': 'Mình là Sen. Bạn cứ gõ câu hỏi, hoặc chọn việc bên dưới.',
   'sen.ask': 'Gõ câu hỏi cho Sen',
   'sen.send': 'Gửi',

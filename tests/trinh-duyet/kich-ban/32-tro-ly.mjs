@@ -64,6 +64,16 @@ export default [
     await page.getByText('Sen chưa nghe được').waitFor();
     x.same(x.s.state.senAsked, undefined, 'Không nghe được mà vẫn gửi');
   }],
+  ['hỏi bằng giọng mà máy không phát được tiếng: hiện cách bật giọng đọc', async (x) => {
+    x.s.state.sen = { reply: 'Bấm nút Đăng.', topic: 'post' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { speechSynthesis.speak = () => {}; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    await page.click('#sheet [data-mic]');
+    await page.evaluate(() => window.hear('đăng tin thế nào'));
+    await page.getByText('Máy chưa đọc được tiếng Việt').waitFor();
+    x.same(await page.locator('#sheet .sen-bot [data-said]').textContent(), 'Bấm nút Đăng.', 'Mất câu trả lời chữ');
+  }],
   ['nghe liên tục: chỉ câu gọi "Sen ơi" mới gửi, vẫn lướt trang, tắt được', async (x) => {
     x.s.state.sen = { reply: 'Vào Đời sống rồi bấm Xe buýt.', topic: 'bus' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });

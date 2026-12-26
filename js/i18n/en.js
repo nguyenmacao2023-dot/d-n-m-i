@@ -364,7 +364,7 @@ export default {
   'sen.play.next': 'Next',
   'sen.listen': 'Listen',
   'sen.stop': 'Stop',
-  'sen.noVoice': 'This phone has no voice for this language',
+  'sen.noVoice': 'This phone cannot read aloud yet. Android: Settings → search “Text-to-speech” → choose Google and download the language.',
   'sen.hello': 'I am Sen. Type a question, or choose below.',
   'sen.ask': 'Type your question for Sen',
   'sen.send': 'Send',
