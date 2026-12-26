@@ -137,6 +137,14 @@ export default [
     x.same(/\p{Script=Han}/u.test(said[0][1]), false, 'Giọng Việt đọc cả chữ Hán');
     x.same(/^\p{Script=Han}+$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
   }],
+  ['hôm nay có gì: ngày, thời tiết, rồi mới tới ngày lễ sắp tới', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await ask(page, 'hôm nay có gì');
+    const text = await page.locator('#sheet .sen-bot [data-said]').textContent();
+    x.same(text.includes('Sắp tới có:'), false, 'Câu dẫn ngày lễ đứng trước thời tiết');
+    x.same(/\nSắp tới: /.test(text), true, 'Thiếu dòng ngày lễ sắp tới');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });

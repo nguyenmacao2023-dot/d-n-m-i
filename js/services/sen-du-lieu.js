@@ -146,7 +146,7 @@ async function brief() {
   const today = todayInMacao();
   const { data } = getRates();
   const due = readPapers().filter((p) => paperState(p, isoToday()) !== 'ok').slice(0, 2);
-  const lines = [t('sen.data.today', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...weatherLines(), ...holidayLines(today, 1),
+  const lines = [t('sen.data.briefHead', { day: dayText(today), lunar: lunarText(toLunar(today, 'vi')) }), ...weatherLines(), ...holidayLines(today, 1).map((name) => t('sen.data.soon', { name })),
     data ? t('sen.data.money', { from: '1 MOP', to: `${formatNumber(Math.round(vndPer(data, 'MOP')))} VND` }).split('~')[0] : '', ...due.map(paperLine)];
   return { ...text_(lines.filter(Boolean).join('\n'), [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }, { href: '#/giay-to', title: t('sen.data.openPapers') }]), private: due.length > 0, next: chips('tomorrow', 'tet') };
 }
