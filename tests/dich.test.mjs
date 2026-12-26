@@ -137,7 +137,7 @@ test('hàm "dich": đọc tin bằng phiên người gọi, khóa chỉ đi tớ
   assert.doesNotMatch(ai.body, /toi"|1111/); // AI không biết ai hỏi và tin nào
   assert.equal(JSON.stringify(r.calls.filter((c) => c !== ai)).includes('khoa-ai'), false);
   const throttle = r.calls.filter((c) => c.url.includes('account_throttle'));
-  assert.equal(throttle.length, 2);
+  assert.equal(throttle.length, 3); // mỗi giờ, mỗi ngày của người này, rồi cả web
   assert.doesNotMatch(JSON.stringify(throttle.map((c) => c.body)), /toi|RIENG/);
   assert.match(toAi(edge({ body: { message_id: ID, to: 'zh-CN' } }))[0].body, /sang tiếng Trung giản thể/);
 });
