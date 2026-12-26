@@ -411,6 +411,8 @@ export default {
   'sen.data.noInbox': 'No new messages or notifications.',
   'sen.data.openInbox': 'Open messages',
   'sen.data.openNotices': 'Open notifications',
+  'sen.data.phraseSay': '“{vi}” sounds like: {sound}',
+  'sen.data.hearYue': 'Hear it in Cantonese',
   'sen.data.weather': 'Macao weather:',
   'sen.data.now': 'At {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Tomorrow {low} to {high}.',

@@ -411,6 +411,8 @@ export default {
   'sen.data.noInbox': '没有新消息或通知。',
   'sen.data.openInbox': '打开消息',
   'sen.data.openNotices': '打开通知',
+  'sen.data.phraseSay': '“{vi}” 读音近似：{sound}',
+  'sen.data.hearYue': '听粤语',
   'sen.data.weather': '澳门天气：',
   'sen.data.now': '{time}：{temp}，{sky}。',
   'sen.data.tomorrow': '明天 {low} 至 {high}。',

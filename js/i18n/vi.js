@@ -411,6 +411,8 @@ export default {
   'sen.data.noInbox': 'Dạ chưa có tin nhắn hay thông báo mới ạ~',
   'sen.data.openInbox': 'Mở Tin nhắn',
   'sen.data.openNotices': 'Mở Thông báo',
+  'sen.data.phraseSay': 'Dạ “{vi}” đọc gần giống: {sound}',
+  'sen.data.hearYue': 'Nghe tiếng Quảng',
   'sen.data.weather': 'Dạ, thời tiết Macao đây ạ~',
   'sen.data.now': 'Lúc {time}: {temp}, {sky}.',
   'sen.data.tomorrow': 'Ngày mai từ {low} đến {high} ạ.',

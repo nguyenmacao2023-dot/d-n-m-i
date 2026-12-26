@@ -125,6 +125,18 @@ export default [
     await page.locator('#sheet .sen-bot a[href="#/tai-khoan/tin-nhan"]').waitFor();
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
+  ['câu tiếng Quảng: giọng Việt không đọc chữ Hán, có nút nghe bằng giọng Quảng Đông', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => { window.said.push([u.lang, u.text]); u.onstart?.(); u.onend?.(); }; speechSynthesis.getVoices = () => []; });
+    await talk(page);
+    await ask(page, 'cảm ơn tiếng quảng nói sao');
+    await page.click('#sheet .sen-bot [data-speak]');
+    await page.click('#sheet .sen-bot [data-yue]');
+    const said = await page.evaluate(() => window.said);
+    x.same(said.map((s) => s[0]).join(), 'vi-VN,zh-HK', 'Sai giọng đọc');
+    x.same(/\p{Script=Han}/u.test(said[0][1]), false, 'Giọng Việt đọc cả chữ Hán');
+    x.same(/^\p{Script=Han}+$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
+  }],
   ['máy chủ chưa bật: báo rõ và giữ câu hỏi', async (x) => {
     x.allow(/503/);
     const page = await x.open('#/', { user: WHO.sep });
