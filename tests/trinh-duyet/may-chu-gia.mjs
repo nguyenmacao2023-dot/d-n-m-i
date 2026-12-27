@@ -429,10 +429,13 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    if (path === '/functions/v1/viet-tin' && body?.photos) return state.photoCheck ? { json: state.photoCheck } : { json: {} };
     if (path === '/functions/v1/viet-tin' && body?.mine) return { status: 202, json: { queued: 1 } };
     if (path === '/functions/v1/viet-tin' && state.split) return { json: { split: state.split } };
     if (path === '/functions/v1/viet-tin') if (quick.some((r) => r.body.startsWith('Hỏi'))) return { json: { verdict: 'not_listing', ask_message: '', category: 'cho-viet', title: 'Hỏi thẻ xanh', description: 'Câu hỏi.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [], crops: [] } };
     if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', posted_at: '3 phút', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
+    if (path === '/functions/v1/viet-giup') state.helpAsked = body;
+    if (path === '/functions/v1/viet-giup' && state.help === 502) return { status: 502, json: { code: 'ai_failed' } };
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
     if (path === '/functions/v1/van-phong') { if (!isAdmin(me)) return { status: 403, json: { code: 'denied' } }; state.catAsked = body; return state.cat ? { json: { text: state.cat } } : { status: 503, json: { code: 'not_ready' } }; }
     if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; if (body.warm) return { status: 204 }; state.senAsked = body; return state.sen ? { lines: [...(state.sen.reply.match(/[^]{1,9}/gu) ?? []).map((t) => ({ t })), { done: state.sen }] } : { status: 503, json: { code: 'not_ready' } }; }

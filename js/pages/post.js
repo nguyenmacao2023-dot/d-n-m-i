@@ -18,10 +18,11 @@ import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearb
 import { icon } from '../ui/icons.js';
 import { toast, openSheet } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, quickPhotos, draftQuick, readQuickDraft, helpWrite } from '../services/quick.js';
+import { listQuick, quickPhotos, draftQuick, readQuickDraft } from '../services/quick.js';
 import { prepareQuick, afterPublish, learn } from '../services/quick-publish.js';
 import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { openWriter } from '../ui/viet-ho.js';
 import { listingPreview } from './listing.js';
 import { mountGallery } from '../ui/viewer.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
@@ -103,11 +104,11 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
+      ${!isDemo && !quick && html`<div class="ai-help" data-help><button type="button" class="btn btn-quiet btn-block" data-help-write>${t('help.button')}</button>
+        <small>${t('help.hint')}</small><div class="notice" role="status" data-help-note hidden><div></div><button type="button" class="text-btn" data-help-undo hidden>${t('help.undo')}</button></div></div>`}
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
       <div data-extra class="form-part">${categoryFields(selected, v, !listing)}</div>
       ${field('description', t('form.description'), html`<textarea name="description" rows="5" maxlength="3000" aria-describedby="err-description">${v.description ?? ''}</textarea>`, { required: true })}
-      ${!isDemo && !quick && html`<div class="ai-help" data-help><button type="button" class="btn btn-quiet btn-block" data-help-write>${t('help.button')}</button>
-        <small>${t('help.hint')}</small><div class="notice" role="status" data-help-note hidden><div></div><button type="button" class="text-btn" data-help-undo hidden>${t('help.undo')}</button></div></div>`}
       ${field('phone', t('form.phone'), html`<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v.phone ?? ''}" aria-describedby="err-phone">`, { required: true, hint: t(isDemo ? 'form.phoneHintDemo' : 'form.phoneHint') })}
       <p class="notice" data-store-phone hidden>${icon('store')}<span>${t('form.storePhone')}</span></p>
       ${field('area', t('field.area'), html`<select name="area" aria-describedby="err-area"><option value="">${t('form.areaAny')}</option>${options(AREAS.map((a) => [a.id, a.name]), v.area)}</select>`, { hint: t('form.areaHint') })}
@@ -348,7 +349,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         paintPrice();
         keepDraft();
       });
-      /* Viết giúp: thay tiêu đề, mô tả (hoàn tác được); các ô khác chỉ điền khi còn trống; không đụng ô đã gõ. */
+      /* Viết hộ (ui/viet-ho.js): thay tiêu đề, mô tả (hoàn tác được); ô người đăng trả lời trong bảng thì theo họ, ô AI đoán chỉ điền khi còn trống. */
       const helpButton = form.querySelector('[data-help-write]');
       let filled = []; // ô nút này đã điền lần trước: ô nào người đăng chưa sửa thì trả lại trước khi điền tiếp
       const unfill = () => {
@@ -359,44 +360,54 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         }
         filled = [];
       };
-      helpButton?.addEventListener('click', async () => {
+      let byRules = false;
+      const useWriting = (done) => {
         const note = form.querySelector('[data-help-note]');
         const undo = form.querySelector('[data-help-undo]');
         const { title: heading, description: body } = form.elements;
         unfill();
-        const typed = [heading.value, body.value].map((x) => x.trim()).filter(Boolean).join('\n');
-        if (typed.length < 5) { toast(t('help.empty'), 'error'); body.focus(); return; }
-        if (!getUser()) { toast(t('help.login'), 'error'); return; }
-        helpButton.disabled = true;
-        helpButton.textContent = t('help.working');
-        try {
-          const done = await helpWrite(typed);
-          if (!form.isConnected) return;
-          const before = { title: heading.value, description: body.value };
-          const put = (el, value, force = false) => { if (el && value && (force || !el.value)) { const was = el.value; el.value = value; filled.push({ el, was, set: el.value }); el.dispatchEvent(new Event('input', { bubbles: true })); } };
-          const { values } = done;
-          const select = form.elements.category;
-          if (!select.value && values.category) { select.value = values.category; filled.push({ el: select, was: '', set: select.value }); select.dispatchEvent(new Event('change', { bubbles: true })); }
-          if (select.value === values.category) {
-            for (const [key, value] of Object.entries(values.attributes ?? {})) {
-              const boxes = [...form.querySelectorAll(`[data-field="${key}"] input[type=checkbox]`)];
-              if (Array.isArray(value)) { if (!boxes.some((b) => b.checked)) boxes.forEach((b) => { b.checked = value.includes(b.value); }); } else put(form.elements[key], value);
-            }
+        const before = { title: heading.value, description: body.value };
+        const put = (el, value, force = false) => { if (el && value && (force || !el.value)) { const was = el.value; el.value = value; filled.push({ el, was, set: el.value }); el.dispatchEvent(new Event('input', { bubbles: true })); } };
+        const { values, answered = {} } = done;
+        byRules = !done.ai;
+        const select = form.elements.category;
+        const kind = done.category || values.category;
+        if (kind && (done.category || !select.value) && select.value !== kind) { const was = select.value; select.value = kind; filled.push({ el: select, was, set: kind }); select.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (select.value === kind) {
+          // Ô người đăng tự trả lời trong bảng thắng ô AI đoán; ô AI đoán chỉ điền khi còn trống. Loại tin đổi thì các ô kèm theo mới hiện, nên điền nó trước.
+          const all = Object.entries({ ...values.attributes, ...answered }).filter(([key]) => !['price', 'currency', 'area'].includes(key)).sort(([a], [b]) => /Kind$/.test(b) - /Kind$/.test(a));
+          for (const [key, value] of all) {
+            const mine = Array.isArray(answered[key]) ? answered[key].length > 0 : Boolean(answered[key]);
+            const boxes = [...form.querySelectorAll(`[data-field="${key}"] input[type=checkbox]`)];
+            const wanted = mine ? answered[key] : values.attributes?.[key];
+            if (boxes.length) { if (wanted?.length && (mine || !boxes.some((b) => b.checked))) boxes.forEach((b) => { b.checked = wanted.includes(b.value); }); } else if (!(form.elements[key] instanceof RadioNodeList)) { put(form.elements[key], wanted, mine); if (/Kind$/.test(key)) form.elements[key]?.dispatchEvent(new Event('change', { bubbles: true })); }
           }
-          if (values.price && !form.elements.price?.value) { put(form.elements.price, values.price); put(form.elements.currency, values.currency, true); }
-          put(form.elements.area, values.area);
-          put(form.elements.phone, done.phone);
-          put(heading, values.title, done.ai);
-          put(body, values.description, done.ai);
-          paintPrice();
-          note.firstElementChild.textContent = [t(done.ai ? 'help.done' : 'help.basic'), ...done.warnings.map((w) => `• ${w}`)].join('\n');
-          note.hidden = false;
-          undo.hidden = !done.ai;
-          undo.onclick = () => { filled = filled.filter((f) => f.el !== heading && f.el !== body); put(heading, before.title, true); put(body, before.description, true); heading.value = before.title; body.value = before.description; note.hidden = true; };
-          keepDraft();
-        } catch (error) {
-          if (error instanceof AuthRequiredError) toast(t('help.login'), 'error'); else toast(error.message, 'error');
-        } finally { helpButton.disabled = false; helpButton.textContent = t('help.button'); }
+        }
+        const price = answered.price || values.price;
+        if (price && (answered.price || !form.elements.price?.value)) { put(form.elements.price, price, true); put(form.elements.currency, answered.price ? answered.currency : values.currency, true); }
+        put(form.elements.area, answered.area || values.area, Boolean(answered.area));
+        put(form.elements.phone, done.phone);
+        put(heading, values.title, done.ai);
+        put(body, values.description, done.ai);
+        paintPrice();
+        note.firstElementChild.textContent = [t(done.ai ? 'help.done' : 'help.basic'), ...done.warnings.map((w) => `• ${w}`)].join('\n');
+        note.hidden = false;
+        undo.hidden = !done.ai;
+        undo.onclick = () => { filled = filled.filter((f) => f.el !== heading && f.el !== body); put(heading, before.title, true); put(body, before.description, true); heading.value = before.title; body.value = before.description; note.hidden = true; };
+        keepDraft();
+        note.scrollIntoView({ block: 'center' });
+      };
+      helpButton?.addEventListener('click', () => {
+        if (!getUser()) { toast(t('help.login'), 'error'); return; }
+        if (byRules) { unfill(); byRules = false; form.querySelector('[data-help-note]').hidden = true; } // lần trước chỉ đoán bằng quy tắc: bỏ phần đoán, tính lại từ chữ người đăng gõ
+        const { title: heading, description: body, category: select, price, currency, area } = form.elements;
+        const c = getCategory(select.value);
+        const answers = { price: price?.value ?? '', currency: currency?.value || 'MOP', area: area?.value ?? '' };
+        for (const f of c?.fields ?? []) {
+          const el = form.elements[f.key];
+          if (f.type === 'checks') answers[f.key] = [...form.querySelectorAll(`[data-field="${f.key}"] input:checked`)].map((b) => b.value); else if (el?.value) answers[f.key] = el.value;
+        }
+        openWriter({ start: { category: select.value, text: [heading.value, body.value].map((x) => x.trim()).filter(Boolean).join('\n'), answers }, images: [...images], onUse: useWriting });
       });
       const types = root.querySelector('.pt');
       const paintTypes = () => types?.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === form.elements.category.value)));

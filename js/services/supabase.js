@@ -256,7 +256,7 @@ export const rpc = async (name, args, options) => (await write(`/rest/v1/rpc/${n
 export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;
 
 /** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. */
-export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 90000 })).data;
+export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 145000 })).data;
 
 /** AI viết giúp người đăng (functions/viet-giup), cần đăng nhập. */
 /** Hỏi Sen. `onText` nhận phần chữ đã có mỗi khi có thêm; quá `firstBy` mili giây mà chưa có chữ nào thì thôi chờ. */
@@ -269,7 +269,9 @@ export async function askSen(body, { onText = () => {}, firstBy } = {}) {
 }
 /** Đánh thức hàm Sen trước khi người ta kịp hỏi. */
 export const wakeSen = () => authed('/functions/v1/sen', { method: 'POST', body: { warm: true }, timeout: 8000 }).catch(() => {});
-export const writeHelp = async (body) => (await authed('/functions/v1/viet-giup', { method: 'POST', body, timeout: 60000 })).data;
+export const writeHelp = async (body) => (await authed('/functions/v1/viet-giup', { method: 'POST', body, timeout: 90000 })).data;
+/** Quản trị viên nhờ AI nhìn lại ảnh đã cắt của một tin chờ (functions/viet-tin). */
+export const checkPhotos = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 40000 })).data;
 
 /** Hỏi một chú mèo trong văn phòng (functions/van-phong), chỉ quản trị viên. */
 export const askOffice = async (body) => (await authed('/functions/v1/van-phong', { method: 'POST', body: { kind: 'ask', ...body }, timeout: 60000 })).data;
