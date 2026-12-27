@@ -7,6 +7,20 @@ const box = (page) => page.locator('[data-last-check]');
 const allowGps = async (page) => { await page.context().grantPermissions(['geolocation']); await page.context().setGeolocation(HERE); };
 
 export default [
+  ['form đăng tin: Chọn trên bản đồ mở bản đồ Việt đã chia khu, chạm là cắm được ghim', async (x) => {
+    const page = await x.open('#/dang-tin?category=thanh-ly', { user: WHO.lan, width: 1366, height: 800, store: { theme: 'dark' } });
+    await x.more(page.locator('form[data-post]'));
+    await page.locator('[data-pick-map]').click();
+    const map = page.locator('[data-pinbox]');
+    await map.locator('.vm-zone b').first().waitFor();
+    x.same(await map.locator('img[src*="openstreetmap"]').count(), 0, 'Vẫn là bản đồ cũ');
+    if (process.env.CHUP) await map.screenshot({ path: `${process.env.CHUP}/form-map.png` });
+    await map.locator('[data-map]').click({ position: { x: 8, y: 150 } });
+    await page.locator('[data-place-set] p').waitFor();
+    x.same(await map.locator('.vm-pin').count(), 1, 'Chưa cắm được ghim');
+    await map.locator('.vm-zone b').first().click();
+    x.same(await map.locator('.vm-pin').count(), 1, 'Bấm tên khu làm mất ghim');
+  }],
   ['đăng nhanh: quên ghi số thì điền ngay ở bảng hỏi lại, gắn vị trí gần đúng, điểm thật không gửi đi', async (x) => {
     const page = await x.open('#/dang-nhanh', { hoiLai: true });
     await allowGps(page);

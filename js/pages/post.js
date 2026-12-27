@@ -215,7 +215,8 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         canvas.innerHTML = String(html`<p class="vm-wait" role="status">${t('state.loading')}</p>`);
         try {
           const { createMap } = await import('../ui/map-view.js'); // phần bản đồ nặng, đa số người đăng không mở
-          view = await createMap(canvas, { onPick() {}, onTiles: (ok) => { box.nextElementSibling.hidden = ok; }, onSpot: ({ lat, lng }) => setPin(lat, lng, false) });
+          view = await createMap(canvas, { onPick() {}, onZone() {}, room: () => ({ top: 0, bottom: 0, left: 0 }), onTiles: (ok) => { box.nextElementSibling.hidden = ok; }, onSpot: ({ lat, lng }) => setPin(lat, lng, false) }); // bản đồ Việt đã chia khu
+          view?.show([]);
           canvas.querySelector('.vm-wait')?.remove();
           if (spot?.lat !== undefined) view?.spot(spot, true);
         } catch (error) { console.error(error); box.hidden = true; b.setAttribute('aria-expanded', 'false'); placeError(t('form.placeMapBad')); }
