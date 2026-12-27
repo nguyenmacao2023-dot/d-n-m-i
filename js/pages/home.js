@@ -34,6 +34,12 @@ const TILES = [['viec-lam', 'm-work', 'tile.jobs', 'g'], ['tim-tro', 'm-home', '
   ['cho-viet', 'm-star', 'tile.viet', 'r'], ['sua-chuyen-nha', 'm-tool', 'tile.services', 'c'], ['gui-do', 'm-bus', 'tile.send', 'y'], ['', 'm-grid', 'tile.all', 's']];
 const tiles = () => gemGrid(TILES.map(([slug, name, key, tone]) => [slug ? `#/danh-muc/${slug}` : '#/danh-muc', name, t(key), tone]), t('home.main'));
 
+/* Kiểu Cơ bản: ba việc chính đứng to ở trên, năm ô còn lại thành một hàng nhỏ. */
+const MAIN = ['tim-tro', 'viec-lam', 'thanh-ly'];
+const tileItem = ([slug, name, key, tone]) => [slug ? `#/danh-muc/${slug}` : '#/danh-muc', name, t(key), tone];
+const mainTiles = () => html`<div class="main-tiles">${gemGrid(MAIN.map((slug) => tileItem(TILES.find(([s]) => s === slug))), t('home.main'))}</div>
+  <div class="more-tiles">${gemGrid(TILES.filter(([slug]) => !MAIN.includes(slug)).map(tileItem), t('tile.all'))}</div>`;
+
 const talkCard = (p) => html`<a class="talk" href="#/bai/${p.id}"><span class="talk-head">${avatar(p.author.name, '', p.author.avatar)}<span><b>${p.author.name}</b><small>${TOPICS[p.topic]} · ${timeAgo(p.createdAt)}</small></span></span>
   <span class="talk-text">${p.content}</span><span class="talk-foot"><span>${icon('heart')}${p.likeCount}</span><span>${icon('message-circle')}${p.commentCount}</span></span></a>`;
 
@@ -142,12 +148,14 @@ export async function homePage() {
       ${laterBox('shops')}
       ${laterBox('news')}
       ${foot}</div>` : html`<div class="market">${installBar()}
-      ${pageHead(t('nav.market'), bellButton())}
-      ${dayBanner()}
+      ${pageHead('Chợ Việt Macao', bellButton())}
       ${search}
-      ${top}
-      ${tiles()}
-      ${rest}
+      ${mainTiles()}
+      <div data-listings>${listings ?? waiting(full)}</div>
+      ${weatherAlert()}
+      ${paperNotice()}
+      ${todayRow('#/song-o-macao')}
+      ${dayBanner()}
       ${foot}</div>`,
     mount(root) {
       mountDayBanner(root);

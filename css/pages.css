@@ -341,8 +341,8 @@
 .flyer .menu-list { margin-top: 0; }
 .flyer .menu-list small { display: block; color: var(--text-2); font-weight: 400; font-size: 13px; }
 /* Trợ lý Sen: chú mèo nhỏ nổi trên màn hình. Ẩn ở nơi sẽ che nút: thanh hành động, ô soạn tin, bản đồ. */
-.sen-pet { position: fixed; z-index: 19; right: max(6px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 30px); width: 72px; height: 72px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .3s; }
-.has-fab .sen-pet { bottom: calc(var(--nav-h) + var(--safe-b) + 76px); }
+.sen-pet { position: fixed; z-index: 19; right: max(6px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 30px); width: 54px; height: 54px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .3s; }
+.has-fab .sen-pet { right: calc(max(14px, var(--safe-x)) + 112px); bottom: calc(var(--nav-h) + var(--safe-b) + 10px); }
 .sen-art { display: block; pointer-events: none; }
 .sen-art svg { display: block; width: 100%; height: auto; overflow: visible; }
 .bare .sen, .has-action-bar .sen, body:has(.comment-bar, .vm-stage) .sen { display: none; }

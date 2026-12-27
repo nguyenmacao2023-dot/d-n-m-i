@@ -744,3 +744,16 @@
 .ins-steps small { grid-column: 1; color: var(--text-2); font-size: 13px; line-height: 1.4; }
 .ins-key { grid-column: 2; grid-row: 1 / span 2; width: 34px; height: 34px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #1f6fd6; }
 @media (max-width: 340px) { .ins-bar { gap: 8px; } .ins-bar .btn { padding: 0 13px; } .ins-bar small { display: none; } }
+
+/* Trang Chợ kiểu Cơ bản: ba ô chính to, năm ô phụ nhỏ, bảng mở từ nút Đăng. */
+.market > :is(.main-tiles, .more-tiles) { margin-top: 12px; }
+.main-tiles .gems { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; border: 0; background: none; }
+.main-tiles .gems a { justify-content: center; gap: 8px; min-height: 104px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); }
+.main-tiles .gem .icon { width: 38px; height: 38px; }
+.main-tiles .gems b { font-size: 15px; font-weight: 700; }
+.more-tiles .gems { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 12px 4px; }
+.more-tiles .gem .icon { width: 24px; height: 24px; }
+.post-sheet { padding-bottom: 8px; }
+.post-sheet .qp-types { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.post-sheet .qp-types a { justify-content: center; min-height: 84px; border: 1px solid var(--line); border-radius: 16px; }
+.post-sheet .qp-types b { font-size: 13px; }

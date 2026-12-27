@@ -9,6 +9,7 @@ import { watchTheme } from './core/theme.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
 import { initBuddy } from './ui/buddy.js';
 import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
+import { postSheet } from './ui/post-types.js';
 import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
 import { icon } from './ui/icons.js';
@@ -129,6 +130,13 @@ const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-maca
 const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
 // Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
 const FAB = ['home', 'living', 'explore', 'profile'];
+
+// Nút Đăng mở bảng đủ các cách đăng; mở trong thẻ mới thì vẫn tới trang Đăng tin.
+nav.addEventListener('click', (e) => {
+  if (!e.target.closest('.nav-post') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  openSheet(t('qp.title'), postSheet(), 'is-post');
+});
 
 let unread = 0;
 let chats = 0;

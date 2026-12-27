@@ -27,6 +27,10 @@ const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t
 export const quickPost = () => html`<section class="qp" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2><a class="qp-go" href="#/dang-tin">${icon('m-plus')}${t('qp.go')}</a></div>
   <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</section>`;
 
+/** Bảng mở ra từ nút Đăng: đủ mọi cách đăng ở một chỗ. */
+export const postSheet = () => html`<div class="post-sheet">${quickCard()}
+  <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav></div>`;
+
 /** Hàng chọn loại ở đầu trang Đăng tin. Loại có biểu mẫu tin đăng thì đổi ngay tại chỗ (data-type), loại khác thì sang trang của nó. */
 export const typePicker = (category = '') => html`<section class="qp pt" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2></div>
   <div class="qp-types">${POST_TYPES.map((p) => (p.category ? html`<button type="button" data-type="${p.category}" aria-pressed="${String(p.category === category)}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></button>` : html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`))}</div></section>`;
