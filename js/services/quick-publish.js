@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
-import { LIMITS, nearby, cleanPlace } from './rules.js';
+import { LIMITS, nearby, cleanPlace, areaAt } from './rules.js';
 import * as api from './supabase.js';
 import { cropShots, dropTwins, findCrops, snapCrops, labelPhotos, polishPhotos, findPlace, illustration, handOver, deleteQuick } from './quick.js';
 
@@ -22,8 +22,11 @@ export async function prepareQuick(quick, ai) {
   const images = [...await labelPhotos(chosen, quick.images.length ? ai.items ?? [] : items, ai.values.currency).catch(() => chosen), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
   const values = { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' };
   // Bài nhắc mốc quen (Chợ Đỏ, Ba Đèn, tên khu) thì ghim sẵn ở mức gần đúng; người duyệt đổi hoặc bỏ được.
-  const place = findPlace(`${values.title}\n${values.description}\n${quick.body ?? ''}`);
-  if (place) Object.assign(values, { area: values.area || place.area, place: { name: place.name, ...nearby(place) } });
+  // Người gửi tự gắn vị trí thì theo họ, không đoán từ chữ.
+  const pinned = cleanPlace(quick.place);
+  const place = pinned ?? findPlace(`${values.title}\n${values.description}\n${quick.body ?? ''}`);
+  if (pinned) Object.assign(values, { area: areaAt(pinned), place: pinned });
+  else if (place) Object.assign(values, { area: values.area || place.area, place: { name: place.name, ...nearby(place) } });
   // Không có ảnh thì vẽ ảnh tượng trưng theo loại tin.
   const category = getCategory(values.category);
   if (!images.length && category && ['ready', 'ask'].includes(ai.verdict)) {

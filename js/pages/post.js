@@ -22,6 +22,7 @@ import { listQuick, quickPhotos, draftQuick, readQuickDraft } from '../services/
 import { prepareQuick, afterPublish, learn } from '../services/quick-publish.js';
 import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
+import { lastCheck } from '../ui/last-check.js';
 import { openWriter } from '../ui/viet-ho.js';
 import { openPreview } from './listing.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
@@ -460,6 +461,28 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       const start = JSON.stringify(read());
       if (!listing && !form.elements.area.value && storeOf()?.area) form.elements.area.value = storeOf().area;
       const send = () => { if (form.isConnected) form.requestSubmit(); };
+      // Hỏi lại số điện thoại và vị trí ngay trước khi đăng tin mới. Sửa tin và duyệt tin người khác gửi thì không hỏi.
+      let isChecked = Boolean(listing || quick);
+      const checkFirst = async () => {
+        if (view) { const box = placeField.querySelector('[data-pinbox]'); box.hidden = true; placeField.querySelector('[data-pick-map]').setAttribute('aria-expanded', 'false'); view = null; } // mỗi lúc chỉ có một bản đồ
+        const done = await lastCheck({ phone: storeOf()?.contacts.phone ? null : form.elements.phone.value.trim(), place: spot?.url ? undefined : spot && { name: form.elements.place.value.trim(), ...spot }, send: label });
+        if (!done || !form.isConnected) return;
+        if (!storeOf()?.contacts.phone) form.elements.phone.value = done.phone;
+        if (done.place) {
+          const { name = '', ...pinned } = done.place;
+          spot = pinned;
+          mode = spot.near ? 'near' : 'exact';
+          agreed = !spot.near;
+          if (!form.elements.place.value.trim()) form.elements.place.value = name;
+          const area = form.elements.area;
+          if (!area.value || area.value === guessed) { guessed = areaAt(spot); area.value = guessed; }
+        } else if (spot && !spot.url) { spot = null; mode = 'area'; agreed = false; }
+        paintSpot();
+        paintMode();
+        keepDraft();
+        isChecked = true;
+        send();
+      };
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
@@ -470,10 +493,12 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         const errors = validateListing(input, { isNew: !listing, old: listing?.attributes });
         if (needsYes()) { errors.place ??= t('room.exactNeed'); askExact(true); }
         show(errors);
-        if (Object.keys(errors).length) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
+        const onlyPhone = !isChecked && Object.keys(errors).join() === 'phone'; // thiếu mỗi số thì điền ngay ở bảng hỏi lại
+        if (Object.keys(errors).length && !onlyPhone) { const first = form.querySelector('[aria-invalid]'); first?.focus({ preventScroll: true }); first?.closest('.field').scrollIntoView({ block: 'center' }); toast(t('form.checkFields'), 'error'); return; }
         // Khách: giữ cả ảnh rồi mới mời đăng nhập, vào xong là đăng tiếp luôn. Đăng nhập bằng Google thì trang tải lại và mở đúng nháp này.
         if (!getUser() && user === GUEST) { writeGuestDraft('listing', input); openGate(t('post.gate'), send, '#/dang-tin'); return; }
         if (user === GUEST) user = getUser();
+        if (!isChecked) { checkFirst(); return; }
         button.disabled = true;
         isSent = true;
         keepDraft();

@@ -84,11 +84,13 @@ export function createTest({ browser, app, origin }) {
     /** Đợi tới khi điều kiện đúng (dữ liệu trên máy chủ giả đổi sau khi mạng chạy xong). */
     async until(check, message, ms = 6000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Failure(`${message} (đợi ${ms} ms)`); await new Promise((r) => { setTimeout(r, 40); }); } },
     // Phần lớn bài thử dựa vào trang chủ đầy đủ (kiểu Nâng cao). Kiểu Cơ bản, mặc định của ứng dụng, có bài riêng ở kich-ban/23-hai-kieu.mjs.
-    async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null, agent = null, before = null } = {}) {
+    async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null, agent = null, before = null, hoiLai = false } = {}) {
       const context = await browser.newContext({ viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, ...(agent && { userAgent: agent }), permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
       // Các bài chạy song song dùng chung một bộ nhớ tạm: mỗi trang đọc lại đúng chữ chính nó vừa chép.
       await context.addInitScript(() => { const c = navigator.clipboard; if (!c) return; const [write, read] = [c.writeText.bind(c), c.readText.bind(c)]; let mine = null; c.writeText = async (text) => { await write(text); mine = text; }; c.readText = async () => mine ?? read(); });
+      // Bảng hỏi lại số điện thoại và vị trí có bài riêng (kich-ban/39-hoi-lai.mjs, hoiLai: true); các bài khác bấm gửi luôn.
+      if (!hoiLai) await context.addInitScript(() => { new MutationObserver(() => { const b = document.querySelector('[data-check-send]:not([data-da-bam])'); if (b) { b.dataset.daBam = '1'; b.click(); } }).observe(document, { childList: true, subtree: true }); });
       if (before) await context.addInitScript(before);
       context.setDefaultTimeout(8000);
       const base = host ? `https://${host}` : origin;

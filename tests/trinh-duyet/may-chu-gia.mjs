@@ -547,6 +547,7 @@ export function createServer({ categories = {} } = {}) {
     decline_offer({ p_id }, me) { const o = db.offers.find((x) => x.id === p_id && listingOf(x.wanted_id).owner_id === me && x.status === 'new'); if (!o) throw new DbError('P0002'); o.status = 'declined'; return null; },
     withdraw_offer({ p_wanted }, me) { const o = db.offers.find((x) => x.wanted_id === p_wanted && x.user_id === me && x.status === 'new'); if (!o) throw new DbError('P0002'); o.status = 'withdrawn'; return null; },
     submit_quick_post: (a, me) => { quick.push({ user_id: me?.id ?? me, id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
+    submit_quick_post_at: (a, me) => { RPC.submit_quick_post(a, me); quick.at(-1).place = a.p_place; return null; },
     admin_quick_posts: () => quick,
     hand_over_listing: ({ p_listing, p_quick }, me) => {
       const from = quick.find((r) => r.id === p_quick); const l = db.listings.find((x) => x.id === p_listing);

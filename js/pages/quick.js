@@ -10,11 +10,12 @@ import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
 import { prepareQuick, publishInput, afterPublish, learn, lessonStats, recentListings } from '../services/quick-publish.js';
 import { toTell, leftToReview } from '../ui/post-types.js';
-import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, deleteQuick, myQuick, answerQuick, skipQuick } from '../services/quick.js';
+import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, deleteQuick, myQuick, answerQuick, skipQuick, phoneIn } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings, postedTwin } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite, closePush } from '../services/push.js';
 import { toast, openSheet, closeSheet } from '../ui/overlay.js';
+import { lastCheck } from '../ui/last-check.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
 import { photoButton } from '../ui/viewer.js';
@@ -130,22 +131,30 @@ export async function quickPage(_, query) {
       const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });
       // Ảnh màn hình giữ cỡ lớn hơn để chữ còn đọc được, và không quá cỡ AI nhận (để khung cắt khớp điểm ảnh).
       const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 6, maxSide: SHOT, button });
+      let place = null; // giữ lại khi người gửi quay về sửa bài
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (button.disabled) return;
         const body = form.elements.body.value.trim();
-        const phone = form.elements.phone.value.replace(/[ .-]/g, '');
-        error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : !(!phone && shots.length) && !/^\+?\d{8,19}$/.test(phone) ? t('quick.badPhone') : '';
+        error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : '';
         const seller = cleanSeller(form.elements.seller.value);
         const typed = form.elements.source.value.trim();
         const source = cleanSource(typed);
         if (!error.textContent && typed && !source) error.textContent = t('source.bad');
         if (error.textContent) return;
         if (isDemo) { error.textContent = t('form.preview'); return; }
+        const typedPhone = form.elements.phone.value.trim();
+        const told = typedPhone || phoneIn(body);
+        const checked = await lastCheck({ phone: told, optional: shots.length > 0, found: !typedPhone && Boolean(told), place: hasFeature('viTriNhanh') ? place : undefined, send: t('quick.send') });
+        if (!checked || !form.isConnected) return;
+        place = checked.place;
+        form.elements.phone.value = checked.phone;
+        form.dispatchEvent(new Event('input'));
+        const phone = checked.phone.replace(/[ .()-]/g, '');
         button.disabled = true;
         try {
           if (account && !getUser()) await quickSignIn();
-          await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source });
+          await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source, place });
           writeMine();
           clearGuestDraft('quick');
           // Bot viết xong thì câu hỏi (nếu có) hiện ngay phía trên, không phải đi tìm.
@@ -273,6 +282,7 @@ export async function reviewQuickPage() {
   const card = (r) => html`<article class="card admin-card" data-quick="${r.id}">
       <p class="muted small">${timeAgo(r.created_at)} · ${r.phone || (r.draft && readQuickDraft(r.draft).phone) || t('quick.noPhone')}${(r.seller || (r.draft && readQuickDraft(r.draft).seller)) && ` · ${r.seller || readQuickDraft(r.draft).seller}`}</p>
       ${cleanSource(r.source) && html`<p><a href="${cleanSource(r.source)}" target="_blank" rel="noopener noreferrer">${t('source.open')}</a></p>`}${r.body && html`<blockquote>${r.body}</blockquote>`}
+      ${r.place && html`<p class="small" data-pinned>${icon('map-pin')} ${t('check.pinned')}: ${[r.place.name, t(`room.where.${r.place.near ? 'near' : 'exact'}`)].filter(Boolean).join(' · ')}</p>`}
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}${!ready.has(r.id) && html`<br>${readQuickDraft(r.draft).values.title}`}</span></p>`}

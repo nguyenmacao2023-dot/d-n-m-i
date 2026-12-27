@@ -35,9 +35,10 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    dich: hàm dich, dịch tin nhắn cho máy không tự dịch được, đã cài trên Production ngày 26/12/2026; chưa có thì nút Dịch nói thật là máy này chưa dịch được.
    botHoi: bot hỏi lại người gửi và nhận câu trả lời ở trang Đăng nhanh; quick_posts_answer.sql rồi mới cài hàm viet-tin, đã chạy trên Production ngày 26/12/2026.
    khoiHoi: nút "Không cần bổ sung" cho người gửi; quick_posts_skip.sql, CHƯA chạy trên Production.
+   viTriNhanh: người gửi Đăng nhanh gắn được vị trí; quick_posts_place.sql, CHƯA chạy trên Production.
    goiY: gợi ý tin có sẵn cho người đang tìm; hàm push bản mới rồi listing_offers.sql, CHƯA chạy ở đâu.
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn. */
-const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: false, goiY: false };
+const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: false, viTriNhanh: false, goiY: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 
 // Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.

@@ -8,12 +8,13 @@ import { guessTyped } from './quick-rules.js';
 import { findPhotos, matchCrops, matchRows, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
-export const sendQuick = async ({ body, phone, images, shots, seller, source }) => {
-  await api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
+export const sendQuick = async ({ body, phone, images, shots, seller, source, place = null }) => {
+  const post = { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source };
+  if (place && hasFeature('viTriNhanh')) await api.rpc('submit_quick_post_at', { ...post, p_place: place }, { timeout: 60000 }); else await api.rpc('submit_quick_post', post, { timeout: 60000 });
   writeStore('cho-bot', true);
 };
 // Danh sách chỉ lấy chữ: mỗi ảnh chụp vài trăm KB, tải kèm thì ba mươi tin trên mạng chậm là quá giờ, trang không mở được.
-export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id,body,phone,created_at,seller,source,draft,user_id', {}) : []);
+export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc(`admin_quick_posts?select=id,body,phone,created_at,seller,source,draft,user_id${hasFeature('viTriNhanh') ? ',place' : ''}`, {}) : []);
 const photos = new Map();
 /** Ảnh của một tin chờ. Ảnh tin chờ không đổi nên nhớ lại: đăng xong một tin rồi quay về danh sách thì không tải lại. */
 export async function quickPhotos(id) {
@@ -76,6 +77,9 @@ export function readQuickDraft(ai) {
 
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
 const OWN_PHONE = /(?<!\d)(?:(?:\+?853[ .-]?)?6\d{3}[ .-]?\d{4}|(?:\+84|0)\d{9})(?!\d)/;
+
+/** Số điện thoại người gửi đã ghi trong bài, để hỏi lại cho chắc; không có thì ''. */
+export const phoneIn = (typed) => OWN_PHONE.exec(typed)?.[0].trim() ?? '';
 
 /** Viết hộ người đăng từ câu trả lời, chữ gõ vội và ảnh. Máy chủ chưa bật AI thì đoán vài ô bằng quy tắc có sẵn, không viết lại câu chữ.
     facts: [{ label, value }]. style: short | full | warm khi xin viết lại bản previous. */

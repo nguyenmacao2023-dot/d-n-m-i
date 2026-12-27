@@ -354,3 +354,13 @@ fieldset.field.checks .check span { min-height: 44px; display: inline-flex; alig
 .quick-pick small { display: block; margin-top: 4px; }
 .quick-pick .btn { margin-top: 12px; }
 .ask-row { flex-wrap: wrap; margin: 6px 0; }
+/* Bảng hỏi lại trước khi gửi (js/ui/last-check.js) */
+.last-check .card { padding: 14px; }
+.last-check .field > span, .last-check-head { display: flex; align-items: center; gap: 8px; font-size: 15.5px; }
+.last-check .field > span .icon, .last-check-head .icon { flex: none; width: 19px; height: 19px; color: var(--accent); }
+.last-check [data-yes], .last-check [data-here] { margin-top: 10px; }
+.last-check [data-yes][hidden] { display: none; }
+.last-check [name=phone] { font-size: 18px; font-weight: 600; letter-spacing: .02em; }
+.last-check-or { margin-top: 10px; font-size: 13.5px; }
+.last-check .text-btn { min-height: 44px; }
+.last-check-back { display: block; margin: 0 auto; }

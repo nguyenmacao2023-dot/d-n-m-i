@@ -87,7 +87,7 @@ export function groundOf(L, map, { images = false, isLive, onTiles }) {
 /** Tải sẵn thư viện bản đồ trong lúc chờ dữ liệu. Lỗi thì createMap sẽ tải lại và báo. */
 export const preloadMap = () => { loadLeaflet().catch(() => {}); loadPastel(); };
 let live = null; // mỗi lúc chỉ có một bản đồ
-/** onSpot({lat,lng}): chế độ đặt ghim, dùng khi đề xuất địa điểm. onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): nền tải được hay không.
+/** onSpot({lat,lng}): chế độ đặt ghim, dùng khi đề xuất địa điểm. Có cả onSpot và onZone thì đặt ghim trên bản đồ pastel đã chia khu: bấm tên khu để phóng tới, bấm chỗ khác để cắm. onPick(id|null): người dùng bấm ghim, hoặc bấm ra chỗ trống. onTiles(ok): nền tải được hay không.
     onZone(id): bấm vào một khu; có hàm này thì bản đồ chia khu và mở ở bán đảo. room(): phần bị ô tìm, thẻ… che ở mỗi cạnh, tính bằng điểm ảnh. */
 export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = () => ({ top: 56, bottom: 10, left: 0 }) }) {
   const L = await loadLeaflet();
@@ -102,7 +102,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const fitTo = (bounds, more = {}) => { const { top, bottom, left } = room(); map.fitBounds(bounds, { paddingTopLeft: [10 + left, 10 + top], paddingBottomRight: [10, 10 + bottom], animate: !calm, ...more }); };
   fitTo(onZone ? START : MACAO, { animate: false, maxZoom: 14.25 });
 
-  const ground = groundOf(L, map, { images: Boolean(onSpot), isLive: () => live === map, onTiles });
+  const ground = groundOf(L, map, { images: Boolean(onSpot) && !onZone, isLive: () => live === map, onTiles });
 
   const zones = L.layerGroup().addTo(map);
   const names = L.layerGroup().addTo(map);
@@ -132,7 +132,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const showsPins = () => !onZone || isSearching || Boolean(zone) || map.getZoom() >= PINS;
   const shapes = !onZone ? [] : ZONES.map((z, i) => {
     const shape = L.polygon(z.ring, { color: '#6d7c8b', weight: 1, dashArray: '4 3', fillColor: TONES[i % TONES.length], fillOpacity: 0.16, smoothFactor: 0.6 }).addTo(zones);
-    shape.on('click', (ev) => { L.DomEvent.stop(ev); if (chosen || z.id === zone || (showsPins() && !zone)) onPick(null); else onZone(z.id); });
+    shape.on('click', (ev) => { if (onSpot) return; L.DomEvent.stop(ev); if (chosen || z.id === zone || (showsPins() && !zone)) onPick(null); else onZone(z.id); });
     return [z, shape];
   });
   const paintZones = () => shapes.forEach(([z, shape]) => {
@@ -148,7 +148,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     const count = (test) => places.filter(test).length;
     const list = map.getZoom() < NAMES
       ? AREAS.map((a) => ({ id: `area:${a.id}`, name: a.short ?? a.name, at: AREA_AT[a.id], n: count((p) => p.area === a.id), go: () => fitTo(L.latLngBounds(ZONES.filter((z) => z.area === a.id).flatMap((z) => z.ring)), { maxZoom: 14.25 }) }))
-      : ZONES.map((z) => ({ id: z.id, name: zoneName(z), at: z.at, n: count((p) => zoneOf(p) === z.id), go: () => onZone(z.id) }));
+      : ZONES.map((z) => ({ id: z.id, name: zoneName(z), at: z.at, n: count((p) => zoneOf(p) === z.id), go: () => (onSpot ? fitTo(z.ring, { maxZoom: 16 }) : onZone(z.id)) }));
     const taken = ads.map((p) => { const { x, y } = map.latLngToLayerPoint([p.lat, p.lng]); const left = x - (p.kind === 'nha-tro' ? 86 : -28); return [left, y - 17, left + 58, y + 17]; });
     const hits = (r) => taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
     for (const it of list.sort((a, b) => b.n - a.n)) {
