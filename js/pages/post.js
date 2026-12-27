@@ -12,7 +12,7 @@ import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate, openLogin } from '../ui/auth.js';
-import { quickCard, typePicker, justPosted, toTell, leftToReview } from '../ui/post-types.js';
+import { quickCard, postWays, typePicker, justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
@@ -545,6 +545,10 @@ export async function postPage(_, query) {
   const start = { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) };
   const hasText = (d) => Boolean(d && (d.title || d.description || d.price || d.phone || cleanPlace(d.place)));
   const guest = readGuestDraft('listing');
+  // Mở trống và không có bài viết dở: hỏi muốn đăng kiểu nào trước đã.
+  if (hasFeature('dangNhanh') && !Object.keys(query).length && !hasText(guest) && !(user && hasText(readDraft('listing', user.id)))) {
+    return { title, nav: 'post', body: html`${topBar({ title, back: '#/' })}<h2 class="pw-title">${t('pw.title')}</h2>${postWays()}` };
+  }
   if (!user) return listingForm({ title, user: null, values: hasText(guest) ? { ...guest, ...(query.category && { category: query.category }) } : start, restored: hasText(guest) });
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.
   if (query.nhanh) {

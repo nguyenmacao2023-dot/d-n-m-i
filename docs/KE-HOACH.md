@@ -15,7 +15,7 @@ Trang chủ, danh mục (16), khám phá, chi tiết tin, cửa hàng, liên h�
 ### Giả định
 
 - Chưa có ảnh tham chiếu V17 đầy đủ, chỉ có banner. Bố cục và màu theo đặc tả bằng chữ, chưa đo được độ giống 95%.
-- Font Be Vietnam Pro và Dancing Script, logo túi hàng và icon là lựa chọn gần đúng.
+- Font Be Vietnam Pro và Baloo 2, logo túi hàng và icon là lựa chọn gần đúng.
 - Số `+853 0000 xxxx`, cửa hàng, giá, lượt thích là dữ liệu mẫu. Liên kết mạng xã hội mẫu chỉ mở trang chủ của dịch vụ.
 - Ảnh chưa có đúng nội dung thì hiện khung thay thế (bún thịt nướng, cơm tấm, gỏi cuốn, xôi, chuyển nhà).
 

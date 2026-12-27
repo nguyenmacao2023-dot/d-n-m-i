@@ -6,9 +6,9 @@
 .call-who .person-avatar { width: 112px; height: 112px; font-size: 42px; }
 .call-who h2 { max-width: 100%; font-size: 24px; overflow-wrap: anywhere; }
 .call-who [data-status] { max-width: 34ch; font-size: 16px; font-variant-numeric: tabular-nums; }
-.call-tip { color: #b9d6ca; font-size: 13px; }
+.call-tip { color: #b9d6ca; font-size: 14px; }
 .call-keys { display: flex; justify-content: center; gap: clamp(6px, 4vw, 28px); }
-.call-key { display: grid; justify-items: center; align-content: start; gap: 8px; width: clamp(64px, 19vw, 80px); font-size: 13px; }
+.call-key { display: grid; justify-items: center; align-content: start; gap: 8px; width: clamp(64px, 19vw, 80px); font-size: 14px; }
 .call-key button { display: grid; place-items: center; width: clamp(60px, 17vw, 68px); height: clamp(60px, 17vw, 68px); border-radius: 50%; background: rgb(255 255 255 / .16); }
 .call-key button .icon, .call-key button svg { width: 28px; height: 28px; }
 .call-key button:disabled { opacity: .55; }

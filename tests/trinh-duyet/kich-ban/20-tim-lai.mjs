@@ -160,7 +160,7 @@ export default [
     x.same(await other.locator('form[data-post] [name=title]').inputValue(), '', 'Người khác');
   }],
   ['đang có nháp: hỏi trước khi bỏ; mở thẳng địa chỉ thì nháp vẫn thắng', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.lan });
     await put(page.locator('form[data-post]'), 'title', 'Nháp quan trọng');
     await page.waitForTimeout(400);
     await x.go(page, `#/dang-tin?tu=${TIN.xe}`);

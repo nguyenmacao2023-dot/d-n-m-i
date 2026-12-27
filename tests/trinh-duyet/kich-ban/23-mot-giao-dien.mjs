@@ -38,8 +38,10 @@ export default [
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
     await page.locator('#nav a.nav-post').click();
-    x.same([await page.locator('dialog[open] .qp-types a').count(), await page.locator('dialog[open] .qp-need .chip').count()], [6, 4], 'Bảng mở từ nút Đăng: các loại đăng và tin cần');
-    await page.locator('dialog[open] .qp-types a').first().click();
+    x.same([await page.locator('dialog[open] .pw-card').count(), await page.locator('dialog[open] .qp-need .chip').count(), await page.locator('dialog[open] .pw-also a').count()], [2, 4, 2], 'Bảng mở từ nút Đăng: hai cách đăng, tin cần tìm, bài viết và địa điểm');
+    await page.locator('dialog[open] .pw-need summary').click();
+    x.ok(await page.locator('dialog[open] .qp-need .chip').first().isVisible(), 'Đăng tin cần tìm không mở');
+    await page.locator('dialog[open] [data-self]').click();
     await page.waitForFunction(() => location.hash.startsWith('#/dang-tin') && !document.querySelector('dialog[open]'));
     await page.locator('#nav a.nav-post').waitFor({ state: 'detached' });
   }],

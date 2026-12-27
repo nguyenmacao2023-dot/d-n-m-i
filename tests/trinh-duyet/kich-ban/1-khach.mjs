@@ -72,9 +72,10 @@ export default [
     }
     x.same(x.s.log.filter((r) => ['POST', 'PATCH', 'DELETE'].includes(r.method) && !/rpc\/listing_contact|auth\/v1/.test(r.path)).map((r) => r.path), [], 'Khách không được gửi yêu cầu ghi');
   }],
-  ['bấm Tin nhắn ở thanh dưới: mời đăng nhập rồi đi tiếp; bấm Đăng tin thì mở biểu mẫu ngay', async (x) => {
+  ['bấm Tin nhắn ở thanh dưới: mời đăng nhập rồi đi tiếp; bấm Đăng tin thì chọn cách đăng rồi mở biểu mẫu ngay', async (x) => {
     const page = await x.open('#/');
     await page.locator('a[href="#/dang-tin"]:visible').first().click();
+    await page.locator('a[data-self]:visible').click();
     await page.locator('form[data-post]').waitFor();
     x.same(await page.locator('#sheet[open]').count(), 0, 'Đăng tin không hỏi tài khoản trước');
     await x.go(page, '#/');

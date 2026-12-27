@@ -13,7 +13,7 @@ const count = (page) => viewer(page).locator('.gallery-count').innerText();
 
 export default [
   ['đăng việc có lương mà không ghi tính theo gì: chặn đúng ô đó; chọn rồi thì gửi được và hiện cạnh lương', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'viec-lam', { ...JOB, title: 'Phụ quán buổi tối', price: '45' });
     await form.locator('[type=submit]').click();
     await form.locator('[name=payPer][aria-invalid]').waitFor();
@@ -29,7 +29,7 @@ export default [
     x.ok(has((await cardText(page, made)).replace(/\s+/g, ' '), '45 MOP / giờ'), 'Thẻ tin thiếu đơn vị');
   }],
   ['việc không ghi lương: không đòi đơn vị, đã chọn rồi xóa lương thì không gửi đơn vị', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'viec-lam', { ...JOB, title: 'Phụ quán cuối tuần', price: '300', payPer: 'ngày' });
     await put(form, 'price', '');
     const { data } = await send(x, page);
@@ -48,7 +48,7 @@ export default [
     x.same([await price(page), row(x, old).category_data.payPer], ['9.000 MOP / tháng', 'tháng'], 'Sau khi chọn');
   }],
   ['tin trọ chọn sẵn theo tháng, đổi được; đổi danh mục qua lại không mang đơn vị sai sang', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'viec-lam', { ...JOB, price: '50', payPer: 'giờ' });
     await form.locator('[name=category]').selectOption('tim-tro');
     x.same(await form.locator('[name=payPer]').inputValue(), 'tháng', 'Đơn vị khi sang tin trọ');

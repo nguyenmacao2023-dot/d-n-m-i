@@ -49,6 +49,6 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted { color: var(--text-2); }
-.small { font-size: 12.5px; margin-top: 16px; }
+.small { font-size: 14px; margin-top: 16px; }
 @media (min-width: 700px) { :root { --gutter: max(24px, var(--safe-x)); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

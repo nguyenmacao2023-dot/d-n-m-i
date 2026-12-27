@@ -38,16 +38,22 @@ export async function botAsks() {
   } catch (error) { console.warn(error); return ''; }
 }
 
-/** Đăng tin nhanh: gửi ảnh chụp hoặc dán bài có sẵn, không cần tài khoản. Đứng ngay đầu trang Chợ và đầu mọi trang đăng;
-    thêm loại đăng mới vào TYPES thì trang của loại đó cũng phải mở đầu bằng thẻ này (tests/trinh-duyet/kich-ban/25-dang-tin-nhanh.mjs kiểm). Database chưa có phần này thì trả về false. */
-export const quickCard = () => hasFeature('dangNhanh') && html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t(hasFeature('nhanhTaiKhoan') ? 'qk.free' : 'qk.freeOpen')}</em></h2><p>${t('qk.text')}</p></div></div>
-  <div class="qk-go"><a class="btn btn-primary" href="#/dang-nhanh?cach=anh">${icon('image-plus')}${t('qk.shot')}</a><a class="btn btn-quiet" href="#/dang-nhanh?cach=chu">${icon('pencil')}${t('qk.paste')}</a></div></section>`;
+const CAT = html`<img src="assets/brand/sen-chao.svg" alt="" width="84" height="84">`;
 
-/** Lối đăng tin duy nhất ở phần đầu trang Chợ: gửi ảnh chụp hoặc dán chữ cho mèo Sen. */
-export const senCard = () => hasFeature('dangNhanh') && html`<section class="qk is-sen" aria-label="${t('sc.title')}"><img src="assets/brand/sen-chao.svg" alt="" width="56" height="56"><div><h2>${t('sc.title')}</h2><p>${t('sc.text')}</p></div><a class="btn btn-primary" href="#/dang-nhanh">${icon('m-plus')}${t('sc.go')}</a></section>`;
+/** Một dòng ở đầu biểu mẫu tự điền: đổi ý thì vẫn nhờ mèo viết giúp được. Trang của mọi loại đăng đều mở đầu bằng dòng này
+    (tests/trinh-duyet/kich-ban/28-mo-ung-dung.mjs kiểm). Database chưa có phần này thì trả về false. */
+export const quickCard = () => hasFeature('dangNhanh') && html`<a class="qk is-line" href="#/dang-nhanh">${CAT}<span><b>${t('pw.cat')}</b><small>${t('pw.catText')}</small></span>${icon('chevron-right')}</a>`;
+
+/** Khung đăng tin cùng Sen ở phần đầu trang Chợ: vào trang Đăng tin. */
+export const senCard = () => hasFeature('dangNhanh') && html`<section class="qk is-sen" aria-label="${t('sc.title')}"><img src="assets/brand/sen-chao.svg" alt="" width="64" height="64"><div><h2>${t('sc.title')}</h2><p>${t('sc.text')}</p></div><a class="btn btn-primary" href="#/dang-tin">${icon('m-plus')}${t('sc.go')}</a></section>`;
 
 /** Chiều còn lại của chợ: chưa thấy thứ mình cần thì đăng lên cho người có thấy. */
 const NEEDS = [['thanh-ly', 'buy'], ['tim-tro', 'room'], ['viec-lam', 'job'], ['sua-chuyen-nha', 'service']];
+/** Hai cách đăng: nhờ mèo viết, hoặc tự điền. Dùng cho trang Đăng tin và bảng mở từ nút Đăng. */
+export const postWays = () => html`<div class="pw"><section class="pw-card is-on">${CAT}<div><h3>${t('pw.cat')}</h3><p>${t('pw.catText')}</p></div><a class="btn btn-primary" href="#/dang-nhanh">${icon('image-plus')}${t('pw.catGo')}</a></section>
+  <section class="pw-card"><i>${icon('pencil')}</i><div><h3>${t('pw.self')}</h3><p>${t('pw.selfText')}</p></div><a class="btn btn-quiet" data-self href="#/dang-tin?cach=tu-dien">${t('pw.selfGo')}</a></section>
+  <details class="pw-need"><summary>${t('pw.need')}</summary>${needRow()}</details>
+  <p class="pw-also">${t('pw.also')} <a class="text-link" href="#/viet-bai">${t('pw.story')}</a> <a class="text-link" href="#/de-xuat-dia-diem">${t('pw.place')}</a></p></div>`;
 const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t('need.title')}</b><a class="text-link" href="#/kham-pha?tab=mua-ban&can=1">${t('need.see')}</a></div>
   <div class="chips chips-wrap">${NEEDS.map(([slug, key]) => html`<a class="chip" href="#/dang-tin?category=${slug}&can=1">${icon(categoryIcon(slug))}${t(`need.${key}`)}</a>`)}</div></div>`;
 
@@ -55,9 +61,8 @@ const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t
 export const quickPost = () => html`<section class="qp" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2><a class="qp-go" href="#/dang-tin">${icon('m-plus')}${t('qp.go')}</a></div>
   <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</section>`;
 
-/** Bảng mở ra từ nút Đăng: đủ mọi cách đăng ở một chỗ. */
-export const postSheet = () => html`<div class="post-sheet">${quickCard()}
-  <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</div>`;
+/** Bảng mở ra từ nút Đăng. Chưa có phần mèo viết giúp thì chọn loại rồi tự điền. */
+export const postSheet = () => html`<div class="post-sheet">${hasFeature('dangNhanh') ? postWays() : html`<nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}`}</div>`;
 
 /** Hàng chọn loại ở đầu trang Đăng tin. Loại có biểu mẫu tin đăng thì đổi ngay tại chỗ (data-type), loại khác thì sang trang của nó. */
 export const typePicker = (category = '') => html`<section class="qp pt" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2></div>

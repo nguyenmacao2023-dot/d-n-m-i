@@ -43,6 +43,7 @@ export default [
     const made = x.s.db.listings.filter((l) => l.title === 'Quạt đứng còn chạy tốt');
     x.same([made.length, made[0]?.owner_id, x.s.db.listing_images.filter((i) => i.listing_id === made[0]?.id).length], [1, WHO.minh, 1], 'Một tin, đúng chủ, còn ảnh');
     await page.locator('#main .posted-ok a').click();
+    await page.locator('#main .pw [data-self]').click();
     await f.waitFor();
     x.same(await f.locator('[name=title]').inputValue(), '', 'Đăng tin khác thì biểu mẫu trống');
   }],

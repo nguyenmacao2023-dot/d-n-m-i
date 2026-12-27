@@ -3,7 +3,7 @@
 .wx-art, .moon-art { flex: none; width: 44px; height: 44px; }
 .is-weather[data-old=true] .wx-art, .is-weather[data-state=none] .wx-art, .is-weather[data-state=loading] .wx-art, .wx-now.is-old .wx-art, .wx-now.is-empty .wx-art { filter: grayscale(1); opacity: .6; }
 .wx-now.is-old .wx-time { color: #8f4a00; font-weight: 600; }
-.today-warn, .wx-warn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f0b9b5; border-radius: 16px; background: #fdecea; color: #8c1d18; font-size: 13.5px; line-height: 1.4; }
+.today-warn, .wx-warn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f0b9b5; border-radius: 16px; background: #fdecea; color: #8c1d18; font-size: 14px; line-height: 1.4; }
 .today-warn > span { flex: 1; min-width: 0; }
 .today-warn small { display: block; }
 
@@ -12,13 +12,13 @@
 .wx-now, .wx-block { padding: 16px; }
 .wx-now.is-empty { display: grid; justify-items: center; gap: 10px; padding: 34px 18px; text-align: center; }
 .wx-now.is-empty h2 { font-size: 17px; }
-.wx-place { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13.5px; }
+.wx-place { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; }
 .wx-place .icon { width: 17px; height: 17px; }
 .wx-main { display: flex; align-items: center; gap: 16px; margin: 8px 0; }
 .wx-main .wx-art { width: 88px; height: 88px; }
 .wx-temp { font-size: 42px; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .wx-main p { font-size: 16px; font-weight: 500; }
-.wx-time { color: var(--text-2); font-size: 13px; }
+.wx-time { color: var(--text-2); font-size: 14px; }
 .wx-now .facts { margin: 10px 0 14px; }
 .wx-block h2 { margin-bottom: 8px; font-size: 16px; }
 .wx-warn { align-items: flex-start; margin-bottom: 8px; }
@@ -32,7 +32,7 @@
 .fc .cal-note { margin-top: 8px; }
 .fc-old { color: #8f4a00; font-weight: 600; }
 .fc-none { display: grid; justify-items: start; gap: 10px; }
-.fc-few { margin-top: 6px; font-size: 13px; }
+.fc-few { margin-top: 6px; font-size: 14px; }
 .fc-list { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
 .fc-day { display: grid; gap: 4px; padding: 13px 0; border-top: 1px solid var(--line); }
 .fc-day h3 { font-size: 14.5px; font-weight: 600; }
@@ -42,11 +42,11 @@
 .fc-temp { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 14px; }
 .fc-temp b { font-size: 21px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .fc-sky { font-size: 14.5px; font-weight: 500; }
-.fc-facts { display: grid; gap: 3px; color: var(--text-2); font-size: 13px; line-height: 1.45; }
+.fc-facts { display: grid; gap: 3px; color: var(--text-2); font-size: 14px; line-height: 1.45; }
 .fc-facts > span { display: flex; align-items: flex-start; gap: 6px; }
 .fc-facts .icon { flex: none; width: 16px; height: 16px; margin-top: 1px; color: #1b5fb0; }
-.fc-text { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
-.fc-about { margin: 4px 0 12px; color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+.fc-text { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.fc-about { margin: 4px 0 12px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
 
 /* Trang lịch */
 .cal-both { display: grid; gap: 12px; align-items: start; }
@@ -57,10 +57,10 @@
 .cal-head .icon-btn, .day-head .icon-btn { border-color: transparent; background: none; color: var(--accent); }
 .cal-head .icon-btn:disabled { opacity: .35; }
 .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
-.cal-week { padding: 4px 0; color: var(--text-2); font-size: 12px; }
+.cal-week { padding: 4px 0; color: var(--text-2); font-size: 14px; }
 .day { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 54px; padding: 5px 0 4px; border-radius: 12px; font-variant-numeric: tabular-nums; }
 .day b { font-size: 16.5px; font-weight: 600; line-height: 1.2; }
-.day small { color: var(--text-2); font-size: 11px; line-height: 1.3; }
+.day small { color: var(--text-2); font-size: 13px; line-height: 1.3; }
 .day small.is-first { color: var(--bad); font-weight: 700; }
 .day.is-off { background: #fdeceb; }
 .day.is-off b { color: #b3211c; }
@@ -71,29 +71,29 @@
 .dots { display: flex; gap: 3px; height: 6px; margin-top: 3px; }
 .dots i, .cal-key i { width: 6px; height: 6px; border-radius: 50%; }
 i.is-macao { background: #cf2b37; } i.is-chinese { background: #d98a00; } i.is-vietnam { background: #0a8a5a; } i.is-culture { background: #7a47cc; }
-.cal-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding: 10px 6px 0; border-top: 1px solid var(--line); color: var(--text-2); font-size: 12px; }
+.cal-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding: 10px 6px 0; border-top: 1px solid var(--line); color: var(--text-2); font-size: 14px; }
 .cal-key span { display: inline-flex; align-items: center; gap: 5px; }
 .cal-key i { width: 8px; height: 8px; }
-.cal-note { display: flex; gap: 8px; margin: 10px 4px 0; color: #7a4100; font-size: 12.5px; line-height: 1.45; }
+.cal-note { display: flex; gap: 8px; margin: 10px 4px 0; color: #7a4100; font-size: 14px; line-height: 1.45; }
 .cal-note .icon { width: 16px; height: 16px; margin-top: 1px; }
 .day-card { padding: 8px 14px 14px; }
 .day-head { margin: 0 -8px; }
 .day-head h2 { font-size: 16.5px; }
-.day-head p, .day-head .link { color: var(--accent); font-size: 13px; font-weight: 600; }
+.day-head p, .day-head .link { color: var(--accent); font-size: 14px; font-weight: 600; }
 .day-head .link { min-height: 32px; padding: 0 12px; text-decoration: underline; text-underline-offset: 3px; }
 .day-facts { margin: 6px 0 10px; }
-.day-facts > div { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
-.day-facts dt { color: var(--text-2); font-size: 12px; }
-.day-diff { color: #7a4100; font-size: 12.5px; }
-.ev { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface-2); font-size: 13.5px; line-height: 1.5; }
+.day-facts > div { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.day-facts dt { color: var(--text-2); font-size: 14px; }
+.day-diff { color: #7a4100; font-size: 14px; }
+.ev { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; line-height: 1.5; }
 .ev + .ev { margin-top: 8px; }
 .ev h3 { font-size: 16px; line-height: 1.35; }
 .ev-law { color: #8c1d18; }
-.ev-names { color: var(--text-2); font-size: 13px; }
+.ev-names { color: var(--text-2); font-size: 14px; }
 .ev-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.ev-tag { padding: 1px 8px; border-radius: 8px; font-size: 11.5px; font-style: normal; font-weight: 600; line-height: 1.6; }
+.ev-tag { padding: 1px 8px; border-radius: 8px; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.6; }
 .ev-tag.is-macao { background: #fbdcda; color: #8c1d18; } .ev-tag.is-chinese { background: #fdebc8; color: #6e4300; } .ev-tag.is-vietnam { background: #d5f1e2; color: #07593a; } .ev-tag.is-culture { background: #eae0fb; color: #532a99; }
-.ev-source { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--accent); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.ev-source { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .ev-source .icon { width: 14px; height: 14px; }
 .ev-list h2 { margin: 16px 2px 8px; font-size: 15px; }
 .ev-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
@@ -101,12 +101,12 @@ i.is-macao { background: #cf2b37; } i.is-chinese { background: #d98a00; } i.is-v
 .ev-row > .icon { color: var(--text-2); }
 .ev-date { flex: none; display: grid; justify-items: center; width: 46px; padding: 5px 0; border-radius: 12px; background: var(--surface-2); }
 .ev-date b { font-size: 19px; line-height: 1.2; }
-.ev-date small { color: var(--text-2); font-size: 11px; }
+.ev-date small { color: var(--text-2); font-size: 13px; }
 .ev-row.is-off .ev-date { background: #fdeceb; } .ev-row.is-off .ev-date b { color: #b3211c; }
 .ev-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .ev-main > b { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
-.ev-main > small { color: var(--text-2); font-size: 12px; }
-.cal-about { max-width: 640px; margin: 16px auto 0; color: var(--text-2); font-size: 12.5px; line-height: 1.55; }
+.ev-main > small { color: var(--text-2); font-size: 14px; }
+.cal-about { max-width: 640px; margin: 16px auto 0; color: var(--text-2); font-size: 14px; line-height: 1.55; }
 .cal-about a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 /* Điện thoại: thêm dòng "Ngày mai" mà bốn mục chính vẫn nằm trong màn hình đầu, nên khu này thu gọn khoảng trống. */
 @media (max-width: 479px) {

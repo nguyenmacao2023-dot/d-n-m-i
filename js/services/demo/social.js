@@ -102,7 +102,7 @@ export async function questionToAnswer() {
 /** @param {object} o tab: for-you | latest | community | market; q, page, pageSize, listing (bộ lọc tin rao vặt), authorId */
 export async function listFeed(o = {}) {
   const words = fold(o.q).split(/\s+/).filter(Boolean);
-  const posts = o.tab === 'market' ? [] : allPosts().filter(canRead).filter((p) => {
+  const posts = o.tab === 'market' || o.cat === 'only' ? [] : allPosts().filter(canRead).filter((p) => {
     if (o.authorId && p.authorId !== o.authorId) return false;
     if ((o.topics && !o.topics.includes(p.topic)) || (o.followed && !follows().includes(p.authorId))) return false;
     const text = words.length ? fold(`${p.content} ${rawPerson(p.authorId)?.displayName} ${TOPICS[p.topic]}`) : '';

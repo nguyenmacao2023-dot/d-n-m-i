@@ -7,7 +7,7 @@ const MISSING = /anon/;
 const QUICK = /quick_post|quick_draft/;
 const clean = (x, not = MISSING) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => not.test(r)), [], 'Lệnh mà database thật chưa có');
 /** [thẻ Đăng tin nhanh, câu nói về AI, ô đăng ẩn danh]. */
-const shown = (page) => page.evaluate(() => [document.querySelectorAll('#main .qk').length, document.querySelectorAll('#main [data-ai]').length, document.querySelectorAll('#main [name=anonymous]').length]);
+const shown = (page) => page.evaluate(() => [document.querySelectorAll('#main :is(.qk, .pw)').length, document.querySelectorAll('#main [data-ai]').length, document.querySelectorAll('#main [name=anonymous]').length]);
 
 /** Tắt Đăng tin nhanh như khi phải gỡ gấp: chỉ đổi một chữ trong config.js. */
 async function openOff(x, options) {
@@ -77,7 +77,7 @@ export default [
   }],
   ['web chính: nút Viết hộ mình gọi AI; AI chưa sẵn sàng thì đoán bằng quy tắc có sẵn', async (x) => {
     x.allow(/503/);
-    const page = await x.open('#/dang-tin', { host: LIVE, user: WHO.lan });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { host: LIVE, user: WHO.lan });
     await page.locator('#main [name=description]').fill('cho thue phong gan cho Do 3200 mop mot thang');
     await page.locator('#main [data-help-write]').click(); await page.locator('[data-write]').click();
     await page.locator('#main [data-help-note]').getByText(x.t('help.basic')).waitFor();

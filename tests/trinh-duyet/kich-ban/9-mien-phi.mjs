@@ -18,7 +18,7 @@ const reader = (page) => page.locator('[data-chat-form] [name=body]');
 
 export default [
   ['bật ô miễn phí rồi đăng: máy chủ nhận giá 0, thẻ, danh sách, chi tiết đều ghi Miễn phí', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly', { title: 'Nồi cơm cho ai cần', condition: 'Đã qua sử dụng', price: '500' });
     await put(form, 'free', true);
     x.ok(!await seen(form, 'price'), 'Bật miễn phí mà ô giá còn hiện');
@@ -33,7 +33,7 @@ export default [
     }
   }],
   ['tắt ô miễn phí: nhập giá lại được, máy chủ nhận giá mới', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly', { condition: 'Mới', price: '500' });
     await put(form, 'free', true);
     await put(form, 'free', false);
@@ -44,7 +44,7 @@ export default [
     x.ok(!has(await cardOrDetail(page), FREE), 'Tin có giá mà ghi Miễn phí');
   }],
   ['ô miễn phí chỉ có ở bốn danh mục đồ dùng; đổi danh mục qua lại không để sót giá 0', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = page.locator('form[data-post]');
     const got = [];
     for (const slug of await form.locator('[name=category] option').evaluateAll((o) => o.map((e) => e.value).filter(Boolean))) {
@@ -63,7 +63,7 @@ export default [
     x.same(data.price, null, 'Lương để trống sau khi từng bật miễn phí');
   }],
   ['bật miễn phí rồi đổi sang danh mục không có ô đó: giá đã gõ trở lại, tin không thành Miễn phí', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly', { price: '500', condition: 'Mới' });
     await put(form, 'free', true);
     await form.locator('[name=category]').selectOption('am-thuc');
@@ -72,7 +72,7 @@ export default [
     x.same((await send(x, page)).data.price, 500, 'Giá máy chủ nhận');
   }],
   ['chọn nhầm Cho tặng rồi đổi sang Cần tìm: ô miễn phí tự bật thì cũng tự tắt', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'rao-vat', { price: '70', adType: 'Cho tặng' });
     x.same([await form.locator('[name=free]').isChecked(), await seen(form, 'price')], [true, false], 'Chọn Cho tặng: ô miễn phí bật, ô giá hiện');
     await put(form, 'adType', 'Cần tìm');
@@ -80,7 +80,7 @@ export default [
     x.same((await send(x, page)).data.price, 70, 'Giá máy chủ nhận');
   }],
   ['bật miễn phí, sang danh mục khác rồi quay lại: ô vẫn bật, giá vẫn ẩn, gửi giá 0', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly', { condition: 'Mới', price: '500' });
     await put(form, 'free', true);
     for (const slug of ['tim-tro', 'thanh-ly']) await form.locator('[name=category]').selectOption(slug);
@@ -252,7 +252,7 @@ export default [
     x.same(x.s.db.reports.map((r) => [r.target_type, r.target_id, r.reason]), [['listing', DO.ghe, 'spam']], 'Báo cáo trên máy chủ');
   }],
   ['chế độ Xem thử: đăng đồ miễn phí, lọc free=1 ra tin đó và chỉ ra tin miễn phí', async (x) => {
-    const page = await x.open('#/dang-tin', { store: { demo: true, session: 'demo-user' } });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { store: { demo: true, session: 'demo-user' } });
     const form = await newPost(x, page, 'thanh-ly', { title: 'Đồ tặng thử trên máy', condition: 'Mới' });
     await put(form, 'free', true);
     await form.locator('[type=submit]').click();

@@ -33,12 +33,12 @@ const FORMS = [['tim-tro'], ['viec-lam', { jobKind: 'Tuyển người' }], ['vie
 
 export default [
   ['nháp tin trọ: rời trang, tải lại, mọi ô còn nguyên kể cả ô chọn nhiều', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', { ...ROOM, area: 'coloane', place: 'Gần chợ' });
     const before = await snapshot(form);
     x.same([before.amenities?.length, before.roomType], [3, ['Giường tầng trên']], 'Form trước khi rời');
     await x.go(page, '#/'); // rời ngay, không đợi
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     x.same(await snapshot(form), before, 'Quay lại trong cùng lần mở');
     await page.reload();
     await x.ready(page);
@@ -47,7 +47,7 @@ export default [
     x.same([data.price, [...data.category_data.amenities].sort(), data.category_data.people], [2100, [...ROOM.amenities].sort(), 4], 'Gửi từ nháp');
   }],
   ['nháp chỉ mới bấm ô chọn nhiều rồi tải lại ngay: không mất', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro');
     await put(form, 'amenities', ['Bếp']);
     await page.waitForTimeout(500);
@@ -61,20 +61,20 @@ export default [
     x.same((await snapshot(form)).amenities, undefined, 'Đã bỏ chọn thì tải lại cũng không chọn');
   }],
   ['nháp tin miễn phí và tin tìm việc: quay lại đúng ô đang bật, ô đang ẩn', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'cong-nghe', { deviceType: 'Phụ kiện', condition: 'Như mới', price: '90' });
     await put(form, 'free', true);
     await x.go(page, '#/');
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     x.same([await form.locator('[name=free]').isChecked(), await seen(form, 'price'), await form.locator('[name=deviceType]').inputValue()], [true, false, 'Phụ kiện'], 'Miễn phí bật, giá hiện, loại thiết bị');
     x.same((await send(x, page)).data.price, 0, 'Giá gửi từ nháp');
     await newPost(x, page, 'viec-lam', { jobKind: 'Tìm việc', jobType: 'Thời vụ' });
     await x.go(page, '#/');
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     x.same([await form.locator('[name=jobKind]').first().inputValue(), await seen(form, 'permit'), await seen(form, 'deadline')], ['Tìm việc', false, false], 'Loại tin, ô giấy phép, ô hạn nộp');
   }],
   ['chọn nhầm danh mục rồi chọn lại: mọi ô riêng còn nguyên, ô chọn nhiều không lẫn sang nhau', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', ROOM);
     const before = await snapshot(form);
     const pick = (slug) => form.locator('[name=category]').selectOption(slug);
@@ -97,10 +97,10 @@ export default [
     x.same([...(await snapshot(form)).amenities].sort(), ['Thang máy', 'Wifi'], 'Ô vừa bỏ chọn');
   }],
   ['bỏ nháp: ô chọn nhiều về trống và chọn lại vẫn gửi đúng giá trị', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     let form = await newPost(x, page, 'tim-tro', ROOM);
     await x.go(page, '#/');
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     await form.locator('[data-discard]').click();
     form = await newPost(x, page, 'tim-tro');
     const clean = await snapshot(form);
@@ -111,7 +111,7 @@ export default [
   ...[['zh-CN', 'tiếng Trung'], ['en', 'tiếng Anh']].flatMap(([lang, name]) => [
     [`${name}: form, bộ lọc, danh sách, trang tin không sót tiếng Việt`, async (x) => {
       const listings = latin(x);
-      const page = await x.open('#/dang-tin', { user: WHO.minh, lang });
+      const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh, lang });
       const bad = [];
       const look = async (where, sel) => { for (const text of await vietnamese(page, sel)) bad.push(`${where}: ${text}`); };
       const form = page.locator('form[data-post]');
@@ -138,7 +138,7 @@ export default [
     }],
     [`${name}: giá trị gửi lên vẫn là tiếng Việt, người dùng tiếng khác lọc ra`, async (x) => {
       latin(x);
-      const page = await x.open('#/dang-tin', { user: WHO.minh, lang });
+      const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh, lang });
       await newPost(x, page, 'tim-tro', { ...ROOM, title: 'Cross language room' });
       const { data, id: key } = await send(x, page);
       x.same([data.category_data.roomType, data.category_data.utilities, [...data.category_data.amenities].sort()], [ROOM.roomType, ROOM.utilities, [...ROOM.amenities].sort()], 'Giá trị gửi lên');
@@ -158,7 +158,7 @@ export default [
     const listings = latin(x);
     listings.push(x.s.addListing({ owner_id: WHO.lan, category_id: 'tim-tro', title: LONG, price: 1234567890, area: 'peninsula', category_data: { roomType: 'Giường đơn', deposit: LONG, utilities: 'Tính theo đồng hồ', utilitiesNote: LONG, moveIn: day(4), terms: LONG } }));
     listings.push(x.s.addListing({ owner_id: WHO.lan, category_id: 'viec-lam', title: LONG, price: 1, category_data: { jobKind: 'Tìm việc', jobType: 'Toàn thời gian', board: 'Bao ăn ở', workHours: LONG, dayOff: LONG, position: LONG } }));
-    const page = await x.open('#/dang-tin', { user: WHO.minh, lang });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh, lang });
     const bad = [];
     const widths = async (where, probe) => { for (const width of [320, 360, 390, 1280]) { await page.setViewportSize({ width, height: 800 }); for (const line of await page.evaluate(probe)) bad.push(`${where} ${width}px ${line}`); } await page.setViewportSize({ width: 390, height: 800 }); };
     const once = async (where, sel) => { for (const line of [...await page.evaluate(nameless), ...(await page.evaluate(contrast)).low, ...await page.evaluate(small, sel)]) bad.push(`${where} ${line}`); };

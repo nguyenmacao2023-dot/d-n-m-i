@@ -201,7 +201,7 @@ export const STORIES: [string, string, string, string?, string?][] = [
   ["noi:doi-coloane","giay","Núi Coloane và tượng A-Ma. Đỉnh núi cao 170 m với tượng bà Thiên Hậu, vườn cây và đường mòn trong rừng."],
   ["noi:bien-hac-sa","giay","Bãi biển Hac Sa. Bãi biển cát sẫm màu ở Coloane, có chỗ nướng và quán ăn gần bãi."],
   ["noi:bien-cheoc-van","giay","Bãi biển Cheoc Van. Bãi biển nhỏ và yên tĩnh ở phía nam Coloane, có hồ bơi và quán ăn cạnh bãi."],
-  ["app:post","app","Mẹo dùng chợ: Đăng tin (bán đồ, cho thuê phòng, tuyển người) Bước 1: Ở mục “Chợ”, bấm “Đăng tin ngay” hoặc nút “Đăng” ở góc dưới. Bước 2: Ở ô “Danh mục”, chọn loại tin. Bước 3: Điền các ô có dấu sao, gồm số điện thoại. Bước 4: Kéo xuống cuối, bấm “Đăng tin”. Bước 5: Nếu app hỏi đăng nhập, bấm “Đăng nhập nhanh”."],
+  ["app:post","app","Mẹo dùng chợ: Đăng tin (bán đồ, cho thuê phòng, tuyển người) Bước 1: Ở mục “Chợ”, bấm “Đăng tin” hoặc nút “Đăng” ở góc dưới. Bước 2: Bấm “Tự điền” để tự điền tin. Bước 3: Ở ô “Danh mục”, chọn loại tin. Bước 4: Điền các ô có dấu sao, gồm số điện thoại. Bước 5: Kéo xuống cuối, bấm “Đăng tin”. Bước 6: Nếu app hỏi đăng nhập, bấm “Đăng nhập nhanh”."],
   ["app:rent","app","Mẹo dùng chợ: Tìm phòng trọ Bước 1: Ở mục “Chợ”, bấm “Phòng trọ”. Bước 2: Bấm vào phòng bạn thích. Bước 3: Bấm “Liên hệ” hoặc nhắn tin cho người đăng."],
   ["app:job","app","Mẹo dùng chợ: Tìm việc làm Bước 1: Ở mục “Chợ”, bấm “Việc làm”. Bước 2: Bấm vào tin bạn thấy phù hợp. Bước 3: Bấm “Liên hệ” hoặc nhắn tin cho người đăng."],
   ["app:chat","app","Mẹo dùng chợ: Nhắn tin cho người bán Bước 1: Bấm vào món hàng bạn muốn hỏi. Bước 2: Bấm “Chat với người bán”. Nếu app hỏi thì đăng nhập. Bước 3: Gõ câu hỏi rồi bấm gửi."],

@@ -252,7 +252,7 @@ export default [
     await page.locator('#main [data-zone="huu-han"] > span').click(); await main(page, '[data-zone-card]').waitFor();
   }],
   ['tin trọ gần đúng: điểm thật không có trong yêu cầu nào, trong nháp, trong API hay trang tin', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', ROOM);
     await mode(page, 'near');
     await form.locator('[name=place]').fill('22.20561, 113.54789'); await form.locator('[name=place]').blur();
@@ -268,7 +268,7 @@ export default [
     x.ok(/map_action=map/.test(await guest.locator('.fact-place a').getAttribute('href')), 'Liên kết vẫn đặt ghim');
   }],
   ['tin trọ mặc định chỉ khu vực: dán ghim cũng không gửi; đổi mức thì bỏ ghim cũ', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', ROOM);
     x.same(await place(page).locator('[data-mode=area]').getAttribute('aria-pressed'), 'true', 'Mặc định');
     x.ok(!await place(page).locator('[data-here]').isVisible(), 'Vẫn hiện nút lấy vị trí');
@@ -283,7 +283,7 @@ export default [
     x.same(data.area, 'peninsula', 'Khu vực đoán từ ghim');
   }],
   ['liên kết rút gọn ở mức gần đúng bị từ chối; mức chính xác thì nhận', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', ROOM);
     const link = 'https://maps.app.goo.gl/AbCdEf123';
     await mode(page, 'near');
@@ -293,7 +293,7 @@ export default [
     x.same((await send(x, page)).data.category_data.place, { url: link, exact: true }, 'Vị trí máy chủ nhận');
   }],
   ['chính xác phải bấm xác nhận: Thôi thì giữ mức cũ, đồng ý mới gửi điểm; nháp nhớ đã đồng ý', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', ROOM);
     const picked = (m) => place(page).locator(`[data-mode=${m}]`).getAttribute('aria-pressed');
     await mode(page, 'exact');
@@ -308,7 +308,7 @@ export default [
     x.same((await send(x, page)).data.category_data.place, { lat: 22.20561, lng: 113.54789, exact: true }, 'Vị trí máy chủ nhận');
   }],
   ['ghim cho đồ bán rồi đổi sang Tìm trọ: ghim không tự theo', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly');
     await x.more(form);
     x.ok(!await place(page).locator('[data-place-mode]').isVisible(), 'Đồ bán không cần chọn mức');

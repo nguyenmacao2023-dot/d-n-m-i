@@ -5,7 +5,7 @@ const inLiving = (href) => ({ start: '#/', steps: [[1, `#nav ${living}, #main ${
 const listing = (href) => ({ start: '#/', steps: [[1, `#main a[href="${href}"]`], [2, '#main a[href^="#/tin/"]'], [3, '.action-bar']] });
 
 export const TOURS = {
-  post: { start: '#/', steps: [[1, '#main a.qp-go, #nav a[href="#/dang-tin"], #main a[href="#/dang-tin"]'], [2, '#main [name=category]'], [3, '#main [name=phone]'], [4, '#main form[data-post] > [type=submit]']] },
+  post: { start: '#/', steps: [[1, '#main a.qp-go, #nav a[href="#/dang-tin"], #main a[href="#/dang-tin"]'], [2, '#main a[data-self]'], [3, '#main [name=category]'], [4, '#main [name=phone]'], [5, '#main form[data-post] > [type=submit]']] },
   rent: listing('#/danh-muc/tim-tro'),
   job: listing('#/danh-muc/viec-lam'),
   chat: { start: '#/kham-pha?tab=mua-ban', steps: [[1, '#main a[href^="#/tin/"]'], [2, '#main [data-action=chat], .action-bar'], [3, '[data-chat-form]']] },

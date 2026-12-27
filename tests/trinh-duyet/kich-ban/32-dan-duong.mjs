@@ -38,16 +38,18 @@ export default [
       x.same(await page.locator('.sen-ring, .sen-tour').count(), 0, 'Đóng mà còn sót');
     }
   }],
-  ['đăng tin: khoanh nút Đăng, ô chọn loại, ô điện thoại, nút gửi', async (x) => {
+  ['đăng tin: khoanh nút Đăng, nút Tự điền, ô chọn loại, ô điện thoại, nút gửi', async (x) => {
     const page = await x.open('#/', { user: WHO.lan, store: { senMute: true } });
     await begin(page, 'post');
     await circled(x, page, 'post', 0);
     await click(page, 'post', 0);
     await circled(x, page, 'post', 1);
-    await page.selectOption('#main [name=category]', 'thanh-ly');
+    await click(page, 'post', 1);
     await circled(x, page, 'post', 2);
-    await page.click('.sen-tour [data-t=next]');
+    await page.selectOption('#main [name=category]', 'thanh-ly');
     await circled(x, page, 'post', 3);
+    await page.click('.sen-tour [data-t=next]');
+    await circled(x, page, 'post', 4);
     x.same(await page.locator('.sen:visible').count(), 0, 'Đang dẫn đường thì mèo nổi nên tránh');
     await page.click('.sen-tour [data-t=stop]');
     x.same(await page.locator('.sen-pet:visible').count(), 1, 'Dừng rồi mèo phải trở lại');
@@ -55,8 +57,8 @@ export default [
   ['bấm Tiếp mà chưa mở trang thì không khoanh nhầm nút khác', async (x) => {
     const page = await x.open('#/', { user: WHO.lan, store: { senMute: true } });
     await begin(page, 'post');
-    for (let i = 0; i < 3; i++) await page.click('.sen-tour [data-t=next]');
-    await page.getByText('Bước 4/4').waitFor();
+    for (let i = 0; i < 4; i++) await page.click('.sen-tour [data-t=next]');
+    await page.getByText('Bước 5/5').waitFor();
     await page.locator('.sen-tour-missing').waitFor();
     x.same(await page.locator('.sen-ring:visible').count(), 0, 'Khoanh nhầm');
   }],

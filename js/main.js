@@ -138,7 +138,7 @@ const FAB = ['home', 'living', 'explore', 'profile'];
 nav.addEventListener('click', (e) => {
   if (!e.target.closest('.nav-post') || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  openSheet(t('qp.title'), postSheet(), 'is-post');
+  openSheet(t(hasFeature('dangNhanh') ? 'pw.title' : 'qp.title'), postSheet(), 'is-post');
 });
 
 let unread = 0;

@@ -46,11 +46,11 @@ export default [
       x.same(await page.evaluate(() => document.querySelector('[data-day-banner]').dataset.shown), key, `Lần ${n + 1}`);
     }
   }],
-  ['trang Đăng tin và trang của mọi loại đăng đều mở đầu bằng Đăng tin nhanh, trước cả biểu mẫu', async (x) => {
+  ['trang Đăng tin hỏi muốn đăng kiểu nào; trang của mọi loại đăng đều mở đầu bằng lối nhờ mèo viết giúp, trước cả biểu mẫu', async (x) => {
     const page = await x.open('#/');
     const types = await page.evaluate(async () => (await import('/js/ui/post-types.js')).POST_TYPES.map((p) => p.href));
     x.ok(types.length >= 6, 'Danh sách loại đăng');
-    for (const href of ['#/dang-tin', ...types]) {
+    for (const href of ['#/dang-tin?cach=tu-dien', ...types]) {
       await x.go(page, href);
       await page.locator('#main .qk').waitFor();
       const [top, first] = await page.evaluate(() => { const at = (e) => e.getBoundingClientRect().top + scrollY; const form = document.querySelector('#main form, #main .qp'); return [at(document.querySelector('#main .qk')), form ? at(form) : Infinity]; });
@@ -58,18 +58,25 @@ export default [
       x.ok(top < 260 && top < first, `${href}: thẻ ở ${Math.round(top)}, biểu mẫu ở ${Math.round(first)}`);
     }
   }],
-  ['bấm Dán bài hoặc Gửi ảnh chụp là vào thẳng, không hỏi tài khoản', async (x) => {
+  ['Đăng tin: nhờ mèo viết giúp vào thẳng, không hỏi tài khoản; Tự điền mở biểu mẫu; đang viết dở thì không hỏi lại', async (x) => {
     const page = await x.open('#/');
-    await page.locator('#main .qk.is-sen a[href="#/dang-nhanh"]').click();
+    await page.locator('#main .qk.is-sen a[href="#/dang-tin"]').click();
+    await page.locator('#main .pw-card.is-on a[href="#/dang-nhanh"]').click();
     await page.locator('#main [data-quick]').waitFor();
     x.same(await page.locator('#sheet[open]').count(), 0, 'Khung đăng tin cùng Sen ở trang Chợ');
     await x.go(page, '#/dang-tin');
-    await page.locator('#main .qk a[href="#/dang-nhanh?cach=chu"]').click();
+    await page.locator('#main .pw [data-self]').click();
+    await page.locator('#main form[data-post] [name=title]').fill('Quạt đứng');
+    await page.waitForTimeout(700);
+    await x.go(page, '#/');
+    await x.go(page, '#/dang-tin');
+    x.same([await page.locator('#main .pw').count(), await page.locator('#main form[data-post] [name=title]').inputValue()], [0, 'Quạt đứng'], 'Đang viết dở');
+    await x.go(page, '#/');
+    await x.go(page, '#/dang-nhanh?cach=chu');
     await page.waitForFunction(() => document.activeElement?.matches('#main textarea'));
     x.same(await page.locator('#sheet[open]').count(), 0, 'Không hiện bảng đăng nhập');
-    await x.go(page, '#/dang-tin');
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#main .qk a[href="#/dang-nhanh?cach=anh"]').click()]);
+    await x.go(page, '#/dang-nhanh');
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#main [data-shots] .pick').click()]);
     x.ok(chooser.isMultiple(), 'Chọn được nhiều ảnh chụp');
-    x.same([await page.evaluate(() => location.hash), await page.locator('#sheet[open]').count()], ['#/dang-nhanh?cach=anh', 0], 'Trang gửi ảnh');
   }],
 ];

@@ -1,4 +1,4 @@
-// Đăng nhanh (#/dang-nhanh) cho người gửi, và danh sách chờ duyệt (#/duyet-tin) cho quản trị viên.
+// Để mèo viết giúp (#/dang-nhanh) cho người gửi, và danh sách chờ duyệt (#/duyet-tin) cho quản trị viên.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
@@ -102,7 +102,7 @@ export async function quickPage(_, query) {
   const guest = !isDemo && account && !getUser();
   return {
     title, nav: 'post',
-    body: html`${topBar({ title, back: '#/' })}<div data-mine-list></div><form class="form card" novalidate data-quick>
+    body: html`${topBar({ title, back: '#/dang-tin' })}<div data-mine-list></div><form class="form card" novalidate data-quick>
       <p class="notice">${t(account ? 'quick.intro' : 'quick.introOpen')}</p>
       ${!isDemo && hasFeature('vietTin') && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
       <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>

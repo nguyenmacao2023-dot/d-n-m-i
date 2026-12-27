@@ -1,7 +1,7 @@
 // Những việc trợ lý Sen biết chỉ. Thêm việc mới: thêm một dòng ở đây và các khóa guide.<mã>.* trong cả ba tệp js/i18n.
 // steps: số bước. href: trang mở bằng nút (bỏ trống thì không có nút, 'login' là ô đăng nhập). feature: chỉ hiện khi tính năng đang bật (js/core/config.js).
 export const TOPICS = [
-  { id: 'post', steps: 5, href: '#/dang-tin' },
+  { id: 'post', steps: 6, href: '#/dang-tin' },
   { id: 'quick', steps: 4, href: '#/dang-nhanh', feature: 'dangNhanh' },
   { id: 'rent', steps: 3, href: '#/danh-muc/tim-tro' },
   { id: 'job', steps: 3, href: '#/danh-muc/viec-lam' },
@@ -18,7 +18,7 @@ export const TOPICS = [
 ];
 // Tên nút trong các bước lấy thẳng từ chữ giao diện, nên giao diện đổi chữ thì Sen đổi theo.
 export const LABELS = {
-  market: 'nav.market', postNow: 'qp.go', living: 'nav.livingShort', me: 'nav.me', post: 'nav.postShort', submit: 'nav.post', category: 'category.label',
+  market: 'nav.market', postNow: 'sc.go', selfFill: 'pw.selfGo', living: 'nav.livingShort', me: 'nav.me', post: 'nav.postShort', submit: 'nav.post', category: 'category.label',
   quickSend: 'quick.send', jobs: 'tile.jobs', rooms: 'tile.rooms', fast: 'fast.button', chat: 'chat.start', contact: 'contact.title',
   bus: 'live.bus', map: 'live.map', rates: 'live.rates', remit: 'live.remit', expiry: 'live.expiry', phrases: 'live.phrases',
   night: 'nv.title', language: 'settings.language', login: 'login.title', forgot: 'auth.forgot',

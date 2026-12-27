@@ -120,7 +120,7 @@ export default [
   }],
 
   ['cần thuê: đổi loại thì đổi nhãn giá và ô hỏi, không ép ghi tiền cọc; tin hiện đúng là người cần thuê', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.lan });
     const f = await newPost(x, page, 'tim-tro', { title: 'Cần thuê phòng ở Taipa' });
     x.same(await f.locator('[name="a.roomKind"], [name=roomKind]').first().inputValue(), 'Cho thuê', 'Loại ban đầu');
     const name = await f.locator('[name$=roomKind]').first().getAttribute('name');

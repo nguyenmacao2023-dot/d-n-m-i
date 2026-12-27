@@ -42,7 +42,7 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
 const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: false, viTriNhanh: false, goiY: false, phongVien: false, banDoViet: false, quanhDay: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 
-/** Tài khoản của bé Phóng viên (doi_meo.sql). Bài của tài khoản này luôn mang nhãn "Mèo của chợ". */
+/** Tài khoản của bé Phóng viên (doi_meo.sql). Bài của tài khoản này luôn mang nhãn "Mèo AI viết". */
 export const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';
 
 // Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.

@@ -21,7 +21,7 @@ async function pickOpen(form) {
 
 export default [
   ['đăng Tuyển người đủ trường: máy chủ nhận đủ, trang tin hiện đủ', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'viec-lam', { title: 'Bếp Việt cần người', jobKind: 'Tuyển người', ...COMMON });
     await put(form, 'permit', 'Có hỗ trợ');
     await put(form, 'deadline', day(30));
@@ -33,7 +33,7 @@ export default [
     for (const part of ['9.500', 'Phụ bếp', '10:00 – 20:00', 'Chủ nhật', 'Bao ăn ở', 'Biết nấu món Việt', 'Có hỗ trợ', readable(day(30)), 'Đang tuyển', 'Tuyển người']) x.ok(has(text, part), `Trang tin không hiện ${part}`);
   }],
   ['thiếu loại tin khi đăng mới: chặn, không gửi', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'viec-lam', { jobType: 'Thời vụ' });
     x.ok(await form.locator('[name=jobKind]').count(), 'Form không có ô [name=jobKind]');
     await form.locator('[type=submit]').click();
@@ -41,7 +41,7 @@ export default [
     x.same([await wrongFields(form), saves(x).length], [['jobKind'], 0], 'Ô báo lỗi và số lần gửi');
   }],
   ['đăng Tìm việc: không có ô giấy phép, hạn nộp; đã điền rồi mới đổi loại thì cũng không gửi', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'viec-lam', { title: 'Em cần tìm việc phụ bếp', ...COMMON });
     const both = async () => [await seen(form, 'permit'), await seen(form, 'deadline')];
     await put(form, 'jobKind', 'Tìm việc');

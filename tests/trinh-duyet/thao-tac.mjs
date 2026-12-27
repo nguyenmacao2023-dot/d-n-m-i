@@ -52,7 +52,7 @@ export async function send(x, page) {
 }
 /** Mở form đăng tin ở một danh mục, điền sẵn các ô chung hợp lệ. */
 export async function newPost(x, page, category, more = {}) {
-  if (!await page.evaluate(() => location.hash.startsWith('#/dang-tin'))) await x.go(page, '#/dang-tin');
+  if (!await page.evaluate(() => location.hash.startsWith('#/dang-tin'))) await x.go(page, '#/dang-tin?cach=tu-dien');
   const form = page.locator('form[data-post]');
   await form.locator('[name=category]').selectOption(category);
   await x.more(form);

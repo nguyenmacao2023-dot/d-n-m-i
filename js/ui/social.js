@@ -9,6 +9,9 @@ import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
 import { formatOf } from '../services/ranking.js';
 import { photoButton } from './viewer.js';
+import { photosOf } from '../data/place-photos.js';
+import { civicPhoto } from '../data/civic-photos.js';
+import { LOOK } from '../core/bao-meo.js';
 import { photo, avatar, priceText, statusLine, photoTag, favoriteButton } from './components.js';
 
 const LONG_TEXT = 260;
@@ -56,16 +59,51 @@ const answerPreview = (p) => (p.answer
   ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
   : html`<a class="answer is-empty" href="#/bai/${p.id}?viet=1">${t('question.none')}${icon('chevron-right')}</a>`);
 
+/** Ảnh cho bài của mèo: chỉ ảnh thật đã có trong web (kèm tên người chụp) hoặc ảnh người đăng tin. Không có thì trả về null, mèo không tự vẽ ra ảnh. */
+export function catPhoto(p) {
+  if (p.adPhoto) return { src: p.adPhoto };
+  const id = p.link?.split('/')[2];
+  return (p.kind === 'dep' && photosOf(id)[0]) || (p.kind === 'noi' && civicPhoto(id)) || null;
+}
+const catChip = (p, cls = '') => html`<span class="cat-chip ${cls}">${cls !== 'is-plain' && `${LOOK[p.kind][0]} `}${t(`press.kind.${p.kind}`)}</span>`;
+
+/** Bài của mèo Phóng viên: ảnh to, tựa, vài câu ngắn, một nút. Tên mèo và nhãn "Mèo AI viết" nằm dưới cùng. */
+function catPost(p, full) {
+  const pic = catPhoto(p);
+  const to = `#/bai/${p.id}`;
+  const title = p.title && html`<h3 class="cat-title">${full ? p.title : html`<a href="${to}">${p.title}</a>`}</h3>`;
+  return html`<article class="post is-cat ${pic ? 'has-pic' : ''}" data-post="${p.id}" data-type="community">
+    ${pic && html`<div class="cat-pic">${photo(pic.src, p.title)}${catChip(p, 'is-over')}</div>`}
+    <div class="cat-in">${pic?.by && html`<small class="cat-by">${t('press.photoBy')} <a href="${pic.page}" target="_blank" rel="noopener">${pic.by}, ${pic.license}</a></small>`}
+      ${p.quiz ? html`<span class="cat-chip is-plain">${LOOK.quang[0]} ${t('press.kind.quang')}</span>${title}<div class="cat-quiz"><b lang="zh-HK">${p.quiz.han}</b><span>${t('press.read')} <b>${p.quiz.read}</b></span></div>`
+    : pic ? title : html`<div class="cat-row"><i style="background:${LOOK[p.kind][1]}" aria-hidden="true">${LOOK[p.kind][0]}</i><div>${catChip(p, 'is-plain')}${title}</div></div>`}
+      ${p.content && html`<p class="post-text">${p.content}</p>`}
+      ${p.quiz && html`<details class="cat-answer"><summary class="btn btn-quiet btn-block">${t('press.answer')}</summary><p>${p.quiz.means}</p></details>`}
+      ${p.link && html`<a class="btn btn-primary btn-block post-go" href="${p.link}">${t(`press.go.${p.kind}`)}</a>`}
+      <header class="post-head">${avatar(p.author.name, 'is-cat', p.author.avatar)}<div class="post-author"><h2>${authorLink(p.author)}</h2>
+        <p><span class="cat-tag">${t('press.tag')}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</header>
+      ${actions(p)}</div></article>`;
+}
+
+/** Dải "Báo Mèo hôm nay" ở đầu trang Cộng đồng, vuốt ngang. */
+export function catStrip(items) {
+  if (!items.length) return '';
+  const by = [...new Map(items.map(catPhoto).filter((x) => x?.by).map((x) => [x.by, x])).values()];
+  return html`<section class="cat-paper" aria-label="${t('press.paper')}"><div class="cat-paper-head"><img src="assets/brand/meo-phong-vien.svg" alt="" width="46" height="46"><h2>${t('press.paper')}</h2><a href="#/kham-pha?tab=cong-dong&loai=bao-meo">${t('list.viewAll')}</a></div>
+    <div class="cat-track">${items.map((p) => { const pic = catPhoto(p); return html`<a class="cat-card" href="#/bai/${p.id}">${pic ? photo(pic.small ?? pic.src, '') : html`<i style="background:${LOOK[p.kind][1]}" aria-hidden="true">${p.quiz ? html`<b lang="zh-HK">${p.quiz.han}</b>` : LOOK[p.kind][0]}</i>`}<b>${p.title || p.content}</b></a>`; })}</div>
+    ${by.length > 0 && html`<small>${t('press.photoBy')} ${by.map((x) => `${x.by} (${x.license})`).join(', ')}</small>`}</section>`;
+}
+
 function communityPost(p, { full, showFollow, showAnswer }) {
+  if (p.isCat) return catPost(p, full);
   return html`<article class="post is-${formatOf(p)} ${p.media.length ? 'has-photo' : ''}" data-post="${p.id}" data-type="community">
     <header class="post-head">${avatar(p.author.name, '', p.author.avatar)}
       <div class="post-author"><h2>${authorLink(p.author)}</h2>
-        <p>${p.isCat && html`<span class="cat-tag">${t('press.tag')}</span>`}<span class="post-kind">${TOPICS[p.topic]}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time>${p.editedAt && html`<span>${t('post.edited')}</span>`}
+        <p><span class="post-kind">${TOPICS[p.topic]}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time>${p.editedAt && html`<span>${t('post.edited')}</span>`}
           ${p.visibility !== 'public' && html`<span title="${VISIBILITY[p.visibility]}">${icon(p.visibility === 'private' ? 'lock' : 'users')}<span class="sr-only">${VISIBILITY[p.visibility]}</span></span>`}</p></div>
       ${showFollow && followAuthor(p.author)}${moreButton(p)}</header>
     ${p.isMine && p.status === 'hidden' && html`<p class="notice">${icon('info')}<span>${t('post.state.hidden')}</span></p>`}
     ${postText(p, full)}
-    ${p.link && html`<a class="btn btn-small btn-quiet post-go" href="${p.link}">${t('press.go')}${icon('chevron-right')}</a>`}
     ${media(p, full)}
     ${!full && showAnswer && 'answer' in p && answerPreview(p)}
     ${actions(p)}

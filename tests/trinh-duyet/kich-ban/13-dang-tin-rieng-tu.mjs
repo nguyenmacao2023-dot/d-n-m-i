@@ -9,7 +9,7 @@ const ADDRESS = 'Rua do Almirante Sergio 12, 5 andar B';
 const day = (n) => new Date(Date.now() + 8 * 3600000 + n * 86400000).toISOString().slice(0, 10);
 
 async function open(x, category, values = {}, user = WHO.minh) {
-  const page = await x.open('#/dang-tin', { user });
+  const page = await x.open('#/dang-tin?cach=tu-dien', { user });
   const f = page.locator('form[data-post]');
   await f.locator('[name=category]').selectOption(category);
   await x.more(f);
@@ -282,7 +282,7 @@ export default [
     const asked = [];
     const page = await x.open('#/', { user: WHO.minh });
     page.context().on('request', (r) => asked.push(new URL(r.url()).pathname));
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     await page.waitForTimeout(300);
     x.same(asked.filter((p) => /map-view|leaflet|maplibre/.test(p)), [], 'Tệp bản đồ khi mới mở form');
     await x.more(page.locator('form[data-post]'));

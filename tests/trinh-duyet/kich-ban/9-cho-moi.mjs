@@ -19,7 +19,7 @@ const EVIL = '<img src=x onerror="window.__xss=1">';
 
 export default [
   ['đăng giường tầng dưới: máy chủ nhận đủ, trang tin hiện đủ', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     await newPost(x, page, 'tim-tro', { ...FULL, title: 'Chỗ ở gần Venetian', area: 'taipa' });
     const { data, id: key } = await send(x, page);
     const sent = { ...data.category_data, amenities: [...data.category_data.amenities ?? []].sort() };
@@ -31,7 +31,7 @@ export default [
     x.ok(has(await cardText(page, key), 'Giường tầng dưới'), 'Thẻ trong danh sách không ghi loại giường');
   }],
   ['bỏ trống loại chỗ ở, cọc, điện nước, ngày: chặn, báo đúng bốn ô, không gửi', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'tim-tro', { price: '1000' });
     await form.locator('[type=submit]').click();
     await form.locator('[aria-invalid]').first().waitFor();
@@ -213,7 +213,7 @@ export default [
     await shows(x, page, all, 'Địa chỉ sạch');
   }],
   ['chế độ Xem thử: đăng giường tầng dưới, lọc và gõ tìm trên máy cũng đúng', async (x) => {
-    const page = await x.open('#/dang-tin', { store: { demo: true, session: 'demo-user' } });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { store: { demo: true, session: 'demo-user' } });
     await newPost(x, page, 'tim-tro', { ...FULL, title: 'Chỗ ở đăng thử một mình' });
     await page.locator('form[data-post] [type=submit]').click();
     await page.waitForFunction(() => location.hash.startsWith('#/tin/'));

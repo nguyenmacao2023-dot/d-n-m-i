@@ -64,7 +64,7 @@ export default [
     x.same(await page.evaluate(faults), [], 'Thả xuống đáy bên phải');
   }],
   ['đang gõ thì mèo nép sang mép, không che ô nhập', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.lan });
     await page.locator('#main [name=description]').fill('Cho thuê phòng');
     const clear = () => { const a = document.querySelector('.sen-pet').getBoundingClientRect(); const b = document.activeElement.getBoundingClientRect(); return a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom; };
     await x.until(() => page.evaluate(clear), 'Mèo còn đè ô đang gõ');

@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { areaName, isDemo } from '../core/config.js';
+import { areaName, isDemo, hasFeature } from '../core/config.js';
 import { nextOpening } from '../core/hours.js';
 import { buildHash, parseHash, pageNumber } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
@@ -11,7 +11,7 @@ import { listFeed, questionToAnswer } from '../services/social.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { topBar, menuButton, searchBar, emptyState, firstListing } from '../ui/components.js';
-import { feedList, saleTile } from '../ui/social.js';
+import { feedList, saleTile, catStrip } from '../ui/social.js';
 import { pageHead } from '../ui/sketch.js';
 import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
 import { saveSearchButton } from '../ui/mine.js';
@@ -37,7 +37,7 @@ async function results(query) {
   const market = tab === 'market';
   const category = market ? getCategory(query.category) : null;
   const listing = market ? toSearch(category, query) : { area: getArea() };
-  const { items, total, hasMore } = await listFeed({ tab, q: query.q, page: query.page, pageSize: market ? 12 : 8, listing, ...pick });
+  const { items, total, hasMore } = await listFeed({ tab, q: query.q, page: query.page, pageSize: market ? 12 : 8, listing, ...(tab === 'community' && !query.q && { cat: 'none' }), ...pick });
   const chips = tab !== 'community' && filterChips(category, PATH, { ...query, tab: currentTab(query)[0] }, { market, cls: market ? 'is-wide' : '' });
   if (!total && pick?.followed && !query.q) return emptyState({ iconName: 'm-people', title: t('feed.noFollowed'), text: t(getUser() ? 'feed.noFollowedText' : 'feed.noFollowedGuest'), action: getUser() ? '' : html`<button class="btn btn-primary" data-action="login">${t('login.title')}</button>` });
   if (!total) return html`${chips}${emptyFeed(tab, query, category)}`;
@@ -52,8 +52,8 @@ async function results(query) {
 const PLACES = [['#/danh-muc/am-thuc', 'bun-bo', 'food'], ['#/danh-muc/tim-tro', 'phong-tro', 'rooms'], ['#/dia-diem', 'dia-diem', 'travel'], ['#/goc-anh', 'goc-anh', 'photos'], ['#/danh-muc/gui-do', 'gui-do', 'send']];
 const stories = () => html`<nav class="rings" aria-label="${t('feed.places')}">${PLACES.map(([href, src, key]) => html`<a href="${href}"><span class="ring"><img src="assets/photos/nho-${src}.webp" alt="" decoding="async"></span><b>${t(`feed.st.${key}`)}</b></a>`)}</nav>`;
 /* Bộ lọc của trang Cộng đồng. [tab, loại, chữ]. Tin rao có trang riêng (tab mua-ban). */
-const KINDS = [['cong-dong', '', 'feed.newest'], ['cong-dong', 'hoi-dap', 'feed.ask'], ['cong-dong', 'chia-se', 'feed.stories'], ['cong-dong', 'theo-doi', 'feed.followed'], ['danh-cho-ban', '', 'feed.forYou'], ['moi-nhat', '', 'feed.mixed']];
-const PICK = { 'hoi-dap': { topics: ['question'] }, 'chia-se': { topics: ['share', 'experience'] }, 'theo-doi': { followed: true } };
+const KINDS = [['cong-dong', '', 'feed.newest'], ['cong-dong', 'hoi-dap', 'feed.ask'], ['cong-dong', 'chia-se', 'feed.stories'], ['cong-dong', 'theo-doi', 'feed.followed'], ...(hasFeature('phongVien') ? [['cong-dong', 'bao-meo', 'press.paperShort']] : []), ['danh-cho-ban', '', 'feed.forYou'], ['moi-nhat', '', 'feed.mixed']];
+const PICK = { 'hoi-dap': { topics: ['question'] }, 'chia-se': { topics: ['share', 'experience'] }, 'theo-doi': { followed: true }, 'bao-meo': { cat: 'only' } };
 
 /** "${t('now.title')}": mọi con số đều đếm từ dữ liệu đang có, không có thì không hiện. */
 async function nowRail() {
@@ -88,7 +88,9 @@ export async function feedPage(_, query) {
   const market = tab === 'market';
   const category = market ? getCategory(query.category) : null;
   const searching = query.searching || query.q;
-  const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query)]);
+  // Mèo viết cả ngày: gom bài của mèo vào một dải ở đầu, bên dưới là bài của bà con.
+  const paper = tab === 'community' && !searching && !query.loai && hasFeature('phongVien') && listFeed({ tab, cat: 'only', pageSize: 8 }).then(({ items }) => catStrip(items), (error) => { console.warn(error); return ''; });
+  const [rail, list, strip] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query), paper]);
   const searchButton = html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'm-search')}</button>`;
   return {
     title: t(market ? 'feed.market' : 'nav.explore'), nav: market ? 'home' : 'explore',
@@ -99,7 +101,7 @@ export async function feedPage(_, query) {
       ${isDemo && html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>`}
       ${tab === 'for-you' && !searching && rail}
       ${market && categoryRail(await listCategories(), category, query)}${market && needSwitch(category, PATH, { ...query, tab: 'mua-ban' })}
-      <div data-results>${list}</div>`,
+      ${strip}<div data-results>${list}</div>`,
     mount(root) {
       if (market) openedSearch(searchHash(category, parseHash().query));
       mountSearch(root, PATH, results);

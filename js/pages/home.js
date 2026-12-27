@@ -46,13 +46,13 @@ const mapCard = () => html`<section class="home-map" aria-label="${t('hm.title')
   <div class="home-map-go"><a class="btn btn-primary" href="#/ban-do">${icon('map-pin')}${t('hm.open')}</a>${hasFeature('quanhDay') ? html`<a class="btn btn-quiet" href="#/quanh-day" data-near-go>${t('hm.near')}</a>` : html`<a class="btn btn-quiet" href="#/de-xuat-dia-diem">${t('hm.add')}</a>`}</div></section>`;
 
 const talkCard = (p) => html`<a class="talk" href="#/bai/${p.id}"><span class="talk-head">${avatar(p.author.name, '', p.author.avatar)}<span><b>${p.author.name}</b><small>${p.isCat ? t('press.tag') : TOPICS[p.topic]} · ${timeAgo(p.createdAt)}</small></span></span>
-  <span class="talk-text">${p.content}</span><span class="talk-foot"><span>${icon('heart')}${p.likeCount}</span><span>${icon('message-circle')}${p.commentCount}</span></span></a>`;
+  <span class="talk-text">${p.title && html`<b class="cat-title">${p.title}</b> `}${p.content}</span><span class="talk-foot"><span>${icon('heart')}${p.likeCount}</span><span>${icon('message-circle')}${p.commentCount}</span></span></a>`;
 
 /* Phần tải sau: hỏng thì để nguyên như đang có, không có dữ liệu thì không hiện gì. */
 const LATER = {
   seen: [() => listListings(seenIds().slice(0, 8)), (items) => items.length > 0 && html`<section class="block">${secHead(t('seen.title'), '#/da-xem', t('list.viewAll'))}<div class="feature-strip">${items.map(featuredCard)}</div></section>`],
   /* Phóng viên viết cả ngày: ở trang chủ chỉ giữ một bài của mèo, chỗ còn lại dành cho bà con. */
-  talks: [() => listFeed({ tab: 'community', pageSize: 30 }).then(({ items }) => { const cat = items.find((p) => p.isCat); return { items: items.filter((p) => !p.isCat || p === cat).slice(0, 5) }; }), ({ items }) => items.length > 0 && html`<section class="block">${secHead(t('home.community'), '#/kham-pha?tab=cong-dong', t('list.viewAll'))}<div class="talk-strip">${items.map(talkCard)}</div></section>`],
+  talks: [() => Promise.all([listFeed({ tab: 'community', pageSize: 1, cat: 'only' }), listFeed({ tab: 'community', pageSize: 4, cat: 'none' })]).then(([cat, folk]) => ({ items: [...cat.items, ...folk.items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) })), ({ items }) => items.length > 0 && html`<section class="block">${secHead(t('home.community'), '#/kham-pha?tab=cong-dong', t('list.viewAll'))}<div class="talk-strip">${items.map(talkCard)}</div></section>`],
   shops: [() => listStores({ limit: 8 }), (stores) => stores.length > 0 && html`<section class="block">${secHead(t('home.shops'), '#/cua-hang', t('list.viewAll'))}<div class="shop-strip">${stores.map(shopCard)}</div></section>`],
   news: [() => searchListings({ category: 'tin-tuc-luat', pageSize: 3 }), ({ items }) => items.length > 0 && html`<section class="block">${secHead(getCategory('tin-tuc-luat').name, '#/danh-muc/tin-tuc-luat', t('list.viewAll'))}<div class="row-list">${items.map(listingRow)}</div></section>`],
 };

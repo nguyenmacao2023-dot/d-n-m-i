@@ -14,12 +14,13 @@ globalThis.fetch = async (url, init = {}) => {
   if (name === 'completions') return Response.json({ choices: [{ finish_reason: 'stop', message: { content: says.length > 1 ? says.shift() : says[0] } }] });
   return db[name] === undefined ? new Response(null, { status: 204 }) : Response.json(db[name]);
 };
-const { pickStories, faultOf } = await import('../supabase/functions/van-phong/index.ts');
+const { readPress } = await import('../js/core/bao-meo.js');
+const { pickStories, faultOf, isLucBat } = await import('../supabase/functions/van-phong/index.ts');
 const call = async (kind) => { calls = []; const r = await handler(new Request('http://x', { method: 'POST', headers: { 'x-push-key': 'k' }, body: JSON.stringify({ kind }) })); return [r.status, await r.json()]; };
 const ai = () => calls.filter((c) => c.name === 'completions');
 const next = (more) => ({ today: '2026-12-28', hour: 9, used: [], recent: [], listings: [], places: [], ...more });
 const quat = { id: 'q1', title: 'Quạt đứng', description: 'Còn tốt, gọi 6234 5678', price: 80, currency: 'MOP' };
-const HAY = 'Mèo vừa thấy một chiếc quạt đứng còn tốt, giá 80 MOP, đang tìm chủ mới. Ai nóng thì ghé xem nha!';
+const HAY = 'Quạt đứng tìm nhà mới\n\nMèo vừa thấy một chiếc quạt đứng còn tốt, giá 80 MOP, đang tìm chủ mới. Ai nóng thì ghé xem nha!';
 
 test('kho chuyện đúng với dữ liệu trong ứng dụng', () => {
   assert.equal(readFileSync(OUT, 'utf8'), file(), 'chạy: node tools/phong-vien.mjs');
@@ -40,9 +41,10 @@ test('tên người bán, vị trí, liên hệ trong tin không tới tay AI', 
   assert.match(s.facts, /Như mới/); assert.doesNotMatch(s.facts, /Lan Rung|22\.19|abc|proxy/);
 });
 test('soát bài: số bịa, đường dẫn, số điện thoại', () => {
-  const dai = 'Chuyện này dài vừa đủ để qua được vòng đếm chữ nhé. ';
+  const dai = 'Tựa của mèo\nChuyện này dài vừa đủ để qua được vòng đếm chữ nhé. ';
   assert.equal(faultOf(`${dai}Giá 1.200 MOP`, 'giá 1200'), ''); assert.match(faultOf(`${dai}Giá 90 MOP`, 'giá 80'), /90/);
   for (const xau of ['https://a.b', '6234 5678', '**đậm**']) assert.notEqual(faultOf(dai + xau, '62345678'), '');
+  assert.match(faultOf('Một đoạn dài không có tựa gì hết nên người đọc lướt qua không biết mèo kể chuyện chi.', ''), /tựa/);
 });
 test('Phóng viên: viết, soát, lưu kèm đường tới tin; sai số thì viết lại rồi thôi', async () => {
   db = { press_next: next({ listings: [quat] }), press_save: 'bai1' }; says = [HAY];
@@ -62,3 +64,23 @@ test('Thổ địa: chỉ giữ lời nhắn AI chắc là xấu, che số đi�
   assert.deepEqual(await call('near'), [200, { read: 2 }]); assert.doesNotMatch(JSON.stringify(ai()[0].body), /5678/); assert.deepEqual(calls.at(-1).body, { p_key: 'k', p_bad: ['b'] });
 });
 test('dọn ảnh Quanh đây đã tắt', async () => { db = { near_trash: ['u/a.jpg'], 'listing-images': [] }; assert.deepEqual(await call('sweep'), [200, { gone: 1 }]); assert.deepEqual(calls.map((c) => [c.name, c.method]), [['near_trash', 'POST'], ['listing-images', 'DELETE'], ['near_trash', 'POST']]); assert.deepEqual(calls[1].body, { prefixes: ['u/a.jpg'] }); });
+
+test('câu đố tiếng Quảng: chữ Hán và đáp án lấy từ kho; mèo lỡ nói đáp án thì viết lại', async () => {
+  const used = stories().filter(([, kind]) => kind !== 'quang').map(([ref, kind]) => ({ ref, kind }));
+  const only = stories().filter(([ref, kind]) => kind === 'quang' && ref !== 'noi-chao:0').map(([ref, kind]) => ({ ref, kind }));
+  db = { press_next: next({ used: [...used, ...only] }), press_save: 'bai2' };
+  const good = 'Gặp chủ nhà là nói gì\n\nMèo mở cửa thấy hàng xóm, quýnh quá chỉ biết kêu meo. Đố bà con câu dưới đây nghĩa là gì?';
+  says = [good.replace('kêu meo', 'nói xin chào'), good]; assert.deepEqual(await call('press'), [200, { wrote: 'bai2' }]); assert.equal(ai().length, 2);
+  const p = readPress({ author_id: '00000000-0000-4000-8000-0000000000c1', topic: 'share', content: calls.at(-1).body.p_text });
+  assert.deepEqual([p.kind, p.title, p.quiz], ['quang', 'Gặp chủ nhà là nói gì', { han: '你好', read: 'nei5 hou2', means: 'Xin chào' }]); assert.ok(!p.content.includes('Đáp án'));
+});
+test('đọc bài của mèo: tựa, nút, loại chuyện; bài cũ một đoạn và bài người khác giữ nguyên chữ', () => {
+  const cat = '00000000-0000-4000-8000-0000000000c1';
+  assert.deepEqual(readPress({ author_id: cat, content: 'Lên đồi Guia\n\nCó hải đăng.\n→ #/dia-diem/phao-dai-guia', topic: 'experience' }), { isCat: true, title: 'Lên đồi Guia', link: '#/dia-diem/phao-dai-guia', quiz: null, kind: 'dep', content: 'Có hải đăng.' });
+  const old = readPress({ author_id: cat, content: 'Mèo đi dạo qua sạp.\n→ #/tin/a1', topic: 'share' }); assert.deepEqual([old.title, old.content, old.kind], ['', 'Mèo đi dạo qua sạp.', 'tin']);
+  assert.deepEqual(readPress({ author_id: 'x', content: 'A\n→ #/ban-do' }), { content: 'A\n→ #/ban-do', isCat: false });
+});
+test('thơ lục bát: đúng sáu tám', () => {
+  assert.ok(isLucBat('Sáng ra mèo ghé chợ chơi\nThấy con cá nướng bồi hồi đứng trông\nHỏi mua mà túi rỗng không\nMèo đành về ngủ mơ trong nồi cơm'));
+  assert.ok(!isLucBat('Mèo đi chợ\nMèo về nhà\nMèo ăn cá\nMèo ngủ'));
+});

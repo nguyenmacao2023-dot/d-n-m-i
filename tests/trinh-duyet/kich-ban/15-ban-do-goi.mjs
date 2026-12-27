@@ -111,7 +111,7 @@ export default [
     await x.until(async () => await signedIn(yes) === WHO.lan, 'Bấm Vào tài khoản mà chưa đăng nhập');
   }],
   ['ô nhập sai và ô bắt buộc báo đúng cho trình đọc màn hình (10-5)', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const f = page.locator('form[data-post]');
     await f.locator('[name=category]').selectOption('thanh-ly');
     await f.locator('[type=submit]').click();

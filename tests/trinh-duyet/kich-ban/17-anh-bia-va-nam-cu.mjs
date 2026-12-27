@@ -43,7 +43,7 @@ export default [
     x.same([await order(form), await page.evaluate(() => document.activeElement.type)], [[], 'file'], 'Hết ảnh thì tiêu điểm về nút thêm ảnh');
   }],
   ['đăng tin mới hai ảnh: chọn ảnh sau làm bìa bằng bàn phím, ảnh mới tải lên vẫn đúng thứ tự', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const form = await newPost(x, page, 'thanh-ly', { title: 'Bàn học gỗ sồi', price: '100', condition: 'Đã qua sử dụng' });
     const paint = (color) => page.evaluate(async (c) => { const v = document.createElement('canvas'); v.width = 40; v.height = 30; const g = v.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 40, 30); return v.toDataURL('image/png').split(',')[1]; }, color);
     const files = await Promise.all(['red', 'blue'].map(async (c) => ({ name: `${c}.png`, mimeType: 'image/png', buffer: Buffer.from(await paint(c), 'base64') })));

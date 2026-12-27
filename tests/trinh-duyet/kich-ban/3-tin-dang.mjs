@@ -20,7 +20,7 @@ async function manage(page, id, sel) {
 
 export default [
   ['đăng tin thiếu trường: chỉ đúng ô thiếu, không gửi', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const f = page.locator('form[data-post]');
     await f.locator('[name=category]').selectOption('thanh-ly');
     await f.locator('[type=submit]').click();
@@ -35,7 +35,7 @@ export default [
     x.same(x.s.calls(/save_listing/).length, 0, 'Số lần gửi');
   }],
   ['đăng tin đủ, có ảnh: đúng giá, đúng số, mở được tin', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const f = await fill(page);
     await f.locator('input[type=file]').first().setInputFiles({ name: 'anh.png', mimeType: 'image/png', buffer: PNG });
     await f.locator('[data-field=images] img').first().waitFor();
@@ -45,13 +45,13 @@ export default [
     const [l] = listing(x, 'Nồi cơm điện 1.8 lít');
     x.same([l.price, l.currency, l.status, l.owner_id], [1500, 'MOP', 'published', WHO.minh], 'Tin trên máy chủ (1.500 là một nghìn rưỡi)');
     x.same([x.s.db.listing_images.filter((i) => i.listing_id === l.id).length, x.s.db.contacts.find((c) => c.listing_id === l.id).phone], [1, '+853 6200 2222'], 'Ảnh và số điện thoại');
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     x.same(await page.locator('form[data-post] [name=title]').inputValue(), '', 'Đăng xong thì nháp phải trống');
   }],
   // Tin đã tới nơi thì mở lại form là báo đã đăng (13-*, 3-3). Không hỏi được máy chủ thì nháp ở lại, gửi lại vẫn chỉ một tin.
   ...[['trước khi tới máy chủ', 'cut-before'], ['sau khi máy chủ đã ghi, mở lại vẫn chưa hỏi được máy chủ', 'cut-after']].map(([when, kind]) => [`mất mạng ${when} rồi gửi lại: đúng một tin`, async (x) => {
     x.allow(/save_listing|ERR_|network|fetch|listings|500|ApiError/i);
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     let f = await fill(page);
     const cut = x.s.fail(/save_listing/, kind, 99);
     await f.locator('[type=submit]').click();
@@ -70,7 +70,7 @@ export default [
     x.same(listing(x, 'Nồi cơm điện 1.8 lít').length, 1, 'Số tin trên máy chủ');
   }]),
   ['bấm Đăng hai lần liền: chỉ một tin', async (x) => {
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const f = await fill(page);
     x.s.fail(/save_listing/, 'slow', 1, 400);
     await f.locator('[type=submit]').dblclick();

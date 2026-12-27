@@ -44,7 +44,7 @@ export default [
     const c = x.s.rpc('start_direct_conversation', { p_user: WHO.minh }, WHO.lan);
     x.s.rpc('send_message', { p_conversation: c, p_body: 'Tin nhắn kín của Lan', p_client_id: 'a1' }, WHO.lan);
     const page = await x.open('#/tai-khoan', { user: WHO.lan });
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     await page.locator('[data-post] [name=title]').fill('Nháp bí mật của Lan');
     await page.waitForTimeout(450);
     for (const h of ['#/tai-khoan/bai-dang', '#/tai-khoan/da-luu', `#/tro-chuyen/${c}`, '#/tai-khoan/tin-nhan', `#/bai/${POST.rieng}`, `#/tin/${TIN.daBan}`, '#/tai-khoan']) await x.go(page, h);
@@ -59,7 +59,7 @@ export default [
       const text = await page.locator('#main').innerText();
       for (const secret of secrets) x.ok(!text.includes(secret), `${h} còn "${secret}" của người trước`);
     }
-    await x.go(page, '#/dang-tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     x.same(await page.locator('[data-post] [name=title]').inputValue(), '', 'Nháp của người trước');
   }],
   ['phiên bị hủy ở máy khác: về chế độ khách, không kẹt trang lỗi', async (x) => {
@@ -71,7 +71,7 @@ export default [
   }],
   ['đang viết tin mà phiên bị hủy: đăng nhập lại là tin được gửi tiếp, không phải viết lại', async (x) => {
     x.allow(/40[01]|supabase/);
-    const page = await x.open('#/dang-tin', { user: WHO.minh });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.minh });
     const f = page.locator('[data-post]');
     await f.locator('[name=category]').selectOption('rao-vat');
     await f.locator('[name=title]').fill('Tìm bạn học tiếng Bồ');

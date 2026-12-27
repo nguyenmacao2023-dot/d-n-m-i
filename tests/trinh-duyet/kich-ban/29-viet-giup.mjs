@@ -4,7 +4,7 @@ import { WHO } from '../may-chu-gia.mjs';
 export default [
   ['chưa bật AI: điền giúp vài ô, giữ nguyên chữ người viết', async (x) => {
     x.allow(/503/);
-    const page = await x.open('#/dang-tin', { user: WHO.sep });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.sep });
     await page.locator('form [name=description]').fill('thanh lý bàn học cũ 100 mop ở taipa, gọi 66123456');
     await page.click('[data-help-write]'); await page.click('[data-write]');
     await page.locator('[data-help-note]').waitFor();
@@ -21,7 +21,7 @@ export default [
   }],
   ['có AI: viết lại tiêu đề, mô tả, chọn ô, và lấy lại được chữ cũ', async (x) => {
     x.s.state.help = { category: 'thanh-ly', title: 'Thanh lý bàn học cũ tại Taipa', description: 'Bàn học đã qua sử dụng.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], warnings: ['Nên ghi kích thước bàn.'] };
-    const page = await x.open('#/dang-tin', { user: WHO.sep });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.sep });
     await page.locator('form [name=description]').fill('ban hoc cu 100 o taipa');
     await page.click('[data-help-write]'); await page.click('[data-write]');
     x.same(await page.locator('.writer-result h3').innerText(), 'Thanh lý bàn học cũ tại Taipa', 'Không cho xem trước');
@@ -36,7 +36,7 @@ export default [
   }],
   ['không gõ chữ nào: chọn ô trong bảng là đủ; ô đã chọn vào đúng form, xin viết gọn hơn được', async (x) => {
     x.s.state.help = { category: 'tim-tro', title: 'Cần thuê phòng riêng ở Taipa', description: 'Mình cần thuê một phòng riêng ở Taipa.', price: '', currency: 'MOP', area: '', attributes: [{ key: 'roomType', value: 'Căn hộ' }], warnings: [] };
-    const page = await x.open('#/dang-tin', { user: WHO.sep });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.sep });
     await page.click('[data-help-write]');
     await page.click('[data-write]');
     x.same(await page.locator('[data-writer] [role=alert]').innerText(), x.t('help.empty'), 'Chưa có gì mà vẫn gọi AI');
@@ -65,7 +65,7 @@ export default [
   ['AI hỏng thì nói rõ, câu trả lời còn nguyên', async (x) => {
     x.allow(/502/);
     x.s.state.help = 502;
-    const page = await x.open('#/dang-tin', { user: WHO.sep });
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.sep });
     await page.click('[data-help-write]');
     await page.fill('[data-typed]', 'ban ghe go con moi');
     await page.click('[data-write]');

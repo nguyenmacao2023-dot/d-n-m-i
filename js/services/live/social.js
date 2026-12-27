@@ -2,6 +2,7 @@
 // "thích" một tin chính là "yêu thích" tin đó, nên giá, trạng thái và số đếm chỉ có một nguồn.
 import { t } from '../../core/i18n.js';
 import { PRESS_ID } from '../../core/config.js';
+import { readPress } from '../../core/bao-meo.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
@@ -9,7 +10,7 @@ import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
-import { searchListings, getListing, ANON, myAnon, ownedBy, mySet, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
+import { searchListings, getListing, listListings, ANON, myAnon, ownedBy, mySet, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
 import { wordsOf } from '../../core/format.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -19,14 +20,10 @@ const followSet = () => mySet('user_follows', 'following_id', 'follower_id');
 /** Những người mình đã chặn. Không đọc được thì coi như chưa chặn ai: trang vẫn mở, chặn lại lần nữa không sao. */
 const blockSet = () => mySet('user_blocks', 'blocked_id', 'blocker_id').catch((error) => { console.error(error); return new Set(); });
 
-/* Người dùng */
-const personAuthor = (id, p, follows) => (id === ANON ? { kind: 'user', id, name: t('anon.name'), avatar: null, href: null, isMe: false, isFollowed: false, canFollow: false, isAnon: true } : { kind: 'user', id, name: p?.display_name ?? t('member'), avatar: personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
+const CAT_FACE = 'assets/brand/meo-phong-vien.svg';
 
-/** Bài của Phóng viên có thể kết thúc bằng "→ #/đường-dẫn" trong chợ: tách ra thành nút, không để lẫn trong chữ. */
-export function pressLink({ author_id, content }) {
-  const link = author_id === PRESS_ID ? content?.match(/\n→ (#\/[\w\-/]+)$/) : null;
-  return link ? { content: content.slice(0, link.index), link: link[1], isCat: true } : { content, isCat: author_id === PRESS_ID };
-}
+/* Người dùng */
+const personAuthor = (id, p, follows) => (id === ANON ? { kind: 'user', id, name: t('anon.name'), avatar: null, href: null, isMe: false, isFollowed: false, canFollow: false, isAnon: true } : { kind: 'user', id, name: p?.display_name ?? t('member'), avatar: id === PRESS_ID ? CAT_FACE : personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
 
 export async function getPerson(id) {
   if (!isId(id) || id === ANON) return null;
@@ -35,7 +32,7 @@ export async function getPerson(id) {
     api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet(), blockSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
   const isFollowed = follows.has(id);
   const mark = { canBlock: Boolean(getUser()) && !isMe, isBlocked: blocks.has(id) };
-  if (p) return { id, displayName: p.display_name, avatar: personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count, ...mark };
+  if (p) return { id, displayName: p.display_name, avatar: id === PRESS_ID ? CAT_FACE : personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count, ...mark };
   return name ? { id, displayName: name.display_name, role: name.role, isPublic: false, isMe, isFollowed, ...mark } : null;
 }
 /** Chặn hoặc bỏ chặn. Luôn gửi lên máy chủ, không dựa vào danh sách đang nhớ: có thể vừa chặn ở máy khác. */
@@ -78,8 +75,11 @@ export async function updateMyProfile({ displayName, bio, avatar }) {
 /* Bài viết */
 async function toPosts(rows) {
   const paths = rows.flatMap((r) => r.post_media.map((m) => m.storage_path));
-  const [likes, follows, url, anon] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths), myAnon()]);
-  return rows.map((r) => ({ id: r.id, type: 'community', ...pressLink(r), photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, visibility: r.visibility, status: r.status,
+  const read = rows.map(readPress);
+  // Mèo kể về một tin đang bán: lấy ảnh người đăng đã chụp. Không lấy được thì bài vẫn đọc được.
+  const ads = [...new Set(read.filter((p) => p.kind === 'tin').map((p) => p.link.slice(6)))];
+  const [likes, follows, url, anon, listed] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths), myAnon(), ads.length ? listListings(ads).catch((error) => { console.warn(error); return []; }) : []]);
+  return rows.map((r, i) => ({ id: r.id, type: 'community', ...read[i], adPhoto: read[i].kind === 'tin' ? listed.find((l) => l.id === read[i].link.slice(6))?.images[0] ?? null : null, photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, visibility: r.visibility, status: r.status,
     media: r.post_media.sort((a, b) => a.sort_order - b.sort_order).map((m) => url(m.storage_path)).filter(Boolean), createdAt: r.created_at, editedAt: r.edited_at,
     isAnon: r.author_id === ANON, isMine: r.author_id === getUser()?.id || anon.has(r.id), isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));
 }
@@ -120,12 +120,13 @@ export async function questionToAnswer() {
 }
 
 const WINDOW = 60; // "Dành cho bạn" xếp hạng trong số bài và tin mới nhất này
+/** cat: 'none' bỏ bài của mèo Phóng viên, 'only' chỉ lấy bài của mèo. */
 export async function listFeed(o = {}) {
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? 8), 500);
   const limit = o.tab === 'for-you' ? Math.max(WINDOW, end) : end;
   const follows = o.followed ? [...await followSet()].slice(0, 200) : null; // chỉ bài của người mình theo dõi
   const [posts, listings] = await Promise.all([
-    o.tab === 'market' || (follows && !follows.length) ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit, extra: [['topic', o.topics && `in.(${o.topics.join(',')})`], ['author_id', follows && `in.(${follows.join(',')})`]] }),
+    o.tab === 'market' || (follows && !follows.length) ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit, extra: [['topic', o.topics && `in.(${o.topics.join(',')})`], ['author_id', follows && `in.(${follows.join(',')})`], ['author_id', o.cat === 'only' ? `eq.${PRESS_ID}` : o.cat === 'none' ? `neq.${PRESS_ID}` : null]] }),
     o.tab === 'community' ? { items: [], total: 0 } : searchListings({ ...o.listing, q: o.q, ownerId: o.authorId, page: 1, pageSize: limit })]);
   const market = await listingPosts(listings.items);
   let items = [...posts.items, ...market];
