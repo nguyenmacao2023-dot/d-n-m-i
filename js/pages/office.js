@@ -1,0 +1,104 @@
+// Văn phòng (#/van-phong), cho quản trị viên: mỗi chú mèo giữ một việc của chợ. Có việc chờ thì mèo thức, hết việc thì ngủ; bấm vào bàn là tới đúng trang.
+// Chỉ đọc số đếm. Không đọc tin nhắn, không tự ẩn, xóa hay duyệt gì.
+import { t } from '../core/i18n.js';
+import { html, raw } from '../core/html.js';
+import { isDemo } from '../core/config.js';
+import { macaoToday } from '../core/format.js';
+import { getUser, loadProfile } from '../services/session.js';
+import { count } from '../services/supabase.js';
+import { listReports, listRequests, listMembers } from '../services/admin.js';
+import { listQuick } from '../services/quick.js';
+import { draw, live } from '../ui/cat.js';
+import { topBar, guestState, emptyState } from '../ui/components.js';
+
+const EVERY = 60000;
+const SOON = 5 * 86400000; // tin sắp hết hạn trong năm ngày
+const PROPS = {
+  clip: `<g transform="translate(222 196) rotate(8)"><rect width="84" height="104" rx="8" fill="#9a5b2c"/><rect x="8" y="12" width="68" height="84" rx="3" fill="#fff"/><rect x="26" y="-7" width="32" height="16" rx="5" fill="#5c6b75"/><path d="M16 32l5 5 9-10M16 54l5 5 9-10" fill="none" stroke="#08704a" stroke-width="5"/><path d="M38 32h30M38 54h30M18 76h50" stroke="#9fb3aa" stroke-width="5"/></g>`,
+  horn: `<g transform="translate(236 236) rotate(-14)"><path d="M0-14L62-44V44L0 14z" fill="#d9482b"/><ellipse cx="62" rx="13" ry="44" fill="#ff8a66"/><rect x="-26" y="-15" width="30" height="30" rx="8" fill="#fff" stroke="#d9482b" stroke-width="5"/><path d="M84-26l16-10M88 0h20M84 26l16 10" stroke="#f3a712" stroke-width="7" stroke-linecap="round"/></g>`,
+  broom: `<g transform="translate(262 206) rotate(14)"><rect x="-6" y="-84" width="12" height="130" rx="6" fill="#9a5b2c"/><path d="M-22 42h44l14 58h-72z" fill="#f3b53c"/><rect x="-24" y="34" width="48" height="14" rx="5" fill="#d9482b"/><path d="M-12 56l-6 40M0 56v40M12 56l6 40" stroke="#c98a18" stroke-width="4"/></g>`,
+  shield: `<g transform="translate(248 236)"><path d="M0-52L46-36V6C46 36 22 52 0 62C-22 52-46 36-46 6V-36Z" fill="#2268b8" stroke="#fff" stroke-width="7"/><path d="M-18 4l13 14 24-28" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  stamp: `<g transform="translate(212 208) rotate(5)"><rect width="98" height="92" rx="6" fill="#fff" stroke="#33525f" stroke-width="4"/><path d="M12 18h60M12 34h40" stroke="#8aa197" stroke-width="6"/><circle cx="62" cy="62" r="24" fill="none" stroke="#08704a" stroke-width="6"/><path d="M51 62l8 8 15-16" fill="none" stroke="#08704a" stroke-width="6"/></g>`,
+  chat: `<g transform="translate(208 196)"><path d="M12 0h86a12 12 0 0 1 12 12v48a12 12 0 0 1-12 12H50l-22 22V72H12A12 12 0 0 1 0 60V12A12 12 0 0 1 12 0z" fill="#fff" stroke="#08704a" stroke-width="6"/><circle cx="30" cy="36" r="7" fill="#08704a"/><circle cx="55" cy="36" r="7" fill="#08704a"/><circle cx="80" cy="36" r="7" fill="#08704a"/></g>`,
+  chart: `<g transform="translate(212 204) rotate(5)"><rect width="98" height="94" rx="7" fill="#fff" stroke="#33525f" stroke-width="4"/><rect x="16" y="54" width="16" height="26" fill="#f3b53c"/><rect x="41" y="38" width="16" height="42" fill="#08704a"/><rect x="66" y="18" width="16" height="62" fill="#d9482b"/></g>`,
+  net: `<g transform="translate(262 214) rotate(24)"><rect x="-6" y="-4" width="12" height="104" rx="6" fill="#9a5b2c"/><ellipse cy="-38" rx="42" ry="36" fill="#fff" fill-opacity=".8" stroke="#08704a" stroke-width="8"/><path d="M-24-62v48M0-72v68M24-62v48M-38-48h76M-38-26h76" stroke="#08704a" stroke-width="3"/></g>`,
+};
+const OWNER = `<svg viewBox="0 0 320 320"><ellipse cx="160" cy="304" rx="104" ry="12" fill="#0003"/><path d="M62 304c0-74 38-104 98-104s98 30 98 104z" fill="#08704a"/><path d="M160 200c30 0 54 6 70 20-10 40-20 60-20 84h48c0-74-38-104-98-104z" fill="#065a3b"/><rect x="138" y="172" width="44" height="44" rx="20" fill="#e0a57c"/><circle cx="160" cy="122" r="66" fill="#f3bf98"/><path d="M92 128c-8-62 30-88 70-88 44 0 74 30 66 88-10-8-16-22-20-38-30 14-66 14-92 2-6 14-14 28-24 36z" fill="#2b2320"/><circle cx="136" cy="128" r="7" fill="#2b2320"/><circle cx="184" cy="128" r="7" fill="#2b2320"/><circle cx="118" cy="146" r="10" fill="#ff8f8f" opacity=".5"/><circle cx="202" cy="146" r="10" fill="#ff8f8f" opacity=".5"/><path d="M142 152q18 20 36 0" fill="none" stroke="#7a3f2c" stroke-width="6" stroke-linecap="round"/><g transform="translate(196 208) rotate(10)"><rect width="50" height="84" rx="9" fill="#1b2b33"/><rect x="5" y="8" width="40" height="66" rx="3" fill="#dff5ea"/><path d="M12 20h26M12 32h26M12 44h16" stroke="#08704a" stroke-width="5"/></g><circle cx="200" cy="266" r="17" fill="#f3bf98"/></svg>`;
+const SHOP = `<svg viewBox="0 0 320 320"><path d="M40 130h240v168H40z" fill="#fff"/><path d="M24 70h272l14 60H10z" fill="#d9482b"/><path d="M78 70h54l-4 60H66zM188 70h54l12 60h-62z" fill="#fff"/><rect x="62" y="156" width="90" height="70" rx="6" fill="#bfe4f5"/><rect x="190" y="156" width="66" height="142" rx="6" fill="#08704a"/><circle cx="240" cy="230" r="6" fill="#f3c96b"/></svg>`;
+
+/* [mã, đồ cầm tay, màu tường, địa chỉ, có phải việc chờ chủ chợ quyết]. */
+const DESKS = [
+  ['gate', 'stamp', '#fbe6cf', '#/duyet-tin', true], ['guard', 'shield', '#d8ebfb', '#/quan-tri', true], ['host', 'chat', '#dff3e9', '#/quan-tri?tab=don-xin', true],
+  ['tidy', 'broom', '#fdf0cf', '#/kham-pha?tab=mua-ban'], ['notes', 'chart', '#fde0d6', '#/quan-tri?tab=thanh-vien'], ['shop', '', '#dff3e9', '#/kham-pha?tab=mua-ban'],
+  ['hunt', 'net', '#dff3e9', '#/nhap-tin'], ['invite', 'horn', '#fbe6cf', '#/moi-ban-be'], ['boss', 'clip', '#d8ebfb', 'https://claude.ai/code'],
+];
+const PUBLISHED = [['status', 'eq.published'], ['is_hidden', 'eq.false']];
+
+/** Số của từng bàn. Phần nào đọc hỏng thì là null, các bàn khác vẫn có số. */
+async function readDesks() {
+  const midnight = new Date(`${macaoToday()}T00:00:00+08:00`);
+  const listings = (...more) => count('listings', [['select', 'id'], ...PUBLISHED, ...more]);
+  const jobs = {
+    gate: listQuick().then((x) => x.length), guard: listReports(true).then((x) => x.length), host: listRequests().then((x) => x.length),
+    tidy: listings(['expires_at', `lte.${new Date(Date.now() + SOON).toISOString()}`]), shop: listings(),
+    posts: listings(['published_at', `gte.${midnight.toISOString()}`]), people: listMembers('').then((x) => x.filter((m) => new Date(m.createdAt) >= midnight).length),
+  };
+  const names = Object.keys(jobs);
+  const got = await Promise.allSettled(Object.values(jobs));
+  return Object.fromEntries(got.map((r, i) => { if (r.status === 'rejected') console.warn(r.reason); return [names[i], r.status === 'fulfilled' ? r.value : null]; }));
+}
+const FIXED = ['hunt', 'invite', 'boss'];
+function lineOf(id, n) {
+  if (FIXED.includes(id)) return t(`office.${id}.do`);
+  if (id === 'notes') return n.posts === null || n.people === null ? t('office.unread') : t('office.notes.n', { posts: n.posts, people: n.people });
+  return n[id] === null ? t('office.unread') : n[id] ? t(`office.${id}.n`, { n: n[id] }) : t(`office.${id}.none`);
+}
+const isBusy = (id, n) => (id === 'notes' ? n.posts + n.people > 0 : n[id] > 0);
+
+export async function officePage() {
+  const title = t('office.title');
+  const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
+  if (!getUser()) return page(guestState(t('admin.only')));
+  if (getUser().role !== 'admin' && !isDemo) await loadProfile();
+  if (isDemo || getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
+  let n = await readDesks();
+  return page(html`<div class="office">
+    <section class="office-owner"><span class="office-you" aria-hidden="true">${raw(OWNER)}</span><div role="status"><h2 data-sum></h2><p data-tip></p></div></section>
+    <nav class="office-rooms" aria-label="${title}">${DESKS.map(([id, , wall, href]) => html`<a class="office-room" data-desk="${id}" href="${href}" style="--wall:${wall}" ${href.startsWith('http') ? html`target="_blank" rel="noopener"` : ''}><span class="office-art" aria-hidden="true"></span><b>${t(`office.${id}`)}</b><small></small></a>`)}</nav>
+    <p class="muted small" data-when></p></div>`, (root, signal) => {
+    const awake = new Map();
+    const paint = () => {
+      const lost = Object.values(n).includes(null);
+      const waiting = DESKS.filter(([, , , , mine]) => mine).reduce((sum, [id]) => sum + (n[id] ?? 0), 0);
+      root.querySelector('[data-sum]').textContent = waiting ? t('office.wait', { n: waiting }) : t(lost ? 'office.lost' : 'office.calm');
+      root.querySelector('[data-tip]').textContent = t(waiting ? 'office.waitTip' : lost ? 'office.lostTip' : 'office.calmTip');
+      root.querySelector('[data-when]').textContent = t('office.when', { time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Macau' }) });
+      DESKS.forEach(([id, prop]) => {
+        const desk = root.querySelector(`[data-desk=${id}]`);
+        const busy = isBusy(id, n);
+        desk.querySelector('small').textContent = lineOf(id, n);
+        desk.classList.toggle('is-busy', busy);
+        if (awake.get(id) === busy) return;
+        awake.set(id, busy);
+        const old = desk.querySelector('.office-art');
+        const art = old.cloneNode(false); // ô mới: hình động cũ tự dừng khi ô cũ rời trang
+        old.replaceWith(art);
+        if (id === 'shop') { art.innerHTML = SHOP; return; }
+        const cat = document.createElement('span');
+        art.append(cat);
+        if (!busy) { cat.innerHTML = draw(FIXED.includes(id) ? 'idle' : 'sleep', 0.3, `vp-${id}`); } else live(cat, () => 'idle');
+        if (busy || FIXED.includes(id)) art.insertAdjacentHTML('beforeend', `<svg class="office-prop" viewBox="0 0 320 320">${PROPS[prop]}</svg>`);
+      });
+    };
+    paint();
+    let reading = false;
+    const again = async () => {
+      if (reading || document.hidden || signal.aborted) return;
+      reading = true;
+      try { n = await readDesks(); if (!signal.aborted) paint(); } finally { reading = false; }
+    };
+    const timer = setInterval(again, EVERY);
+    signal.addEventListener('abort', () => clearInterval(timer));
+    document.addEventListener('visibilitychange', again, { signal });
+  });
+}

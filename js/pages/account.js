@@ -56,7 +56,7 @@ export async function profilePage() {
         <div><h2>${user.displayName}</h2>${full && !['merchant', 'admin'].includes(me?.role) ? html`<b class="me-member">${t('me.member')}</b>` : roleBadge(me?.role ?? 'user')}${!full && html`${user.username && !isDeviceAccount() && html`<p>${icon('user')}${t('account.username', { name: user.username })}</p>`}${user.createdAt && html`<p>${icon('calendar')}${t('account.joined', { date: formatDate(user.createdAt) })}</p>`}`}</div></section>`;
   const more = html`<a href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}<span>${t('account.viewPublic')}</span>${icon('chevron-right')}</a>
     ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}
-    ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}`;
+    ${me?.role === 'admin' && html`<a href="#/van-phong">${icon('store')}<span>${t('office.open')}</span>${icon('chevron-right')}</a><a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}`;
   return page(html`${full && hello}
       ${modeCard()}
       ${firstMenu(user, canSell ? '#/tai-khoan/cua-hang' : '#/xin-lam-thuong-gia')}
