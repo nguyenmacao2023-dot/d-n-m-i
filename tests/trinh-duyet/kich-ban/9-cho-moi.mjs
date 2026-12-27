@@ -224,4 +224,22 @@ export default [
       await x.until(async () => (await page.locator(`#main [data-results] a[href="#/tin/${key}"]`).count() > 0) === want, `Xem thử, ${JSON.stringify(q)}: tin vừa đăng ${want ? 'phải' : 'không được'} hiện`, 15000);
     }
   }],
+  ['ô tìm còn con trỏ: Quay lại hay mở từ khóa khác thì theo địa chỉ, không kéo về từ khóa cũ; đang gõ dở thì vẫn giữ chữ', async (x) => {
+    const page = await x.open('#/danh-muc/tim-tro?q=phong', { user: WHO.lan });
+    const input = page.locator('#main [data-search] input');
+    const now = async () => [await input.inputValue(), await page.evaluate(() => new URLSearchParams(location.hash.split('?')[1]).get('q'))];
+    await x.go(page, '#/danh-muc/tim-tro?q=giuong');
+    await input.focus();
+    await page.waitForTimeout(450); // lâu hơn 250 ms chờ gõ xong: kéo về thì đã kéo rồi
+    x.same(await now(), ['giuong', 'giuong'], 'Mở từ khóa khác');
+    await page.goBack();
+    await x.until(async () => (await input.inputValue()) === 'phong', 'Quay lại phải về từ khóa trước');
+    await page.waitForTimeout(450);
+    x.same(await now(), ['phong', 'phong'], 'Quay lại');
+    await input.focus();
+    await input.pressSequentially(' lon');
+    await page.evaluate(() => { location.hash += '&sort=gia_tang'; }); // trang vẽ lại lúc chữ chưa kịp vào địa chỉ, con trỏ vẫn ở ô tìm
+    await page.waitForTimeout(600);
+    x.same(await now(), ['phong lon', 'phong lon'], 'Đang gõ dở mà trang vẽ lại');
+  }],
 ];

@@ -224,9 +224,11 @@ function rememberFocus() {
 }
 
 let leaving = null;
+let settledSearch = null; // chữ trong ô tìm lúc bắt đầu tải, nếu đúng là từ khóa đang hiện (không phải đang gõ dở)
+const searchInHand = () => (document.activeElement?.matches('#main [data-search] input') ? document.activeElement.value : null);
 function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 }) {
   const typing = samePage ? main.querySelector('.comment-bar textarea')?.value : ''; // đang gõ bình luận thì giữ chữ
-  const finding = samePage && document.activeElement?.matches('#main [data-search] input') ? document.activeElement.value : null; // đang gõ tìm cũng vậy
+  const finding = samePage ? searchInHand() : null; // đang gõ tìm cũng vậy
   const next = document.createElement('template');
   next.innerHTML = content;
   const refocus = samePage ? rememberFocus() : null;
@@ -248,7 +250,10 @@ function paint(view, body, { hash, path, content = body, samePage, scrollTo = 0 
   view.mount?.(main, leaving.signal);
   if (typing && main.querySelector('.comment-bar textarea')) main.querySelector('.comment-bar textarea').value = typing;
   const search = finding === null ? null : main.querySelector('[data-search] input');
-  if (search && search.value !== finding) { search.value = finding; search.dispatchEvent(new Event('input', { bubbles: true })); } // kết quả vừa vẽ là của chữ cũ: tìm lại
+  if (search && search.value !== finding) {
+    if (search.value === finding.trim()) search.value = finding; // chỉ khác dấu cách đang gõ
+    else if (finding !== settledSearch) { search.value = finding; search.dispatchEvent(new Event('input', { bubbles: true })); } // kết quả vừa vẽ là của chữ cũ: tìm lại
+  }
   paintNav(view.nav);
   shownNav = view.nav;
   if (!view.atEnd) window.scrollTo({ top: scrollTo, behavior: 'instant' }); // trang chat tự cuộn xuống tin mới nhất
@@ -270,6 +275,8 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   if (isRefresh && samePage && main.querySelector('form.form, form.compose')) return;
   const mine = ++run;
   const hash = hashNow();
+  const held = searchInHand();
+  settledSearch = held !== null && shownAt && held.trim() === (parseHash(shownAt).query.q ?? '').trim() ? held : null; // bấm Quay lại hay mở từ khóa khác thì địa chỉ thắng
   clearTimeout(aheadTimer);
   const early = ahead?.hash === hash && ahead.stamp === stamp() && Date.now() - ahead.at < 5000 ? ahead.view : null;
   ahead = null;
