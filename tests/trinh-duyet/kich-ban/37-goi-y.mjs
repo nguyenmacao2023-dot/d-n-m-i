@@ -1,4 +1,5 @@
 // Gợi ý tin có sẵn cho người đang tìm: gửi, xem, bỏ qua, rút lại.
+import { openWithout } from '../thao-tac.mjs';
 import { WHO, TIN, STORE } from '../may-chu-gia.mjs';
 
 const CAN = '00000000-0000-4000-8000-000000000901';
@@ -68,7 +69,7 @@ export default [
     await box(guest).locator('[data-offer-open]').click();
     await guest.locator('dialog[open]').getByText(x.t('offer.gate')).waitFor();
   }],
-  ['người tìm đóng tin; tin cho thuê, tin đăng hộ và web chính chưa bật thì không có khối gợi ý', async (x) => {
+  ['người tìm đóng tin; tin cho thuê, tin đăng hộ và web chính tắt gợi ý thì không có khối gợi ý', async (x) => {
     setUp(x);
     x.s.addListing({ id: '00000000-0000-4000-8000-000000000902', owner_id: WHO.sep, category_id: 'tim-tro', title: 'Cần thuê hộ bạn mình', category_data: { roomKind: 'Cần thuê', roomType: 'Phòng riêng', proxy: true, seller: 'Bạn mình' } });
     x.s.db.offers.push({ id: '00000000-0000-4000-8000-000000000903', wanted_id: CAN, user_id: WHO.lan, listing_id: TIN.nha, store_id: null, message: '', status: 'new', created_at: new Date().toISOString() });
@@ -78,7 +79,7 @@ export default [
     const lan = await x.open(`#/tin/${CAN}`, { user: WHO.lan });
     for (const id of [CAN, TIN.nha, '00000000-0000-4000-8000-000000000902']) { await x.go(lan, `#/tin/${id}`); await lan.locator('#main h1').first().waitFor(); x.same(await box(lan).count(), 0, id); }
     x.s.db.listings.find((l) => l.id === CAN).is_available = true;
-    const live = await x.open(`#/tin/${CAN}`, { host: 'd-n-m-i-tau.vercel.app', user: WHO.lan });
+    const live = await openWithout(x, 'goiY', `#/tin/${CAN}`, { user: WHO.lan });
     await live.locator('#main h1').first().waitFor();
     x.same(await box(live).count(), 0, 'Web chính chưa có database mà đã hiện');
   }],

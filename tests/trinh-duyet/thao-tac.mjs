@@ -1,5 +1,6 @@
 // Thao tác dùng chung cho các bài về tin đăng. Tìm ô theo name, nút theo chữ hoặc vai, không theo lớp css.
-import { Failure } from './khung.mjs';
+import { readFile } from 'node:fs/promises';
+import { Failure, LIVE } from './khung.mjs';
 
 export const main = (page, sel) => page.locator(`#main ${sel}`).first();
 /** Ngày yyyy-mm-dd theo giờ Macao, cách hôm nay n ngày. */
@@ -83,3 +84,14 @@ export const queryOf = (page) => page.evaluate(() => Object.fromEntries(new URLS
 export async function cardText(page, id) { const card = page.locator('#main article').filter({ has: page.locator(`a[href="#/tin/${id}"]`) }).first(); await card.waitFor(); return card.innerText(); }
 export const mainText = (page) => page.locator('#main').innerText();
 export async function manage(page, id) { await main(page, `[data-action=manage-listing][data-id="${id}"]`).click(); await page.locator('#sheet[open] [data-action=ask-delete]').waitFor(); return page.locator('#sheet[open]'); }
+
+/** Mở web chính với một tính năng bị tắt (như khi phải gỡ gấp): chỉ đổi một chữ trong LIVE_READY. */
+export async function openWithout(x, name, hash, options) {
+  const page = await x.open('#/quyen', { host: LIVE, ...options });
+  const code = await readFile(new URL('../../js/core/config.js', import.meta.url), 'utf8');
+  x.ok(code.includes(`${name}: true`), `config.js phải đang bật ${name}`);
+  await page.route('**/js/core/config.js*', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: code.replace(`${name}: true`, `${name}: false`) }));
+  await page.evaluate((h) => { location.hash = h; }, hash);
+  await page.reload();
+  return page;
+}

@@ -1,4 +1,5 @@
 // Hỏi lại trước khi gửi: số điện thoại đúng chưa, có muốn gắn vị trí không (js/ui/last-check.js).
+import { openWithout } from '../thao-tac.mjs';
 import { WHO } from '../may-chu-gia.mjs';
 
 const HERE = { latitude: 22.20471, longitude: 113.54812 };
@@ -102,8 +103,8 @@ export default [
     const { place } = x.s.db.listings.at(-1).category_data;
     x.same([place.lat, place.lng, place.exact], [HERE.latitude, HERE.longitude, true], 'Vị trí của tin');
   }],
-  ['web chính chưa có phần database: đăng nhanh chỉ hỏi số, không hỏi vị trí', async (x) => {
-    const page = await x.open('#/dang-nhanh', { host: 'd-n-m-i-tau.vercel.app', hoiLai: true, user: WHO.lan });
+  ['web chính tắt phần vị trí: đăng nhanh chỉ hỏi số, không hỏi vị trí', async (x) => {
+    const page = await openWithout(x, 'viTriNhanh', '#/dang-nhanh', { hoiLai: true, user: WHO.lan });
     await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới');
     await page.fill('[data-quick] [name=phone]', '66123456');
     await page.click('[data-quick] [type=submit]');

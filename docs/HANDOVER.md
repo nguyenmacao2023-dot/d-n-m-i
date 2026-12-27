@@ -2,6 +2,11 @@
 
 ## Đang ở đâu
 
+- **Web chính, đợt lớn ngày 28/12/2026 (giờ Macao), chủ dự án duyệt "làm được cái gì up hết lên web chính thức":** chữ mới (Be Vietnam Pro, Baloo 2), mèo nón lá, Đăng tin hai lối, Báo Mèo, văn phòng mèo, công tắc từng bé, Bản đồ người Việt, Quanh đây và "Đi theo mình", gợi ý tin cho người đang tìm, gắn vị trí và nút "Không cần bổ sung" ở Đăng nhanh.
+  - Database: hai migration `v18_ai_help_more_skip_place_offers` và `v18_office_doi_meo_ban_do_quanh_day`, lấy đúng tệp trong `supabase/proposals` ở commit `dbae083`. Cột và hàm mới đã so khớp với staging. Hoàn tác theo thứ tự ngược: `ban_do_dong`, `quanh_day`, `ban_do_viet`, `doi_meo`, `office`, `listing_offers`, `quick_posts_place`, `quick_posts_skip` (`*_rollback.sql`); riêng số lượt Viết hộ thì chạy lại `ai_help.sql`.
+  - Edge Function ghim `dbae083`: `push`, `van-phong` (mới), `sen` (`verify_jwt` tắt), `viet-tin`, `viet-giup` (bật). Bản trước: `push` `18aca2d`, `sen` `52dba59`, `viet-tin` `0b6866a`, `viet-giup` `5b23abe`.
+  - Tắt gấp: tắt từng bé trong `#/van-phong`, hoặc đổi cờ trong `LIVE_READY` thành `false` rồi đẩy mã. Quay lại bản web trước: bản dựng của `0b6866a` trong Vercel.
+  - Vẫn tắt: đăng ẩn danh (`anDanh`), xem `KNOWN_ISSUES.md`.
 - Nhánh `preview-ui`, bắt đầu từ `489aefb` (lúc đó `main` cũng ở commit này). Các commit mới nằm nối tiếp, không sửa lịch sử cũ.
 - **Trợ lý Sen (26/12/2026):** là chú mèo nổi trên màn hình, kéo đi được (chủ app chọn, thay nút trên thanh đầu trang). Chi tiết ở `docs/TRO-LY.md`. Bài thử: `kich-ban/32-sen.mjs`, `32-tro-ly.mjs`.
 - **Production, bật Đăng tin nhanh (sáng 26/12/2026 giờ Macao):** chủ dự án đã đồng ý. Đã chạy migration `v17_quick_posts` trên Production: bảng `quick_posts` và năm hàm, viết gọn từ bảy tệp `supabase/proposals/quick_posts*.sql`; hàm, ràng buộc, cột và quyền đã so khớp với staging. Không sửa bảng hay hàm cũ nào. Staging có thêm `v17_quick_posts_limit` (ngưng nhận khi ảnh chờ duyệt quá 150 MB).
