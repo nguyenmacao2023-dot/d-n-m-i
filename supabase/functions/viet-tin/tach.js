@@ -2,11 +2,26 @@
 
 const squash = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 
+/** Ảnh chụp bảng tin hay dính meme, quảng cáo của bài trên và dưới: bỏ các bài đó khi còn bài rao thật, và ghi rõ đã bỏ gì để người duyệt biết.
+    Bài hỏi han (not_listing) chỉ bị bỏ khi nằm chung ảnh với một bài rao. Còn đúng một bài vẫn đánh dấu more, để ảnh của bài bị bỏ không dính sang. */
+export function dropStray(posts) {
+  const list = posts ?? [];
+  const real = list.filter((p) => !p.lot_vao && ['ready', 'ask'].includes(p.verdict));
+  const near = (p) => p.verdict === 'not_listing' && p.shots?.length && p.shots.every((s) => real.some((r) => r.shots?.includes(s)));
+  const out = real.length ? list.filter((p) => p.lot_vao || near(p)) : [];
+  const kept = list.filter((p) => !out.includes(p)).map(({ lot_vao: _, ...p }) => p);
+  if (!out.length) return kept;
+  const first = kept.findIndex((p) => ['ready', 'ask'].includes(p.verdict));
+  kept[first] = { ...kept[first], more: true, stray: `Bot đã bỏ ${out.length} bài lọt vào ảnh: ${out.map((p) => `"${String(p.title ?? '').slice(0, 50)}"`).join(', ')}.` };
+  return kept;
+}
+
 /** posts: mỗi bài một bản viết, kèm shots (số các ảnh màn hình chứa bài đó) hoặc goc (đoạn chữ của bài đó khi gửi chỉ có chữ).
     Trả về { one } hoặc { parts, one }: one dùng khi database không tách được.
     Gửi chỉ có chữ mà bài nào không chép đúng đoạn chữ của mình thì không tách: giữ một tin và nhắc người duyệt. */
 export function arrange(posts, shotCount, body = '') {
-  const list = (posts ?? []).slice(0, 10).map(({ shots, goc, ...draft }) => {
+  const list = (posts ?? []).slice(0, 10).map(({ shots, goc, stray, ...rest }) => {
+    const draft = stray ? { ...rest, warnings: [...(rest.warnings ?? []), stray] } : rest;
     const used = [...new Set(shots?.length ? shots : (draft.crops ?? []).map((c) => c.shot))].filter((i) => Number.isInteger(i) && i >= 0 && i < shotCount).sort((a, b) => a - b);
     // Đoạn chữ phải đúng là nằm trong bài gửi, để AI không tự đặt ra "bài gốc".
     const text = shotCount === 0 && squash(goc).length >= 10 && squash(body).includes(squash(goc)) ? String(goc).trim().slice(0, 3000) : '';

@@ -52,7 +52,7 @@ export function applyEdit(draft, reply, { slugs, shotCount, sentAt, hasPhone, bo
   if (!clean) return unchecked;
   const odd = strayNumbers(`${clean.title}\n${clean.description}\n${clean.price}\n${clean.items.map((i) => i.price).join('\n')}`, `${facts.join('\n')}\n${body}`);
   const { count: _, ...rest } = clean;
-  return { ...rest, ...(draft.more && { more: true }), checked: true, warnings: [...(odd.length ? [`Kiểm lại số ${odd.slice(0, 4).join(', ')}: không thấy trong phần chép từ bài gốc.`] : []), ...rest.warnings] };
+  return { ...rest, ...(draft.more && { more: true }), ...(draft.stray && { stray: draft.stray }), checked: true, warnings: [...(odd.length ? [`Kiểm lại số ${odd.slice(0, 4).join(', ')}: không thấy trong phần chép từ bài gốc.`] : []), ...rest.warnings] };
 }
 
 const parse = (reply) => { try { return JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch { return {}; } };

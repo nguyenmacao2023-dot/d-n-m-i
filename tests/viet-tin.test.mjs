@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NOT_CHECKED } from '../supabase/functions/viet-tin/soat.js';
 import { registerHooks } from 'node:module';
-import { arrange, pickLessons } from '../supabase/functions/viet-tin/tach.js';
+import { arrange, pickLessons, dropStray } from '../supabase/functions/viet-tin/tach.js';
 import { readPosts, missed, noteMissed } from '../supabase/functions/viet-tin/chuan.js';
 
 const ai = { posts: [], calls: 0 };
@@ -175,4 +175,16 @@ test('AI thấy bốn bài mà chỉ viết một thì phải báo, không im l�
   const { one } = arrange(noteMissed(read(four, 1)), 1);
   assert.match(one.warnings[0], /4 bài/); assert.equal(one.alone, false);
   assert.equal(arrange(read(['a'], 1), 1).one.alone, true);
+});
+
+test('ảnh chụp bảng tin dính meme và quảng cáo: chỉ giữ bài rao, nói rõ đã bỏ gì', () => {
+  const job = { title: 'Tuyển người có căn cước Macao', verdict: 'ask', shots: [0], crops: [], warnings: [] };
+  const meme = { title: 'Ảnh meme', verdict: 'not_listing', shots: [0], crops: [] };
+  const ad = { title: 'MacGrill', verdict: 'ask', lot_vao: true, shots: [0], crops: [] };
+  const { one, parts } = arrange(dropStray([meme, job, ad]), 1);
+  assert.deepEqual([one.title, one.alone, parts, 'stray' in one], [job.title, false, undefined, false]);
+  assert.match(one.warnings[0], /bỏ 2 bài.*Ảnh meme.*MacGrill/);
+  assert.equal(dropStray([meme]).length, 1, 'không có bài rao nào thì giữ nguyên');
+  assert.equal(dropStray([{ ...ad }]).length, 1);
+  assert.equal(dropStray([job, { ...meme, shots: [1] }]).length, 2, 'bài ở ảnh khác thì giữ');
 });
