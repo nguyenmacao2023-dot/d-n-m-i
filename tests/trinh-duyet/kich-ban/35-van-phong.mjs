@@ -16,7 +16,19 @@ export default [
     x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Trang tràn ngang');
     x.same(await page.locator('.sen-pet:visible, .nav-post:visible').count(), 0, 'Mèo nổi hoặc nút Đăng che bàn làm việc');
     await desk(page, 'guard').click();
+    await page.click('dialog a[href="#/quan-tri"]');
     await page.waitForFunction(() => location.hash === '#/quan-tri');
+  }],
+  ['Bảo vệ đưa tin đáng nghi, bấm Tin này ổn thì hết; các bảng khác mở được', async (x) => {
+    const bad = x.s.db.listings.find((l) => l.status === 'published'); bad.description = 'Chuyển khoản trước 500 nhé';
+    const page = await x.open('#/van-phong', { user: WHO.sep });
+    x.same(await desk(page, 'guard').locator('small').innerText(), x.t('office.guard.odd', { n: 1 }), 'Không báo tin đáng nghi');
+    await desk(page, 'guard').click();
+    x.ok((await page.locator('.office-odd').innerText()).includes(x.t('office.why.prepay')), 'Không nói lý do');
+    await page.click('[data-fine]');
+    await x.until(async () => await desk(page, 'guard').locator('small').innerText() === x.t('office.guard.none'), 'Đã nói ổn mà còn nhắc');
+    x.same(bad.is_hidden, false, 'Tự ẩn tin');
+    for (const id of ['notes', 'watch', 'money']) { await desk(page, id).click(); await page.waitForSelector('dialog[open] .office-facts'); await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }).catch(() => {}); }
   }],
   ['có lối vào từ trang Tôi của quản trị viên', async (x) => {
     const page = await x.open('#/tai-khoan', { user: WHO.sep });

@@ -1,19 +1,19 @@
 // Văn phòng (#/van-phong), cho quản trị viên: mỗi chú mèo giữ một việc của chợ. Có việc chờ thì mèo thức, hết việc thì ngủ; bấm vào bàn là tới đúng trang.
-// Chỉ đọc số đếm. Không đọc tin nhắn, không tự ẩn, xóa hay duyệt gì.
+// Mọi số do hàm admin_office trả về (supabase/proposals/office.sql). Không đọc tin nhắn, không tự ẩn, xóa hay duyệt gì.
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { isDemo } from '../core/config.js';
-import { macaoToday } from '../core/format.js';
 import { getUser, loadProfile } from '../services/session.js';
-import { count } from '../services/supabase.js';
-import { listReports, listRequests, listMembers } from '../services/admin.js';
-import { listQuick } from '../services/quick.js';
+import { readOffice, listingOk } from '../services/admin.js';
+import { canInvite, closePush } from '../services/push.js';
 import { draw, live } from '../ui/cat.js';
-import { topBar, guestState, emptyState } from '../ui/components.js';
+import { openSheet, closeSheet, toast } from '../ui/overlay.js';
+import { topBar, guestState, emptyState, pushInvite } from '../ui/components.js';
 
 const EVERY = 60000;
-const SOON = 5 * 86400000; // tin sắp hết hạn trong năm ngày
 const PROPS = {
+  glass: `<g transform="translate(252 226) rotate(-35)"><rect x="-8" y="38" width="16" height="62" rx="8" fill="#9a5b2c"/><circle r="40" fill="#cdeefc" fill-opacity=".75" stroke="#33525f" stroke-width="10"/><path d="M-20-10a24 24 0 0 1 18-14" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></g>`,
+  coin: `<g transform="translate(258 250)"><g fill="#f3b53c" stroke="#a86d08" stroke-width="5"><ellipse cy="28" rx="44" ry="15"/><ellipse cy="12" rx="44" ry="15"/><ellipse cy="-4" rx="44" ry="15"/><circle cy="-46" r="32"/></g><path d="M0-62v32M-11-54h16a7 7 0 0 1 0 14h-10a7 7 0 0 0 0 14" fill="none" stroke="#a86d08" stroke-width="5"/></g>`,
   clip: `<g transform="translate(222 196) rotate(8)"><rect width="84" height="104" rx="8" fill="#9a5b2c"/><rect x="8" y="12" width="68" height="84" rx="3" fill="#fff"/><rect x="26" y="-7" width="32" height="16" rx="5" fill="#5c6b75"/><path d="M16 32l5 5 9-10M16 54l5 5 9-10" fill="none" stroke="#08704a" stroke-width="5"/><path d="M38 32h30M38 54h30M18 76h50" stroke="#9fb3aa" stroke-width="5"/></g>`,
   horn: `<g transform="translate(236 236) rotate(-14)"><path d="M0-14L62-44V44L0 14z" fill="#d9482b"/><ellipse cx="62" rx="13" ry="44" fill="#ff8a66"/><rect x="-26" y="-15" width="30" height="30" rx="8" fill="#fff" stroke="#d9482b" stroke-width="5"/><path d="M84-26l16-10M88 0h20M84 26l16 10" stroke="#f3a712" stroke-width="7" stroke-linecap="round"/></g>`,
   broom: `<g transform="translate(262 206) rotate(14)"><rect x="-6" y="-84" width="12" height="130" rx="6" fill="#9a5b2c"/><path d="M-22 42h44l14 58h-72z" fill="#f3b53c"/><rect x="-24" y="34" width="48" height="14" rx="5" fill="#d9482b"/><path d="M-12 56l-6 40M0 56v40M12 56l6 40" stroke="#c98a18" stroke-width="4"/></g>`,
@@ -26,34 +26,38 @@ const PROPS = {
 const OWNER = `<svg viewBox="0 0 320 320"><ellipse cx="160" cy="304" rx="104" ry="12" fill="#0003"/><path d="M62 304c0-74 38-104 98-104s98 30 98 104z" fill="#08704a"/><path d="M160 200c30 0 54 6 70 20-10 40-20 60-20 84h48c0-74-38-104-98-104z" fill="#065a3b"/><rect x="138" y="172" width="44" height="44" rx="20" fill="#e0a57c"/><circle cx="160" cy="122" r="66" fill="#f3bf98"/><path d="M92 128c-8-62 30-88 70-88 44 0 74 30 66 88-10-8-16-22-20-38-30 14-66 14-92 2-6 14-14 28-24 36z" fill="#2b2320"/><circle cx="136" cy="128" r="7" fill="#2b2320"/><circle cx="184" cy="128" r="7" fill="#2b2320"/><circle cx="118" cy="146" r="10" fill="#ff8f8f" opacity=".5"/><circle cx="202" cy="146" r="10" fill="#ff8f8f" opacity=".5"/><path d="M142 152q18 20 36 0" fill="none" stroke="#7a3f2c" stroke-width="6" stroke-linecap="round"/><g transform="translate(196 208) rotate(10)"><rect width="50" height="84" rx="9" fill="#1b2b33"/><rect x="5" y="8" width="40" height="66" rx="3" fill="#dff5ea"/><path d="M12 20h26M12 32h26M12 44h16" stroke="#08704a" stroke-width="5"/></g><circle cx="200" cy="266" r="17" fill="#f3bf98"/></svg>`;
 const SHOP = `<svg viewBox="0 0 320 320"><path d="M40 130h240v168H40z" fill="#fff"/><path d="M24 70h272l14 60H10z" fill="#d9482b"/><path d="M78 70h54l-4 60H66zM188 70h54l12 60h-62z" fill="#fff"/><rect x="62" y="156" width="90" height="70" rx="6" fill="#bfe4f5"/><rect x="190" y="156" width="66" height="142" rx="6" fill="#08704a"/><circle cx="240" cy="230" r="6" fill="#f3c96b"/></svg>`;
 
-/* [mã, đồ cầm tay, màu tường, địa chỉ, có phải việc chờ chủ chợ quyết]. */
+/* [mã, đồ cầm tay, màu tường, địa chỉ]. Không có địa chỉ: bấm vào mở bảng ngay tại chỗ. */
 const DESKS = [
-  ['gate', 'stamp', '#fbe6cf', '#/duyet-tin', true], ['guard', 'shield', '#d8ebfb', '#/quan-tri', true], ['host', 'chat', '#dff3e9', '#/quan-tri?tab=don-xin', true],
-  ['tidy', 'broom', '#fdf0cf', '#/kham-pha?tab=mua-ban'], ['notes', 'chart', '#fde0d6', '#/quan-tri?tab=thanh-vien'], ['shop', '', '#dff3e9', '#/kham-pha?tab=mua-ban'],
-  ['hunt', 'net', '#dff3e9', '#/nhap-tin'], ['invite', 'horn', '#fbe6cf', '#/moi-ban-be'], ['boss', 'clip', '#d8ebfb', 'https://claude.ai/code'],
+  ['gate', 'stamp', '#fbe6cf', '#/duyet-tin'], ['guard', 'shield', '#d8ebfb'], ['host', 'chat', '#dff3e9', '#/quan-tri?tab=don-xin'],
+  ['tidy', 'broom', '#fdf0cf', '#/kham-pha?tab=mua-ban'], ['notes', 'chart', '#fde0d6'], ['watch', 'glass', '#d8ebfb'],
+  ['money', 'coin', '#fdf0cf'], ['hunt', 'net', '#dff3e9', '#/nhap-tin'], ['invite', 'horn', '#fbe6cf', '#/moi-ban-be'],
+  ['boss', 'clip', '#d8ebfb', 'https://claude.ai/code'], ['shop', '', '#dff3e9', '#/kham-pha?tab=mua-ban'],
 ];
-const PUBLISHED = [['status', 'eq.published'], ['is_hidden', 'eq.false']];
+const FIXED = ['hunt', 'invite', 'boss']; // bàn để bạn giao việc, không có số
+const clock = (at) => new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Macau' });
+const megabytes = (bytes) => (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0);
+const isDown = (n) => n.web?.ok === false;
 
-/** Số của từng bàn. Phần nào đọc hỏng thì là null, các bàn khác vẫn có số. */
-async function readDesks() {
-  const midnight = new Date(`${macaoToday()}T00:00:00+08:00`);
-  const listings = (...more) => count('listings', [['select', 'id'], ...PUBLISHED, ...more]);
-  const jobs = {
-    gate: listQuick().then((x) => x.length), guard: listReports(true).then((x) => x.length), host: listRequests().then((x) => x.length),
-    tidy: listings(['expires_at', `lte.${new Date(Date.now() + SOON).toISOString()}`]), shop: listings(),
-    posts: listings(['published_at', `gte.${midnight.toISOString()}`]), people: listMembers('').then((x) => x.filter((m) => new Date(m.createdAt) >= midnight).length),
-  };
-  const names = Object.keys(jobs);
-  const got = await Promise.allSettled(Object.values(jobs));
-  return Object.fromEntries(got.map((r, i) => { if (r.status === 'rejected') console.warn(r.reason); return [names[i], r.status === 'fulfilled' ? r.value : null]; }));
-}
-const FIXED = ['hunt', 'invite', 'boss'];
 function lineOf(id, n) {
   if (FIXED.includes(id)) return t(`office.${id}.do`);
-  if (id === 'notes') return n.posts === null || n.people === null ? t('office.unread') : t('office.notes.n', { posts: n.posts, people: n.people });
-  return n[id] === null ? t('office.unread') : n[id] ? t(`office.${id}.n`, { n: n[id] }) : t(`office.${id}.none`);
+  if (!n) return t('office.unread');
+  if (id === 'notes') return t('office.notes.n', { posts: n.posts, people: n.people });
+  if (id === 'guard') return n.suspects ? t('office.guard.odd', { n: n.suspects }) : n.reports ? t('office.guard.n', { n: n.reports }) : t('office.guard.none');
+  if (id === 'watch') return t(!n.web ? 'office.watch.new' : isDown(n) ? 'office.watch.down' : n.jobs ? 'office.watch.jobs' : 'office.watch.none');
+  if (id === 'money') return t('office.money.n', { n: n.sen + n.help });
+  return n[id] ? t(`office.${id}.n`, { n: n[id] }) : t(`office.${id}.none`);
 }
-const isBusy = (id, n) => (id === 'notes' ? n.posts + n.people > 0 : n[id] > 0);
+const isBusy = (id, n) => Boolean(n) && ({ notes: n.posts + n.people, guard: n.suspects + n.reports, watch: isDown(n) || n.jobs, money: n.sen + n.help }[id] ?? n[id]) > 0;
+const rows = (list) => html`<dl class="office-facts">${list.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>`;
+
+/** Bảng của những bàn không có trang riêng. */
+const SHEETS = {
+  guard: (n) => html`${n.odd.length ? html`<p>${t('office.guard.note')}</p>${n.odd.map((o) => html`<div class="office-odd"><a href="#/tin/${o.id}"><b>${o.title}</b></a><span>${t(`office.why.${o.why}`)}</span><div class="btn-row"><button class="btn btn-small btn-quiet" type="button" data-fine="${o.id}" data-mark="${o.mark}">${t('office.fine')}</button><a class="btn btn-small btn-primary" href="#/tin/${o.id}">${t('admin.view')}</a></div></div>`)}` : html`<p>${t('office.guard.clean')}</p>`}
+    <a class="btn btn-quiet btn-block" href="#/quan-tri">${t('admin.reports')}${n.reports > 0 && html` <b class="badge">${n.reports}</b>`}</a>`,
+  notes: (n) => html`${rows([[t('office.f.posts'), n.posts], [t('office.f.people'), n.people], [t('office.f.wait'), n.wait], [t('office.f.shop'), n.shop]])}<p class="muted small">${t('office.notes.note')}</p><a class="btn btn-quiet btn-block" href="#/quan-tri?tab=thanh-vien">${t('admin.members')}</a>`,
+  watch: (n) => html`${rows([[t('office.f.web'), n.web ? `${t(isDown(n) ? 'office.bad' : 'office.good')} (${clock(n.web.at)})` : t('office.watch.new')], [t('office.f.missed'), n.missed], [t('office.f.jobs'), n.jobs]])}<p class="muted small">${t('office.watch.note')}</p>`,
+  money: (n) => html`${rows([[t('office.f.sen'), n.sen], [t('office.f.help'), n.help], [t('office.f.db'), `${megabytes(n.db)} MB`], [t('office.f.files'), `${megabytes(n.files)} MB`]])}<p class="muted small">${t('office.money.note')}</p>`,
+};
 
 export async function officePage() {
   const title = t('office.title');
@@ -61,18 +65,20 @@ export async function officePage() {
   if (!getUser()) return page(guestState(t('admin.only')));
   if (getUser().role !== 'admin' && !isDemo) await loadProfile();
   if (isDemo || getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
-  let n = await readDesks();
-  return page(html`<div class="office">
+  ['office-day', 'office-down', 'office-guard'].forEach((tag) => closePush(tag));
+  const read = () => readOffice().catch((error) => { console.warn(error); return null; });
+  let [n, invite] = await Promise.all([read(), canInvite().catch(() => false)]);
+  return page(html`${pushInvite(invite, t('office.pushTitle'))}<div class="office">
     <section class="office-owner"><span class="office-you" aria-hidden="true">${raw(OWNER)}</span><div role="status"><h2 data-sum></h2><p data-tip></p></div></section>
-    <nav class="office-rooms" aria-label="${title}">${DESKS.map(([id, , wall, href]) => html`<a class="office-room" data-desk="${id}" href="${href}" style="--wall:${wall}" ${href.startsWith('http') ? html`target="_blank" rel="noopener"` : ''}><span class="office-art" aria-hidden="true"></span><b>${t(`office.${id}`)}</b><small></small></a>`)}</nav>
+    <nav class="office-rooms" aria-label="${title}">${DESKS.map(([id, , wall, href]) => { const inside = html`<span class="office-art" aria-hidden="true"></span><b>${t(`office.${id}`)}</b><small></small>`; return href ? html`<a class="office-room" data-desk="${id}" href="${href}" style="--wall:${wall}" ${href.startsWith('http') ? html`target="_blank" rel="noopener"` : ''}>${inside}</a>` : html`<button class="office-room" type="button" data-desk="${id}" style="--wall:${wall}">${inside}</button>`; })}</nav>
     <p class="muted small" data-when></p></div>`, (root, signal) => {
     const awake = new Map();
     const paint = () => {
-      const lost = Object.values(n).includes(null);
-      const waiting = DESKS.filter(([, , , , mine]) => mine).reduce((sum, [id]) => sum + (n[id] ?? 0), 0);
+      const lost = !n;
+      const waiting = n?.wait ?? 0;
       root.querySelector('[data-sum]').textContent = waiting ? t('office.wait', { n: waiting }) : t(lost ? 'office.lost' : 'office.calm');
       root.querySelector('[data-tip]').textContent = t(waiting ? 'office.waitTip' : lost ? 'office.lostTip' : 'office.calmTip');
-      root.querySelector('[data-when]').textContent = t('office.when', { time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Macau' }) });
+      root.querySelector('[data-when]').textContent = t('office.when', { time: clock(Date.now()) });
       DESKS.forEach(([id, prop]) => {
         const desk = root.querySelector(`[data-desk=${id}]`);
         const busy = isBusy(id, n);
@@ -95,8 +101,17 @@ export async function officePage() {
     const again = async () => {
       if (reading || document.hidden || signal.aborted) return;
       reading = true;
-      try { n = await readDesks(); if (!signal.aborted) paint(); } finally { reading = false; }
+      try { n = await read(); if (!signal.aborted) paint(); } finally { reading = false; }
     };
+    root.querySelector('.office-rooms').addEventListener('click', (e) => {
+      const id = e.target.closest('button[data-desk]')?.dataset.desk;
+      if (!id) return;
+      if (!n) { toast(t('office.lostTip'), 'error'); again(); return; }
+      openSheet(t(`office.${id}`), SHEETS[id](n)).querySelectorAll('[data-fine]').forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await listingOk(b.dataset.fine, b.dataset.mark); closeSheet(); await again(); toast(t('office.fineDone')); } catch (error) { toast(error.message, 'error'); b.disabled = false; }
+      }));
+    });
     const timer = setInterval(again, EVERY);
     signal.addEventListener('abort', () => clearInterval(timer));
     document.addEventListener('visibilitychange', again, { signal });

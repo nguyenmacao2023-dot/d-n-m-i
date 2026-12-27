@@ -403,6 +403,13 @@ export function createServer({ categories = {} } = {}) {
     admin_members: ({ p_query }) => db.profiles.filter((p) => fold(p.display_name).includes(fold(p_query))).map((p) => ({ id: p.id, display_name: p.display_name, username: accounts.get(p.id).username, role: roleOf(p.id), created_at: p.created_at })),
     admin_merchant_requests: () => db.merchant_requests.filter((r) => r.status === 'pending').map((r) => ({ id: r.id, user_id: r.user_id, display_name: profile(r.user_id).display_name, username: accounts.get(r.user_id).username, joined_at: profile(r.user_id).created_at, shop_name: r.shop_name, about: r.about, created_at: r.created_at })),
     admin_places: () => [],
+    admin_office() { // số thật do Postgres đếm, xem supabase/proposals/office_test.sql
+      const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
+      const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1' }));
+      const n = { gate: quick.length, reports: db.reports.filter((r) => ['open', 'reviewing'].includes(r.status)).length, host: db.merchant_requests.filter((r) => r.status === 'pending').length, suspects: odd.length };
+      return { ...n, wait: n.gate + n.reports + n.host + n.suspects, shop: live.length, posts: live.filter((l) => today(l.published_at)).length, people: db.profiles.filter((p) => today(p.created_at)).length, tidy: 0, odd, web: { ok: true, at: now() }, missed: 0, jobs: 0, sen: 3, help: 1, db: 17176243, files: 372734 };
+    },
+    office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
   const PUBLIC_RPC = new Set(['login_handle']);
 

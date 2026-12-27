@@ -24,3 +24,7 @@ export async function listMembers(query) {
 export const setRole = (id, role) => api.rpc('set_user_role', { p_user: id, p_role: role });
 export const listRequests = async () => (await api.rpc('admin_merchant_requests', {})).map((r) => ({ id: r.id, userId: r.user_id, displayName: r.display_name, username: r.username, joinedAt: r.joined_at, shopName: r.shop_name, about: r.about, createdAt: r.created_at }));
 export const reviewRequest = (id, approve, reply = '') => api.rpc('review_merchant_request', { p_id: id, p_approve: approve, p_reply: reply });
+/** Mọi con số của Văn phòng mèo trong một lần hỏi (office.sql). */
+export const readOffice = () => api.rpc('admin_office', {});
+/** Chủ chợ xem rồi, tin này ổn: Bảo vệ thôi nhắc cho tới khi tin bị sửa. */
+export const listingOk = (id, mark) => api.rpc('office_listing_ok', { p_listing: id, p_mark: mark });
