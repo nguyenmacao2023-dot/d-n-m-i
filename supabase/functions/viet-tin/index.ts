@@ -2,10 +2,13 @@
 // Hai cách gọi: {mine: true} do người gửi, ngay sau khi gửi (viết ngầm, lưu vào tin chờ của chính họ); {id} do quản trị viên khi mở tin chưa viết.
 // Secret cần đặt: ANTHROPIC_API_KEY (gọi thẳng Claude), hoặc khi chưa có thì DEEPSEEK_API_KEY dùng chung với Sen (gọi qua nơi bán lại XAI247;
 // tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
+// Viết xong thì một lượt AI khác soát từng bài: tự chép lại thông tin từ ảnh gốc, so với bản nháp, bù chỗ thiếu, bỏ chỗ bịa, viết lại theo khuôn (soat.js). VIET_TIN_SOAT=off để tắt.
+// {photos, id}: quản trị viên nhờ AI nhìn lại các ảnh đã cắt: bỏ ảnh dính chữ hay trùng, gọt mép, chọn ảnh bìa.
 // Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons } from "./tach.js";
 import { readPosts, missed, noteMissed } from "./chuan.js";
+import { EDITOR, editorTask, applyEdit, PHOTO_EDITOR, readPhotoCheck } from "./soat.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -97,6 +100,8 @@ async function table(method: string, query: string, body?: unknown) {
 
 type Post = { id: string; body: string; phone?: string; images: string[]; shots: string[]; created_at: string };
 type Category = { slug: string };
+// deno-lint-ignore no-explicit-any
+type Draft = Record<string, any>;
 
 /** Khuôn câu trả lời, ghi bằng chữ cho nơi không ép được theo lược đồ. */
 const FORMAT = `\nTrả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu:
@@ -121,6 +126,39 @@ async function askClaude(parts: Part[], slugs: string[]) {
   });
   const text = reply.content.find((b: { type: string }) => b.type === "text");
   return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
+}
+
+/** Một câu hỏi có ảnh tới nơi bán lại, nhận về chữ JSON. GPT hỏng thì minimax trả lời thay. */
+async function askEyes(system: string, parts: Part[], wait: number): Promise<string> {
+  const end = Date.now() + wait; // hai lượt gộp lại vẫn không quá wait
+  const once = async (model: string) => {
+    const gpt = model.startsWith("gpt-");
+    const res = await fetch(`${XAI_API}/chat/completions`, {
+      method: "POST", headers: { authorization: `Bearer ${gpt ? GPT_KEY : XAI_KEY}`, "content-type": "application/json" }, signal: AbortSignal.timeout(Math.max(1, end - Date.now())),
+      body: JSON.stringify({ model, ...(gpt ? {} : { max_tokens: 8000, thinking: { type: "disabled" } }), response_format: { type: "json_object" },
+        messages: [{ role: "system", content: system }, { role: "user", content: parts.map((p) => ("text" in p ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.image } })) }] }),
+    });
+    if (!res.ok) throw new Error(`ai ${res.status}`);
+    const choice = (await res.json())?.choices?.[0];
+    if (choice?.finish_reason !== "stop") throw new Error("ai empty");
+    return String(choice.message?.content ?? "");
+  };
+  return await once(XAI_MODEL).catch((error) => { if (!XAI_MODEL.startsWith("gpt-")) throw error; return once("minimax-m4"); });
+}
+
+/** Người soát xem từng bài một, cùng lúc. Hỏng bài nào thì giữ bản nháp bài đó và nói rõ là chưa soát. */
+async function edit(drafts: Draft[], post: Post, categories: Category[], learnt: string, wait: number) {
+  if (!XAI_KEY || Deno.env.get("VIET_TIN_SOAT") === "off") return drafts;
+  const shots = post.shots ?? [];
+  return await Promise.all(drafts.map(async (draft, i) => {
+    if (i >= 5 || draft.verdict === "reject" || draft.verdict === "not_listing") return draft;
+    const seen = draft.shots?.length ? draft.shots : shots.map((_, n) => n);
+    if (wait < 25000) return applyEdit(draft, "", { slugs: [], shotCount: 0, sentAt: "", hasPhone: false, body: "" }); // không kịp soát: ghi rõ là chưa soát
+    const parts: Part[] = [...post.images.map((image) => ({ image })), ...seen.flatMap((n) => [{ text: `Ảnh chụp màn hình số ${n}:` }, { image: shots[n] }]),
+      { text: editorTask(draft, { body: draft.goc || post.body, sentAt: post.created_at, category: categories.find((c) => c.slug === draft.category), hasPhone: Boolean(post.phone), alone: drafts.length === 1 }) + learnt }];
+    const reply = await askEyes(EDITOR, parts, wait).catch((error) => { console.error(`viet-tin soat: ${error.message}`); return ""; });
+    return applyEdit(draft, reply, { slugs: categories.map((c) => c.slug), shotCount: shots.length, sentAt: post.created_at, hasPhone: Boolean(post.phone), body: post.body });
+  }));
 }
 
 async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string, hasPhone: boolean, model = XAI_MODEL) {
@@ -166,11 +204,13 @@ async function full(ask: () => Promise<ReturnType<typeof readPosts>>) {
 
 /** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
 async function write(post: Post, categories: Category[]) {
+  const started = Date.now();
+  const learnt = await lessons();
   const shots = post.shots ?? [];
   const parts: Part[] = [
     ...post.images.map((image) => ({ image })),
     ...shots.flatMap((image, i) => [{ text: `Ảnh chụp màn hình số ${i}:` }, { image }]),
-    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}${await lessons()}${post.phone ? HAS_PHONE : ""}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
+    { text: `Tin được gửi lúc: ${post.created_at} (UTC; giờ Macao là UTC+8)\n\nDanh mục và trường:\n${JSON.stringify(categories).slice(0, 20000)}${learnt}${post.phone ? HAS_PHONE : ""}\n\n<tin_goc>\n${post.body}\n</tin_goc>` },
   ];
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
@@ -181,21 +221,24 @@ async function write(post: Post, categories: Category[]) {
     console.error(`viet-tin ${XAI_MODEL}: ${error.message}`);
     return full(spare);
   });
-  return posts ? arrange(posts, shots.length, post.body) : null;
+  // Máy chủ chỉ cho chạy có hạn: bản nháp đã mất quá lâu thì thôi soát, không để mất cả bài.
+  const left = 135000 - (Date.now() - started);
+  return posts ? arrange(await edit(posts, post, categories, learnt, Math.min(left, 80000)), shots.length, post.body) : null;
 }
 
 /** Viết ngầm sau khi đã trả lời người gửi. Hỏng thì tin vẫn nằm chờ, quản trị viên mở ra là viết lại. */
 async function writeMine(posts: Post[], categories: Category[]) {
-  for (const post of posts) {
+  // Cùng lúc: mỗi bài giờ có thêm lượt soát, làm lần lượt thì quá giờ máy chủ cho chạy.
+  await Promise.all(posts.map(async (post) => {
     try {
       const done = await write(post, categories);
       // Database chưa tách được tin chỉ có chữ (thiếu quick_posts_split_text.sql) thì giữ một tin, không để trống.
-      if (done?.parts && await rpc("split_quick_post", SERVICE, SERVICE, { p_id: post.id, p_parts: done.parts })) continue;
+      if (done?.parts && await rpc("split_quick_post", SERVICE, SERVICE, { p_id: post.id, p_parts: done.parts })) return;
       if (done?.one) await table("PATCH", `id=eq.${post.id}&draft=is.null`, { draft: done.one });
     } catch (error) {
       console.error(error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error);
     }
-  }
+  }));
 }
 
 Deno.serve(async (req) => {
@@ -224,6 +267,14 @@ Deno.serve(async (req) => {
   const post = rows.find((r: { id: string }) => r.id === input.id);
   if (!post) return answer(404, { code: "gone" });
   if (!READY) return answer(503, { code: "not_ready" });
+  if (Array.isArray(input.photos)) {
+    const photos = input.photos.filter((p: unknown) => typeof p === "string" && p.length < 1500000 && /^data:image\/(?:jpeg|png|webp);base64,/.test(p)).slice(0, 8);
+    if (!photos.length || photos.length !== input.photos.length || !XAI_KEY) return answer(400, { code: "bad_request" });
+    if (await rpc("account_throttle", SERVICE, SERVICE, { p_key: "viet-tin:anh", p_max: 150, p_seconds: 86400 }) !== true) return answer(429, { code: "limit" });
+    const reply = await askEyes(PHOTO_EDITOR, [...photos.flatMap((image: string, i: number) => [{ text: `Ảnh số ${i}:` }, { image }]), { text: `Tin: ${String(input.title ?? "").slice(0, 200)}` }], 25000).catch(() => "");
+    const checked = readPhotoCheck(reply, photos.length);
+    return checked ? answer(200, checked) : answer(502, { code: "no_answer" });
+  }
   try {
     const done = await write(post, input.categories);
     if (done?.parts) {

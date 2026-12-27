@@ -4,7 +4,7 @@ import { hasFeature } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { LIMITS, nearby, cleanPlace } from './rules.js';
 import * as api from './supabase.js';
-import { cropShots, dropTwins, findCrops, snapCrops, labelPhotos, findPlace, illustration, handOver, deleteQuick } from './quick.js';
+import { cropShots, dropTwins, findCrops, snapCrops, labelPhotos, polishPhotos, findPlace, illustration, handOver, deleteQuick } from './quick.js';
 
 /** Điền sẵn chữ, vị trí và ảnh cho một tin chờ. */
 export async function prepareQuick(quick, ai) {
@@ -15,7 +15,9 @@ export async function prepareQuick(quick, ai) {
   const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops, ai.alone).catch(() => ai.crops);
   const pieces = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
   const listed = (ai.items ?? []).map((i) => (crops.some((c) => c.grid) ? { ...i, photo: 0 } : i));
-  const { images: cut, items } = await dropTwins(pieces, listed).catch(() => ({ images: pieces, items: listed }));
+  const once = await dropTwins(pieces, listed).catch(() => ({ images: pieces, items: listed }));
+  // Ảnh máy cắt thì nhờ AI nhìn lại một lượt; ảnh người gửi tự chọn thì giữ nguyên.
+  const { images: cut, items } = ai.basic ? once : await polishPhotos(quick.id, once.images, once.items, ai.values.title).catch(() => once);
   const chosen = quick.images.length ? quick.images : cut;
   const images = [...await labelPhotos(chosen, quick.images.length ? ai.items ?? [] : items, ai.values.currency).catch(() => chosen), ...(quick.images.length ? cut : [])].slice(0, LIMITS.listingImages);
   const values = { ...ai.values, draftId: quick.id, phone: quick.phone || (ai.phone ?? ''), seller: quick.seller || ai.seller || t('quick.guestSeller'), proxy: true, source: quick.source ?? '' };

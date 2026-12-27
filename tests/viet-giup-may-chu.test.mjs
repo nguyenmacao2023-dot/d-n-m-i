@@ -59,3 +59,24 @@ test('làm sạch: danh mục, khu, tiền lạ bị bỏ; giá chỉ còn số;
   assert.equal(readHelp('null', []), null);
   assert.deepEqual(readHelp(JSON.stringify({ ...GOOD, attributes: {}, warnings: 'x' }), ['thanh-ly']).warnings, []);
 });
+test('có ảnh: MiniMax nhìn ảnh cùng câu trả lời; đọc ảnh hỏng thì DeepSeek viết từ chữ', async () => {
+  reset();
+  const body = { text: '', category: 'thanh-ly', facts: [{ label: 'Giá', value: '100 MOP' }], photos: ['data:image/jpeg;base64,AAAA', 'https://la.example/x.jpg'], style: 'short', categories: [{ slug: 'thanh-ly' }] };
+  assert.equal((await ask(body)).status, 200);
+  const sent = JSON.parse(calls[2].init.body);
+  assert.deepEqual([sent.model, sent.messages[1].content.map((p) => p.type)], ['minimax-m4', ['image_url', 'text']]);
+  for (const want of [/Giá: 100 MOP/, /đã chọn danh mục: thanh-ly/, /thật gọn/, /Tiêu đề: tên món/]) assert.match(sent.messages[1].content[1].text, want);
+  let n = 0; model = () => (n++ ? says(JSON.stringify(GOOD))() : new Response('', { status: 500 }));
+  assert.equal((await ask(body)).status, 200);
+  assert.equal(JSON.parse(calls.at(-1).init.body).model, 'deepseek-v4.1-flash');
+});
+test('AI tự đặt con số thì bị bắt sửa một lần; vẫn còn thì nhắc người đăng', async () => {
+  reset(); let n = 0;
+  model = () => says(JSON.stringify({ ...GOOD, description: n++ ? 'Bàn học cũ ở Taipa.' : 'Bàn học cũ, dài 120 cm.' }))();
+  let got = await ask();
+  assert.deepEqual([got.body.description, got.body.warnings, n], ['Bàn học cũ ở Taipa.', [], 2]);
+  assert.match(JSON.parse(calls.at(-1).init.body).messages[1].content, /Số 120 không có/);
+  model = says(JSON.stringify({ ...GOOD, description: 'Bàn học cũ, dài 120 cm.' }));
+  got = await ask();
+  assert.match(got.body.warnings[0], /120/);
+});

@@ -1,5 +1,6 @@
 // Đăng nhanh không cần tài khoản (supabase/proposals/quick_posts.sql).
 import { PLACE_MARKS } from '../data/moc-macao.js';
+import { readStore, writeStore } from '../core/storage.js';
 import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
@@ -62,23 +63,55 @@ export function readQuickDraft(ai) {
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
 const OWN_PHONE = /(?<!\d)(?:(?:\+?853[ .-]?)?6\d{3}[ .-]?\d{4}|(?:\+84|0)\d{9})(?!\d)/;
 
-/** Viết giúp người đăng từ vài chữ họ gõ. Máy chủ chưa bật AI thì đoán vài ô bằng quy tắc có sẵn, không viết lại câu chữ. */
-export async function helpWrite(typed) {
+/** Viết hộ người đăng từ câu trả lời, chữ gõ vội và ảnh. Máy chủ chưa bật AI thì đoán vài ô bằng quy tắc có sẵn, không viết lại câu chữ.
+    facts: [{ label, value }]. style: short | full | warm khi xin viết lại bản previous. */
+export async function helpWrite({ typed = '', category = '', facts = [], photos: seen = [], style = '', previous = null }) {
   const phone = OWN_PHONE.exec(typed)?.[0].replace(/[^\d+]/g, '') ?? '';
   try {
     if (!hasFeature('vietGiup')) throw new api.ApiError('', { status: 404 });
     // Số điện thoại web tự điền vào ô riêng, không gửi cho AI.
     const body = typed.replace(new RegExp(OWN_PHONE, 'g'), ' ').trim();
-    if (body.length < 5) throw new api.ApiError(t('help.empty'));
-    const ai = await api.writeHelp({ text: body, categories: categoryList() });
+    if (body.length < 5 && !facts.length && !seen.length) throw new api.ApiError(t('help.empty'));
+    const ai = await api.writeHelp({ text: body, category, facts, photos: seen, style, ...(previous && { previous }), categories: categoryList() });
     const { values, warnings } = readQuickDraft({ ...ai, verdict: 'ready' });
     return { ai: true, values, warnings: warnings.slice(0, 3), phone };
   } catch (error) {
     if (error.status === 429) throw new api.ApiError(t('help.limit'), error);
+    if (error.status === 502) throw new api.ApiError(t('help.failed'), error);
     if (![404, 503].includes(error.status)) throw error;
     const values = guessTyped(typed);
     return { ai: false, values: { category: values.category, title: values.title, price: values.price, currency: values.currency, area: values.area, attributes: values.attributes }, warnings: [], phone };
   }
+}
+
+const judged = new Map();
+/** Nhờ AI nhìn lại ảnh đã cắt: bỏ ảnh hỏng, gọt mép, chọn ảnh bìa. Trả về { images, items } đã xếp lại, hoặc y như cũ khi AI không trả lời. */
+export async function polishPhotos(id, images, items, title) {
+  if (!images.length || !hasFeature('vietTin')) return { images, items };
+  const key = `${id}:${images.map((src) => src.length).join()}`;
+  const kept = readStore('soat-anh', {});
+  if (!judged.has(key)) judged.set(key, kept[key] ? Promise.resolve(kept[key]) : api.checkPhotos({ id, photos: images.slice(0, 8), title, categories: categoryList() }).then((check) => {
+    // Giữ lại trên máy: mở lại danh sách chờ thì không hỏi AI lần nữa.
+    if (check?.photos) writeStore('soat-anh', Object.fromEntries([...Object.entries(readStore('soat-anh', {})).slice(-39), [key, check]]));
+    return check;
+  }).catch((error) => { console.warn(error); judged.delete(key); return null; }));
+  const check = await judged.get(key);
+  if (check?.photos?.length !== Math.min(images.length, 8)) return { images, items };
+  const order = images.map((_, i) => i).filter((i) => check.photos[i]?.keep !== false);
+  if (order.includes(check.cover)) order.sort((a, b) => (b === check.cover) - (a === check.cover));
+  const trimmed = await Promise.all(order.map((i) => (check.photos[i] ? trimPhoto(images[i], check.photos[i].trim) : images[i])));
+  return { images: trimmed, items: items.map((item) => ({ ...item, photo: item.photo ? order.indexOf(item.photo - 1) + 1 : 0 })) };
+}
+async function trimPhoto(src, { x1, y1, x2, y2 }) {
+  if (x1 <= 1 && y1 <= 1 && x2 >= 99 && y2 >= 99) return src;
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const box = [img.width * x1, img.height * y1, img.width * (x2 - x1), img.height * (y2 - y1)].map((n) => Math.round(n / 100));
+  if (box[2] < 80 || box[3] < 80) return src;
+  const canvas = Object.assign(document.createElement('canvas'), { width: box[2], height: box[3] });
+  canvas.getContext('2d').drawImage(img, ...box, 0, 0, box[2], box[3]);
+  return canvas.toDataURL('image/jpeg', 0.88);
 }
 
 /** Vừa gửi xong thì nhờ AI viết luôn (máy chủ viết ngầm). Không được thì thôi: quản trị viên mở tin là viết. */

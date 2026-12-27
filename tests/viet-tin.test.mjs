@@ -2,6 +2,7 @@ import { guessQuick } from '../js/services/quick-rules.js';
 // Hàm viet-tin chạy thật bằng Node, với database và AI giả.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NOT_CHECKED } from '../supabase/functions/viet-tin/soat.js';
 import { registerHooks } from 'node:module';
 import { arrange, pickLessons } from '../supabase/functions/viet-tin/tach.js';
 import { readPosts, missed, noteMissed } from '../supabase/functions/viet-tin/chuan.js';
@@ -85,7 +86,7 @@ test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trườ
   ai.posts = [{ title: 'Ghế', verdict: 'lạ', category: 'bịa', area: 'Khu Đỏ', price: 80, items: 'x', warnings: ['xem lại', null], shots: [0, 9], crops: [{ shot: 0, x1: 1.4, y1: 2, x2: 30, y2: 40 }, { shot: 0, x: 1, w: 2 }] }];
   await call({ mine: true });
   const d = db[0].draft;
-  assert.deepEqual([d.title, d.verdict, d.category, d.area, d.price, d.items, d.warnings, d.crops, ai.calls], ['Ghế', 'ask', '', '', '80', [], ['xem lại'], [{ shot: 0, x1: 1, y1: 2, x2: 30, y2: 40 }], 0]);
+  assert.deepEqual([d.title, d.verdict, d.category, d.area, d.price, d.items, d.warnings, d.crops, ai.calls], ['Ghế', 'ask', '', '', '80', [], [NOT_CHECKED, 'xem lại'], [{ shot: 0, x1: 1, y1: 2, x2: 30, y2: 40 }], 0]);
   assert.equal(reseller[0].model, 'minimax-m4');
   assert.equal(reseller[0].messages[1].content.filter((c) => c.type === 'image_url').length, 2);
 });
