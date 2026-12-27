@@ -4,7 +4,8 @@
 // Secret: DEEPSEEK_API_KEY. Tùy chọn: VIET_GIUP_MODEL, VIET_GIUP_ANH_MODEL, SEN_GPT_KEY, SEN_API_URL. Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Cần ai_help.sql, ai_help_more.sql. Mỗi người 15 lần một ngày, cả web tối đa VIET_GIUP_DAILY lần (mặc định 200), vì tạo tài khoản mới rất dễ.
 import { readHelp } from "./chuan.js";
-import { STYLE, KHUON, khuonOf, strayNumbers, noAccent } from "../_chung/khuon.js";
+import { flipped, SIDE, SIDE_NOTE } from "../../../js/services/chieu.js";
+import { STYLE, CHIEU, KHUON, khuonOf, strayNumbers, noAccent } from "../_chung/khuon.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -22,6 +23,8 @@ const SYSTEM = `Bạn viết hộ tin rao cho người Việt ở Macao đăng l
 Nguồn thông tin: các câu trả lời (chắc chắn đúng), chữ họ gõ, và ảnh nếu có. Dùng hết mọi thông tin họ cho.
 Từ ảnh chỉ nói điều nhìn thấy rõ: là món gì, màu, kiểu, chữ in trên máy, vết xước thấy được, phòng có cửa sổ, máy lạnh. Không đoán giá, kích thước, tuổi máy, hãng khi không thấy chữ. Bỏ qua mặt người, số nhà, giấy tờ.
 ${STYLE}
+${CHIEU}
+Người nhờ đã chọn loại tin trong phần câu trả lời thì theo đúng lựa chọn đó.
 Các ô:
 - category: đúng một danh mục trong danh sách được cấp; người nhờ đã chọn thì giữ nguyên; không rõ thì để chuỗi rỗng.
 - attributes: chỉ điền trường đã biết. Trường có lựa chọn thì dùng đúng nguyên văn một lựa chọn; chọn nhiều thì cách nhau bằng dấu phẩy.
@@ -96,7 +99,12 @@ Deno.serve(async (req) => {
   const guide = chosen ? khuonOf(chosen) : `Chọn danh mục xong thì theo khuôn của danh mục đó:\n${Object.entries(KHUON).map(([slug, how]) => `${slug}: ${how}`).join("\n")}`;
   const user = `Hôm nay ở Macao: ${today}\n\nDanh mục và trường:\n${JSON.stringify(input.categories).slice(0, 20000)}${chosen ? `\n\nNgười nhờ đã chọn danh mục: ${chosen}` : ""}\n\nKhuôn viết: ${guide}${tone ? `\n\nLần này: ${tone}` : ""}${before ? `\n\n<ban_truoc>\n${before}\n</ban_truoc>\nĐây là bản đã viết lần trước, hãy viết lại cho hay hơn, không thêm thông tin mới ngoài phần dưới.` : ""}\n\n<cau_tra_loi>\n${facts.join("\n")}\n</cau_tra_loi>\n\n<nguoi_viet>\n${text}\n</nguoi_viet>`;
   const source = `${text}\n${facts.join("\n")}\n${today}`;
+  // Người nhờ đã tự chọn loại tin (Tuyển người, Cần thuê…) thì tin họ; chưa chọn mới xét chiều theo lời họ gõ.
+  const told = facts.some((f) => /: (?:Cho thuê|Cần thuê|Tuyển người|Tìm việc|Cần bán|Cần mua|Cung cấp dịch vụ|Cần dịch vụ)$/.test(f));
+  // deno-lint-ignore no-explicit-any
+  const sideOf = (d: any) => (told ? "" : flipped({ ...d, category: chosen || d.category }, text)) as "" | "co" | "can";
   const faults = (d: { title: string; description: string; price: string }) => [
+    ...(sideOf(d) ? [{ n: "", say: `Viết ngược chiều. ${SIDE[sideOf(d) as "co" | "can"]}` }] : []),
     ...strayNumbers(`${d.title}\n${d.description}\n${d.price}`, source).map((n) => ({ n, say: `Số ${n} không có trong phần người nhờ đưa.` })),
     ...(noAccent(d.title) || noAccent(d.description) ? [{ n: "", say: "Bài viết chưa có dấu tiếng Việt." }] : []),
   ];
@@ -116,7 +124,7 @@ Deno.serve(async (req) => {
       if (again && faults(again).length <= wrong.length) { done = again; wrong = faults(again); }
     }
     const numbers = wrong.filter((w) => w.n).map((w) => w.n);
-    const warnings = [...(numbers.length ? [`Kiểm lại số ${numbers.join(", ")}: bạn chưa nói tới số này.`] : []), ...done.warnings].slice(0, 3);
+    const warnings = [...(sideOf(done) ? [SIDE_NOTE] : []), ...(numbers.length ? [`Kiểm lại số ${numbers.join(", ")}: bạn chưa nói tới số này.`] : []), ...done.warnings].slice(0, 3);
     return answer(200, { ...done, ...(chosen && { category: chosen }), warnings });
   } catch (error) {
     console.error("viet-giup", (error as Error).message.slice(0, 60));

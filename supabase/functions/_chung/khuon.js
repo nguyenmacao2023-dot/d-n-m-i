@@ -1,6 +1,16 @@
 // Khuôn viết tin dùng chung cho nút Viết hộ (viet-giup) và bước soát bài của bot (viet-tin). Sửa cách viết của web thì sửa ở đây.
 // Mục đích của web: tin đúng, đủ, gọn, sạch, để người Việt ở Macao lướt là hiểu và tìm là thấy.
 
+/** Lỗi nặng nhất của bot: thấy chữ "tìm việc" là viết thành người đi tìm việc, trong khi người đăng đang tuyển. */
+export const CHIEU = `Ai rao, rao cho ai (xét trước khi viết, sai chỗ này là hỏng cả bài):
+- Tìm chủ ngữ của chữ "cần", "tìm", "muốn", "có nhu cầu". Chủ ngữ là người khác ("anh chị nào", "bạn nào", "ai") thì NGƯỜI ĐÓ cần, còn người đăng là bên CÓ. Chủ ngữ là người đăng ("em", "mình") hoặc câu không có chủ ngữ thì người đăng là bên CẦN.
+- "Anh chị nào có cmt macao có nhu cầu tìm việc alo em ạ. Lương 13000 có thể hơn": người đăng đang TUYỂN người có căn cước Macao, trả lương từ 13000. Tiêu đề kiểu "Tuyển người có căn cước Macao", jobKind "Tuyển người". Không phải "Tìm việc".
+- "Em có thẻ, cần tìm việc phụ bếp, ai có việc alo em": người đăng TÌM VIỆC.
+- "Ai cần thuê phòng ib mình": đang CHO THUÊ. "Ai có phòng cho em thuê với": đang CẦN THUÊ. "Bạn nào muốn mua tủ lạnh alo": đang BÁN. "Ai có tủ lạnh cũ bán lại cho em": đang CẦN MUA.
+- Bài nói mức lương sẽ trả, yêu cầu với người làm, số người cần: là tuyển. Bài kể kinh nghiệm, thời gian rảnh của chính mình: là tìm việc.
+- "cmt", "cccd", "ID Macao" là căn cước Macao, khác "thẻ xanh", "thẻ lao động". Trong bài tuyển thì đó là yêu cầu với người ứng tuyển, không phải giấy tờ của người đăng.
+- Đọc cả bài vẫn không chắc chiều nào thì verdict là "ask" (nếu có ô verdict) và hỏi đúng điều đó, không đoán.`;
+
 export const STYLE = `Cách viết của web:
 - Tiêu đề 25 đến 70 ký tự, đọc là biết ngay món gì và điểm đáng chú ý nhất. Có tên gọi người ta hay gõ khi tìm ("phòng riêng", "tủ lạnh", "phụ bếp") và khu vực nếu biết. Không viết hoa cả câu, không biểu tượng cảm xúc, không "hot", "giá sốc", "siêu rẻ", không chấm than.
 - Mô tả mở đầu bằng một câu trọn ý nói đây là gì và hợp với ai. Để một dòng trống. Sau đó mỗi ý một dòng, bắt đầu bằng "• ", theo thứ tự người xem cần biết. Mỗi dòng một ý, dưới 15 chữ. Kết bằng một câu mời nhắn tin nếu còn chỗ.

@@ -1,6 +1,7 @@
 // Bot dự phòng khi chưa có AI: đoán từ từ khóa trong phần chữ. Miễn phí, chỉ gợi ý, không đọc được chữ trong ảnh.
 // Trả về cùng dạng với draftQuick để form duyệt dùng chung.
 import { getCategory, wantedOf } from '../data/categories.js';
+import { direction } from './chieu.js';
 
 /** Khớp nguyên từ, kể cả từ có dấu (\b của JavaScript không hiểu tiếng Việt). */
 const words = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, 'giu');
@@ -86,7 +87,7 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   const selling = (clean.match(SELL) ?? []).length > 0;
   // Khoe, cảm ơn, tâm sự: không phải tin rao dù có chữ "lương".
   const sharing = /chân thành cảm ơn|(?:lãnh|nhận)(?: được)? lương/iu.test(clean) && !readPriceFrom(clean).price;
-  const buying = /(?:muốn|cần) mua(?![\p{L}])/iu.test(clean);
+  const buying = /(?:muốn|cần) mua(?![\p{L}])/iu.test(clean) && direction(clean, 'thanh-ly') !== 'co'; // "ai cần mua alo em" là người bán
   const question = sharing || ASK.test(clean) && !(words('giá|bán|cho thuê|tuyển|thanh lý|inbox|ib|alo|alô|combo|order').test(clean));
   const category = question ? '' : buying ? (getCategory(scored[0][1] ? scored[0][0] : '')?.need === 'goods' ? scored[0][0] : 'rao-vat') : scored[0][1] ? scored[0][0] : '';
   const many = priceCount(clean) > 1;
@@ -102,16 +103,18 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   }
   const warnings = [...risks.map(([, , note]) => note), ...timeWarnings(clean, sentAt, now)];
   if (!text) warnings.push('Bài chỉ có ảnh: bot đơn giản không đọc được chữ trong ảnh.');
-  if (/(?:tìm|cần) (?:phòng|trọ|giường|việc)/iu.test(clean)) warnings.push('Người này đang TÌM, đừng đăng thành cho thuê hay tuyển người.');
+  if (/(?:tìm|cần) (?:phòng|trọ|giường|việc)/iu.test(clean) && direction(clean, category) !== 'co') warnings.push('Người này đang TÌM, đừng đăng thành cho thuê hay tuyển người.');
   if (category === 'am-thuc' && words('còn').test(clean)) warnings.push('Đồ ăn còn vài suất: tin mau hết hạn.');
   if (buying) warnings.push('Người này đang muốn MUA, đừng đăng thành bán.');
   if (many) warnings.push('Bài có nhiều món, nhiều giá: xem lại giá trong mô tả hoặc tách thành nhiều tin.');
   if (missing.length) warnings.push(`Bài chưa ghi rõ: ${missing.join(', ')}.`);
+  const side = direction(clean, category);
+  if (side === 'co' && category === 'viec-lam') warnings.push('Người này đang TUYỂN người, đừng đăng thành tìm việc.');
   const verdict = risks.some(([reject]) => reject) ? 'reject' : question ? 'not_listing' : missing.length || risks.length ? 'ask' : 'ready';
   return {
     basic: true, verdict, warnings, crops: [],
     askMessage: verdict === 'ask' && missing.length ? `Chào bạn, mình đang đăng giúp tin của bạn lên Chợ Việt Macao. Bạn cho mình hỏi thêm: ${missing.join(', ')}? Cảm ơn bạn.` : '',
-    values: { category, title, description: clean, price, currency, area, attributes: buying && !question ? wantedOf(category) : {} },
+    values: { category, title, description: clean, price, currency, area, attributes: !question && (buying || side === 'can' && ['viec-lam', 'tim-tro'].includes(category)) ? wantedOf(category) : !question && side === 'co' && category === 'viec-lam' ? { jobKind: 'Tuyển người' } : {} },
   };
 }
 

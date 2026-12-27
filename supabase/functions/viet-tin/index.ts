@@ -8,7 +8,8 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons } from "./tach.js";
 import { readPosts, missed, noteMissed } from "./chuan.js";
-import { EDITOR, editorTask, applyEdit, PHOTO_EDITOR, readPhotoCheck } from "./soat.js";
+import { CHIEU } from "../_chung/khuon.js";
+import { EDITOR, editorTask, applyEdit, wrongSide, againNote, markSide, PHOTO_EDITOR, readPhotoCheck } from "./soat.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -27,7 +28,8 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 
 const SYSTEM = `Bạn biên tập tin rao cho web cộng đồng người Việt tại Macao. Người duyệt không có nhiều thời gian, hãy xét kỹ giúp họ.
-Trước hết chọn verdict:
+${CHIEU}
+Sau đó chọn verdict:
 - "ready": tin rao rõ ý, đủ để đăng.
 - "ask": là tin rao nhưng phải hỏi lại mới đăng được (không rõ bán, cho, cho thuê hay tìm; thiếu giá, nơi, liên hệ; chỉ có ảnh).
 - "not_listing": không phải tin rao. Người đang TÌM hay CẦN phòng, việc làm, mua đồ, thuê dịch vụ là tin rao hợp lệ (tin tìm), không bao giờ là "not_listing", kể cả viết như lời chào hỏi hay đặt trên ảnh nền màu. not_listing chỉ dành cho (hỏi kinh nghiệm, hỏi giấy tờ, tâm sự, tin tức, chia sẻ lại). Không trả lời câu hỏi đó.
@@ -40,7 +42,7 @@ Cách viết giá hay gặp: "1k3" là 1300, "9k" là 9000, "2 trăm" là 200, "
 "Tìm người ở ghép", "tìm bạn ở cùng phòng" là người đang có chỗ muốn cho thuê: roomKind "Cho thuê", không phải "Cần thuê".
 Đồ thất lạc, đồ nhặt được là tin rao (rao-vat). Giữ đúng chiều: "đánh rơi", "mất" là người đăng đang tìm đồ; "nhặt được" là đang tìm chủ. Không chép họ tên, số giấy tờ ghi trên đồ vật vào tiêu đề hay mô tả: viết "có thẻ xanh, ai mất nhắn đúng tên trên thẻ để nhận lại".
 Bài ghi ĐÃ BÁN, đã cho thuê, đã tuyển đủ, hết hàng, hết phòng: verdict là "ask", không bao giờ "ready"; ghi warnings và ask_message hỏi còn không.
-Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người tìm phòng, tìm việc (đừng viết thành cho thuê, tuyển người); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
+Các tình huống cần để ý: nhiều món khác loại trong một bài (đề nghị tách); viết lách tên thương hiệu như "Chan.el" hoặc giá quá rẻ so với hàng hiệu (nghi giả); hàng mẫu, hàng dùng thử; thuốc kê đơn; đồ ăn còn vài suất (tin mau hết hạn); người đăng đang cần hay đang có (theo mục "Ai rao, rao cho ai"); bài tiếng Trung hay Anh thì viết lại bằng tiếng Việt.
 Dấu hiệu lừa việc làm ("reject"): đòi phí để được đi làm, giữ hộ chiếu, mời sang Campuchia hay Myanmar lương cao. Link lạ, rút gọn hoặc Telegram kèm lời giục giã: ghi vào warnings.
 Ví dụ cách xét:
 - "Còn 3 chân gà + 1 bún đậu, alô em đi đơn liền" -> ask, am-thuc, price rỗng; hỏi giá và khu vực.
@@ -156,8 +158,21 @@ async function edit(drafts: Draft[], post: Post, categories: Category[], learnt:
     if (wait < 25000) return applyEdit(draft, "", { slugs: [], shotCount: 0, sentAt: "", hasPhone: false, body: "" }); // không kịp soát: ghi rõ là chưa soát
     const parts: Part[] = [...post.images.map((image) => ({ image })), ...seen.flatMap((n) => [{ text: `Ảnh chụp màn hình số ${n}:` }, { image: shots[n] }]),
       { text: editorTask(draft, { body: draft.goc || post.body, sentAt: post.created_at, category: categories.find((c) => c.slug === draft.category), hasPhone: Boolean(post.phone), alone: drafts.length === 1 }) + learnt }];
-    const reply = await askEyes(EDITOR, parts, wait).catch((error) => { console.error(`viet-tin soat: ${error.message}`); return ""; });
-    return applyEdit(draft, reply, { slugs: categories.map((c) => c.slug), shotCount: shots.length, sentAt: post.created_at, hasPhone: Boolean(post.phone), body: post.body });
+    const end = Date.now() + wait;
+    const check = (extra: Part[], ms: number) => askEyes(EDITOR, [...parts, ...extra], ms).catch((error) => { console.error(`viet-tin soat: ${error.message}`); return ""; });
+    const done = (reply: string) => applyEdit(draft, reply, { slugs: categories.map((c) => c.slug), shotCount: shots.length, sentAt: post.created_at, hasPhone: Boolean(post.phone), body: post.body });
+    const said = draft.goc || (drafts.length === 1 ? post.body : "");
+    const reply = await check([], wait);
+    const first = done(reply);
+    const side = wrongSide(first, reply, said);
+    if (!side) return first;
+    // Viết ngược chiều (tuyển thành tìm việc…): bắt viết lại đúng một lần, vẫn ngược thì hỏi người gửi chứ không cho đăng.
+    if (end - Date.now() > 20000) {
+      const again = await check([{ text: againNote(side) }], end - Date.now());
+      const second = done(again);
+      if (second.checked && !wrongSide(second, again, said)) return second;
+    }
+    return markSide(first);
   }));
 }
 
