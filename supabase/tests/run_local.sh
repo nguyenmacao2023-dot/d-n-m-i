@@ -52,7 +52,9 @@ sql -f "$here/proposals/quick_posts_rollback.sql"; shape > "$dir/sau"
 if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
 # Production đang có thêm: tài khoản người gửi, AI viết ngay. anonymous_posts và quick_posts_handover chưa có bài thử ở đây.
 goc_cu=$goc; db=da_co_nhanh; fresh; for f in $quick quick_posts_account quick_posts_ai; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_nhanh
-db=quick_posts_push; echo "--- $db"; try_one; goc=$goc_cu
+db=quick_posts_push; echo "--- $db"; try_one
+db=da_co_bao; fresh; for f in quick_posts_push quick_posts_answer quick_posts_push_ask; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_bao
+db=office; echo "--- $db"; try_one; goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

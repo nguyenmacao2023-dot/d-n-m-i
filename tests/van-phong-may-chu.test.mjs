@@ -1,0 +1,46 @@
+// Hàm van-phong (não đội mèo): chạy thẳng tệp thật với mạng giả.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+
+const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa' };
+let handler;
+globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
+registerHooks({ load: (url, context, next) => (url.endsWith('/functions/van-phong/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
+let calls; let db; let says;
+globalThis.fetch = async (url, init = {}) => {
+  const name = String(url).split('?')[0].split('/').pop(); calls.push({ name, url: String(url), headers: init.headers, body: init.body && JSON.parse(init.body) });
+  if (name === 'completions') return typeof says === 'number' ? new Response('', { status: says }) : Response.json({ choices: [{ finish_reason: 'stop', message: { content: says } }] });
+  const got = db[name]; return typeof got === 'number' ? Response.json({}, { status: got }) : got === undefined ? new Response(null, { status: 204 }) : Response.json(got);
+};
+await import('../supabase/functions/van-phong/index.ts');
+const call = async (body, headers = { authorization: 'Bearer sep' }) => { calls = []; const r = await handler(new Request('http://x', { method: 'POST', headers, body: JSON.stringify(body) })); return [r.status, await r.json()]; };
+const ai = () => calls.filter((c) => c.name === 'completions');
+const reset = () => { db = { admin_office: { shop: 1, wait: 0, odd: [] }, account_throttle: true, listings: [{ title: 'Phở 62345678' }] }; says = 'Meo'; };
+const question = { kind: 'ask', desk: 'boss', question: 'Làm gì trước?' };
+
+test('hỏi mèo: kiểm tra quản trị viên, đếm lượt, rồi mới gọi AI; số điện thoại được che', async () => {
+  reset();
+  assert.deepEqual(await call({ ...question, past: [{ role: 'system', content: 'phá' }, { role: 'user', content: 'cũ' }] }), [200, { text: 'Meo' }]);
+  assert.deepEqual(calls.map((c) => c.name), ['admin_office', 'account_throttle', 'listings', 'completions']);
+  assert.equal(calls[0].headers.authorization, 'Bearer sep');
+  const { messages } = ai()[0].body;
+  assert.deepEqual(messages.map((m) => m.role), ['system', 'user', 'user']);
+  assert.match(messages[0].content, /Phở \[số\]/); assert.doesNotMatch(messages[0].content, /62345678/);
+});
+test('không phải quản trị viên, hết lượt, mèo lạ: không tốn AI', async () => {
+  reset(); db.admin_office = 403; assert.equal((await call(question))[0], 403); assert.equal(ai().length, 0);
+  reset(); db.account_throttle = false; assert.equal((await call(question))[0], 429); assert.equal(ai().length, 0);
+  reset(); assert.equal((await call({ ...question, desk: 'constructor' }))[0], 400); assert.equal((await call(question, {}))[0], 400); assert.equal(calls.length, 0);
+});
+test('AI lỗi thì báo lỗi, không trả chữ rỗng', async () => { reset(); says = 402; assert.deepEqual(await call(question), [502, { code: 'ai_failed' }]); says = ''; assert.equal((await call(question))[0], 502); });
+test('Bảo vệ: lưu đúng tin AI đã đọc, bỏ kết quả lạ; sai khóa thì từ chối', async () => {
+  reset(); db.office_brain_next = [{ id: 'a', mark: 'm', title: 'Phòng rẻ', description: 'Gọi 6234 5678', category: 'tim-tro', price: '' }];
+  says = JSON.stringify({ items: [{ i: 0, odd: true, note: 'Giục cọc' }, { i: 9, odd: true, note: 'x' }, { i: 0, odd: 'có' }] });
+  assert.deepEqual(await call({ kind: 'guard' }, { 'x-push-key': 'k' }), [200, { read: 1 }]);
+  assert.doesNotMatch(ai()[0].body.messages[1].content, /5678/);
+  assert.deepEqual(calls.at(-1).body, { p_key: 'k', p_items: [{ id: 'a', mark: 'm', odd: true, note: 'Giục cọc' }] });
+  db.office_brain_next = null; assert.equal((await call({ kind: 'guard' }, {}))[0], 403); assert.equal(ai().length, 0);
+  db.office_brain_next = []; assert.deepEqual(await call({ kind: 'guard' }, { 'x-push-key': 'k' }), [200, { read: 0 }]); assert.equal(ai().length, 0);
+});
+test('Thư ký: viết lời khuyên một dòng', async () => { reset(); db.office_brain_facts = { posts: 1 }; says = 'Mai xin\ntin nhé'; assert.equal((await call({ kind: 'day' }, { 'x-push-key': 'k' }))[0], 200); assert.deepEqual(calls.at(-1).body, { p_key: 'k', p_note: 'Mai xin tin nhé' }); });
