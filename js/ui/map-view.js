@@ -142,7 +142,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   };
   const showsPins = () => !onZone || isSearching || Boolean(zone) || map.getZoom() >= PINS;
   const shapes = !onZone ? [] : ZONES.map((z, i) => {
-    const shape = L.polygon(z.ring, { color: '#6d7c8b', weight: 1, dashArray: '4 3', fillColor: TONES[i % TONES.length], fillOpacity: 0.16, smoothFactor: 0.6 }).addTo(zones);
+    const shape = L.polygon(z.ring, { color: '#6d7c8b', weight: 1, dashArray: '4 3', fillColor: TONES[z.mau ?? i % TONES.length], fillOpacity: 0.16, smoothFactor: 0.6 }).addTo(zones);
     shape.on('click', (ev) => { if (onSpot) return; L.DomEvent.stop(ev); if (chosen || z.id === zone || (showsPins() && !zone)) onPick(null); else onZone(z.id); });
     return [z, shape];
   });

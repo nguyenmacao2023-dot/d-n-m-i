@@ -17,7 +17,7 @@ Bản đồ người Việt cần `supabase/proposals/ban_do_viet.sql`; web chí
 | `js/pages/suggest-place.js`, `js/services/places.js` | Gửi, theo dõi và duyệt đề xuất |
 | `js/services/noi.js`, `js/data/dia-diem.js` | Danh mục 646 địa điểm, xem [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md) |
 | `js/ui/map-view.js` | Nơi duy nhất chạm vào Leaflet, MapLibre và nền bản đồ |
-| `js/data/khu-vuc.js` | 25 khu: tên người Việt quen gọi, tên thật, đường bao |
+| `js/data/khu-vuc.js` | 26 khu (có khu sân bay): tên người Việt quen gọi, tên thật, đường bao |
 | `js/data/map-style.js` | Màu của nền pastel |
 | `js/data/map-demo.js` | Địa điểm mẫu, chỉ hiện ở localhost, bản Preview và chế độ Xem thử |
 | `css/map.css`, `assets/brand/banner-map.svg` | Giao diện |
@@ -78,7 +78,7 @@ Nhóm (`lop`), khu vực (`khu`), từ khóa (`q`), nơi đang chọn (`chon`) v
 
 ## Khu theo cách gọi của người Việt
 
-- Đổi tên: sửa `vi` trong `js/data/khu-vuc.js`. Không sửa `id`, vì nó nằm trên địa chỉ (`?vung=`).
+- Đổi tên: sửa `vi` trong `js/data/khu-vuc.js`. Không sửa `id`, vì nó nằm trên địa chỉ (`?vung=`). Ghi tên cũ vào `khac` để người quen gọi cách cũ vẫn tìm ra.
 - Đường bao tự chia theo đường phố quanh tên khu trên OpenStreetMap, không phải ranh giới hành chính; trang có ghi rõ điều này.
 - Phóng xa: bốn khu vực lớn. Gần hơn: tên khu kèm số địa điểm. Bấm vào khu, đang tìm, hoặc phóng gần nữa: hiện ghim.
 - Giao diện tiếng Trung và tiếng Anh hiện tên thật của khu. Tìm kiếm nhận cả hai cách gọi.

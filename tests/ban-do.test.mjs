@@ -86,7 +86,7 @@ test('nền pastel: CSP cho phép ở cả hai lớp, có ghi nguồn, thư vi�
 });
 test('các khu: mã không trùng, đủ tên, chữ nằm trong Macao, mỗi điểm chỉ thuộc một khu', async () => {
   const { ZONES } = await import('../js/data/khu-vuc.js');
-  assert.equal(new Set(ZONES.map((z) => z.id)).size, 25);
+  assert.equal(new Set(ZONES.map((z) => z.id)).size, 26);
   for (const z of ZONES) { assert.ok(z.vi && z.cn && z.zh && z.pt && z.ring.length > 5, z.id); for (const [lat, lng] of [z.at, ...z.ring]) assert.ok(lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605, z.id); }
   const at = (lat, lng) => M.zoneOf({ lat, lng });
   assert.equal(at(22.2113, 113.5511), 'huu-han'); assert.equal(at(22.2092, 113.5562), 'hac-sa-hoan'); assert.equal(at(22.1535, 113.5566), 'pho-co');
@@ -224,4 +224,16 @@ test('phòng trọ gộp theo khu, đặt giữa khu, không lộ chỗ của ti
   assert.equal(tiles.length, 24);
   const { SUGGEST_KINDS } = await import('../js/services/places.js');
   for (const k of SUGGEST_KINDS) assert.ok(M.kindFace(k), k);
+});
+
+test('khu đổi tên: tên cũ và tên mới tìm ra cùng nơi, tin rao nhận cả hai; nhà ga và bãi đậu thuộc khu sân bay, bến phà thì không', async () => {
+  const { ZONES } = await import('../js/data/khu-vuc.js'); const { PLACE_MARKS } = await import('../js/data/moc-macao.js');
+  const all = M.allPlaces([]); const ids = (q) => new Set(M.findOnMap(all, { q }).map((p) => p.id));
+  for (const [id, name, old] of [['ma-cac', 'Khu Tháp Macao', 'Tây Loan'], ['thanh-chau', 'Chinh Châu', 'Thanh Châu'], ['vong-ha', 'Khu Dốc Bạc Cai', 'Vọng Hạ'], ['ha-hoan', 'Suẩy Hàng Mẩy', 'Hạ Hoàn'], ['cotai', 'Khu Sòng Bài Mới', 'Lộ Đãng'], ['cuu-ao', 'Khu Nhà Tù', 'Cửu Áo'], ['san-bay', 'Khu Sân Bay Macao', 'Sân bay']]) {
+    const z = ZONES.find((x) => x.id === id); assert.equal(z.vi, name);
+    for (const p of all.filter((x) => M.zoneOf(x) === id && x.status !== 'dong')) for (const q of [name, old]) assert.ok(ids(q).has(p.id), `${q}: ${p.id}`);
+    const mark = PLACE_MARKS.find(([, names]) => names.includes(name)); assert.ok(mark[1].includes(old), old);
+  }
+  assert.equal(M.zoneOf({ lat: 22.1578286, lng: 113.5746547 }), 'san-bay', 'nhà ga'); assert.equal(M.zoneOf({ lat: 22.15942, lng: 113.57466 }), 'san-bay', 'ga tàu điện sân bay');
+  assert.equal(M.zoneOf({ lat: 22.156, lng: 113.584 }), 'san-bay', 'bãi đậu'); assert.equal(M.zoneOf({ lat: 22.1635598, lng: 113.5760238 }), 'bac-an', 'bến phà Taipa');
 });

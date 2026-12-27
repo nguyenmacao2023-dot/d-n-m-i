@@ -9,5 +9,5 @@ const LANDMARKS = [
 export const PLACE_MARKS = [...LANDMARKS, ...ZONES.filter((z) => z.id !== 'khu-a').map((z) => {
   // Người Việt ở Macao quen cả tên Bồ Đào Nha (Areia Preta) lẫn tên Việt: ghi cả hai cho dễ nhận.
   const pt = z.pt.split(' / ')[0];
-  return [z.vi.includes('(') || z.vi.includes(pt) ? z.vi : `${z.vi} (${pt})`, [z.vi, pt, z.zh], z.area, z.at];
+  return [z.vi.includes('(') || z.vi.includes(pt) ? z.vi : `${z.vi} (${pt})`, [z.vi, pt, z.zh, ...(z.khac?.split(' / ') ?? [])], z.area, z.at];
 })];

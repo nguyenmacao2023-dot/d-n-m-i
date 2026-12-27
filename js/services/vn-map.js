@@ -132,7 +132,7 @@ const toEdge = (p, a, b) => {
   return metres(p, { lat: a[0] + at * (b[0] - a[0]), lng: a[1] + at * (b[1] - a[1]) });
 };
 const zoneMemory = new Map();
-/** Mã khu của một điểm. Rơi vào khe giữa hai khu, hay sát bờ nước, thì lấy khu có đường bao gần nhất trong vòng 150 m; xa hơn (sân bay, đảo cửa khẩu) thì không thuộc khu nào. */
+/** Mã khu của một điểm. Rơi vào khe giữa hai khu, hay sát bờ nước, thì lấy khu có đường bao gần nhất trong vòng 150 m; xa hơn (đảo cửa khẩu) thì không thuộc khu nào. */
 export function zoneOf(p) {
   if (p.lat === null) return null;
   const key = `${p.lat},${p.lng}`;
@@ -152,7 +152,7 @@ const fits = (word, w) => (/^[\p{Script=Latin}\d]/u.test(w) ? fold(word).startsW
 /** Người mở quán hay viết tên không dấu ("Banh Mi 88"): tên không có dấu nào thì gõ có dấu vẫn ra, miễn trọn chữ. */
 const plainName = (name) => (marksOf(name).length ? [] : wordsOf(name));
 const hasAll = (text, words, plain) => words.every((w) => text.some((x) => fits(x, w)) || plain.includes(fold(w)));
-const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.find ?? '', z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase).filter(Boolean) : []; };
+const zonePhrases = (p) => { const z = findZone(zoneOf(p)); return z ? [z.vi, z.find ?? '', z.khac ?? '', z.zh, z.cn, z.pt].flatMap((x) => [x, ...x.split(/[–・/(]/)]).map(phrase).filter(Boolean) : []; };
 /** Bỏ tên khu khỏi câu tìm. Chỉ nhận cả tên, hoặc tên thiếu chữ đầu ("già hòn", "công viên núi"): gõ "phở", "công viên", "trung tâm" không được ra mọi nơi trong khu có chữ đó. */
 const withoutZone = (p, query) => zonePhrases(p).map((name) => (
   ` ${query} `.includes(` ${name} `) ? ` ${query} `.replace(` ${name} `, ' ').trim() : query.includes(' ') && name.slice(name.indexOf(' ') + 1) === query ? '' : null
