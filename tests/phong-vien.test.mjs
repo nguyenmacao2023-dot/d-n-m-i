@@ -35,6 +35,10 @@ test('chọn chuyện: tin mới trước, không hai tin rao liền nhau, khôn
   const used = stories().map(([ref, kind]) => ({ ref, kind })); assert.deepEqual(pickStories(next({ used })), []);
   const order = pickStories(next({ used: [{ ref: 'x', kind: 'meo' }, { ref: 'y', kind: 'dep' }] })).map((s) => s.kind); assert.equal(order.at(-1), 'meo'); assert.equal(order.at(-2), 'dep');
 });
+test('tên người bán, vị trí, liên hệ trong tin không tới tay AI', () => {
+  const [s] = pickStories(next({ listings: [{ ...quat, details: { condition: 'Như mới', seller: 'Lan Rung', proxy: true, place: { lat: 22.19, lng: 113.54 }, zalo: 'abc' } }] }));
+  assert.match(s.facts, /Như mới/); assert.doesNotMatch(s.facts, /Lan Rung|22\.19|abc|proxy/);
+});
 test('soát bài: số bịa, đường dẫn, số điện thoại', () => {
   const dai = 'Chuyện này dài vừa đủ để qua được vòng đếm chữ nhé. ';
   assert.equal(faultOf(`${dai}Giá 1.200 MOP`, 'giá 1200'), ''); assert.match(faultOf(`${dai}Giá 90 MOP`, 'giá 80'), /90/);

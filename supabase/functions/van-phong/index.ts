@@ -91,12 +91,15 @@ async function writeDay(key: string) {
 type Story = { ref: string; kind: string; facts: string; link?: string };
 type Next = { today: string; hour: number; used: { ref: string; kind: string }[]; recent: string[]; listings: Record<string, unknown>[]; places: Record<string, string>[] };
 const LINK: Record<string, (id: string) => string> = { luat: (id) => `#/phap-luat/${id}`, dep: (id) => `#/dia-diem/${id}`, noi: (id) => `#/co-quan/${id}`, giay: () => "#/co-quan", le: () => "#/su-kien" };
+/* Tên người bán, điểm trên bản đồ, liên hệ: mèo không cần biết nên không gửi cho AI. */
+const PRIVATE = ["seller", "proxy", "anon", "source", "provider", "place", "phone", "zalo", "whatsapp", "facebook", "messenger", "tiktok", "website"];
+const plain = (details: unknown) => Object.fromEntries(Object.entries(details ?? {}).filter(([k]) => !PRIVATE.includes(k)));
 /** Các chuyện kể được lúc này, chuyện nên kể trước đứng trước: tin và quán mới, ngày lễ sắp tới, rồi tới loại lâu chưa kể nhất. */
 export function pickStories(next: Next, random = Math.random): Story[] {
   const used = new Set(next.used.map((u) => u.ref));
   const lastKind = next.used[0]?.kind;
   const fresh: Story[] = [
-    ...next.listings.map((l) => ({ ref: `tin:${l.id}`, kind: "tin", link: `#/tin/${l.id}`, facts: `Tin mới trong chợ. Tiêu đề: ${l.title}. Giá: ${l.price ?? "chưa ghi"} ${l.price ? l.currency ?? "" : ""}. Chi tiết: ${JSON.stringify(l.details ?? {})}. Mô tả: ${l.description}` })),
+    ...next.listings.map((l) => ({ ref: `tin:${l.id}`, kind: "tin", link: `#/tin/${l.id}`, facts: `Tin mới trong chợ. Tiêu đề: ${l.title}. Giá: ${l.price ?? "chưa ghi"} ${l.price ? l.currency ?? "" : ""}. Chi tiết: ${JSON.stringify(plain(l.details))}. Mô tả: ${l.description}` })),
     ...next.places.map((p) => ({ ref: `quan:${p.id}`, kind: "quan", link: `#/ban-do/${p.id}`, facts: `Bà con vừa mách một chỗ mới trên bản đồ: ${p.name}. ${p.about} Địa chỉ: ${p.address || "xem trên bản đồ"}.` })),
   ];
   const old = STORIES.filter(([ref, , , from, to]) => !used.has(ref) && (!from || (from <= next.today && next.today <= to!))).map(([ref, kind, facts]) => ({ ref, kind, facts, link: LINK[ref.split(":")[0]]?.(ref.split(":")[1]) }));
@@ -116,7 +119,7 @@ export function faultOf(text: string, facts: string): string {
   return odd ? `Số ${odd} không có trong phần chuyện thật, bỏ đi.` : "";
 }
 const HOW: Record<string, string> = {
-  tin: "Giới thiệu món hay việc này như mèo vừa đi dạo qua sạp thấy được. Không chê bai, không hứa hẹn thay người đăng.",
+  tin: "Giới thiệu món hay việc này như mèo vừa đi dạo qua sạp thấy được. Không chê bai, không hứa hẹn thay người đăng, không nêu tên người đăng dù phần chuyện có ghi.",
   quan: "Khoe chỗ mới bà con vừa mách. Chưa ăn thử nên đừng khen ngon.",
   le: "Nhắc ngày này. Ngày lễ vui thì vui; ngày tưởng niệm, viếng mộ thì nhẹ nhàng, không đùa.",
   luat: "Kể lại cho dễ hiểu, mở đầu vui một câu, phần quy định phải đúng y nguyên. Nhắc xem kỹ trong chợ, đây không phải tư vấn pháp lý.",
