@@ -22,7 +22,7 @@ function fixThousand(price, source) {
   const hit = [...source.matchAll(SHORT)].map(([, a, b = 0]) => a * 1000 + b * 100).find((v) => v && n === v * 1000);
   return hit ? String(hit) : price;
 }
-const WRONG_K = 'AI đọc nhầm giá ghi tắt (kiểu 1k6) thành tiền Việt, web đã sửa ô giá. Xem lại giá trong phần mô tả.';
+const WRONG_K = 'Sen đọc nhầm giá ghi tắt (kiểu 1k6) thành tiền Việt, đã sửa lại ô giá. Xem lại giá trong phần mô tả.';
 
 // Bài bán nhiều món: AI đôi khi tự cộng giá thành một tổng mà người bán không hề nói. Tổng tự cộng thì bỏ trống, giá từng món vẫn giữ.
 const digits = (v) => Number(v.replace(/\D/g, ''));
@@ -105,6 +105,6 @@ export const missed = (posts) => Math.max(0, (posts?.count ?? 0) - (posts?.lengt
 /** Hỏi lại vẫn thiếu thì nói thẳng cho người duyệt, và không coi lần gửi này là chỉ có một bài. */
 export function noteMissed(posts) {
   const n = missed(posts);
-  if (n) posts[0] = { ...posts[0], more: true, warnings: [`Ảnh có ${posts.count} bài nhưng bot mới viết được ${posts.length}: xem ảnh gốc, gửi riêng bài còn thiếu.`, ...posts[0].warnings] };
+  if (n) posts[0] = { ...posts[0], more: true, warnings: [`Ảnh có ${posts.count} bài nhưng Sen mới viết được ${posts.length}: xem ảnh gốc, gửi riêng bài còn thiếu.`, ...posts[0].warnings] };
   return posts;
 }

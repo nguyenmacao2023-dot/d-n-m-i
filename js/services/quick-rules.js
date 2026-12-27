@@ -102,7 +102,7 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
     if (!category || (!selling && !price && !many && category !== 'viec-lam')) missing.push('bạn muốn bán, cho, cho thuê hay đang tìm');
   }
   const warnings = [...risks.map(([, , note]) => note), ...timeWarnings(clean, sentAt, now)];
-  if (!text) warnings.push('Bài chỉ có ảnh: bot đơn giản không đọc được chữ trong ảnh.');
+  if (!text) warnings.push('Bài chỉ có ảnh: Sen chưa đọc được chữ trong ảnh.');
   if (/(?:tìm|cần) (?:phòng|trọ|giường|việc)/iu.test(clean) && direction(clean, category) !== 'co') warnings.push('Người này đang TÌM, đừng đăng thành cho thuê hay tuyển người.');
   if (category === 'am-thuc' && words('còn').test(clean)) warnings.push('Đồ ăn còn vài suất: tin mau hết hạn.');
   if (buying) warnings.push('Người này đang muốn MUA, đừng đăng thành bán.');

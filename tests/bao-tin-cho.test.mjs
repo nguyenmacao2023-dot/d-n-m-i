@@ -57,7 +57,7 @@ test('bot cần hỏi: máy người gửi nhận thông báo mở trang Đăng 
   const p = phone('vi');
   job = { type: 'quick_ask', text: 'Pass ghế gỗ', ref: 'q1', devices: [p.device] }; await push();
   const got = p.open(sent[0].init.body);
-  assert.deepEqual([got.title, got.body, got.url, got.tag], ['Bot cần hỏi thêm về tin của bạn', 'Pass ghế gỗ', '#/dang-nhanh', 'ask']);
+  assert.deepEqual([got.title, got.body, got.url, got.tag], ['Sen hỏi nhỏ về tin của bạn nha', 'Pass ghế gỗ', '#/dang-nhanh', 'ask']);
 });
 
 test('văn phòng: Thư ký, Trực máy, Bảo vệ nhắn đủ ba ngôn ngữ, có số, mở đúng trang', async () => {

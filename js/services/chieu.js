@@ -36,6 +36,6 @@ export const SIDE = {
   co: 'Người đăng là bên CÓ (đang tuyển người, cho thuê, bán), gọi những ai đang cần thì liên hệ. Không phải người đi tìm.',
   can: 'Người đăng là bên CẦN (đang tìm việc, tìm phòng, muốn mua), hỏi xem ai có. Không phải người tuyển hay người cho thuê.',
 };
-export const SIDE_NOTE = 'Bot chưa chắc người đăng đang cần hay đang có (tuyển người hay tìm việc, cho thuê hay cần thuê). Xem lại bài gốc.';
+export const SIDE_NOTE = 'Sen chưa chắc người đăng đang cần hay đang có (tuyển người hay tìm việc, cho thuê hay cần thuê). Xem lại bài gốc.';
 export const SIDE_ASK = { 'viec-lam': 'Chào bạn, bạn đang tuyển người hay đang tìm việc ạ? Mình hỏi để đăng cho đúng.', 'tim-tro': 'Chào bạn, bạn đang cho thuê hay đang cần thuê ạ? Mình hỏi để đăng cho đúng.' };
 export const sideAsk = (category) => SIDE_ASK[category] ?? 'Chào bạn, bạn đang muốn bán hay muốn mua ạ? Mình hỏi để đăng cho đúng.';
