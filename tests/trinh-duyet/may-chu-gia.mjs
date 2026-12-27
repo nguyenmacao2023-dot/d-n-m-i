@@ -513,7 +513,8 @@ export function createServer({ categories = {} } = {}) {
   const lessons = [];
   // Gợi ý tin có sẵn cho người đang tìm (supabase/proposals/listing_offers.sql).
   db.offers = [];
-  const seeking = (l) => l.category_data?.roomKind === 'Cần thuê' || l.category_data?.jobKind === 'Tìm việc' || l.category_data?.adType === 'Cần tìm';
+  const seeking = (l) => l.category_data?.roomKind === 'Cần thuê' || l.category_data?.jobKind === 'Tìm việc' || ['Cần mua', 'Cần dịch vụ'].includes(l.category_data?.needKind) || l.category_data?.adType === 'Cần tìm';
+  const GOODS = ['cho-viet', 'am-thuc', 'thanh-ly', 'cong-nghe', 'thuoc-my-pham'];
   const onShow = (l) => l?.status === 'published' && !l.is_hidden && l.is_available;
   const liveOffers = (id) => db.offers.filter((o) => o.wanted_id === id && o.status === 'new' && !blocked(listingOf(id).owner_id, o.user_id) && (o.store_id || onShow(listingOf(o.listing_id))));
   Object.assign(RPC, {
@@ -521,7 +522,7 @@ export function createServer({ categories = {} } = {}) {
       const w = listingOf(p_wanted); const l = listingOf(p_listing);
       if (!onShow(w) || !seeking(w) || w.owner_id === me || w.category_data.proxy) throw new DbError('CB010');
       if (blocked(w.owner_id, me)) throw new DbError('CB001');
-      if (p_store ? !db.stores.some((s) => s.id === p_store && s.owner_id === me) : !onShow(l) || l.owner_id !== me || seeking(l) || (w.category_id !== 'rao-vat' && w.category_id !== l.category_id)) throw new DbError('CB010');
+      if (p_store ? !db.stores.some((s) => s.id === p_store && s.owner_id === me) : !onShow(l) || l.owner_id !== me || seeking(l) || (w.category_id !== 'rao-vat' && w.category_id !== l.category_id && !(GOODS.includes(w.category_id) && GOODS.includes(l.category_id)))) throw new DbError('CB010');
       const old = db.offers.find((o) => o.wanted_id === p_wanted && o.user_id === me);
       if (old && old.status !== 'withdrawn') throw new DbError('CB009');
       const row = { listing_id: p_listing, store_id: p_store, message: p_message, status: 'new', created_at: now() };

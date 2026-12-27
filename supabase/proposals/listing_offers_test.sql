@@ -18,6 +18,7 @@ select t.login('OT'); select t.tin('can', '{"roomKind":"Cần thuê","roomType":
 insert into public.user_blocks (blocker_id, blocked_id) values (t.id('OT'), t.id('OC'));
 select t.login('OA'); select t.tin('oa1', '{"roomKind":"Cho thuê","roomType":"Phòng riêng"}'); select t.tin('oa2', '{"roomType":"Căn hộ"}'); select t.tin('oa3', '{"roomKind":"Cần thuê","roomType":"Căn hộ"}'); select t.tin('oa4', '{"condition":"Mới"}', 'thanh-ly');
 select t.login('OB'); select t.tin('ob1', '{"roomType":"Phòng riêng"}'); select t.login('OC'); select t.tin('oc1', '{"roomType":"Phòng riêng"}');
+select t.login('OB'); select t.tin('mua', '{"deviceType":"Điện thoại","needKind":"Cần mua"}', 'cong-nghe'); select t.tin('tho', '{"serviceType":"Điện nước","needKind":"Cần dịch vụ"}', 'sua-chuyen-nha');
 
 -- ---- 1. Quyền
 select t.login('guest');
@@ -31,6 +32,10 @@ select t.is('tin cho thuê, tin đăng hộ, tin không có, tin của mình: kh
 select t.is('lời nhắn quá dài', t.goi_y('can', 'oa1', null, repeat('x', 201)) = '23514');
 select t.login('OC'); select t.is('người bị chặn không gửi được', t.goi_y('can', 'oc1') = 'CB001');
 select t.is('chưa ai gửi được thì chưa có lời báo', t.bao_goi() = 0);
+select t.login('OT'); select t.tin('rao', '{"adType":"Cần tìm"}', 'rao-vat'); select t.login('OB'); select t.is('tin cần mua không đem đi gợi ý', t.goi_y('rao', 'mua') = 'CB010');
+select t.login('OC'); select t.tin('oc2', '{"condition":"Mới"}', 'thanh-ly');
+select t.is('cần dịch vụ: đồ thanh lý không gửi được', t.goi_y('tho', 'oc2') = 'CB010');
+select t.is('cần mua: đồ ở mục hàng khác cũng gửi được, phòng trọ thì không', t.goi_y('mua', 'oc1') = 'CB010' and t.goi_y('mua', 'oc2') = 'ok');
 
 -- ---- 2. Gửi và xem
 select t.login('OA'); select t.is('gửi được', t.goi_y('can', 'oa1', null, '  Trống từ mùng 2  ') = 'ok'); select t.is('gửi lần hai thì không', t.goi_y('can', 'oa2') = 'CB009');

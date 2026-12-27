@@ -2,7 +2,7 @@
 import { term } from '../../core/i18n.js';
 import { pageNumber } from '../../core/router.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
-import { CATEGORIES, getCategory, isFree, isOverdue, fits, picks, matchOptions } from '../../data/categories.js';
+import { CATEGORIES, getCategory, isFree, isOverdue, fits, picks, matchOptions, seekingLabel } from '../../data/categories.js';
 import { CONFIG, CURRENCIES, areasNamed } from '../../core/config.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -65,6 +65,7 @@ export async function searchListings(o = {}) {
       if (max !== null && l.price > max) return false;
     }
     if (o.free && !isFree(l)) return false;
+    if (o.can && !seekingLabel(l)) return false;
     for (const f of getCategory(o.category)?.fields ?? []) {
       const [value, own] = [o.attributes?.[f.key], l.attributes[f.key]];
       if (!value) continue;

@@ -38,7 +38,7 @@ export default [
     const page = await x.open('#/danh-muc/am-thuc?q=bunmam&khu=taipa', { user: WHO.quan });
     await main(page, '.seek [data-action=watch]').click();
     await main(page, '.seek a[href="#/tim-kiem-da-luu"]').waitFor();
-    x.same(told(x, WHO.quan).map((r) => r.rule), [{ cats: ['am-thuc'], area: 'taipa', words: [{ w: 'bunmam' }] }], 'Điều kiện');
+    x.same(told(x, WHO.quan).map((r) => r.rule), [{ cats: ['am-thuc'], area: 'taipa', fields: [{ k: 'needKind', in: ['Cần bán', 'Cung cấp dịch vụ'], orNone: true }], words: [{ w: 'bunmam' }] }], 'Điều kiện: không báo tin của người khác cũng đang cần mua');
     await x.go(page, '#/danh-muc/am-thuc?q=%3F%3F%3F');
     x.same(await page.locator('#main .seek, #main [data-action=save-search]').count(), 0, 'Chỉ gõ dấu câu thì không mời chờ tin');
     const full = Array.from({ length: 10 }, (_, i) => ({ hash: `#/danh-muc/am-thuc?q=mon${i}`, at: new Date().toISOString() }));

@@ -7,7 +7,7 @@ import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatPrice } from '../core/format.js';
 import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
-import { getCategory, isAsked, wantedOf } from '../data/categories.js';
+import { CATEGORIES, getCategory, isAsked, wantedOf } from '../data/categories.js';
 import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
@@ -45,16 +45,17 @@ const isAsking = (c, attributes) => Boolean(c?.variant?.priceLabel) && attribute
 const priceHint = (c, attributes) => t(isAsking(c, attributes) ? 'form.budgetHint' : 'form.priceHint');
 function categoryFields(c, v = {}, isNew = true) {
   if (!c) return '';
-  const isGift = c.isFree && readPrice(v.price ?? '').value === 0;
+  const isGift = c.isFree && !isAsking(c, v.attributes) && readPrice(v.price ?? '').value === 0;
   const per = c.fields.find((f) => f.isUnit);
   const unit = per?.options.includes(v.attributes?.[per.key]) ? v.attributes[per.key] : isNew ? per?.preset : '';
-  return html`${categoryNotes(c)}${['gui-tien', 'thuoc-my-pham'].includes(c.slug) && notice(t(`post.rule.${c.slug}`))}
-    ${c.isFree && html`<div class="field free-box"><label class="check"><input type="checkbox" name="free" value="1" ${isGift ? 'checked' : ''}><span>${icon('gift')}${t('free.give')}</span></label><small data-free-note ${isGift ? '' : 'hidden'}>${t('free.giveNote')}</small></div>`}
+  const need = c.fields.find((f) => f.key === c.variant?.key);
+  return html`${categoryNotes(c)}${need && fieldOf(need, v, isNew)}${['gui-tien', 'thuoc-my-pham'].includes(c.slug) && notice(t(`post.rule.${c.slug}`))}
+    ${c.isFree && html`<div class="field free-box" ${isAsking(c, v.attributes) ? 'hidden' : ''}><label class="check"><input type="checkbox" name="free" value="1" ${isGift ? 'checked' : ''}><span>${icon('gift')}${t('free.give')}</span></label><small data-free-note ${isGift ? '' : 'hidden'}>${t('free.giveNote')}</small></div>`}
     ${c.hasPrice && html`<div class="field-row" data-price-row ${isGift ? 'hidden' : ''}>${field('price', isAsking(c, v.attributes) ? c.variant.priceLabel : c.priceLabel, html`<input name="price" type="text" inputmode="decimal" autocomplete="off" maxlength="40" value="${v.price ?? ''}" aria-describedby="err-price price-read">`)}
       ${field('currency', t('field.currency'), html`<select name="currency">${options(CURRENCIES.map((x) => [x, x]), v.currency)}</select>`)}
       ${per && field(per.key, per.label, control(per, unit))}
       <small id="price-read" role="status">${priceHint(c, v.attributes)}\n${t('rates.hint')}</small></div>`}
-    ${splitFields(c, isNew).main.map((f) => fieldOf(f, v, isNew))}`;
+    ${splitFields(c, isNew).main.filter((f) => f !== need).map((f) => fieldOf(f, v, isNew))}`;
 }
 /* Ô bắt buộc, ô đổi hẳn loại tin và ghi chú đi kèm nằm ở phần chính; ô còn lại nằm trong "Thêm chi tiết". */
 const splitFields = (c, isNew) => { const list = (c?.fields ?? []).filter((f) => !f.isUnit); const main = list.filter((f) => f.required || (isNew && f.isNewOnly) || f.preset || f.fallback || f.isNote || f.key === c.variant?.key); return { main, more: list.filter((f) => !main.includes(f)) }; };
@@ -314,7 +315,10 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const { free } = form.elements;
           if (e.target.value === 'Cho tặng') { if (!free.checked) { autoGift = true; free.checked = true; setGift(true); } } else if (autoGift) { autoGift = false; free.checked = false; setGift(false); }
         }
-        if (c?.variant?.priceLabel && e.target.name === c.variant.key) { form.querySelector('[data-field=price] > span').textContent = isAsking(c, { [c.variant.key]: e.target.value }) ? c.variant.priceLabel : c.priceLabel; paintPrice(); }
+        if (c?.variant?.priceLabel && e.target.name === c.variant.key) {
+          const asking = isAsking(c, { [c.variant.key]: e.target.value });
+          if (form.elements.free) { form.querySelector('.free-box').hidden = asking; if (asking && form.elements.free.checked) { form.elements.free.checked = false; gift = false; setGift(false); } } // người cần mua thì không có gì để cho
+          form.querySelector('[data-field=price] > span').textContent = isAsking(c, { [c.variant.key]: e.target.value }) ? c.variant.priceLabel : c.priceLabel; paintPrice(); }
         c?.fields.filter((f) => f.when?.[0] === e.target.name).forEach((f) => { form.querySelector(`[data-field=${f.key}]`).hidden = !isAsked(f, { [e.target.name]: e.target.value }); });
         if (['price', 'currency', 'payPer'].includes(e.target.name) && !e.isComposing) paintPrice();
         clearTimeout(timer);
@@ -329,12 +333,14 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       form.elements.category.addEventListener('change', (e) => {
         const box = form.querySelector('[data-extra]');
         const rest = form.querySelector('[data-extra-more]');
+        const wasAsking = CATEGORIES.some((c) => c.need && box.querySelector('[name=needKind]')?.value === c.variant.value);
         for (const part of [box, rest]) {
           part.querySelectorAll('input:not([type=checkbox]),select,textarea').forEach((x) => { extras[x.name] = x.value; });
           part.querySelectorAll('fieldset').forEach((x) => { extras[x.dataset.field] = [...x.querySelectorAll(':checked')].map((c) => c.value); });
         }
         const { price, currency, ...attributes } = extras;
         const next = getCategory(e.target.value);
+        if (next?.need) attributes.needKind = wasAsking ? next.variant.value : ''; // hàng và dịch vụ gọi tên khác nhau: đang đăng tin cần thì đổi mục vẫn là tin cần
         if (box.querySelector('[name=free]')) gift = box.querySelector('[name=free]').checked; else if (gift && box.querySelector('[name=price]')) asked = price;
         autoGift = false;
         box.innerHTML = String(categoryFields(next, { price: gift ? (next?.isFree ? '0' : asked) : price, currency, attributes }, !listing));

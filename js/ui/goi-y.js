@@ -15,7 +15,7 @@ import { icon } from './icons.js';
 
 const isOn = (l) => !isDemo && hasFeature('goiY') && takesOffers(l);
 const isMine = (l) => l.ownerId === getUser()?.id;
-const wording = (l) => (l.category === 'viec-lam' ? 'Job' : l.category === 'tim-tro' ? 'Room' : 'Other');
+const wording = (l) => (l.category === 'viec-lam' ? 'Job' : l.category === 'tim-tro' ? 'Room' : getCategory(l.category)?.need === 'service' ? 'Service' : 'Other');
 
 const fits = (list) => list.length > 0 && html`<span class="offer-fits">${list.map((f) => html`<i class="${f.ok ? '' : 'is-ask'}">${f.ok && icon('check')}${f.text}</i>`)}</span>`;
 const listingBody = (wanted, l, by) => html`<span class="offer-photo">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}</span><span class="offer-text"><b>${l.title}</b>${priceText(l)}${by && html`<small>${by}</small>`}${fits(fitOf(wanted, l))}</span>`;

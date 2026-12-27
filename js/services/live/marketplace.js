@@ -1,6 +1,6 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
-import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } from '../../data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks, SEEKING } from '../../data/categories.js';
 import { AREAS, CONFIG, areasNamed, hasFeature } from '../../core/config.js';
 import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -182,6 +182,7 @@ export async function searchListings(o = {}) {
   if (min !== null) add('price', `gte.${min}`);
   if (max !== null) add('price', `lte.${max}`);
   if (o.free) { add('category_id', inList(FREE_CATEGORIES)); add('or', '(price.eq.0,and(price.is.null,category_data->>adType.eq."Cho tặng"))'); }
+  if (o.can) add('or', `(${SEEKING.map(([key, values]) => `category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join(',')})`);
   for (const f of getCategory(o.category)?.fields ?? []) {
     const value = o.attributes?.[f.key];
     if (!value) continue;

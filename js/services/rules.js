@@ -4,7 +4,7 @@ import { CURRENCIES, AREAS } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { DAY_NAMES } from '../core/hours.js';
 import { fold, macaoToday } from '../core/format.js';
-import { getCategory, isAsked } from '../data/categories.js';
+import { getCategory, isAsked, isWanted } from '../data/categories.js';
 
 export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
 export const VISIBILITY = { public: t('visibility.public'), followers: t('visibility.followers'), private: t('visibility.private') };
@@ -84,7 +84,7 @@ export function listingFields(input) {
     if (value) attributes[f.key] = f.list ? value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6) : f.type === 'number' ? readAmount(value).value : value;
   }
   return { seller: cleanSeller(input.seller), proxy: Boolean(input.proxy) && Boolean(cleanSeller(input.seller)), source: cleanSource(input.source), category: category.slug, title: input.title.trim(), description: input.description.trim(), area: input.area || null, place: cleanPlace(input.place), phone: input.phone.trim(), attributes,
-    price: price === 0 && category.noFree ? null : price, currency: category.hasPrice ? input.currency : 'MOP' };
+    price: price === 0 && (category.noFree || isWanted({ category: category.slug, attributes })) ? null : price, currency: category.hasPrice ? input.currency : 'MOP' };
 }
 
 /** Chỉ giữ giá trị đúng kiểu, vì dữ liệu có thể được ghi thẳng qua API: một ngày hay một số hỏng không được làm hỏng trang. */

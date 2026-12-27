@@ -1,4 +1,4 @@
--- CHƯA ÁP DỤNG. Gợi ý tin có sẵn cho người đang tìm: người có phòng, có việc, có đồ chọn tin hoặc cửa hàng của mình gửi vào tin "Cần thuê", "Tìm việc", "Cần tìm".
+-- CHƯA ÁP DỤNG. Gợi ý tin có sẵn cho người đang tìm: người có phòng, có việc, có đồ chọn tin hoặc cửa hàng của mình gửi vào tin "Cần mua", "Cần dịch vụ", "Cần thuê", "Tìm việc", "Cần tìm".
 -- Chỉ người tìm đọc được danh sách; người khác chỉ biết số lượng. Mỗi người gợi ý một lần cho mỗi tin tìm. Thử ở máy: bash supabase/tests/run_local.sh
 -- Chỉ thêm: một bảng, năm hàm, một loại thông báo; thay hàm clear_listing_notice để lời báo tự gỡ khi tin tìm không còn hiện. Không sửa dữ liệu cũ.
 -- Cần saved_searches.sql. Đưa hàm push bản mới lên TRƯỚC, chạy tệp này, rồi mới bật goiY trong js/core/config.js. Hoàn tác: listing_offers_rollback.sql.
@@ -27,7 +27,7 @@ revoke all on public.listing_offers from public, anon, authenticated;
 -- Tin của người đang tìm. Giống isSeeking trong js/data/goi-y.js.
 create function private.is_seeking(l public.listings) returns boolean
 language sql immutable set search_path = '' as $$
-  select coalesce(l.category_data ->> 'roomKind' = 'Cần thuê' or l.category_data ->> 'jobKind' = 'Tìm việc' or l.category_data ->> 'adType' = 'Cần tìm', false)
+  select coalesce(l.category_data ->> 'roomKind' = 'Cần thuê' or l.category_data ->> 'jobKind' = 'Tìm việc' or l.category_data ->> 'needKind' in ('Cần mua', 'Cần dịch vụ') or l.category_data ->> 'adType' = 'Cần tìm', false)
 $$;
 -- Gợi ý còn đáng xem: người gửi chưa rút, người tìm chưa bỏ qua, tin hay cửa hàng còn hiện, hai người không chặn nhau.
 create function private.live_offers(p_wanted uuid) returns setof public.listing_offers
@@ -41,7 +41,8 @@ $$;
 
 create function public.offer_listing(p_wanted uuid, p_listing uuid default null, p_store uuid default null, p_message text default '') returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := auth.uid(); w public.listings; l public.listings; v_post uuid; v_old public.listing_offers;
+declare v_me uuid := auth.uid(); v_goods constant text[] := array['cho-viet', 'am-thuc', 'thanh-ly', 'cong-nghe', 'thuoc-my-pham']; -- như GOODS trong js/data/goi-y.js
+  w public.listings; l public.listings; v_post uuid; v_old public.listing_offers;
 begin
   if v_me is null then raise exception 'Cần đăng nhập' using errcode = '42501'; end if;
   perform private.count_action('offer', 30, 3600);
@@ -52,7 +53,8 @@ begin
   if num_nonnulls(p_listing, p_store) <> 1 then raise exception 'Chọn một tin hoặc một cửa hàng' using errcode = 'CB010'; end if;
   if p_listing is not null then
     select * into l from public.listings where id = p_listing and owner_id = v_me and status = 'published' and not is_hidden and is_available;
-    if l.id is null or private.is_seeking(l) or l.category_id = 'tin-tuc-luat' or (w.category_id <> 'rao-vat' and l.category_id <> w.category_id) then raise exception 'Tin không hợp' using errcode = 'CB010'; end if;
+    if l.id is null or private.is_seeking(l) or l.category_id = 'tin-tuc-luat' or (w.category_id <> 'rao-vat' and l.category_id <> w.category_id
+      and not (w.category_id = any (v_goods) and l.category_id = any (v_goods))) then raise exception 'Tin không hợp' using errcode = 'CB010'; end if;
   elsif not exists (select 1 from public.stores where id = p_store and owner_id = v_me and not is_hidden) then raise exception 'Cửa hàng không hợp' using errcode = 'CB010'; end if;
   insert into public.listing_offers (wanted_id, user_id, listing_id, store_id, message) values (p_wanted, v_me, p_listing, p_store, btrim(coalesce(p_message, ''))) on conflict (wanted_id, user_id) do nothing;
   if found then

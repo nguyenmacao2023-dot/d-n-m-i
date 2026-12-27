@@ -14,13 +14,13 @@ import { topBar, menuButton, searchBar, emptyState, firstListing } from '../ui/c
 import { feedList, saleTile } from '../ui/social.js';
 import { pageHead } from '../ui/sketch.js';
 import { getMode } from '../core/mode.js';
-import { toSearch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
+import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
 import { saveSearchButton } from '../ui/mine.js';
 import { openedSearch } from '../core/mine.js';
 
 const PATH = '/kham-pha';
 const TABS = [['danh-cho-ban', 'for-you', t('feed.forYou')], ['moi-nhat', 'latest', t('feed.latest')], ['cong-dong', 'community', t('feed.community')], ['mua-ban', 'market', t('feed.market')]];
-const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort', 'free'];
+const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort', 'free', 'can'];
 
 // Liên kết cũ có bộ lọc tin (ví dụ ?open=1) vẫn mở đúng tab Mua bán.
 const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KEYS.some((k) => query[k]) ? TABS[3] : TABS[0]);
@@ -75,7 +75,9 @@ async function nowRail() {
 const categoryRail = (categories, current, query) => {
   // Đổi danh mục thì bỏ các bộ lọc riêng của danh mục cũ.
   const { q, searching, open, map, available, free } = query;
-  const link = (c) => buildHash(PATH, { tab: 'mua-ban', q, searching, open, map, available: c?.availability === null ? '' : available, free: c && (c.noFree || !c.hasPrice) ? '' : free, category: c?.slug });
+  // Đang xem người cần thì sang danh mục khác vẫn xem người cần.
+  const can = query.can || (current?.variant && query[current.variant.key] === current.variant.value) ? 1 : '';
+  const link = (c) => buildHash(PATH, { tab: 'mua-ban', ...(c?.variant ? can && { [c.variant.key]: c.variant.value } : !c && { can }), q, searching, open, map, available: c?.availability === null ? '' : available, free: c && (c.noFree || !c.hasPrice) ? '' : free, category: c?.slug });
   return html`<div class="market-bar">${filterButton(activeFilters(current, query, true))}
     <nav class="chips chips-scroll" aria-label="${t('category.label')}">
       <a class="chip" data-replace href="${link(null)}" ${current ? '' : html`aria-current="true"`}>${t('filter.all')}</a>
@@ -98,7 +100,7 @@ export async function feedPage(_, query) {
       ${!market && html`${full && !searching && stories()}<nav class="chips feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a class="chip" data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}</nav>`}</div>
       ${isDemo && html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>`}
       ${tab === 'for-you' && !searching && rail}
-      ${market && categoryRail(await listCategories(), category, query)}
+      ${market && categoryRail(await listCategories(), category, query)}${market && needSwitch(category, PATH, { ...query, tab: 'mua-ban' })}
       <div data-results>${list}</div>`,
     mount(root) {
       if (market) openedSearch(searchHash(category, parseHash().query));

@@ -26,7 +26,7 @@ export function seekBox(hash, category, { told, isGuest }) {
     : told || isGuest ? html`<button class="btn btn-quiet" data-action="watch" data-id="${hash}">${icon('bell')}${t('seek.tell')}</button>` : '';
   if (!bell && !wanted) return saveSearchButton(hash, true);
   return html`<section class="seek"><h3>${t('seek.title')}</h3><p>${t(on ? 'seek.onText' : bell ? 'seek.text' : 'seek.textPost')}</p>
-    <div class="btn-row">${bell}${wanted && html`<a class="btn btn-quiet" href="#/dang-tin?category=${category.slug}&can=1">${icon('pencil')}${t(`seek.want.${category.slug}`)}</a>`}</div>${bell ? !on && html`<div class="save-wide">${saveSearchButton(hash)}</div>` : saveSearchButton(hash, true)}</section>`;
+    <div class="btn-row">${bell}${wanted && html`<a class="btn btn-quiet" href="#/dang-tin?category=${category.slug}&can=1">${icon('pencil')}${t(category.need ? `seek.want.${category.need}` : `seek.want.${category.slug}`)}</a>`}</div>${bell ? !on && html`<div class="save-wide">${saveSearchButton(hash)}</div>` : saveSearchButton(hash, true)}</section>`;
 }
 /** Dòng chữ của một tìm kiếm: tên chính đậm, các điều kiện sau dấu chấm. */
 export const searchText = ([first, ...rest]) => html`<b>${first}</b>${rest.length > 0 && html`<small>${rest.join(' · ')}</small>`}`;

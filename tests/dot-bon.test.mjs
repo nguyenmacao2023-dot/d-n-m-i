@@ -22,10 +22,13 @@ test('mã QR: quá dài thì báo lỗi chứ không vẽ mã hỏng; hình vẽ
   assert.deepEqual([Math.min(...at), Math.max(...at)], [4, 32]);
 });
 test('tin đi tìm: điền sẵn đúng ô, và danh mục nào có thì có chữ cho nút', () => {
-  assert.deepEqual(Object.fromEntries(CATEGORIES.map((c) => [c.slug, wantedOf(c.slug)]).filter(([, v]) => v)), { 'tim-tro': { roomKind: 'Cần thuê' }, 'viec-lam': { jobKind: 'Tìm việc' }, 'rao-vat': { adType: 'Cần tìm' } });
+  assert.deepEqual(Object.fromEntries(CATEGORIES.map((c) => [c.slug, wantedOf(c.slug)]).filter(([, v]) => v)), {
+    ...Object.fromEntries(['cho-viet', 'am-thuc', 'thanh-ly', 've-may-bay', 'cong-nghe', 'thuoc-my-pham'].map((c) => [c, { needKind: 'Cần mua' }])),
+    ...Object.fromEntries(['sua-chuyen-nha', 'gui-do', 'lam-dep', 'suc-khoe', 'giay-to-dich-vu'].map((c) => [c, { needKind: 'Cần dịch vụ' }])),
+    'tim-tro': { roomKind: 'Cần thuê' }, 'viec-lam': { jobKind: 'Tìm việc' }, 'rao-vat': { adType: 'Cần tìm' } });
   assert.equal(wantedOf('khong-co'), null);
   for (const c of CATEGORIES.filter((x) => wantedOf(x.slug))) {
-    assert.ok(vi[`seek.want.${c.slug}`], c.slug);
+    assert.ok(vi[`seek.want.${c.need ?? c.slug}`], c.slug);
     for (const [key, value] of Object.entries(wantedOf(c.slug))) assert.ok(c.fields.find((f) => f.key === key).options.includes(value));
     if (c.variant) assert.ok(isWanted({ category: c.slug, attributes: wantedOf(c.slug) }));
   }
