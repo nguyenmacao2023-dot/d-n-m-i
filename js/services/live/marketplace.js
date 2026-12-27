@@ -304,7 +304,7 @@ export async function deleteListing(id) {
 }
 
 /* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */
-const LISTING_NOTICES = ['listing_expiring', 'listing_expired', 'listing_new', 'listing_match']; // mở thẳng tin
+const LISTING_NOTICES = ['listing_expiring', 'listing_expired', 'listing_new', 'listing_match', 'listing_offer']; // mở thẳng tin
 const FIXED_LINKS = { store_verified: '#/tai-khoan/cua-hang', merchant_request: '#/quan-tri?tab=don-xin', merchant_approved: '#/tai-khoan/cua-hang', merchant_rejected: '#/xin-lam-thuong-gia' };
 const shorten = (text) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
 export async function listNotifications() {

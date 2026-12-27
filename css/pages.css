@@ -446,3 +446,15 @@ body:not(.bare, .has-action-bar) #main { padding-bottom: calc(var(--nav-h) + var
 .sen-tour-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .sen-tour-buttons .btn { min-height: 48px; }
 body.is-touring .sen { display: none; }
+
+/* Gợi ý tin có sẵn cho người đang tìm (ui/goi-y.js) */
+.offers { display: grid; gap: 10px; } .offers > * { margin: 0; } .offers h2 { font-size: 17px; } .offers .error:empty { display: none; }
+.card.offers { padding: 14px; margin-top: 10px; }
+.offer-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; } .offer-list > li { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.offer-item { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }
+.offer-photo { position: relative; display: block; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; }
+.offer-text { display: grid; gap: 3px; min-width: 0; } .offer-text b { line-height: 1.3; overflow-wrap: anywhere; } .offer-text .price { font-size: 15px; } .offer-text small, .offer-kind { color: var(--text-2); font-size: 13px; }
+.offer-fits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; } .offer-fits i { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-style: normal; font-weight: 600; } .offer-fits .icon { width: 13px; height: 13px; } .offer-fits .is-ask { background: var(--bg); color: var(--text-2); border: 1px solid var(--line); }
+.offer-say { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.offer-choice { position: relative; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); cursor: pointer; } .offer-choice:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } .offer-choice:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.offer-choice input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; }

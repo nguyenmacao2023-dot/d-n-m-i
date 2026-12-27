@@ -23,7 +23,7 @@ for f in "$here"/migrations/*.sql "$here/proposals/audit_fixes.sql"; do sql -f "
 psql -h "$dir" -U postgres -d template1 -qX -c 'create database sach template postgres' # bản chưa có dữ liệu thử
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
 
-shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE "^\\\\(un)?restrict |^    'listing_match'$" | sed "s/^\\(    '[a-z_]*'\\),$/\\1/"; } # Postgres không gỡ được giá trị của một danh sách loại
+shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE "^\\\\(un)?restrict |^    'listing_(match|offer)',?$" | sed "s/^\\(    '[a-z_]*'\\),$/\\1/"; } # Postgres không gỡ được giá trị của một danh sách loại
 goc=postgres
 fresh() { psql -h "$dir" -U postgres -d template1 -qX -c "set client_min_messages = warning" -c "drop database if exists $db" -c "create database $db template $goc"; }
 try_one() { # một đề xuất: hỏng khi chưa vá, đạt khi đã vá, hoàn tác sạch
@@ -44,6 +44,7 @@ db=da_co; fresh; for f in security_fixes block_scope; do sql -f "$here/proposals
 new='room_location search_words saved_searches'
 for db in $new; do echo "--- $db (đã áp dụng ngày 25/12/2026)"; try_one; done
 for f in $new; do db=da_co; sql -f "$here/proposals/$f.sql"; done; goc=da_co # đúng như Production trước khi có Đăng nhanh
+db=listing_offers; echo '--- listing_offers (CHƯA áp dụng)'; try_one
 quick='quick_posts quick_posts_shots quick_posts_source quick_posts_draft quick_posts_phone quick_posts_split quick_posts_limit'
 echo '--- quick_posts (bảy tệp, thêm bảng và hàm mới)'; db=quick_posts; fresh; shape > "$dir/truoc"
 for f in $quick; do sql -1 -f "$here/proposals/$f.sql"; done
@@ -54,7 +55,7 @@ if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền 
 goc_cu=$goc; db=da_co_nhanh; fresh; for f in $quick quick_posts_account quick_posts_ai; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_nhanh
 db=quick_posts_push; echo "--- $db"; try_one; goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
-goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new $quick; do sql -f "$here/proposals/$f.sql"; done
+goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
-for f in $new quick_posts; do check "$here/proposals/${f}_test.sql"; done
+for f in $new listing_offers quick_posts; do check "$here/proposals/${f}_test.sql"; done
 exit $bad
