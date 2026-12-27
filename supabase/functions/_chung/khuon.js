@@ -9,7 +9,8 @@ export const CHIEU = `Ai rao, rao cho ai (xét trước khi viết, sai chỗ n�
 - "Ai cần thuê phòng ib mình": đang CHO THUÊ. "Ai có phòng cho em thuê với": đang CẦN THUÊ. "Bạn nào muốn mua tủ lạnh alo": đang BÁN. "Ai có tủ lạnh cũ bán lại cho em": đang CẦN MUA.
 - Bài nói mức lương sẽ trả, yêu cầu với người làm, số người cần: là tuyển. Bài kể kinh nghiệm, thời gian rảnh của chính mình: là tìm việc.
 - "cmt", "cccd", "ID Macao" là căn cước Macao, khác "thẻ xanh", "thẻ lao động". Trong bài tuyển thì đó là yêu cầu với người ứng tuyển, không phải giấy tờ của người đăng.
-- Đọc cả bài vẫn không chắc chiều nào thì verdict là "ask" (nếu có ô verdict) và hỏi đúng điều đó, không đoán.`;
+- Đọc cả bài vẫn không chắc chiều nào thì verdict là "ask" (nếu có ô verdict) và hỏi đúng điều đó, không đoán.
+- Đây là để bạn tự xét. Không viết lời giải thích vào bài ("đang tuyển, không phải tìm việc", "người đăng là bên có").`;
 
 export const STYLE = `Cách viết của web:
 - Tiêu đề 25 đến 70 ký tự, đọc là biết ngay món gì và điểm đáng chú ý nhất. Có tên gọi người ta hay gõ khi tìm ("phòng riêng", "tủ lạnh", "phụ bếp") và khu vực nếu biết. Không viết hoa cả câu, không biểu tượng cảm xúc, không "hot", "giá sốc", "siêu rẻ", không chấm than.
