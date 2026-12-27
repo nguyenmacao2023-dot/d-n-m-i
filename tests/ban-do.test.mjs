@@ -212,3 +212,16 @@ test('gõ đúng tên nơi nào thì nơi đó đứng đầu', async () => {
     assert.ok([first?.name, first?.zh].includes(name), `${name}: ${first?.name}`);
   }
 });
+
+test('phòng trọ gộp theo khu, đặt giữa khu, không lộ chỗ của tin nào; 24 loại đều có nơi để bấm', async () => {
+  const M = await import('../js/services/vn-map.js');
+  const z = M.findZone('ba-den') ?? (await import('../js/data/khu-vuc.js')).ZONES[3];
+  const at = { lat: z.at[0] + 0.0004, lng: z.at[1] + 0.0004 };
+  const all = M.roomSpots([{ id: 'a', title: 'A', price: 2500, area: 'peninsula', at }, { id: 'b', title: 'B', price: 1800, area: 'peninsula', at }, { id: 'c', title: 'C', price: 0, area: 'taipa', at: null }, { id: 'd', title: 'D', price: 1, area: '', at: null }]);
+  assert.deepEqual(all.map((p) => [p.count, p.from]), [[2, 1800], [1, null]]);
+  assert.deepEqual([all[0].lat, all[0].lng], z.at);
+  const tiles = M.KIND_GROUPS.flatMap(([, x]) => x);
+  assert.equal(tiles.length, 24);
+  const { SUGGEST_KINDS } = await import('../js/services/places.js');
+  for (const k of SUGGEST_KINDS) assert.ok(M.kindFace(k), k);
+});

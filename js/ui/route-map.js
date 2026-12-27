@@ -35,7 +35,8 @@ export async function routeMap(box, { onSpot = null, onTiles = () => {} } = {}) 
       for (const { kind, points } of lines) L.polyline(points.map(at), { ...LINE[kind], interactive: false, lineCap: 'round', lineJoin: 'round', className: `rm-line is-${kind}` }).addTo(drawn);
       stops.forEach((s) => mark(s, 'rm-stop', 'bus', [26, 26], [13, 13]));
       if (from) mark(from, 'rm-from', '', [22, 22], [11, 11]);
-      mark(to, 'vm-pin is-on rm-to', 'map-pin', [44, 44], [22, 40]);
+      if (to.face) L.marker(at(to), { interactive: false, keyboard: false, zIndexOffset: 800, icon: L.divIcon({ className: 'rm-face', html: to.face, iconSize: [48, 48], iconAnchor: [24, 24] }) }).addTo(drawn); // người: hình của họ thay cho ghim
+      else mark(to, 'vm-pin is-on rm-to', 'map-pin', [44, 44], [22, 40]);
       bounds = L.latLngBounds([to, ...(from ? [from] : []), ...lines.flatMap((l) => l.points)].map(at));
       fit();
     },

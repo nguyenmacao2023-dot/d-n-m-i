@@ -184,6 +184,7 @@ export async function listNotifications() {
 export async function markNotificationsRead(ids = null) { save('read', [...new Set([...own('read', []), ...ids ?? (await listNotifications()).map((n) => n.id)])]); }
 export const countUnread = async () => (getUser() ? (await listNotifications()).filter((n) => !n.isRead).length : 0);
 
+export const listRooms = async () => allListings().filter((l) => l.category === 'tim-tro').map((l) => ({ id: l.id, title: l.title, price: Number(l.price) || 0, area: l.area, at: null }));
 export async function countAdsByArea(slugs) {
   const out = Object.fromEntries(slugs.map((slug) => [slug, {}]));
   allListings().filter((l) => out[l.category]).forEach((l) => { const a = l.area ?? ''; out[l.category][a] = (out[l.category][a] ?? 0) + 1; });

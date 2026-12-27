@@ -18,7 +18,7 @@ export async function fillNear(root) {
   const [w, h] = [pic.clientWidth, pic.clientHeight];
   const scale = Math.max(w / 724, h / 340);
   const taken = [];
-  const marks = items.flatMap((n) => {
+  const marks = items.filter((n) => n.lat !== null).flatMap((n) => {
     const [px, py] = spotOf(n);
     const x = px * scale - (724 * scale - w) / 2; const y = py * scale - (340 * scale - h) * 0.3;
     if (x < 20 || x > w - 40 || y < 44 || y > h - 8 || taken.length > 3 || taken.some(([a, b]) => Math.abs(a - x) < 110 && Math.abs(b - y) < 34)) return []; // ngoài khung hoặc đè nhau thì xem trong bản đồ lớn

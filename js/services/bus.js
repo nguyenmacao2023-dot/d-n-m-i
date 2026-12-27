@@ -164,4 +164,6 @@ export function transferRoutes(bus, from, to, count = 3, clock = '') {
   return list.filter((x, i) => list.findIndex((y) => y.route === x.route) === i).slice(0, count); // tuyến đầu khác nhau, để có lựa chọn thật
 }
 /** Cách Macao quá xa thì không coi là đang ở Macao. */
+/** Tâm của ô khoảng 250 m chứa điểm này. Trùng cách làm tròn ở máy chủ (near_put, guard_spot). */
+export const blur = ({ lat, lng }) => ({ lat: Math.round(lat / 0.0023) * 0.0023, lng: Math.round(lng / 0.0025) * 0.0025 });
 export const inMacao = ({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng) && lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605;

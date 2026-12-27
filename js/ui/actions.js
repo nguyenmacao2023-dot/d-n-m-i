@@ -204,7 +204,7 @@ const handlers = {
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
   /* Xóa nháp và tin chưa gửi trước: đăng xuất có thể chờ mạng lâu, đóng tab lúc đó thì chúng không được ở lại máy. */
-  logout: async () => { const device = isDeviceAccount(); clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { if (readStore('near-live', null)) await import('../services/near-live.js').then((m) => m.endLive()).catch((error) => console.warn(error)); const device = isDeviceAccount(); clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     if (!l) { toast(t('fav.removed')); refresh(); return; } // tin vừa bán hoặc bị ẩn

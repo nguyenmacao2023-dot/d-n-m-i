@@ -22,13 +22,14 @@ const mini = (p) => { const x = (p.lng - 113.5130) * 13600 * 0.926; const y = (2
 export function landHints(p, others) {
   const near = others.filter((o) => o.id !== p.id && o.lat !== null);
   const twin = near.find((o) => fold(o.name) === fold(p.name) && metres(o, p) < 400) ?? near.find((o) => metres(o, p) < 25);
-  return [twin && t('land.twin', { name: twin.name, m: Math.round(metres(twin, p)) }), areaAt(p) !== p.area && t('sug.pinArea', { pin: areaName(areaAt(p)) }), !zoneOf(p) && t('land.noZone'), !p.photo && t('land.noPhoto'), !p.address && t('land.noAddress')].filter(Boolean);
+  return [twin && t('land.twin', { name: twin.name, m: Math.round(metres(twin, p)) }), areaAt(p) !== p.area && t('sug.pinArea', { pin: areaName(areaAt(p)) }), !zoneOf(p) && t('land.noZone'), !p.photo && !p.isMine && t('land.noPhoto'), !p.address && !p.isHome && t('land.noAddress')].filter(Boolean);
 }
 const note = (list) => list.length > 0 && html`<div class="land-say"><b>${t('land.says')}</b><ul>${list.map((x) => html`<li>${x}</li>`)}</ul></div>`;
 const card = (p, hints) => { const zone = findZone(zoneOf(p)); return html`<article class="card admin-card" data-spot="${p.id}">
-  <p class="muted small">${icon(kindIcon(p.kind))} ${t(`vm.kind.${p.kind}`)} · ${zone ? `${zoneName(zone)}, ` : ''}${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
+  <p class="muted small">${icon(kindIcon(p.kind))} ${p.kindText || t(`vm.kind.${p.kind}`)} · ${zone ? `${zoneName(zone)}, ` : ''}${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
   <div class="spot-pics">${p.photo && photo(p.photo, p.name)}${mini(p)}</div>
-  <blockquote>${p.address || html`<i>${t('land.noAddress')}</i>`}${p.about && html`<br>${p.about}`}<footer>${p.displayName}</footer></blockquote>
+  ${p.isMine && html`<p class="notice">🧵 <span>${t(p.isHome ? 'land.selfHome' : 'land.self')}</span></p>`}
+  <blockquote>${p.address || (!p.isHome && html`<i>${t('land.noAddress')}</i>`)}${p.about && html`<br>${p.about}`}${p.price && html`<br>${t('land.price')}: ${p.price}`}${p.hours && html`<br>${t('land.hours')}: ${p.hours}`}<footer>${p.displayName}</footer></blockquote>
   ${p.reports > 0 && html`<p class="notice notice-warn">${icon('flag')}<span>${t('land.reported', { n: p.reports })}${p.reportText && ` “${p.reportText}”`}</span></p>`}
   ${p.ask && html`<p class="notice">${icon('message-circle')}<span>${t('land.asking', { ask: askText(p.ask) })}</span></p>`}
   ${note(hints)}
@@ -58,9 +59,9 @@ export async function spotReview({ places, tips }, query) {
     try { await done(reviewSpot(p.id, result, e.target.elements.reply.value.trim())); } catch (error) { e.target.querySelector('.error').textContent = error.message; b.disabled = false; }
   });
   const edit = (p) => { const pick = (name, label, items) => html`<label class="field"><span>${label}</span><select name="${name}">${items.map(([id, text]) => html`<option value="${id}" ${id === p[name] ? 'selected' : ''}>${text}</option>`)}</select></label>`; const line = (name, label, max) => html`<label class="field"><span>${label}</span><input name="${name}" value="${p[name]}" maxlength="${max}"></label>`;
-    openSheet(t('land.edit'), html`<form class="form" data-fix>${line('name', t('sug.name'), PLACE_LIMITS.name)}${pick('kind', t('sug.kind'), [...new Set([...SUGGEST_KINDS, p.kind])].map((k) => [k, t(`vm.kind.${k}`)]))}${pick('area', t('field.area'), AREAS.map((a) => [a.id, a.name]))}${line('address', t('contact.address'), PLACE_LIMITS.address)}<label class="field"><span>${t('sug.aboutNew')}</span><textarea name="about" rows="3" maxlength="${PLACE_LIMITS.about}">${p.about}</textarea></label><em class="error" role="alert"></em><button class="btn btn-primary btn-block">${t(p.status === 'pending' ? 'land.saveUp' : 'land.save')}</button></form>`).querySelector('[data-fix]').addEventListener('submit', async (e) => {
+    openSheet(t('land.edit'), html`<form class="form" data-fix>${line('name', t('sug.name'), PLACE_LIMITS.name)}${pick('kind', t('sug.kind'), [...new Set([...SUGGEST_KINDS, p.kind])].map((k) => [k, t(`vm.kind.${k}`)]))}${pick('area', t('field.area'), AREAS.map((a) => [a.id, a.name]))}${line('kindText', t('sug.kindText'), PLACE_LIMITS.kindText)}${!p.isHome && line('address', t('contact.address'), PLACE_LIMITS.address)}${line('price', t('land.price'), PLACE_LIMITS.price)}${line('hours', t('land.hours'), PLACE_LIMITS.hours)}<label class="field"><span>${t('sug.aboutNew')}</span><textarea name="about" rows="3" maxlength="${PLACE_LIMITS.about}">${p.about}</textarea></label><em class="error" role="alert"></em><button class="btn btn-primary btn-block">${t(p.status === 'pending' ? 'land.saveUp' : 'land.save')}</button></form>`).querySelector('[data-fix]').addEventListener('submit', async (e) => {
       e.preventDefault(); const b = e.target.querySelector('.btn'); if (b.disabled) return; b.disabled = true;
-      try { await done(reviewSpot(p.id, p.status === 'pending' ? 'checked' : 'seen', '', Object.fromEntries(new FormData(e.target)))); } catch (error) { e.target.querySelector('.error').textContent = error.message; b.disabled = false; }
+      try { await done(reviewSpot(p.id, p.status === 'pending' ? 'checked' : 'seen', '', { address: '', ...Object.fromEntries(new FormData(e.target)) })); } catch (error) { e.target.querySelector('.error').textContent = error.message; b.disabled = false; }
     }); };
   return [view, (root, signal) => root.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-spot] button, [data-tip] button');

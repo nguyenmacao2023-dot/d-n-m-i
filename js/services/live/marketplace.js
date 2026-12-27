@@ -208,6 +208,12 @@ export async function searchListings(o = {}) {
   return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
 }
 
+/** Phòng trọ đang đăng cho Bản đồ người Việt. Chỉ dùng chỗ mà chính tin đó đã công khai, và chỉ để biết phòng thuộc khu nào. */
+export async function listRooms() {
+  const rows = await api.select('listings', [['select', 'id,title,price,area,place:category_data->place,kind:category_data->>roomKind,per:category_data->>payPer'], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ['category_id', 'eq.tim-tro'], ['order', 'created_at.desc'], ['limit', 500]]);
+  return rows.filter((r) => r.kind !== 'Cần thuê').map((r) => ({ id: r.id, title: r.title, price: !r.per || r.per === 'tháng' ? Number(r.price) || 0 : 0, area: r.area, at: typeof r.place?.lat === 'number' && typeof r.place.lng === 'number' ? { lat: r.place.lat, lng: r.place.lng } : null }));
+}
+
 /** Số tin đang đăng theo khu vực, cho bản đồ. Chỉ hỏi danh mục và khu vực: không đọc tên tin, địa điểm hay tọa độ. @returns {{[slug]: {[area]: number}}} '' là tin chưa ghi khu vực. */
 export async function countAdsByArea(slugs) {
   const out = Object.fromEntries(slugs.map((slug) => [slug, {}]));

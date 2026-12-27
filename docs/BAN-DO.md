@@ -140,3 +140,10 @@ Chỉ đường vẽ ngay trong ứng dụng, xem [KHAM-PHA-MACAO.md](KHAM-PHA-M
 1. Chạy trên staging và thử trên bản Preview.
 2. Chủ dự án duyệt riêng việc chạy trên CHỢ MACAO.
 3. Chạy SQL trước, rồi mới gộp nhánh vào `main`.
+
+## Bản đồ người Việt đủ loại và "Đi theo mình" (`supabase/proposals/ban_do_dong.sql`)
+
+- 24 ô ở bảng "Bạn tìm gì?" là `KIND_GROUPS` trong `js/services/vn-map.js`. Loại `khac` do người gửi tự gõ (`kind_text`).
+- `owner_id`: người làm nghề tự đưa mình lên, đồng ý hiện tên, hình, nút nhắn tin. `is_home`: máy và trigger `guard_spot` đều làm tròn về ô 250 m và bỏ địa chỉ.
+- `listRooms()` đọc chỗ mà chính tin trọ đã công khai, chỉ để biết phòng thuộc khu nào. `roomSpots()` đặt con số ở giữa khu, không ở chỗ của tin.
+- "Đi theo mình": `js/services/near-live.js` gửi điểm khi ứng dụng đang hiện; `private.near_exact` quyết ai thấy đúng điểm. Không lưu đường đã đi.

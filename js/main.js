@@ -3,7 +3,7 @@ import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
 import { CONFIG, ENVIRONMENT, isDemo, hasFeature } from './core/config.js';
-import { writeStore } from './core/storage.js';
+import { readStore, writeStore } from './core/storage.js';
 import { applyMode } from './core/mode.js';
 import { watchTheme } from './core/theme.js';
 import { readEmailLink, finishOAuth } from './services/supabase.js';
@@ -389,6 +389,10 @@ let calls = null;
 const readyCalls = () => { if (!isDemo) calls ??= import('./ui/call.js').then((m) => m.initCalls()).catch((error) => { calls = null; console.warn('Gọi thoại', error.message); }); return calls; };
 if (getUser()) readyCalls();
 onSessionChange((user) => { if (user) readyCalls(); });
+// Còn đang "Đi theo mình" thì chạy tiếp và hiện thanh báo ở mọi trang.
+const readyLive = () => { if (!isDemo && getUser() && readStore('near-live', null)) import('./ui/live-bar.js').then((m) => m.initLiveBar()).catch((error) => console.warn(error)); };
+readyLive();
+onSessionChange((user) => { if (user) readyLive(); else import('./services/near-live.js').then((m) => m.quietLive()).catch(() => {}); });
 onRead(countChats);
 // Tin nhắn còn kẹt vì mạng: gửi lại khi mở ứng dụng, khi có mạng lại, và khi kênh báo tức thì nối lại được.
 resendAll();

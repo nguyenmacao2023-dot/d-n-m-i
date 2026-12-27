@@ -12,7 +12,7 @@ export default [
     x.same(await page.locator('.map-tabs [aria-current]').getAttribute('data-map-tab'), 'viet', 'Không mở phần người Việt');
     const all = await names(page);
     x.ok(all.includes('Quán bún chả thử') && all.includes('Rau cô Tư') && !all.includes('Đang chờ'), `Danh sách sai: ${all}`);
-    await page.click('[data-muc=rau]');
+    await page.click('[data-kinds]'); x.same(await page.locator('.kind-grid > *').count(), 24, 'Không đủ 24 loại'); await page.click('[data-kind=rau]');
     await x.until(async () => { const n = await names(page); return n.includes('Rau cô Tư') && !n.includes('Quán bún chả thử'); }, 'Lọc rau thịt sai');
     await page.reload(); await x.ready(page);
     x.same(await page.locator('[data-muc=rau]').getAttribute('aria-pressed'), 'true', 'Tải lại mất loại đang chọn');
@@ -46,6 +46,35 @@ export default [
     await card.locator('[data-edit]').click(); await boss.fill('[data-fix] [name=name]', 'Bếp cô Ba Đèn'); await boss.click('[data-fix] .btn');
     await x.until(() => row.status === 'approved' && row.name === 'Bếp cô Ba Đèn' && row.checked_at, 'Duyệt kèm sửa hỏng');
     await x.go(boss, '#/ban-do'); x.ok((await names(boss)).includes('Bếp cô Ba Đèn'), 'Duyệt rồi mà chưa lên bản đồ');
+  }],
+  ['làm nghề tại nhà: điểm thật và địa chỉ không rời máy, duyệt rồi có hình và nút nhắn tin, tự gỡ được', async (x) => {
+    const page = await x.open('#/de-xuat-dia-diem', { user: WHO.lan });
+    await at(page);
+    await page.locator('[data-suggest] .leaflet-container').waitFor();
+    await page.locator('[name=kind][value=khac]').check({ force: true }); await page.fill('[data-suggest] [name=name]', 'Lan sửa xe đạp');
+    await page.locator('[name=isMine]').check({ force: true }); await page.locator('[name=isHome]').check({ force: true });
+    x.ok(!await page.locator('[data-field=address]').isVisible(), 'Làm tại nhà mà còn hỏi địa chỉ');
+    await page.fill('[data-suggest] [name=price]', 'Vá săm 20'); await page.click('[data-suggest] [data-here]');
+    await page.waitForFunction(() => document.querySelector('[data-suggest] [name=area]').value === 'peninsula');
+    await page.click('[data-suggest] [type=submit]'); x.ok((await page.locator('#err-kindText').innerText()).length > 0, 'Loại tự gõ bỏ trống mà không báo');
+    await page.fill('[data-suggest] [name=kindText]', 'Sửa xe đạp'); await page.click('[data-suggest] [type=submit]');
+    await page.waitForSelector('.sug-mine [data-drop]');
+    const row = x.s.db.places.find((p) => p.name === 'Lan sửa xe đạp');
+    x.ok(row.is_home && row.owner_id === WHO.lan && row.latitude !== 22.1972 && row.address === '' && row.kind_text === 'Sửa xe đạp', `Gửi sai: ${JSON.stringify(row)}`);
+    row.status = 'approved';
+    const guest = await x.open('#/ban-do?muc=nghe'); x.ok((await names(guest)).includes('Lan sửa xe đạp'), 'Không có ở Bà con làm nghề');
+    const minh = await x.open(`#/ban-do/${row.id}`, { user: WHO.minh });
+    x.same(await minh.locator('[data-action=chat]').getAttribute('data-user'), WHO.lan, 'Không nhắn được cho người làm');
+    x.ok((await minh.locator('#main').innerText()).includes(x.t('land.homeNote')), 'Không nói là chỉ hiện khu');
+    await page.reload(); await x.ready(page); await page.locator('.sug-mine summary').click(); await page.click('[data-drop]'); await page.click('[data-drop]');
+    await x.until(() => !x.s.db.places.includes(row), 'Tự gỡ không được');
+  }],
+  ['nhà trọ: gộp theo khu kèm giá thấp nhất, bấm ra danh sách phòng', async (x) => {
+    const page = await x.open('#/ban-do?muc=nha-tro');
+    await page.locator('[data-rooms]').first().waitFor(); await page.locator('.vm-room').first().waitFor();
+    x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Tràn ngang');
+    await page.locator('.vm-room-row').first().click(); await page.locator('dialog[open] a[href^="#/tin/"]').first().click();
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
   }],
   ['quản trị viên hỏi thêm và bỏ; người thường không vào được bảng duyệt', async (x) => {
     add(x, 711, 'Quán hỏi', 'quan-an', { status: 'pending' }); add(x, 712, 'Quán bỏ', 'quan-an', { status: 'pending' });

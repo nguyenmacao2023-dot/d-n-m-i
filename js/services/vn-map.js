@@ -20,7 +20,7 @@ export const GROUP_IDS = GROUPS.map(([id]) => id);
 export const DEFAULT_GROUPS = ['viet', 'du-lich', 'an-uong', 'mua-sam', 'luu-tru', 'giai-tri', 'co-quan', 'cua-hang', 'nha-tro'];
 /** Nhóm tin đăng → danh mục. */
 export const AD_GROUPS = { 'nha-tro': 'tim-tro', 'viec-lam': 'viec-lam' };
-const KIND_ICON = { 'quan-an': 'utensils', 'cho-viet': 'shopping-bag', 'cua-hang': 'store', 'dich-vu': 'settings', 'cong-dong': 'users', 'rau-thit': 'shopping-bag', 'do-san': 'utensils', 'lam-dep': 'sparkles', 'sua-chua': 'settings', 'gui-do': 'package', 'tham-quan': 'camera', 'co-quan': 'landmark', 'y-te': 'heart-pulse', 'di-lai': 'bus', 'nha-tro': 'house', 'viec-lam': 'briefcase-business', an: 'utensils', vui: 'sparkles', bar: 'martini', club: 'music', 'du-lich': 'camera', 'gia-dinh': 'users', 'su-kien': 'ticket',
+const KIND_ICON = { 'nha-lam': 'gift', 'banh-co': 'gift', 've-bay': 'plane', 've-xe': 'bus', sim: 'phone', 'giay-to': 'file-text', 'chuyen-tien': 'arrow-left-right', 'sua-do': 'settings', 'cho-do': 'package', 'trong-tre': 'users', 'day-hoc': 'file-text', khac: 'sparkles', 'cong-vien': 'compass', 'the-thao': 'sparkles', 'tam-linh': 'landmark', 'quan-an': 'utensils', 'cho-viet': 'shopping-bag', 'cua-hang': 'store', 'dich-vu': 'settings', 'cong-dong': 'users', 'rau-thit': 'shopping-bag', 'do-san': 'utensils', 'lam-dep': 'sparkles', 'sua-chua': 'settings', 'gui-do': 'package', 'tham-quan': 'camera', 'co-quan': 'landmark', 'y-te': 'heart-pulse', 'di-lai': 'bus', 'nha-tro': 'house', 'viec-lam': 'briefcase-business', an: 'utensils', vui: 'sparkles', bar: 'martini', club: 'music', 'du-lich': 'camera', 'gia-dinh': 'users', 'su-kien': 'ticket',
   resort: 'bed-double', hotel: 'bed-double', mall: 'shopping-bag', street: 'store', market: 'shopping-bag', restaurant: 'utensils', localfood: 'utensils', vietnamese: 'utensils', cafe: 'smile', dessert: 'gift', lounge: 'martini', venue: 'ticket', family: 'users', show: 'ticket', attraction: 'sparkles',
   heritage: 'landmark', museum: 'landmark', gallery: 'camera', church: 'landmark', temple: 'landmark', square: 'users', park: 'compass', viewpoint: 'camera', trail: 'footprints', library: 'file-text', lrt: 'bus', busstation: 'bus', airport: 'plane', border: 'id-card', bridge: 'arrow-left-right' };
 export const kindIcon = (kind) => KIND_ICON[kind] ?? 'map-pin';
@@ -29,7 +29,7 @@ export const showDemo = isDemo || canTryDemo;
 
 const STORE_KIND = { 'Nhà hàng Việt Nam': 'quan-an', 'Quán ăn': 'quan-an', 'Quán cà phê': 'quan-an', 'Dịch vụ tại nhà': 'dich-vu', 'Làm đẹp': 'dich-vu' };
 /* Nhóm chủ đề của từng loại. "Địa điểm cộng đồng" chỉ nằm ở Cộng đồng Việt. */
-const TOPIC = { 'quan-an': 'cua-hang', 'cho-viet': 'cua-hang', 'cua-hang': 'cua-hang', 'dich-vu': 'dich-vu', 'rau-thit': 'cua-hang', 'do-san': 'cua-hang', 'lam-dep': 'dich-vu', 'sua-chua': 'dich-vu', 'gui-do': 'dich-vu', 'tham-quan': 'du-lich', 'co-quan': 'co-quan', 'y-te': 'co-quan', 'di-lai': 'di-chuyen' };
+const TOPIC = { 'quan-an': 'cua-hang', 'cho-viet': 'cua-hang', 'cua-hang': 'cua-hang', 'dich-vu': 'dich-vu', 'rau-thit': 'cua-hang', 'do-san': 'cua-hang', 'lam-dep': 'dich-vu', 'sua-chua': 'dich-vu', 'gui-do': 'dich-vu', 'nha-lam': 'cua-hang', 'banh-co': 'cua-hang', 've-bay': 'dich-vu', 've-xe': 'dich-vu', sim: 'dich-vu', 'giay-to': 'dich-vu', 'chuyen-tien': 'dich-vu', 'sua-do': 'dich-vu', 'cho-do': 'dich-vu', 'trong-tre': 'dich-vu', 'day-hoc': 'dich-vu', khac: 'dich-vu', 'cong-vien': 'du-lich', 'the-thao': 'giai-tri', 'tam-linh': 'du-lich', 'tham-quan': 'du-lich', 'co-quan': 'co-quan', 'y-te': 'co-quan', 'di-lai': 'di-chuyen' };
 const groupsOf = (kind, isViet) => [...(isViet ? ['viet'] : []), ...(TOPIC[kind] ? [TOPIC[kind]] : [])];
 /** Cửa hàng được lên bản đồ: quản trị viên đã xác minh, không bị ẩn, có chỗ cố định. "Dịch vụ tại nhà" tới nhà khách nên không có địa điểm để ghim. */
 export const isMappable = (s) => Boolean(s.isVerified) && !s.isHidden && s.storeType !== 'Dịch vụ tại nhà';
@@ -51,14 +51,14 @@ const fromTour = (p) => ({ id: p.id, source: 'tour', kind: 'tham-quan', groups: 
 const NIGHT_GROUP = { cafe: 'an-uong', restaurant: 'an-uong' };
 const fromNight = (v) => ({ id: v.id, source: 'night', kind: v.kind, groups: [NIGHT_GROUP[v.kind] ?? 'giai-tri'], name: lang === 'zh-CN' && v.zh ? v.zh : v.name, type: t(`nv.cat.${v.cats[0]}`), about: '', area: v.area, address: v.address.find(Boolean) ?? '', zh: v.zh, also: v.name, ...point(v.lat, v.lng), near: v.near, photo: null, openingHours: null, isOpen: null, status: 'ref', href: `#/macao-ve-dem/${v.id}` });
 /** Tên loại. Nơi trong danh mục và nơi về đêm có tên loại riêng ở `type`, không dùng bảng vm.kind. */
-export const kindName = (p) => (['dir', 'night'].includes(p.source) ? p.type : t(`vm.kind.${p.kind}`));
+export const kindName = (p) => (['dir', 'night'].includes(p.source) || (p.kind === 'khac' && p.type) ? p.type : t(`vm.kind.${p.kind}`));
 const fromDemo = (p) => ({ source: 'demo', type: '', groups: groupsOf(p.kind, true), photo: null, openingHours: null, isOpen: null, status: 'demo', href: `#/ban-do/${p.id}`, ...p });
 
 const offices = () => OFFICES.filter((p) => !p.reused && p.lat);
 export const usefulOffices = () => offices().filter(isUseful).map(fromOffice);
 export const demoPlaces = () => (showDemo ? DEMO_PLACES.map(fromDemo) : []);
 /* Nơi thành viên đề xuất và quản trị viên đã duyệt là nơi có ích cho người Việt. checked_at: đã kiểm tra thông tin, lúc đó mới vào thêm nhóm chủ đề. */
-export const fromPlace = (p) => ({ id: p.id, source: 'place', kind: p.kind, groups: p.checked_at ? groupsOf(p.kind, true) : ['viet'], name: p.name, type: '', about: p.about, area: p.area, address: p.address, ...point(p.latitude, p.longitude), photo: p.photo ?? null, openingHours: null, isOpen: null, status: p.checked_at ? 'checked' : 'community', href: `#/ban-do/${p.id}` });
+export const fromPlace = (p) => ({ id: p.id, source: 'place', kind: p.kind, groups: p.checked_at ? groupsOf(p.kind, true) : ['viet'], name: p.name, type: (p.kind === 'khac' && p.kind_text) || '', about: p.about, area: p.area, address: p.address, also: [p.about, p.price].filter(Boolean).join(' '), price: p.price ?? '', hours: p.hours ?? '', owner: p.owner ?? null, isHome: Boolean(p.is_home), ...point(p.latitude, p.longitude), photo: p.photo ?? null, openingHours: null, isOpen: null, status: p.checked_at ? 'checked' : 'community', href: `#/ban-do/${p.id}` });
 /* Cùng tên và cách nhau dưới 80 m là một nơi: chủ đã có cửa hàng thì không hiện thêm bản cộng đồng đề xuất. */
 const isSame = (a, b) => fold(a.name) === fold(b.name) && a.lat !== null && b.lat !== null && metres(a, b) < 80;
 /** Mọi nơi đủ điều kiện lên bản đồ, mỗi nơi một lần, kèm các nhóm của nó. */
@@ -69,10 +69,26 @@ export function allPlaces(stores, places = []) {
   return [...own, ...demoPlaces(), ...PLACES.map(fromTour), ...offices().map(fromOffice), ...listed];
 }
 
-/* Bản đồ người Việt: nhóm Cộng đồng Việt, thêm các chợ lớn của Macao. Mỗi nút lọc gồm vài loại; loại không thuộc nút nào thì chỉ hiện ở "Tất cả". */
-export const VIET_CHIPS = [['quan', 'utensils', ['quan-an', 'vietnamese']], ['tap-hoa', 'shopping-bag', ['cho-viet', 'cua-hang']], ['rau', 'store', ['rau-thit', 'market']], ['an-san', 'package', ['do-san']]];
+/* Bản đồ người Việt: nhóm Cộng đồng Việt, thêm các chợ lớn của Macao. 24 loại chia bốn nhóm. */
+/* [mã trên địa chỉ ?muc=, biểu tượng, các loại]. Công viên, chùa, bệnh viện… lấy cả nơi ngoài nhóm Cộng đồng Việt (WIDE). nha-tro: danh sách phòng theo khu. */
+export const KIND_GROUPS = [
+  ['an', [['quan', '🍜', ['quan-an', 'vietnamese']], ['tap-hoa', '🧺', ['cho-viet', 'cua-hang']], ['rau', '🥬', ['rau-thit', 'market']], ['an-san', '🍱', ['do-san']], ['nha-lam', '🫙', ['nha-lam']], ['banh-co', '🎂', ['banh-co']]]],
+  ['dich-vu', [['gui-do', '📦', ['gui-do']], ['ve-bay', '✈️', ['ve-bay']], ['ve-xe', '🚌', ['ve-xe']], ['sim', '📱', ['sim']], ['giay-to', '📄', ['giay-to', 'co-quan']], ['chuyen-tien', '💵', ['chuyen-tien']]]],
+  ['nghe', [['sua-do', '🧵', ['sua-do']], ['lam-dep', '💇', ['lam-dep']], ['sua-chua', '🔧', ['sua-chua', 'dich-vu']], ['cho-do', '🚚', ['cho-do']], ['trong-tre', '👶', ['trong-tre']], ['day-hoc', '📚', ['day-hoc']]]],
+  ['choi', [['nha-tro', '🏠', []], ['viec-lam', '💼', []], ['cong-vien', '🌳', ['cong-vien', 'park', 'trail', 'viewpoint']], ['the-thao', '⚽', ['the-thao']], ['tam-linh', '⛪', ['tam-linh', 'church', 'temple']], ['y-te', '🏥', ['y-te']]]],
+];
+const WIDE = ['cong-vien', 'tam-linh', 'y-te'];
+const TILES = KIND_GROUPS.flatMap(([, tiles]) => tiles);
+/** Nút lọc nhanh trên bản đồ; đủ loại thì nằm trong bảng "Bạn tìm gì?". */
+export const VIET_CHIPS = [['', '✨'], ['an-uong', '🍜'], ['nha-tro', '🏠'], ['nghe', '🧵']];
+const MIXED = { 'an-uong': ['quan-an', 'vietnamese', 'do-san', 'nha-lam', 'banh-co'], nghe: ['sua-do', 'lam-dep', 'sua-chua', 'dich-vu', 'cho-do', 'trong-tre', 'day-hoc', 'khac'] };
+const CHIP_KINDS = new Map([...Object.entries(MIXED), ...TILES.map(([id, , kinds]) => [id, kinds])]);
+export const isVietChip = (id) => CHIP_KINDS.has(id);
+export const chipFace = (id) => [...VIET_CHIPS, ...TILES].find(([x]) => x === id)?.[1];
+/** Biểu tượng của một loại nơi, dùng trên ghim và ở form thêm chỗ. */
+export const kindFace = (kind) => ({ khac: '✨', 'cong-dong': '👥' })[kind] ?? TILES.find(([, , kinds]) => kinds.includes(kind))?.[1] ?? '📍';
 export const isViet = (p) => p.groups.includes('viet') || p.kind === 'market';
-export const inVietChip = (p, chip) => !chip || (VIET_CHIPS.find(([id]) => id === chip)?.[2].includes(p.kind) ?? true);
+export const inVietChip = (p, chip) => (chip ? CHIP_KINDS.get(chip)?.includes(p.kind) && (WIDE.includes(chip) || isViet(p)) : isViet(p));
 /** Khu chưa có nơi nào của người Việt: Thổ địa nhắc để mời bà con mách thêm. */
 export const emptyZones = (places) => { const has = new Set(places.filter((p) => p.groups.includes('viet') && p.source !== 'office' && p.lat !== null).map(zoneOf)); return ZONES.filter((z) => !has.has(z.id)); };
 
@@ -81,6 +97,19 @@ const CENTRE = { peninsula: [22.199, 113.543], taipa: [22.158, 113.557], cotai: 
 /** counts: { 'tim-tro': { taipa: 3, '': 1 }, ... } từ countAdsByArea. */
 export const areaAds = (counts) => Object.entries(AD_GROUPS).flatMap(([group, slug]) => AREAS.filter((a) => counts?.[slug]?.[a.id]).map((a) => ({
   id: `${group}:${a.id}`, source: 'ads', kind: group, groups: [group], tone: group, count: counts[slug][a.id], area: a.id, name: t(`vm.ads.${group}`, { area: a.name }), lat: CENTRE[a.id][0], lng: CENTRE[a.id][1], href: `#/danh-muc/${slug}?khu=${a.id}` })));
+
+/** Phòng trọ gộp theo khu: số phòng và giá thấp nhất, đặt ở giữa khu chứ không ở chỗ của tin nào. Tin không ghi vị trí thì gộp vào khu vực lớn. */
+export function roomSpots(rooms) {
+  const groups = new Map();
+  for (const r of rooms) {
+    const z = r.at && findZone(zoneOf(r.at));
+    const key = z?.id ?? (CENTRE[r.area] ? r.area : '');
+    if (!key) continue; // không rõ ở đâu: vẫn có trong danh mục Tìm trọ
+    if (!groups.has(key)) groups.set(key, { id: `phong:${key}`, source: 'ads', kind: 'nha-tro', groups: ['nha-tro'], tone: 'nha-tro', area: r.area, lat: z ? z.at[0] : CENTRE[key][0], lng: z ? z.at[1] : CENTRE[key][1], name: t('vm.ads.nha-tro', { area: z ? zoneName(z) : areaName(key) }), href: `#/danh-muc/tim-tro?khu=${r.area}`, rooms: [] });
+    groups.get(key).rooms.push(r);
+  }
+  return [...groups.values()].map((g) => { const prices = g.rooms.map((r) => r.price).filter((n) => n > 0); return { ...g, count: g.rooms.length, from: prices.length ? Math.min(...prices) : null }; }).sort((a, b) => b.count - a.count);
+}
 
 /** Tên khu để hiện: người Việt thấy cách gọi quen thuộc, ngôn ngữ khác thấy tên thật. */
 export const zoneName = (z) => (lang === 'vi' ? z.vi : lang === 'zh-CN' ? z.cn : z.pt);

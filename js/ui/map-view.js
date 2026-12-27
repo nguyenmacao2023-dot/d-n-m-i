@@ -3,6 +3,8 @@
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
+import { avatar } from './components.js';
+import { formatPrice } from '../core/format.js';
 import { AREAS } from '../core/config.js';
 import { ZONES } from '../data/khu-vuc.js';
 import { groupPins, kindIcon, zoneOf, zoneName } from '../services/vn-map.js';
@@ -108,6 +110,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const names = L.layerGroup().addTo(map);
   const pins = L.layerGroup().addTo(map);
   const people = L.layerGroup().addTo(map); // người đang chia sẻ ở Quanh đây
+  const walkers = new Map();
   let zone = ''; // khu đang chọn
   let isSearching = false; // đang tìm thì luôn hiện ghim
   let places = [];
@@ -119,12 +122,19 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const onPress = (m, go) => m.on('click', go).on('keypress', (e) => { if (['Enter', ' '].includes(e.originalEvent.key)) { L.DomEvent.stop(e); go(); } });
   const pin = (p, dx = 0) => {
     const on = p.id === chosen;
-    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `vm-pin is-${p.tone} ${on ? 'is-on' : ''}`, html: String(icon(kindIcon(p.kind))), iconSize: [44, 44], iconAnchor: [22 - dx, 40] }) });
+    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: p.owner ? `vm-man ${on ? 'is-on' : ''}` : `vm-pin is-${p.tone} ${on ? 'is-on' : ''}`, html: String(html`${p.owner ? avatar(p.owner.name, '', p.owner.avatar) : p.face ? html`<span class="vm-face">${p.face}</span>` : icon(kindIcon(p.kind))}${p.isLabelled && html`<b class="vm-label">${p.name}</b>`}`), iconSize: [44, 44], iconAnchor: [22 - dx, 40] }) });
     onPress(m, () => onPick(p.id)).addTo(pins);
     m.getElement().setAttribute('aria-label', p.name);
     m.getElement().dataset.pin = p.id;
   };
-  const adMark = (p) => { // nhà trọ bên trái, việc làm bên phải, để không đè lên ghim ở giữa khu vực
+  const roomMark = (p) => { // phòng trọ của một khu: đặt giữa khu, ghi số phòng và giá thấp nhất
+    const m = L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: `vm-room ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span><b>🏠 ${t('land.rooms', { n: p.count })}</b>${p.from && html`<small>${t('land.from', { price: formatPrice(p.from) })}</small>`}</span>`), iconSize: [96, 46], iconAnchor: [48, 23] }) });
+    onPress(m, () => onPick(p.id)).addTo(pins);
+    m.getElement().setAttribute('aria-label', `${p.name}: ${t('land.rooms', { n: p.count })}`);
+    m.getElement().dataset.ad = p.id;
+  };
+  const adMark = (p) => {
+    if (p.rooms) { roomMark(p); return; } // nhà trọ bên trái, việc làm bên phải, để không đè lên ghim ở giữa khu vực
     const m = L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: `vm-ad is-${p.tone} ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span>${icon(kindIcon(p.kind))}${p.count}</span>`), iconSize: [58, 44], iconAnchor: [p.kind === 'nha-tro' ? 86 : -28, 22] }) });
     onPress(m, () => onPick(p.id)).addTo(pins);
     m.getElement().setAttribute('aria-label', `${p.name}: ${t('vm.adCount', { n: p.count })}`);
@@ -150,7 +160,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     const list = map.getZoom() < NAMES
       ? AREAS.map((a) => ({ id: `area:${a.id}`, name: a.short ?? a.name, at: AREA_AT[a.id], n: count((p) => p.area === a.id), go: () => fitTo(L.latLngBounds(ZONES.filter((z) => z.area === a.id).flatMap((z) => z.ring)), { maxZoom: 14.25 }) }))
       : ZONES.map((z) => ({ id: z.id, name: zoneName(z), at: z.at, n: count((p) => zoneOf(p) === z.id), go: () => (onSpot ? fitTo(z.ring, { maxZoom: 16 }) : onZone(z.id)) }));
-    const taken = ads.map((p) => { const { x, y } = map.latLngToLayerPoint([p.lat, p.lng]); const left = x - (p.kind === 'nha-tro' ? 86 : -28); return [left, y - 17, left + 58, y + 17]; });
+    const taken = ads.map((p) => { const { x, y } = map.latLngToLayerPoint([p.lat, p.lng]); if (p.rooms) return [x - 48, y - 23, x + 48, y + 23]; const left = x - (p.kind === 'nha-tro' ? 86 : -28); return [left, y - 17, left + 58, y + 17]; });
     const hits = (r) => taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
     for (const it of list.sort((a, b) => b.n - a.n)) {
       const m = L.marker(it.at, { keyboard: true, zIndexOffset: 200, icon: L.divIcon({ className: `vm-zone ${it.id.startsWith('area:') ? 'is-area' : ''}`, html: String(html`<span><b>${it.name}</b>${it.n > 0 && html`<i>${it.n}</i>`}</span>`), iconSize: [0, 0] }) }).addTo(names);
@@ -194,7 +204,22 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     if (now && !(zoom >= CLOSE && visible.includes(now))) pin(now);
     if (held) [...box.querySelectorAll(`[data-${held[0]}]`)].find((e) => e.dataset[held[0]] === held[1])?.focus({ preventScroll: true });
   };
-  map.on('zoomend', draw);
+  map.on('zoomstart', () => walkers.forEach((m) => m.getElement()?.classList.remove('is-gliding'))); // phóng bản đồ thì hình nhảy theo ngay
+  /* Lời nói không được che mặt người khác hay đè lên lời khác: chỗ nào chật thì ẩn lời, bấm vào hình vẫn đọc được. Mình và người đang đi được giữ trước. */
+  const tidy = () => {
+    const all = [...walkers.values()].map((m) => { const at = map.latLngToLayerPoint(m.getLatLng()); return { m, x: at.x, y: at.y - m.up * 100, chat: m.getElement()?.querySelector('.near-chat') }; }).filter((n) => n.chat);
+    const sizes = all.map((n) => [n.chat.offsetWidth / 2, n.chat.offsetHeight]);
+    const rank = (n) => (n.m.getElement().classList.contains('is-mine') ? 0 : n.m.getElement().classList.contains('is-live') ? 1 : 2);
+    const kept = [];
+    all.map((n, i) => ({ ...n, w: sizes[i][0], h: sizes[i][1] })).sort((a, b) => rank(a) - rank(b)).forEach((n) => {
+      const top = n.y - 30 - n.h;
+      const hides = all.some((o) => o.m !== n.m && Math.abs(o.x - n.x) < n.w + 25 && o.y + 25 > top && o.y - 25 < n.y - 30)
+        || kept.some((o) => Math.abs(o.x - n.x) < n.w + o.w && o.y - 30 > top && o.y - 30 - o.h < n.y - 30);
+      n.chat.classList.toggle('is-tucked', hides);
+      if (!hides) kept.push(n);
+    });
+  };
+  map.on('zoomend', () => { draw(); tidy(); });
   map.on('click', ({ latlng }) => (onSpot ? onSpot({ lat: latlng.lat, lng: latlng.lng }) : onPick(null)));
 
   return {
@@ -230,22 +255,47 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       put = at.near ? L.circle([at.lat, at.lng], { radius: 250, interactive: false, color: '#b3261e', weight: 2 }).addTo(map) : L.marker([at.lat, at.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'vm-pin is-on', html: String(icon('map-pin')), iconSize: [44, 44], iconAnchor: [22, 40] }) }).addTo(map);
       if (move) map.setView([at.lat, at.lng], at.near ? 15 : 17, { animate: !calm });
     },
-    /** Bong bóng Quanh đây. list: [{ id, lat, lng, name, body, content }]; cùng một ô thì xếp chồng lên nhau để bong bóng nào cũng bấm được. */
+    /** Người ở Quanh đây. list: [{ id, lat, lng, name, body, content }]; cùng một ô thì xếp chồng lên nhau để ai cũng bấm được. Người đã có trên bản đồ thì trượt sang chỗ mới, không vẽ lại từ đầu. */
     bubbles(list, onTap) {
-      people.clearLayers();
       const seen = new Map();
-      for (const n of list) {
+      const here = list.filter((n) => n.lat !== null); // đang tạm ẩn vì ở gần nhà: không có điểm nào để vẽ
+      for (const [id, m] of walkers) if (!here.some((n) => n.id === id)) { m.remove(); walkers.delete(id); }
+      for (const n of here) {
         const key = `${n.lat},${n.lng}`;
         const up = seen.get(key) ?? 0;
         seen.set(key, up + 1);
-        const m = L.marker([n.lat, n.lng], { zIndexOffset: 800 - up, icon: L.divIcon({ className: `near-bubble ${n.isMine ? 'is-mine' : ''}`, html: String(n.content), iconSize: [170, 48], iconAnchor: [22, 52 + up * 52] }) }).addTo(people);
-        onPress(m, () => onTap(n.id));
-        m.getElement().dataset.near = n.id;
-        m.getElement().setAttribute('aria-label', `${n.name}: ${n.body}`);
+        const text = String(n.content);
+        const kind = `near-bubble ${n.isMine ? 'is-mine' : ''} ${n.isLive ? 'is-live' : ''} ${n.isStill ? 'is-still' : ''}`;
+        let m = walkers.get(n.id);
+        if (!m) {
+          m = L.marker([n.lat, n.lng], { keyboard: true, icon: L.divIcon({ className: '' }) }).addTo(people); // hình thật gắn ngay bên dưới
+          onPress(m, () => onTap(n.id));
+          walkers.set(n.id, m);
+        }
+        m.up = up;
+        m.setZIndexOffset(800 - up);
+        if (m.shows !== `${kind}|${up}|${text}`) {
+          const held = m.getElement()?.contains(document.activeElement);
+          m.setIcon(L.divIcon({ className: kind, html: text, iconSize: [56, 56], iconAnchor: [28, 28 + up * 100] }));
+          m.shows = `${kind}|${up}|${text}`;
+          const el = m.getElement();
+          el.dataset.near = n.id;
+          el.setAttribute('aria-label', `${n.name}: ${n.body}`);
+          if (held) el.focus({ preventScroll: true });
+        }
+        const was = m.getLatLng();
+        if (was.lat !== n.lat || was.lng !== n.lng) {
+          const el = m.getElement();
+          if (!calm) { el.classList.add('is-gliding'); clearTimeout(m.glide); m.glide = setTimeout(() => el.classList.remove('is-gliding'), 1300); }
+          m.setLatLng([n.lat, n.lng]);
+        }
       }
+      tidy();
     },
     /** Đưa một điểm vào giữa. */
     look(at, zoom = 14.5) { map.setView([at.lat, at.lng], zoom, { animate: !calm }); },
+    /** Gom mấy điểm vào khung, chừa chỗ phía trên cho lời nói của từng người. */
+    gather(all) { map.fitBounds(L.latLngBounds(all.map((p) => [p.lat, p.lng])), { paddingTopLeft: [80, 115], paddingBottomRight: [80, 40], maxZoom: 14.5, animate: false }); },
     unspot() { put?.remove(); put = null; },
     home() { fitTo(MACAO); },
     start() { fitTo(START, { maxZoom: 14.25 }); },
@@ -253,7 +303,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     fit() {
       const all = [...places, ...ads];
       const z = ZONES.find((x) => x.id === zone);
-      fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: 16 });
+      fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: z ? 16 : 14.5 }); // chỉ có một, hai chỗ thì vẫn thấy tên khu xung quanh
     },
     resize() { map.invalidateSize({ animate: false }); },
     retry: ground.retry,

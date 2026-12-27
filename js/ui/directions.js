@@ -68,7 +68,8 @@ function drawTrip(e, from, to, trip) {
   return { lines: [...walks.map((w) => (w.route ? { kind: 'walk', points: w.route.points } : { kind: 'gap', points: [w.a, w.b] })), ...lines], stops: rides.flatMap((r) => [r.on, r.off]), walk: walks.reduce((n, w) => n + (w.route?.total ?? metres(w.a, w.b)), 0) };
 }
 
-export function openDirections(to, { mode = 'transit' } = {}) {
+/** track(): hỏi chỗ mới của người đang đi, null là không còn được thấy (kèm lời báo lost). note: lời dặn hiện trên cùng. */
+export function openDirections(to, { mode = 'transit', track = null, note = '', lost = '' } = {}) {
   if (!inMacao(to)) { openSheet(t('contact.directions'), html`<p class="notice notice-warn">${icon('alert')}<span>${t('dir.noPoint')}</span></p>`); return; }
   const state = { mode, picked: false, note: '', trip: 0 };
   let bus = null;
@@ -76,7 +77,7 @@ export function openDirections(to, { mode = 'transit' } = {}) {
   let e = null;
   const failed = { bus: false, roads: false }; // phần nào chưa tải được
   let trips = [];
-  const sheet = openSheet(t('dir.title', { name: to.name }), html`<div class="dir" data-dir>
+  const sheet = openSheet(t('dir.title', { name: to.name }), html`<div class="dir" data-dir>${note && html`<p class="notice" data-dir-note role="status">${icon('info')}<span>${note}</span></p>`}
     <p class="dir-h" id="dir-from">${t('dir.from')}</p>
     <div class="chips dir-starts"><button class="chip" data-dir-here>${icon('locate-fixed')}${t('dir.here')}</button><span data-dir-quick></span></div>
     <label class="bus-to">${icon('search')}<input type="search" data-dir-q placeholder="${t('dir.type')}" aria-labelledby="dir-from" autocomplete="off" maxlength="80"></label>
@@ -182,6 +183,18 @@ export function openDirections(to, { mode = 'transit' } = {}) {
     }, (error) => fail(error.code === 1 ? 'dir.denied' : 'dir.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: quiet ? 60000 : 0 });
   };
 
+  if (track) {
+    const tick = setInterval(async () => {
+      if (!alive()) { clearInterval(tick); return; }
+      if (document.hidden) return;
+      const next = await track().catch(() => undefined); // mất mạng: giữ chỗ cũ, lần sau hỏi lại
+      if (next === undefined || !alive()) return;
+      if (!next) { clearInterval(tick); box.querySelector('[data-dir-note] span').textContent = lost; return; }
+      if (metres(next, to) < 20) return;
+      to = { ...to, ...next };
+      paint();
+    }, 9000);
+  }
   let timer;
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(suggest, 150); });
   input.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter') return; ev.preventDefault(); clearTimeout(timer); suggest(); found.querySelector('button')?.click(); });
