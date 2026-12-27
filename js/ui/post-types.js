@@ -29,7 +29,9 @@ export const quickPost = () => html`<section class="qp" aria-label="${t('qp.titl
 
 /** Bảng mở ra từ nút Đăng: đủ mọi cách đăng ở một chỗ. */
 export const postSheet = () => html`<div class="post-sheet">${quickCard()}
-  <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav></div>`;
+  <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</div>`;
+/** Hàng "Bạn đang cần gì?" đứng riêng, cho trang Chợ kiểu Cơ bản. */
+export const needBlock = () => html`<section class="qp is-need">${needRow()}</section>`;
 
 /** Hàng chọn loại ở đầu trang Đăng tin. Loại có biểu mẫu tin đăng thì đổi ngay tại chỗ (data-type), loại khác thì sang trang của nó. */
 export const typePicker = (category = '') => html`<section class="qp pt" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2></div>
@@ -57,7 +59,7 @@ export function mountQuickPost(root) {
     const fab = document.querySelector('#nav .nav-post')?.getBoundingClientRect();
     if (!fab) return;
     // Có thẻ Đăng tin nhanh thì khối này chỉ cần tránh chỗ nút; không có thẻ thì khối này là lối vào chính, còn thấy nó là chưa cần nút.
-    watch = [new IntersectionObserver(mark(box), card ? { rootMargin: `${-Math.round(fab.top + 16)}px 0px ${-Math.round(innerHeight - fab.bottom)}px 0px` } : {})];
+    watch = [new IntersectionObserver(mark(box), card || box.matches('.is-need') ? { rootMargin: `${-Math.round(fab.top + 16)}px 0px ${-Math.round(innerHeight - fab.bottom)}px 0px` } : {})];
     watch[0].observe(box);
     if (card) { watch.push(new IntersectionObserver(mark(card))); watch[1].observe(card); }
   };

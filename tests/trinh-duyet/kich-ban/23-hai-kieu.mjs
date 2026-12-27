@@ -8,7 +8,7 @@ export default [
     const page = await x.open('#/', { store: { mode: null } });
     const parts = () => page.evaluate(() => ['.db-slide', '.gems a', '.qp-types a'].map((s) => document.querySelectorAll(`#main ${s}`).length).join());
     const look = () => page.evaluate(() => document.documentElement.dataset.mode);
-    x.same([await look(), await parts()], ['basic', '3,8,6'], 'Cơ bản');
+    x.same([await look(), await parts()], ['basic', '3,8,0'], 'Cơ bản: các loại đăng nằm trong nút Đăng');
     await x.go(page, '#/tai-khoan');
     await page.locator('#main [data-action=mode][data-id=advanced]').click();
     await page.waitForFunction(() => document.documentElement.dataset.mode === 'advanced');
@@ -24,7 +24,9 @@ export default [
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
     await page.locator('#nav a.nav-post').click();
-    await page.waitForFunction(() => location.hash === '#/dang-tin');
+    x.same([await page.locator('dialog[open] .qp-types a').count(), await page.locator('dialog[open] .qp-need .chip').count()], [6, 4], 'Bảng mở từ nút Đăng: các loại đăng và tin cần');
+    await page.locator('dialog[open] .qp-types a').first().click();
+    await page.waitForFunction(() => location.hash.startsWith('#/dang-tin') && !document.querySelector('dialog[open]'));
     await page.locator('#nav a.nav-post').waitFor({ state: 'detached' });
   }],
   ['Cơ bản: không tràn ngang, đủ tương phản ở trang chủ và Sống ở Macao', async (x) => {

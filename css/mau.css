@@ -757,3 +757,4 @@
 .post-sheet .qp-types { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .post-sheet .qp-types a { justify-content: center; min-height: 84px; border: 1px solid var(--line); border-radius: 16px; }
 .post-sheet .qp-types b { font-size: 13px; }
+.is-need .qp-need { margin-top: 0; padding-top: 0; border-top: 0; }

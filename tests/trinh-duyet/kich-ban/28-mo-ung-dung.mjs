@@ -13,7 +13,8 @@ const measure = () => {
   const nav = [...document.querySelectorAll('.bottom-nav a:not(.nav-post)')].map((a) => box(a.lastChild, 'nav'));
   if (nav.slice(1).some((b, i) => b.l - nav[i].r < 5)) bad.push('chữ thanh dưới dính nhau');
   if (nav.some((b) => Math.abs(b.b - nav[0].b) > 1)) bad.push('chữ thanh dưới lệch hàng');
-  if (document.querySelector('.qk').getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('thẻ Đăng tin nhanh bị khuất');
+  const quick = document.querySelector('.qk'); // kiểu Cơ bản: thẻ này nằm trong nút Đăng
+  if (quick && quick.getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('thẻ Đăng tin nhanh bị khuất');
   return bad;
 };
 

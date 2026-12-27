@@ -59,7 +59,7 @@ export default [
     x.ok(Math.abs(again.y - at.y) < 3 && again.x < 20, `Không nhớ chỗ: ${JSON.stringify(again)}`);
     await menu(page, 'rest');
     await x.until(async () => (await box(page)).x < -10, 'Ngồi bên trái thì phải nép sang trái');
-    await page.locator('.sen-pet').click({ position: { x: 60, y: 30 } });
+    await page.locator('.sen-pet').click({ position: { x: 46, y: 27 } });
     await drag(page, 380, 790);
     x.same(await page.evaluate(faults), [], 'Thả xuống đáy bên phải');
   }],

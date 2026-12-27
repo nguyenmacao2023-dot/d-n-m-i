@@ -94,7 +94,8 @@ export default [
         return [...document.querySelectorAll('.qp a')].filter((a) => { const r = a.getBoundingClientRect(); return r.right > f.left + 4 && r.left < f.right && r.bottom > f.top + 14 && r.top < f.bottom - 4; }).map((a) => a.textContent.trim());
       });
       for (const y of [0, 120, 240, 360, 480]) { await page.evaluate((n) => window.scrollTo({ top: n, behavior: 'instant' }), y); await page.waitForTimeout(320); x.same(await clash(), [], `${mode} ${width}x${height}, cuộn ${y}`); }
-      await page.evaluate(() => window.scrollTo({ top: document.querySelector('.qp').getBoundingClientRect().bottom + scrollY, behavior: 'instant' }));
+      // Kiểu Cơ bản: khối này nằm gần cuối trang, nên lên đầu trang để nút hiện lại.
+      await page.evaluate((m) => window.scrollTo({ top: m === 'basic' ? 0 : document.querySelector('.qp').getBoundingClientRect().bottom + scrollY, behavior: 'instant' }), mode);
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#nav .nav-post')).visibility === 'visible');
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await x.go(page, '#/song-o-macao');

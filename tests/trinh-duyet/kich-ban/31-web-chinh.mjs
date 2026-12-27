@@ -24,7 +24,7 @@ async function openOff(x, options) {
 export default [
   ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết`, async (x) => {
     const page = await x.open('#/', { host: LIVE, store: { mode } });
-    x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
+    if (mode === 'basic') { await page.locator('#nav .nav-post').click(); await page.locator('dialog[open] .qk').waitFor(); } else x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
     for (const hash of ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
     await x.go(page, '#/dang-nhanh?cach=chu');
     x.same(await shown(page), [0, 1, 0], 'Trang gửi tin nhanh');
