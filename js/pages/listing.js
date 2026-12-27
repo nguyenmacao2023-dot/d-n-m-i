@@ -30,7 +30,7 @@ function gallery(l, icon_) {
   return html`<div class="gallery">
     <div class="gallery-track" data-photos tabindex="0" role="group" aria-label="${t('listing.photos')}">${n ? l.images.map((src, i) => { const name = t('listing.photoN', { title: l.title, n: i + 1 }); return photoButton(html`${photo(src, name, { emoji: icon_, eager: i === 0 })}${icon('maximize')}`, name, 'gallery-item'); }) : html`<div class="gallery-item">${photo(null, '', { emoji: icon_ })}</div>`}</div>
     ${galleryNav(n)}
-    ${n > 1 && html`<div class="ad-thumbs">${l.images.slice(0, THUMBS).map((src, i) => html`<button type="button" data-thumb="${i}" aria-label="${t('listing.photoN', { title: l.title, n: i + 1 })}"><img src="${src}" alt="" loading="lazy" decoding="async"></button>`)}</div>`}
+    ${n > 1 && html`<div class="tin-thumbs">${l.images.slice(0, THUMBS).map((src, i) => html`<button type="button" data-thumb="${i}" aria-label="${t('listing.photoN', { title: l.title, n: i + 1 })}"><img src="${src}" alt="" loading="lazy" decoding="async"></button>`)}</div>`}
   </div>`;
 }
 /* Biểu tượng cho từng thông tin; thứ tự này cũng là thứ tự ưu tiên của các ô ở kiểu Nâng cao. */
@@ -57,11 +57,11 @@ export function openPreview(input, images, by) {
 }
 function listingPreview(l) {
   const category = getCategory(l.category);
-  return html`<article class="detail is-ad" data-preview>
+  return html`<article class="detail is-tin" data-preview>
     ${gallery(l, category?.icon ?? '')}
     <div class="detail-main">
-      <section class="ad-card"><h1>${l.title}</h1><div class="detail-price">${category && priceText(l)}</div><div class="ad-meta"><span>${l.area && shortAreaName(l.area)}</span></div></section>
-      ${category && facts(l, category, { brief: true, between: html`<section class="card store-card ad-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, null)}</span><div><b>${l.sellerName}</b><p>${l.proxyBy && t('listing.via', { name: l.proxyBy })}</p></div></div></section>` })}
+      <section class="tin-card"><h1>${l.title}</h1><div class="detail-price">${category && priceText(l)}</div><div class="tin-meta"><span>${l.area && shortAreaName(l.area)}</span></div></section>
+      ${category && facts(l, category, { brief: true, between: html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, null)}</span><div><b>${l.sellerName}</b><p>${l.proxyBy && t('listing.via', { name: l.proxyBy })}</p></div></div></section>` })}
       <p class="detail-desc">${l.description}</p>
     </div></article>`;
 }
@@ -74,7 +74,7 @@ export function facts(l, category, { brief = false, between = '' } = {}) {
   const rest = html`${rows.filter((f) => !tiles.includes(f)).map(row)}
     ${l.place && html`<div class="fact-place"><dt>${icon('m-map')}${t('form.place')}</dt><dd>${l.place.name}${l.place.near && html`<small>${t('listing.near')}</small>`}${placeUrl(l.place) && html`<a class="text-btn" href="${placeUrl(l.place)}" target="_blank" rel="noopener noreferrer nofollow">${icon('map-pin')}${t(l.place.near ? 'listing.openArea' : 'listing.openMap')}</a>`}</dd></div>`}
     ${!brief && html`${(l.area || !l.place) && html`<div><dt>${icon('m-map')}${t('field.area')}</dt><dd>${areaName(l.area)}</dd></div>`}<div><dt>${icon('m-cal')}${t('listing.posted')}</dt><dd>${timeAgo(l.publishedAt)}</dd></div>`}`;
-  const box = (body) => (brief ? html`<div class="ad-facts">${body}</div>` : body);
+  const box = (body) => (brief ? html`<div class="tin-facts">${body}</div>` : body);
   return html`${tiles.length > 0 && box(html`<dl class="facts fact-tiles">${tiles.map(row)}</dl>`)}${between}${String(rest).trim() && box(html`<dl class="facts">${rest}</dl>`)}`;
 }
 
@@ -117,24 +117,24 @@ export async function listingPage({ id }, query = {}) {
   const chatText = isGift ? t('free.want') : t('listing.message');
   return {
     title: l.title, nav: null,
-    body: html`<article class="detail is-ad">
-      <header class="ad-head"><button class="ad-back" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}<b>${isRoom ? t('tile.rooms') : category.name}</b></button>
+    body: html`<article class="detail is-tin">
+      <header class="tin-head"><button class="tin-back" data-action="back" data-fallback="#/danh-muc/${l.category}" aria-label="${t('action.back')}">${icon('chevron-left')}<b>${isRoom ? t('tile.rooms') : category.name}</b></button>
         <span><button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('m-share')}</button>${favoriteButton(l)}</span></header>
       ${toTell.has(l.id) && getUser()?.role === 'admin' && html`<section class="card posted-ok" role="status" data-tell><p><span>${icon('check')}</span><b>${t('quick.tellPosted')}</b></p><button type="button" class="btn btn-small btn-primary btn-block" data-action="chat" data-user="${toTell.get(l.id)}" data-text="${t('quick.postedText', { title: l.title, url: shareUrl(`#/tin/${l.id}`) })}">${icon('message-circle')}${t('quick.tell')}</button></section>`}
       ${leftToReview.get(l.id) > 0 && getUser()?.role === 'admin' && html`<a class="btn btn-small btn-quiet btn-block" href="#/duyet-tin" data-next-quick>${t('quick.nextOne', { n: leftToReview.get(l.id) })}</a>`}
       ${mine && justPosted.has(l.id) && html`<section class="card posted-ok" role="status"><p><span>${icon('check')}</span><b>${t('post.done')}</b></p><small>${t(isDemo ? 'post.doneDemo' : 'post.doneText')}</small><div class="btn-row"><button class="btn btn-small btn-primary" data-action="share">${icon('share-2')}${t('action.share')}</button><a class="btn btn-small btn-quiet" href="#/dang-tin">${icon('plus')}${t('post.another')}</a></div></section>`}
       ${gallery(l, category.icon)}
       <div class="detail-main">
-        <section class="ad-card"><p class="ad-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="ad-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
+        <section class="tin-card"><p class="tin-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="tin-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
           <h1>${l.title}</h1>
-          <div class="detail-price">${priceText(l)}<span class="ad-area">${l.area && shortAreaName(l.area)}</span></div>
-          <div class="ad-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="ad-posted">${posted}</p>`}</section>
+          <div class="detail-price">${priceText(l)}<span class="tin-area">${l.area && shortAreaName(l.area)}</span></div>
+          <div class="tin-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="tin-posted">${posted}</p>`}</section>
         <div data-offer-strip></div>${mine && ownerStatus(l)}
         ${offerBox(l)}
         ${mine && l.status === 'published' && !l.isHidden && html`<section class="card spread"><h2>${t('ad.title')}</h2><p>${t('ad.text')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="advert" data-id="${l.id}">${icon('copy')}${t('ad.copy')}</button><a class="btn btn-small btn-quiet" href="#/to-roi/tin/${l.id}">${icon('qr-code')}${t('flyer.title')}</a></div></section>`}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
-        ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="ad-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
-        ${s ? storeCard(s) : html`<section class="card store-card ad-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
+        ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
+        ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
         ${toolLink(l)}
         <p class="detail-desc">${l.description}</p>
         ${l.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
@@ -150,7 +150,7 @@ export async function listingPage({ id }, query = {}) {
           ${!mine && html`<button data-action="report" data-type="listing" data-id="${l.id}">${icon('flag')}<span>${t('report.listing')}</span>${icon('chevron-right')}</button>`}</nav>
         <p class="muted small">${t('listing.disclaimer')}</p>
       </div>
-      <div class="action-bar ad-bar">
+      <div class="action-bar tin-bar">
         ${mine ? html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`
     : html`${!l.proxyBy && !l.isAnon && html`<button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" aria-label="${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'm-chat')}${chatText}</button>`}
         <a class="btn ${l.proxyBy || l.isAnon ? 'btn-primary' : 'btn-quiet'}" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}" aria-label="${t('contact.title')}">${icon('m-phone')}${t('contact.call')}</a>`}

@@ -109,9 +109,9 @@ export default [
     await page.locator('[data-post] [name=title]').waitFor();
     await page.click('[data-post] [type=submit]');
     await page.locator('.detail-desc').waitFor();
-    const card = await page.locator('.ad-seller').innerText();
+    const card = await page.locator('.tin-seller').innerText();
     x.ok(card.includes('Người đăng ẩn danh') && card.includes('đăng hộ'), 'Thẻ người đăng không ghi tên người bán: ' + card);
-    x.same(await page.locator('.ad-seller a').count(), 0, 'Vẫn dẫn tới hồ sơ người đăng hộ');
+    x.same(await page.locator('.tin-seller a').count(), 0, 'Vẫn dẫn tới hồ sơ người đăng hộ');
   }],
   ['đăng nhanh: thoát ra quay lại vẫn còn chữ; gửi xong chỉ chỗ xem tin nhắn và xóa chữ đã giữ', async (x) => {
     const page = await x.open('#/dang-nhanh');

@@ -35,10 +35,10 @@ export default [
     await page.locator('form [name=price]').fill('100');
     await page.locator('[data-post] [name=condition]').selectOption({ index: 1 });
     await page.click('[data-post] [type=submit]');
-    await page.locator('.ad-bar').waitFor();
+    await page.locator('.tin-bar').waitFor();
     const text = await page.locator('#main').innerText();
     x.ok(text.includes('Người dùng ẩn danh'), 'Không ghi là ẩn danh: ' + text.slice(0, 300));
-    x.same(await page.locator('.ad-bar [data-action=chat]').count(), 0, 'Tin ẩn danh vẫn có nút chat');
-    x.same(await page.locator('.ad-seller a[href^="#/nguoi-dung/"]').count(), 0, 'Vẫn dẫn tới hồ sơ người bán');
+    x.same(await page.locator('.tin-bar [data-action=chat]').count(), 0, 'Tin ẩn danh vẫn có nút chat');
+    x.same(await page.locator('.tin-seller a[href^="#/nguoi-dung/"]').count(), 0, 'Vẫn dẫn tới hồ sơ người bán');
   }],
 ];
