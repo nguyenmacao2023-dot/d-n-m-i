@@ -405,9 +405,9 @@ export function createServer({ categories = {} } = {}) {
     admin_places: () => [],
     admin_office() { // số thật do Postgres đếm, xem supabase/proposals/office_test.sql
       const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
-      const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1' }));
+      const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1', note: '' }));
       const n = { gate: quick.length, reports: db.reports.filter((r) => ['open', 'reviewing'].includes(r.status)).length, host: db.merchant_requests.filter((r) => r.status === 'pending').length, suspects: odd.length };
-      return { ...n, wait: n.gate + n.reports + n.host + n.suspects, shop: live.length, posts: live.filter((l) => today(l.published_at)).length, people: db.profiles.filter((p) => today(p.created_at)).length, tidy: 0, odd, web: { ok: true, at: now() }, missed: 0, jobs: 0, sen: 3, help: 1, db: 17176243, files: 372734 };
+      return { ...n, wait: n.gate + n.reports + n.host + n.suspects, shop: live.length, posts: live.filter((l) => today(l.published_at)).length, people: db.profiles.filter((p) => today(p.created_at)).length, tidy: 0, odd, web: { ok: true, at: now() }, missed: 0, jobs: 0, sen: 3, help: 1, brain: 0, note: null, db: 17176243, files: 372734 };
     },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
@@ -434,6 +434,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/viet-tin') if (quick.some((r) => r.body.startsWith('Hỏi'))) return { json: { verdict: 'not_listing', ask_message: '', category: 'cho-viet', title: 'Hỏi thẻ xanh', description: 'Câu hỏi.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [], crops: [] } };
     if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', posted_at: '3 phút', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
+    if (path === '/functions/v1/van-phong') { if (!isAdmin(me)) return { status: 403, json: { code: 'denied' } }; state.catAsked = body; return state.cat ? { json: { text: state.cat } } : { status: 503, json: { code: 'not_ready' } }; }
     if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; state.senAsked = body; return state.sen ? { json: state.sen } : { status: 503, json: { code: 'not_ready' } }; }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {

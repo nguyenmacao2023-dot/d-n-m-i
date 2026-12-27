@@ -465,3 +465,7 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .office-room[data-desk=shop] { grid-column: span 2; } .office-room[data-desk=shop] .office-art { width: min(29%, 120px); }
 .office-facts { display: grid; gap: 10px; margin: 0 0 12px; } .office-facts div { display: flex; justify-content: space-between; gap: 12px; } .office-facts dd { margin: 0; font-weight: 700; text-align: right; }
 .office-odd { display: grid; gap: 6px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.office-ask { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); } .office-ask h3 { font-size: 17px; }
+.office-hints { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .office-hints .btn { white-space: normal; text-align: left; }
+.office-bubble { max-width: 88%; margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: #fdf0cf; color: #2a1b00; overflow-wrap: anywhere; } .office-bubble p { white-space: pre-line; } .office-bubble .btn { margin-top: 8px; }
+.office-bubble.is-me { margin-left: auto; background: #dff3e9; } .office-say { margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: #fdf0cf; color: #2a1b00; }

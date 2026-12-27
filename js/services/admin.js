@@ -1,4 +1,5 @@
 // Việc của quản trị viên. Database tự kiểm tra quyền ở từng hàm; người khác gọi sẽ bị từ chối.
+import { t } from '../core/i18n.js';
 import * as api from './supabase.js';
 import { photosOfPeople } from './live/files.js';
 
@@ -28,3 +29,11 @@ export const reviewRequest = (id, approve, reply = '') => api.rpc('review_mercha
 export const readOffice = () => api.rpc('admin_office', {});
 /** Chủ chợ xem rồi, tin này ổn: Bảo vệ thôi nhắc cho tới khi tin bị sửa. */
 export const listingOk = (id, mark) => api.rpc('office_listing_ok', { p_listing: id, p_mark: mark });
+/** Hỏi mèo. past: các câu trước, để mèo nhớ mạch chuyện. */
+export async function askCat(desk, question, past) {
+  try { return (await api.askOffice({ desk, question, past })).text; } catch (error) {
+    if (error.status === 429) throw new api.ApiError(t('office.ask.limit'), error);
+    if ([404, 502, 503].includes(error.status)) throw new api.ApiError(t('office.ask.failed'), error);
+    throw error;
+  }
+}

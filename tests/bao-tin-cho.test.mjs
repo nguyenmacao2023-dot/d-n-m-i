@@ -63,9 +63,9 @@ test('bot cần hỏi: máy người gửi nhận thông báo mở trang Đăng 
 test('văn phòng: Thư ký, Trực máy, Bảo vệ nhắn đủ ba ngôn ngữ, có số, mở đúng trang', async () => {
   for (const lang of ['vi', 'zh-CN', 'en']) for (const type of ['office_day', 'office_down', 'office_guard']) {
     const p = phone(lang);
-    job = { type, n: { posts: 41, people: 42, wait: 43, suspects: 44 }, devices: [p.device] }; await push();
+    job = { type, n: { posts: 41, people: 42, wait: 43, suspects: 44 }, note: type === 'office_day' ? 'Mai nghỉ sớm nhé.' : null, devices: [p.device] }; await push();
     const got = p.open(sent[0].init.body);
     assert.ok(got.title && got.body && !got.body.includes('{') && got.url === '#/van-phong' && got.tag === type.replace('_', '-'), `${lang} ${type}`);
-    if (type === 'office_day') for (const n of ['41', '42', '43']) assert.ok(got.body.includes(n));
+    if (type === 'office_day') for (const n of ['41', '42', '43', 'Mai nghỉ sớm nhé.']) assert.ok(got.body.includes(n));
   }
 });

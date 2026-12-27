@@ -239,6 +239,9 @@ export const writePost = async (body) => (await authed('/functions/v1/viet-tin',
 export const askSen = async (body) => (await authed('/functions/v1/sen', { method: 'POST', body, timeout: 60000 })).data;
 export const writeHelp = async (body) => (await authed('/functions/v1/viet-giup', { method: 'POST', body, timeout: 60000 })).data;
 
+/** Hỏi một chú mèo trong văn phòng (functions/van-phong), chỉ quản trị viên. */
+export const askOffice = async (body) => (await authed('/functions/v1/van-phong', { method: 'POST', body: { kind: 'ask', ...body }, timeout: 60000 })).data;
+
 /** Mã dùng tạm cho máy chủ trung chuyển cuộc gọi (functions/turn). */
 export const relayKeys = async () => (await authed('/functions/v1/turn', { method: 'POST', body: {}, timeout: 5000 })).data;
 

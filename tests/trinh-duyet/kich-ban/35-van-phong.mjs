@@ -30,6 +30,23 @@ export default [
     x.same(bad.is_hidden, false, 'Tự ẩn tin');
     for (const id of ['notes', 'watch', 'money']) { await desk(page, id).click(); await page.waitForSelector('dialog[open] .office-facts'); await page.keyboard.press('Escape'); await page.waitForSelector('dialog[open]', { state: 'detached' }).catch(() => {}); }
   }],
+  ['hỏi mèo: bấm câu gợi ý, gõ câu riêng, mèo nhớ chuyện; AI hỏng thì nói thật và giữ câu hỏi', async (x) => {
+    x.s.state.cat = 'Chào cả nhà <b>Chợ Việt</b>';
+    const page = await x.open('#/van-phong', { user: WHO.sep });
+    await desk(page, 'invite').click();
+    await page.locator('[data-hint]').first().click();
+    await page.waitForSelector('.office-bubble [data-copy]');
+    x.ok((await page.locator('.office-bubble').last().innerText()).includes('<b>Chợ Việt</b>'), 'Câu trả lời không hiện đúng dạng chữ');
+    x.same([x.s.state.catAsked.desk, x.s.state.catAsked.question, x.s.state.catAsked.past.length], ['invite', x.t('office.invite.ask1'), 0], 'Gửi sai câu hỏi');
+    await page.fill('[data-ask] textarea', 'Ngắn hơn đi'); await page.click('[data-ask] .btn');
+    await x.until(async () => await page.locator('.office-bubble').count() === 4, 'Thiếu câu trả lời thứ hai');
+    x.same(x.s.state.catAsked.past.length, 2, 'Mèo quên chuyện');
+    x.s.state.cat = null; x.allow(/503/, /not_ready/);
+    await page.fill('[data-ask] textarea', 'Câu nữa'); await page.click('[data-ask] .btn');
+    await page.waitForSelector('.office-talk [role=alert]');
+    x.same([await page.locator('.office-talk [role=alert]').innerText(), await page.inputValue('[data-ask] textarea')], [x.t('office.ask.failed'), 'Câu nữa'], 'Báo lỗi sai hoặc mất câu hỏi');
+    x.ok(await page.evaluate(() => { const s = document.querySelector('dialog[open]'); return s.scrollWidth <= s.clientWidth; }), 'Bảng tràn ngang');
+  }],
   ['có lối vào từ trang Tôi của quản trị viên', async (x) => {
     const page = await x.open('#/tai-khoan', { user: WHO.sep });
     await page.click('a[href="#/van-phong"]');
