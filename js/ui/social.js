@@ -60,11 +60,12 @@ function communityPost(p, { full, showFollow, showAnswer }) {
   return html`<article class="post is-${formatOf(p)} ${p.media.length ? 'has-photo' : ''}" data-post="${p.id}" data-type="community">
     <header class="post-head">${avatar(p.author.name, '', p.author.avatar)}
       <div class="post-author"><h2>${authorLink(p.author)}</h2>
-        <p><span class="post-kind">${TOPICS[p.topic]}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time>${p.editedAt && html`<span>${t('post.edited')}</span>`}
+        <p>${p.isCat && html`<span class="cat-tag">${t('press.tag')}</span>`}<span class="post-kind">${TOPICS[p.topic]}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time>${p.editedAt && html`<span>${t('post.edited')}</span>`}
           ${p.visibility !== 'public' && html`<span title="${VISIBILITY[p.visibility]}">${icon(p.visibility === 'private' ? 'lock' : 'users')}<span class="sr-only">${VISIBILITY[p.visibility]}</span></span>`}</p></div>
       ${showFollow && followAuthor(p.author)}${moreButton(p)}</header>
     ${p.isMine && p.status === 'hidden' && html`<p class="notice">${icon('info')}<span>${t('post.state.hidden')}</span></p>`}
     ${postText(p, full)}
+    ${p.link && html`<a class="btn btn-small btn-quiet post-go" href="${p.link}">${t('press.go')}${icon('chevron-right')}</a>`}
     ${media(p, full)}
     ${!full && showAnswer && 'answer' in p && answerPreview(p)}
     ${actions(p)}

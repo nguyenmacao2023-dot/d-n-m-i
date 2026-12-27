@@ -7,12 +7,12 @@ import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 const SAMPLES = {
   '/macao-theo-gio/:buoi': '#/macao-theo-gio/chieu', '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
   '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}` };
-const MORE = ['/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
+const MORE = ['/ban-do?kieu=tat', '/quan-tri?tab=dia-diem', '/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
 function hashes(x, chat) {
   const list = [...readFileSync(join(x.app.root, 'js/main.js'), 'utf8').matchAll(/^route\('([^']+)'/gm)].map((m) => m[1]);
   x.ok(list.length > 30, 'Không đọc được danh sách đường dẫn trong js/main.js');
   return [...list, ...MORE].map((path) => {
-    const sample = path === '/tro-chuyen/:id' ? chat : SAMPLES[path];
+    const sample = path === '/tro-chuyen/:id' ? chat : path === '/quanh-day/:id' ? x.s.rpc('near_list', {}, WHO.lan).items[0]?.id ?? '0' : SAMPLES[path];
     if (path.includes(':') && !sample) throw new Error(`Trang mới ${path}: hãy thêm mẫu vào SAMPLES trong kich-ban/6-giao-dien.mjs`);
     return `#${path.replace(/:\w+(\/:\w+)*/, sample)}`;
   });
@@ -20,6 +20,10 @@ function hashes(x, chat) {
 /** Mỗi màn hình có đủ thứ để vẽ: tin nhắn dài, yêu cầu đang chờ, thông báo, tin đã lưu. */
 function furnish(x) {
   const { s } = x;
+  const near = s.rpc('near_put', { p: { mood: 'nhau', body: 'Trên bar vui lắm, anh em lên đây chơi', lat: 22.1973, lng: 113.5425, all: true, hours: 2 } }, WHO.quan);
+  s.rpc('near_say', { p_id: near, p_kind: 'note', p_body: 'Vừa gọi thêm đĩa mồi', p_zone: 'Ba Đèn' }, WHO.quan); s.rpc('near_say', { p_id: near, p_kind: 'reply', p_body: 'Đợi mình với nhé' }, WHO.hoa);
+  s.rpc('suggest_spot', { p_id: '00000000-0000-4000-8000-000000000791', p_data: { name: 'Bếp cô Ba', kind: 'do-san', area: 'peninsula', address: '', about: 'Cơm hộp', latitude: 22.1972, longitude: 113.5432 } }, WHO.lan);
+  s.rpc('add_tip', { p_id: '00000000-0000-4000-8000-000000000792', p_place: 'x', p_name: 'Bếp cô Ba', p_body: 'Đi sớm nhé' }, WHO.lan);
   const c = s.rpc('start_conversation', { p_listing: TIN.dai }, WHO.minh);
   s.rpc('send_message', { p_conversation: c, p_body: 'ChữDàiKhôngCóDấuCách'.repeat(12), p_client_id: 'd1' }, WHO.minh);
   s.rpc('respond_chat_request', { p_conversation: c, p_accept: true }, WHO.lan);

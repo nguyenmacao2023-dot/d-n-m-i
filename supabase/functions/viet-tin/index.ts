@@ -257,6 +257,9 @@ async function writeMine(posts: Post[], categories: Category[]) {
   }));
 }
 
+// Chủ chợ cho bé Gác cổng nghỉ (#/van-phong): không gọi AI. Database chưa có công tắc thì coi như đang bật.
+const resting = async (token: string) => await rpc("cat_on", ANON, token, { p_desk: "gate" }).catch(() => null) === false;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return answer(405, { code: "bad_request" });
@@ -268,7 +271,7 @@ Deno.serve(async (req) => {
     const who = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: ANON, authorization: `Bearer ${token}` } });
     const user = who.ok ? (await who.json())?.id : null;
     if (!user) return answer(403, { code: "denied" });
-    if (!READY) return answer(503, { code: "not_ready" });
+    if (!READY || await resting(token)) return answer(503, { code: "not_ready" });
     const since = (ms: number) => new Date(Date.now() - ms).toISOString();
     if ((await table("GET", `select=id&ai_tried_at=gt.${since(86400000)}&limit=${DAILY}`)).length >= DAILY) return answer(429, { code: "limit" });
     // Đánh dấu trước khi gọi AI: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
@@ -282,7 +285,7 @@ Deno.serve(async (req) => {
   if (!rows) return answer(403, { code: "denied" });
   const post = rows.find((r: { id: string }) => r.id === input.id);
   if (!post) return answer(404, { code: "gone" });
-  if (!READY) return answer(503, { code: "not_ready" });
+  if (!READY || await resting(token)) return answer(503, { code: "not_ready" });
   if (Array.isArray(input.photos)) {
     const photos = input.photos.filter((p: unknown) => typeof p === "string" && p.length < 1500000 && /^data:image\/(?:jpeg|png|webp);base64,/.test(p)).slice(0, 8);
     if (!photos.length || photos.length !== input.photos.length || !XAI_KEY) return answer(400, { code: "bad_request" });

@@ -11,12 +11,14 @@ import { listStores, getStore, countAdsByArea } from '../services/marketplace.js
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
-import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, isViet, inVietChip, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
 import { loadDirectory, pinNote } from '../services/noi.js';
 import { createMap, preloadMap } from '../ui/map-view.js';
+import { mapTabs } from '../ui/map-tabs.js';
+import { mountTips } from '../ui/tips.js';
 
 const PAGE = 12;
 const RELOAD = 60000; // trang đang mở thì đọc lại mỗi phút, để nơi vừa bị ẩn hoặc xóa không nằm lại trên bản đồ
@@ -64,12 +66,15 @@ export async function mapPage() {
   const title = t('vm.title');
   preloadMap();
   // Nhóm đang bật, bộ lọc, nơi đang chọn và số trang đều nằm trên địa chỉ: xem chi tiết rồi quay lại, hoặc gửi liên kết cho người khác, vẫn đúng chỗ.
+  // Bản đồ người Việt là cách xem mở sẵn. Địa chỉ có ghi nhóm, hay ?kieu=tat, thì là bản đồ mọi địa điểm.
+  const opened = parseHash().query;
+  let isVn = opened.lop === undefined && !opened.loai && opened.kieu !== 'tat';
   const state = () => {
-    const { khu, q = '', chon = '', vung, xem } = parseHash().query;
-    return { khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), vung: findZone(vung)?.id ?? '', chon, xem: pageNumber(xem) };
+    const { khu, q = '', chon = '', vung, xem, muc } = parseHash().query;
+    return { khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), vung: findZone(vung)?.id ?? '', chon, xem: pageNumber(xem), muc: isVn && VIET_CHIPS.some(([id]) => id === muc) ? muc : '' };
   };
   const quiet = (error) => { console.error(error); return undefined; }; // một nguồn hỏng: vẫn có bản đồ và các nơi khác
-  const on = new Set(openingGroups(parseHash().query));
+  const on = new Set(isVn ? ['viet', ...Object.keys(AD_GROUPS)] : openingGroups(opened));
   let isNamed = parseHash().query.lop !== undefined; // địa chỉ có ghi nhóm hay không
   const wantsAds = () => Object.keys(AD_GROUPS).some((g) => on.has(g));
   const readAds = () => countAdsByArea(Object.values(AD_GROUPS)).catch(quiet);
@@ -78,10 +83,14 @@ export async function mapPage() {
   const failed = !stores || community === undefined || !listed;
   let places = allPlaces(stores ?? [], community ?? []);
   const asked = [...places, ...areaAds(counts)].find((p) => p.id === state().chon); // mở liên kết tới một nơi thuộc nhóm đang tắt: bật nhóm đó cho lần xem này
-  if (asked && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
+  if (asked && isVn && asked.source !== 'ads' && !isViet(asked)) { isVn = false; on.clear(); openingGroups(opened).forEach((g) => on.add(g)); }
+  if (asked && !isViet(asked) && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
+  const pool = (muc) => (isVn ? places.filter((p) => isViet(p) && inVietChip(p, muc)) : places);
+  const shownGroups = () => (isVn ? null : on); // bản đồ người Việt đã lọc sẵn, không lọc theo nhóm nữa
 
   const allButton = (label) => html`<button class="btn btn-quiet" data-all>${label}</button>`;
-  const empty = ({ khu, q, vung }) => {
+  const empty = ({ khu, q, vung, muc }) => {
+    if (isVn) return emptyState({ iconName: 'map-pin', title: t(q || khu || vung ? 'vm.noMatch' : 'vm.none'), text: t(vung || muc ? 'land.beFirst' : 'vm.noneText'), action: html`<div class="btn-row"><a class="btn btn-primary" href="#/de-xuat-dia-diem">${t('sug.titleNew')}</a>${q ? html`<a class="btn btn-quiet" href="${buildHash(PATH, { kieu: 'tat', q })}">${t('land.searchAll')}</a>` : (khu || vung) && html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>`}</div>` });
     if (!on.size) return emptyState({ iconName: 'layout-grid', title: t('vm.allOff'), text: t('vm.allOffText'), action: allButton(t('vm.allOn')) });
     const hidden = q ? findOnMap(places, { q, khu, vung }).length : 0; // từ khóa có ở nhóm đang tắt thì nói ra, không để người tìm tưởng là không có
     if (hidden) return emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('vm.inOff', { n: hidden }), action: allButton(t('vm.allOn')) });
@@ -97,7 +106,7 @@ export async function mapPage() {
   });
   return {
     title, nav: 'home',
-    body: html`<div class="vm"><h1 class="sr-only">${title}</h1>
+    body: html`<div class="vm ${isVn ? 'is-viet-map' : ''}"><h1 class="sr-only">${title}</h1>
       <section class="vm-stage" aria-label="${title}">
         <div class="vm-mapbox">
           <div class="vm-map" data-map><p class="vm-wait" role="status">${t('state.loading')}</p></div>
@@ -106,7 +115,9 @@ export async function mapPage() {
           <div class="vm-pick" data-chosen aria-live="polite" hidden></div></div>
         <div class="vm-bar"><button class="icon-btn vm-back" data-action="back" data-fallback="#/" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
           <form class="searchbar vm-search" role="search" data-vm-search>${icon('search')}<input type="search" name="q" value="${state().q}" placeholder="${t('vm.placeholder')}" aria-label="${t('vm.placeholder')}" autocomplete="off" maxlength="60"><button type="button" class="vm-x" data-x aria-label="${t('vm.clear')}" ${state().q ? '' : raw('hidden')}>${icon('x')}</button></form></div>
-        <div class="vm-layers" data-layers role="region" aria-labelledby="vmAsk">
+        <div class="vm-tabs-row">${mapTabs(isVn ? 'viet' : 'all')}</div>
+        ${isVn && html`<nav class="vm-groups vm-chips" aria-label="${t('vm.ask')}">${[['', 'users'], ...VIET_CHIPS].map(([id, name]) => html`<button class="vm-group is-viet" data-muc="${id}" aria-pressed="${String(id === state().muc)}"><i>${icon(name)}</i><b>${t(`land.chip.${id || 'all'}`)}</b></button>`)}</nav>`}
+        <div class="vm-layers" ${isVn ? raw('hidden') : ''} data-layers role="region" aria-labelledby="vmAsk">
           <div class="vm-layers-head">${icon('sliders-horizontal')}<h2 id="vmAsk">${t('vm.ask')}</h2><button data-panel aria-expanded="false" aria-controls="vmGroups"></button></div>
           <div class="vm-groups" id="vmGroups" role="group" aria-labelledby="vmAsk">${GROUPS.map(([id, name]) => html`<button class="vm-group is-${id}" role="switch" data-group="${id}" aria-checked="${String(on.has(id))}"><i>${icon(name)}</i><span><b>${t(`vm.group.${id}`)}</b><small>${t(`vm.groupText.${id}`)}</small></span><em></em></button>`)}</div>
           <div class="vm-all"><button class="btn btn-small btn-primary" data-all>${icon('check')}${t('vm.allOn')}</button><button class="btn btn-small btn-quiet" data-none>${icon('x')}${t('vm.allOffGo')}</button></div>
@@ -117,7 +128,8 @@ export async function mapPage() {
       <div class="vm-sheet">
       <section class="vm-side">
         <div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
-        <p class="vm-lead">${t('vm.lead')}</p>
+        ${isVn && community && html`<a class="btn btn-primary btn-block vm-add" href="#/de-xuat-dia-diem">${icon('plus')}${t('sug.titleNew')}</a>`}
+        <p class="vm-lead">${t(isVn ? 'land.lead' : 'vm.lead')}</p>
         <a class="all-link" href="#/macao-ve-dem/ban-do"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.mapTitle')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>
         <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
         ${demoNote()}
@@ -170,7 +182,7 @@ export async function mapPage() {
         markCard();
       };
       /* Chọn một nơi chỉ đổi thẻ tóm tắt và lớp CSS, không vẽ lại danh sách. */
-      const save = (next) => { const { xem, ...rest } = { ...state(), ...next }; replaceRoute(buildHash(PATH, { lop: isNamed ? [...on].join(',') || NONE : '', ...rest, xem: xem > 1 ? xem : '' })); };
+      const save = (next) => { const { xem, ...rest } = { ...state(), ...next }; replaceRoute(buildHash(PATH, { kieu: isVn || isNamed ? '' : 'tat', lop: isNamed ? [...on].join(',') || NONE : '', ...rest, xem: xem > 1 ? xem : '' })); };
       const pick = (id, move = false) => {
         const p = [...found, ...ads].find((x) => x.id === id);
         const isAd = p?.source === 'ads';
@@ -194,13 +206,14 @@ export async function mapPage() {
       const isWide = () => matchMedia('(min-width: 860px)').matches;
       const room = () => {
         const card = chosenBox.hidden ? 0 : chosenBox.offsetHeight;
-        const top = (isWide() ? 64 : 116) + (zoneBox.hidden ? 0 : 58);
+        const top = (isWide() ? 64 : 168) + (zoneBox.hidden ? 0 : 58);
         return isWide() ? { top, bottom: 24, left: card ? 356 : 0 } : { top, bottom: card ? card + 48 : 56, left: 0 };
       };
       const update = () => {
-        const { q, khu, vung } = state();
-        found = findOnMap(places, { q, khu, vung, on }, here);
-        ads = vung ? [] : findOnMap(areaAds(counts), { q, khu, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
+        const { q, khu, vung, muc } = state();
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => (isVn ? { ...p, tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        root.querySelectorAll('[data-muc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.muc === muc)));
+        ads = vung || muc ? [] : findOnMap(areaAds(counts), { q, khu, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
         paintZone(vung);
         view?.show(found, ads, { vung, q });
@@ -278,7 +291,8 @@ export async function mapPage() {
       $('.vm').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.dataset.pick) { pick(b.dataset.pick, true); window.scrollTo({ top: 0, behavior: 'instant' }); }
+        if ('muc' in b.dataset) { pick(null); go({ muc: b.dataset.muc }); if (found.length) view?.fit(); }
+        else if (b.dataset.pick) { pick(b.dataset.pick, true); window.scrollTo({ top: 0, behavior: 'instant' }); }
         else if (b.dataset.go) { const p = places.find((x) => x.id === b.dataset.go); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
         else if ('unpick' in b.dataset) pick(null);
         else if ('unzone' in b.dataset) setZone('');
@@ -336,8 +350,9 @@ export async function mapPlacePage({ id }) {
       ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
         ${getUser()?.role === 'admin' && html`<button data-action="ask-hide-place" data-id="${p.id}" data-name="${p.name}">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${demo && notice(t('vm.demoDetail'))}
-      <section data-stops></section></div>`,
+      <div data-tips></div><section data-stops></section></div>`,
     mount(root) {
+      if (!demo) mountTips(root.querySelector('[data-tips]'), p);
       if (p.lat === null) return;
       const to = { lat: p.lat, lng: p.lng, name: p.name };
       root.querySelector('[data-spot]').addEventListener('click', () => openMap(to));

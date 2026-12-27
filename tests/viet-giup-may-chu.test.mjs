@@ -9,7 +9,8 @@ let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
 registerHooks({ load: (url, context, next) => (url.endsWith('/functions/viet-giup/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
 let calls, allowed, room, model;
-globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init }); return String(url).includes('account_throttle') ? room() : String(url).includes('/rpc/') ? allowed() : model(); };
+let on = true; // công tắc của Sen trong văn phòng
+globalThis.fetch = async (url, init) => { if (String(url).includes('/rpc/cat_on')) return Response.json(on); calls.push({ url: String(url), init }); return String(url).includes('account_throttle') ? room() : String(url).includes('/rpc/') ? allowed() : model(); };
 await import('../supabase/functions/viet-giup/index.ts');
 
 const GOOD = { category: 'thanh-ly', title: 'Thanh lý bàn học', description: 'Bàn học cũ ở Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], warnings: [] };

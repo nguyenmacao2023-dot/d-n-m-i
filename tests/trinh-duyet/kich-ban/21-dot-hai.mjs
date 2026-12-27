@@ -239,6 +239,6 @@ export default [
     await page.locator('[data-tiles]').waitFor({ timeout: 15000 });
     x.same(await page.locator('[data-tiles]').innerText(), x.t('sug.tilesBad'), 'Lời báo');
     await page.locator('#main [data-map] .leaflet-container, #main [data-map].leaflet-container').first().click();
-    await page.locator('#main .leaflet-marker-icon').first().waitFor(); // không có nền vẫn đặt được ghim
+    await page.locator('#main .leaflet-marker-icon:not(.vm-zone)').first().waitFor(); // không có nền vẫn đặt được ghim
   }],
 ];

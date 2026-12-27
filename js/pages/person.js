@@ -1,6 +1,6 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isDemo } from '../core/config.js';
+import { isDemo, PRESS_ID } from '../core/config.js';
 import { icon } from '../ui/icons.js';
 import { getUser } from '../services/session.js';
 import { formatDate, formatNumber } from '../core/format.js';
@@ -38,7 +38,7 @@ export async function personPage({ id }, query = {}) {
         ${!hidden && html`${p.bio && html`<p>${p.bio}</p>`}<p class="muted">${t('account.joined', { date: formatDate(p.createdAt) })}</p>
           <p class="person-counts"><span><b>${formatNumber(p.followerCount)}</b> ${t('person.followers')}</span><span><b>${formatNumber(p.followingCount)}</b> ${t('person.following')}</span></p>`}
         ${p.isBlocked ? html`<div class="chat-blocked person-blocked"><span>${t('chat.youBlocked', { name: p.displayName })}</span>${blockButton({ id, name: p.displayName, isBlocked: true }, { cls: 'btn btn-small btn-quiet' })}</div>` : !p.isMe && (p.isPublic || p.isFollowed) && html`<div class="person-actions">${followAuthor({ kind: 'user', id, isMe: p.isMe, isFollowed: p.isFollowed, canFollow: true })}
-          ${p.isPublic && html`<button class="btn btn-quiet" data-action="chat" data-user="${id}">${icon('message-circle')}${t('chat.person')}</button>`}</div>`}
+          ${p.isPublic && id !== PRESS_ID && html`<button class="btn btn-quiet" data-action="chat" data-user="${id}">${icon('message-circle')}${t('chat.person')}</button>`}</div>`}
         ${p.canBlock && !p.isBlocked && blockButton({ id, name: p.displayName }, { cls: 'text-btn person-block', label: t('chat.block') })}
         ${p.isMe && html`<a class="btn btn-small btn-quiet" href="#/tai-khoan/cai-dat">${t('person.privacy')}</a>`}
         ${p.avatar && !p.isMe && !isDemo && getUser()?.role === 'admin' && html`<button class="btn btn-small btn-quiet" data-action="ask-drop-avatar" data-id="${id}" data-name="${p.displayName}">${icon('trash-2')}${t('admin.dropAvatar')}</button>`}</section>

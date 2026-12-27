@@ -107,6 +107,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const zones = L.layerGroup().addTo(map);
   const names = L.layerGroup().addTo(map);
   const pins = L.layerGroup().addTo(map);
+  const people = L.layerGroup().addTo(map); // người đang chia sẻ ở Quanh đây
   let zone = ''; // khu đang chọn
   let isSearching = false; // đang tìm thì luôn hiện ghim
   let places = [];
@@ -229,6 +230,22 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       put = at.near ? L.circle([at.lat, at.lng], { radius: 250, interactive: false, color: '#b3261e', weight: 2 }).addTo(map) : L.marker([at.lat, at.lng], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'vm-pin is-on', html: String(icon('map-pin')), iconSize: [44, 44], iconAnchor: [22, 40] }) }).addTo(map);
       if (move) map.setView([at.lat, at.lng], at.near ? 15 : 17, { animate: !calm });
     },
+    /** Bong bóng Quanh đây. list: [{ id, lat, lng, name, body, content }]; cùng một ô thì xếp chồng lên nhau để bong bóng nào cũng bấm được. */
+    bubbles(list, onTap) {
+      people.clearLayers();
+      const seen = new Map();
+      for (const n of list) {
+        const key = `${n.lat},${n.lng}`;
+        const up = seen.get(key) ?? 0;
+        seen.set(key, up + 1);
+        const m = L.marker([n.lat, n.lng], { zIndexOffset: 800 - up, icon: L.divIcon({ className: `near-bubble ${n.isMine ? 'is-mine' : ''}`, html: String(n.content), iconSize: [170, 48], iconAnchor: [22, 52 + up * 52] }) }).addTo(people);
+        onPress(m, () => onTap(n.id));
+        m.getElement().dataset.near = n.id;
+        m.getElement().setAttribute('aria-label', `${n.name}: ${n.body}`);
+      }
+    },
+    /** Đưa một điểm vào giữa. */
+    look(at, zoom = 14.5) { map.setView([at.lat, at.lng], zoom, { animate: !calm }); },
     unspot() { put?.remove(); put = null; },
     home() { fitTo(MACAO); },
     start() { fitTo(START, { maxZoom: 14.25 }); },

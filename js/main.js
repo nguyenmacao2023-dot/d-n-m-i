@@ -71,6 +71,9 @@ route('/macao-theo-gio/:buoi', later('./pages/buoi.js', 'dayPage'));
 route('/macao-ve-dem', later('./pages/night.js', 'nightPage'));
 route('/macao-ve-dem/ban-do', later('./pages/night.js', 'nightMapPage'));
 route('/macao-ve-dem/:id', later('./pages/night.js', 'nightPlacePage'));
+route('/quanh-day', later('./pages/near.js', 'nearPage'));
+route('/quanh-day/viet', later('./pages/near.js', 'nearNewPage')); // phải đứng trước /quanh-day/:id
+route('/quanh-day/:id', later('./pages/near.js', 'nearStoryPage'));
 route('/ban-do', later('./pages/vn-map.js', 'mapPage'));
 route('/ban-do-macao', later('./pages/vn-map.js', 'mapPage')); // địa chỉ cũ ở bản Preview
 route('/ban-do/:id', later('./pages/vn-map.js', 'mapPlacePage'));
@@ -143,7 +146,7 @@ let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
-  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()); // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()); // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
   paintBells();

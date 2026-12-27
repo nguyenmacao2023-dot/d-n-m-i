@@ -181,7 +181,7 @@ test('đề xuất: kiểm tra từng ô, không nhận nhà trọ hay nơi ngo�
   const { validatePlace, SUGGEST_KINDS } = await import('../js/services/places.js');
   const good = { name: 'Quán A', kind: 'quan-an', area: 'taipa', address: 'Rua do Cunha 1', at: { lat: 22.15, lng: 113.55 } };
   assert.deepEqual(validatePlace(good), {});
-  assert.deepEqual(Object.keys(validatePlace({})), ['name', 'kind', 'area', 'address', 'pin']);
+  assert.deepEqual(Object.keys(validatePlace({})), ['name', 'kind', 'area', 'pin']); // địa chỉ không bắt buộc, Thổ địa hỏi thêm sau
   assert.ok(validatePlace({ ...good, kind: 'nha-tro' }).kind && !SUGGEST_KINDS.includes('nha-tro'));
   assert.ok(validatePlace({ ...good, at: { lat: 21.03, lng: 105.85 } }).pin);
 });

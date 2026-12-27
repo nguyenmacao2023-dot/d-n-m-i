@@ -72,7 +72,7 @@ export default [
   ['đếm tin hỏng mạng: báo rõ, bấm thử lại thì có; không báo 0 tin', async (x) => {
     x.allow(/500|ApiError/); x.s.db.listings.splice(0); x.s.db.listing_images.splice(0); x.s.addListing({ id: id(621), owner_id: WHO.lan, category_id: 'tim-tro', area: 'taipa', title: 'Phòng' });
     x.s.fail(/rest\/v1\/listings/, 500, 9);
-    const page = await x.open('#/ban-do');
+    const page = await x.open('#/ban-do?kieu=tat');
     x.ok((await main(page, '[data-ads]').innerText()).includes(x.t('vm.adsBad', { name: x.t('vm.group.nha-tro') })), 'Không báo');
     for (const f of [x.s.fail(/khong-co-gi/, 500, 0)]) f.left = 0;
     for (let i = 0; i < 9 && await page.locator('#main [data-ads-again]').count(); i += 1) { await page.locator('#main [data-ads-again]').click(); await page.waitForTimeout(250); }
@@ -81,7 +81,7 @@ export default [
   }],
   ['bật, tắt từng nhóm, bật hết, tắt hết; tải lại và lần sau vẫn nhớ; liên kết có nhóm thì theo liên kết', async (x) => {
     fill(x);
-    const page = await x.open('#/ban-do');
+    const page = await x.open('#/ban-do?kieu=tat');
     x.same(await lit(page), 'viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,co-quan,cua-hang,nha-tro', 'Mặc định');
     const start = await count(page);
     for (const g of ['an-uong', 'mua-sam', 'luu-tru', 'giai-tri']) await group(page, g).click();
@@ -95,7 +95,7 @@ export default [
     const mid = await count(page);
     await page.reload(); await x.ready(page);
     x.same([await lit(page), await count(page)].join(), `viet,du-lich,cua-hang,nha-tro,${mid}`, 'Tải lại');
-    await x.go(page, '#/'); await x.go(page, '#/ban-do');
+    await x.go(page, '#/'); await x.go(page, '#/ban-do?kieu=tat');
     x.same(await lit(page), 'viet,du-lich,cua-hang,nha-tro', 'Lần mở sau');
     await main(page, '[data-panel]').click();
     await main(page, '[data-none]').click();
@@ -105,9 +105,9 @@ export default [
     await main(page, '[data-panel]').click(); await page.locator('#main .vm-all [data-all]').click();
     x.same((await lit(page)).split(',').length, 12, 'Bật hết'); x.ok(await count(page) > 700, 'Bật hết mà thiếu nơi');
     await x.go(page, '#/ban-do?lop=du-lich'); x.same(await lit(page), 'du-lich', 'Theo liên kết');
-    await x.go(page, '#/ban-do'); x.same((await lit(page)).split(',').length, 12, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
+    await x.go(page, '#/ban-do?kieu=tat'); x.same((await lit(page)).split(',').length, 12, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
     await x.go(page, '#/ban-do?lop=la,%3Cb%3E'); x.same((await lit(page)).split(',').length, 12, 'Nhóm lạ trên địa chỉ');
-    await page.evaluate(() => localStorage.setItem('ctm17:map-groups-2', '{"a":1}')); await x.go(page, '#/'); await x.go(page, '#/ban-do'); x.same(await lit(page), 'viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,co-quan,cua-hang,nha-tro', 'Lựa chọn lưu bị hỏng');
+    await page.evaluate(() => localStorage.setItem('ctm17:map-groups-2', '{"a":1}')); await x.go(page, '#/'); await x.go(page, '#/ban-do?kieu=tat'); x.same(await lit(page), 'viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,co-quan,cua-hang,nha-tro', 'Lựa chọn lưu bị hỏng');
   }],
   ['tìm kiếm: trong nhóm đang bật; có ở nhóm đang tắt thì nói ra; khu vực kết hợp được', async (x) => {
     const page = await x.open('#/ban-do?lop=viet');
@@ -166,7 +166,7 @@ export default [
     fill(x);
     const page = await x.open('#/danh-muc');
     x.same(await page.locator('#main a[href^="#/ban-do"]').count(), 1, 'Phải còn đúng một lối vào bản đồ');
-    await main(page, 'a[href="#/ban-do"]').click(); await x.ready(page);
+    await main(page, 'a[href="#/ban-do"]').click(); await x.ready(page); await x.go(page, '#/ban-do?kieu=tat');
     await only(page, 'cua-hang'); await search(page, 'xác minh thường');
     await page.locator(`#main [data-pin="${S.an}"]`).click();
     const card = main(page, '[data-chosen]');
@@ -182,9 +182,9 @@ export default [
   }],
   ...['vi', 'zh-CN', 'en'].map((lang) => [`giao diện bản đồ và form tin trọ, ${lang}: không tràn ngang, nút đủ 44px, bản đồ không bị che`, async (x) => {
     fill(x);
-    for (const width of [320, 360, 390, 768, 1280]) for (const path of ['#/ban-do', '#/dang-tin?category=tim-tro']) {
+    for (const width of [320, 360, 390, 768, 1280]) for (const path of ['#/ban-do?kieu=tat', '#/dang-tin?category=tim-tro']) {
       const page = await x.open(path, { user: WHO.minh, lang, width });
-      const isMap = path === '#/ban-do';
+      const isMap = path.startsWith('#/ban-do');
       if (!isMap) { await page.locator('form[data-post] [name=category]').selectOption('tim-tro'); await mode(page, 'exact'); }
       const look = () => page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('.vm-layers button, .vm-quick a, .vm-tools button, .place-mode button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()),
         cut: [...document.querySelectorAll('.vm-layers.is-open .vm-group b')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent) }));

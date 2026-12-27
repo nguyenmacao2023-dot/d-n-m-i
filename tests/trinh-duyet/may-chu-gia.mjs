@@ -27,7 +27,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
   post_comments: 'id post_id parent_id author_id content status client_id created_at', notifications: 'id recipient_id actor_id type post_id comment_id read_at created_at',
   reports: 'id reporter_id target_type target_id reason details status created_at', user_blocks: 'blocker_id blocked_id created_at',
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
-  merchant_requests: 'id user_id shop_name about status reply created_at', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at',
+  merchant_requests: 'id user_id shop_name about status reply created_at', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at',
   saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
@@ -73,6 +73,13 @@ export function createServer({ categories = {} } = {}) {
   const storedSession = (user) => { const s = openSession(user); return { access_token: s.access_token, refresh_token: s.refresh_token, expiresAt: Date.now() + 3600000, user: { id: user, email: s.user.email, username: accounts.get(user).username, hasPassword: true } }; };
   /** Máy chủ hủy mọi phiên của người này, như khi đổi mật khẩu trên máy khác. */
   const revoke = (user) => { for (const map of [tokens, refreshTokens]) for (const [k, v] of map) if (v === user) map.delete(k); };
+
+  const PRESS = '00000000-0000-4000-8000-0000000000c1';
+  const near = []; const tips = [];
+  const boss = (me) => { if (roleOf(me) !== 'admin') throw new DbError('42501'); };
+  const posts = () => db.posts.filter((p) => p.author_id === PRESS).map((p) => ({ id: p.id, text: p.content, created_at: p.created_at, like_count: 0, comment_count: 0 })).reverse();
+  const canNear = (x, me) => x.user_id === me || (!x.held && !blocked(x.user_id, me) && (x.is_all || db.user_follows.some((f) => f.follower_id === me && f.following_id === x.user_id)));
+  const nearOf = (x, me) => { const n = near.find((y) => y.id === x); if (!n || !canNear(n, me)) throw new DbError('P0002'); return n; };
 
   /* ---- Ai xem được dòng nào ---- */
   const isAdmin = (me) => roleOf(me) === 'admin';
@@ -407,11 +414,49 @@ export function createServer({ categories = {} } = {}) {
       const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
       const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1', note: '' }));
       const n = { gate: quick.length, reports: db.reports.filter((r) => ['open', 'reviewing'].includes(r.status)).length, host: db.merchant_requests.filter((r) => r.status === 'pending').length, suspects: odd.length };
-      return { ...n, wait: n.gate + n.reports + n.host + n.suspects, shop: live.length, posts: live.filter((l) => today(l.published_at)).length, people: db.profiles.filter((p) => today(p.created_at)).length, tidy: 0, odd, web: { ok: true, at: now() }, missed: 0, jobs: 0, sen: 3, help: 1, brain: 0, note: null, db: 17176243, files: 372734 };
+      return { ...n, cats: Object.fromEntries('sen gate guard land press host tidy notes watch money hunt invite boss near'.split(' ').map((d) => [d, { on: state.cats[d]?.on ?? true, every: d === 'press' ? state.cats.press?.every ?? 30 : null }])), press: posts().length, press_at: posts()[0]?.created_at ?? null, spots: db.places.filter((p) => p.status === 'pending').length, tips: tips.filter((x) => x.status === 'pending').length, old: 0, near: near.length, held: near.filter((x) => x.held).length, wait: n.gate + n.reports + n.host + n.suspects, shop: live.length, posts: live.filter((l) => today(l.published_at)).length, people: db.profiles.filter((p) => today(p.created_at)).length, tidy: 0, odd, web: { ok: true, at: now() }, missed: 0, jobs: 0, sen: 3, help: 1, brain: 0, note: null, db: 17176243, files: 372734 };
     },
+    /* Đội mèo, bản đồ người Việt, Quanh đây: bản rút gọn của doi_meo.sql, ban_do_viet.sql, quanh_day.sql. */
+    admin_cat_set({ p_desk, p_on, p_every }, me) { boss(me); const c = state.cats[p_desk] ??= { on: true }; if (p_on !== null) c.on = p_on; if (p_every) c.every = p_every; return null; },
+    press_now: (_, me) => { boss(me); if (state.cats.press?.on === false) throw new DbError('CB030'); state.pressed = true; return null; },
+    press_posts: (_, me) => { boss(me); return posts(); },
+    press_drop: ({ p_id }, me) => { boss(me); db.posts = db.posts.filter((p) => p.id !== p_id); return null; },
+    suggest_spot({ p_id, p_data: d }, me) {
+      const old = db.places.find((p) => p.id === p_id && p.user_id === me); if (old && old.status !== 'pending') return null;
+      const row = { id: p_id, user_id: me, name: d.name, kind: d.kind, about: d.about ?? '', area: d.area, address: d.address ?? '', latitude: d.latitude, longitude: d.longitude, photo: d.photo || null, ask: old || d.photo ? null : 'photo', checked_at: null, seen_at: null, status: 'pending', reply: '', created_at: old?.created_at ?? now() };
+      if (old) Object.assign(old, row); else db.places.push(row); return null;
+    },
+    my_spots: (_, me) => db.places.filter((p) => p.user_id === me).map(({ user_id, checked_at, seen_at, is_hidden, ...p }) => p),
+    admin_spots: (_, me) => { boss(me); return { places: db.places.filter((p) => p.status !== 'rejected').map((p) => ({ ...p, is_hidden: Boolean(p.is_hidden), display_name: profile(p.user_id).display_name, is_old: Boolean(p.is_old), reports: db.reports.filter((r) => r.target_id === p.id).length, report_text: '' })), tips: tips.filter((x) => x.status === 'pending').map((x) => ({ id: x.id, place_id: x.place_id, place_name: x.place_name, body: x.body, created_at: x.created_at, display_name: profile(x.user_id).display_name })) }; },
+    review_spot({ p_id, p_result, p_reply, p_data }, me) {
+      boss(me); const p = db.places.find((x) => x.id === p_id); if (!p) throw new DbError('P0002');
+      if (p_data) Object.assign(p, p_data);
+      if (p_result === 'ask') p.ask = p_reply; else if (p_result === 'hide' || p_result === 'show') p.is_hidden = p_result === 'hide'; else if (p_result === 'seen') { p.seen_at = now(); p.is_old = false; } else { p.status = p_result === 'rejected' ? 'rejected' : 'approved'; p.reply = p_reply; if (p_result === 'checked') p.checked_at = now(); }
+      return null;
+    },
+    add_tip({ p_id, p_place, p_name, p_body }, me) { tips.push({ id: p_id, place_id: p_place, place_name: p_name, body: p_body, user_id: me, status: 'pending', created_at: now() }); return null; },
+    tips_of: ({ p_place }, me) => tips.filter((x) => x.place_id === p_place && x.status === 'approved').map((x) => ({ id: x.id, body: x.body, display_name: profile(x.user_id).display_name, created_at: x.created_at, is_mine: x.user_id === me })),
+    show_tip: ({ p_id }, me) => { boss(me); tips.find((x) => x.id === p_id).status = 'approved'; return null; },
+    drop_tip: ({ p_id }) => { tips.splice(tips.findIndex((x) => x.id === p_id), 1); return null; },
+    near_put({ p }, me) {
+      if (state.cats.near?.on === false) throw new DbError('CB020'); if (/phòng \d|số nhà|\d{8}/i.test(p.body)) throw new DbError('CB021');
+      near.splice(0, near.length, ...near.filter((x) => x.user_id !== me)); const x = { id: randomUUID(), user_id: me, mood: p.mood, body: p.body, lat: p.lat, lng: p.lng, spot: p.spot || null, is_all: p.all, held: null, created_at: now(), ends_at: iso(Date.now() + p.hours * 3600000), talk: [] }; near.push(x); return x.id;
+    },
+    near_list: (_, me) => (state.cats.near?.on === false ? { off: true, items: [] } : { off: false, items: near.filter((x) => canNear(x, me)).sort((a, b) => (b.user_id === me) - (a.user_id === me)).map(({ talk, ...x }) => ({ ...x, display_name: profile(x.user_id).display_name, avatar_url: null, is_mine: x.user_id === me, held: Boolean(x.held), joins: talk.filter((y) => y.kind === 'join').length, likes: talk.filter((y) => y.kind === 'like').length, talks: talk.filter((y) => y.kind === 'reply').length })) }),
+    near_story: ({ p_id }, me) => nearOf(p_id, me).talk.map((y) => ({ ...y, display_name: profile(y.user_id).display_name, avatar_url: null, is_mine: y.user_id === me })),
+    near_say({ p_id, p_kind, p_body, p_image, p_zone }, me) {
+      const x = nearOf(p_id, me); const had = x.talk.findIndex((y) => y.kind === p_kind && y.user_id === me);
+      if (['join', 'like'].includes(p_kind) && had >= 0) x.talk.splice(had, 1); else x.talk.push({ id: randomUUID(), kind: p_kind, body: p_body ?? '', image: p_image || null, zone: p_zone || null, created_at: now(), user_id: me }); return null;
+    },
+    near_move({ p_id, p_lat, p_lng }, me) { const x = nearOf(p_id, me); if (x.user_id !== me) throw new DbError('P0002'); x.lat = p_lat; x.lng = p_lng; x.spot = null; return null; },
+    near_more: (_, me) => { const x = near.find((y) => y.user_id === me); x.ends_at = iso(Date.parse(x.ends_at) + 3600000); return x.ends_at; },
+    near_off: (_, me) => { near.splice(0, near.length, ...near.filter((x) => x.user_id !== me)); return null; },
+    near_report: ({ p_id }, me) => { nearOf(p_id, me).held = 'report'; return null; },
+    near_admin: (_, me) => { boss(me); return { held: near.filter((x) => x.held).map((x) => ({ id: x.id, user_id: x.user_id, display_name: profile(x.user_id).display_name, body: x.body, held: x.held, created_at: x.created_at, notes: x.talk.filter((y) => y.kind === 'note').map((y) => y.body), reasons: 'Lý do khác' })), past: [] }; },
+    near_review: ({ p_id, p_ok }, me) => { boss(me); const i = near.findIndex((x) => x.id === p_id); if (p_ok) near[i].held = null; else near.splice(i, 1); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['login_handle']);
+  const PUBLIC_RPC = new Set(['login_handle', 'tips_of']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
@@ -500,7 +545,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { live: true, hasSearches: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };

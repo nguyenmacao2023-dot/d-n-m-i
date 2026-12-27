@@ -56,6 +56,10 @@ goc_cu=$goc; db=da_co_nhanh; fresh; for f in $quick quick_posts_account quick_po
 db=quick_posts_push; echo "--- $db"; try_one
 db=da_co_bao; fresh; for f in quick_posts_push quick_posts_answer quick_posts_push_ask; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_bao
 for db in office quick_posts_skip; do echo "--- $db"; try_one; done
+# Đội mèo mới: công tắc và Phóng viên, rồi bản đồ người Việt, rồi Quanh đây; mỗi tệp chạy trên bản đã có tệp trước.
+goc_bao=$goc; db=da_co_vp; fresh; sql -f "$here/proposals/office.sql"; goc=da_co_vp
+for f in doi_meo ban_do_viet quanh_day; do db=$f; echo "--- $db"; try_one; db="co_$f"; fresh; sql -f "$here/proposals/$f.sql"; goc="co_$f"; done
+goc=$goc_bao
 db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one; goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done

@@ -187,7 +187,7 @@ Chưa thử: quét tờ rơi bằng camera điện thoại thật; cài lên mà
 ## Đợt "Macao về đêm" trên `preview-ui` (25/12/2026), chưa lên `main`
 
 - Giao diện theo giờ Macao: sáng từ 5 giờ, chiều 12 giờ, tối 17 giờ, đêm 21 giờ (`PERIODS` trong `js/core/theme.js`). Tự đổi không tải lại. Cài đặt có Tự động, Sáng, Tối.
-- Hai kiểu Cơ bản và Nâng cao (xem [GIAO-DIEN-DEM.md](GIAO-DIEN-DEM.md)).
+- Một giao diện duy nhất, trước đây là hai kiểu Cơ bản và Nâng cao (xem [GIAO-DIEN-DEM.md](GIAO-DIEN-DEM.md)).
 - Trang `#/macao-ve-dem`, chi tiết, bản đồ riêng; ba gợi ý kéo ngang theo giờ ở trang chủ. Băng chuyền cũ giữ nguyên.
 - Thử: số bài và kết quả ghi trong mô tả commit. Chạy lại bằng `node --test tests/*.test.mjs` và `node tests/trinh-duyet/chay.mjs` (database giả).
 - Chưa thử: thiết bị thật, nền bản đồ thật (bộ thử chặn mạng), tin nhắn và gọi thoại thật trên staging.

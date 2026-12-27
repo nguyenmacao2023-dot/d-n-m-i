@@ -9,7 +9,8 @@ import { getUser, loadProfile } from '../services/session.js';
 import { REPORT_REASONS, areaAt } from '../services/rules.js';
 import { listReports, listMembers, listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
-import { listSuggestions, reviewPlace, PLACE_LIMITS } from '../services/places.js';
+import { listSuggestions, reviewPlace, PLACE_LIMITS, listSpots } from '../services/places.js';
+import { spotReview, waitingSpots } from '../ui/spot-review.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
 import { openMap } from '../ui/directions.js';
 import { topBar, guestState, emptyState, avatar, roleBadge } from '../ui/components.js';
@@ -77,22 +78,25 @@ export async function adminPage(_, query) {
   if (!getUser()) return page(guestState(t('admin.only')));
   if (getUser().role !== 'admin' && !isDemo) await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
-  const [requests, places, quick] = await Promise.all([listRequests(), listSuggestions(), countQuick()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
+  const isNew = hasFeature('banDoViet') && !isDemo;
+  const [requests, places, quick] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
   const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
   const [tab, heading] = TABS.find(([id]) => id === query.tab) ?? TABS[0];
   const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
-  const waiting = { 'don-xin': requests.length, 'dia-diem': places?.length };
+  const waiting = { 'don-xin': requests.length, 'dia-diem': isNew && places ? waitingSpots(places) : places?.length };
+  const [spots, mountSpots] = tab === 'dia-diem' && isNew ? await spotReview(places, query) : [];
   return page(html`${hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/duyet-tin">${t('quick.review')}${quick > 0 && html` <b class="badge">${quick}</b>`}</a>`}<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
       : tab === 'don-xin' ? (requests.length ? requests.map(requestCard) : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))
+      : spots ? spots
       : tab === 'dia-diem' ? (places.length ? html`<p class="notice">${t('sug.adminNote')}</p>${places.map(placeCard)}` : emptyState({ iconName: 'map-pin', title: t('sug.noneWaiting'), text: t('sug.noneWaitingText') }))
       : items.length ? items.map((r) => reportCard(r, tab === 'bao-cao')) : emptyState({ iconName: 'flag', title: t('admin.noReports'), text: t('admin.noReportsText') })}`,
-  (root) => {
+  (root, signal) => {
     const tabs = root.querySelector('.feed-tabs');
     const active = tabs.querySelector('[aria-current]');
     if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2; // màn hình hẹp: tab đang mở có thể nằm ngoài mép
-    if (tab === 'dia-diem') mountPlaces(root, places);
+    if (mountSpots) mountSpots(root, signal); else if (tab === 'dia-diem') mountPlaces(root, places);
     root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); });
   });
 }

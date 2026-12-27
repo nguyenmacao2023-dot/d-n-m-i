@@ -33,7 +33,15 @@ export const listingOk = (id, mark) => api.rpc('office_listing_ok', { p_listing:
 export async function askCat(desk, question, past) {
   try { return (await api.askOffice({ desk, question, past })).text; } catch (error) {
     if (error.status === 429) throw new api.ApiError(t('office.ask.limit'), error);
+    if (error.status === 409) throw new api.ApiError(t('office.ask.resting'), error);
     if ([404, 502, 503].includes(error.status)) throw new api.ApiError(t('office.ask.failed'), error);
     throw error;
   }
 }
+/** Bật tắt một bé, hoặc đổi nhịp viết (phút) của Phóng viên. null: giữ nguyên. */
+export const setCat = (desk, on, every = null) => api.rpc('admin_cat_set', { p_desk: desk, p_on: on, p_every: every });
+export async function writeNow() {
+  try { await api.rpc('press_now', {}); } catch (error) { throw error.code === 'CB030' ? new Error(t('office.press.resting')) : error.code === 'PT429' ? new Error(t('office.press.many')) : error; }
+}
+export const pressPosts = () => api.rpc('press_posts', {});
+export const dropPress = (id) => api.rpc('press_drop', { p_id: id });

@@ -81,6 +81,8 @@ Deno.serve(async (req) => {
   const photos: string[] = (Array.isArray(input?.photos) ? input.photos : []).filter((p: unknown) => typeof p === "string" && p.length < 900000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)).slice(0, 3);
   if (!token || (text.length < 5 && !facts.length && !photos.length) || !Array.isArray(input?.categories) || !input.categories.length) return answer(400, { code: "bad_request" });
   if (!KEY) return answer(503, { code: "not_ready" });
+  // Chủ chợ cho Sen nghỉ (#/van-phong): không gọi AI. Database chưa có công tắc thì coi như đang bật.
+  if (await rpc("cat_on", token, ANON, { p_desk: "sen" }).then((r) => (r.ok ? r.json() : true)).catch(() => true) === false) return answer(503, { code: "not_ready" });
   // Database kiểm tra người gọi đã đăng nhập và còn lượt, trước khi tốn tiền AI.
   const allowed = await rpc("use_ai_help", token);
   if (!allowed.ok) {

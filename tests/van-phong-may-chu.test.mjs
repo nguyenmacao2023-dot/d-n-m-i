@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa' };
 let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
-registerHooks({ load: (url, context, next) => (url.endsWith('/functions/van-phong/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
+registerHooks({ load: (url, context, next) => (url.includes('/functions/van-phong/') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
 let calls; let db; let says;
 globalThis.fetch = async (url, init = {}) => {
   const name = String(url).split('?')[0].split('/').pop(); calls.push({ name, url: String(url), headers: init.headers, body: init.body && JSON.parse(init.body) });
@@ -44,3 +44,4 @@ test('Bảo vệ: lưu đúng tin AI đã đọc, bỏ kết quả lạ; sai kh�
   db.office_brain_next = []; assert.deepEqual(await call({ kind: 'guard' }, { 'x-push-key': 'k' }), [200, { read: 0 }]); assert.equal(ai().length, 0);
 });
 test('Thư ký: viết lời khuyên một dòng', async () => { reset(); db.office_brain_facts = { posts: 1 }; says = 'Mai xin\ntin nhé'; assert.equal((await call({ kind: 'day' }, { 'x-push-key': 'k' }))[0], 200); assert.deepEqual(calls.at(-1).body, { p_key: 'k', p_note: 'Mai xin tin nhé' }); });
+test('bé đang nghỉ thì không trả lời, không tốn AI', async () => { reset(); db.admin_office.cats = { boss: { on: false } }; assert.deepEqual(await call(question), [409, { code: 'resting' }]); assert.equal(calls.length, 1); });

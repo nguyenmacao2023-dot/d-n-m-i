@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import { html } from '../core/html.js';
-import { readStore } from '../core/storage.js';
+import { readStore, writeStore } from '../core/storage.js';
 import { getUser } from '../services/session.js';
 import { icon } from './icons.js';
 import { categoryIcon } from './components.js';
@@ -15,13 +15,26 @@ const TYPES = [
 ];
 export const POST_TYPES = TYPES.map(([id, name, tone, category, href]) => ({ id, name, tone, category, href: href ?? `#/dang-tin?category=${category}` }));
 
+/** Thổ địa hoặc chủ chợ hỏi thêm về một chỗ mình vừa thêm. Chỉ hỏi máy chủ khi máy này từng gửi chỗ nào. */
+async function askedSpot() {
+  if (!hasFeature('banDoViet') || !readStore('da-them-cho', false)) return '';
+  try {
+    const { myPlaces, askText } = await import('../services/places.js');
+    const all = (await myPlaces()) ?? [];
+    if (!all.some((p) => p.status === 'pending')) writeStore('da-them-cho', false);
+    const p = all.find((x) => x.status === 'pending' && x.ask);
+    return p ? html`<a class="notice" data-spot-asks href="#/de-xuat-dia-diem?sua=${p.id}">${icon('map-pin')}<span><b>${t('sug.askedOf', { name: p.name })}</b> ${askText(p.ask)}</span></a>` : '';
+  } catch (error) { console.warn(error); return ''; }
+}
 /** Bot đang chờ câu trả lời thì nhắc ngay chỗ người gửi hay ghé: máy chưa bật thông báo vẫn biết. Phần tin chờ khá nặng nên chỉ tải khi máy này từng gửi tin chờ. */
 export async function botAsks() {
-  if (!getUser() || !readStore('cho-bot', false)) return '';
+  if (!getUser()) return '';
+  const land = await askedSpot();
+  if (!readStore('cho-bot', false)) return land;
   try {
     const { askedQuick, readQuickDraft } = await import('../services/quick.js');
     const [row, ...more] = await askedQuick();
-    return row ? html`<a class="notice" data-bot-asks href="#/dang-nhanh">${icon('message-circle')}<span><b>${t('quick.asked', { title: readQuickDraft(row.draft).values.title })}${more.length ? ` (+${more.length})` : ''}</b></span></a>` : '';
+    return row ? html`<a class="notice" data-bot-asks href="#/dang-nhanh">${icon('message-circle')}<span><b>${t('quick.asked', { title: readQuickDraft(row.draft).values.title })}${more.length ? ` (+${more.length})` : ''}</b></span></a>${land}` : land;
   } catch (error) { console.warn(error); return ''; }
 }
 

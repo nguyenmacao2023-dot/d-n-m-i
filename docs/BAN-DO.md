@@ -2,6 +2,14 @@
 
 Một bản đồ duy nhất ở `#/ban-do`, mười hai nhóm bật/tắt được. Trang chi tiết là `#/ban-do/:id`. Trang bản đồ chỉ đọc dữ liệu. Đề xuất địa điểm ở `#/de-xuat-dia-diem`, duyệt ở Quản trị → Địa điểm; hai phần này tự ẩn khi database chưa có bảng `places`. Địa chỉ cũ `#/ban-do-macao` và `?loai=` tự đổi sang địa chỉ mới.
 
+## Ba cách xem
+
+- `#/ban-do`: bản đồ người Việt, mở sẵn. Lọc bằng `?muc=quan|tap-hoa|rau|an-san` (`VIET_CHIPS`). Nhà trọ và việc làm chỉ là số tin theo khu vực.
+- `#/ban-do?kieu=tat` hoặc `?lop=...`: mọi địa điểm, mười hai nhóm như bảng dưới.
+- `#/quanh-day`: người đang chia sẻ vị trí (`js/pages/near.js`, `js/services/near.js`, `supabase/proposals/quanh_day.sql`).
+
+Bản đồ người Việt cần `supabase/proposals/ban_do_viet.sql`; web chính chưa bật (`LIVE_READY.banDoViet`, `quanhDay`, `phongVien` trong `js/core/config.js`) thì vẫn chạy form và bảng duyệt cũ. Bảng duyệt mới ở `js/ui/spot-review.js`, lời mách ở `js/ui/tips.js`.
+
 | Tệp | Việc |
 |---|---|
 | `js/pages/vn-map.js` | Trang bản đồ kèm danh sách, trang chi tiết |

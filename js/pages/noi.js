@@ -7,7 +7,8 @@ import { formatDate } from '../core/format.js';
 import { topBar } from '../ui/components.js';
 import { PLACES, getPlace } from '../data/places.js';
 import { metres } from '../services/bus.js';
-import { kindIcon } from '../services/vn-map.js';
+import { kindIcon, isViet } from '../services/vn-map.js';
+import { mountTips } from '../ui/tips.js';
 import { loadDirectory, directory, inDirectory, otherName, kindOf, pinNote, sourcesOf } from '../services/noi.js';
 import { openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
@@ -41,10 +42,11 @@ export async function listedPage(id) {
       <dl class="facts card law-facts">${fact(t('nv.type'), p.cats.map((c) => t(`noi.cat.${c}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('place.address'), p.address && html`<span lang="${/\p{Script=Han}/u.test(p.address) ? 'zh-Hant' : 'pt'}">${p.address}</span>`)}
         ${fact(t('place.hours'), '')}${fact(t('place.price'), '')}${fact(t('nv.rating'), '')}${fact(t('nv.checked'), formatDate(p.checked))}</dl>
       <section><h2 class="bus-h">${t('nv.sources')}</h2><ul class="nv-sources">${sourcesOf(p).map((x) => html`<li><a href="${x.url}" target="_blank" rel="noopener">${x.label}${icon('external-link')}</a>${x.official && html` <small>${t('nv.official')}</small>`}</li>`)}</ul><p class="bus-hint">${t('noi.sourceNote')}</p></section>
-      <section data-stops></section>
+      ${isViet({ groups: p.groups, kind: p.cats[0] }) && html`<div data-tips></div>`}<section data-stops></section>
       ${spot && html`<h2 class="bus-h">${t('place.near')}</h2><p class="bus-hint">${t('bus.straight')}</p><div class="noi-near">${nearby(p).map((x) => html`<a class="card" href="#/dia-diem/${x.id}"><span class="vm-nophoto">${icon(kindIcon(x.kind))}</span><span><b>${x.name}</b><small>${x.label} · ${away(x.far)}</small></span></a>`)}</div>`}
       <a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('pencil')}</span><span><b>${t('noi.fix')}</b><small>${t('noi.fixText')}</small></span>${icon('chevron-right')}</a></div>`,
     mount(root) {
+      mountTips(root.querySelector('[data-tips]'), p);
       if (!spot) return;
       root.querySelector('[data-directions]').addEventListener('click', () => openDirections(spot));
       mountStops(root.querySelector('[data-stops]'), spot);

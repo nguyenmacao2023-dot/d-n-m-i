@@ -16,6 +16,7 @@ let broken = false; const asked = [];
 globalThis.fetch = async (url, { headers, body } = {}) => {
   const u = new URL(url);
   if (u.pathname === '/rest/v1/rpc/admin_quick_posts') return Response.json([{ id: 'a', body: 'Bán ghế 50', images: [], shots: [], created_at: new Date().toISOString() }]);
+  if (u.pathname === '/rest/v1/rpc/cat_on') return Response.json(true);
   if (u.pathname === '/rest/v1/quick_lessons') return Response.json([]);
   const sent = JSON.parse(body);
   asked.push({ key: headers.authorization, ...sent });

@@ -1,6 +1,7 @@
 // Cộng đồng từ Supabase. Kiểu trả về giống demo/social.js. Tin rao vặt trong dòng tin đọc thẳng từ bảng tin đăng,
 // "thích" một tin chính là "yêu thích" tin đó, nên giá, trạng thái và số đếm chỉ có một nguồn.
 import { t } from '../../core/i18n.js';
+import { PRESS_ID } from '../../core/config.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
@@ -20,6 +21,12 @@ const blockSet = () => mySet('user_blocks', 'blocked_id', 'blocker_id').catch((e
 
 /* Người dùng */
 const personAuthor = (id, p, follows) => (id === ANON ? { kind: 'user', id, name: t('anon.name'), avatar: null, href: null, isMe: false, isFollowed: false, canFollow: false, isAnon: true } : { kind: 'user', id, name: p?.display_name ?? t('member'), avatar: personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
+
+/** Bài của Phóng viên có thể kết thúc bằng "→ #/đường-dẫn" trong chợ: tách ra thành nút, không để lẫn trong chữ. */
+export function pressLink({ author_id, content }) {
+  const link = author_id === PRESS_ID ? content?.match(/\n→ (#\/[\w\-/]+)$/) : null;
+  return link ? { content: content.slice(0, link.index), link: link[1], isCat: true } : { content, isCat: author_id === PRESS_ID };
+}
 
 export async function getPerson(id) {
   if (!isId(id) || id === ANON) return null;
@@ -72,7 +79,7 @@ export async function updateMyProfile({ displayName, bio, avatar }) {
 async function toPosts(rows) {
   const paths = rows.flatMap((r) => r.post_media.map((m) => m.storage_path));
   const [likes, follows, url, anon] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths), myAnon()]);
-  return rows.map((r) => ({ id: r.id, type: 'community', photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, content: r.content, visibility: r.visibility, status: r.status,
+  return rows.map((r) => ({ id: r.id, type: 'community', ...pressLink(r), photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, visibility: r.visibility, status: r.status,
     media: r.post_media.sort((a, b) => a.sort_order - b.sort_order).map((m) => url(m.storage_path)).filter(Boolean), createdAt: r.created_at, editedAt: r.edited_at,
     isAnon: r.author_id === ANON, isMine: r.author_id === getUser()?.id || anon.has(r.id), isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));
 }

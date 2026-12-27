@@ -82,7 +82,7 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 - Không nơi nào trong danh mục có giờ mở cửa, giá, điện thoại hay ảnh, vì chưa có nguồn được phép dùng.
 - Khách đăng nhập bằng Google hoặc Facebook giữa lúc đăng tin thì phải chọn lại ảnh.
 - `#/de-xuat-dia-diem` vẫn đòi đăng nhập trước khi điền.
-- Trên máy yếu, kiểu Nâng cao dùng nhiều lớp mờ nên có thể cuộn chậm. Chưa đo trên điện thoại thật.
+- Trên máy yếu, giao diện dùng nhiều lớp mờ nên có thể cuộn chậm. Chưa đo trên điện thoại thật.
 
 ## Chỉ đường trong ứng dụng (25/12/2026)
 

@@ -131,7 +131,10 @@ Deno.serve(async (req) => {
   if (!token || messages.at(-1)?.role !== "user") return answer(400, { code: "bad_request" });
   if (!KEY) return answer(503, { code: "not_ready" });
   // Database kiểm tra đăng nhập và còn lượt, trước khi tốn tiền AI.
-  const allowed = await fetch(`${URL_}/rest/v1/rpc/use_sen`, { method: "POST", headers: { apikey: ANON, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+  const ask = (name: string, args: unknown) => fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: ANON, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(args) });
+  // Hỏi luôn chủ chợ có cho Sen nghỉ không (#/van-phong), cùng lúc để không chậm thêm. Database chưa có công tắc thì coi như đang bật.
+  const [allowed, on] = await Promise.all([ask("use_sen", {}), ask("cat_on", { p_desk: "sen" }).then((r) => (r.ok ? r.json() : true)).catch(() => true)]);
+  if (on === false) return answer(503, { code: "not_ready" });
   if (!allowed.ok) {
     const code = (await allowed.json().catch(() => null))?.code;
     return code === "PT429" ? answer(429, { code: "limit" }) : answer(403, { code: "denied" });

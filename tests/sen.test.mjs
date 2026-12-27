@@ -9,7 +9,9 @@ globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } 
 registerHooks({ load: (url, context, next) => (url.endsWith('/functions/sen/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
 
 let calls, allowed, model;
+let on = true; // công tắc của Sen trong văn phòng
 globalThis.fetch = async (url, init) => {
+  if (String(url).includes('/rpc/cat_on')) return Response.json(on);
   calls.push({ url: String(url), init });
   return String(url).includes('/rpc/use_sen') ? allowed() : model();
 };
