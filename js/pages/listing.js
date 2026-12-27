@@ -19,6 +19,7 @@ import { openDirections } from '../ui/directions.js';
 import { shareUrl } from '../ui/actions.js';
 import { justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { followAuthor } from '../ui/social.js';
+import { offerBox, mountOffers, mountOfferStrip } from '../ui/goi-y.js';
 import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
 
 const THUMBS = 3;
@@ -90,7 +91,7 @@ export function storeCard(s) {
 const spotOf = (l) => (l.place?.lat ? { lat: l.place.lat, lng: l.place.lng, name: l.place.name || l.title } : null);
 const statusText = (l) => { const labels = availabilityOf(l); return !labels ? '' : l.available && isOverdue(l) ? t('job.overdue') : labels[l.available ? 0 : 1]; };
 
-export async function listingPage({ id }) {
+export async function listingPage({ id }, query = {}) {
   const l = await getListing(id);
   if (!l) return { title: t('listing.notFound'), nav: 'home', body: html`${topBar({ title: t('listing.detail') })}${notFound()}` };
   const category = getCategory(l.category);
@@ -119,7 +120,8 @@ export async function listingPage({ id }) {
           <h1>${l.title}</h1>
           <div class="detail-price">${priceText(l)}<span class="ad-area">${l.area && shortAreaName(l.area)}</span></div>
           <div class="ad-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="ad-posted">${posted}</p>`}</section>
-        ${mine && ownerStatus(l)}
+        <div data-offer-strip></div>${mine && ownerStatus(l)}
+        ${offerBox(l)}
         ${mine && l.status === 'published' && !l.isHidden && html`<section class="card spread"><h2>${t('ad.title')}</h2><p>${t('ad.text')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="advert" data-id="${l.id}">${icon('copy')}${t('ad.copy')}</button><a class="btn btn-small btn-quiet" href="#/to-roi/tin/${l.id}">${icon('qr-code')}${t('flyer.title')}</a></div></section>`}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="ad-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
@@ -157,6 +159,8 @@ export async function listingPage({ id }) {
         .then(({ items }) => alike(l, items, { kind, variant: variant?.key, usual: variant?.fallback }))
         .then((items) => fillLater(similarBox, items.length > 0 && html`<section class="block"><div class="block-head"><h2>${t('listing.similar')}</h2><a href="#/danh-muc/${l.category}">${t('list.viewAll')}${icon('chevron-right')}</a></div><div class="row-list">${items.map(listingRow)}</div></section>`), () => {});
       if (!mine) rememberSeen(l.id);
+      mountOffers(root, l);
+      mountOfferStrip(root.querySelector('[data-offer-strip]'), l, query['goi-y']);
       const box = root.querySelector('.gallery');
       mountGallery(box);
       const track = box.querySelector('.gallery-track');

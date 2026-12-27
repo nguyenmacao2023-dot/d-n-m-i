@@ -3,7 +3,7 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
-import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf } from '../data/categories.js';
+import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf, seekingLabel } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
 // Ảnh lỗi hoặc thiếu: khung placeholder nằm sẵn phía sau, ảnh hỏng được gỡ đi (xem main.js).
@@ -65,7 +65,9 @@ export function availabilityTag(l) {
 }
 
 // Nhãn trên ảnh chỉ báo điều người xem cần biết trước khi bấm: tin không còn nhận.
-const soldOutTag = (l) => !l.available && availabilityTag(l);
+const wantedTag = (l) => l.available && seekingLabel(l) && html`<span class="tag tag-want">${seekingLabel(l)}</span>`;
+/** Nhãn trên ảnh: tin đã xong, hoặc tin của người đang cần để không ai tưởng là hàng đang bán. */
+export const photoTag = (l) => (l.available ? wantedTag(l) : availabilityTag(l));
 
 // Tình trạng tin và giờ mở cửa là hai dữ liệu độc lập, luôn ghi rõ cái nào của tin, cái nào của cửa hàng.
 // Phần nào không có dữ liệu thì bỏ qua, không suy đoán.
@@ -109,7 +111,7 @@ function rowFacts(l) {
 export function listingRow(l) {
   const facts = Boolean(FACTS[l.category]);
   return html`<article class="row-card">
-    <div class="row-photo">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${soldOutTag(l)}</div>
+    <div class="row-photo">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${photoTag(l)}</div>
     <div class="row-body">
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
       ${!facts && html`<p class="row-desc">${l.description}</p>`}
@@ -125,7 +127,7 @@ export function listingRow(l) {
 export function featuredCard(l) {
   const c = getCategory(l.category);
   return html`<article class="feature-card">
-    <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${soldOutTag(l)}</div>
+    <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${photoTag(l)}</div>
     <div class="feature-body">
       <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
       <p>${c.name}</p>

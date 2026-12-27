@@ -10,7 +10,7 @@ import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core
 import { newVisit } from '../core/fresh.js';
 import { formatDate, wordsOf } from '../core/format.js';
 import { isDay } from '../services/rules.js';
-import { getCategory, picks } from '../data/categories.js';
+import { CATEGORIES, getCategory, picks } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
 import { getArea } from '../ui/actions.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
@@ -21,7 +21,7 @@ import { openedSearch } from '../core/mine.js';
 import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorState, notFound, categoryNotes, firstListing, photo } from '../ui/components.js';
 
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
-const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching', 'free'];
+const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching', 'free', 'can'];
 
 /** Khu vực đang xem: ?khu= trên địa chỉ (mở từ bản đồ) thắng khu vực người dùng đã chọn cho cả ứng dụng. */
 const areaOf = (query) => (AREAS.some((a) => a.id === query.khu) ? query.khu : getArea());
@@ -32,7 +32,7 @@ export function toSearch(category, query) {
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: areaOf(query) };
 }
 
-const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label') };
+const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label'), can: t('need.wanted') };
 /** Các bộ lọc đang bật: [tên, khóa trên địa chỉ, địa chỉ khi bỏ nó nếu không phải chỉ xóa khóa]. */
 function filtersOn(category, path, query) {
   const [min, max] = [readPrice(query.min).text, readPrice(query.max).text];
@@ -43,6 +43,14 @@ function filtersOn(category, path, query) {
     ...(price ? [[price, ['min', 'max', 'currency']]] : []),
     ...fields.flatMap((f) => (f.type === 'checks' ? picks(query[f.key]).map((v, _, all) => [term(v), [f.key], buildHash(path, { ...query, page: '', [f.key]: all.filter((o) => o !== v).join(',') })]) : [[f.type === 'date' ? (isDay(query[f.key]) ? t('filter.moveBy', { date: formatDate(query[f.key]) }) : query[f.key]) : f.isUnit ? t('filter.per', { unit: term(query[f.key]) }) : term(query[f.key]), [f.key]]])),
   ];
+}
+/** Hai chiều của chợ: người có và người cần. Cả chợ thì lọc bằng ?can=1, trong một danh mục thì bằng chính trường phân biệt của nó. */
+export function needSwitch(category, path, query) {
+  if (category && !category.variant) return '';
+  const v = category?.variant;
+  const own = v && category.fields.find((f) => f.key === v.key).fallback;
+  const [key, options] = v ? [v.key, [['', t('filter.all')], [own, term(own)], [v.value, term(v.value)]]] : ['can', [['', t('filter.all')], ['1', t('need.wanted')]]];
+  return html`<nav class="need-switch" aria-label="${t('need.label')}">${options.map(([value, label]) => html`<a data-replace href="${buildHash(path, { ...query, page: '', [key]: value })}" ${(query[key] ?? '') === value ? html`aria-current="true"` : ''}>${label}</a>`)}</nav>`;
 }
 /** Mỗi bộ lọc đang bật một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
 export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
@@ -63,7 +71,7 @@ export function searchHash(category, query) {
   const area = areaOf(query);
   const { attributes, ...o } = toSearch(category, query);
   const on = { q: o.q?.trim(), ...Object.fromEntries(['open', 'available', 'map', 'free', 'min', 'max'].map((k) => [k, o[k]])), ...((o.min || o.max) && { currency: o.currency ?? 'MOP' }), ...attributes, khu: area };
-  if (!category && !Object.values(on).some(Boolean)) return '';
+  if (!category && (o.can || !Object.values(on).some(Boolean))) return ''; // "đang cần" trên cả chợ chưa đổi được thành điều kiện báo tin
   return buildHash(category ? `/danh-muc/${category.slug}` : '/kham-pha', { ...(!category && { tab: 'mua-ban' }), ...on });
 }
 const readSearch = (hash) => { const { path, query } = parseHash(hash); return { path, query, category: getCategory(path.split('/')[2]) }; };
@@ -75,7 +83,10 @@ export function searchName(hash) {
 /** Điều kiện gửi lên database khi bật chuông. Lấy đúng khu vực ghi trong tìm kiếm, không lấy khu vực đang chọn cho cả ứng dụng. */
 export async function searchRule(hash) {
   const [{ query, category }, { ruleOf }] = [readSearch(hash), await import('../services/search-rule.js')];
-  return ruleOf({ ...toSearch(category, query), area: AREAS.some((a) => a.id === query.khu) ? query.khu : '' });
+  const rule = ruleOf({ ...toSearch(category, query), area: AREAS.some((a) => a.id === query.khu) ? query.khu : '' });
+  // Đặt chuông "điện thoại" là đang chờ có hàng: tin của người khác cũng cần mua thì đừng báo, trừ khi chọn đúng "Cần mua".
+  if (rule && !query.needKind && (!category || category.need)) rule.fields = [...(rule.fields ?? []), { k: 'needKind', in: CATEGORIES.flatMap((c) => (c.need ? [c.variant && c.fields.find((f) => f.key === 'needKind').fallback] : [])).filter((v, i, all) => all.indexOf(v) === i), orNone: true }];
+  return rule;
 }
 /** Số tin đăng từ lần cuối mở tìm kiếm này. */
 export async function countNew({ hash, at }) {
@@ -121,7 +132,7 @@ export function filterSheet(category, path, query) {
     <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
     <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);
-  const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, khu: query.khu, ...values })); refresh(); };
+  const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, khu: query.khu, can: query.can, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
   const form = el.querySelector('form');
   const range = [form.elements.min, form.elements.max].filter(Boolean);
@@ -201,7 +212,7 @@ function mountBrowse(root, category, path) {
   mountSearch(root, path, (query) => results(category, path, query));
 }
 
-export const activeFilters = (category, q, withChips = false) => Number(Boolean(q.min || q.max)) + ['open', 'available', 'map', 'free'].filter((k) => q[k]).length
+export const activeFilters = (category, q, withChips = false) => Number(Boolean(q.min || q.max)) + ['open', 'available', 'map', 'free', 'can'].filter((k) => q[k]).length
   + (category?.fields.filter((f) => f.filter && (withChips || !f.chips)) ?? []).reduce((n, f) => n + (f.type === 'checks' ? picks(q[f.key]).length : Number(Boolean(q[f.key]))), 0);
 export const filterButton = (n) => html`<button class="btn btn-quiet filter-btn ${n ? 'has-filters' : ''}" data-open-filters>${icon('sliders-horizontal')}${t('filter.title')}${n > 0 && html`<b class="badge">${n}<span class="sr-only"> ${t('filter.on')}</span></b>`}</button>`;
 const sortSelect = (query) => html`<select data-sort aria-label="${t('filter.sort')}">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select>`;
@@ -223,6 +234,7 @@ export async function categoryPage({ slug }, query) {
       ${chips && html`<nav class="chips chips-scroll" aria-label="${t('filter.byType')}">
         ${[chipLink(t('filter.all'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}
+      ${needSwitch(category, path, query)}
       <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>
       <h2 class="sr-only">${t('menu.allListings')}</h2><div data-results>${await results(category, path, query)}</div>`,
     mount: (root) => mountBrowse(root, category, path),

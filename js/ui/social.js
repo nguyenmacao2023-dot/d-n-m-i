@@ -9,7 +9,7 @@ import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
 import { formatOf } from '../services/ranking.js';
 import { photoButton } from './viewer.js';
-import { photo, avatar, priceText, statusLine, availabilityTag, favoriteButton } from './components.js';
+import { photo, avatar, priceText, statusLine, photoTag, favoriteButton } from './components.js';
 
 const LONG_TEXT = 260;
 const SHORT_TEXT = 110;
@@ -71,7 +71,7 @@ function communityPost(p, { full, showFollow, showAnswer }) {
   </article>`;
 }
 
-const listingPhoto = (l) => html`${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${!l.images.length && html`<span class="no-photo-note">${t('listing.noPhoto')}</span>`}${!l.available && availabilityTag(l)}`;
+const listingPhoto = (l) => html`${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${!l.images.length && html`<span class="no-photo-note">${t('listing.noPhoto')}</span>`}${photoTag(l)}`;
 
 /** Tin rao vặt cỡ lớn: ảnh, giá, tên hàng, tình trạng, người bán. */
 function listingPost(p, { full }) {

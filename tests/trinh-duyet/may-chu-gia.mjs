@@ -522,7 +522,30 @@ export function createServer({ categories = {} } = {}) {
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
   const lessons = [];
+  // Gợi ý tin có sẵn cho người đang tìm (supabase/proposals/listing_offers.sql).
+  db.offers = [];
+  const seeking = (l) => l.category_data?.roomKind === 'Cần thuê' || l.category_data?.jobKind === 'Tìm việc' || ['Cần mua', 'Cần dịch vụ'].includes(l.category_data?.needKind) || l.category_data?.adType === 'Cần tìm';
+  const GOODS = ['cho-viet', 'am-thuc', 'thanh-ly', 'cong-nghe', 'thuoc-my-pham'];
+  const onShow = (l) => l?.status === 'published' && !l.is_hidden && l.is_available;
+  const liveOffers = (id) => db.offers.filter((o) => o.wanted_id === id && o.status === 'new' && !blocked(listingOf(id).owner_id, o.user_id) && (o.store_id || onShow(listingOf(o.listing_id))));
   Object.assign(RPC, {
+    offer_listing({ p_wanted, p_listing, p_store, p_message }, me) {
+      const w = listingOf(p_wanted); const l = listingOf(p_listing);
+      if (!onShow(w) || !seeking(w) || w.owner_id === me || w.category_data.proxy) throw new DbError('CB010');
+      if (blocked(w.owner_id, me)) throw new DbError('CB001');
+      if (p_store ? !db.stores.some((s) => s.id === p_store && s.owner_id === me) : !onShow(l) || l.owner_id !== me || seeking(l) || (w.category_id !== 'rao-vat' && w.category_id !== l.category_id && !(GOODS.includes(w.category_id) && GOODS.includes(l.category_id)))) throw new DbError('CB010');
+      const old = db.offers.find((o) => o.wanted_id === p_wanted && o.user_id === me);
+      if (old && old.status !== 'withdrawn') throw new DbError('CB009');
+      const row = { listing_id: p_listing, store_id: p_store, message: p_message, status: 'new', created_at: now() };
+      if (old) { Object.assign(old, row); return null; }
+      db.offers.push({ id: randomUUID(), wanted_id: p_wanted, user_id: me, ...row });
+      notify(w.owner_id, me, 'listing_offer', { post_id: db.posts.find((p) => p.listing_id === p_wanted).id });
+      return null;
+    },
+    offer_state: ({ p_wanted }, me) => { const own = db.offers.find((o) => o.wanted_id === p_wanted && o.user_id === me); return [{ total: liveOffers(p_wanted).length, mine: { new: 'new', declined: 'closed' }[own?.status] ?? '' }]; },
+    my_offers: ({ p_wanted }, me) => (listingOf(p_wanted)?.owner_id === me ? liveOffers(p_wanted).map((o) => ({ ...o, user_name: db.profiles.find((p) => p.id === o.user_id).display_name })) : []),
+    decline_offer({ p_id }, me) { const o = db.offers.find((x) => x.id === p_id && listingOf(x.wanted_id).owner_id === me && x.status === 'new'); if (!o) throw new DbError('P0002'); o.status = 'declined'; return null; },
+    withdraw_offer({ p_wanted }, me) { const o = db.offers.find((x) => x.wanted_id === p_wanted && x.user_id === me && x.status === 'new'); if (!o) throw new DbError('P0002'); o.status = 'withdrawn'; return null; },
     submit_quick_post: (a, me) => { quick.push({ user_id: me?.id ?? me, id: crypto.randomUUID(), body: a.p_body, phone: a.p_phone, images: a.p_images, shots: a.p_shots ?? [], seller: a.p_seller ?? '', source: a.p_source ?? '', created_at: new Date().toISOString() }); return null; },
     admin_quick_posts: () => quick,
     hand_over_listing: ({ p_listing, p_quick }, me) => {

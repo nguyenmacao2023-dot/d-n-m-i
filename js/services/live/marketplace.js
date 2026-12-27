@@ -1,6 +1,6 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
-import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } from '../../data/categories.js';
+import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks, SEEKING } from '../../data/categories.js';
 import { AREAS, CONFIG, areasNamed, hasFeature } from '../../core/config.js';
 import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -182,6 +182,7 @@ export async function searchListings(o = {}) {
   if (min !== null) add('price', `gte.${min}`);
   if (max !== null) add('price', `lte.${max}`);
   if (o.free) { add('category_id', inList(FREE_CATEGORIES)); add('or', '(price.eq.0,and(price.is.null,category_data->>adType.eq."Cho tặng"))'); }
+  if (o.can) add('or', `(${SEEKING.map(([key, values]) => `category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join(',')})`);
   for (const f of getCategory(o.category)?.fields ?? []) {
     const value = o.attributes?.[f.key];
     if (!value) continue;
@@ -304,7 +305,7 @@ export async function deleteListing(id) {
 }
 
 /* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */
-const LISTING_NOTICES = ['listing_expiring', 'listing_expired', 'listing_new', 'listing_match']; // mở thẳng tin
+const LISTING_NOTICES = ['listing_expiring', 'listing_expired', 'listing_new', 'listing_match', 'listing_offer']; // mở thẳng tin
 const FIXED_LINKS = { store_verified: '#/tai-khoan/cua-hang', merchant_request: '#/quan-tri?tab=don-xin', merchant_approved: '#/tai-khoan/cua-hang', merchant_rejected: '#/xin-lam-thuong-gia' };
 const shorten = (text) => (text.length > 80 ? `${text.slice(0, 80)}…` : text);
 export async function listNotifications() {

@@ -1,5 +1,6 @@
 // Bot dự phòng khi chưa có AI: đoán từ từ khóa trong phần chữ. Miễn phí, chỉ gợi ý, không đọc được chữ trong ảnh.
 // Trả về cùng dạng với draftQuick để form duyệt dùng chung.
+import { getCategory, wantedOf } from '../data/categories.js';
 
 /** Khớp nguyên từ, kể cả từ có dấu (\b của JavaScript không hiểu tiếng Việt). */
 const words = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, 'giu');
@@ -87,7 +88,7 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   const sharing = /chân thành cảm ơn|(?:lãnh|nhận)(?: được)? lương/iu.test(clean) && !readPriceFrom(clean).price;
   const buying = /(?:muốn|cần) mua(?![\p{L}])/iu.test(clean);
   const question = sharing || ASK.test(clean) && !(words('giá|bán|cho thuê|tuyển|thanh lý|inbox|ib|alo|alô|combo|order').test(clean));
-  const category = question ? '' : buying ? 'rao-vat' : scored[0][1] ? scored[0][0] : '';
+  const category = question ? '' : buying ? (getCategory(scored[0][1] ? scored[0][0] : '')?.need === 'goods' ? scored[0][0] : 'rao-vat') : scored[0][1] ? scored[0][0] : '';
   const many = priceCount(clean) > 1;
   const { price, currency } = many ? { price: '', currency: 'MOP' } : readPriceFrom(clean);
   const area = AREA.find(([, list]) => words(list).test(clean))?.[0] ?? '';
@@ -110,7 +111,7 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   return {
     basic: true, verdict, warnings, crops: [],
     askMessage: verdict === 'ask' && missing.length ? `Chào bạn, mình đang đăng giúp tin của bạn lên Chợ Việt Macao. Bạn cho mình hỏi thêm: ${missing.join(', ')}? Cảm ơn bạn.` : '',
-    values: { category, title, description: clean, price, currency, area, attributes: buying ? { adType: 'Cần tìm' } : {} },
+    values: { category, title, description: clean, price, currency, area, attributes: buying && !question ? wantedOf(category) : {} },
   };
 }
 

@@ -3,6 +3,7 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
+import { categoryIcon } from './components.js';
 import { gem } from './sketch.js';
 
 /** [mã, biểu tượng, màu, danh mục mở sẵn hoặc null nếu là trang khác, địa chỉ]. */
@@ -17,9 +18,14 @@ export const POST_TYPES = TYPES.map(([id, name, tone, category, href]) => ({ id,
 export const quickCard = () => hasFeature('dangNhanh') && html`<section class="qk" aria-label="${t('qk.title')}"><div class="qk-head"><span class="qk-icon">${icon('camera')}</span><div><h2>${t('qk.title')} <em>${t(hasFeature('nhanhTaiKhoan') ? 'qk.free' : 'qk.freeOpen')}</em></h2><p>${t('qk.text')}</p></div></div>
   <div class="qk-go"><a class="btn btn-primary" href="#/dang-nhanh?cach=anh">${icon('image-plus')}${t('qk.shot')}</a><a class="btn btn-quiet" href="#/dang-nhanh?cach=chu">${icon('pencil')}${t('qk.paste')}</a></div></section>`;
 
+/** Chiều còn lại của chợ: chưa thấy thứ mình cần thì đăng lên cho người có thấy. */
+const NEEDS = [['thanh-ly', 'buy'], ['tim-tro', 'room'], ['viec-lam', 'job'], ['sua-chuyen-nha', 'service']];
+const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t('need.title')}</b><a class="text-link" href="#/kham-pha?tab=mua-ban&can=1">${t('need.see')}</a></div>
+  <div class="chips chips-wrap">${NEEDS.map(([slug, key]) => html`<a class="chip" href="#/dang-tin?category=${slug}&can=1">${icon(categoryIcon(slug))}${t(`need.${key}`)}</a>`)}</div></div>`;
+
 /** Khối ở trang Chợ. */
 export const quickPost = () => html`<section class="qp" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2><a class="qp-go" href="#/dang-tin">${icon('m-plus')}${t('qp.go')}</a></div>
-  <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav></section>`;
+  <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</section>`;
 
 /** Hàng chọn loại ở đầu trang Đăng tin. Loại có biểu mẫu tin đăng thì đổi ngay tại chỗ (data-type), loại khác thì sang trang của nó. */
 export const typePicker = (category = '') => html`<section class="qp pt" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2></div>

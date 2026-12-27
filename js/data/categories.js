@@ -17,8 +17,21 @@ const WANT = ['roomKind', 'Cần thuê'];
 const GOODS = ['Còn hàng', 'Hết hàng'];
 const SERVICE = ['Đang nhận', 'Tạm ngưng'];
 
+// Có cung thì có cầu: danh mục ghi need có cả hai chiều, người có và người cần. ownOnly: các ô chỉ hỏi người có. Tin cũ không ghi needKind, đều là người có.
+const NEED = {
+  goods: { own: 'Cần bán', want: 'Cần mua', availability: ['Đang cần mua', 'Đã mua được'], priceLabel: 'Giá muốn mua' },
+  service: { own: 'Cung cấp dịch vụ', want: 'Cần dịch vụ', availability: ['Đang cần dịch vụ', 'Đã tìm được'], priceLabel: 'Giá muốn trả' },
+};
+function withNeed(c) {
+  const n = NEED[c.need];
+  if (!n) return c;
+  return { ...c, variant: { key: 'needKind', value: n.want, availability: n.availability, priceLabel: n.priceLabel },
+    fields: [{ key: 'needKind', label: 'Bạn cần hay bạn có?', type: 'select', options: [n.own, n.want], filter: true, fallback: n.own, preset: n.own },
+      ...c.fields.map((f) => (c.ownOnly.includes(f.key) ? { ...f, when: ['needKind', n.own, n.own] } : f))] };
+}
+
 const DEFINITIONS = [
-  { slug: 'cho-viet', name: 'Chợ Việt Macao', icon: '🛍️', isFree: true, availability: GOODS,
+  { slug: 'cho-viet', name: 'Chợ Việt Macao', need: 'goods', ownOnly: ['condition'], icon: '🛍️', isFree: true, availability: GOODS,
     fields: [
       { key: 'productType', label: 'Nhóm hàng', type: 'select', options: ['Thực phẩm', 'Gia dụng', 'Thời trang', 'Khác'], required: true, filter: true, chips: true },
       CONDITION,
@@ -29,7 +42,7 @@ const DEFINITIONS = [
       { key: 'topic', label: 'Chủ đề', type: 'select', options: ['Tin cộng đồng', 'Lao động', 'Cư trú', 'Đời sống'], required: true, filter: true, chips: true },
       { key: 'source', label: 'Nguồn tin', type: 'text', required: true },
     ] },
-  { slug: 'am-thuc', name: 'Ẩm thực Việt', icon: '🍜', availability: ['Còn món', 'Hết món'], banner: 'assets/photos/banner-am-thuc.webp',
+  { slug: 'am-thuc', name: 'Ẩm thực Việt', need: 'goods', ownOnly: ['tags'], icon: '🍜', availability: ['Còn món', 'Hết món'], banner: 'assets/photos/banner-am-thuc.webp',
     fields: [
       { key: 'dishType', label: 'Loại món', type: 'select', options: ['Phở & Bún', 'Cơm & Xôi', 'Bánh mì & Cuốn', 'Chè & Đồ uống'], required: true, filter: true, chips: true },
       { key: 'tags', label: 'Đặc điểm món', type: 'text', placeholder: 'Ví dụ: Không cay, Ăn sáng', hint: 'Cách nhau bằng dấu phẩy', list: true },
@@ -68,39 +81,39 @@ const DEFINITIONS = [
       { key: 'deadline', label: 'Hạn nộp', type: 'date', isDeadline: true, when: ['jobKind', 'Tuyển người'] },
       { key: 'requirements', label: 'Yêu cầu', type: 'textarea' },
     ] },
-  { slug: 'sua-chuyen-nha', name: 'Sửa & Chuyển nhà', icon: '🚚', availability: SERVICE,
+  { slug: 'sua-chuyen-nha', name: 'Sửa & Chuyển nhà', need: 'service', ownOnly: ['provider'], icon: '🚚', availability: SERVICE,
     fields: [
       { key: 'serviceType', label: 'Loại dịch vụ', type: 'select', options: ['Chuyển nhà', 'Điện nước', 'Sửa chữa chung'], required: true, filter: true, chips: true },
       { key: 'scope', label: 'Phạm vi công việc', type: 'text' },
       PROVIDER,
     ] },
-  { slug: 'gui-do', name: 'Gửi đồ VN-MO', icon: '📦', availability: SERVICE,
+  { slug: 'gui-do', name: 'Gửi đồ VN-MO', need: 'service', ownOnly: ['schedule', 'restrictions'], icon: '📦', availability: SERVICE,
     fields: [
       { key: 'direction', label: 'Chiều gửi', type: 'select', options: ['Việt Nam → Macao', 'Macao → Việt Nam', 'Hai chiều'], required: true, filter: true, chips: true },
       { key: 'schedule', label: 'Lịch gửi', type: 'text' },
       { key: 'restrictions', label: 'Hàng không nhận', type: 'text' },
     ] },
-  { slug: 'thanh-ly', name: 'Thanh lý đồ', icon: '🏷️', isFree: true, availability: ['Còn hàng', 'Đã bán'], gift: ['Còn hàng', 'Đã tặng'], fields: [CONDITION,
+  { slug: 'thanh-ly', name: 'Thanh lý đồ', need: 'goods', ownOnly: ['condition', 'reason'], icon: '🏷️', isFree: true, availability: ['Còn hàng', 'Đã bán'], gift: ['Còn hàng', 'Đã tặng'], fields: [CONDITION,
       { key: 'reason', label: 'Lý do thanh lý', type: 'text' } ] },
-  { slug: 've-may-bay', name: 'Vé máy bay', icon: '✈️', availability: SERVICE,
+  { slug: 've-may-bay', name: 'Vé máy bay', need: 'goods', ownOnly: ['provider'], icon: '✈️', availability: SERVICE,
     notice: 'Nền tảng không đặt vé. Hãy kiểm tra giá và điều kiện vé trực tiếp với đơn vị cung cấp.',
     fields: [
       { key: 'route', label: 'Tuyến bay', type: 'text', required: true, placeholder: 'Ví dụ: Macao – Hà Nội' },
       { key: 'travelDate', label: 'Ngày dự kiến', type: 'date' },
       { ...PROVIDER, label: 'Hãng hoặc đơn vị cung cấp' },
     ] },
-  { slug: 'lam-dep', name: 'Làm đẹp', icon: '💅', availability: SERVICE,
+  { slug: 'lam-dep', name: 'Làm đẹp', need: 'service', ownOnly: ['duration'], icon: '💅', availability: SERVICE,
     fields: [
       { key: 'beautyType', label: 'Dịch vụ', type: 'select', options: ['Nail', 'Tóc', 'Da & Spa', 'Trang điểm'], required: true, filter: true, chips: true, search: 'phrase' },
       { key: 'duration', label: 'Thời lượng', type: 'text' },
     ] },
-  { slug: 'cong-nghe', name: 'Công nghệ', icon: '💻', isFree: true, availability: GOODS,
+  { slug: 'cong-nghe', name: 'Công nghệ', need: 'goods', ownOnly: ['condition'], icon: '💻', isFree: true, availability: GOODS,
     fields: [
       { key: 'deviceType', label: 'Loại thiết bị', type: 'select', options: ['Điện thoại', 'Máy tính', 'Phụ kiện', 'Dịch vụ sửa chữa'], required: true, filter: true, chips: true, search: 'phrase' },
       CONDITION,
       { key: 'brand', label: 'Hãng', type: 'text' },
     ] },
-  { slug: 'thuoc-my-pham', name: 'Thuốc & Mỹ phẩm', icon: '💊', availability: GOODS,
+  { slug: 'thuoc-my-pham', name: 'Thuốc & Mỹ phẩm', need: 'goods', ownOnly: ['origin', 'expiry'], icon: '💊', availability: GOODS,
     notice: 'Thông tin do người đăng cung cấp và chưa được xác minh y tế. Hãy hỏi dược sĩ hoặc bác sĩ trước khi dùng.',
     fields: [
       { key: 'productGroup', label: 'Nhóm sản phẩm', type: 'select', options: ['Mỹ phẩm', 'Chăm sóc cá nhân', 'Sản phẩm nhà thuốc'], required: true, filter: true, chips: true },
@@ -115,13 +128,13 @@ const DEFINITIONS = [
     ] },
   { slug: 'rao-vat', name: 'Rao vặt', icon: '📣', isFree: true, availability: null,
     fields: [ { key: 'adType', label: 'Loại tin', type: 'select', options: ['Cần tìm', 'Cho tặng', 'Sự kiện', 'Khác'], required: true, filter: true, chips: true } ] },
-  { slug: 'suc-khoe', name: 'Sức khỏe', icon: '❤️', availability: SERVICE,
+  { slug: 'suc-khoe', name: 'Sức khỏe', need: 'service', ownOnly: ['provider'], icon: '❤️', availability: SERVICE,
     notice: 'Thông tin chỉ để tham khảo, không phải chẩn đoán hay chỉ định điều trị. Khi khẩn cấp hãy gọi 999.',
     fields: [
       { key: 'careType', label: 'Loại dịch vụ', type: 'select', options: ['Phòng khám', 'Nha khoa', 'Thể chất', 'Hỗ trợ tinh thần'], required: true, filter: true, chips: true },
       { ...PROVIDER, required: true },
     ] },
-  { slug: 'giay-to-dich-vu', name: 'Giấy tờ/Dịch vụ', icon: '📄', availability: SERVICE,
+  { slug: 'giay-to-dich-vu', name: 'Giấy tờ/Dịch vụ', need: 'service', ownOnly: ['provider', 'conditions'], icon: '📄', availability: SERVICE,
     fields: [
       { key: 'docService', label: 'Loại dịch vụ', type: 'select', options: ['Dịch thuật', 'Hồ sơ giấy tờ', 'Phiên dịch', 'Khác'], required: true, filter: true, chips: true },
       { ...PROVIDER, required: true },
@@ -131,7 +144,7 @@ const DEFINITIONS = [
 
 // Nhãn hiển thị theo ngôn ngữ đang chọn. f.options giữ nguyên giá trị tiếng Việt vì đó là dữ liệu được lưu và lọc.
 const localizeField = (f) => ({ ...f, label: term(f.label), ...(f.filterLabel && { filterLabel: term(f.filterLabel) }), placeholder: term(f.placeholder), hint: term(f.hint) });
-export const CATEGORIES = DEFINITIONS.map((c, i) => ({
+export const CATEGORIES = DEFINITIONS.map(withNeed).map((c, i) => ({
   hasPrice: true, isActive: true, ...c, sortOrder: i + 1,
   nameVi: c.name, name: term(c.name), notice: term(c.notice), priceLabel: term(c.priceLabel ?? 'Giá'),
   availability: c.availability?.map(term) ?? null, ...(c.gift && { gift: c.gift.map(term) }), ...(c.variant && { variant: { ...c.variant, availability: c.variant.availability.map(term), ...(c.variant.priceLabel && { priceLabel: term(c.variant.priceLabel) }) } }), fields: c.fields.map(localizeField),
@@ -149,11 +162,15 @@ export function wantedOf(slug) {
   const f = c?.fields.find((x) => x.options?.includes('Cần tìm'));
   return f ? { [f.key]: 'Cần tìm' } : null;
 }
+/** Mọi tin đi tìm trên cả chợ: [khóa, các giá trị]. Giống private.is_seeking trong supabase/proposals/listing_offers.sql. */
+export const SEEKING = [['roomKind', ['Cần thuê']], ['jobKind', ['Tìm việc']], ['needKind', ['Cần mua', 'Cần dịch vụ']], ['adType', ['Cần tìm']]];
+/** Chữ gọi tên tin đi tìm ("Cần mua", "Tìm việc"…), '' khi là tin của người có. */
+export const seekingLabel = (l) => { const hit = SEEKING.find(([key, values]) => values.includes(l.attributes?.[key])); return hit ? term(l.attributes[hit[0]]) : ''; };
 export const isWanted = (l) => { const v = getCategory(l.category)?.variant; return Boolean(v) && l.attributes?.[v.key] === v.value; };
 /** Giá tính theo giờ, ngày, tuần hay tháng; '' khi tin không ghi. Chỉ nhận lựa chọn có trong form, vì dữ liệu có thể được ghi thẳng qua API. */
 export const unitOf = (l) => { const f = getCategory(l.category)?.fields.find((x) => x.isUnit); const unit = f && l.attributes?.[f.key]; return f?.options.includes(unit) ? unit : l.priceUnit ?? ''; };
 /** Tin cho không: giá 0, hoặc tin rao vặt "Cho tặng" không ghi giá. */
-export const isFree = (l) => { const c = getCategory(l.category); return Boolean(c?.hasPrice && !c.noFree) && (l.price === 0 || (l.price === null && l.attributes?.adType === 'Cho tặng')); };
+export const isFree = (l) => { const c = getCategory(l.category); return Boolean(c?.hasPrice && !c.noFree) && !isWanted(l) && (l.price === 0 || (l.price === null && l.attributes?.adType === 'Cho tặng')); };
 export const FREE_CATEGORIES = CATEGORIES.filter((c) => c.hasPrice && !c.noFree).map((c) => c.slug);
 /** Các giá trị thỏa một lựa chọn của bộ lọc: chọn "Bao ở" thì tin "Bao ăn ở" cũng đúng. */
 /** Giá trị lọc của trường chọn nhiều nằm trên địa chỉ thành "Wifi,Bếp": tin phải có đủ mọi mục. */
