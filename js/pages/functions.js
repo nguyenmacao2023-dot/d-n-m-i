@@ -8,9 +8,8 @@ import { listStores } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
-import { cityCard, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
+import { cityCard, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { gemGrid, pageHead } from '../ui/sketch.js';
-import { getMode } from '../core/mode.js';
 import { clockIn } from '../core/format.js';
 import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
@@ -58,11 +57,10 @@ const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · 
 
 /** Trang "Sống ở Macao": hôm nay, rồi mọi công cụ và thông tin hằng ngày. */
 export async function livingPage() {
-  const full = getMode() === 'advanced';
   return {
     title: t('nav.living'), nav: 'living',
     body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
-      ${full ? cityCard() : todayRow('#/thoi-tiet')}${weatherAlert()}
+      ${cityCard()}${weatherAlert()}
       ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2>${gemGrid(items.map(([href, name, key, tone]) => [href, name, t(key), tone]), t(title))}</section>`)}
       <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
       <p class="living-clock" data-clocks>${clocks()}</p></div>`,

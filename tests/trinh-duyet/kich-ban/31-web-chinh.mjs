@@ -22,9 +22,9 @@ async function openOff(x, options) {
 }
 
 export default [
-  ...['basic', 'advanced'].map((mode) => [`web chính (${mode}): khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết`, async (x) => {
-    const page = await x.open('#/', { host: LIVE, store: { mode } });
-    if (mode === 'basic') { await page.locator('#nav .nav-post').click(); await page.locator('dialog[open] .qk').waitFor(); } else x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
+  ['web chính: khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết', async (x) => {
+    const page = await x.open('#/', { host: LIVE });
+    x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
     for (const hash of ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
     await x.go(page, '#/dang-nhanh?cach=chu');
     x.same(await shown(page), [0, 1, 0], 'Trang gửi tin nhanh');
@@ -36,7 +36,7 @@ export default [
     x.ok(x.s.quick[0].user_id, 'Tin gửi lên phải có người gửi');
     await x.until(() => x.s.log.some((r) => r.path.includes('/functions/v1/viet-tin')), 'Gửi xong phải nhờ AI viết');
     clean(x);
-  }]),
+  }],
   ['web chính: quản trị viên mở tin chờ thì AI viết sẵn, đăng xong thì rời hàng chờ', async (x) => {
     x.s.quick.push({ id: crypto.randomUUID(), body: 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', phone: '66123456', images: [], shots: [], seller: '', source: '', created_at: new Date().toISOString() });
     const page = await x.open('#/quan-tri', { host: LIVE, user: WHO.sep });
@@ -63,9 +63,10 @@ export default [
   ['tắt Đăng tin nhanh: khối chọn loại tin lên thay đúng chỗ, địa chỉ cũ mở biểu mẫu thường', async (x) => {
     const page = await openOff(x);
     x.same(await shown(page), [0, 0, 0], 'Trang Chợ');
-    const [search, post, tiles, count] = await page.evaluate(() => [...['.searchbar', '.qp', '.gems'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top), document.querySelectorAll('#main .qp').length]);
-    x.ok(count === 1 && search < post && post < tiles, `Khối đăng tin phải đứng ngay dưới ô tìm, một lần: ${[search, post, tiles, count]}`);
+    const [tiles, post, news, count] = await page.evaluate(() => [...['.big-tiles', '.qp', '[data-listings]'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top), document.querySelectorAll('#main .qp').length]);
+    x.ok(count === 1 && tiles < post && post < news, `Khối đăng tin phải đứng trước tin mới, một lần: ${[tiles, post, news, count]}`);
     const fab = () => page.evaluate(() => { const b = document.querySelector('#nav .nav-post'); return getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).opacity !== '0' && b.getBoundingClientRect().height > 0; });
+    await page.locator('#main .qp').scrollIntoViewIfNeeded();
     await x.until(async () => !(await fab()), 'Khối đăng tin còn trên màn hình thì nút Đăng nổi phải ẩn');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await x.until(fab, 'Cuộn qua khối đăng tin thì nút Đăng nổi phải hiện lại');

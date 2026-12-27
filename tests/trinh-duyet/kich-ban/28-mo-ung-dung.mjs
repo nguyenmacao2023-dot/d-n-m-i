@@ -13,21 +13,23 @@ const measure = () => {
   const nav = [...document.querySelectorAll('.bottom-nav a:not(.nav-post)')].map((a) => box(a.lastChild, 'nav'));
   if (nav.slice(1).some((b, i) => b.l - nav[i].r < 5)) bad.push('chữ thanh dưới dính nhau');
   if (nav.some((b) => Math.abs(b.b - nav[0].b) > 1)) bad.push('chữ thanh dưới lệch hàng');
-  const quick = document.querySelector('.qk'); // kiểu Cơ bản: thẻ này nằm trong nút Đăng
-  if (quick && quick.getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('thẻ Đăng tin nhanh bị khuất');
+  const hello = document.querySelector('.market-hello'); const chips = document.querySelector('.tl-chips').getBoundingClientRect(); const search = document.querySelector('.searchbar.is-home').getBoundingClientRect(); const top = document.querySelector('.market-head').getBoundingClientRect();
+  const h = hello.getBoundingClientRect(); if (h.top < top.bottom - 1 || h.bottom > chips.top + 1 || chips.bottom > search.top + 1) bad.push('phần đầu trang đè nhau');
+  if (document.querySelector('.big-tiles').getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('ba ô chính bị khuất');
+  document.querySelectorAll('.big-tiles b, .home-map-go .btn, .qk.is-sen :is(h2, .btn)').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) bad.push(`chữ bị cắt: ${e.textContent}`); });
   return bad;
 };
 
 export default [
-  ['trang Chợ lúc vừa mở: không gì đè nhau, Đăng tin nhanh thấy ngay; mọi cỡ điện thoại, ba ngôn ngữ, hai kiểu, ba buổi', async (x) => {
-    const jobs = ['vi', 'en', 'zh-CN'].flatMap((lang) => ['advanced', 'basic'].flatMap((mode) => [320, 360, 390].map((width) => [lang, mode, width])));
-    const run = async ([lang, mode, width]) => {
-      const page = await x.open('#/', { lang, width, height: 729, store: { mode, theme: width === 390 ? 'light' : 'dark' } });
+  ['trang Chợ lúc vừa mở: không gì đè nhau, Đăng tin nhanh thấy ngay; mọi cỡ điện thoại, ba ngôn ngữ, ba buổi', async (x) => {
+    const jobs = ['vi', 'en', 'zh-CN'].flatMap((lang) => [320, 360, 390].map((width) => [lang, width]));
+    const run = async ([lang, width]) => {
+      const page = await x.open('#/', { lang, width, height: 729, store: { theme: width === 390 ? 'light' : 'dark' } });
       for (const key of ['morning', 'afternoon', 'night']) {
         await page.locator(`[data-db=${key}]`).click();
         await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown === k, key);
         await page.waitForTimeout(450);
-        x.same(await page.evaluate(measure), [], `${lang} ${mode} ${width} ${key}`);
+        x.same(await page.evaluate(measure), [], `${lang} ${width} ${key}`);
       }
       await page.context().close();
     };
@@ -58,6 +60,10 @@ export default [
   }],
   ['bấm Dán bài hoặc Gửi ảnh chụp là vào thẳng, không hỏi tài khoản', async (x) => {
     const page = await x.open('#/');
+    await page.locator('#main .qk.is-sen a[href="#/dang-nhanh"]').click();
+    await page.locator('#main [data-quick]').waitFor();
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Khung đăng tin cùng Sen ở trang Chợ');
+    await x.go(page, '#/dang-tin');
     await page.locator('#main .qk a[href="#/dang-nhanh?cach=chu"]').click();
     await page.waitForFunction(() => document.activeElement?.matches('#main textarea'));
     x.same(await page.locator('#sheet[open]').count(), 0, 'Không hiện bảng đăng nhập');

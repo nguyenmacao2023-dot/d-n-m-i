@@ -1,10 +1,9 @@
-// Banner lớn đầu trang Chợ: ba buổi của Macao, buổi đang diễn ra đứng giữa, kéo sang trái hay phải để xem buổi khác.
+// Khung "Khám phá Macao" ở trang Chợ: ba buổi của Macao, buổi đang diễn ra đứng giữa, kéo sang trái hay phải để xem buổi khác.
 // Chạm thì vuốt, dùng chuột thì kéo, hoặc bấm tên buổi. Không tự chạy, không khóa. Mỗi buổi dẫn đến một trang có nội dung thật.
 // Nút mở trang và ba tên buổi nằm chung một hàng (.db-bar) nên không bao giờ đè lên nhau, dù chữ dài hay máy hẹp.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
-import { getMode } from '../core/mode.js';
 import { periodAt, PERIODS } from '../core/theme.js';
 import { photosOf } from '../data/place-photos.js'; // không gọi data/places.js: danh sách đó nặng, trang chủ chỉ cần một ảnh
 import { civicPhoto } from '../data/civic-photos.js';
@@ -24,7 +23,9 @@ export function slidesFor(now = new Date()) {
   const at = ORDER.indexOf(timeOf(now));
   return [-1, 0, 1].map((step) => { const key = ORDER[(at + step + 3) % 3]; return { key, ...TIMES[key], isNow: step === 0 }; });
 }
-const hello = () => [t(`hr.hello.${periodAt()}`), wish()].filter(Boolean).join(' · ');
+/** Ảnh nền đầu trang Chợ: đúng buổi đang diễn ra. */
+export const heroPhoto = () => TIMES[timeOf()].photo();
+export const hello = () => [t(`hr.hello.${periodAt()}`), wish()].filter(Boolean).join(' · ');
 const slide = ({ key, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" fetchpriority="${isNow ? 'high' : 'low'}" draggable="false">
   <div class="db-text"><p class="db-hello">${isNow ? hello() : t('hr.hours', { from: `${hours[0]}:00`, to: `${hours[1]}:00` })}</p><h2>${t(`hr.${key}.title`)}</h2><p class="db-note">${t(`hr.${key}.text`)}</p></div></article>`;
 const inner = () => { const list = slidesFor(); return html`<div class="db-track" tabindex="0" role="group" aria-label="${t('hr.label')}">${list.map(slide)}</div>
@@ -92,7 +93,7 @@ export function mountDayBanner(root) {
       const go = box.querySelector('.db-go');
       box.dataset.shown = key;
       go.href = href;
-      go.querySelector('span').textContent = t(getMode() === 'advanced' ? `hr.${key}.go` : 'hr.go'); // thẻ kiểu Cơ bản hẹp hơn nên dùng chữ ngắn
+      go.querySelector('span').textContent = t('hr.go');
       box.querySelectorAll('[data-db]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.db === key)));
       box.querySelectorAll('.db-slide').forEach((s, n) => { s.inert = n !== i; });
     };
@@ -103,6 +104,6 @@ export function mountDayBanner(root) {
   start();
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-db]'); if (b) view.go(slidesFor().findIndex((s) => s.key === b.dataset.db)); });
   // Qua mốc giờ thì đổi tại chỗ, không tải lại trang.
-  const again = () => { if (!box.isConnected) { window.removeEventListener('ctm17:period', again); return; } box.innerHTML = String(inner()); start(); };
+  const again = () => { if (!box.isConnected) { window.removeEventListener('ctm17:period', again); return; } box.innerHTML = String(inner()); start(); const top = root.querySelector('.market-photo'); if (top) top.src = heroPhoto().src; };
   window.addEventListener('ctm17:period', again);
 }

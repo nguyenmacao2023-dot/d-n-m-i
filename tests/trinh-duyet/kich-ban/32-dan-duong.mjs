@@ -26,8 +26,8 @@ const click = async (page, id, step) => {
 };
 
 export default [
-  ...['basic', 'advanced'].map((mode) => [`mọi việc đi trong khu Đời sống và Tôi: bấm theo vòng sáng là tới nơi (${mode})`, async (x) => {
-    const page = await x.open('#/', { user: WHO.sep, store: { mode, senMute: true }, height: 740 });
+  ['mọi việc đi trong khu Đời sống và Tôi: bấm theo vòng sáng là tới nơi', async (x) => {
+    const page = await x.open('#/', { user: WHO.sep, store: { senMute: true }, height: 740 });
     for (const [id, end] of [['bus', '#/xe-buyt'], ['money', '#/ty-gia'], ['papers', '#/giay-to'], ['phrase', '#/cau-noi'], ['night', '#/macao-ve-dem']]) {
       await x.go(page, '#/thong-bao');
       await begin(page, id);
@@ -37,7 +37,7 @@ export default [
       await page.click('.sen-tour [data-t=stop]');
       x.same(await page.locator('.sen-ring, .sen-tour').count(), 0, 'Đóng mà còn sót');
     }
-  }]),
+  }],
   ['đăng tin: khoanh nút Đăng, ô chọn loại, ô điện thoại, nút gửi', async (x) => {
     const page = await x.open('#/', { user: WHO.lan, store: { senMute: true } });
     await begin(page, 'post');

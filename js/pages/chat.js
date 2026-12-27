@@ -10,7 +10,6 @@ import { openGate } from '../ui/auth.js';
 import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState, notFound, photo, avatar, pushInvite, bellButton, priceText } from '../ui/components.js';
 import { pageHead } from '../ui/sketch.js';
-import { getMode } from '../core/mode.js';
 import { photosOfPeople } from '../services/live/files.js';
 import { canInvite } from '../services/push.js';
 import { shrinkImage } from '../ui/image.js';
@@ -43,7 +42,7 @@ export async function inboxPage(params, query = {}) {
       list: showRequests ? requestList(asks) : words && !shown.length ? html`<p class="muted chat-none">${t('chat.noMatch', { q: q.trim() })}</p>` : inboxList(shown), canSearch: !showRequests && talks.length > 0 };
   };
   const first = view();
-  return page(html`<h2 class="sr-only">${t(showRequests ? 'chat.requests' : 'chat.conversation')}</h2>${getMode() === 'advanced' && html`<div data-rings>${first.rings}</div>`}
+  return page(html`<h2 class="sr-only">${t(showRequests ? 'chat.requests' : 'chat.conversation')}</h2><div data-rings>${first.rings}</div>
     ${first.canSearch && html`<label class="inbox-find">${icon('m-search')}<input type="search" data-find placeholder="${t('chat.find')}" aria-label="${t('chat.find')}" autocomplete="off"></label>`}<div data-asks-row>${first.asks}</div>${pushInvite(invite)}<div data-inbox>${first.list}</div>`, (root) => {
     const el = root.querySelector('[data-inbox]');
     const find = root.querySelector('[data-find]');

@@ -15,7 +15,7 @@ const text = (key) => {
 
 // Những thứ khác trong ứng dụng, ngoài các việc có hướng dẫn từng bước. Tên nút lấy từ chữ giao diện; {khóa} được thay bằng chữ đó.
 const MORE = [
-  'Mục “{nav.me}” có: {me.posts}, {me.saved}, {store.mine}, {follow.following}, {settings.language}, {settings.title}, {me.help}, {saved.title}, {seen.title}, {account.messages}, {nav.notifications}, {invite.title}, công tắc {me.advanced}. Nút {account.logout} ở cuối trang.',
+  'Mục “{nav.me}” có: {me.posts}, {me.saved}, {store.mine}, {follow.following}, {settings.language}, {settings.title}, {me.help}, {saved.title}, {seen.title}, {account.messages}, {nav.notifications}, {invite.title}, chọn nền {theme.label}. Nút {account.logout} ở cuối trang.',
   'Sửa, xóa, ẩn, đánh dấu đã bán hoặc gia hạn tin của mình: vào “{nav.me}” → “{me.posts}”, mở tin rồi mở “{listing.manage}”. Tin cá nhân hiện 60 ngày, sau đó bấm “{listing.renewLong}”.',
   'Lưu một tin để xem lại: bấm hình trái tim trên tin. Xem lại ở “{nav.me}” → “{me.saved}”.',
   'Muốn được báo khi có tin mới đúng thứ đang tìm: tìm trước, bấm “{saved.save}”. Xem lại ở “{nav.me}” → “{saved.title}”.',
@@ -30,7 +30,6 @@ const MORE = [
   'Ứng dụng KHÔNG chuyển tiền và không giữ tiền của ai; ai hỏi app có gửi tiền được không thì nói ngay điều này (đây là câu hỏi về ứng dụng, đừng từ chối). “{live.remit}” chỉ giúp so tỷ giá và phí do bạn tự hỏi rồi nhập vào, xem nơi nào người nhà nhận được nhiều nhất.',
   'Chữ nhỏ khó đọc: ứng dụng chưa có nút chỉnh cỡ chữ. Có thể dùng hai ngón tay kéo ra để phóng to trang, hoặc tăng cỡ chữ trong phần Cài đặt của điện thoại hay trình duyệt.',
   'Mục “{nav.explore}”: đọc và viết bài cho cộng đồng, bình luận.',
-  'Muốn ít hoặc nhiều hình: đổi giữa “{mode.basic}” và “{mode.advanced}” ở trang “{nav.me}”. Chức năng giống nhau.',
   'Về Sen: kéo chú mèo đi chỗ khác được; bấm vào mèo có “{sen.menu.help}”, “{sen.menu.talk}”, “{sen.menu.play}”, “{sen.menu.rest}”. Trong “{sen.menu.help}” có nút “{sen.tour.start}” để khoanh đúng nút cần bấm.',
 ];
 

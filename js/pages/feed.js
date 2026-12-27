@@ -13,7 +13,6 @@ import { getArea } from '../ui/actions.js';
 import { topBar, menuButton, searchBar, emptyState, firstListing } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
 import { pageHead } from '../ui/sketch.js';
-import { getMode } from '../core/mode.js';
 import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
 import { saveSearchButton } from '../ui/mine.js';
 import { openedSearch } from '../core/mine.js';
@@ -90,14 +89,13 @@ export async function feedPage(_, query) {
   const category = market ? getCategory(query.category) : null;
   const searching = query.searching || query.q;
   const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query)]);
-  const full = getMode() === 'advanced';
   const searchButton = html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'm-search')}</button>`;
   return {
     title: t(market ? 'feed.market' : 'nav.explore'), nav: market ? 'home' : 'explore',
     body: html`${market ? topBar({ title: t('all.listings'), actions: html`${searchButton}${menuButton()}` })
-      : pageHead(t('nav.explore'), html`${searchButton}<a class="${full ? 'icon-btn' : 'head-link'}" href="#/viet-bai" ${full ? html`aria-label="${t('post.write')}"` : ''}>${full ? icon('m-plus') : t('post.write')}</a>`)}
+      : pageHead(t('nav.explore'), html`${searchButton}<a class="icon-btn" href="#/viet-bai" aria-label="${t('post.write')}">${icon('m-plus')}</a>`)}
       <div class="feed-top">${searching && searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true })}
-      ${!market && html`${full && !searching && stories()}<nav class="chips feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a class="chip" data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}</nav>`}</div>
+      ${!market && html`${!searching && stories()}<nav class="chips feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a class="chip" data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}</nav>`}</div>
       ${isDemo && html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>`}
       ${tab === 'for-you' && !searching && rail}
       ${market && categoryRail(await listCategories(), category, query)}${market && needSwitch(category, PATH, { ...query, tab: 'mua-ban' })}

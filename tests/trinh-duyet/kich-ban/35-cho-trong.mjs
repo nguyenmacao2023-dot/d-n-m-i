@@ -5,9 +5,9 @@ import { main, has } from '../thao-tac.mjs';
 const wipe = (x) => { for (const table of ['listings', 'listing_images', 'favorites']) x.s.db[table].length = 0; };
 
 export default [
-  ...['basic', 'advanced'].map((mode) => [`chợ trống (${mode}): khách chọn thứ đang cần, đăng nhập nhanh xong là được báo; chỗ còn lại dẫn tới phần dùng được`, async (x) => {
+  ['chợ trống: khách chọn thứ đang cần, đăng nhập nhanh xong là được báo; chỗ còn lại dẫn tới phần dùng được', async (x) => {
     wipe(x);
-    const page = await x.open('#/', { store: { mode } });
+    const page = await x.open('#/');
     await main(page, '.open-need').waitFor();
     const text = await main(page, '[data-listings]').innerText();
     x.ok(has(text, x.t('open.title')) && !has(text, x.t('home.first')) && !has(text, x.t('empty.post')), 'Không nhắc lại lời mời đăng tin');
@@ -25,7 +25,7 @@ export default [
       await x.ready(page);
       x.ok((await main(page, 'h1').first().innerText()).trim().length > 1, `${href} mở được`);
     }
-  }]),
+  }],
   ['chợ trống: có tin đầu tiên thì khối này mất, tin hiện ra; người đã đăng nhập mà máy chủ chưa trả lời được phần báo tin thì chỉ là liên kết', async (x) => {
     const keep = structuredClone(x.s.db.listings);
     wipe(x);

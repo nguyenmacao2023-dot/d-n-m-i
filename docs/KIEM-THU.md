@@ -51,7 +51,7 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 | `14-tim-kiem` | Khớp trọn từ lên trước, phân trang, tìm theo khu vực và loại hình |
 | `15-ban-do-goi` | Tìm và bàn phím trên bản đồ, ghim trùng tòa nhà, màn hình ngang, cuộc gọi đến, liên kết đăng nhập, ô nhập sai |
 
-| `23-hai-kieu`, `24-macao-ve-dem` | Hai kiểu giao diện, banner theo buổi, Macao theo buổi và về đêm |
+| `23-mot-giao-dien`, `24-macao-ve-dem` | Một giao diện, thứ tự trang Chợ, banner theo buổi, Macao theo buổi và về đêm |
 | `25-dang-tin-nhanh` | Khách viết tin rồi mới đăng nhập, ảnh còn nguyên, ô nâng cao, khung báo đăng xong |
 
 Ô không bắt buộc nằm trong "Thêm chi tiết": gọi `await x.more(form)` trước khi điền.

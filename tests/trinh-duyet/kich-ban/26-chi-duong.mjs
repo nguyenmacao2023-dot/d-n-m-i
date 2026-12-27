@@ -89,7 +89,7 @@ export default [
   }],
   ['bảng chỉ đường gọn trên màn hẹp, ba ngôn ngữ, sáng và tối; bản đồ thấy ngay không phải cuộn', async (x) => {
     for (const [lang, width, theme] of [['vi', 320, 'dark'], ['en', 320, 'light'], ['zh-CN', 360, 'dark'], ['vi', 360, 'light']]) {
-      const page = await open(x, { lang, width, height: 729, store: { theme, mode: 'basic' } });
+      const page = await open(x, { lang, width, height: 729, store: { theme } });
       await gate(page);
       for (const mode of ['transit', 'walking', 'driving']) {
         await page.locator(`[data-dir-mode=${mode}]`).click();

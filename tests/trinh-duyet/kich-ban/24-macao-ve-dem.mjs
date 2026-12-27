@@ -1,7 +1,7 @@
 // "Macao về đêm" và ba gợi ý theo giờ, đi như người dùng thật.
 export default [
   ['banner trang Chợ: mỗi buổi mở đúng trang, trang có nội dung, chuyển qua lại được giữa ba buổi', async (x) => {
-    const page = await x.open('#/', { store: { mode: 'basic' } });
+    const page = await x.open('#/');
     const hrefs = [];
     for (const key of ['afternoon', 'morning', 'night']) {
       await page.locator(`[data-db=${key}]`).click();

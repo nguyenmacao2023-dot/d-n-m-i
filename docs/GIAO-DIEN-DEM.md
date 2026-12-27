@@ -1,10 +1,11 @@
-# Giao diện Macao đêm, hai kiểu Cơ bản và Nâng cao
+# Giao diện Macao đêm
 
 Chỉ có trên `preview-ui`, chưa lên `main`. Dựng lại ngày 25/12/2026 theo 10 ảnh phác thảo của chủ dự án (5 màn, mỗi màn hai kiểu).
 
 ## Bố cục
 
-- Công tắc **Cơ bản / Nâng cao** ở trang Tôi và Cài đặt, mặc định Cơ bản, nhớ trên máy (`ctm17:mode`). Hai kiểu có cùng chức năng, cùng dữ liệu, cùng thứ tự các phần; khác nhau ở cách trình bày thẻ.
+- Chỉ còn **một giao diện** (27/12/2026, theo ý chủ chợ). Công tắc Cơ bản / Nâng cao đã bỏ; máy từng chọn Cơ bản tự sang giao diện này. Nhãn `data-mode="advanced"` trên thẻ `html` vẫn giữ vì css bám vào đó.
+- Trang Chợ từ trên xuống: ảnh và lời chào, ô tìm, ba ô lớn (Phòng trọ, Việc làm, Mua bán, kèm số tin thật, không ghi số 0), ô Bản đồ người Việt, năm mục nhỏ, khung Đăng tin cùng Sen, tin mới, rồi các phần còn lại. Hình ở ô bản đồ vẽ sẵn bằng `node tools/ban-do-nho.mjs`.
 - **`css/mau.css`** là nơi duy nhất ghi kích thước, khoảng cách và kiểu thẻ theo ảnh phác thảo. Tệp này nạp sau cùng. Muốn chỉnh cho giống ảnh hơn thì sửa ở đây.
 - `js/ui/sketch.js`: ô danh mục, hàng tin, thẻ ảnh, thẻ lớn dùng chung cho các trang.
 - `js/ui/day-banner.js`: banner lớn ở trang Chợ. Ba thẻ sáng, chiều, đêm; thẻ hợp giờ Macao đứng giữa, thò mép hai thẻ bên. Nút mở trang và ba nút Sáng, Chiều, Đêm nằm chung một hàng dưới banner nên không đè nhau; vuốt hoặc kéo chuột cũng được; không tự chạy. Qua mốc giờ thì đổi tại chỗ.

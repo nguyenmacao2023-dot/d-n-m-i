@@ -1,24 +1,38 @@
-// Hai kiểu giao diện Cơ bản và Nâng cao, thanh dưới mới, trang Sống ở Macao, tin nhắn mẫu.
+// Một giao diện duy nhất, thanh dưới, trang Sống ở Macao, tin nhắn mẫu.
 import { sideways, contrast } from '../do-trang.mjs';
 import { WHO } from '../may-chu-gia.mjs';
 
-const basic = { store: { mode: 'basic' } };
 export default [
-  ['mặc định là Cơ bản; hai kiểu có cùng banner theo buổi, tám ô, khối đăng tin; bật Nâng cao ở trang Tôi thì nhớ sau khi tải lại', async (x) => {
-    const page = await x.open('#/', { store: { mode: null } });
-    const parts = () => page.evaluate(() => ['.db-slide', '.gems a', '.qp-types a'].map((s) => document.querySelectorAll(`#main ${s}`).length).join());
-    const look = () => page.evaluate(() => document.documentElement.dataset.mode);
-    x.same([await look(), await parts()], ['basic', '3,8,0'], 'Cơ bản: các loại đăng nằm trong nút Đăng');
-    await x.go(page, '#/tai-khoan');
-    await page.locator('#main [data-action=mode][data-id=advanced]').click();
-    await page.waitForFunction(() => document.documentElement.dataset.mode === 'advanced');
-    await x.go(page, '#/');
-    await page.reload();
-    await x.ready(page);
-    x.same([await look(), await parts()], ['advanced', '3,8,6'], 'Nâng cao');
+  ['máy từng chọn Cơ bản cũng tự sang giao diện mới; không còn công tắc kiểu; trang chủ đủ mọi phần, đúng thứ tự', async (x) => {
+    for (const mode of ['basic', 'advanced', null]) {
+      const page = await x.open('#/', { store: { mode }, user: WHO.lan });
+      x.same(await page.evaluate(() => document.documentElement.dataset.mode), 'advanced', `Đang lưu ${mode}`);
+      if (mode !== 'basic') continue;
+      await page.locator('#main .latest .photo-card').first().waitFor();
+      const parts = ['.market-top', '.searchbar', '.big-tiles', '.home-map', '.more-tiles', '.qk.is-sen', '.latest', '.qp', '[data-day-banner]', '.home-foot'];
+      const tops = await page.evaluate((all) => all.map((s) => { const e = document.querySelectorAll(`#main ${s}`); return e.length === 1 ? e[0].getBoundingClientRect().top : -1; }), parts);
+      x.ok(tops.every((y, i) => y >= 0 && (i === 0 || y > tops[i - 1])), `Thứ tự: ${tops.map(Math.round)}`);
+      x.same(await page.evaluate(() => ['.big-tiles a', '.more-tiles a', '.qp-types a', '.db-slide'].map((s) => document.querySelectorAll(`#main ${s}`).length)), [3, 5, 6, 3], 'Đủ các ô');
+      await x.until(async () => /^\d/.test(await page.locator('[data-count-of=thanh-ly]').innerText()), 'Số tin ở ô Mua bán');
+      for (const hash of ['#/tai-khoan', '#/tai-khoan/cai-dat']) { await x.go(page, hash); x.same(await page.locator('#main [data-action=mode]').count(), 0, `${hash}: công tắc kiểu`); }
+      x.ok(await page.locator('#main [data-action=theme]').count(), 'Vẫn chọn được Sáng hoặc Tối');
+    }
+  }],
+  ['tin mới ở trang chủ: đổi qua Cho thuê, bán và Người đang cần ngay tại chỗ', async (x) => {
+    const page = await x.open('#/');
+    const tab = (id) => page.locator(`#main [data-tab="${id}"]`);
+    await page.locator('#main .latest .photo-card').first().waitFor();
+    const first = await page.locator('#main [data-latest] .photo-card').count();
+    await tab('can').click();
+    await page.locator('#main [data-latest]:not([aria-busy])').waitFor();
+    x.ok(await page.evaluate(() => location.hash) === '#/' && !(await page.locator('#main [data-latest]').innerText()).includes('Xe đạp gấp'), 'Tin bán lẫn vào người đang cần');
+    await tab('ban').click();
+    await page.locator('#main [data-latest] .photo-card').first().waitFor();
+    await tab('').click();
+    x.same(await page.locator('#main [data-latest] .photo-card').count(), first, 'Trở lại Mới nhất');
   }],
   ['thanh dưới năm mục và nút Đăng nổi; Sống ở Macao gom tỷ giá, bản đồ, công cụ', async (x) => {
-    const page = await x.open('#/', { ...basic, user: WHO.lan });
+    const page = await x.open('#/', { user: WHO.lan });
     x.same(await page.locator('#nav a:not(.nav-post)').count(), 5, 'Số mục');
     await page.locator('#nav .nav-living').click();
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
@@ -29,8 +43,8 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/dang-tin') && !document.querySelector('dialog[open]'));
     await page.locator('#nav a.nav-post').waitFor({ state: 'detached' });
   }],
-  ['Cơ bản: không tràn ngang, đủ tương phản ở trang chủ và Sống ở Macao', async (x) => {
-    const page = await x.open('#/', basic);
+  ['không tràn ngang, đủ tương phản ở trang chủ và Sống ở Macao', async (x) => {
+    const page = await x.open('#/');
     for (const hash of ['#/', '#/song-o-macao']) {
       await x.go(page, hash);
       for (const width of [320, 390, 1280]) { await page.setViewportSize({ width, height: 800 }); x.same((await page.evaluate(sideways)).join('; '), '', `${hash} ${width}px`); }
@@ -38,7 +52,7 @@ export default [
     }
   }],
   ['Xem thử: tin nhắn mẫu gửi được trên máy, gọi mẫu mở rồi gác máy, không gọi máy chủ', async (x) => {
-    const page = await x.open('#/tai-khoan/tin-nhan', { store: { mode: 'basic', demo: true } });
+    const page = await x.open('#/tai-khoan/tin-nhan', { store: { demo: true } });
     await page.locator('#main a[href="#/tro-chuyen/mau-1"]').click();
     await page.locator('#main [data-demo-chat] textarea').fill('Thử một tin');
     await page.locator('#main [data-demo-chat] .send').click();
@@ -48,7 +62,7 @@ export default [
     x.same(await page.locator('dialog.call').count(), 0, 'Màn hình gọi còn lại');
   }],
   ['đang mở trang, qua mốc giờ thì tự đổi giao diện, không tải lại; chọn Sáng thì giữ sáng', async (x) => {
-    const page = await x.open('#/', { store: { mode: 'basic', theme: null } });
+    const page = await x.open('#/', { store: { theme: null } });
     await page.clock.install({ time: new Date('2026-12-25T16:59:00+08:00') });
     await page.reload();
     await x.ready(page);

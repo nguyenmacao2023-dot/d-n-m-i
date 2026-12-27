@@ -83,7 +83,7 @@ export function createTest({ browser, app, origin }) {
     same(got, want, message) { const [a, b] = [got, want].map((x) => JSON.stringify(sortKeys(x))); if (a !== b) throw new Failure(`${message}: cần ${b}, nhận được ${a}`); },
     /** Đợi tới khi điều kiện đúng (dữ liệu trên máy chủ giả đổi sau khi mạng chạy xong). */
     async until(check, message, ms = 6000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Failure(`${message} (đợi ${ms} ms)`); await new Promise((r) => { setTimeout(r, 40); }); } },
-    // Phần lớn bài thử dựa vào trang chủ đầy đủ (kiểu Nâng cao). Kiểu Cơ bản, mặc định của ứng dụng, có bài riêng ở kich-ban/23-hai-kieu.mjs.
+    // Chỉ còn một giao diện; máy từng chọn Cơ bản có bài riêng ở kich-ban/23-mot-giao-dien.mjs.
     async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null, agent = null, before = null, hoiLai = false } = {}) {
       const context = await browser.newContext({ viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, ...(agent && { userAgent: agent }), permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);

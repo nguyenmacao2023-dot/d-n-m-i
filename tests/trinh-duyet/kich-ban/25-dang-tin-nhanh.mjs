@@ -85,17 +85,16 @@ export default [
     x.same(x.s.db.posts.filter((p) => p.content.includes('sửa xe đạp')).map((p) => p.author_id), [WHO.minh], 'Bài đã đăng');
   }],
   ['nút Đăng nổi không che hàng chọn loại ở trang Chợ; cuộn qua thì hiện lại, sang trang khác thì hiện', async (x) => {
-    for (const mode of ['basic', 'advanced']) for (const [width, height] of [[320, 640], [360, 780], [390, 844]]) {
-      const page = await x.open('#/', { width, height, store: { mode } });
+    for (const [width, height] of [[320, 640], [360, 780], [390, 844]]) {
+      const page = await x.open('#/', { width, height });
       const clash = () => page.evaluate(() => {
         const fab = document.querySelector('#nav .nav-post');
         if (getComputedStyle(fab).visibility === 'hidden') return [];
         const f = fab.getBoundingClientRect();
         return [...document.querySelectorAll('.qp a')].filter((a) => { const r = a.getBoundingClientRect(); return r.right > f.left + 4 && r.left < f.right && r.bottom > f.top + 14 && r.top < f.bottom - 4; }).map((a) => a.textContent.trim());
       });
-      for (const y of [0, 120, 240, 360, 480]) { await page.evaluate((n) => window.scrollTo({ top: n, behavior: 'instant' }), y); await page.waitForTimeout(320); x.same(await clash(), [], `${mode} ${width}x${height}, cuộn ${y}`); }
-      // Kiểu Cơ bản: khối này nằm gần cuối trang, nên lên đầu trang để nút hiện lại.
-      await page.evaluate((m) => window.scrollTo({ top: m === 'basic' ? 0 : document.querySelector('.qp').getBoundingClientRect().bottom + scrollY, behavior: 'instant' }), mode);
+      for (const y of [0, 120, 240, 360, 480]) { await page.evaluate((n) => window.scrollTo({ top: n, behavior: 'instant' }), y); await page.waitForTimeout(320); x.same(await clash(), [], `${width}x${height}, cuộn ${y}`); }
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#nav .nav-post')).visibility === 'visible');
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await x.go(page, '#/song-o-macao');
