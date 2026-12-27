@@ -8,7 +8,10 @@ import { guessTyped } from './quick-rules.js';
 import { findPhotos, matchCrops, matchRows, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
-export const sendQuick = ({ body, phone, images, shots, seller, source }) => api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
+export const sendQuick = async ({ body, phone, images, shots, seller, source }) => {
+  await api.rpc('submit_quick_post', { p_body: body, p_phone: phone, p_images: images, p_shots: shots, p_seller: seller, p_source: source }, { timeout: 60000 });
+  writeStore('cho-bot', true);
+};
 // Danh sách chỉ lấy chữ: mỗi ảnh chụp vài trăm KB, tải kèm thì ba mươi tin trên mạng chậm là quá giờ, trang không mở được.
 export const listQuick = async () => (hasFeature('dangNhanh') ? api.rpc('admin_quick_posts?select=id,body,phone,created_at,seller,source,draft,user_id', {}) : []);
 const photos = new Map();
@@ -29,6 +32,14 @@ export const deleteQuick = async (id) => { await api.rpc('delete_quick_post', { 
 
 /** Tin chờ của chính mình, và câu trả lời cho điều bot hỏi. */
 export const myQuick = async () => (hasFeature('botHoi') ? api.rpc('my_quick_posts', {}) : []);
+/** Tin của mình mà bot đang chờ trả lời. Máy này chưa gửi tin chờ nào thì không hỏi máy chủ. */
+export async function askedQuick() {
+  if (!readStore('cho-bot', false)) return [];
+  const rows = await myQuick();
+  if (!rows.length) writeStore('cho-bot', false);
+  return rows.filter((r) => r.draft && r.answers < 3 && readQuickDraft(r.draft).askMessage);
+}
+export const skipQuick = (id) => api.rpc('skip_quick_question', { p_id: id });
 export const answerQuick = (id, answer) => api.rpc('answer_quick_post', { p_id: id, p_text: answer });
 
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
@@ -46,7 +57,10 @@ export function readQuickDraft(ai) {
     if (f.type === 'checks') attributes[key] = text(value).split(',').map((v) => v.trim()).filter((v) => f.options.includes(v));
     else if (f.type !== 'select' || f.options.includes(value)) attributes[key] = value;
   }
-  const verdict = VERDICTS.includes(ai.verdict) ? ai.verdict : 'ask';
+  const skipped = ai.skipped === true;
+  const told = VERDICTS.includes(ai.verdict) ? ai.verdict : 'ask';
+  // Người gửi nói không có gì thêm, AI cũng không nhắc gì: hết việc phải hỏi. Ô bắt buộc còn trống thì form vẫn đòi.
+  const verdict = skipped && told === 'ask' && !ai.warnings?.length ? 'ready' : told;
   const currency = ['MOP', 'HKD', 'CNY', 'USD', 'VND'].includes(ai.currency) ? ai.currency : 'MOP';
   const items = (ai.items ?? []).map((i) => ({ name: text(i.name).trim().slice(0, 80), price: text(i.price).replace(/\D/g, ''), unit: text(i.unit).trim().slice(0, 12), photo: Number(i.photo) || 0 })).filter((i) => i.name).slice(0, 20);
   // Bảng giá do web tự xếp, mỗi món một dòng. Nhiều món thì không chọn một giá chung.
@@ -57,7 +71,7 @@ export function readQuickDraft(ai) {
   // Không phải tin rao thì không chọn sẵn danh mục, để không lỡ tay đăng vào chợ.
   const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000 - when.length) + when,
     price: items.length > 1 ? '' : text(ai.price).replace(/\D/g, ''), currency, area: text(ai.area), attributes };
-  return { verdict, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], alone: ai.alone === true, postedAt: text(ai.posted_at) };
+  return { verdict, skipped, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], alone: ai.alone === true, postedAt: text(ai.posted_at) };
 }
 
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));

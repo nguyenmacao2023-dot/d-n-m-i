@@ -345,6 +345,7 @@ fieldset.field.checks .check span { min-height: 44px; display: inline-flex; alig
 .quick-shots-note { margin-top: 12px; }
 /* Khung ảnh cao cố định: ảnh về sau không đẩy các nút bên dưới đi chỗ khác, khỏi bấm nhầm. */
 .quick-lead { display: grid; place-items: center; height: 220px; border-radius: 12px; overflow: hidden; background: var(--surface-2); color: var(--text-2); }
+.quick-lead, .quick-preview h3 { cursor: pointer; }
 .quick-lead img { width: 100%; height: 100%; object-fit: contain; }
 .quick-wait { aspect-ratio: 3 / 4; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .quick-pick { display: grid; gap: 4px; }

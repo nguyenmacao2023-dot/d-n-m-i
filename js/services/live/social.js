@@ -80,7 +80,7 @@ async function listingPosts(items) {
   const follows = await followSet();
   return items.map((l) => ({ id: LISTING_PREFIX + l.id, type: 'listing', listing: l, createdAt: l.publishedAt, visibility: 'public', status: 'published', content: l.description, media: [],
     author: l.store ? { kind: 'store', id: l.store.id, name: l.store.name, avatar: l.store.logo, isVerified: l.store.isVerified, href: `#/cua-hang/${l.store.id}`, isFollowed: l.store.isFollowed, canFollow: true, isMe: false }
-      : { ...personAuthor(l.isAnon ? ANON : l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows), avatar: l.sellerAvatar },
+      : { ...personAuthor(l.isAnon ? ANON : l.ownerId, { display_name: l.sellerName, is_public: l.sellerIsPublic }, follows), avatar: l.sellerAvatar, ...(l.proxyBy && { href: null, canFollow: false }) }, // tin đăng hộ: tên này không phải tài khoản của người đăng
     isMine: l.ownerId === getUser()?.id, isLiked: l.isFavorited, likeCount: l.favoriteCount, commentCount: l.commentCount }));
 }
 export async function getPost(id) {

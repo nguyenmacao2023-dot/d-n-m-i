@@ -55,7 +55,7 @@ if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền 
 goc_cu=$goc; db=da_co_nhanh; fresh; for f in $quick quick_posts_account quick_posts_ai; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_nhanh
 db=quick_posts_push; echo "--- $db"; try_one
 db=da_co_bao; fresh; for f in quick_posts_push quick_posts_answer quick_posts_push_ask; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_bao
-db=office; echo "--- $db"; try_one; goc=$goc_cu
+for db in office quick_posts_skip; do echo "--- $db"; try_one; done; goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

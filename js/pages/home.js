@@ -17,7 +17,7 @@ import { getArea } from '../ui/actions.js';
 import { dayBanner, mountDayBanner, dragTrack, bannerCredits } from '../ui/day-banner.js';
 import { gemGrid, pageHead, secHead } from '../ui/sketch.js';
 import { todayChips, todayRow, weatherAlert, mountTodayLine } from '../ui/today-line.js';
-import { quickCard, quickPost, needBlock, mountQuickPost } from '../ui/post-types.js';
+import { quickCard, quickPost, needBlock, mountQuickPost, botAsks } from '../ui/post-types.js';
 import { installBar } from '../ui/install-bar.js';
 import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, laterBox, fillLater, priceText, favoriteButton } from '../ui/components.js';
 import { shopCard } from './functions.js';
@@ -140,6 +140,7 @@ export async function homePage() {
         ${dayBanner()}${todayChips()}</header>
       ${search}
       ${top}
+      <div data-asks></div>
       ${tiles()}
       ${rest}
       ${searchBlock(searches)}
@@ -149,6 +150,7 @@ export async function homePage() {
       ${laterBox('news')}
       ${foot}</div>` : html`<div class="market">${installBar()}
       ${pageHead('Chợ Việt Macao', bellButton())}
+      <div data-asks></div>
       ${search}
       ${mainTiles()}
       <div data-listings>${listings ?? waiting(full)}</div>
@@ -160,6 +162,7 @@ export async function homePage() {
       ${foot}</div>`,
     mount(root) {
       mountDayBanner(root);
+      botAsks().then((note) => { const box = root.querySelector('[data-asks]'); if (note && box) box.innerHTML = String(note); });
       mountTodayLine(root);
       mountQuickPost(root);
       mountSpots(root);

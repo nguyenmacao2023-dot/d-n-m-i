@@ -2,6 +2,8 @@
 import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import { html } from '../core/html.js';
+import { readStore } from '../core/storage.js';
+import { getUser } from '../services/session.js';
 import { icon } from './icons.js';
 import { categoryIcon } from './components.js';
 import { gem } from './sketch.js';
@@ -12,6 +14,16 @@ const TYPES = [
   ['bai', 'm-chat', 'o', null, '#/viet-bai'], ['quan', 'm-food', 'r', null, '#/de-xuat-dia-diem'],
 ];
 export const POST_TYPES = TYPES.map(([id, name, tone, category, href]) => ({ id, name, tone, category, href: href ?? `#/dang-tin?category=${category}` }));
+
+/** Bot đang chờ câu trả lời thì nhắc ngay chỗ người gửi hay ghé: máy chưa bật thông báo vẫn biết. Phần tin chờ khá nặng nên chỉ tải khi máy này từng gửi tin chờ. */
+export async function botAsks() {
+  if (!getUser() || !readStore('cho-bot', false)) return '';
+  try {
+    const { askedQuick, readQuickDraft } = await import('../services/quick.js');
+    const [row, ...more] = await askedQuick();
+    return row ? html`<a class="notice" data-bot-asks href="#/dang-nhanh">${icon('message-circle')}<span><b>${t('quick.asked', { title: readQuickDraft(row.draft).values.title })}${more.length ? ` (+${more.length})` : ''}</b></span></a>` : '';
+  } catch (error) { console.warn(error); return ''; }
+}
 
 /** Đăng tin nhanh: gửi ảnh chụp hoặc dán bài có sẵn, không cần tài khoản. Đứng ngay đầu trang Chợ và đầu mọi trang đăng;
     thêm loại đăng mới vào TYPES thì trang của loại đó cũng phải mở đầu bằng thẻ này (tests/trinh-duyet/kich-ban/25-dang-tin-nhanh.mjs kiểm). Database chưa có phần này thì trả về false. */

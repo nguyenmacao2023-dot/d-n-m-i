@@ -556,6 +556,7 @@ export function createServer({ categories = {} } = {}) {
       return true;
     },
     my_quick_posts: (a, me) => quick.filter((q) => q.user_id === (me?.id ?? me)).map((q) => ({ answers: 0, draft: null, ...q })),
+    skip_quick_question: (a) => { const q = quick.find((x) => x.id === a.p_id); q.draft = { ...q.draft, ask_message: '', skipped: true }; return null; },
     answer_quick_post: (a) => { const q = quick.find((x) => x.id === a.p_id); Object.assign(q, { body: `${q.body}\n\nNgười gửi trả lời: ${a.p_text}`, draft: null, answers: (q.answers ?? 0) + 1 }); return null; },
     add_quick_lesson: (a) => { lessons.push({ ...a, changed: JSON.stringify(a.p_bot) !== JSON.stringify(a.p_final) }); return null; },
     quick_lesson_stats: () => ({ total: lessons.length, same: lessons.filter((x) => !x.changed).length }),

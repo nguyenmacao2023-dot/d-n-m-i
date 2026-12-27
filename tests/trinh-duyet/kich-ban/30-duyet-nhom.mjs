@@ -154,6 +154,52 @@ export default [
     await page.getByText(x.t('quick.mineWriting')).waitFor();
     x.ok(x.s.quick[0].body.includes('Người gửi trả lời: 100 mop'), 'Chưa nhận câu trả lời');
   }],
+  ['người gửi thấy lời nhắc ở trang Chợ, bấm "Không cần bổ sung" thì bot thôi hỏi và người duyệt đăng được', async (x) => {
+    x.s.quick.push({ ...row('pass ghế', { ...draft('ask', 'Ghế còn mới không ạ?'), title: 'Pass ghế gỗ', description: 'Ghế gỗ còn chắc, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] }), images: [] });
+    const page = await x.open('#/', { user: WHO.lan, store: { 'cho-bot': true } });
+    await page.click('[data-bot-asks]');
+    await page.locator('[data-skip]').click();
+    await page.getByText(x.t('quick.skipped')).waitFor();
+    x.same([x.s.quick[0].draft.ask_message, x.s.quick[0].draft.title, await page.locator('[data-skip]').count()], ['', 'Pass ghế gỗ', 0], 'Bỏ câu hỏi');
+    await page.click('[data-mine] summary');
+    await page.fill('[data-answer] [name=answer]', 'Có hai cái');
+    x.ok(await page.locator('[data-answer] [type=submit]').isEnabled(), 'Vẫn bổ sung được khi đổi ý');
+    await x.go(page, '#/');
+    await page.locator('[data-listings] article').first().waitFor();
+    x.same(await page.locator('[data-bot-asks]').count(), 0, 'Hết câu hỏi thì hết nhắc');
+    const boss = await x.open('#/duyet-tin', { user: WHO.sep });
+    await boss.locator('[data-group=ready] [data-skipped]').waitFor();
+    x.same(await boss.locator('[data-publish]').count(), 1, 'Người duyệt đăng được ngay');
+  }],
+  ['danh sách chờ duyệt: chạm ảnh, tiêu đề hay nút đều mở xem trước, có cả ô vừa điền; đăng xong có đường mở bài', async (x) => {
+    const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] };
+    x.s.quick.push({ ...row('một', good), user_id: WHO.sep }, { ...row('hai', { ...good, title: 'Bán tủ gỗ', description: 'Tủ ba ngăn ở Cotai.', attributes: [] }), user_id: WHO.sep, phone: '66999888' });
+    const page = await x.open('#/duyet-tin', { user: WHO.sep });
+    const card = page.locator('article', { hasText: 'Bán tủ gỗ' });
+    await card.locator('[data-fill] [name=condition]').selectOption('Đã qua sử dụng');
+    for (const part of ['[data-look]', '.quick-lead', 'h3']) {
+      await card.locator(part).click();
+      const seen = await page.locator('#sheet [data-preview]').innerText();
+      x.ok(seen.includes('Bán tủ gỗ') && seen.includes('Tủ ba ngăn') && seen.includes('Đã qua sử dụng'), `Xem trước từ ${part}: ${seen}`);
+      await page.click('#sheet [data-action=close-sheet]');
+    }
+    page.once('dialog', (d) => d.accept());
+    await page.locator('article', { hasText: 'Bán bàn còn tốt' }).locator('[data-publish]').click();
+    await page.click('[data-posted] a');
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/') && document.querySelector('#main h1')?.textContent.includes('Bán bàn còn tốt'));
+  }],
+  ['Cộng đồng: tin đăng hộ thì chạm tên, ảnh đại diện hay ngày giờ đều mở tin', async (x) => {
+    const id = crypto.randomUUID();
+    x.s.addListing({ id, owner_id: WHO.sep, category_id: 'thanh-ly', price: 50, area: 'taipa', title: 'Quạt cây đăng hộ', description: 'Còn chạy tốt.', category_data: { proxy: true, seller: 'Chị Hoa' } });
+    for (const part of ['.person-avatar', 'time']) {
+      const page = await x.open('#/kham-pha?tab=moi-nhat', { user: WHO.lan });
+      const at = page.locator('article', { hasText: 'Quạt cây đăng hộ' }).locator('.sale-seller');
+      await at.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      const box = await at.locator(part).boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForFunction((to) => location.hash === to, `#/tin/${id}`);
+    }
+  }],
   ['bài đã đăng rồi mà gửi lại thì báo trùng và không cho đăng một chạm', async (x) => {
     const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng rất tốt, lấy tại Taipa, gọi trước khi qua.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }], crops: [] };
     x.s.quick.push(row('một', good));

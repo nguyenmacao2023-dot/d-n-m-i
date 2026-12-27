@@ -10,7 +10,7 @@ import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
 import { prepareQuick, publishInput, afterPublish, learn, lessonStats, recentListings } from '../services/quick-publish.js';
 import { toTell, leftToReview } from '../ui/post-types.js';
-import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, deleteQuick, myQuick, answerQuick } from '../services/quick.js';
+import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, deleteQuick, myQuick, answerQuick, skipQuick } from '../services/quick.js';
 import { duplicateWarnings, ageWarnings, postedTwin } from '../services/quick-rules.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite, closePush } from '../services/push.js';
@@ -18,6 +18,7 @@ import { toast, openSheet, closeSheet } from '../ui/overlay.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
 import { photoButton } from '../ui/viewer.js';
+import { openPreview } from './listing.js';
 import { topBar, notice, emptyState, pushInvite } from '../ui/components.js';
 
 /** Hỏi lại người gửi: nhắn trong web (câu soạn sẵn nằm trong ô nhập, người duyệt tự bấm gửi), hoặc chép để dán nơi khác. */
@@ -43,12 +44,16 @@ function mountMine(box) {
   const item = (r) => {
     const made = r.draft && missingOf(r);
     // Bot đã hỏi thành câu thì chỉ hiện câu đó: lời của form ("Hãy chọn…") vô nghĩa ở nơi chỉ có một ô trả lời.
-    const asks = made ? (made.ai.askMessage ? [made.ai.askMessage] : Object.values(made.errors)) : [];
+    const asks = made && !made.ai.skipped ? (made.ai.askMessage ? [made.ai.askMessage] : Object.values(made.errors)) : [];
     return html`<article class="card admin-card" data-mine="${r.id}" style="margin-bottom:12px"><p><b>${made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
       <p class="muted small">${timeAgo(r.created_at)} · ${t(r.draft ? 'quick.mineWaiting' : 'quick.mineWriting')}</p>
       ${asks.length > 0 && r.answers < 3 && html`<form class="form" data-answer="${r.id}"><p class="notice"><span><b>${t('quick.botAsks')}</b><br>${asks.map((a) => html`${a}<br>`)}</span></p>
         <label class="field"><span>${t('quick.reply')}</span><textarea name="answer" rows="2" maxlength="500" required></textarea></label>
-        <button class="btn btn-primary btn-block" type="submit">${t('quick.replySend')}</button></form>`}</article>`;
+        <button class="btn btn-primary btn-block" type="submit">${t('quick.replySend')}</button>
+        ${made.ai.askMessage && hasFeature('khoiHoi') && html`<button class="btn btn-quiet btn-block" type="button" data-skip="${r.id}">${t('quick.noMore')}</button>`}</form>`}
+      ${made?.ai.skipped && html`<p class="muted small">${t('quick.skipped')}</p>`}
+      ${made && !asks.length && r.answers < 3 && html`<details><summary>${t('quick.addMore')}</summary><form class="form" data-answer="${r.id}"><label class="field"><span>${t('quick.addMoreHint')}</span><textarea name="answer" rows="2" maxlength="500" required></textarea></label>
+        <button class="btn btn-quiet btn-block" type="submit">${t('quick.replySend')}</button></form></details>`}</article>`;
   };
   const load = async () => {
     const rows = await myQuick().catch(() => []);
@@ -73,6 +78,17 @@ function mountMine(box) {
       tries = 0;
       await load();
     } catch (error) { toast(error.message, 'error'); button.disabled = false; }
+  });
+  box.addEventListener('click', async (e) => {
+    const skip = e.target.closest('[data-skip]');
+    if (!skip || skip.disabled) return;
+    skip.disabled = true;
+    try {
+      await skipQuick(skip.dataset.skip);
+      skip.closest('form').elements.answer.value = '';
+      toast(t('quick.skippedDone'));
+      await load();
+    } catch (error) { toast(error.message, 'error'); skip.disabled = false; }
   });
   const watch = () => { tries = 0; return load(); };
   watch();
@@ -261,7 +277,9 @@ export async function reviewQuickPage() {
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
       ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}${!ready.has(r.id) && html`<br>${readQuickDraft(r.draft).values.title}`}</span></p>`}
       ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
+      ${r.draft && readQuickDraft(r.draft).skipped && html`<p class="small" data-skipped>${t('quick.senderSkipped')}</p>`}
       ${ready.has(r.id) && preview(ready.get(r.id))}
+      ${ready.has(r.id) && html`<button type="button" class="btn btn-quiet btn-block" data-look>${t('quick.preview')}</button>`}
       ${askButtons(r.draft && readQuickDraft(r.draft).askMessage, r.user_id)}
       ${!r.shots && html`<p class="muted small quick-shots-note" data-loading>${t(r.failed ? 'quick.photosFailed' : 'quick.photosLoading')} ${r.failed && html`<button type="button" class="btn btn-small btn-quiet" data-again="${r.id}">${t('quick.photosAgain')}</button>`}</p>${!r.body && html`<div class="quick-shots"><div class="quick-wait"></div></div>`}`}
       ${r.shots?.length > 0 && html`<p class="muted small quick-shots-note">${t('quick.original')}</p><div class="quick-shots" data-photos>${r.shots.map((src, i) => photoButton(html`<img src="${src}" alt="">`, t('post.photoN', { n: i + 1 })))}</div>`}
@@ -344,6 +362,13 @@ export async function reviewQuickPage() {
   for (let i = 0; i < 3; i++) next();
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-fresh]')) { refresh(); return; }
+    // Chạm nút, ảnh hay tiêu đề đều mở bản xem trước, kèm những ô vừa điền.
+    if (e.target.closest('[data-look], .quick-lead, .quick-preview h3')) {
+      const at = e.target.closest('[data-quick]');
+      const { made, input } = ready.get(at.dataset.quick);
+      openPreview(filled(input, at), made.images, getUser().displayName);
+      return;
+    }
     const again = e.target.closest('[data-again]');
     if (again) { const r = rows.find((x) => x.id === again.dataset.again); r.failed = false; redraw(r); loadPhotos(r); return; }
     const all = e.target.closest('[data-drop-all]');
@@ -382,7 +407,11 @@ export async function reviewQuickPage() {
         toast(t('listing.published'));
         // Tin mình tự đưa lên thì ở lại duyệt tiếp; tin của người khác thì sang trang tin, ở đó có nút báo người gửi.
         const other = quick.user_id && quick.user_id !== getUser().id;
-        if (!other && rows.length > 1) { await takeOut(quick.id); return; }
+        if (!other && rows.length > 1) {
+          go.closest('[data-group]').insertAdjacentHTML('beforebegin', String(html`<p class="notice" data-posted><span>${t('listing.published')}: <a class="text-link" href="#/tin/${id}">${input.title}</a></span></p>`));
+          await takeOut(quick.id);
+          return;
+        }
         leftToReview.set(id, rows.length - 1);
         navigate(`#/tin/${id}`);
       } catch (error) { toast(error.message, 'error'); go.disabled = false; go.textContent = t('quick.publishNow'); }

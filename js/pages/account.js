@@ -25,6 +25,7 @@ import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
+import { botAsks } from '../ui/post-types.js';
 import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
 import { noteBox } from '../ui/mine.js';
 
@@ -77,9 +78,9 @@ const guarded = (title, guestText, render, nav = 'profile') => async (_, query =
 });
 
 export const myListingsPage = guarded(t('account.myPosts'), t('account.myPostsGuest'), async () => {
-  const [items, posts] = await Promise.all([listMyListings(), listMyPosts()]);
-  if (!items.length && !posts.length) return emptyState({ iconName: 'file-text', title: t('account.noPosts'), text: t('account.noPostsText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
-  return html`${items.length > 0 && html`<h2 class="sub-title">${t('account.listingsCount', { n: items.length })}</h2>`}<div class="row-list">${items.map((l) => html`<div class="managed">${listingRow(l)}${ownerStatus(l)}<button class="btn btn-small btn-quiet" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manage')}</button></div>`)}</div>
+  const [items, posts, asks] = await Promise.all([listMyListings(), listMyPosts(), botAsks()]);
+  if (!items.length && !posts.length) return html`${asks}${emptyState({ iconName: 'file-text', title: t('account.noPosts'), text: t('account.noPostsText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` })}`;
+  return html`${asks}${items.length > 0 && html`<h2 class="sub-title">${t('account.listingsCount', { n: items.length })}</h2>`}<div class="row-list">${items.map((l) => html`<div class="managed">${listingRow(l)}${ownerStatus(l)}<button class="btn btn-small btn-quiet" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manage')}</button></div>`)}</div>
     ${posts.length > 0 && html`<h2 class="sub-title">${t('account.postsCount', { n: posts.length })}</h2><div class="person-posts">${posts.map((p) => postCard(p))}</div>`}`;
 });
 

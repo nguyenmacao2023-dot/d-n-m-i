@@ -16,15 +16,14 @@ import { quickCard, typePicker, justPosted, toTell, leftToReview } from '../ui/p
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
-import { toast, openSheet } from '../ui/overlay.js';
+import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { listQuick, quickPhotos, draftQuick, readQuickDraft } from '../services/quick.js';
 import { prepareQuick, afterPublish, learn } from '../services/quick-publish.js';
 import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { openWriter } from '../ui/viet-ho.js';
-import { listingPreview } from './listing.js';
-import { mountGallery } from '../ui/viewer.js';
+import { openPreview } from './listing.js';
 import { topBar, guestState, notice, categoryNotes, notFound } from '../ui/components.js';
 
 const field = (name, label, control, { required = false, hint = '', hidden = false } = {}) => html`<label class="field" data-field="${name}" ${hidden ? 'hidden' : ''}><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
@@ -68,14 +67,6 @@ function valuesOf(l, contacts) {
   const attributes = Object.fromEntries(getCategory(l.category).fields.filter((f) => l.attributes[f.key] !== undefined)
     .map((f) => [f.key, f.type === 'checks' ? l.attributes[f.key] : f.list ? l.attributes[f.key].join(', ') : f.type === 'number' ? readAmount(l.attributes[f.key]).text : l.attributes[f.key]]));
   return { anonymous: Boolean(l.isAnon), proxy: Boolean(l.proxyBy), category: l.category, storeId: l.storeId ?? '', title: l.title, description: l.description, area: l.area ?? '', place: l.place, seller: l.seller ?? '', source: l.source ?? '', price: l.price === null ? '' : readPrice(l.price).text, currency: l.currency, phone: contacts.phone ?? '', attributes };
-}
-
-/** Tin sẽ trông thế nào sau khi đăng, dựng từ đúng những gì đang có trong form. */
-function preview(input, images, by) {
-  // Ô chọn nhiều mà chưa chọn gì thì không hiện thành dòng trống; tin thật cũng bỏ ô đó khi lưu.
-  const attributes = Object.fromEntries(Object.entries(input.attributes ?? {}).filter(([, v]) => !Array.isArray(v) || v.length));
-  return listingPreview({ ...input, attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
-    sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' });
 }
 
 /** Hai danh mục liên quan tới tiền và việc làm phải đứng tên thật, để người khác đỡ bị lừa. */
@@ -448,7 +439,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         saved = false;
       });
       paintPrice();
-      form.querySelector('[data-see]')?.addEventListener('click', () => mountGallery(openSheet(t('quick.preview'), preview(read(), [...images], user.displayName)).querySelector('.gallery')));
+      form.querySelector('[data-see]')?.addEventListener('click', () => openPreview(read(), [...images], user.displayName));
       // Tin của cửa hàng dùng thông tin liên hệ của cửa hàng, nên không hỏi số lần nữa.
       const storeOf = () => stores.find((s) => s.id === form.elements.storeId?.value);
       const paintStore = () => { const usesStore = Boolean(storeOf()?.contacts.phone); form.querySelector('[data-field=phone]').hidden = usesStore; form.querySelector('[data-store-phone]').hidden = !usesStore; };

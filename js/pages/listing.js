@@ -2,6 +2,8 @@ import { t, term } from '../core/i18n.js';
 import { paintAnonAuthor } from '../services/admin.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
+import { openSheet } from '../ui/overlay.js';
+import { readPrice } from '../core/amount.js';
 import { areaName, shortAreaName, isDemo } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
@@ -46,7 +48,14 @@ const labelOf = (f) => (SHORT.includes(f.key) ? t(`ad.f.${f.key}`) : f.label);
 
 /** brief: trang chi tiết đã có khu vực ở cạnh giá và ngày đăng ở thẻ người đăng nên không nhắc lại. between: phần chen giữa sáu ô đầu và các dòng còn lại. */
 /** Xem trước khi duyệt: dựng bằng đúng các khối của trang tin. */
-export function listingPreview(l) {
+export function openPreview(input, images, by) {
+  // Ô chọn nhiều mà chưa chọn gì thì không hiện thành dòng trống; tin thật cũng bỏ ô đó khi lưu.
+  const attributes = Object.fromEntries(Object.entries(input.attributes ?? {}).filter(([, v]) => !Array.isArray(v) || v.length));
+  const box = openSheet(t('quick.preview'), listingPreview({ ...input, attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
+    sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' })).querySelector('.gallery');
+  if (box) mountGallery(box);
+}
+function listingPreview(l) {
   const category = getCategory(l.category);
   return html`<article class="detail is-ad" data-preview>
     ${gallery(l, category?.icon ?? '')}

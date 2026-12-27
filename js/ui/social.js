@@ -82,7 +82,7 @@ function listingPost(p, { full }) {
       <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${statusLine(l)}</span></a>
     ${full && html`<p class="post-text">${p.content}</p>`}
     <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '', p.author.avatar)}
-      <div><h2>${authorLink(p.author)}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
+      <div><h2>${p.author.href ? authorLink(p.author) : html`<a href="#/tin/${l.id}">${authorName(p.author)}</a>`}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
     ${actions(p)}
   </article>`;
 }

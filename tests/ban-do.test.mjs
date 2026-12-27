@@ -109,7 +109,7 @@ test('ba ngôn ngữ đủ chữ; banner theo buổi đứng đầu trang Chợ,
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
   const home = read('js/pages/home.js');
   assert.match(home, /const rest = html`\$\{card && quickPost\(\)\}[\s\S]*data-listings/);
-  assert.equal([...home.matchAll(/\$\{search\}\s*\$\{top\}\s*\$\{tiles\(\)\}/g)].length, 1, 'Nâng cao: thẻ đăng tin ngay dưới ô tìm');
+  assert.equal([...home.matchAll(/\$\{search\}\s*\$\{top\}\s*(?:<div data-asks><\/div>\s*)?\$\{tiles\(\)\}/g)].length, 1, 'Nâng cao: thẻ đăng tin ngay dưới ô tìm');
   assert.match(home, /\$\{search\}\s*\$\{mainTiles\(\)\}\s*<div data-listings>/, 'Cơ bản: ô tìm, ba ô chính, rồi tới tin mới');
   assert.equal([...home.matchAll(/\$\{dayBanner\(\)\}[\s\S]*?\$\{tiles\(\)\}\s*\$\{rest\}/g)].length, 1, 'Nâng cao');
 });

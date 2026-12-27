@@ -119,8 +119,10 @@
 .sale-body .sale-title { display: block; font-size: 16px; line-height: 1.4; }
 .sale-body .status-line { font-size: 13px; }
 .sale > .post-text { padding: 0 14px; font-size: 15px; }
-.sale-seller { display: flex; align-items: center; gap: 10px; margin: 11px 2px 0 14px; }
+.sale-seller { position: relative; display: flex; align-items: center; gap: 10px; margin: 11px 2px 0 14px; }
 .sale-seller > div { flex: 1; min-width: 0; }
+.sale-seller h2 a::after { content: ''; position: absolute; inset: 0; } /* chạm ảnh đại diện hay ngày giờ cũng mở */
+.sale-seller .post-more { position: relative; z-index: 1; }
 .sale-seller .person-avatar { width: 36px; height: 36px; font-size: 15px; }
 .sale-seller .person-avatar.is-store { border-radius: 11px; }
 .sale-seller h2 { font-size: 14px; }
