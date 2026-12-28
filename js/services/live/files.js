@@ -5,6 +5,8 @@ import { requireUser, onSessionChange } from '../session.js';
 
 const pathOfUrl = new Map(); // đường dẫn đang hiển thị -> vị trí trong kho ảnh
 const uploaded = new Map();  // ảnh đã tải lên nhưng chưa lưu xong, để lần thử lại không tải lần nữa
+const planned = new Map();   // ảnh đang tải -> tên đã dành: mất câu trả lời thì gửi lại đúng tên đó, kho không thừa tệp
+const isThere = (error) => error.status === 409 || ['409', 'Duplicate', 'KeyAlreadyExists'].includes(error.code);
 
 export function listingPhoto(path) {
   const url = api.publicUrl('listing-images', path);
@@ -50,7 +52,7 @@ const CHAT = 'chat-images';
 async function putChatFile(bucket, path, blob, options) {
   try { await api.uploadWithProgress(bucket, path, blob, options); } catch (error) {
     if (error.code === '403') throw new api.ApiError(t(bucket === CHAT ? 'chat.photoQuota' : 'chat.mediaQuota'), error);
-    if (error.status !== 409 && !['409', 'Duplicate', 'KeyAlreadyExists'].includes(error.code)) throw error;
+    if (!isThere(error)) throw error;
   }
 }
 export const uploadChatPhoto = (path, dataUrl, options) => putChatFile(CHAT, path, toBlob(dataUrl), options);
@@ -73,20 +75,23 @@ function toBlob(dataUrl) {
 /** Tải các ảnh mới lên rồi gọi store(paths). Lưu thất bại hẳn thì xóa ảnh vừa tải; mất mạng thì giữ để thử lại. */
 export async function storeWithPhotos(bucket, images, store, folder = null) {
   const me = requireUser();
+  const prefix = `${folder ?? me.id}/`;
   const fresh = images.filter((src) => src.startsWith('data:'));
+  const forget = () => fresh.forEach((src) => { uploaded.delete(src); planned.delete(src); });
   try {
     for (const src of fresh) {
-      if (uploaded.get(src)?.startsWith(`${folder ?? me.id}/`)) continue;
-      const path = `${folder ?? me.id}/${crypto.randomUUID()}.jpg`;
-      await api.uploadFile(bucket, path, toBlob(src)).catch((error) => { throw error.code === '403' ? new api.ApiError(t('image.quota'), error) : error; });
+      if (uploaded.get(src)?.startsWith(prefix)) continue;
+      const path = planned.get(src)?.startsWith(prefix) ? planned.get(src) : `${prefix}${crypto.randomUUID()}.jpg`;
+      planned.set(src, path);
+      await api.uploadFile(bucket, path, toBlob(src)).catch((error) => { if (isThere(error)) return; throw error.code === '403' ? new api.ApiError(t('image.quota'), error) : error; });
       uploaded.set(src, path);
     }
     await store(images.map((src) => pathOfUrl.get(src) ?? uploaded.get(src)));
   } catch (error) {
-    if (error.status >= 400 && error.status < 500) { await dropFiles(bucket, fresh.map((src) => uploaded.get(src))); fresh.forEach((src) => uploaded.delete(src)); }
+    if (error.status >= 400 && error.status < 500) { await dropFiles(bucket, fresh.map((src) => uploaded.get(src) ?? planned.get(src))); forget(); }
     throw error;
   }
-  fresh.forEach((src) => uploaded.delete(src));
+  forget();
 }
 /** Dọn tệp không còn dùng. Lỗi ở đây không ảnh hưởng tin hay bài đã lưu. */
 export const dropFiles = async (bucket, paths) => { const list = paths.filter(Boolean); if (list.length) await api.removeFiles(bucket, list).catch(() => {}); };

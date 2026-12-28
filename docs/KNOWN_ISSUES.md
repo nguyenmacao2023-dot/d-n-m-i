@@ -35,13 +35,11 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 
 | Mã | Vấn đề | Vì sao để lại |
 | --- | --- | --- |
-| 3-7 | Ảnh thừa trong kho khi mất câu trả lời lúc tải ảnh | Cần biết mã lỗi thật của Supabase Storage |
 | 4-10 | Rất nhiều cửa hàng thì địa chỉ truy vấn dài | Nghi vấn, chưa gặp |
 | 6-1 | Bỏ tọa độ khỏi video chỉ làm với MP4 và MOV, ở phần mô tả của tệp. Máy quay hành động và flycam ghi đường đi vào một rãnh dữ liệu riêng thì chưa bỏ | Hiếm khi gửi trong chat; muốn bỏ phải ghép lại tệp |
 | 7-7, 7-8 | Tai thỏ khi xoay ngang và ô nhập dưới 16px đã sửa ngày 25/12/2026, mới đo trên Chromium giả lập | Cần xem lại trên iPhone thật |
 | | Bài `thue-luong-2026` từ 1/1/2027 tự ghi "Số liệu năm cũ"; bài cho năm 2027 chưa có | Cần có quy định năm 2027 để viết |
 | | Tin của các cơ quan trên `www.gov.mo` không đọc được: cả năm trang (CPSP, DSAL, DSI, PJ, DSAT) trả `HTTP 405` cho máy chủ Vercel, dù đã chuyển sang Hồng Kông (đo ngày 25/12/2026, trường `why` của `/api/news?topic=law`). `/api/events` cũng thiếu phần gov.mo | Trang mở được bằng trình duyệt thường mà từ chối máy chủ thì nhiều khả năng là lớp chặn máy tự động. Không tìm cách lách. Hướng đúng: dùng nguồn cấp tin chính thức (RSS của Cục Thông tin, GCS) hoặc xin phép; chưa kiểm được địa chỉ RSS vì mạng của phiên làm việc không tới được. Trong lúc đó khung tin hiện liên kết tới trang chính thức |
-| 9-7 | Máy chủ đăng nhập lỗi: thành viên hết phiên không xem được trang công khai | Hiếm; sửa vội dễ làm hỏng phần phiên |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
 | | Báo tin mới theo tìm kiếm: chưa thử thông báo thật trên điện thoại; so theo trọn từ, nên gõ thiếu dấu hay thiếu chữ có thể không reo dù danh sách vẫn có tin | Cần hai tài khoản và một tin thật để thử |
 | | Tờ rơi ghi giá, ảnh lúc làm; sửa tin sau đó thì phải làm lại. Mã QR vẫn mở đúng tin | Trang tin luôn hiện giá mới |

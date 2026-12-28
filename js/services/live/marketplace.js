@@ -29,6 +29,8 @@ export function mySet(table, column, owner = 'user_id') {
   mine[table] ??= load().catch((error) => { delete mine[table]; throw error; });
   return mine[table];
 }
+/** Tim và "đang theo dõi" chỉ là dấu phụ trên trang công khai: máy chủ đang lỗi thì trang vẫn hiện, không đánh dấu. */
+export const orNone = (set) => set.catch((error) => { if (error.status >= 500) return new Set(); throw error; });
 /** Máy chủ vừa tự đổi các bảng này (chặn thì bỏ theo dõi): lần sau đọc lại. */
 export const forgetMine = (...tables) => tables.forEach((name) => { delete mine[name]; });
 /** Bật hoặc tắt một liên kết (thích, theo dõi). on để trống thì đảo trạng thái. */
@@ -65,7 +67,7 @@ function toStore(r, followed) {
     contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }), ...(hasShops && shopFields(r)) };
 }
 async function toListings(rows) {
-  const [favorites, followed, anon] = await Promise.all([mySet('favorites', 'listing_id'), mySet('store_follows', 'store_id'), rows.some((r) => r.owner_id === ANON) ? myAnon() : new Set()]);
+  const [favorites, followed, anon] = await Promise.all([orNone(mySet('favorites', 'listing_id')), orNone(mySet('store_follows', 'store_id')), rows.some((r) => r.owner_id === ANON) ? orNone(myAnon()) : new Set()]);
   return rows.map((r) => {
     const store = r.stores ? toStore(r.stores, followed) : null;
     const isAnon = r.owner_id === ANON;
@@ -100,12 +102,12 @@ const someStores = (...params) => api.select('stores', [['select', STORE], ...pa
 /** isFresh: hỏi lại máy chủ ngay, dùng khi một trang mở lâu cần biết cửa hàng nào vừa bị ẩn. limit: chỉ mấy cửa hàng nhiều người theo dõi nhất. ownerId: cửa hàng của một người. */
 export async function listStores({ isFresh = false, limit = 0, ownerId = '' } = {}) {
   if (ownerId && !isId(ownerId)) return [];
-  const [rows, followed] = await Promise.all([ownerId ? someStores(['owner_id', `eq.${ownerId}`]) : limit ? someStores(['limit', limit]) : loadStores(isFresh), mySet('store_follows', 'store_id')]);
+  const [rows, followed] = await Promise.all([ownerId ? someStores(['owner_id', `eq.${ownerId}`]) : limit ? someStores(['limit', limit]) : loadStores(isFresh), orNone(mySet('store_follows', 'store_id'))]);
   return rows.map((r) => toStore(r, followed));
 }
 export async function getStore(id) {
   if (!isId(id)) return null;
-  const [rows, followed] = await Promise.all([api.select('stores', [['select', STORE], ['id', `eq.${id}`]]), mySet('store_follows', 'store_id')]);
+  const [rows, followed] = await Promise.all([api.select('stores', [['select', STORE], ['id', `eq.${id}`]]), orNone(mySet('store_follows', 'store_id'))]);
   return rows[0] ? toStore(rows[0], followed) : null;
 }
 

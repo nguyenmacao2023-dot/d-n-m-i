@@ -47,7 +47,11 @@ test('mất mạng hoặc máy chủ lỗi lúc làm mới phiên: vẫn đăng 
   await assert.rejects(api.select('listings', []), { code: 'network' });
   assert.equal(api.currentAuth()?.user.id, 'A');
   answer = async (url) => (isRefresh(url) ? json({ code: 'loi' }, 503) : json([]));
-  await assert.rejects(api.select('listings', []));
+  asked.length = 0;
+  await api.select('listings', []); // phần công khai vẫn đọc được, như khách (9-7)
+  assert.ok(!asked.filter(([url]) => url.includes('/listings')).some(([, o]) => /Bearer A-/.test(o.headers.Authorization ?? '')), 'không gửi mã đã hết hạn');
+  await assert.rejects(api.select('favorites', [])); // của riêng mình: giữ lỗi, không hiện nhầm là trống
+  await assert.rejects(api.select('listings', [['owner_id', 'eq.A']]));
   assert.equal(api.currentAuth()?.user.id, 'A');
   answer = async (url) => (isRefresh(url) ? json({ code: 'refresh_token_not_found' }, 400) : json([]));
   await api.select('listings', []);

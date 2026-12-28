@@ -1,6 +1,7 @@
 // Lỗi tìm được khi soát toàn bộ web (28/12/2026). Mỗi bài tái hiện đúng một lỗi.
 import { STAGING, TIN, WHO } from '../may-chu-gia.mjs';
 
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 const broken = (page, path) => page.context().route((u) => u.host === STAGING && u.pathname.endsWith(path), (r) => r.fulfill({ status: 500, headers: CORS, json: { code: 'XX000', message: 'boom' } }));
 
@@ -97,5 +98,33 @@ export default [
     await page.context().route((u) => u.host === STAGING && u.pathname.endsWith('/rpc/save_listing'), (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill({ status: 400, headers: CORS, json: { code: 'CB031', message: 'Tin này đã bị xóa' } })));
     await page.locator('form[data-post] [type=submit]').click();
     await x.until(async () => (await page.locator('body').innerText()).includes(x.t('error.listingGone')), 'Báo lỗi chung chung, không nói tin đã bị xóa');
+  }],
+  ['ảnh tin đăng: mất câu trả lời lúc tải lên, gửi lại không bỏ sót tệp thừa trong kho', async (x) => {
+    x.allow(/Failed to load resource|net::ERR/);
+    const page = await x.open('#/dang-tin?category=thanh-ly', { user: WHO.lan });
+    const before = x.s.db.files.length;
+    let lost = false;
+    await page.context().route((u) => u.host === STAGING && u.pathname.startsWith('/storage/v1/object/listing-images/'), (r) => {
+      if (r.request().method() !== 'POST' || lost) return r.fallback();
+      lost = true; x.s.db.files.push({ bucket: 'listing-images', path: new URL(r.request().url()).pathname.split('/listing-images/')[1], owner: WHO.lan }); return r.abort('failed');
+    });
+    const f = page.locator('form[data-post]'); await x.more(f);
+    await f.locator('[name=title]').fill('Bàn mất mạng'); await f.locator('[name=price]').fill('150'); await f.locator('[name=condition]').selectOption({ index: 1 });
+    await f.locator('[name=description]').fill('Bàn còn chắc, giao ở Taipa.'); await f.locator('[name=area]').selectOption('taipa'); await f.locator('[name=phone]').fill('6612 3456');
+    await f.locator('input[type=file]').first().setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
+    await f.locator('img[src^="data:"]').first().waitFor();
+    await f.locator('[type=submit]').click(); await page.locator('.toast').first().waitFor();
+    await x.until(async () => !(await f.locator('[type=submit]').isDisabled()), 'Nút không mở lại');
+    await f.locator('[type=submit]').click();
+    await x.until(() => x.s.db.listings.some((l) => l.title === 'Bàn mất mạng'), 'Gửi lại không đăng được');
+    x.same(x.s.db.files.length - before, 1, 'Còn tệp thừa trong kho');
+  }],
+  ['máy chủ đăng nhập đang lỗi: thành viên hết phiên vẫn xem được tin công khai', async (x) => {
+    x.allow(/Failed to load resource/);
+    const page = await x.open('#/tai-khoan', { user: WHO.minh });
+    await page.context().route((u) => u.host === STAGING && u.pathname === '/auth/v1/token', (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill({ status: 500, headers: CORS, json: { error_code: 'unexpected_failure' } })));
+    await page.evaluate((hash) => { const a = JSON.parse(localStorage.getItem('ctm17:auth')); localStorage.setItem('ctm17:auth', JSON.stringify({ ...a, expiresAt: 0 })); location.hash = hash; }, `#/tin/${TIN.xe}`);
+    await page.reload();
+    await x.until(async () => (await page.locator('#main').innerText()).includes('Xe đạp gấp'), 'Trang tin công khai không xem được');
   }],
 ];

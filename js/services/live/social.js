@@ -10,7 +10,7 @@ import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
-import { searchListings, getListing, listListings, ANON, myAnon, ownedBy, mySet, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
+import { searchListings, getListing, listListings, ANON, myAnon, ownedBy, mySet, orNone, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
 import { wordsOf } from '../../core/format.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -78,7 +78,7 @@ async function toPosts(rows) {
   const read = rows.map(readPress);
   // Mèo kể về một tin đang bán: lấy ảnh người đăng đã chụp. Không lấy được thì bài vẫn đọc được.
   const ads = [...new Set(read.filter((p) => p.kind === 'tin').map((p) => p.link.slice(6)))];
-  const [likes, follows, url, anon, listed] = await Promise.all([mySet('post_likes', 'post_id'), followSet(), signPhotos('post-images', paths), myAnon(), ads.length ? listListings(ads).catch((error) => { console.warn(error); return []; }) : []]);
+  const [likes, follows, url, anon, listed] = await Promise.all([orNone(mySet('post_likes', 'post_id')), orNone(followSet()), signPhotos('post-images', paths), orNone(myAnon()), ads.length ? listListings(ads).catch((error) => { console.warn(error); return []; }) : []]);
   return rows.map((r, i) => ({ id: r.id, type: 'community', ...read[i], adPhoto: read[i].kind === 'tin' ? listed.find((l) => l.id === read[i].link.slice(6))?.images[0] ?? null : null, photosMissing: r.post_media.some((m) => !url(m.storage_path)), authorId: r.author_id, author: personAuthor(r.author_id, r.author, follows), topic: r.topic, visibility: r.visibility, status: r.status,
     media: r.post_media.sort((a, b) => a.sort_order - b.sort_order).map((m) => url(m.storage_path)).filter(Boolean), createdAt: r.created_at, editedAt: r.edited_at,
     isAnon: r.author_id === ANON, isMine: r.author_id === getUser()?.id || anon.has(r.id), isLiked: likes.has(r.id), likeCount: r.like_count, commentCount: r.comment_count }));

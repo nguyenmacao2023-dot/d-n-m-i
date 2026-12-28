@@ -114,9 +114,15 @@ async function token() {
 }
 /** Mã phiên còn hạn, cho kênh báo tức thì. */
 export const accessToken = token;
+const PUBLIC_READ = /^\/rest\/v1\/(listings|posts|post_comments|stores|places|public_authors)\?/;
 async function authed(path, options) {
   const who = auth?.user.id;
-  const used = await token();
+  let used;
+  try { used = await token(); } catch (error) {
+    // Máy chủ đăng nhập đang lỗi mà phiên đã hết hạn: phần ai cũng xem được thì vẫn đọc như khách. Gì của riêng mình thì giữ nguyên lỗi, để không hiện nhầm là trống.
+    if (!(error.status >= 500) || options?.method || !PUBLIC_READ.test(path) || path.includes(who)) throw error;
+    return send(path, options);
+  }
   // Phiên hết hạn: vẫn đọc được phần công khai như khách, còn thao tác ghi thì mời đăng nhập lại. Đổi người giữa chừng cũng vậy: không ghi thay người khác.
   const stillIn = () => { if (who && auth?.user.id !== who && options?.method) throw new AuthRequiredError(t('error.auth')); };
   stillIn();
