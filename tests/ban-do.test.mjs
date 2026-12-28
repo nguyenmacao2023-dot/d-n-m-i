@@ -277,6 +277,7 @@ test('mục Sauna: 13 nơi, đủ tên, trong Macao, ghi là chưa xác minh, kh
     assert.notEqual(M.kindIcon(p.kind), 'map-pin');
   }
   assert.ok(list.some((p) => p.sign.includes('巨亨桑拿')));
+  assert.deepEqual(list.map((p) => p.name), ['Nhất Hầu', 'Hoàng Ca Căm Vẩu', 'Hoi Xuỳn Victoria Hotel', 'Sập Bạt Sauna', 'Rio', 'Inh Oáng Kịt Bẩn', 'Boss Sauna', 'Waldo', 'Cẩu Hầu', 'Chuyn Quầy', 'Xèng Bẩn', 'Màn Hầu', 'Quầy Hăng'], 'tên bà con quen gọi, đúng thứ tự chủ web đưa');
 });
 test('web chính chưa bật Sauna; bản thử bật', async () => {
   const { hasFeature } = await import('../js/core/config.js');
