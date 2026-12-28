@@ -235,3 +235,24 @@ Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
 - `dd-tap-seac.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_do_Tap_Seac_18-06-2023(1).jpg
 - `dd-chuong-bo.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Former_Municipal_Cattle_Stable_26-08-2023(1).jpg
 - `dd-londoner.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250811_O_Londrino_Macau.jpg
+
+## Ảnh nơi trong danh mục (`noi/`, đã cắt cỡ, đổi sang WebP)
+
+- `lotus-square-golden-lotus.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Golden_Lotus_Square_05-09-2023.jpg
+- `moorish-barracks.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Headquarters_Building_of_the_Marine_and_Water_Bureau_25-10-2024.jpg
+- `our-lady-of-fatima-church.webp`: FatimaChurchMac, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:FatimaChurchMacau2.jpg
+- `our-lady-of-sorrows-church-ka-ho.webp`: rheins, CC BY 3.0, https://commons.wikimedia.org/wiki/File:%E4%B8%83%E8%8B%A6%E5%9C%A3%E6%AF%8D%E5%B0%8F%E5%A0%82_-_Chapel_of_Our_Lady_of_Pain_-_2016.06_-_panoramio.jpg
+- `pak-tai-temple-taipa.webp`: Underwaterbuffalo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pak_Tei_Temple,_Macau_01.jpg
+- `portas-do-entendimento.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Portas_do_Entendimento(Gate_of_Understanding)_29-11-2023(2).jpg
+- `sam-kai-vui-kun-kuan-tai-temple.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Sam_Kai_Vui_Kun_(Kuan_Tai_Temple)_05-07-2024(2).jpg
+- `st-anthonys-church.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Igreja_de_Santo_Ant%C3%B3nio_27-10-2024(2).jpg
+- `st-augustines-square.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Calles_de_Macao,_2013-08-08,_DD_05.jpg
+- `st-michael-archangel-cemetery.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cemit%C3%A9rio_de_S%C3%A3o_Miguel_Arcanjo_07-02-2024.jpg
+- `taipa-central-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Taipa_Central_Park_30-11-2025(1).jpg
+- `triangular-da-areia-preta-garden.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_Triangular_17-04-2024(2).jpg
+- `xian-xinghai-memorial-museum.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260728_Museu_Memorial_de_Xian_Xinghai.jpg
+- `communications-museum.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Communications_Museum_30-09-2025(1).jpg
+- `barra-square.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Pagode_da_Barra_shops_23-02-2026(1).jpg
+- `guia-hill-municipal-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Guia_Hill_Municipal_Park_and_Flora_Garden_28-01-2023(2).jpg
+- `hong-kung-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260713_Templo_de_Hong_Chan_Kuan.jpg
+- `lin-kai-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260314_Templo_de_Lin_Kai.jpg
