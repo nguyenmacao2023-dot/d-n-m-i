@@ -1,9 +1,12 @@
 // Các phần của trang cửa hàng theo nghề.
-import { t } from '../core/i18n.js';
+import { t, term } from '../core/i18n.js';
+import { areaName } from '../core/config.js';
+import { availabilityOf } from '../data/categories.js';
+import { housesOf } from '../services/houses.js';
 import { html } from '../core/html.js';
 import { tradeOf } from '../data/trades.js';
 import { icon } from './icons.js';
-import { photo } from './components.js';
+import { photo, priceText } from './components.js';
 
 export const shopAction = (s) => t(`shop.${tradeOf(s.storeType)}.action`);
 
@@ -23,3 +26,21 @@ export const shopPrices = (s) => s.prices.length > 0 && html`<section class="blo
 
 export const shopPhotos = (s) => s.gallery.length > 0 && html`<section class="block" data-shop-photos><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.photos`)}</h2></div>
   <div class="shop-photos">${s.gallery.map((src) => photo(src, ''))}</div></section>`;
+
+const roomRow = (l, mine) => {
+  const status = term(availabilityOf(l)[l.available ? 0 : 1]);
+  const mark = l.available ? 'is-free' : '';
+  return html`<li class="room-row" data-room="${l.id}"><a href="#/tin/${l.id}"><b>${l.title}</b>${priceText(l)}<small>${l.attributes.roomType && term(l.attributes.roomType)}</small></a>
+    ${mine && l.status === 'published' ? html`<button type="button" class="room-state ${mark}" data-action="set-available" data-id="${l.id}" data-to="${l.available ? '' : '1'}" aria-label="${t('listing.markAs', { status: term(availabilityOf(l)[l.available ? 1 : 0]) })}: ${l.title}">${status}</button>`
+      : html`<span class="room-state ${mark}">${status}</span>`}</li>`;
+};
+
+/** Phòng của chủ trọ, gom theo từng nhà. */
+export function shopRooms(s, listings, mine) {
+  const houses = housesOf(listings);
+  if (!houses.length && !mine) return '';
+  return html`<section class="block" data-shop-rooms><div class="block-head"><h2>${t('shop.rent.rooms')}</h2></div>
+    ${houses.length > 0 && html`<p class="muted small">${t('shop.rent.summary', { h: houses.length, n: houses.reduce((n, h) => n + h.free, 0) })}</p>`}
+    ${houses.map((h, i) => html`<div class="card house" data-house><h3>${t('shop.rent.house', { n: i + 1 })} · ${h.name || areaName(h.area)}</h3><ul>${h.rooms.map((l) => roomRow(l, mine))}</ul></div>`)}
+    ${mine && html`<a class="btn btn-quiet btn-block" href="#/dang-tin?category=tim-tro&store=${s.id}">${icon('plus')}${t('shop.rent.add')}</a>`}</section>`;
+}

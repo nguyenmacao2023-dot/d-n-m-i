@@ -68,4 +68,23 @@ export default [
     const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan, host: LIVE });
     x.same([await page.locator('[data-shop-owner], [data-shop-today], [data-shop-prices]').count(), x.s.log.some((r) => /price_list|boost_until|area_only|store_stats|log_store_hit/.test(`${r.path} ${JSON.stringify(r.body)}`))], [0, false], 'Web chính bị đụng tới');
   }],
+  ['nhà trọ: phòng gom theo từng nhà, chủ gạt còn hay hết ngay trên trang, thêm phòng từ đó', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', price_list: [], gallery: [] });
+    const room = (title, name, more = {}) => x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title, price: 1200, area: 'peninsula', category_data: { roomKind: 'Cho thuê', roomType: 'Giường ghép', place: { name } }, ...more });
+    const first = room('Giường nữ Iao Hon', 'Iao Hon, tầng 4', { published_at: ago(72) });
+    room('Phòng đơn Iao Hon', 'Iao Hon, tầng 4', { published_at: ago(48) });
+    room('Phòng Toi San', 'Toi San');
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const houses = page.locator('[data-house]');
+    x.same(await houses.locator('h3').allInnerTexts(), [x.t('shop.rent.house', { n: 1 }) + ' · Iao Hon, tầng 4', x.t('shop.rent.house', { n: 2 }) + ' · Toi San'], 'Gom theo nhà');
+    x.ok((await page.locator('[data-shop-rooms]').innerText()).includes(x.t('shop.rent.summary', { h: 2, n: 3 })), 'Thiếu dòng đếm chỗ trống');
+    await page.locator(`[data-room="${first}"] [data-action=set-available]`).click();
+    await x.until(() => x.s.db.listings.find((l) => l.id === first).is_available === false, 'Chưa gạt được sang đã thuê');
+    await page.locator('[data-shop-rooms]').getByText(x.t('shop.rent.summary', { h: 2, n: 2 })).waitFor();
+    const guest = await x.open(`#/cua-hang/${id}`, { user: WHO.minh });
+    x.same([await guest.locator('[data-action=set-available]').count(), await guest.locator('[data-house]').count()], [0, 2], 'Khách không gạt được');
+    await page.locator('[data-shop-rooms] a[href*="category=tim-tro"]').click();
+    await page.locator('[data-post] [name=storeId]').waitFor();
+    x.same([await page.inputValue('[data-post] [name=storeId]'), await page.inputValue('[data-post] [name=category]')], [id, 'tim-tro'], 'Biểu mẫu chưa chọn sẵn quán và loại tin');
+  }],
 ];

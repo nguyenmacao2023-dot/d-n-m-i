@@ -517,3 +517,13 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .shop-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .shop-photos img { width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
 .price-edit { display: grid; grid-template-columns: minmax(0, 1fr) 92px 44px; gap: 6px; margin-bottom: 6px; }
+.house { margin-bottom: 12px; }
+.house h3 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
+.house ul { margin: 0; padding: 0; list-style: none; }
+.room-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.room-row + .room-row { border-top: 1px solid var(--line); }
+.room-row a { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.room-row a b, .room-row a small { display: block; }
+.room-row a small { color: var(--text-2); }
+.room-state { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font-size: 14px; font-weight: 600; }
+.room-state.is-free { border-color: var(--ok); color: var(--ok); }

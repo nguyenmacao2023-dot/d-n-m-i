@@ -7,19 +7,25 @@ import { getStore, getListing, getListingContacts, searchListings } from '../ser
 import { pageNumber } from '../core/router.js';
 import { getUser } from '../services/session.js';
 import { isDemo, hasShops } from '../core/config.js';
-import { shopAction, shopToday, shopOwner, shopPrices, shopPhotos } from '../ui/shop.js';
+import { shopAction, shopToday, shopOwner, shopPrices, shopPhotos, shopRooms } from '../ui/shop.js';
+import { tradeOf } from '../data/trades.js';
 import { directionsUrl } from '../ui/actions.js';
 import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice, guestState } from '../ui/components.js';
 import { storeCard } from './listing.js';
 
 export async function storePage({ id }, query) {
   const page = pageNumber(query.page);
-  const listings = searchListings({ storeId: id, page });
+  const store = getStore(id);
+  // Nhà trọ thì lấy hết tin một lượt để gom phòng theo nhà.
+  const listings = store.then((x) => searchListings({ storeId: id, page, ...(hasShops && x && tradeOf(x.storeType) === 'rent' && { pageSize: 100 }) }));
   listings.catch(() => {});
-  const s = await getStore(id);
+  const s = await store;
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
   const mine = s.ownerId === getUser()?.id;
-  const { items, total, hasMore } = await listings;
+  const { items: all, total, hasMore } = await listings;
+  const rents = hasShops && tradeOf(s.storeType) === 'rent';
+  const isRoom = (l) => l.category === 'tim-tro' && l.attributes.roomKind !== 'Cần thuê';
+  const items = rents ? all.filter((l) => !isRoom(l)) : all;
   return {
     title: s.name, nav: null,
     body: html`${topBar({ title: s.name, actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}
@@ -30,9 +36,10 @@ export async function storePage({ id }, query) {
       ${hasShops && mine && !s.isHidden && shopOwner(s)}
       ${hasShops && shopPrices(s)}
       ${hasShops && shopPhotos(s)}
-      <section class="block"><div class="block-head"><h2>${t('store.listings', { n: total })}</h2></div>
+      ${rents && shopRooms(s, all, mine && !s.isHidden)}
+      ${(!rents || items.length > 0) && html`<section class="block"><div class="block-head"><h2>${t('store.listings', { n: rents ? items.length : total })}</h2></div>
         ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
-        ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>
+        ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>`}
       ${!isDemo && getUser()?.role === 'admin' && !(s.isHidden && !s.isVerified) && html`<nav class="card menu-list" aria-label="${t('admin.title')}"><button data-action="ask-verify" data-id="${s.id}" data-name="${s.name}" data-to="${s.isVerified ? '' : '1'}">${icon('badge-check')}<span>${t(s.isVerified ? 'admin.unverify' : 'admin.verify')}</span>${icon('chevron-right')}</button></nav>`}
       ${mine && !s.isHidden && html`<nav class="card menu-list" aria-label="${t('flyer.title')}"><a href="#/to-roi/cua-hang/${s.id}">${icon('qr-code')}<span>${t('flyer.store')}</span>${icon('chevron-right')}</a></nav>`}
       ${!mine && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="store" data-id="${s.id}">${icon('flag')}<span>${t('report.store')}</span>${icon('chevron-right')}</button></nav>`}

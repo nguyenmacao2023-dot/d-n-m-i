@@ -3739,6 +3739,10 @@ export default {
   'shop.other.hint': '例如：今天营业到 21:00',
   'shop.other.photos': '照片',
   'shop.other.action': '联系',
+  'shop.rent.rooms': '在租房间',
+  'shop.rent.summary': '{h} 处房屋 · {n} 个空位',
+  'shop.rent.house': '房屋 {n}',
+  'shop.rent.add': '添加房间或房屋',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
