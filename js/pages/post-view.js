@@ -18,6 +18,9 @@ import { postCard, commentThread } from '../ui/social.js';
 import { videoField, mountVideoField } from '../ui/video-field.js';
 import { hasVideo } from '../services/video.js';
 import { toast } from '../ui/overlay.js';
+import { withRef } from '../services/links.js';
+import { fillLinkCards } from '../ui/link-card.js';
+import { openLinkPicker, attachedChip } from '../ui/link-picker.js';
 
 // Khách mở liên kết của bài giới hạn người xem: mời đăng nhập. Câu chữ giống nhau cho bài bị xóa và bài bị giới hạn, để không lộ bài có tồn tại hay không.
 const guestGone = () => emptyState({ iconName: 'lock', title: t('post.unavailable'), text: t('post.guestUnavailable'), action: html`<div class="btn-row"><button class="btn btn-primary" data-action="login">${t('login.title')}</button><a class="btn btn-quiet" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a></div>` });
@@ -37,21 +40,35 @@ export async function postPageView({ id }) {
           ${!comments ? html`<p class="muted" role="alert">${t('comment.failed')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></p>` : comments.length ? html`<ul class="comments">${comments.map(commentThread)}</ul>` : html`<p class="muted">${asking ? t('question.none') : t('comment.none')}</p>`}</section></div>
       <div class="comment-bar">${getUser() ? html`<form data-comment-form>
           <p class="replying" hidden><span></span><button type="button" class="post-more" data-cancel-reply aria-label="${t('comment.cancelReply')}">${icon('x')}</button></p>
+          <div class="attach-row"><button type="button" class="chip" data-attach>${icon('m-plus')}${t('attach.add')}</button><div class="attach-chip" data-attached hidden></div></div>
           <div><textarea name="content" rows="1" maxlength="${LIMITS.comment}" placeholder="${asking ? t('comment.writeAnswer') : t('comment.writePlaceholder')}" aria-label="${t('comment.write')}"></textarea>
           <button class="send" aria-label="${t('comment.send')}">${icon('send')}</button></div>
           ${!isDemo && hasFeature('anDanh') && html`<label class="check anon-box anon-check"><input type="checkbox" name="anonymous" ${anonOn.has(id) ? 'checked' : ''}><span>${t('anon.comment')}</span></label>`}</form>`
         : html`<button class="btn btn-primary btn-block" data-action="gate" data-text="${t('comment.login')}">${t('comment.login')}</button>`}</div>`,
     mount(root) {
       paintAnonAuthor(root.querySelector('[data-anon-who]'), 'post', id, t('anon.who'));
+      fillLinkCards(root);
       const form = root.querySelector('[data-comment-form]');
       const { query } = parseHash();
       if (query.viet) replaceRoute(`#/bai/${id}`); // chỉ tự mở bàn phím một lần
       if (!form) return;
+      // Khung viết cao thấp tùy lúc (đang trả lời, đã chọn mục gắn): chừa chỗ đúng bằng nó để câu cuối không bị che.
+      new ResizeObserver(([entry], self) => {
+        const bar = form.closest('.comment-bar');
+        if (!bar?.isConnected) { self.disconnect(); document.body.style.removeProperty('--bar'); return; }
+        document.body.style.setProperty('--bar', `${Math.round(entry.borderBoxSize[0].blockSize)}px`);
+      }).observe(form.closest('.comment-bar'));
       const input = form.elements.content;
       const banner = form.querySelector('.replying');
       let parentId = null;
       const setReply = (parent, name) => { parentId = parent; replying = parent && { post: id, visit: visit(), parent, name }; banner.hidden = !parent; banner.firstElementChild.textContent = parent ? t('comment.replyingTo', { name }) : ''; };
-      form.elements.anonymous?.addEventListener('change', (e) => { if (e.target.checked) anonOn.add(id); else anonOn.delete(id); });
+      // Mục đã chọn để gắn. Trang tự vẽ lại giữa chừng thì vẫn còn.
+      const paintAttach = () => { const box = document.querySelector('[data-comment-form] [data-attached]'); if (!box) return; box.hidden = kept?.key !== id; box.innerHTML = String(attachedChip(box.hidden ? null : kept)); };
+      paintAttach();
+      form.querySelector('[data-attach]').addEventListener('click', () => openLinkPicker({ mine: !form.elements.anonymous?.checked, onPick: (picked) => { kept = { key: id, ...picked }; paintAttach(); } }));
+      form.querySelector('[data-attached]').addEventListener('click', (e) => { if (e.target.closest('[data-attach-remove]')) { kept = null; paintAttach(); } });
+      // Ẩn danh mà gắn đồ của mình thì lộ tên: bỏ mục đó ra.
+      form.elements.anonymous?.addEventListener('change', (e) => { if (e.target.checked) { anonOn.add(id); if (kept?.mine) { kept = null; paintAttach(); } } else anonOn.delete(id); });
       const grow = () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 130)}px`; };
       input.addEventListener('input', grow);
       root.querySelectorAll('[data-reply]').forEach((b) => b.addEventListener('click', () => { setReply(b.dataset.reply, b.dataset.name); input.focus(); }));
@@ -65,10 +82,11 @@ export async function postPageView({ id }) {
         if (sending) return;
         sending = true;
         try {
-          const c = await addComment({ postId: id, parentId, content: input.value, clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
+          const c = await addComment({ postId: id, parentId, content: withRef(input.value, kept?.key === id ? kept.url : ''), clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
           clientId = crypto.randomUUID();
           setReply(null);
           input.value = '';
+          kept = null;
           input.blur();
           await refresh();
           document.querySelector(`[data-comment="${c.id}"]`)?.scrollIntoView({ block: 'center' });
@@ -78,6 +96,8 @@ export async function postPageView({ id }) {
     },
   };
 }
+
+let kept = null; // { key: mã bài, url, title, mine }
 
 /** Những bài đang chọn bình luận ẩn danh: trang vẽ lại thì lựa chọn vẫn còn, để câu sau không lỡ hiện tên. */
 const anonOn = new Set();

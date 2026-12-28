@@ -234,6 +234,8 @@ export function createServer({ categories = {} } = {}) {
     const post = db.posts.find((p) => p.id === body.post_id);
     if (!canViewPost(post, me)) throw new DbError('42501');
     if (db.post_comments.some((c) => c.author_id === me && c.client_id === body.client_id)) throw new DbError('23505');
+    const linked = (text) => /https?:\/\/[^/\s]+\/(#\/)?(tin|cua-hang|bai|dia-diem|co-quan|su-kien|phap-luat|ban-do|xe-buyt\/tuyen)\//.test(text); // link_limit.sql
+    if (linked(body.content) && db.post_comments.filter((c) => c.post_id === body.post_id && c.author_id === me && c.status === 'published' && linked(c.content)).length >= 3) throw new DbError('CB015');
     const parent = body.parent_id && db.post_comments.find((c) => c.id === body.parent_id && c.post_id === post.id && !c.parent_id && c.status === 'published');
     if (body.parent_id && !parent) throw new DbError('23514');
     if (blocked(me, post.author_id) || (parent && blocked(me, parent.author_id))) throw new DbError('CB001');
