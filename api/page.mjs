@@ -23,6 +23,14 @@ export const PAGES = ['phap-luat', 'co-quan', 'dia-diem', 'su-kien', 'cua-hang',
 
 const file = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Trùng PRESS_ID trong js/core/config.js và cách tách chữ trong js/core/bao-meo.js, tests/chia-se.test.mjs đối chiếu.
+const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';
+/** Bài của mèo Phóng viên: dòng đầu là tựa. Đáp án câu đố và đường dẫn trong ứng dụng không đưa ra thẻ chia sẻ. */
+function catCard(content) {
+  const rest = String(content ?? '').trim().replace(/\n→ #\/[\w\-/]+$/, '').replace(/\nĐáp án: .+$/, '').trim();
+  const cut = rest.indexOf('\n');
+  return cut > 0 && cut <= 90 ? { title: rest.slice(0, cut).trim(), text: rest.slice(cut).trim() } : { title: '', text: rest };
+}
 const short = (s, n) => { const x = String(s ?? '').replace(/\s+/g, ' ').trim(); return [...x].length > n ? `${[...x].slice(0, n - 1).join('').trimEnd()}…` : x; };
 
 async function rows(path) {
@@ -52,8 +60,10 @@ const READ = {
   async bai(id) {
     if (id.startsWith('tin-')) return READ.tin(id.slice(4));
     if (!UUID.test(id)) return null;
-    const [p] = await rows(`posts?id=eq.${id}&status=eq.published&visibility=eq.public&post_type=eq.community&select=content,author:public_authors!posts_author_id_fkey(display_name)`);
-    return p && { title: `${p.author?.display_name ?? 'Thành viên'} trên ${NAME}`, text: p.content || 'Bài viết trong cộng đồng người Việt tại Macao.' };
+    const [p] = await rows(`posts?id=eq.${id}&status=eq.published&visibility=eq.public&post_type=eq.community&select=content,author_id,author:public_authors!posts_author_id_fkey(display_name)`);
+    if (!p) return p;
+    const card = p.author_id === PRESS_ID ? catCard(p.content) : { title: '', text: p.content };
+    return { title: card.title || `${p.author?.display_name ?? 'Thành viên'} trên ${NAME}`, text: card.text || 'Bài viết trong cộng đồng người Việt tại Macao.' };
   },
   'dia-diem': (id) => fromFile('dia-diem', id),
   'co-quan': (id) => fromFile('co-quan', id),
