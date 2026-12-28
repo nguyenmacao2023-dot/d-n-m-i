@@ -9,11 +9,12 @@ import { shareUrl } from './actions.js';
 import { KIND_ICON, busEnds } from './link-card.js';
 import { searchListings, listStores, listMyListings, listMyStores } from '../services/marketplace.js';
 
-const SHOWN = 30;
+const SHOWN = 30; // tin và bài nhiều dần: database trả chừng này mỗi lần
 const shopItem = (s) => ({ path: `cua-hang/${s.id}`, title: s.name, sub: [term(s.storeType), s.area && areaName(s.area)].filter(Boolean).join(' · '), image: s.logo || s.cover, words: `${s.name} ${s.storeType} ${term(s.storeType)}` });
 const adItem = (l) => ({ path: `tin/${l.id}`, title: l.title, sub: l.area && areaName(l.area), image: l.images[0], words: l.title });
 
-/* Mỗi nguồn: tải một lần rồi lọc trên máy. Riêng tin rao quá nhiều nên để database tìm theo chữ đang gõ. */
+/* Đã chọn loại thì liệt kê đủ; gõ chữ khi chưa chọn loại thì mỗi loại vài mục.
+   Mỗi nguồn: tải một lần rồi lọc trên máy. Riêng tin rao quá nhiều nên để database tìm theo chữ đang gõ. */
 const SOURCES = {
   async mine() {
     const [ads, shops] = await Promise.all([listMyListings(), listMyStores()]);
@@ -75,7 +76,7 @@ export function openLinkPicker({ mine = true, onPick }) {
     const wanted = cat ? [cat] : ['shops', 'ads', 'places', 'bus', 'law', 'offices'];
     const back = cat && html`<button type="button" class="text-btn" data-attach-back>‹ ${t('attach.back')}</button>`;
     if (cat) show(html`${back}<p class="muted" role="status">${t('state.loading')}</p>`);
-    const found = await Promise.all(wanted.map((name) => get(name, q).then((items) => items.slice(0, cat ? SHOWN : 4).map((item) => [item, name]), (error) => { console.warn(error); return null; })));
+    const found = await Promise.all(wanted.map((name) => get(name, q).then((items) => (cat ? items : items.slice(0, 4)).map((item) => [item, name]), (error) => { console.warn(error); return null; })));
     if (now !== turn || !list.isConnected) return;
     const rows = found.filter(Boolean).flat();
     titles = new Map(rows.map(([item]) => [item.path, item.title]));
