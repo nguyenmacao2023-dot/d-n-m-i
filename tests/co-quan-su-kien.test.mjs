@@ -180,3 +180,7 @@ test('ba ngôn ngữ có cùng bộ chữ', async () => {
   for (const k of used) assert.ok(vi[k], `thiếu chữ ${k}`);
   for (const [, k] of G.OFFICES.flatMap((p) => p.tel).filter((x) => x[1])) assert.ok(vi[`gov.tel.${k}`], k);
 });
+test('sự kiện: máy chạy chậm vài giờ vẫn nhận được dữ liệu', () => {
+  const body = { items: [], months: ['2026-12'], unread: [], readAt: '2026-12-24T05:00:00Z' };
+  assert.ok(S.parseEvents(body, Date.parse('2026-12-24T00:00:00Z')));
+});

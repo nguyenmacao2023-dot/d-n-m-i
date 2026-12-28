@@ -80,7 +80,7 @@ const MESSAGES = {
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
   username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit', sign_in_again: 'delete.again', last_admin: 'delete.lastAdmin',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
-  CB001: 'error.blockedPerson', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', CB008: 'saved.tellFull', CB009: 'offer.already', CB010: 'offer.cannot', CB012: 'shop.boost.unverified', CB013: 'shop.boost.used', CB014: 'shop.boost.needPin', PT429: 'chat.error.fast', P0002: 'error.notFound',
+  CB031: 'error.listingGone', CB001: 'error.blockedPerson', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', CB008: 'saved.tellFull', CB009: 'offer.already', CB010: 'offer.cannot', CB012: 'shop.boost.unverified', CB013: 'shop.boost.used', CB014: 'shop.boost.needPin', PT429: 'chat.error.fast', P0002: 'error.notFound',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
 };
 const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'), { n: MIN_PASSWORD });
@@ -147,7 +147,11 @@ async function enter({ session, recoveryCode }, input) {
   return { signedIn: Boolean(auth), recoveryCode };
 }
 export const signUp = async ({ username, password }) => enter(await account({ action: 'signup', username, password }), { username, password });
-export const recover = async ({ username, code, password }) => enter(await account({ action: 'recover', username, code, password }), { username, password });
+export async function recover({ username, code, password }) {
+  const done = await enter(await account({ action: 'recover', username, code, password }), { username, password });
+  if (done.signedIn) await keepOnlyThisDevice();
+  return done;
+}
 export async function newRecoveryCode(password) {
   const used = await token();
   if (!used) throw new AuthRequiredError(t('error.auth'));
@@ -174,6 +178,8 @@ export async function signOut() {
 export const sendReset = (email) => send(`/auth/v1/recover?redirect_to=${encodeURIComponent(appUrl())}`, { method: 'POST', body: { email } });
 /** Vừa bấm liên kết đặt lại mật khẩu trong email thì không cần mật khẩu cũ. */
 export const isRecovering = () => Boolean(auth?.recovery);
+// Đổi hoặc lấy lại mật khẩu: máy khác đã bị đăng xuất thì cũng thôi nhận thông báo đẩy. Database chưa có hàm này thì bỏ qua.
+const keepOnlyThisDevice = () => authed('/rest/v1/rpc/keep_push_device', { method: 'POST', body: { p_endpoint: readStore('push', null)?.endpoint ?? null } }).catch(() => {});
 /** Hỏi lại mật khẩu cũ để người mượn máy không chiếm được tài khoản. Đổi xong, các máy khác bị đăng xuất. */
 export async function changePassword({ current, password }) {
   if (!isRecovering()) {
@@ -183,6 +189,7 @@ export async function changePassword({ current, password }) {
     } catch (error) { throw error.code === 'invalid_credentials' ? new ApiError(t('auth.error.password'), error) : error; }
   }
   await authed('/auth/v1/user', { method: 'PUT', body: { password } });
+  await keepOnlyThisDevice();
   if (auth) setAuth({ ...auth, recovery: undefined });
 }
 

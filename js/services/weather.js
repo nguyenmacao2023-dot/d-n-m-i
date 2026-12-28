@@ -6,6 +6,7 @@ import { todayInMacao, isoOf } from '../core/lunar.js';
 const ENDPOINT = 'api/weather';
 export const SOURCE = { name: 'DSMG Macao', url: { vi: 'https://www.dsmg.gov.mo/en', 'zh-CN': 'https://www.dsmg.gov.mo/zh-hans', en: 'https://www.dsmg.gov.mo/en' } };
 const MINUTE = 60000;
+const CLOCK_SLACK = 12 * 60 * MINUTE; // máy người dùng chạy chậm tới nửa ngày vẫn đọc được tin mới
 const TIMEOUT = 15000;
 const EVERY = 10 * MINUTE; // tự hỏi lại
 const RETRY = 5 * MINUTE; // chờ sau một lần lỗi
@@ -29,7 +30,7 @@ const between = (n, min, max) => typeof n === 'number' && Number.isFinite(n) && 
 /** Trả về bản đã kiểm tra, hoặc null nếu thiếu hay sai số chính. */
 export function parseWeather(body, now = Date.now()) {
   const observedAt = Date.parse(body?.observedAt);
-  if (!between(body?.temp, -10, 50) || !between(body.humidity, 0, 100) || !between(observedAt, 1, now + 15 * MINUTE)) return null;
+  if (!between(body?.temp, -10, 50) || !between(body.humidity, 0, 100) || !between(observedAt, 1, now + CLOCK_SLACK)) return null;
   return { temp: body.temp, humidity: body.humidity, wind: between(body.wind, 0, 350) ? body.wind : null, gust: between(body.gust, 0, 450) ? body.gust : null, windDir: body.windDir ?? null, feels: between(body.feels, 1, 9) ? body.feels : null,
     station: String(body.station ?? ''), sky: body.sky && typeof body.sky === 'object' ? body.sky : null, observedAt, checkedAt: now };
 }
@@ -54,7 +55,7 @@ const range = (r, min, max) => (between(r?.low, min, max) && between(r.high, min
 /** Dự báo đã kiểm tra, hoặc null. Ngày thiếu nhiệt độ thì bỏ, không điền. */
 export function parseForecast(body, now = Date.now()) {
   const issuedAt = typeof body?.issuedAt === 'number' ? body.issuedAt : Date.parse(body?.issuedAt);
-  if (!between(issuedAt, 1, now + 15 * MINUTE) || !Array.isArray(body.days)) return null;
+  if (!between(issuedAt, 1, now + CLOCK_SLACK) || !Array.isArray(body.days)) return null;
   const days = body.days.map((d) => ({ date: String(d?.date), temp: range(d?.temp, -10, 50), humidity: range(d?.humidity, 0, 100), code: /^\d{2}$/.test(d?.code) ? d.code : null, en: typeof d?.en === 'string' ? d.en : '', zh: typeof d?.zh === 'string' ? d.zh : '' }))
     .filter((d, i, all) => d.temp && isDate(d.date) && all.findIndex((x) => x.date === d.date) === i).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
   return days.length ? { issuedAt, days } : null;

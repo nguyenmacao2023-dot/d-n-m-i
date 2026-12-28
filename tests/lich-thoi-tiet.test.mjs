@@ -223,3 +223,6 @@ test('dịch câu dự báo: đúng số và hướng gió, câu lạ giữ nguy
   assert.deepEqual(F.forecastText({ en: 'A tropical cyclone may approach. Fine.', zh: '熱帶氣旋可能靠近。天晴。' }, 'zh-CN').lines, [{ text: '熱帶氣旋可能靠近。天晴。', lang: 'zh-Hant' }]);
   for (const d of api.readForecast(sample('e')).days) for (const lang of ['vi', 'zh-CN']) { const r = F.forecastText(d, lang); assert.ok(r.wind && r.lines.length && r.lines.every((l) => !l.lang), `${d.date} ${lang}`); }
 });
+test('thời tiết: máy chạy chậm vài giờ vẫn nhận được dữ liệu', () => {
+  assert.equal(W.parseWeather(good, NOW - 5 * 3600000).temp, 19.1);
+});

@@ -21,7 +21,7 @@ Việc còn lại và thứ tự áp dụng: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 | Mức | Lỗi | Cách vá |
 | --- | --- | --- |
 | Vừa | Người bị chặn vẫn bình luận, theo dõi, làm điện thoại người chặn reo | `supabase/proposals/block_scope.sql`: đã chạy trên staging và Production ngày 25/12/2026 |
-| Thấp | Tệp trong thư mục con làm xóa tài khoản luôn lỗi | `supabase/proposals/account_subfolders.patch` |
+| Thấp | Tệp trong thư mục con làm xóa tài khoản luôn lỗi | Sửa trong `supabase/functions/account/index.ts` (28/12/2026); cần triển khai lại hàm trên Production |
 | Thấp | Tin bị ẩn: chủ xóa rồi đăng lại được | Chưa có; cần quyết định có chặn xóa như cửa hàng không |
 
 ## Trước khi áp dụng

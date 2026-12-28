@@ -29,7 +29,15 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
 const sha256 = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
 
 // Địa chỉ mạng chỉ dùng để đếm số lần thử và được băm trước khi lưu.
-const addressOf = (req: Request) => req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "?";
+// Một đường mạng IPv6 có cả dải /64: đếm theo dải, để không đổi đuôi địa chỉ mà thử mãi được. IPv4 (kể cả dạng ::ffff:) giữ nguyên.
+function network(ip: string) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.split("::");
+  const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `${all.slice(0, 4).map((h) => (parseInt(h, 16) || 0).toString(16)).join(":")}::/64`;
+}
+const addressOf = (req: Request) => network(req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "?");
 async function limit(key: string, max: number, seconds: number) {
   if (!await rpc("account_throttle", { p_key: await sha256(`${SECRET}:${key}`), p_max: max, p_seconds: seconds })) throw new Refuse(429, "too_many");
 }
@@ -116,28 +124,39 @@ async function whoIs(req: Request) {
   return me;
 }
 
+// Hỏi lại mật khẩu. Máy chủ bận hay giới hạn số lần thì nói đúng vậy, không đổ cho người dùng gõ sai.
+async function confirmPassword(email: string, password: unknown) {
+  const check = await grant(email, String(password ?? ""));
+  if (check.ok) return check.data;
+  if (check.status >= 500) throw new Error(`grant ${check.status}`);
+  throw new Refuse(check.status === 429 ? 429 : 400, check.status === 429 ? "too_many" : "password_wrong");
+}
+
 // Tạo mã mới phải nhập lại mật khẩu, để người mượn máy không lấy được đường vào lâu dài.
 async function renewCode(req: Request, body: Record<string, unknown>) {
   const me = await whoIs(req);
   if (!me.data.app_metadata?.username) throw new Refuse(400, "no_username");
   await limit(`renew:${me.data.id}`, 10, HOUR);
-  const check = await grant(me.data.email, String(body.password ?? ""));
-  if (!check.ok) throw new Refuse(400, "password_wrong");
-  await call("/auth/v1/logout?scope=local", undefined, { token: check.data.access_token });
+  const check = await confirmPassword(me.data.email, body.password);
+  await call("/auth/v1/logout?scope=local", undefined, { token: check.access_token });
   return json(200, { recoveryCode: await giveCode(me.data.id) });
 }
 
 // Ảnh nằm ngoài database nên không tự mất theo tài khoản.
-async function removeFiles(user: string) {
-  for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) {
-    for (let round = 0; ; round++) {
-      const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${user}/`, limit: 500, offset: 0 });
-      if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
-      if (!found.data.length) break;
-      const gone = await call(`/storage/v1/object/${bucket}`, { prefixes: found.data.map((f: { name: string }) => `${user}/${f.name}`) }, { method: "DELETE" });
-      if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
-    }
+async function removeFolder(bucket: string, folder: string) {
+  for (let round = 0; ; round++) {
+    const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${folder}/`, limit: 500, offset: 0 });
+    if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
+    if (!found.data.length) return;
+    const files = found.data.filter((f: { id: string | null }) => f.id !== null); // thư mục con không có mã; lệnh xóa bỏ qua nó mà không báo lỗi
+    for (const f of found.data) if (f.id === null) await removeFolder(bucket, `${folder}/${f.name}`);
+    if (!files.length) continue;
+    const gone = await call(`/storage/v1/object/${bucket}`, { prefixes: files.map((f: { name: string }) => `${folder}/${f.name}`) }, { method: "DELETE" });
+    if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
   }
+}
+async function removeFiles(user: string) {
+  for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) await removeFolder(bucket, user);
 }
 // Cuộc trò chuyện mất ở cả hai phía, nên ảnh, video, tin thoại người kia gửi trong đó cũng không còn ai xem được nữa.
 const CHAT_FILES = [["chat-images", "image_path"], ["chat-media", "media_path"]];
@@ -156,9 +175,8 @@ async function removeAccount(req: Request, body: Record<string, unknown>) {
   const { data: me } = await whoIs(req);
   await limit(`delete:${me.id}`, 10, HOUR);
   if ((me.app_metadata?.providers ?? ["email"]).includes("email")) {
-    const check = await grant(me.email, String(body.password ?? ""));
-    if (!check.ok) throw check.status >= 500 ? new Error(`grant ${check.status}`) : new Refuse(check.status === 429 ? 429 : 400, check.status === 429 ? "too_many" : "password_wrong");
-    await call("/auth/v1/logout?scope=local", undefined, { token: check.data.access_token });
+    const check = await confirmPassword(me.email, body.password);
+    await call("/auth/v1/logout?scope=local", undefined, { token: check.access_token });
   } else if (!(Date.now() - Date.parse(me.last_sign_in_at) < FRESH)) throw new Refuse(403, "sign_in_again");
   const admins = await call("/rest/v1/user_roles?role=eq.admin&select=user_id", undefined, { method: "GET" });
   if (!admins.ok) throw new Error(`admins ${admins.status}`);

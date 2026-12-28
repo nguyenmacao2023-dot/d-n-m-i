@@ -3,6 +3,7 @@
 import { readStore, writeStore } from '../core/storage.js';
 
 const MINUTE = 60000;
+const CLOCK_SLACK = 12 * 60 * MINUTE; // máy người dùng chạy chậm tới nửa ngày vẫn đọc được tin mới
 const EVERY = 15 * MINUTE;
 const RETRY = 3 * MINUTE;
 const MANUAL_GAP = MINUTE;
@@ -23,7 +24,7 @@ const extra = (n) => ({ source: n.source, kind: n.kind, near: n.near === true, n
 /** Bỏ mục thiếu, sai hoặc không có ngày; chỉ nhận liên kết tới trang chính thức của đúng nguồn. */
 export function parseNews(body, topic, now = Date.now()) {
   const readAt = Date.parse(body?.readAt);
-  if (!Array.isArray(body?.items) || !(readAt > 0) || readAt > now + 15 * MINUTE) return null;
+  if (!Array.isArray(body?.items) || !(readAt > 0) || readAt > now + CLOCK_SLACK) return null;
   const items = body.items.filter((n) => n && (topic === 'vn' ? fromVn(n) : fromGovMo(n)) && text(n.title) && Date.parse(n.at) <= now + 60 * MINUTE && TAGS[topic].includes(n.tag))
     .map((n) => ({ id: n.id, url: n.url, title: n.title, at: n.at, agency: String(n.agency), tag: n.tag, ...(topic === 'vn' && extra(n)) }));
   return { items, unread: Array.isArray(body.unread) ? body.unread.map(String) : [], readAt, checkedAt: now };

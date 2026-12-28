@@ -509,6 +509,7 @@ export function createServer({ categories = {} } = {}) {
     near_report: ({ p_id }, me) => { nearOf(p_id, me).held = 'report'; return null; },
     near_admin: (_, me) => { boss(me); return { held: near.filter((x) => x.held).map((x) => ({ id: x.id, user_id: x.user_id, display_name: profile(x.user_id).display_name, body: x.body, held: x.held, created_at: x.created_at, notes: x.talk.filter((y) => y.kind === 'note').map((y) => y.body), reasons: 'Lý do khác' })), past: [] }; },
     near_review: ({ p_id, p_ok }, me) => { boss(me); const i = near.findIndex((x) => x.id === p_id); if (p_ok) near[i].held = null; else near.splice(i, 1); return null; },
+    keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
   const PUBLIC_RPC = new Set(['login_handle', 'tips_of', 'spot_people', 'log_store_hit']);
@@ -528,6 +529,7 @@ export function createServer({ categories = {} } = {}) {
     }
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
+    if (path === '/auth/v1/user' && method === 'PUT' && me) { accounts.get(me).password = body.password; return { json: { id: me } }; }
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
     if (path === '/functions/v1/viet-tin' && body?.photos) return state.photoCheck ? { json: state.photoCheck } : { json: {} };
     if (path === '/functions/v1/viet-tin' && body?.mine) return { status: 202, json: { queued: 1 } };

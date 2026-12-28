@@ -80,4 +80,22 @@ export default [
     const page = await x.open('#/danh-muc/thanh-ly?max=5000', { user: WHO.lan });
     await x.until(async () => (await page.locator('#main').innerText()).includes('≤ 5.000 MOP'), 'Nhãn lọc viết "5,000" còn giá trên tin viết "5.000"');
   }],
+  ['đổi mật khẩu: máy chủ được báo chỉ giữ thông báo cho máy đang dùng', async (x) => {
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/may-nay';
+    const page = await x.open('#/mat-khau-moi', { user: WHO.lan });
+    await page.locator('#main [name=current]').waitFor();
+    await page.evaluate((v) => localStorage.setItem('ctm17:push', v), JSON.stringify({ userId: WHO.lan, endpoint, lang: 'vi', at: Date.now() })); // máy này đang bật thông báo
+    await page.locator('#main [name=current]').fill('mat-khau-lan_banhang');
+    for (const f of await page.locator('#main form input[type=password]:not([name=current])').all()) await f.fill('Doi-mat-khau-2027');
+    await page.locator('#main form [type=submit], #main form .btn-primary').first().click();
+    await x.until(() => x.s.db.push_kept?.length === 1, 'Không báo máy chủ bỏ các máy cũ');
+    x.same(x.s.db.push_kept[0], [WHO.lan, endpoint], 'Giữ sai máy');
+  }],
+  ['sửa tin đã bị xóa giữa chừng: báo đúng là tin không còn', async (x) => {
+    x.allow(/Failed to load resource/);
+    const page = await x.open(`#/tin/${TIN.xe}/sua`, { user: WHO.lan });
+    await page.context().route((u) => u.host === STAGING && u.pathname.endsWith('/rpc/save_listing'), (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill({ status: 400, headers: CORS, json: { code: 'CB031', message: 'Tin này đã bị xóa' } })));
+    await page.locator('form[data-post] [type=submit]').click();
+    await x.until(async () => (await page.locator('body').innerText()).includes(x.t('error.listingGone')), 'Báo lỗi chung chung, không nói tin đã bị xóa');
+  }],
 ];

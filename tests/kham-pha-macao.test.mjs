@@ -241,3 +241,6 @@ test('một mã ký tự sai trong tiêu đề không làm hỏng cả nguồn (
   const { readFileSync } = await import('node:fs');
   for (const f of ['news', 'events']) assert.doesNotMatch(readFileSync(new URL(`../api/${f}.mjs`, import.meta.url), 'utf8'), /=> String\.fromCodePoint/, `${f}: đổi mã thẳng, không qua charOf`);
 });
+test('tin gov.mo: máy chạy chậm vài giờ vẫn nhận được tin', () => {
+  assert.ok(N.parseNews({ readAt: '2026-12-23T15:00:00Z', items: [] }, 'law', Date.parse('2026-12-23T10:00:00Z')));
+});

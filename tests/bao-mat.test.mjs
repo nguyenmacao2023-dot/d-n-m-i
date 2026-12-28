@@ -1,5 +1,6 @@
 // Kiểm thử bảo mật phía giao diện, hàm Vercel và bản vá Edge Function. Chạy: node --test tests/bao-mat.test.mjs   (không gọi mạng)
 // Phân quyền trong database kiểm riêng: bash supabase/tests/run_local.sh.
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -59,15 +60,10 @@ await import(process.argv[1]);
 const r = await handle(new Request('http://x', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify({ action: 'delete' }) }));
 console.log(JSON.stringify({ status: r.status, removed, left: [...files] }));`;
 const runEdge = (file) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--experimental-transform-types', '--input-type=module', '-e', EDGE, file], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop());
-test('bản vá "account": xóa tài khoản dọn cả thư mục con, không đụng tệp người khác', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'ctm-'));
-  try {
-    const path = 'supabase/functions/account/index.ts';
-    cpSync(new URL(path, root), join(dir, path), { recursive: true });
-    if (!read(path).includes('removeFolder')) execFileSync('git', ['apply', new URL('supabase/proposals/account_subfolders.patch', root).pathname], { cwd: dir, env: { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() } });
-    assert.deepEqual(runEdge(join(dir, path)), { status: 200, removed: true, left: ['khac/d.jpg'] });
-  } finally { rmSync(dir, { recursive: true }); }
+test('hàm "account": xóa tài khoản dọn cả thư mục con, không đụng tệp người khác', () => {
+  assert.deepEqual(runEdge(fileURLToPath(new URL('supabase/functions/account/index.ts', root))), { status: 200, removed: true, left: ['khac/d.jpg'] });
 });
+
 
 /* Hai lỗi tìm thấy khi rà soát, đã sửa. */
 const LINK = `

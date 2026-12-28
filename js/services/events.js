@@ -2,6 +2,7 @@
 import { readStore, writeStore } from '../core/storage.js';
 
 const MINUTE = 60000;
+const CLOCK_SLACK = 12 * 60 * MINUTE; // máy người dùng chạy chậm tới nửa ngày vẫn đọc được tin mới
 const EVERY = 30 * MINUTE;
 const RETRY = 3 * MINUTE;
 const MANUAL_GAP = MINUTE;
@@ -29,7 +30,7 @@ function parseItem(x) {
 }
 export function parseEvents(body, now = Date.now()) {
   const readAt = Date.parse(body?.readAt);
-  if (!Array.isArray(body?.items) || !(readAt > 0) || readAt > now + 15 * MINUTE) return null;
+  if (!Array.isArray(body?.items) || !(readAt > 0) || readAt > now + CLOCK_SLACK) return null;
   return { items: body.items.map(parseItem).filter(Boolean), months: (Array.isArray(body.months) ? body.months : []).map(String), unread: (Array.isArray(body.unread) ? body.unread : []).map(String), readAt, checkedAt: now };
 }
 /** Nguồn nào lần này không đọc được thì giữ mục đã có của nguồn đó. Nguồn đọc được mà không còn mục nào thì mục đó đã bị gỡ. */
