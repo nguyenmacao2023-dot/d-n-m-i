@@ -99,4 +99,21 @@ export default [
     await guest.locator('[data-tips] li').waitFor();
     x.ok((await guest.locator('[data-tips]').innerText()).includes('Đi sớm còn chỗ'), 'Duyệt rồi không hiện');
   }],
+  ['mục Sauna: chỉ hiện khi bấm, 13 chỗ, trang từng chỗ ghi 18+ và chữ đưa tài xế, không có ô mách nhỏ', async (x) => {
+    const page = await x.open('#/ban-do');
+    x.ok(!(await names(page)).includes('Cự Hanh'), 'Sauna lẫn vào "Tất cả"');
+    await page.click('[data-muc=sauna]');
+    await x.until(async () => (await names(page)).includes('Bát Thang Ngự'), 'Bấm Sauna mà không ra danh sách');
+    x.same(await page.locator('#main [data-count]').innerText(), x.t('vm.count', { n: 13 }), 'Không đủ 13 chỗ');
+    x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Tràn ngang');
+    await page.click('#main [data-more]');
+    await page.locator('#main [data-card="sauna-cu-hanh"] a[href="#/ban-do/sauna-cu-hanh"]').click(); await x.ready(page);
+    await page.locator('#main .law-title').filter({ hasText: 'Cự Hanh' }).waitFor();
+    const text = await page.locator('#main').innerText();
+    x.ok(text.includes('巨亨桑拿') && text.includes(x.t('vm.saunaNote')), `Thiếu chữ đưa tài xế hoặc dòng 18+: ${text.slice(0, 400)}`);
+    x.ok(await page.locator('#main [data-go]').count() === 1 && !await page.locator('#main .tips').count(), 'Thiếu nút chỉ đường, hoặc còn ô mách nhỏ');
+    await x.go(page, '#/ban-do?lop=sauna');
+    x.same(await page.locator('#main [data-group=sauna]').getAttribute('aria-checked'), 'true', 'Phần Tất cả không có nhóm Sauna');
+    x.ok((await names(page)).includes('Bát Thang Ngự'), 'Phần Tất cả không ra sauna');
+  }],
 ];

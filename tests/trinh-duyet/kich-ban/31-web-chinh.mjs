@@ -100,4 +100,11 @@ export default [
     const url = new URL((await asked).url());
     x.same([url.searchParams.get('provider'), url.searchParams.get('code_challenge_method')], ['facebook', 's256'], 'Chưa chuyển sang Facebook');
   }],
+  ['web chính: chưa bật Sauna, không có nút và mở thẳng địa chỉ cũng không ra', async (x) => {
+    const page = await x.open('#/ban-do', { host: LIVE });
+    await page.locator('[data-muc=nha-tro]').waitFor();
+    x.same(await page.locator('[data-muc=sauna], [data-group=sauna]').count(), 0, 'Web chính đã hiện Sauna');
+    await x.go(page, '#/ban-do/sauna-cu-hanh');
+    x.ok(!(await page.locator('#main').innerText()).includes('巨亨'), 'Mở thẳng địa chỉ vẫn ra');
+  }],
 ];

@@ -17,7 +17,7 @@ test('mọi nơi đều thuộc ít nhất một nhóm có thật và có biểu
   assert.ok(all.length > 120);
   for (const p of all) { assert.ok(p.groups.length && p.groups.every((g) => M.GROUP_IDS.includes(g)), p.name); assert.notEqual(M.kindIcon(p.kind), 'map-pin', p.kind); }
   assert.ok(M.DEFAULT_GROUPS.every((g) => M.GROUP_IDS.includes(g)));
-  assert.equal(M.GROUP_IDS.length, 12);
+  assert.equal(M.GROUP_IDS.length, 13);
 });
 test('nhãn trạng thái không gộp chung và không tự cấp', () => {
   assert.equal(M.fromStore(store({ isVerified: true })).status, 'owner');
@@ -262,4 +262,24 @@ test('đang cho nổi thì đánh dấu; hết giờ thì thôi', () => {
   const until = (ms) => new Date(Date.now() + ms).toISOString();
   assert.equal(M.fromStore(store({ isVerified: true, boostUntil: until(3600000) })).boost, true);
   assert.equal(M.fromStore(store({ isVerified: true, boostUntil: '' })).boost, false);
+});
+
+test('mục Sauna: 13 nơi, đủ tên, trong Macao, ghi là chưa xác minh, không có giá, giờ hay số điện thoại', () => {
+  const list = M.saunaPlaces();
+  assert.equal(list.length, 13);
+  assert.equal(new Set(list.map((p) => p.id)).size, 13);
+  for (const p of list) {
+    assert.match(p.id, /^sauna-[a-z0-9-]+$/);
+    assert.deepEqual([p.source, p.kind, p.status, p.groups.join()], ['sauna', 'sauna', 'chua', 'sauna'], p.id);
+    assert.ok(p.name && p.address && p.sign, p.id);
+    assert.ok(p.lat > 22.105 && p.lat < 22.222 && p.lng > 113.525 && p.lng < 113.605 && p.near, p.id);
+    assert.ok(!p.price && !p.hours && !p.openingHours && !p.photo && p.href === `#/ban-do/${p.id}`, p.id);
+    assert.notEqual(M.kindIcon(p.kind), 'map-pin');
+  }
+  assert.ok(list.some((p) => p.sign.includes('巨亨桑拿')));
+});
+test('web chính chưa bật Sauna; bản thử bật', async () => {
+  const { hasFeature } = await import('../js/core/config.js');
+  assert.deepEqual([hasFeature('sauna', 'live'), hasFeature('sauna', 'staging')], [false, true]);
+  assert.ok(!M.DEFAULT_GROUPS.includes('sauna'), 'mục 18+ không bật sẵn');
 });

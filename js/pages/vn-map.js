@@ -12,7 +12,7 @@ import { listStores, getStore, countAdsByArea, listRooms } from '../services/mar
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
-import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap, hasSauna, saunaPlaces } from '../services/vn-map.js';
 import { logHit } from '../services/shops.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
@@ -244,7 +244,7 @@ export async function mapPage() {
       };
       const update = () => {
         const { q, khu, vung, muc } = state();
-        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'sauna' ? 'sauna' : p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
         paintChips(muc);
         ads = muc && muc !== 'nha-tro' ? [] : findOnMap(allAds(muc), { q, khu, vung, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
@@ -366,10 +366,11 @@ export async function mapPage() {
 /** Trang chi tiết chung. Cơ quan (#/co-quan/:id) và điểm tham quan (#/dia-diem/:id) đã có trang riêng nên không đi qua đây. */
 export async function mapPlacePage({ id }) {
   const demo = demoPlaces().find((p) => p.id === id);
-  const [found, place] = demo ? [] : await Promise.all([getStore(id), getPlace(id)]);
+  const sauna = hasSauna ? saunaPlaces().find((p) => p.id === id) : null;
+  const [found, place] = demo || sauna ? [] : await Promise.all([getStore(id), getPlace(id)]);
   const store = found && isMappable(found) ? found : null; // cùng điều kiện với bản đồ, mở bằng liên kết cũng không vòng qua được
   const top = { title: t('vm.title'), back: `#${PATH}` };
-  const p = demo ?? (store ? fromStore(store) : place && fromPlace(place));
+  const p = demo ?? sauna ?? (store ? fromStore(store) : place && fromPlace(place));
   if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'))}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {
@@ -382,6 +383,7 @@ export async function mapPlacePage({ id }) {
       ${p.owner && html`<section class="card near-who"><a class="near-person" href="#/nguoi-dung/${p.owner.id}">${avatar(p.owner.name, '', p.owner.avatar)}<span><b>${p.owner.name}</b><small>${t('land.owner')}</small></span></a>${p.owner.id !== getUser()?.id && html`<button class="btn btn-primary btn-block" data-action="chat" data-user="${p.owner.id}">${icon('message-circle')}${t('land.chat', { name: p.owner.name })}</button>`}</section>`}
       ${p.isHome && html`<p class="notice">🏡 <span>${t('land.homeNote')}</span></p>`}${p.kind === 'chuyen-tien' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('land.moneyNote')}</span></p>`}
       ${p.about && html`<p class="place-about">${p.about}</p>`}
+      ${sauna && html`<p class="notice notice-warn">${icon('alert')}<span>${t('vm.saunaNote')}</span></p><p class="place-about">${t('vm.saunaSign')} <b lang="zh-Hant">${p.sign}</b></p>`}
       <div class="btn-row">${p.lat !== null && !(hasShops && p.isHome) && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}</div>
       <dl class="facts card law-facts">${fact(t('vm.groups'), p.groups.map((g) => t(`vm.group.${g}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('land.price'), p.price)}${fact(t('land.hours'), p.hours)}${fact(t('place.address'), p.address)}${fact(t('hours.today'), p.openingHours && todayHours(p.openingHours))}</dl>
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
@@ -391,7 +393,7 @@ export async function mapPlacePage({ id }) {
       ${demo && notice(t('vm.demoDetail'))}
       <div data-tips></div><section data-stops></section></div>`,
     mount(root) {
-      if (!demo) mountTips(root.querySelector('[data-tips]'), p);
+      if (!demo && !sauna) mountTips(root.querySelector('[data-tips]'), p);
       if (p.lat === null) return;
       const to = { lat: p.lat, lng: p.lng, name: p.name };
       root.querySelector('[data-spot]')?.addEventListener('click', () => openMap(to));

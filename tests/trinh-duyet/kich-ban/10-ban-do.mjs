@@ -100,13 +100,13 @@ export default [
     await main(page, '[data-panel]').click();
     await main(page, '[data-none]').click();
     x.same([await lit(page), await page.locator('#main [data-pin], #main .vm-many, #main [data-ad]').count()].join(), ',0', 'Tắt hết');
-    x.ok((await mainText(page)).includes(x.t('vm.allOff')) && (await main(page, '[data-on]').innerText()) === x.t('vm.onCount', { n: 0, all: 12 }), 'Không nói là đang tắt hết');
+    x.ok((await mainText(page)).includes(x.t('vm.allOff')) && (await main(page, '[data-on]').innerText()) === x.t('vm.onCount', { n: 0, all: 13 }), 'Không nói là đang tắt hết');
     await page.reload(); await x.ready(page); x.same(await lit(page), '', 'Tắt hết rồi tải lại');
     await main(page, '[data-panel]').click(); await page.locator('#main .vm-all [data-all]').click();
-    x.same((await lit(page)).split(',').length, 12, 'Bật hết'); x.ok(await count(page) > 700, 'Bật hết mà thiếu nơi');
+    x.same((await lit(page)).split(',').length, 13, 'Bật hết'); x.ok(await count(page) > 700, 'Bật hết mà thiếu nơi');
     await x.go(page, '#/ban-do?lop=du-lich'); x.same(await lit(page), 'du-lich', 'Theo liên kết');
-    await x.go(page, '#/ban-do?kieu=tat'); x.same((await lit(page)).split(',').length, 12, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
-    await x.go(page, '#/ban-do?lop=la,%3Cb%3E'); x.same((await lit(page)).split(',').length, 12, 'Nhóm lạ trên địa chỉ');
+    await x.go(page, '#/ban-do?kieu=tat'); x.same((await lit(page)).split(',').length, 13, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
+    await x.go(page, '#/ban-do?lop=la,%3Cb%3E'); x.same((await lit(page)).split(',').length, 13, 'Nhóm lạ trên địa chỉ');
     await page.evaluate(() => localStorage.setItem('ctm17:map-groups-2', '{"a":1}')); await x.go(page, '#/'); await x.go(page, '#/ban-do?kieu=tat'); x.same(await lit(page), 'viet,du-lich,an-uong,mua-sam,luu-tru,giai-tri,co-quan,cua-hang,nha-tro', 'Lựa chọn lưu bị hỏng');
   }],
   ['tìm kiếm: trong nhóm đang bật; có ở nhóm đang tắt thì nói ra; khu vực kết hợp được', async (x) => {

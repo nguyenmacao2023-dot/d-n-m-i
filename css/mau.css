@@ -625,7 +625,7 @@
 .posted-ok > small { display: block; margin: 4px 0 10px; color: var(--text-2); }
 
 /* ---- Danh mục địa điểm: bản đồ, trang của một nơi, Macao theo buổi ---- */
-.is-an-uong { --pin: #b3541e; } .is-mua-sam { --pin: #a3246f; } .is-luu-tru { --pin: #3d4fb5; } .is-giai-tri { --pin: #8a2fc0; } .is-di-chuyen { --pin: #0b6f8a; }
+.is-an-uong { --pin: #b3541e; } .is-mua-sam { --pin: #a3246f; } .is-luu-tru { --pin: #3d4fb5; } .is-giai-tri { --pin: #8a2fc0; } .is-di-chuyen { --pin: #0b6f8a; } .is-sauna { --pin: #6b21a8; }
 .vm-status.is-ok { background: #d5f1e2; color: #07593a; } .vm-status.is-ref { background: #dfeeff; color: #174d8c; } .vm-status.is-chua { background: #fdebc8; color: #6e4300; } .vm-status.is-dong { background: #fbdcda; color: #8c1d18; }
 :root[data-dark] .vm-status.is-ok { background: #123a31; color: #84ecc0; } :root[data-dark] .vm-status.is-ref { background: #182f52; color: #a9d0ff; } :root[data-dark] .vm-status.is-chua { background: #3a2c0e; color: #ffd98a; } :root[data-dark] .vm-status.is-dong { background: #43171d; color: #ffb3b3; }
 .noi .vm-hero { height: 128px; } .noi .vm-nophoto { align-content: center; gap: 6px; } .noi .vm-nophoto small { font-size: 14px; }
@@ -745,7 +745,7 @@
 .map-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 6px rgb(16 51 74 / .2); }
 .map-tabs a { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 13px; color: var(--text-soft); font-size: 14px; font-weight: 600; white-space: nowrap; } .map-tabs [aria-current] { background: var(--gg); color: #2a1b00; }
 .vm-tabs-row { position: absolute; z-index: 4; top: 64px; left: var(--edge); right: var(--edge); } .vm-layers { top: 120px; }
-.vm-chips { position: absolute; z-index: 4; top: 118px; left: var(--edge); right: 0; } .vm-chips .vm-group[aria-pressed=true] { background: #08764d; color: #fff; } .vm-chips .vm-group[aria-pressed=true] i { background: rgb(255 255 255 / .2); color: #fff; }
+.vm-chips { position: absolute; z-index: 4; top: 118px; left: var(--edge); right: var(--safe-x); } .vm-chips .vm-group[aria-pressed=true] { background: #08764d; color: #fff; } .vm-chips .vm-group[aria-pressed=true] i { background: rgb(255 255 255 / .2); color: #fff; }
 .vm-here { top: 174px; } .vm-bad { top: 172px; } .near-map .vm-bad { top: 10px; } .vm-layers[hidden] { display: none; } .vm-layers.is-open { max-height: calc(100% - 140px); }
 .vm-add { margin-bottom: 12px; }
 @media (min-width: 860px) { .vm-tabs-row { right: auto; top: 74px; width: 396px; } .vm-layers { top: 14px; } .vm-layers.is-open { max-height: calc(100% - 34px); } .vm-chips { top: 14px; left: calc(var(--edge) + 408px); } .vm-here { top: 74px; } .vm-pick { top: 134px; max-height: calc(100% - 160px); } .vm-bad { top: 136px; } .near-map .vm-bad { top: 10px; } }

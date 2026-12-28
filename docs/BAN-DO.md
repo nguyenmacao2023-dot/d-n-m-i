@@ -36,6 +36,7 @@ Mỗi nơi chỉ có một bản ghi ở nguồn của nó và mang danh sách `
 | Cơ quan & y tế (`co-quan`) | Cơ quan, bệnh viện, trạm y tế trong `gov-places.js` có tọa độ |
 | Cửa hàng (`cua-hang`) | Quán và cửa hàng (`stores`) đã xác minh; đề xuất loại quán, chợ, cửa hàng đã "Đã kiểm tra thông tin" |
 | Dịch vụ (`dich-vu`) | Cửa hàng "Làm đẹp" đã xác minh; đề xuất loại dịch vụ đã kiểm tra |
+| Sauna (`sauna`) | `js/data/saunas.js`. Nút "Sauna" ở bản đồ người Việt và nhóm riêng ở phần Tất cả, không bật sẵn, ghi 18+ và "Chưa xác minh"; chỉ tên, địa chỉ, đường đi, không có ô mách nhỏ. Web chính chưa bật (`LIVE_READY.sauna`) |
 | Nhà trọ (`nha-tro`), Việc làm (`viec-lam`) | Không có địa điểm. Chỉ có số tin đang đăng của từng khu vực |
 
 - Không bao giờ hiện: cửa hàng chưa xác minh hoặc đang ẩn, "Dịch vụ tại nhà", đề xuất chờ duyệt, bị từ chối hay đang ẩn (RLS chặn).
