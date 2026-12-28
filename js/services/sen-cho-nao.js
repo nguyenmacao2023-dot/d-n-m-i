@@ -3,7 +3,7 @@ import { fold } from '../core/format.js';
 import { ZONES } from '../data/khu-vuc.js';
 import { LANDMARKS } from '../data/moc-macao.js';
 import { allPlaces, zoneOf, findZone } from './vn-map.js';
-import { loadDirectory } from './noi.js';
+import { loadDirectory, isShown } from './noi.js';
 import { listStores } from './marketplace.js';
 import { listPlaces } from './places.js';
 import { bestName, readyName } from '../core/gan-am.js';
@@ -69,8 +69,8 @@ let loading = null;
 /** Nạp tên mọi chỗ trên bản đồ: phần có sẵn trong app trước, cửa hàng và nơi bà con đề xuất (phải hỏi máy chủ) thêm vào sau. */
 export function loadSpots() {
   loading ??= loadDirectory().then(() => {
-    names = spotNames(allPlaces([], []));
-    Promise.all([listStores(), listPlaces()]).then(([stores, places]) => { names = spotNames(allPlaces(stores ?? [], places ?? [])); })
+    names = spotNames(allPlaces([], []).filter(isShown)); // chỉ nơi đang hiện trên bản đồ
+    Promise.all([listStores(), listPlaces()]).then(([stores, places]) => { names = spotNames(allPlaces(stores ?? [], places ?? []).filter(isShown)); })
       .catch(() => { setTimeout(() => { loading = null; }, 30000); }); // mất mạng: vẫn dùng phần có sẵn, lát nữa thử lại
   }).catch((error) => { loading = null; throw error; });
   return loading;

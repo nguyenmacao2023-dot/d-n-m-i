@@ -11,9 +11,9 @@ const { near, bestName } = await import('../js/core/gan-am.js');
 const { spotNames, spotSaid, placeAsked, spotNear } = await import('../js/services/sen-cho-nao.js');
 const { ZONES } = await import('../js/data/khu-vuc.js');
 const { allPlaces } = await import('../js/services/vn-map.js');
-const { loadDirectory } = await import('../js/services/noi.js');
+const { loadDirectory, isShown } = await import('../js/services/noi.js');
 await loadDirectory();
-const NAMES = spotNames(allPlaces([], [{ id: 's1', name: 'Phở Hà Nội Cô Lan', kind: 'quan-an', area: 'peninsula', address: 'Rua Um 1', latitude: 22.2, longitude: 113.55, checked_at: '2026-12-01' }]));
+const NAMES = spotNames(allPlaces([], [{ id: 's1', name: 'Phở Hà Nội Cô Lan', kind: 'quan-an', area: 'peninsula', address: 'Rua Um 1', latitude: 22.2, longitude: 113.55, checked_at: '2026-12-01' }]).filter((p) => isShown(p) || ['s1', 'grand-lisboa-hotel'].includes(p.id)));
 const said = (text) => spotSaid(text, NAMES)?.spot.id ?? null;
 
 test('nghe gần giống thì điểm cao, khác hẳn thì thấp', () => {
