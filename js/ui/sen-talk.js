@@ -5,7 +5,7 @@ import { html } from '../core/html.js';
 import { getUser, onSessionChange } from '../services/session.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { speak, speakText, stopSpeaking, isSpeaking, speakWait, speakEarly } from './speak.js';
-import { chatOn, chatBox, mountChat, askQuestion, voiceError, openLink, spokenText, warmUp } from './sen-chat.js';
+import { chatOn, chatBox, mountChat, askQuestion, voiceError, openLink, spokenText, staysHere, bubbleStays, warmUp } from './sen-chat.js';
 import { live } from './cat.js';
 import { say, hush, hold, act, showMic } from './buddy.js';
 
@@ -111,10 +111,10 @@ async function reply(question) {
   session.rec.abort();
   const resume = () => { if (ears === session && session.paused) { session.paused = false; hold(null); listen(); } };
   // Đọc xong thì nghe tiếp.
-  const tell = (text, quiet = false) => {
-    if (!speakText(text, { onEnd: resume, quiet, rest: true })) return resume();
+  const tell = (text, quiet = false, onDevice = false) => {
+    if (!speakText(text, { onEnd: resume, quiet, rest: true, onDevice })) return resume();
     // Có máy không báo đã đọc xong, hoặc cứ báo đang đọc mãi: quá thời gian đủ đọc thì vẫn nghe lại.
-    const until = Date.now() + 3000 + text.length * 100;
+    const until = Date.now() + 8000 + text.length * 100;
     setTimeout(function check() { if (ears === session && session.paused) isSpeaking() && Date.now() < until ? setTimeout(check, 1000) : resume(); }, 2000);
   };
   hold('think');
@@ -136,7 +136,7 @@ async function reply(question) {
       if (!speakText(e.currentTarget.dataset.yue, { code: 'zh-HK', onEnd: resume })) resume();
       else setTimeout(resume, 8000);
     });
-    tell(answer.say ?? answer.content);
+    tell(answer.say ?? answer.content, false, staysHere(answer));
   } catch (error) {
     if (ears !== session) return;
     hold(null);
@@ -190,7 +190,7 @@ export function openTalk() {
       spoken = false;
       if (!bubble.isConnected) return; // đã đóng bảng trong lúc chờ
       const button = bubble.querySelector('[data-speak]');
-      if (button) speak(button, spokenText(bubble), { rest: true });
+      if (button) speak(button, spokenText(bubble), { rest: true, onDevice: bubbleStays(bubble) });
       else toast(t('sen.noVoice'), 'error'); // trình duyệt này không biết đọc
     },
   });

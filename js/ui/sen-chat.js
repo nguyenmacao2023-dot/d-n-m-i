@@ -7,7 +7,8 @@ import { askSen, wakeSen } from '../services/supabase.js';
 import { TOPICS, LABELS } from '../data/guide.js';
 import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
-import { speak, speakText, speakButton, canSpeak, setPace } from './speak.js';
+import { speak, speakText, speakButton, canPhoneSpeak, setPace } from './speak.js';
+import { wakeVoice } from './giong-sen.js';
 
 export const chatOn = () => !isDemo && hasFeature('sen');
 let history = []; // { role, content, topic }
@@ -54,6 +55,7 @@ export function warmUp() {
   if (!chatOn() || !getUser()) return;
   if (lang === 'vi') import('../services/sen-du-lieu.js').catch(() => {});
   if (!isDemo) wakeSen();
+  wakeVoice();
 }
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
 export async function askQuestion(text, { onWait, onText } = {}) {
@@ -95,11 +97,14 @@ export async function askQuestion(text, { onWait, onText } = {}) {
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
-const cantonese = (zh) => zh && canSpeak() && html`<button type="button" class="btn btn-quiet sen-go" data-yue="${zh}">🔊 ${t('sen.data.hearYue')}</button>`;
+const cantonese = (zh) => zh && canPhoneSpeak() && html`<button type="button" class="btn btn-quiet sen-go" data-yue="${zh}">🔊 ${t('sen.data.hearYue')}</button>`;
 export const openLink = (answer) => [cantonese(answer.yue), cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
 /** Chữ để đọc của một ô trả lời. */
 export const spokenText = (bubble) => { const p = bubble.querySelector('[data-said]'); return p.dataset.say || p.textContent; };
-const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}</div>`);
+/** Câu có hạn giấy tờ hay vị trí của người dùng: đọc bằng giọng của máy, không gửi đi tạo tiếng. */
+export const staysHere = (m) => Boolean(m.private || m.onDevice);
+export const bubbleStays = (bubble) => bubble.querySelector('[data-said]').hasAttribute('data-stay');
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said ${staysHere(m) && html`data-stay`} data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}</div>`);
 
 // Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
 const STARTERS = ['brief', 'weather', 'room', 'money', 'papers', 'sos', 'who'];
@@ -128,7 +133,7 @@ export function mountChat(root, { onState, onWait, onText, onReply, onFail } = {
   const add = (content) => { log.insertAdjacentHTML('beforeend', String(content)); log.lastElementChild.scrollIntoView({ block: 'nearest' }); return log.lastElementChild; };
   log.addEventListener('click', (e) => {
     const b = e.target.closest('[data-speak]');
-    if (b) speak(b, spokenText(b.parentElement));
+    if (b) speak(b, spokenText(b.parentElement), { onDevice: bubbleStays(b.parentElement) });
     const yue = e.target.closest('[data-yue]');
     if (yue) speakText(yue.dataset.yue, { code: 'zh-HK' });
   });
