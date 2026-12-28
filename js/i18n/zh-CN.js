@@ -3753,7 +3753,7 @@ export default {
   'shop.boost.done': '店铺已在地图上点亮。',
   'shop.boost.needPin': '店铺还没有定位，暂不会显示在地图上。',
   'shop.boost.pin': '添加定位',
-  'shop.map.free': '还剩 {n} 间',
+  'shop.map.free': '还剩 {n} 个位置',
   'shop.map.landlord': '查看房东',
   'shop.map.lit': '点亮中',
   'shop.rent.onMap': '在地图上查看房屋',
@@ -3768,6 +3768,14 @@ export default {
   'shop.stats.note': '每人每天只计一次，因此是大致数字。',
   'shop.push.title': '你已关注 {name}',
   'shop.push.on': '开启通知',
+  'shop.boost.needHome': '上门服务只按区域显示在地图上：请在“修改”中勾选“我在家工作，只显示区域”。',
+  'shop.rent.approx': '地图上的数字是大概位置，可能相差几百米。请联系房东获取地址。',
+  'shop.rent.empty': '还没有发布房间。关注后有房时会知道。',
+  'shop.map.full': '目前没有空位',
+  'shop.cancelVisit': '取消预约',
+  'shop.map.lead': '店铺、服务、同胞手艺人和好去处。出租房按区域显示房间数；已认证房东有单独标记。',
+  'shop.map.roomNote': '房间按区域计数。已认证房东有单独标记。',
+  'shop.map.checkedHome': '管理员已核实店主和电话号码。这不代表对质量或安全的担保。',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

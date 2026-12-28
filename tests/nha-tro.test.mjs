@@ -11,9 +11,15 @@ test('phòng cùng tên chỗ ở là một nhà; nhà đăng trước đứng t
     room(1, '', { area: 'taipa' }), room(6, 'Iao Hon, tầng 4', { attributes: { roomKind: 'Cần thuê' } }), room(7, 'Quán', { category: 'am-thuc' })];
   const houses = housesOf(list);
   assert.deepEqual(houses.map((h) => [h.name, h.rooms.map((r) => r.id), h.free]), [['', [1], 1], ['Toi San', [2, 4], 2], ['iao hon,  Tầng 4', [3, 5], 2]]);
-  assert.deepEqual([houses[0].area, houses[1].at, houses[0].at], ['taipa', { lat: 22.21, lng: 113.54 }, null]);
+  assert.deepEqual([houses[0].area, houses[1].at, houses[0].at], ['taipa', { lat: 22.21, lng: 113.54, near: false }, null]);
 });
 
 test('phòng đã thuê không tính là còn trống', () => {
   assert.equal(housesOf([room(1, 'A'), room(2, 'A', { available: false })])[0].free, 1);
+});
+
+test('nhà không đặt tên: cách xa nhau là hai nhà, cùng chỗ là một', () => {
+  const at = (id, lat) => room(id, '', { place: { lat, lng: 113.55, near: true } });
+  const houses = housesOf([at(1, 22.155), at(2, 22.167), at(3, 22.155)]);
+  assert.deepEqual(houses.map((h) => [h.rooms.map((r) => r.id), h.at.near]), [[[1, 3], true], [[2], true]]);
 });

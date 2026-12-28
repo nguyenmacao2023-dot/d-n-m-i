@@ -3753,7 +3753,7 @@ export default {
   'shop.boost.done': 'Quán đang nổi trên bản đồ.',
   'shop.boost.needPin': 'Quán chưa ghim vị trí nên chưa hiện trên bản đồ.',
   'shop.boost.pin': 'Ghim vị trí',
-  'shop.map.free': 'còn {n} phòng',
+  'shop.map.free': 'còn {n} chỗ',
   'shop.map.landlord': 'Xem chủ trọ',
   'shop.map.lit': 'đang nổi',
   'shop.rent.onMap': 'Xem các nhà trên bản đồ',
@@ -3768,6 +3768,14 @@ export default {
   'shop.stats.note': 'Mỗi người chỉ tính một lần một ngày, nên đây là con số gần đúng.',
   'shop.push.title': 'Bạn vừa theo dõi {name}',
   'shop.push.on': 'Bật thông báo',
+  'shop.boost.needHome': 'Dịch vụ tại nhà chỉ lên bản đồ theo khu: vào phần Sửa, tích “Tôi làm tại nhà, chỉ hiện theo khu”.',
+  'shop.rent.approx': 'Số trên bản đồ là vị trí gần đúng, có thể lệch vài trăm mét. Nhắn chủ trọ để có địa chỉ.',
+  'shop.rent.empty': 'Chưa đăng phòng nào. Theo dõi để biết khi có phòng.',
+  'shop.map.full': 'hiện chưa có chỗ trống',
+  'shop.cancelVisit': 'Hủy hẹn',
+  'shop.map.lead': 'Quán xá, dịch vụ, bà con làm nghề và chỗ đi chơi. Nhà trọ hiện số phòng theo khu; chủ trọ đã xác minh có ghim riêng.',
+  'shop.map.roomNote': 'Phòng đếm theo khu. Chủ trọ đã xác minh có ghim riêng.',
+  'shop.map.checkedHome': 'Quản trị viên đã kiểm tra đúng chủ và số điện thoại. Đây không phải lời bảo đảm về chất lượng hay an toàn.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

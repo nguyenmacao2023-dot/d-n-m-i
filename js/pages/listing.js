@@ -168,7 +168,7 @@ export async function listingPage({ id }, query = {}) {
         ${mine ? html`<a class="btn btn-quiet" href="#/tin/${l.id}/sua">${icon('pencil')}${t('listing.edit')}</a><button class="btn btn-primary" data-action="manage-listing" data-id="${l.id}">${icon('settings')}${t('listing.manageShort')}</button>`
     : html`${!l.proxyBy && !l.isAnon && html`<button class="btn btn-primary btn-chat" data-action="chat" data-listing="${l.id}" aria-label="${t(isGift ? 'free.want' : category.noFree ? 'chat.startPoster' : 'chat.start')}" ${isGift ? html`data-text="${t('free.wantText', { title: l.title })}"` : ''}>${icon(isGift ? 'gift' : 'm-chat')}${chatText}</button>`}
         <a class="btn ${l.proxyBy || l.isAnon ? 'btn-primary' : 'btn-quiet'}" href="${s ? `#/cua-hang/${s.id}/lien-he` : `#/tin/${l.id}/lien-he`}" aria-label="${t('contact.title')}">${icon('m-phone')}${t('contact.call')}</a>`}
-        ${spot ? html`<button class="btn btn-quiet" type="button" data-route>${icon('m-map')}${t('listing.route')}</button>` : s && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}" aria-label="${t('store.location')}">${icon('m-map')}${t('listing.route')}</button>`}
+        ${spot ? html`<button class="btn btn-quiet" type="button" data-route>${icon('m-map')}${t('listing.route')}</button>` : s && !s.areaOnly && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}" aria-label="${t('store.location')}">${icon('m-map')}${t('listing.route')}</button>`}
       </div>
     </article>`,
     mount(root) {

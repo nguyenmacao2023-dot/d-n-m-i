@@ -35,9 +35,10 @@ const STORE_KIND = { 'Nhà hàng Việt Nam': 'quan-an', 'Quán ăn': 'quan-an',
 const TOPIC = { 'nha-tro': 'luu-tru', 'quan-an': 'cua-hang', 'cho-viet': 'cua-hang', 'cua-hang': 'cua-hang', 'dich-vu': 'dich-vu', 'rau-thit': 'cua-hang', 'do-san': 'cua-hang', 'lam-dep': 'dich-vu', 'sua-chua': 'dich-vu', 'gui-do': 'dich-vu', 'nha-lam': 'cua-hang', 'banh-co': 'cua-hang', 've-bay': 'dich-vu', 've-xe': 'dich-vu', sim: 'dich-vu', 'giay-to': 'dich-vu', 'chuyen-tien': 'dich-vu', 'sua-do': 'dich-vu', 'cho-do': 'dich-vu', 'trong-tre': 'dich-vu', 'day-hoc': 'dich-vu', khac: 'dich-vu', 'cong-vien': 'du-lich', 'the-thao': 'giai-tri', 'tam-linh': 'du-lich', 'tham-quan': 'du-lich', 'co-quan': 'co-quan', 'y-te': 'co-quan', 'di-lai': 'di-chuyen' };
 const groupsOf = (kind, isViet) => [...(isViet ? ['viet'] : []), ...(TOPIC[kind] ? [TOPIC[kind]] : [])];
 /** Cửa hàng được lên bản đồ: quản trị viên đã xác minh và không bị ẩn. */
-export const isMappable = (s) => Boolean(s.isVerified) && !s.isHidden && (shops || s.storeType !== 'Dịch vụ tại nhà');
+// "Dịch vụ tại nhà" tới nhà khách nên không có địa điểm để ghim; chủ tích "chỉ hiện theo khu" thì mới lên, và chỉ theo khu.
+export const isMappable = (s) => Boolean(s.isVerified) && !s.isHidden && (s.storeType !== 'Dịch vụ tại nhà' || (shops && Boolean(s.areaOnly)));
 /* Làm tại nhà thì bản đồ chỉ đặt theo khu: quanh điểm giữa khu, lệch theo mã để không chồng lên nhau. Không phải vị trí thật. */
-const worksAtHome = (s) => shops && (Boolean(s.areaOnly) || s.storeType === 'Dịch vụ tại nhà');
+const worksAtHome = (s) => shops && Boolean(s.areaOnly); // cùng một dấu với trang quán, để hai nơi không nói khác nhau
 const spread = (text) => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 997 - 0.5;
 const nearCentre = (s) => (CENTRE[s.area] ? { lat: CENTRE[s.area][0] + spread(s.id) * 0.004, lng: CENTRE[s.area][1] + spread(`${s.id}~`) * 0.004 } : { lat: null, lng: null });
 /** Đã rõ là phục vụ cộng đồng Việt. Hiện chỉ có một tiêu chí ghi sẵn trong dữ liệu; loại khác là "chờ xác định": vẫn hiện ở nhóm chủ đề, không đoán theo tên quán hay quốc tịch chủ. */

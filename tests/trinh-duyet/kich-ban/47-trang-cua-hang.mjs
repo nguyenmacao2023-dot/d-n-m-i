@@ -191,4 +191,120 @@ export default [
     x.same(await invite.locator('li').allInnerTexts(), ['push.install1', 'push.install2', 'push.install3'].map((k) => x.t(k)), 'Thiếu hướng dẫn cho iPhone');
     x.same(await invite.locator('[data-action=follow-push]').count(), 0, 'iPhone chưa cài thì không có nút bật');
   }],
+  ['ảnh đã làm hiện đủ cỡ và bấm vào thì xem to được', async (x) => {
+    const id = shop(x, { gallery: [`${WHO.quan}/do1.jpg`, `${WHO.quan}/do2.jpg`] });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh });
+    const first = page.locator('[data-shop-photos] img').first();
+    await first.waitFor({ state: 'attached' });
+    const box = await page.locator('[data-shop-photos] .photo').first().boundingBox();
+    x.ok(box && box.width > 80 && box.height > 80, `Ảnh bị xẹp: ${JSON.stringify(box)}`);
+    await page.locator('[data-shop-photos] [data-action=view-photo]').first().click();
+    x.same(await page.locator('.sheet.is-viewer .gallery-item img').count(), 2, 'Không mở được ảnh to');
+  }],
+  ['màn hẹp 320: giá ngắn nằm một dòng dù tên món rất dài', async (x) => {
+    const id = shop(x, { price_list: [{ n: 'Lên gấu quần jean và quần tây loại vải dày nhiều lớp', p: '30' }] });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh, width: 320 });
+    const lines = await page.locator('[data-shop-prices] li b').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size; });
+    x.same(lines, 1, 'Giá ngắn bị bẻ dòng');
+  }],
+  ['màn hẹp 320: trang sửa có ô tên đủ rộng, ảnh xếp nhỏ ba cột', async (x) => {
+    const id = shop(x, { gallery: [1, 2, 3].map((i) => `${WHO.quan}/do${i}.jpg`) });
+    const page = await x.open(`#/cua-hang/${id}/trang`, { user: WHO.quan, width: 320 });
+    const name = await page.locator('[data-shop-form] [data-row] [name=n]').first().boundingBox();
+    x.ok(name.width >= 130, `Ô tên chỉ rộng ${Math.round(name.width)}px`);
+    const tops = await page.locator('[data-shop-form] .compose-media > div').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top)));
+    x.same([tops.length, new Set(tops).size], [3, 1], 'Ảnh không xếp một hàng ba');
+  }],
+  ['chưa ghim vị trí thì không cho phí lượt cho nổi', async (x) => {
+    const id = shop(x, { is_verified: true });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    x.same(await page.locator('[data-action=boost]').count(), 0, 'Vẫn bấm được khi chưa lên bản đồ');
+    await page.locator(`[data-shop-boost] a[href="#/cua-hang/${id}/sua"]`).waitFor();
+  }],
+  ['quán làm tại nhà: tin của quán không có nút đường đi, trang bản đồ không chỉ điểm giả', async (x) => {
+    const id = shop(x, { name: 'Móng Chị Vy', store_type: 'Làm đẹp', is_verified: true, area_only: true, address: '', area: 'taipa' });
+    x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'thanh-ly', title: 'Bộ sơn gel', price: 100, area: 'taipa' });
+    const item = x.s.db.listings.at(-1).id;
+    const page = await x.open(`#/tin/${item}`, { user: WHO.minh });
+    await page.locator('.action-bar').waitFor();
+    x.same(await page.locator('[data-action=location]').count(), 0, 'Còn nút đường đi tới quán không có địa chỉ');
+    await x.go(page, `#/ban-do/${id}`);
+    await page.locator('#main .law-facts').waitFor();
+    x.same([await page.locator('#main [data-spot]').count(), await page.locator('#main [data-stops] a').count()], [0, 0], 'Vẫn chỉ một điểm không phải nhà họ');
+    x.ok((await page.locator('#main').innerText()).includes(x.t('shop.map.checkedHome')), 'Vẫn ghi đã kiểm tra địa chỉ dù không có địa chỉ');
+  }],
+  ['nhiều nơi cùng nổi sát nhau thì nhãn không đè lên nhau', async (x) => {
+    ['Trọ Cô Ánh', 'Phở Gia Đình', 'Tạp Hóa Bé Na', 'Sửa Máy Tín'].forEach((name, i) => shop(x, { name, is_verified: true, latitude: 22.2090 + i * 0.0006, longitude: 113.5490 + i * 0.0007, boost_until: ago(-20) }));
+    const page = await x.open('#/ban-do', { user: WHO.minh });
+    await page.locator('.vm-boost').nth(3).waitFor();
+    const clash = await page.evaluate(() => {
+      const shown = (e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden';
+      const boxes = [...document.querySelectorAll('.vm-boost-tag, .vm-boost-face')].filter(shown).map((e) => ({ own: e.parentElement, r: e.getBoundingClientRect(), tag: e.className === 'vm-boost-tag' }));
+      return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.own !== b.own && (a.tag || b.tag) && a.r.left < b.r.right - 1 && a.r.right > b.r.left + 1 && a.r.top < b.r.bottom - 1 && a.r.bottom > b.r.top + 1).map(() => 1)).length;
+    });
+    x.same(clash, 0, 'Nhãn nơi đang nổi đè lên nhau');
+    x.ok(await page.locator('.vm-boost-tag:visible').count() >= 1, 'Ẩn hết nhãn');
+  }],
+  ['dịch vụ tại nhà chưa tích "chỉ hiện theo khu": nhắc chủ tích, chưa cho nổi', async (x) => {
+    const id = shop(x, { store_type: 'Dịch vụ tại nhà', is_verified: true, latitude: 22.19, longitude: 113.54 });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const box = page.locator('[data-shop-boost]');
+    x.ok((await box.innerText()).includes(x.t('shop.boost.needHome')), 'Không nói phải tích ô nào');
+    x.same(await box.locator('[data-action=boost]').count(), 0, 'Cho nổi được dù chưa lên bản đồ');
+  }],
+  ['bản đồ các nhà nói rõ là vị trí gần đúng', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true });
+    x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title: 'A', price: 1200, area: 'peninsula', category_data: { roomKind: 'Cho thuê', place: { name: 'Iao Hon', lat: 22.209, lng: 113.55, near: true } } });
+    const page = await x.open(`#/cua-hang/${id}/nha`, { user: WHO.minh });
+    x.ok((await page.locator('#main').innerText()).includes(x.t('shop.rent.approx')), 'Để khách tưởng ghim đúng nhà');
+  }],
+  ['lọc Nhà trọ: lời ghi khớp với việc ghim chủ trọ, chủ hết phòng thì nói rõ', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545 });
+    const page = await x.open('#/ban-do?muc=nha-tro', { user: WHO.minh });
+    const card = page.locator(`[data-card="${id}"]`);
+    await card.waitFor();
+    x.ok((await card.innerText()).includes(x.t('shop.map.full')), 'Không nói đang hết chỗ');
+    const words = await page.locator('#main').innerText();
+    x.ok(!words.includes('không ghim chỗ ở của ai'), 'Vẫn nói không ghim chỗ ở của ai');
+  }],
+  ['nhà trọ chưa đăng phòng nào: khách vẫn thấy mục phòng và biết là đang trống tin', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ' });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh });
+    x.ok((await page.locator('[data-shop-rooms]').innerText()).includes(x.t('shop.rent.empty')), 'Khách không thấy gì về phòng');
+  }],
+  ['xóa cửa hàng thì ảnh đã làm cũng bị xóa khỏi kho ảnh', async (x) => {
+    const paths = [`${WHO.quan}/do1.jpg`, `${WHO.quan}/do2.jpg`];
+    const id = shop(x, { gallery: paths });
+    for (const path of paths) x.s.db.files.push({ bucket: 'listing-images', path, owner: WHO.quan });
+    const page = await x.open(`#/cua-hang/${id}/sua`, { user: WHO.quan });
+    await page.click('[data-action=ask-delete-store]');
+    await page.click('[data-action=delete-store]');
+    await x.until(() => !storeRow(x, id), 'Chưa xóa được cửa hàng');
+    await x.until(() => !x.s.db.files.some((f) => paths.includes(f.path)), 'Ảnh đã làm còn nằm trong kho');
+  }],
+  ['hẹn xác minh: chủ hủy được; quán đang ẩn không nằm trong danh sách chờ', async (x) => {
+    const id = shop(x, { name: 'Quán Chờ', verify_asked_at: ago(1) });
+    shop(x, { name: 'Quán Đang Ẩn', verify_asked_at: ago(1), is_hidden: true });
+    const home = shop(x, { name: 'Tại Nhà', verify_asked_at: ago(1), area_only: true, address: '', area: 'taipa' });
+    const admin = await x.open('#/quan-tri?tab=don-xin', { user: WHO.sep });
+    const list = admin.locator('[data-visits]');
+    await list.waitFor();
+    x.ok(!(await list.innerText()).includes('Quán Đang Ẩn'), 'Quán đang ẩn vẫn nằm trong danh sách, không xử lý được');
+    x.ok(!(await list.locator(`a[href="#/cua-hang/${home}"]`).innerText()).includes('·'), 'Thừa dấu chấm khi không có địa chỉ');
+    const owner = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    await owner.click('[data-action=cancel-visit]');
+    await x.until(() => storeRow(x, id).verify_asked_at === null, 'Không hủy được hẹn');
+    await owner.locator('[data-action=ask-visit]').waitFor();
+  }],
+  ['bản đồ đang mở tự cập nhật khi chủ trọ gạt hết phòng', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545, boost_until: ago(-20) });
+    const room = (title) => x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title, price: 1200, area: 'peninsula', category_data: { roomKind: 'Cho thuê', place: { name: 'Iao Hon', lat: 22.2095, lng: 113.5495, near: true } } });
+    room('Một'); room('Hai');
+    const page = await x.open('#/ban-do', { user: WHO.minh });
+    const tag = page.locator(`.vm-boost[data-pin="${id}"] .vm-boost-tag`);
+    x.ok((await tag.innerText()).includes(x.t('shop.map.free', { n: 2 })), 'Chưa thấy 2 chỗ trống');
+    x.s.db.listings.find((l) => l.title === 'Một').is_available = false;
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await x.until(async () => (await tag.innerText()).includes(x.t('shop.map.free', { n: 1 })), 'Bản đồ vẫn ghi số cũ');
+  }],
 ];

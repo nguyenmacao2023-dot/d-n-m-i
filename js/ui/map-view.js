@@ -136,6 +136,17 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     m.getElement().setAttribute('aria-label', `${p.name} (${t('shop.map.lit')})`);
     m.getElement().dataset.pin = p.id;
   };
+  /* Nhiều nơi cùng nổi sát nhau: nhãn nào đè lên ghim hay nhãn khác thì ẩn đi, nơi đang chọn được giữ trước. Phóng to là hiện lại. */
+  const tidyTags = () => {
+    const all = [...box.querySelectorAll('.vm-boost')].sort((a, b) => b.classList.contains('is-on') - a.classList.contains('is-on'));
+    const taken = all.map((el) => ({ el, r: el.querySelector('.vm-boost-face').getBoundingClientRect() }));
+    for (const el of all) {
+      const tag = el.querySelector('.vm-boost-tag');
+      const r = tag.getBoundingClientRect();
+      if (taken.some((b) => b.el !== el && r.left < b.r.right && r.right > b.r.left && r.top < b.r.bottom && r.bottom > b.r.top)) tag.hidden = true;
+      else taken.push({ el, r });
+    }
+  };
   const roomMark = (p) => { // phòng trọ của một khu: đặt giữa khu, ghi số phòng và giá thấp nhất
     const m = L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: `vm-room ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span><b>🏠 ${t('land.rooms', { n: p.count })}</b>${p.from && html`<small>${t('land.from', { price: formatPrice(p.from) })}</small>`}</span>`), iconSize: [96, 46], iconAnchor: [48, 23] }) });
     onPress(m, () => onPick(p.id)).addTo(pins);
@@ -205,6 +216,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     const near = lit.map((p) => map.latLngToLayerPoint([p.lat, p.lng]));
     ads.filter((p) => p.id === chosen || !near.some(({ x, y }) => { const at = map.latLngToLayerPoint([p.lat, p.lng]); return Math.abs(at.x - x) < 120 && at.y - y > -52 && at.y - y < 90; })).forEach(adMark);
     for (const g of groupPins(lit.map((p) => ({ ...map.project([p.lat, p.lng], zoom), p })), 60)) g.items.forEach(({ p }, i) => litPin(p, (i - (g.items.length - 1) / 2) * 56));
+    tidyTags();
     const visible = (showsPins() ? places : places.filter((p) => !zoneOf(p) && zoom >= NAMES)).filter((p) => !lit.includes(p)); // nơi không thuộc khu nào (sân bay, đảo cửa khẩu) thì vẫn có ghim
     const spots = visible.filter((p) => p.id !== chosen || zoom >= CLOSE).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
     for (const g of groupPins(spots, zoom >= CLOSE ? 24 : 46)) {
@@ -254,7 +266,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       const zoom = map.getZoom();
       const { top, bottom, left } = room();
       if (p && move) {
-        const to = p.source === 'ads' ? Math.max(13, zoom) : Math.max(16, zoom);
+        const to = p.source === 'ads' ? Math.max(13, zoom) : Math.max(p.isHome ? 14 : 16, zoom); // làm tại nhà thì không phóng sát như thể đó là nhà họ
         map.setView(map.unproject(map.project([p.lat, p.lng], to).add([-left / 2, (bottom - top) / 2]), to), to, { animate: !calm });
       } else if (p) map.panInside([p.lat, p.lng], { paddingTopLeft: [30 + left, 56 + top], paddingBottomRight: [30, 8 + bottom], animate: !calm });
       if (map.getZoom() === zoom) draw(); // đổi mức phóng thì zoomend tự vẽ

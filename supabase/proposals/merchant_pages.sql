@@ -45,7 +45,7 @@ begin
     new.today_at := case when nullif(btrim(new.today_note), '') is null then null else now() end;
   end if;
   new.today_note := nullif(btrim(new.today_note), '');
-  if new.area_only then new.latitude := null; new.longitude := null; end if;
+  if new.area_only then new.latitude := null; new.longitude := null; new.address := ''; end if; -- làm tại nhà: không giữ cả địa chỉ
   if new.is_verified then new.verify_asked_at := null; -- đã xác minh thì không còn chờ
   else
     new.boost_until := null; -- mất dấu xác minh thì thôi nổi
@@ -79,6 +79,8 @@ begin
   select * into s from public.stores where id = p_store and owner_id = auth.uid() for update;
   if not found then raise exception 'Chỉ chủ cửa hàng được thực hiện' using errcode = '42501'; end if;
   if s.is_hidden or not s.is_verified then raise exception 'Cửa hàng chưa được xác minh' using errcode = 'CB012'; end if;
+  -- Không có chỗ trên bản đồ thì không lấy mất lượt: cần ghim, hoặc đã tích "chỉ hiện theo khu".
+  if not s.area_only and (s.latitude is null or s.store_type = 'Dịch vụ tại nhà') then raise exception 'Cửa hàng chưa có trên bản đồ' using errcode = 'CB014'; end if;
   if s.boost_day = v_day then raise exception 'Hôm nay đã dùng lượt cho nổi' using errcode = 'CB013'; end if;
   update public.stores set boost_until = now() + interval '24 hours', boost_day = v_day where id = p_store;
   return now() + interval '24 hours';
@@ -108,7 +110,7 @@ declare v_day date := (now() at time zone 'Asia/Macau')::date; v_who text;
 begin
   if p_kind not in ('view', 'contact', 'direction') then return; end if;
   if not exists (select 1 from public.stores where id = p_store and not is_hidden and owner_id is distinct from auth.uid()) then return; end if;
-  v_who := md5(coalesce(auth.uid()::text, split_part(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ',', 1), '') || v_day::text || p_store::text);
+  v_who := md5(coalesce(auth.uid()::text, trim(regexp_replace(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', '^.*,', '')), '') || v_day::text || p_store::text);
   delete from private.store_hits where store_id = p_store and day < v_day - 1;
   insert into private.store_hits values (p_store, p_kind, v_day, v_who) on conflict do nothing;
   if not found then return; end if;

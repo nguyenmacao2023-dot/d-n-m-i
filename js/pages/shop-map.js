@@ -22,6 +22,7 @@ export async function shopMapPage({ id }) {
     body: html`${topBar({ title, back: `#/cua-hang/${s.id}` })}
       <p class="muted">${t('shop.rent.summary', { h: houses.length, n: houses.reduce((n, h) => n + h.free, 0) })}</p>
       ${pins.length > 0 && html`<div class="card house-map" data-house-map><div class="vm-map" data-map></div></div>`}
+      ${houses.some((h) => h.at?.near) && html`<p class="muted small">${t('shop.rent.approx')}</p>`}
       ${houses.map((h, i) => html`<section class="card house" data-house="nha-${i + 1}"><h3>${t('shop.rent.house', { n: i + 1 })} · ${h.name || areaName(h.area)}</h3>
         <ul>${h.rooms.map((l) => roomRow(l, false))}</ul></section>`)}
       <div class="action-bar">${s.ownerId !== getUser()?.id && followButton(s)}<a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${t('shop.rent.action')}</a></div>`,

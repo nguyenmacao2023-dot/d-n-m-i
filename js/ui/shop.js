@@ -1,4 +1,5 @@
 // Các phần của trang cửa hàng theo nghề.
+import { photoButton } from './viewer.js';
 import { t, term } from '../core/i18n.js';
 import { areaName } from '../core/config.js';
 import { macaoToday, formatDateTime } from '../core/format.js';
@@ -16,13 +17,15 @@ export const shopToday = (s) => s.today && html`<section class="card shop-today"
 const gates = (s) => html`<h2>${icon('clock')}${t('shop.unverified')}</h2>
   <ul class="shop-gates"><li class="is-ok">${icon('check')}${t('shop.has.page')}</li><li class="is-ok">${icon('check')}${t('shop.has.contact')}</li>
     <li>${icon('lock')}${t('shop.no.map')}</li><li>${icon('lock')}${t('shop.no.boost')}</li></ul>
-  ${s.askedVisit ? html`<p class="notice">${t('shop.visitSent')}</p>` : html`<button class="btn btn-primary btn-block" data-action="ask-visit" data-id="${s.id}">${icon('phone')}${t('shop.askVisit')}</button>`}`;
+  ${s.askedVisit ? html`<p class="notice">${t('shop.visitSent')}</p><button class="btn btn-quiet btn-block" data-action="cancel-visit" data-id="${s.id}">${t('shop.cancelVisit')}</button>` : html`<button class="btn btn-primary btn-block" data-action="ask-visit" data-id="${s.id}">${icon('phone')}${t('shop.askVisit')}</button>`}`;
 
+/* Có chỗ trên bản đồ thì mới cho nổi: không thì phí mất lượt trong ngày. */
+const needsHomeTick = (s) => s.storeType === 'Dịch vụ tại nhà' && !s.areaOnly;
+const onMap = (s) => !needsHomeTick(s) && (s.hasMap || s.areaOnly);
 /* Mỗi ngày (giờ Macao) một lượt, sáng 24 giờ; database tính lượt. */
 const boost = (s) => html`<div data-shop-boost><h2>${icon('map-pin')}${t('shop.boost.title')}</h2><p class="muted small">${t('shop.boost.text')}</p>
   ${s.boostUntil && html`<p class="notice">${t('shop.boost.until', { time: formatDateTime(s.boostUntil) })}</p>`}
-  ${s.boostDay === macaoToday() ? html`<p class="muted small">${t('shop.boost.none')}</p>` : html`<button class="btn btn-primary btn-block" data-action="boost" data-id="${s.id}">${icon('sparkles')}${t('shop.boost.go')}</button>`}
-  ${!s.hasMap && !s.areaOnly && s.storeType !== 'Dịch vụ tại nhà' && html`<p class="notice notice-warn">${t('shop.boost.needPin')} <a class="text-btn" href="#/cua-hang/${s.id}/sua">${t('shop.boost.pin')}</a></p>`}</div>`;
+  ${!onMap(s) ? html`<p class="notice notice-warn">${t(needsHomeTick(s) ? 'shop.boost.needHome' : 'shop.boost.needPin')} <a class="text-btn" href="#/cua-hang/${s.id}/sua">${needsHomeTick(s) ? t('store.edit') : t('shop.boost.pin')}</a></p>` : s.boostDay === macaoToday() ? html`<p class="muted small">${t('shop.boost.none')}</p>` : html`<button class="btn btn-primary btn-block" data-action="boost" data-id="${s.id}">${icon('sparkles')}${t('shop.boost.go')}</button>`}</div>`;
 
 const stats = (n) => n && html`<div data-shop-stats><h2>${t('shop.stats.title')}</h2>
   <dl class="stat-row">${['views', 'contacts', 'directions'].map((k) => html`<div><dt>${t(`shop.stats.${k}`)}</dt><dd><b>${n[k]}</b></dd></div>`)}</dl><p class="muted small">${t('shop.stats.note')}</p></div>`;
@@ -35,7 +38,7 @@ export const shopPrices = (s) => s.prices.length > 0 && html`<section class="blo
   <ul class="card price-list">${s.prices.map((x) => html`<li><span>${x.n}</span><b>${x.p}</b></li>`)}</ul></section>`;
 
 export const shopPhotos = (s) => s.gallery.length > 0 && html`<section class="block" data-shop-photos><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.photos`)}</h2></div>
-  <div class="shop-photos">${s.gallery.map((src) => photo(src, ''))}</div></section>`;
+  <div class="shop-photos" data-photos>${s.gallery.map((src, i) => photoButton(photo(src, t('post.photoN', { n: i + 1 })), t('post.photoN', { n: i + 1 })))}</div></section>`;
 
 export const roomRow = (l, mine) => {
   const status = term(availabilityOf(l)[l.available ? 0 : 1]);
@@ -48,9 +51,9 @@ export const roomRow = (l, mine) => {
 /** Phòng của chủ trọ, gom theo từng nhà. */
 export function shopRooms(s, listings, mine) {
   const houses = housesOf(listings);
-  if (!houses.length && !mine) return '';
+  // Khách vẫn thấy mục phòng khi chủ chưa đăng gì, để không tưởng trang bị thiếu.
   return html`<section class="block" data-shop-rooms><div class="block-head"><h2>${t('shop.rent.rooms')}</h2></div>
-    ${houses.length > 0 && html`<p class="muted small">${t('shop.rent.summary', { h: houses.length, n: houses.reduce((n, h) => n + h.free, 0) })}</p>`}
+    ${houses.length > 0 ? html`<p class="muted small">${t('shop.rent.summary', { h: houses.length, n: houses.reduce((n, h) => n + h.free, 0) })}</p>` : !mine && html`<p class="muted">${t('shop.rent.empty')}</p>`}
     ${houses.map((h, i) => html`<div class="card house" data-house><h3>${t('shop.rent.house', { n: i + 1 })} · ${h.name || areaName(h.area)}</h3><ul>${h.rooms.map((l) => roomRow(l, mine))}</ul></div>`)}
     ${houses.some((h) => h.at) && html`<a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/nha">${icon('map-pin')}${t('shop.rent.onMap')}</a>`}
     ${mine && html`<a class="btn btn-quiet btn-block" href="#/dang-tin?category=tim-tro&store=${s.id}">${icon('plus')}${t('shop.rent.add')}</a>`}</section>`;

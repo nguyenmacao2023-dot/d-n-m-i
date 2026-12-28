@@ -3753,7 +3753,7 @@ export default {
   'shop.boost.done': 'Your shop is lit up on the map.',
   'shop.boost.needPin': 'No pin yet, so the shop doesn\'t show on the map.',
   'shop.boost.pin': 'Add a pin',
-  'shop.map.free': '{n} rooms free',
+  'shop.map.free': '{n} places free',
   'shop.map.landlord': 'See landlord',
   'shop.map.lit': 'lit up',
   'shop.rent.onMap': 'See the houses on the map',
@@ -3768,6 +3768,14 @@ export default {
   'shop.stats.note': 'Each person counts once a day, so these are approximate.',
   'shop.push.title': 'You\'re now following {name}',
   'shop.push.on': 'Turn on notifications',
+  'shop.boost.needHome': 'Home services appear on the map by area only: open Edit and tick “I work from home, show my area only”.',
+  'shop.rent.approx': 'The numbers mark approximate spots, a few hundred metres off at most. Ask the landlord for the address.',
+  'shop.rent.empty': 'No rooms posted yet. Follow to hear when there are.',
+  'shop.map.full': 'no places free right now',
+  'shop.cancelVisit': 'Cancel request',
+  'shop.map.lead': 'Shops, services, people with a trade and places to go. Rooms are counted by area; verified landlords have their own pin.',
+  'shop.map.roomNote': 'Rooms are counted by area. Verified landlords have their own pin.',
+  'shop.map.checkedHome': 'An admin has checked the owner and phone number. This is not a guarantee of quality or safety.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

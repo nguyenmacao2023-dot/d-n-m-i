@@ -541,3 +541,12 @@ p.store-place { cursor: default; }
 .shop-owner h2 { margin: 0 0 6px; }
 .shop-owner p { margin: 8px 0; }
 .shop-owner [data-shop-stats] p { margin-bottom: 0; }
+.shop-photos .photo { height: auto; aspect-ratio: 1; border-radius: 12px; }
+.shop-photos .photo-btn:focus-visible { outline-offset: 2px; }
+[data-shop-form] .store-photo .compose-media { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-shop-form] .compose-media > div { aspect-ratio: 1; }
+@media (max-width: 420px) {
+  .price-edit { grid-template-columns: minmax(0, 1fr) 44px; margin-bottom: 14px; }
+  .price-edit [name=n] { grid-column: 1 / -1; }
+}
+.price-list b { flex: none; }

@@ -40,7 +40,8 @@ test('địa điểm mẫu: ghi rõ là mẫu, trong Macao, không có số đi�
 test('cửa hàng ẩn hoặc chưa xác minh không lên bản đồ; liên hệ không bị kéo theo; tọa độ thiếu hoặc ngoài Macao thì không có ghim', () => {
   const on = (more) => M.allPlaces([store({ storeType: 'Nhà hàng Việt Nam', isVerified: true, ...more })], []).some((p) => p.id === 's1');
   assert.ok(on({}));
-  for (const bad of [{ isHidden: true }, { isVerified: false }]) assert.ok(!on(bad), JSON.stringify(bad));
+  for (const bad of [{ isHidden: true }, { isVerified: false }, { storeType: 'Dịch vụ tại nhà' }]) assert.ok(!on(bad), JSON.stringify(bad));
+  assert.ok(on({ storeType: 'Dịch vụ tại nhà', areaOnly: true }), 'đã tích làm tại nhà thì lên bản đồ theo khu');
   assert.doesNotMatch(JSON.stringify(M.fromStore(store())), /85312345678/);
   for (const bad of [{ latitude: null, longitude: null }, { latitude: 10.77, longitude: 106.7 }, { latitude: 'x', longitude: 1 }]) assert.equal(M.fromStore(store(bad)).lat, null);
 });
@@ -248,7 +249,9 @@ test('mỗi nghề vào đúng nút lọc trên bản đồ người Việt', ()
 });
 
 test('người làm tại nhà: chỉ đặt theo khu, không địa chỉ, không đúng nhà', () => {
-  for (const s of [store({ isVerified: true, areaOnly: true }), store({ isVerified: true, storeType: 'Dịch vụ tại nhà' })]) {
+  // Một dấu duy nhất (ô đã tích) quyết định cả bản đồ lẫn trang quán.
+  assert.equal(M.fromStore(store({ isVerified: true, storeType: 'Dịch vụ tại nhà' })).isHome, false);
+  for (const s of [store({ isVerified: true, areaOnly: true }), store({ isVerified: true, areaOnly: true, storeType: 'Dịch vụ tại nhà' })]) {
     const p = M.fromStore(s);
     assert.deepEqual([p.isHome, p.address, p.area], [true, '', 'taipa']);
     assert.ok(Math.abs(p.lat - 22.158) < 0.004 && Math.abs(p.lng - 113.557) < 0.004, `${p.lat},${p.lng}`);

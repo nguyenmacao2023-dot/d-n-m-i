@@ -116,6 +116,7 @@ export async function listMyStores() {
   return rows.map((r) => toStore(r, followed));
 }
 const storePaths = async (id) => { const [r] = await api.select('stores', [['select', 'logo_url,cover_url'], ['id', `eq.${id}`]]); return [r?.logo_url, r?.cover_url].filter(Boolean); };
+const galleryPaths = async (id) => (hasShops ? (await api.select('stores', [['select', 'gallery'], ['id', `eq.${id}`]]))[0]?.gallery ?? [] : []);
 /** input.draftId: mã do form giữ, để gửi lại sau khi mất mạng không tạo hai cửa hàng. */
 export async function saveStore(input, id = null) {
   requireUser();
@@ -136,7 +137,7 @@ export async function saveStore(input, id = null) {
 /** Tin của cửa hàng không bị xóa: database chuyển chúng về tên cá nhân. */
 export async function deleteStore(id) {
   requireUser();
-  const paths = await storePaths(id);
+  const paths = [...await storePaths(id), ...await galleryPaths(id)];
   if (!await api.remove('stores', [['id', `eq.${id}`]])) throw new Error(t('error.ownStoreOnly'));
   storeRows = null;
   await dropFiles('listing-images', paths);

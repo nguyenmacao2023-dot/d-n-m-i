@@ -44,7 +44,7 @@ const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<b
   : p.address ? html`<a class="btn ${cls}" href="${directionsUrl({ address: p.address, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a>` : '');
 const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}">${t('vm.details')}</a>`;
 const freeRooms = (v) => `${t('shop.map.free', { n: v.n })}${v.from ? ` · ${t('land.from', { price: formatPrice(v.from) })} MOP` : ''}`;
-const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy && html`<small class="vm-price">${freeRooms(p.vacancy)}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
+const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy ? html`<small class="vm-price">${freeRooms(p.vacancy)}</small>` : hasShops && p.source === 'store' && p.kind === 'nha-tro' && html`<small class="muted">${t('shop.map.full')}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
   ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`
@@ -115,7 +115,7 @@ export async function mapPage() {
     if (counts === undefined) return html`<p class="notice notice-warn">${icon('wifi-off')}<span>${t('vm.adsBad', { name: t(`vm.group.${g}`) })} <button class="text-btn" data-ads-again>${t('action.retry')}</button></span></p>`;
     const total = Object.values(counts?.[slug] ?? {}).reduce((a, b) => a + b, 0);
     const lost = counts?.[slug]?.[''] ?? 0;
-    return html`<a class="all-link" href="#/danh-muc/${slug}"><span class="all-icon">${icon(kindIcon(g))}</span><span><b>${t(`vm.group.${g}`)}: ${t('vm.adCount', { n: total })}</b><small>${t(`vm.adsNote.${g}`)}${lost > 0 && html` ${t('vm.adsNoArea', { n: lost })}`}</small></span>${icon('chevron-right')}</a>`;
+    return html`<a class="all-link" href="#/danh-muc/${slug}"><span class="all-icon">${icon(kindIcon(g))}</span><span><b>${t(`vm.group.${g}`)}: ${t('vm.adCount', { n: total })}</b><small>${t(hasShops && g === 'nha-tro' ? 'shop.map.roomNote' : `vm.adsNote.${g}`)}${lost > 0 && html` ${t('vm.adsNoArea', { n: lost })}`}</small></span>${icon('chevron-right')}</a>`;
   });
   return {
     title, nav: 'home',
@@ -142,7 +142,7 @@ export async function mapPage() {
       <section class="vm-side">
         <div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
         ${isVn && community && html`<a class="btn btn-primary btn-block vm-add" href="#/de-xuat-dia-diem">${icon('plus')}${t('sug.titleNew')}</a>`}
-        <p class="vm-lead">${t(isVn ? 'land.lead' : 'vm.lead')}</p>
+        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')}</p>
         <a class="all-link" href="#/macao-ve-dem/ban-do"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.mapTitle')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>
         <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
         ${demoNote()}
@@ -257,6 +257,7 @@ export async function mapPage() {
       const reload = async () => {
         if (reading || document.visibilityState !== 'visible') return;
         reading = true;
+        const before = JSON.stringify([...free]); // chủ trọ gạt hết phòng thì số tin theo khu không đổi, phải so cả số chỗ trống
         const [newStores, newCommunity, newCounts] = await Promise.all([listStores({ isFresh: true }).catch(quiet), listPlaces({ isFresh: true }).catch(quiet), wantsAds() ? readAds() : counts]);
         reading = false;
         if (!mapBox.isConnected) return;
@@ -264,7 +265,7 @@ export async function mapPage() {
         if (newCommunity !== undefined) last[1] = newCommunity;
         if (newStores && newCommunity !== undefined) $('[data-stores-bad]')?.remove();
         const next = allPlaces(last[0] ?? [], last[1] ?? []);
-        const isSameAds = !newCounts || JSON.stringify(newCounts) === JSON.stringify(counts);
+        const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...free]) === before;
         if (isSameAds && JSON.stringify(next) === JSON.stringify(places)) return;
         if (newCounts) counts = newCounts;
         const had = chosen;
@@ -375,11 +376,11 @@ export async function mapPlacePage({ id }) {
     body: html`${topBar({ ...top, actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp">
       ${p.photo ? html`<figure class="place-hero">${photo(p.photo, p.name, { eager: true })}</figure>` : html`<div class="vm-hero">${picture(p)}</div>`}
       <h2 class="law-title">${p.name}</h2><p class="muted">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</p>
-      <p class="vm-state">${statusTag(p)}<span>${t(place && p.status === 'checked' ? 'vm.about.placeChecked' : `vm.about.${p.status}`)}</span></p>
+      <p class="vm-state">${statusTag(p)}<span>${t(hasShops && p.isHome && p.status === 'owner' ? 'shop.map.checkedHome' : place && p.status === 'checked' ? 'vm.about.placeChecked' : `vm.about.${p.status}`)}</span></p>
       ${p.owner && html`<section class="card near-who"><a class="near-person" href="#/nguoi-dung/${p.owner.id}">${avatar(p.owner.name, '', p.owner.avatar)}<span><b>${p.owner.name}</b><small>${t('land.owner')}</small></span></a>${p.owner.id !== getUser()?.id && html`<button class="btn btn-primary btn-block" data-action="chat" data-user="${p.owner.id}">${icon('message-circle')}${t('land.chat', { name: p.owner.name })}</button>`}</section>`}
       ${p.isHome && html`<p class="notice">🏡 <span>${t('land.homeNote')}</span></p>`}${p.kind === 'chuyen-tien' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('land.moneyNote')}</span></p>`}
       ${p.about && html`<p class="place-about">${p.about}</p>`}
-      <div class="btn-row">${p.lat !== null && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}</div>
+      <div class="btn-row">${p.lat !== null && !(hasShops && p.isHome) && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}</div>
       <dl class="facts card law-facts">${fact(t('vm.groups'), p.groups.map((g) => t(`vm.group.${g}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('land.price'), p.price)}${fact(t('land.hours'), p.hours)}${fact(t('place.address'), p.address)}${fact(t('hours.today'), p.openingHours && todayHours(p.openingHours))}</dl>
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
@@ -391,9 +392,9 @@ export async function mapPlacePage({ id }) {
       if (!demo) mountTips(root.querySelector('[data-tips]'), p);
       if (p.lat === null) return;
       const to = { lat: p.lat, lng: p.lng, name: p.name };
-      root.querySelector('[data-spot]').addEventListener('click', () => openMap(to));
+      root.querySelector('[data-spot]')?.addEventListener('click', () => openMap(to));
       root.querySelector('[data-go]').addEventListener('click', () => { if (hasShops && p.source === 'store') logHit(p.id, 'direction'); openDirections(to); });
-      mountStops(root.querySelector('[data-stops]'), p);
+      if (!(hasShops && p.isHome)) mountStops(root.querySelector('[data-stops]'), p); // làm tại nhà: điểm chỉ là giữa khu, tính trạm xe từ đó là sai
     },
   };
 }

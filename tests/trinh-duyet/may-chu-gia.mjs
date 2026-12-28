@@ -258,6 +258,7 @@ export function createServer({ categories = {} } = {}) {
       || r.gallery.length > 6 || r.gallery.some((f) => !f.startsWith(`${r.owner_id}/`));
     if (bad) { Object.assign(r, before); throw new DbError('23514'); }
     r.today_note = r.today_note?.trim() || null;
+    if (r.area_only) { r.latitude = null; r.longitude = null; r.address = ''; }
     if (r.today_note !== before.today_note) r.today_at = r.today_note ? now() : null;
     if (r.verify_asked_at && r.verify_asked_at !== before.verify_asked_at) r.verify_asked_at = r.is_verified ? null : now();
   }
@@ -389,6 +390,7 @@ export function createServer({ categories = {} } = {}) {
       const row = db.stores.find((x) => x.id === p_store && x.owner_id === me);
       if (!row) throw new DbError('42501');
       if (row.is_hidden || !row.is_verified) throw new DbError('CB012');
+      if (!row.area_only && (row.latitude === null || row.store_type === 'Dịch vụ tại nhà')) throw new DbError('CB014');
       const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
       if (row.boost_day === day) throw new DbError('CB013');
       row.boost_day = day;

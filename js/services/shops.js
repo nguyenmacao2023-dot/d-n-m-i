@@ -19,9 +19,10 @@ export async function saveShopPage(store, { today, prices, photos }) {
   });
 }
 
+export const cancelVisit = (id) => api.update('stores', one(id), { verify_asked_at: null });
 /** Xin quản trị viên đến tận nơi. Giờ xin do database ghi. */
 export const askVisit = (id) => api.update('stores', one(id), { verify_asked_at: new Date().toISOString() });
-export const listVisitAsks = () => api.select('stores', [['select', 'id,name,area,address,verify_asked_at'], ['verify_asked_at', 'not.is.null'], ['order', 'verify_asked_at']]);
+export const listVisitAsks = () => api.select('stores', [['select', 'id,name,area,address,verify_asked_at'], ['verify_asked_at', 'not.is.null'], ['is_hidden', 'eq.false'], ['order', 'verify_asked_at']]);
 
 /* Số liệu cho chủ quán. Database không đếm chủ xem quán mình, và mỗi người một lần mỗi ngày. Đếm hỏng thì thôi, không làm phiền khách. */
 export const logHit = (id, kind) => { api.rpc('log_store_hit', { p_store: id, p_kind: kind }).catch(() => {}); };

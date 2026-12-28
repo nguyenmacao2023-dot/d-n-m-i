@@ -183,3 +183,4 @@
 .vm-boost-tag b, .vm-boost-tag small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vm-zone em { padding: 0 5px; border-radius: 9px; background: var(--gold); color: #13233a; font-size: 12px; font-style: normal; line-height: 18px; text-shadow: none; }
 .house-map { position: relative; height: 320px; margin-bottom: 14px; padding: 0; overflow: hidden; }
+.vm-boost-tag[hidden] { display: none; }

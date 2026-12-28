@@ -6,8 +6,8 @@ select exists (select 1 from information_schema.columns where table_name = 'stor
   select 'LỖI: chưa có trang cửa hàng theo nghề, cho nổi và số liệu';
   \quit
 \endif
-insert into auth.users (id) select t.id(k) from unnest(array['CHU','KHAC','KH9','SEP']) k on conflict do nothing;
-insert into public.user_roles values (t.id('CHU'), 'merchant'), (t.id('KHAC'), 'merchant'), (t.id('SEP'), 'admin') on conflict do nothing;
+insert into auth.users (id) select t.id(k) from unnest(array['CHU','CHU2','KHAC','KH9','SEP']) k on conflict do nothing;
+insert into public.user_roles values (t.id('CHU'), 'merchant'), (t.id('CHU2'), 'merchant'), (t.id('KHAC'), 'merchant'), (t.id('SEP'), 'admin') on conflict do nothing;
 create function t.quan(p jsonb default '{}') returns jsonb language sql stable as $$ select '{"name":"Trọ Một","store_type":"Nhà trọ","area":"taipa","address":"Rua 1","phone":"+853 0000 0001"}'::jsonb || p $$;
 grant execute on function t.quan(jsonb) to anon, authenticated;
 
@@ -25,9 +25,9 @@ select t.is('bảng giá sai dạng: ' || v, t.code(format('update public.stores
 select t.is('ảnh của người khác thì từ chối', t.code(format($$update public.stores set gallery = array[%L] where id = t.id('q1')$$, t.id('KHAC') || '/a.jpg')) = '23514');
 select t.is('dòng hôm nay quá dài thì từ chối', t.code($$update public.stores set today_note = repeat('a', 121) where id = t.id('q1')$$) = '23514');
 select public.save_store(t.id('q1'), t.quan('{"area_only":true,"latitude":22.19,"longitude":113.54}'));
-select t.is('làm tại nhà: máy chủ bỏ ghim', (select area_only and latitude is null and longitude is null and price_list <> '[]' from public.stores where id = t.id('q1')));
+select t.is('làm tại nhà: máy chủ bỏ ghim và địa chỉ', (select area_only and latitude is null and longitude is null and address = '' and price_list <> '[]' from public.stores where id = t.id('q1')));
 select public.save_store(t.id('q1'), t.quan());
-select t.is('bản cũ không gửi area_only thì giữ nguyên', (select area_only from public.stores where id = t.id('q1')));
+select t.is('bản cũ không gửi area_only thì giữ nguyên', (select area_only and address = '' from public.stores where id = t.id('q1')));
 update public.stores set verify_asked_at = '2000-01-01' where id = t.id('q1');
 select t.is('xin xác minh: giờ do máy chủ ghi', (select verify_asked_at > now() - interval '1 minute' from public.stores where id = t.id('q1')));
 
@@ -37,6 +37,12 @@ select t.login('SEP'); select public.set_store_verified(t.id('q1'), true);
 select t.is('xác minh xong thì hết chờ', (select verify_asked_at is null and is_verified from public.stores where id = t.id('q1')));
 select t.login('KHAC');
 select t.is('người khác không cho nổi hộ được', t.code($$select public.boost_store(t.id('q1'))$$) = '42501');
+select t.login('CHU2'); select public.save_store(t.id('q2'), t.quan());
+select t.login('SEP'); select public.set_store_verified(t.id('q2'), true);
+select t.login('CHU2');
+select t.is('chưa ghim vị trí thì máy chủ cũng không cho nổi', t.code($$select public.boost_store(t.id('q2'))$$) = 'CB014');
+select public.save_store(t.id('q2'), t.quan('{"store_type":"Dịch vụ tại nhà","latitude":22.19,"longitude":113.54}'));
+select t.is('dịch vụ tại nhà chưa tích thì không cho nổi', t.code($$select public.boost_store(t.id('q2'))$$) = 'CB014');
 select t.login('CHU');
 select t.is('đã xác minh: cho nổi được', t.code($$select public.boost_store(t.id('q1'))$$) = 'ok');
 select t.is('sáng đúng 24 giờ', (select boost_until between now() + interval '23 hours 59 minutes' and now() + interval '24 hours' from public.stores where id = t.id('q1')));
@@ -56,6 +62,12 @@ select t.denied('không tự sửa số liệu', $$update public.store_stats set
 select t.login('guest'); select t.is('khách không đọc được số liệu', t.code($$select * from public.store_stats$$) = '42501');
 select public.log_store_hit(t.id('q1'), 'direction');
 reset role;
+-- Khách tự khai thêm địa chỉ giả ở đầu chuỗi: chỉ địa chỉ cuối (do máy chủ nối vào) mới tính.
+select t.login('guest');
+select set_config('request.headers', '{"x-forwarded-for":"10.0.0.1, 203.0.113.7"}', true), public.log_store_hit(t.id('q1'), 'contact');
+select set_config('request.headers', '{"x-forwarded-for":"10.0.0.2, 203.0.113.7"}', true), public.log_store_hit(t.id('q1'), 'contact');
+reset role;
+select t.is('đổi địa chỉ giả không đếm thêm được', (select contacts = 2 from public.store_stats where store_id = t.id('q1')));
 select t.is('khách được đếm', (select directions = 1 from public.store_stats where store_id = t.id('q1')));
 select case when ok then 'đạt ' else 'LỖI: ' end || name from t.log where not ok;
 select count(*) filter (where ok) || ' đạt, ' || count(*) filter (where not ok) || ' lỗi' from t.log;
