@@ -100,6 +100,8 @@ export function createTest({ browser, app, origin }) {
       await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         if (url.origin === base) {
+          // Giọng của Sen: mặc định như lúc máy chủ chưa sẵn sàng, Sen đọc bằng giọng của máy. Bài thử giọng đặt x.s.state.voice.
+          if (url.pathname === '/api/giong') { const { voice, voiced = s.state.voiced = [] } = s.state; const body = route.request().postDataJSON(); if (!voice) { await route.fulfill({ status: 204 }); return; } if (body) voiced.push(body.text); const r = voice(body); if (r) await route.fulfill(r); return; }
           if (url.pathname.startsWith('/api/')) { const body = apiAnswer(url.href); if (body) await route.fulfill({ json: body }); else { problems.push(`Gọi ${url.pathname} mà bộ giả chưa có`); await route.fulfill({ status: 501 }); } return; }
           const file = fileOf(app.root, url.pathname);
           const built = !file && await app.pageOf(url.pathname);

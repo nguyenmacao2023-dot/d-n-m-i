@@ -5,6 +5,10 @@
   "functions": {
     "api/page.mjs": {
       "includeFiles": "{index.html,assets/data/chia-se.json}"
+    },
+    "api/giong/index.mjs": {
+      "includeFiles": "api/giong/{bo-giong,node_modules/sherpa-onnx-linux-x64}/**",
+      "maxDuration": 30
     }
   },
   "rewrites": [
