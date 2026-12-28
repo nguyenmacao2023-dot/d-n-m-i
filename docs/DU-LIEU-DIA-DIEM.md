@@ -10,12 +10,14 @@ Tra cứu ngày 25/12/2026. Dữ liệu nằm ở `js/data/dia-diem.js` (ứng d
 
 | Trạng thái | Số nơi | Nghĩa là gì |
 |---|---|---|
-| Đã xác minh | 80 | Tên và vị trí khớp ở hai bộ dữ liệu độc lập (Overture Maps và OpenStreetMap, lệch dưới 150 m), **và** có trang của cơ quan, MGTO, Michelin hoặc chủ địa điểm nhắc tới |
-| Có nguồn, cần xác minh thêm | 552 | Có ít nhất một nguồn nhưng chưa đủ điều kiện trên |
+| Đã xác minh | 104 | Tên và vị trí khớp ở hai bộ dữ liệu độc lập (Overture Maps và OpenStreetMap, lệch dưới 150 m), **và** có trang của cơ quan, MGTO, Michelin hoặc chủ địa điểm nhắc tới |
+| Có nguồn, cần xác minh thêm | 528 | Có ít nhất một nguồn nhưng chưa đủ điều kiện trên |
 | Chưa xác minh | 0 | Nguồn yếu và chưa rõ vị trí |
 | Đã đóng cửa, tạm đóng hoặc chưa mở | 14 | Có nguồn nói đã đóng hoặc chưa mở. Không hiện trên bản đồ, chỉ ra khi tìm đúng tên |
 
 "Đã xác minh" **không** có nghĩa là đã đến tận nơi hay đã mở trang gốc. Xem phần Giới hạn.
+
+Đối chiếu thêm ngày 28/12/2026: 24 nơi chuyển sang "Đã xác minh" vì bản Overture ngày 16/12/2026 có bản ghi cùng tên, lệch không quá 150 m so với vị trí OpenStreetMap, và đã ghi sẵn đường dẫn trang chính quyền (không mở lại từng trang).
 
 ## Phân bố của 646 nơi mới
 
