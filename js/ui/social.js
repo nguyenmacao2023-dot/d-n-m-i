@@ -7,6 +7,8 @@ import { timeAgo } from '../core/format.js';
 import { shortAreaName } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
+import { findRef, plainRef } from '../services/links.js';
+import { linkCard } from './link-card.js';
 import { formatOf } from '../services/ranking.js';
 import { photoButton } from './viewer.js';
 import { photosOf } from '../data/place-photos.js';
@@ -59,7 +61,7 @@ function postText(p, full) {
 }
 
 const answerPreview = (p) => (p.answer
-  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
+  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${plainRef(p.answer.content, `📎 ${t('attach.preview')}`)}</span></span></a>`
   : html`<a class="answer is-empty" href="#/bai/${p.id}?viet=1">${t('question.none')}${icon('chevron-right')}</a>`);
 
 /** Ảnh cho bài của mèo: chỉ ảnh thật đã có trong web (kèm tên người chụp) hoặc ảnh người đăng tin. Không có thì trả về null, mèo không tự vẽ ra ảnh. */
@@ -150,12 +152,13 @@ export function feedList(items, options) {
 /** Nút Chặn hoặc Bỏ chặn một người, ở bình luận và trang cá nhân. Chặn thì hỏi lại trước (actions.js). */
 export const blockButton = ({ id, name, isBlocked }, { cls = '', label = '' } = {}) => html`<button class="${cls}" data-action="${isBlocked ? 'unblock' : 'ask-block'}" data-id="${id}" data-name="${name}" aria-label="${t(isBlocked ? 'block.undoName' : 'block.name', { name })}">${label || t(isBlocked ? 'chat.unblock' : 'block.short')}</button>`;
 
-const commentBody = (c, parentId) => html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name, '', c.author.avatar)}
-  <div><div class="comment-bubble"><b>${authorLink(c.author)}</b><p>${c.content}</p></div>
+/* Link của chính web trong câu thì thành thẻ, phần chữ còn lại giữ nguyên. */
+const commentBody = (c, parentId) => { const ref = findRef(c.content); const text = ref ? ref.rest : c.content; return html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name, '', c.author.avatar)}
+  <div><div class="comment-bubble"><b>${authorLink(c.author)}</b>${text && html`<p>${text}</p>`}</div>${ref && linkCard(ref)}
     <p class="comment-meta"><time>${timeAgo(c.createdAt)}</time>
       <button data-reply="${parentId}" data-name="${c.author.name}">${t('comment.reply')}</button>
       ${c.isMine ? html`<button data-action="ask-delete-comment" data-id="${c.id}">${t('action.delete')}</button>` : html`<button data-action="report" data-type="comment" data-id="${c.id}">${t('action.report')}</button>`}
-      ${c.canBlock && blockButton({ id: c.author.id, name: c.author.name, isBlocked: c.isBlocked })}</p></div></div>`;
+      ${c.canBlock && blockButton({ id: c.author.id, name: c.author.name, isBlocked: c.isBlocked })}</p></div></div>`; };
 
 export const commentThread = (c) => html`<li>${c.status === 'published' ? commentBody(c, c.id) : html`<p class="comment-gone">${t('comment.gone')}</p>`}
   ${c.replies.length > 0 && html`<div class="replies">${c.replies.map((r) => commentBody(r, c.id))}</div>`}</li>`;

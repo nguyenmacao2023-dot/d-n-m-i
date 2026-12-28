@@ -156,7 +156,7 @@
 .replying { display: flex; align-items: center; justify-content: space-between; margin-top: -6px; color: var(--accent); font-size: 14px; font-weight: 500; }
 .replying[hidden] { display: none; }
 .has-comment-bar .bottom-nav { display: none; }
-.has-comment-bar #main, .has-comment-bar.keyboard-open #main { padding-bottom: calc(var(--bar, 88px + var(--safe-b)) + 22px + var(--keyboard)); }
+.has-comment-bar #main, .has-comment-bar.keyboard-open #main, body.has-comment-bar:not(.bare) #main { /* phần sau thắng luật chừa chỗ chung của trang (pages.css, modes.css) */ padding-bottom: calc(var(--bar, 88px + var(--safe-b)) + 22px + var(--keyboard)); }
 .has-comment-bar .toast { bottom: calc(var(--bar, 68px + var(--safe-b)) + 12px + var(--keyboard)); }
 
 /* Viết bài */
@@ -338,3 +338,30 @@
 .feed-tabs.person-tabs { top: 60px; margin-bottom: 12px; }
 .person-stores { margin: 0 0 6px; }
 .fav-gone p { margin: 2px 0 8px; }
+
+/* Mục gắn trong bình luận và tin nhắn (ui/link-card.js, ui/link-picker.js). */
+.link-card { box-sizing: border-box; width: min(100%, 300px); margin: 6px 0 2px; padding: 9px; display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; }
+.link-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.link-card-pic { flex: none; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); font-size: 27px; }
+.link-card-pic > * { width: 100%; height: 100%; object-fit: cover; }
+.link-card-text { display: grid; gap: 2px; min-width: 0; }
+.link-card-text small { color: var(--text-2); font-size: 13px; }
+.link-card-text b { font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.link-card-text .price { font-size: 15px; }
+.link-card .btn { min-height: 44px; }
+.link-card.is-gone p { margin: 0; }
+.attach { display: grid; gap: 10px; } .attach > *, .attach [data-attach-list] > * { margin: 0; }
+.attach [data-attach-list] { display: grid; gap: 8px; min-height: 40vh; align-content: start; } .attach [data-attach-back] { justify-self: start; min-height: 44px; }
+.attach-list { display: grid; gap: 8px; }
+.attach-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.attach-item > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.attach-item b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.attach-item small { color: var(--text-2); font-size: 13px; }
+.attach-item .link-card-pic { width: 48px; height: 48px; font-size: 24px; }
+.comment-bar form > .attach-row { align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.attach-chip { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.attach-chip > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.comment-bar form > .attach-chip { margin: 0 0 7px; align-items: center; }
+.attach-chip[hidden], .comment-bar form > .attach-chip[hidden] { display: none; }
+.thread .bubble .link-card p, .bubble .link-card p { padding: 0; border: 0; background: none; }
+.bubble.is-mine .link-card { margin-left: auto; }
