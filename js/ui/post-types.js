@@ -32,9 +32,9 @@ export async function botAsks() {
   const land = await askedSpot();
   if (!readStore('cho-bot', false)) return land;
   try {
-    const { askedQuick, readQuickDraft } = await import('../services/quick.js');
+    const { askedQuick, draftOf } = await import('../services/quick.js');
     const [row, ...more] = await askedQuick();
-    return row ? html`<a class="notice" data-bot-asks href="#/dang-nhanh">${icon('message-circle')}<span><b>${t('quick.asked', { title: readQuickDraft(row.draft).values.title })}${more.length ? ` (+${more.length})` : ''}</b></span></a>${land}` : land;
+    return row ? html`<a class="notice" data-bot-asks href="#/dang-nhanh">${icon('message-circle')}<span><b>${t('quick.asked', { title: draftOf(row).values.title })}${more.length ? ` (+${more.length})` : ''}</b></span></a>${land}` : land;
   } catch (error) { console.warn(error); return ''; }
 }
 
@@ -49,20 +49,15 @@ export const senCard = () => hasFeature('dangNhanh') && html`<section class="qk 
 
 /** Chiều còn lại của chợ: chưa thấy thứ mình cần thì đăng lên cho người có thấy. */
 const NEEDS = [['thanh-ly', 'buy'], ['tim-tro', 'room'], ['viec-lam', 'job'], ['sua-chuyen-nha', 'service']];
-/** Hai cách đăng: nhờ mèo viết, hoặc tự điền. Dùng cho trang Đăng tin và bảng mở từ nút Đăng. */
-export const postWays = () => html`<div class="pw"><section class="pw-card is-on">${CAT}<div><h3>${t('pw.cat')}</h3><p>${t('pw.catText')}</p></div><a class="btn btn-primary" href="#/dang-nhanh">${icon('image-plus')}${t('pw.catGo')}</a></section>
-  <section class="pw-card"><i>${icon('pencil')}</i><div><h3>${t('pw.self')}</h3><p>${t('pw.selfText')}</p></div><a class="btn btn-quiet" data-self href="#/dang-tin?cach=tu-dien">${t('pw.selfGo')}</a></section>
-  <details class="pw-need"><summary>${t('pw.need')}</summary>${needRow()}</details>
-  <p class="pw-also">${t('pw.also')} <a class="text-link" href="#/viet-bai">${t('pw.story')}</a> <a class="text-link" href="#/de-xuat-dia-diem">${t('pw.place')}</a></p></div>`;
-const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t('need.title')}</b><a class="text-link" href="#/kham-pha?tab=mua-ban&can=1">${t('need.see')}</a></div>
+export const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t('need.title')}</b><a class="text-link" href="#/kham-pha?tab=mua-ban&can=1">${t('need.see')}</a></div>
   <div class="chips chips-wrap">${NEEDS.map(([slug, key]) => html`<a class="chip" href="#/dang-tin?category=${slug}&can=1">${icon(categoryIcon(slug))}${t(`need.${key}`)}</a>`)}</div></div>`;
 
 /** Khối ở trang Chợ. */
 export const quickPost = () => html`<section class="qp" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2><a class="qp-go" href="#/dang-tin">${icon('m-plus')}${t('qp.go')}</a></div>
   <nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</section>`;
 
-/** Bảng mở ra từ nút Đăng. Chưa có phần mèo viết giúp thì chọn loại rồi tự điền. */
-export const postSheet = () => html`<div class="post-sheet">${hasFeature('dangNhanh') ? postWays() : html`<nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}`}</div>`;
+/** Bảng mở ra từ nút Đăng khi chưa có phần Sen viết giúp: chọn loại rồi tự điền. */
+export const postSheet = () => html`<div class="post-sheet"><nav class="qp-types" aria-label="${t('qp.pick')}">${POST_TYPES.map((p) => html`<a href="${p.href}">${gem(p.name, p.tone)}<b>${t(`qp.${p.id}`)}</b></a>`)}</nav>${needRow()}</div>`;
 
 /** Hàng chọn loại ở đầu trang Đăng tin. Loại có biểu mẫu tin đăng thì đổi ngay tại chỗ (data-type), loại khác thì sang trang của nó. */
 export const typePicker = (category = '') => html`<section class="qp pt" aria-label="${t('qp.title')}"><div class="qp-head"><h2>${t('qp.title')}</h2></div>

@@ -12,15 +12,16 @@ import { macaoToday } from '../core/format.js';
 import { shrinkImage } from '../ui/image.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate, openLogin } from '../ui/auth.js';
-import { quickCard, postWays, typePicker, justPosted, toTell, leftToReview } from '../ui/post-types.js';
+import { quickCard, typePicker, justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
 import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
-import { listQuick, quickPhotos, draftQuick, readQuickDraft } from '../services/quick.js';
+import { listQuick, quickPhotos, draftQuick, readQuickDraft, draftOf } from '../services/quick.js';
+import { composePage } from './compose.js';
 import { prepareQuick, afterPublish, learn } from '../services/quick-publish.js';
-import { guessQuick, duplicateWarnings, ageWarnings } from '../services/quick-rules.js';
+import { guessQuick, duplicateWarnings, ageWarnings, approvedText } from '../services/quick-rules.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { lastCheck } from '../ui/last-check.js';
 import { openWriter } from '../ui/viet-ho.js';
@@ -508,7 +509,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick) { leftToReview.set(id, quick.left); if (quick.draft) await learn(quick.prepared, input); for (const message of await afterPublish(id, quick, form.elements.handover?.checked)) toast(message, 'error'); } else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick) { leftToReview.set(id, quick.left); if (quick.draft && !approvedText(quick.body)) await learn(quick.prepared, input); for (const message of await afterPublish(id, quick, form.elements.handover?.checked)) toast(message, 'error'); } else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
           if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;
@@ -545,10 +546,8 @@ export async function postPage(_, query) {
   const start = { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) };
   const hasText = (d) => Boolean(d && (d.title || d.description || d.price || d.phone || cleanPlace(d.place)));
   const guest = readGuestDraft('listing');
-  // Mở trống và không có bài viết dở: hỏi muốn đăng kiểu nào trước đã.
-  if (hasFeature('dangNhanh') && !Object.keys(query).length && !hasText(guest) && !(user && hasText(readDraft('listing', user.id)))) {
-    return { title, nav: 'post', body: html`${topBar({ title, back: '#/' })}<h2 class="pw-title">${t('pw.title')}</h2>${postWays()}` };
-  }
+  // Mở trống và không có bài viết dở: vào màn đăng tin cùng Sen.
+  if (hasFeature('dangNhanh') && !Object.keys(query).length && !hasText(guest) && !(user && hasText(readDraft('listing', user.id)))) return composePage(null, query);
   if (!user) return listingForm({ title, user: null, values: hasText(guest) ? { ...guest, ...(query.category && { category: query.category }) } : start, restored: hasText(guest) });
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.
   if (query.nhanh) {
@@ -558,7 +557,9 @@ export async function postPage(_, query) {
       Object.assign(quick, await quickPhotos(quick.id));
       // AI chưa sẵn sàng hoặc lỗi thì vẫn duyệt được bằng bài gốc.
       // lai=1: người duyệt nhờ AI viết lại. Viết lại hỏng thì giữ bản cũ.
-      const ai = quick.draft && !query.lai ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return quick.draft ? readQuickDraft(quick.draft) : guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
+      const written = quick.draft && !query.lai ? readQuickDraft(quick.draft) : await draftQuick(quick.id).catch((error) => { console.warn(error); return quick.draft ? readQuickDraft(quick.draft) : guessQuick(quick.body, { sentAt: quick.created_at }); }); // chưa có AI: bot đơn giản đoán từ phần chữ
+      // Người đăng đã xem và đồng ý bản nào thì giữ đúng bản đó, trừ khi người duyệt bấm nhờ viết lại.
+      const ai = written.split || query.lai ? written : draftOf(quick, written);
       if (ai.split) return { title, nav: 'post', body: html`${topBar({ title, back: '#/duyet-tin' })}<p class="notice">${t('quick.split', { n: ai.split })}</p><a class="btn btn-primary btn-block" href="#/duyet-tin">${t('quick.review')}</a>` };
       ai.warnings = [...duplicateWarnings(quick, rows), ...ageWarnings(quick), ...ai.warnings];
       // Bài không có số (hay chỉ hẹn inbox): soạn sẵn lời xin số.

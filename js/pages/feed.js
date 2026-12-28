@@ -8,10 +8,11 @@ import { buildHash, parseHash, pageNumber } from '../core/router.js';
 import { getCategory } from '../data/categories.js';
 import { listCategories, listStores, searchListings } from '../services/marketplace.js';
 import { listFeed, questionToAnswer } from '../services/social.js';
+import { mixCats } from '../core/bao-meo.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
-import { topBar, menuButton, searchBar, emptyState, firstListing } from '../ui/components.js';
-import { feedList, saleTile, catStrip } from '../ui/social.js';
+import { topBar, menuButton, searchBar, emptyState, firstListing, avatar } from '../ui/components.js';
+import { feedList, saleTile } from '../ui/social.js';
 import { pageHead } from '../ui/sketch.js';
 import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
 import { saveSearchButton } from '../ui/mine.js';
@@ -37,20 +38,28 @@ async function results(query) {
   const market = tab === 'market';
   const category = market ? getCategory(query.category) : null;
   const listing = market ? toSearch(category, query) : { area: getArea() };
-  const { items, total, hasMore } = await listFeed({ tab, q: query.q, page: query.page, pageSize: market ? 12 : 8, listing, ...(tab === 'community' && !query.q && { cat: 'none' }), ...pick });
+  // Mèo viết cả ngày: dòng tin mặc định chỉ chen vài bài của mèo giữa bài bà con, đủ bài ở mục Báo Mèo.
+  const mixing = tab === 'community' && !query.q && !query.loai && !query.searching && hasFeature('phongVien');
+  const [{ items, total, hasMore }, cats] = await Promise.all([
+    listFeed({ tab, q: query.q, page: query.page, pageSize: market ? 12 : 8, listing, ...(tab === 'community' && !query.q && { cat: 'none' }), ...pick }),
+    mixing ? listFeed({ tab, cat: 'only', pageSize: 5 }).then((x) => x.items, (error) => { console.warn(error); return []; }) : [],
+  ]);
+  const shown = mixCats(items, cats);
   const chips = tab !== 'community' && filterChips(category, PATH, { ...query, tab: currentTab(query)[0] }, { market, cls: market ? 'is-wide' : '' });
-  if (!total && pick?.followed && !query.q) return emptyState({ iconName: 'm-people', title: t('feed.noFollowed'), text: t(getUser() ? 'feed.noFollowedText' : 'feed.noFollowedGuest'), action: getUser() ? '' : html`<button class="btn btn-primary" data-action="login">${t('login.title')}</button>` });
-  if (!total) return html`${chips}${emptyFeed(tab, query, category)}`;
+  if (!shown.length && pick?.followed && !query.q) return emptyState({ iconName: 'm-people', title: t('feed.noFollowed'), text: t(getUser() ? 'feed.noFollowedText' : 'feed.noFollowedGuest'), action: getUser() ? '' : html`<button class="btn btn-primary" data-action="login">${t('login.title')}</button>` });
+  if (!shown.length) return html`${chips}${emptyFeed(tab, query, category)}`;
   const hash = market && searchHash(category, query);
   return html`${chips}${(query.q || market) && html`<div class="result-head"><p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>${hash && saveSearchButton(hash)}</div>`}
-    ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(items, { showFollow: false, showAnswer: tab !== 'community' })}
+    ${market ? html`<div class="tile-grid is-market">${items.map(saleTile)}</div>` : feedList(shown, { showFollow: false, showAnswer: tab !== 'community', stream: true })}
     ${hasMore ? html`<a class="btn btn-quiet btn-block feed-more" data-replace href="${buildHash(PATH, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.more')}</a>`
       : cappedNote({ items, total, hasMore }) || html`<p class="feed-end">${t('feed.end')} <a href="${market ? '#/dang-tin' : '#/viet-bai'}">${market ? t('feed.endMarket') : t('feed.endStory')}</a></p>`}`;
 }
 
-/* Lối tắt có ảnh ở đầu trang Cộng đồng, kiểu Nâng cao. */
+/* Đầu trang Cộng đồng: ô viết bài, rồi hàng ô ảnh (ô đầu để đăng tin, các ô sau là lối tắt). */
 const PLACES = [['#/danh-muc/am-thuc', 'bun-bo', 'food'], ['#/danh-muc/tim-tro', 'phong-tro', 'rooms'], ['#/dia-diem', 'dia-diem', 'travel'], ['#/goc-anh', 'goc-anh', 'photos'], ['#/danh-muc/gui-do', 'gui-do', 'send']];
-const stories = () => html`<nav class="rings" aria-label="${t('feed.places')}">${PLACES.map(([href, src, key]) => html`<a href="${href}"><span class="ring"><img src="assets/photos/nho-${src}.webp" alt="" decoding="async"></span><b>${t(`feed.st.${key}`)}</b></a>`)}</nav>`;
+const stories = () => html`<nav class="stories" aria-label="${t('feed.places')}"><a class="story is-new" href="#/dang-tin"><i aria-hidden="true">${icon('m-plus')}</i><b>${t('nav.post')}</b></a>${PLACES.map(([href, src, key]) => html`<a class="story" href="${href}"><img src="assets/photos/nho-${src}.webp" alt="" decoding="async"><b>${t(`feed.st.${key}`)}</b></a>`)}</nav>`;
+const composer = (user) => html`<div class="composer-row"><a class="composer-me" href="#/tai-khoan" aria-label="${t('nav.me')}">${user ? avatar(user.displayName, '', user.avatar) : html`<span class="person-avatar">${icon('m-user')}</span>`}</a>
+  <a class="composer-text" href="#/viet-bai">${t('feed.composer')}</a><a class="composer-photo" href="#/viet-bai" aria-label="${t('post.write')}">${icon('image-plus')}</a></div>`;
 /* Bộ lọc của trang Cộng đồng. [tab, loại, chữ]. Tin rao có trang riêng (tab mua-ban). */
 const KINDS = [['cong-dong', '', 'feed.newest'], ['cong-dong', 'hoi-dap', 'feed.ask'], ['cong-dong', 'chia-se', 'feed.stories'], ['cong-dong', 'theo-doi', 'feed.followed'], ...(hasFeature('phongVien') ? [['cong-dong', 'bao-meo', 'press.paperShort']] : []), ['danh-cho-ban', '', 'feed.forYou'], ['moi-nhat', '', 'feed.mixed']];
 const PICK = { 'hoi-dap': { topics: ['question'] }, 'chia-se': { topics: ['share', 'experience'] }, 'theo-doi': { followed: true }, 'bao-meo': { cat: 'only' } };
@@ -88,20 +97,18 @@ export async function feedPage(_, query) {
   const market = tab === 'market';
   const category = market ? getCategory(query.category) : null;
   const searching = query.searching || query.q;
-  // Mèo viết cả ngày: gom bài của mèo vào một dải ở đầu, bên dưới là bài của bà con.
-  const paper = tab === 'community' && !searching && !query.loai && hasFeature('phongVien') && listFeed({ tab, cat: 'only', pageSize: 8 }).then(({ items }) => catStrip(items), (error) => { console.warn(error); return ''; });
-  const [rail, list, strip] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query), paper]);
+  const [rail, list] = await Promise.all([tab === 'for-you' && !searching && nowRail().catch(() => ''), results(query)]);
   const searchButton = html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.postsAndListings')}">${icon(searching ? 'x' : 'm-search')}</button>`;
   return {
     title: t(market ? 'feed.market' : 'nav.explore'), nav: market ? 'home' : 'explore',
     body: html`${market ? topBar({ title: t('all.listings'), actions: html`${searchButton}${menuButton()}` })
-      : pageHead(t('nav.explore'), html`${searchButton}<a class="icon-btn" href="#/viet-bai" aria-label="${t('post.write')}">${icon('m-plus')}</a>`)}
-      <div class="feed-top">${searching && searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true })}
-      ${!market && html`${!searching && stories()}<nav class="chips feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a class="chip" data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}</nav>`}</div>
+      : pageHead(t('nav.explore'), searchButton)}
+      <div class="feed-top ${!market && 'is-stream'}">${searching && searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true })}
+      ${!market && html`${!searching && html`${composer(getUser())}${stories()}`}<nav class="feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}</nav>`}</div>
       ${isDemo && html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>`}
       ${tab === 'for-you' && !searching && rail}
       ${market && categoryRail(await listCategories(), category, query)}${market && needSwitch(category, PATH, { ...query, tab: 'mua-ban' })}
-      ${strip}<div data-results>${list}</div>`,
+      <div data-results>${list}</div>`,
     mount(root) {
       if (market) openedSearch(searchHash(category, parseHash().query));
       mountSearch(root, PATH, results);

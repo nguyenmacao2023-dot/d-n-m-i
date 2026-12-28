@@ -25,7 +25,7 @@ export default [
   ['đăng nhanh: quên ghi số thì điền ngay ở bảng hỏi lại, gắn vị trí gần đúng, điểm thật không gửi đi', async (x) => {
     const page = await x.open('#/dang-nhanh', { hoiLai: true });
     await allowGps(page);
-    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy ở chỗ mình');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới, lấy ở chỗ mình');
     await page.click('[data-quick] [type=submit]');
     const ask = box(page);
     if (process.env.CHUP) await page.screenshot({ path: `${process.env.CHUP}/hl-1.png` });
@@ -52,7 +52,7 @@ export default [
   }],
   ['đăng nhanh: số ghi trong bài được điền sẵn để hỏi lại, chạm bản đồ chọn chính xác, bỏ vị trí được', async (x) => {
     const page = await x.open('#/dang-nhanh', { hoiLai: true, width: 360, height: 640, store: { theme: 'dark' } });
-    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, gọi 6688 1234 nhé');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới, gọi 6688 1234 nhé');
     await page.click('[data-quick] [type=submit]');
     const ask = box(page);
     x.same([await ask.locator('[name=phone]').inputValue(), (await ask.locator('#check-phone-note').innerText())], ['6688 1234', x.t('check.phoneFound')], 'Số trong bài');
@@ -73,8 +73,7 @@ export default [
   }],
   ['đăng nhanh: đóng bảng hỏi lại thì chưa gửi, bài còn nguyên', async (x) => {
     const page = await x.open('#/dang-nhanh', { hoiLai: true });
-    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới');
-    await page.fill('[data-quick] [name=phone]', '66123456');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới', '66123456');
     await page.click('[data-quick] [type=submit]');
     await box(page).locator('.last-check-back').click();
     await box(page).waitFor({ state: 'detached' });
@@ -105,8 +104,7 @@ export default [
   }],
   ['web chính tắt phần vị trí: đăng nhanh chỉ hỏi số, không hỏi vị trí', async (x) => {
     const page = await openWithout(x, 'viTriNhanh', '#/dang-nhanh', { hoiLai: true, user: WHO.lan });
-    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới');
-    await page.fill('[data-quick] [name=phone]', '66123456');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới', '66123456');
     await page.click('[data-quick] [type=submit]');
     await box(page).waitFor();
     x.same(await box(page).locator('[data-check-place]').count(), 0, 'Hỏi vị trí khi máy chủ chưa nhận được');

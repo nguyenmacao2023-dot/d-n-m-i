@@ -23,9 +23,8 @@ export default [
     await page.waitForSelector('[data-every="60"][aria-pressed=true]'); x.same(x.s.state.cats.press.every, 60, 'Nhịp không lưu');
     await page.click('[data-write]'); await x.until(() => x.s.state.pressed, 'Không nhờ viết được');
     const feed = await x.open('#/kham-pha?tab=cong-dong');
-    await feed.locator('.cat-paper .cat-card').first().waitFor();
-    x.same(await feed.locator('[data-results] .post.is-cat').count(), 0, 'Bài của mèo lẫn vào bài bà con');
-    await feed.locator('.cat-card', { hasText: 'Cà phê' }).click(); await feed.locator('.cat-tag').first().waitFor();
+    await feed.locator('[data-results] .post.is-cat', { hasText: 'Cà phê' }).locator('a[href^="#/bai/"]').first().click();
+    await feed.waitForFunction(() => location.hash.startsWith('#/bai/')); await feed.locator('.cat-tag').first().waitFor();
     x.ok(!(await feed.locator('#main').innerText()).includes('→ #/'), 'Lộ địa chỉ trong bài');
     await feed.click('.post-go'); await feed.waitForFunction(() => location.hash.startsWith('#/ban-do'));
     await page.click('[data-posts]'); await page.click('[data-press-drop]');

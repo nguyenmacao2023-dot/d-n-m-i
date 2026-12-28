@@ -1,4 +1,4 @@
-// Báo Mèo: bài của mèo Phóng viên có tựa, ảnh thật kèm tên người chụp, câu đố tiếng Quảng, dải ở đầu trang Cộng đồng.
+// Báo Mèo: bài của mèo Phóng viên có tựa, ảnh thật kèm tên người chụp, câu đố tiếng Quảng, nằm chung dòng tin Cộng đồng.
 import { TIN, WHO, id } from '../may-chu-gia.mjs';
 import { sideways, contrast } from '../do-trang.mjs';
 
@@ -14,14 +14,14 @@ const seed = (x) => {
 };
 
 export default [
-  ['dải Báo Mèo ở đầu Cộng đồng, bài bà con ở dưới; bấm vào đọc được bài có tựa, ảnh, tên người chụp và nút tới đúng chỗ', async (x) => {
+  ['bài của mèo trong dòng tin Cộng đồng có ảnh, tên người chụp; bấm tựa đọc được trang bài và đi tới đúng chỗ', async (x) => {
     seed(x);
     const page = await x.open('#/kham-pha?tab=cong-dong', { user: WHO.lan });
-    x.same(await page.locator('.cat-card').count(), 5, 'Số bài trong dải');
-    x.ok((await page.locator('.cat-paper > small').innerText()).includes('J. Patrick Fischer'), 'Thiếu tên người chụp');
-    x.same([await page.locator('[data-results] .post.is-cat').count(), await page.locator('[data-results] .post').count() > 0], [0, true], 'Bên dưới chỉ có bài bà con');
-    await page.locator('.cat-card').first().click();
-    const post = page.locator('.post.is-cat');
+    const first = page.locator('[data-results] .post.is-cat').first();
+    x.ok((await first.locator('.cat-by').innerText()).includes('J. Patrick Fischer'), 'Thiếu tên người chụp');
+    await first.locator('.cat-title a').click();
+    await page.waitForFunction(() => location.hash.startsWith('#/bai/'));
+    const post = page.locator('.post-page .post.is-cat');
     await post.waitFor();
     x.same([await post.locator('.cat-title').innerText(), await post.locator('.cat-tag').innerText()], ['Lên đồi Guia ngắm hải đăng', x.t('press.tag')], 'Tựa và nhãn');
     x.ok((await post.locator('.cat-pic img').getAttribute('src')).includes('phao-dai-guia') && (await post.locator('.cat-by').innerText()).includes('J. Patrick Fischer'), 'Ảnh và nguồn ảnh');
@@ -40,7 +40,7 @@ export default [
       for (const width of [320, 390, 1280]) { await page.setViewportSize({ width, height: 800 }); x.same((await page.evaluate(sideways)).join('; '), '', `${theme} ${width}`); }
       x.same((await page.evaluate(contrast)).low.join('; '), '', theme);
       await x.go(page, '#/kham-pha?tab=cong-dong');
-      x.same([(await page.evaluate(contrast)).low.join('; '), (await page.evaluate(sideways)).join('; ')], ['', ''], `Dải Báo Mèo, ${theme}`);
+      x.same([(await page.evaluate(contrast)).low.join('; '), (await page.evaluate(sideways)).join('; ')], ['', ''], `Dòng tin chung, ${theme}`);
     }
   }],
 ];

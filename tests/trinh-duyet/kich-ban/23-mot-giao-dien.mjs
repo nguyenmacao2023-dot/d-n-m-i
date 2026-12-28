@@ -38,11 +38,13 @@ export default [
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
     await page.locator('#nav a.nav-post').click();
-    x.same([await page.locator('dialog[open] .pw-card').count(), await page.locator('dialog[open] .qp-need .chip').count(), await page.locator('dialog[open] .pw-also a').count()], [2, 4, 2], 'Bảng mở từ nút Đăng: hai cách đăng, tin cần tìm, bài viết và địa điểm');
-    await page.locator('dialog[open] .pw-need summary').click();
-    x.ok(await page.locator('dialog[open] .qp-need .chip').first().isVisible(), 'Đăng tin cần tìm không mở');
-    await page.locator('dialog[open] [data-self]').click();
-    await page.waitForFunction(() => location.hash.startsWith('#/dang-tin') && !document.querySelector('dialog[open]'));
+    const compose = page.locator('#main [data-compose]');
+    await compose.waitFor();
+    x.same([await page.locator('dialog[open]').count(), await compose.locator('.qp-need .chip').count(), await compose.locator('.compose-also a').count()], [0, 4, 2], 'Trang Đăng tin: tin cần tìm, bài viết và địa điểm');
+    await compose.locator('.compose-need summary').click();
+    x.ok(await compose.locator('.qp-need .chip').first().isVisible(), 'Đăng tin cần tìm không mở');
+    await compose.locator('[data-self]').click();
+    await page.locator('#main form[data-post]').waitFor();
     await page.locator('#nav a.nav-post').waitFor({ state: 'detached' });
   }],
   ['không tràn ngang, đủ tương phản ở trang chủ và Sống ở Macao', async (x) => {

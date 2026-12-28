@@ -58,19 +58,18 @@ export default [
       x.ok(top < 260 && top < first, `${href}: thẻ ở ${Math.round(top)}, biểu mẫu ở ${Math.round(first)}`);
     }
   }],
-  ['Đăng tin: nhờ mèo viết giúp vào thẳng, không hỏi tài khoản; Tự điền mở biểu mẫu; đang viết dở thì không hỏi lại', async (x) => {
+  ['Đăng tin: vào thẳng chỗ gõ cùng Sen, không hỏi tài khoản; Mình tự viết mở biểu mẫu; đang viết dở thì mở lại biểu mẫu', async (x) => {
     const page = await x.open('#/');
     await page.locator('#main .qk.is-sen a[href="#/dang-tin"]').click();
-    await page.locator('#main .pw-card.is-on a[href="#/dang-nhanh"]').click();
-    await page.locator('#main [data-quick]').waitFor();
+    await page.locator('#main [data-compose] [name=body]').waitFor();
     x.same(await page.locator('#sheet[open]').count(), 0, 'Khung đăng tin cùng Sen ở trang Chợ');
     await x.go(page, '#/dang-tin');
-    await page.locator('#main .pw [data-self]').click();
+    await page.locator('#main [data-compose] [data-self]').click();
     await page.locator('#main form[data-post] [name=title]').fill('Quạt đứng');
     await page.waitForTimeout(700);
     await x.go(page, '#/');
     await x.go(page, '#/dang-tin');
-    x.same([await page.locator('#main .pw').count(), await page.locator('#main form[data-post] [name=title]').inputValue()], [0, 'Quạt đứng'], 'Đang viết dở');
+    x.same([await page.locator('#main [data-compose]').count(), await page.locator('#main form[data-post] [name=title]').inputValue()], [0, 'Quạt đứng'], 'Đang viết dở');
     await x.go(page, '#/');
     await x.go(page, '#/dang-nhanh?cach=chu');
     await page.waitForFunction(() => document.activeElement?.matches('#main textarea'));

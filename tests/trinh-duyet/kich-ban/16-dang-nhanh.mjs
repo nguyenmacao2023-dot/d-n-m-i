@@ -4,14 +4,13 @@ import { WHO } from '../may-chu-gia.mjs';
 export default [
   ['khách gửi tin, quản trị viên duyệt, tin lên web và rời hàng chờ', async (x) => {
     const guest = await x.open('#/dang-nhanh');
-    await guest.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
-    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    await x.compose(guest, 'Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456');
     await guest.click('[data-quick] [type=submit]');
     await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
     x.ok(x.s.quick[0].user_id, 'Khách chưa được đăng nhập nhanh trước khi gửi');
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
-    for (const [name, want] of [['category', 'thanh-ly'], ['title', 'Thanh lý nồi cơm điện còn mới'], ['condition', 'Như mới'], ['price', '100'], ['area', 'taipa'], ['phone', '66123456']]) x.same(await page.inputValue(`[data-post] [name=${name}]`), want, `Ô ${name} điền sẵn`);
+    for (const [name, want] of [['category', 'thanh-ly'], ['title', 'Thanh lý nồi cơm còn mới, lấy tại Taipa'], ['condition', 'Như mới'], ['price', '100'], ['area', 'taipa'], ['phone', '66123456']]) x.same(await page.inputValue(`[data-post] [name=${name}]`), want, `Ô ${name} điền sẵn`);
     x.ok((await page.locator('[data-post] .notice-warn').first().innerText()).includes('Chưa ghi dung tích nồi'), 'Không hiện cảnh báo của AI');
     await page.click('[data-post] [type=submit]');
     await x.until(() => x.s.quick.length === 0, 'Tin chờ chưa được gỡ sau khi đăng');
@@ -48,12 +47,12 @@ export default [
   }],
   ['tên người bán và link bài gốc: hiện trên tin đã đăng, link lạ bị chặn', async (x) => {
     const guest = await x.open('#/dang-nhanh');
-    await guest.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
-    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    await x.compose(guest, 'Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456');
+    await guest.locator('[data-more] summary').click();
     await guest.fill('[data-quick] [name=seller]', 'Chị Bình');
     await guest.fill('[data-quick] [name=source]', 'https://trang-la.example/x');
     await guest.click('[data-quick] [type=submit]');
-    x.same(x.s.quick.length, 0, 'Link lạ vẫn được gửi');
+    x.same([x.s.quick.length, await guest.locator('[data-compose] [role=alert]').innerText()], [0, x.t('source.bad')], 'Link lạ vẫn được gửi');
     await guest.fill('[data-quick] [name=source]', 'https://www.facebook.com/groups/1/posts/2');
     await guest.click('[data-quick] [type=submit]');
     await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
@@ -115,11 +114,11 @@ export default [
   }],
   ['đăng nhanh: thoát ra quay lại vẫn còn chữ; gửi xong chỉ chỗ xem tin nhắn và xóa chữ đã giữ', async (x) => {
     const page = await x.open('#/dang-nhanh');
-    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
-    await page.fill('[data-quick] [name=phone]', '6612 3456');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456');
     await x.go(page, '#/');
     await x.go(page, '#/dang-nhanh');
     x.same([await page.inputValue('[data-quick] [name=body]'), await page.inputValue('[data-quick] [name=phone]')], ['Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456'], 'Mất chữ đang gõ');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
     await page.click('[data-quick] [type=submit]');
     await page.locator('[data-next]').waitFor();
     x.same(await page.locator('[data-quick] a[href="#/tai-khoan/tin-nhan"]').count(), 1, 'Không có lối mở Tin nhắn');

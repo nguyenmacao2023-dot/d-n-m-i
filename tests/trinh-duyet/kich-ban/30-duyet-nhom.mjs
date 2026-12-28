@@ -37,8 +37,7 @@ export default [
   }],
   ['gửi xong thì nhờ AI viết ngay; AI tách nhiều bài thì về danh sách chờ', async (x) => {
     const guest = await x.open('#/dang-nhanh');
-    await guest.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới, lấy tại Taipa');
-    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    await x.compose(guest, 'Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456');
     await guest.click('[data-quick] [type=submit]');
     await x.until(() => x.s.log.some((r) => r.path === '/functions/v1/viet-tin'), 'Gửi xong không gọi AI');
     x.s.state.split = 2;

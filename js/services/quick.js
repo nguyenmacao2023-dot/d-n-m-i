@@ -4,7 +4,7 @@ import { readStore, writeStore } from '../core/storage.js';
 import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
-import { guessTyped } from './quick-rules.js';
+import { guessTyped, approvedText } from './quick-rules.js';
 import { findPhotos, matchCrops, matchRows, keepFirst } from './photo-split.js';
 import { CATEGORIES } from '../data/categories.js';
 
@@ -73,6 +73,12 @@ export function readQuickDraft(ai) {
   const values = { category: verdict === 'not_listing' ? '' : category?.slug ?? '', title: text(ai.title).slice(0, 120), description: (text(ai.description) + table).trim().slice(0, 3000 - when.length) + when,
     price: items.length > 1 ? '' : text(ai.price).replace(/\D/g, ''), currency, area: text(ai.area), attributes };
   return { verdict, skipped, askMessage: text(ai.ask_message), values, warnings: (ai.warnings ?? []).map(text), items, seller: text(ai.seller).replace(/\s+/g, ' ').trim().slice(0, 60), phone: text(ai.phone).replace(/[^\d+]/g, '').slice(0, 20), crops: ai.crops ?? [], alone: ai.alone === true, postedAt: text(ai.posted_at) };
+}
+
+/** Bản viết của một tin chờ: chữ người đăng đã xem trước khi gửi thì giữ đúng từng chữ, phần còn lại theo bot. */
+export function draftOf(row, ai = readQuickDraft(row.draft)) {
+  const seen = approvedText(row.body);
+  return seen ? { ...ai, values: { ...ai.values, ...seen } } : ai;
 }
 
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));

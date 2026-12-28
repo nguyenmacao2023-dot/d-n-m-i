@@ -1,21 +1,19 @@
-// Để mèo viết giúp (#/dang-nhanh) cho người gửi, và danh sách chờ duyệt (#/duyet-tin) cho quản trị viên.
+// Danh sách chờ duyệt (#/duyet-tin) cho quản trị viên, và khối "tin mình đang chờ" ở trang Đăng tin của người gửi (js/pages/compose.js).
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isDemo, hasFeature } from '../core/config.js';
+import { hasFeature } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { refresh, navigate } from '../core/router.js';
-import { getUser, loadProfile, quickSignIn } from '../services/session.js';
-import { cleanSeller, cleanSource, validateListing } from '../services/rules.js';
+import { getUser, loadProfile } from '../services/session.js';
+import { cleanSource, validateListing } from '../services/rules.js';
 import { saveListing } from '../services/marketplace.js';
 import { getCategory } from '../data/categories.js';
 import { prepareQuick, publishInput, afterPublish, learn, lessonStats, recentListings } from '../services/quick-publish.js';
 import { toTell, leftToReview } from '../ui/post-types.js';
-import { sendQuick, writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, deleteQuick, myQuick, answerQuick, skipQuick, phoneIn } from '../services/quick.js';
-import { duplicateWarnings, ageWarnings, postedTwin } from '../services/quick-rules.js';
-import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
+import { writeMine, sendShots, unwrittenQuick, listQuick, quickPhotos, readQuickDraft, draftOf, deleteQuick, myQuick, answerQuick, skipQuick } from '../services/quick.js';
+import { duplicateWarnings, ageWarnings, postedTwin, approvedText } from '../services/quick-rules.js';
 import { canInvite, closePush } from '../services/push.js';
 import { toast, openSheet, closeSheet } from '../ui/overlay.js';
-import { lastCheck } from '../ui/last-check.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { icon } from '../ui/icons.js';
 import { photoButton } from '../ui/viewer.js';
@@ -32,13 +30,13 @@ export function askButtons(message, userId) {
 
 /** Ô còn thiếu của một bản viết, theo đúng luật của form đăng tin. */
 const missingOf = (row) => {
-  const ai = readQuickDraft(row.draft);
+  const ai = draftOf(row);
   if (ai.verdict !== 'ready' && ai.verdict !== 'ask') return { ai, errors: {} };
   return { ai, errors: validateListing(publishInput({ values: { ...ai.values, phone: row.phone || ai.phone }, images: [] }), { isNew: true }) };
 };
 
 /** Tin mình đã gửi đang chờ: bot hỏi gì thì trả lời ngay tại đây. Không cho người gửi xem cảnh báo dành cho người duyệt. */
-function mountMine(box) {
+export function mountMine(box) {
   closePush('ask');
   let timer = 0;
   let tries = 0;
@@ -46,7 +44,7 @@ function mountMine(box) {
     const made = r.draft && missingOf(r);
     // Bot đã hỏi thành câu thì chỉ hiện câu đó: lời của form ("Hãy chọn…") vô nghĩa ở nơi chỉ có một ô trả lời.
     const asks = made && !made.ai.skipped ? (made.ai.askMessage ? [made.ai.askMessage] : Object.values(made.errors)) : [];
-    return html`<article class="card admin-card" data-mine="${r.id}" style="margin-bottom:12px"><p><b>${made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
+    return html`<article class="card admin-card" data-mine="${r.id}" style="margin-bottom:12px"><p><b>${approvedText(r.body)?.title || made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
       <p class="muted small">${timeAgo(r.created_at)} · ${t(r.draft ? 'quick.mineWaiting' : 'quick.mineWriting')}</p>
       ${asks.length > 0 && r.answers < 3 && html`<form class="form" data-answer="${r.id}"><p class="notice"><span><b>${t('quick.botAsks')}</b><br>${asks.map((a) => html`${a}<br>`)}</span></p>
         <label class="field"><span>${t('quick.reply')}</span><textarea name="answer" rows="2" maxlength="500" required></textarea></label>
@@ -94,78 +92,6 @@ function mountMine(box) {
   const watch = () => { tries = 0; return load(); };
   watch();
   return watch;
-}
-
-export async function quickPage(_, query) {
-  const title = t('quick.title');
-  const account = hasFeature('nhanhTaiKhoan');
-  const guest = !isDemo && account && !getUser();
-  return {
-    title, nav: 'post',
-    body: html`${topBar({ title, back: '#/dang-tin' })}<div data-mine-list></div><form class="form card" novalidate data-quick>
-      <p class="notice">${t(account ? 'quick.intro' : 'quick.introOpen')}</p>
-      ${!isDemo && hasFeature('vietTin') && html`<p class="notice" data-ai>${t('quick.aiHelp')}</p>`}
-      <div class="field" data-shots><span>${t('quick.shot')}</span>${photoPicker(t('quick.shotAdd'))}<small>${t('quick.shotHint')}</small></div>
-      <label class="field"><span>${t('quick.body')}</span><textarea name="body" rows="6" maxlength="3000" placeholder="${t('quick.example')}"></textarea></label>
-      <div class="field" data-photos><span>${t('form.photos', { n: 3 })}</span>${photoPicker()}</div>
-      <label class="field"><span>${t('source.sellerField')}</span><input name="seller" maxlength="60"></label>
-      <label class="field"><span>${t('source.link')}</span><input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..."><small>${t('source.hint')}</small></label>
-      <label class="field"><span>${t('form.phone')}</span><input name="phone" type="tel" autocomplete="tel" maxlength="20"><small>${t('quick.phoneHint')}</small></label>
-      <em class="error" role="alert"></em>
-      ${isDemo && notice(t('form.preview'))}
-      <button class="btn btn-primary btn-block" type="submit">${t(guest ? 'quick.sendGuest' : 'quick.send')}</button>
-      ${guest && html`<p class="muted small quick-note">${t('fast.note')}</p><button type="button" class="text-btn" data-action="login">${t('fast.haveAccount')}</button>`}</form>`,
-    mount(root) {
-      const form = root.querySelector('[data-quick]');
-      const watchMine = !isDemo && getUser() ? mountMine(root.querySelector('[data-mine-list]')) : null;
-      // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
-      if (query.cach === 'chu') requestAnimationFrame(() => form.elements.body.focus({ preventScroll: true })); // sau khi khung trang đặt con trỏ xong
-      if (query.cach === 'anh' && navigator.userActivation?.isActive) form.querySelector('[data-shots] input[type=file]').click();
-      // Giữ chữ đang gõ trong thẻ này: lỡ bấm ra ngoài rồi quay lại không phải gõ lại.
-      const KEPT = ['body', 'phone', 'seller', 'source'];
-      const kept = readGuestDraft('quick');
-      for (const name of KEPT) if (kept?.[name]) form.elements[name].value = kept[name];
-      form.addEventListener('input', () => writeGuestDraft('quick', Object.fromEntries(KEPT.map((name) => [name, form.elements[name].value]))));
-      const button = form.querySelector('[type=submit]');
-      const error = form.querySelector('[role=alert]');
-      const images = mountPhotos(form.querySelector('[data-photos]'), [], { max: 3, maxSide: 960, button });
-      // Ảnh màn hình giữ cỡ lớn hơn để chữ còn đọc được, và không quá cỡ AI nhận (để khung cắt khớp điểm ảnh).
-      const shots = mountPhotos(form.querySelector('[data-shots]'), [], { max: 6, maxSide: SHOT, button });
-      let place = null; // giữ lại khi người gửi quay về sửa bài
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (button.disabled) return;
-        const body = form.elements.body.value.trim();
-        error.textContent = body.length < 10 && !(shots.length && !body) ? t('quick.short') : '';
-        const seller = cleanSeller(form.elements.seller.value);
-        const typed = form.elements.source.value.trim();
-        const source = cleanSource(typed);
-        if (!error.textContent && typed && !source) error.textContent = t('source.bad');
-        if (error.textContent) return;
-        if (isDemo) { error.textContent = t('form.preview'); return; }
-        const typedPhone = form.elements.phone.value.trim();
-        const told = typedPhone || phoneIn(body);
-        const checked = await lastCheck({ phone: told, optional: shots.length > 0, found: !typedPhone && Boolean(told), place: hasFeature('viTriNhanh') ? place : undefined, send: t('quick.send') });
-        if (!checked || !form.isConnected) return;
-        place = checked.place;
-        form.elements.phone.value = checked.phone;
-        form.dispatchEvent(new Event('input'));
-        const phone = checked.phone.replace(/[ .()-]/g, '');
-        button.disabled = true;
-        try {
-          if (account && !getUser()) await quickSignIn();
-          await sendQuick({ body, phone, images: [...images], shots: [...shots], seller, source, place });
-          writeMine();
-          clearGuestDraft('quick');
-          // Bot viết xong thì câu hỏi (nếu có) hiện ngay phía trên, không phải đi tìm.
-          if (getUser()) (watchMine ?? mountMine(root.querySelector('[data-mine-list]')))();
-          // Câu hỏi lại nằm ở "Yêu cầu đang chờ": không chỉ trước thì người gửi không biết mà tìm.
-          const invite = account && await canInvite().catch(() => false);
-          form.innerHTML = String(html`<p class="notice" role="status">${t('quick.done')}</p>${account && html`<p data-next>${t('quick.next')}</p>${pushInvite(invite)}<a class="btn btn-primary btn-block" href="#/tai-khoan/tin-nhan">${t('quick.openMessages')}</a>`}<a class="btn ${account ? 'btn-quiet' : 'btn-primary'} btn-block" href="#/">${t('nav.home')}</a>`);
-        } catch (failed) { error.textContent = failed.message; button.disabled = false; }
-      });
-    },
-  };
 }
 
 /** Ô điền ngay trên thẻ cho một lỗi của form; không điền kiểu này được thì null. */
@@ -249,7 +175,7 @@ export async function reviewQuickPage() {
   const twins = new Map(rows.map((r) => [r.id, postedTwin(r, posted)]));
   /** Dựng bản xem trước cho một tin AI đã viết. Chưa có ảnh thì dựng từ chữ: thẻ hiện đủ ngay, chỉ nút đăng phải chờ ảnh. */
   const prepare = async (r) => {
-    const ai = r.draft && readQuickDraft(r.draft);
+    const ai = r.draft && draftOf(r);
     if (!ai || (ai.verdict !== 'ready' && ai.verdict !== 'ask')) return;
     const loading = !r.shots;
     try {
@@ -285,7 +211,7 @@ export async function reviewQuickPage() {
       ${r.place && html`<p class="small" data-pinned>${icon('map-pin')} ${t('check.pinned')}: ${[r.place.name, t(`room.where.${r.place.near ? 'near' : 'exact'}`)].filter(Boolean).join(' · ')}</p>`}
       ${!r.draft && hasFeature('vietTin') && html`<p class="notice" data-ai><span>${t('quick.waiting')}</span></p>`}
       ${r.draft && html`<p class="small"><b>${readQuickDraft(r.draft).postedAt ? t('quick.postedAt', { time: readQuickDraft(r.draft).postedAt }) : t('quick.postedUnknown')}</b></p>`}
-      ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}${!ready.has(r.id) && html`<br>${readQuickDraft(r.draft).values.title}`}</span></p>`}
+      ${r.draft && html`<p class="notice"><span><b>${t('quick.drafted')}</b> ${t(`quick.verdict.${readQuickDraft(r.draft).verdict}`)}${!ready.has(r.id) && html`<br>${draftOf(r).values.title}`}</span></p>`}
       ${r.draft && readQuickDraft(r.draft).askMessage && html`<p class="notice"><span><b>${t('quick.askThem')}</b><br>${readQuickDraft(r.draft).askMessage}</span></p>`}
       ${r.draft && readQuickDraft(r.draft).skipped && html`<p class="small" data-skipped>${t('quick.senderSkipped')}</p>`}
       ${ready.has(r.id) && preview(ready.get(r.id))}
@@ -312,7 +238,7 @@ export async function reviewQuickPage() {
   const publish = async (quick, input) => {
     const id = await saveListing(input);
     const other = quick.user_id && quick.user_id !== getUser().id;
-    await learn(ready.get(quick.id).made.values, input);
+    if (!approvedText(quick.body)) await learn(ready.get(quick.id).made.values, input); // chữ người đăng đã duyệt không phải bài học cho bot
     if (other) toTell.set(id, quick.user_id);
     for (const message of await afterPublish(id, quick, other && !quick.seller && hasFeature('chuyenTin'))) toast(message, 'error');
     return id;

@@ -25,13 +25,16 @@ export const followAuthor = (a) => a.canFollow && !a.isMe && html`
 
 const moreButton = (p) => html`<button class="post-more" data-action="post-menu" data-id="${p.id}" data-type="${p.type}" data-mine="${String(p.isMine)}" data-hidden="${p.status === 'hidden' ? 1 : ''}" data-listing="${p.listing?.id ?? ''}" aria-label="${t('post.optionsFor', { name: p.author.name })}">${icon('ellipsis')}</button>`;
 
-function actions(p) {
+/* stream: dòng tin Cộng đồng hiện số thích, số bình luận ở dòng riêng, dưới đó ba nút chữ bằng nhau. */
+function actions(p, stream) {
   const isListing = p.type === 'listing';
-  const verb = formatOf(p) === 'question' ? t('comment.answer') : t('comment.label');
-  return html`<footer class="post-actions">
-    <button data-action="${isListing ? 'favorite' : 'like'}" data-id="${isListing ? p.listing.id : p.id}" aria-pressed="${String(p.isLiked)}">${icon('m-heart')}<span>${t('post.like')}</span><b data-count>${p.likeCount || ''}</b></button>
+  const asks = formatOf(p) === 'question';
+  const verb = asks ? t('comment.answer') : t('comment.label');
+  const id = isListing ? p.listing.id : p.id;
+  return html`${stream && html`<p class="post-stats"><span data-likes="${id}">${p.likeCount ? t('post.likes', { n: p.likeCount }) : ''}</span><span>${p.commentCount ? t(asks ? 'comment.answerCount' : 'comment.count', { n: p.commentCount }) : ''}</span></p>`}<footer class="post-actions">
+    <button data-action="${isListing ? 'favorite' : 'like'}" data-id="${id}" aria-pressed="${String(p.isLiked)}">${icon('m-heart')}<span>${t('post.like')}</span><b data-count>${p.likeCount || ''}</b></button>
     <a href="#/bai/${p.id}?viet=1">${icon('m-chat')}<span>${verb}</span><b>${p.commentCount || ''}</b></a>
-    <button class="post-share" data-action="share" data-path="${isListing ? `#/tin/${p.listing.id}` : `#/bai/${p.id}`}" aria-label="${t('action.share')}">${icon('m-share')}</button>
+    <button class="post-share" data-action="share" data-path="${isListing ? `#/tin/${p.listing.id}` : `#/bai/${p.id}`}" aria-label="${t('action.share')}">${icon('m-share')}${stream && html`<span>${t('action.share')}</span>`}</button>
   </footer>`;
 }
 
@@ -65,37 +68,24 @@ export function catPhoto(p) {
   const id = p.link?.split('/')[2];
   return (p.kind === 'dep' && photosOf(id)[0]) || (p.kind === 'noi' && civicPhoto(id)) || null;
 }
-const catChip = (p, cls = '') => html`<span class="cat-chip ${cls}">${cls !== 'is-plain' && `${LOOK[p.kind][0]} `}${t(`press.kind.${p.kind}`)}</span>`;
-
-/** Bài của mèo Phóng viên: ảnh to, tựa, vài câu ngắn, một nút. Tên mèo và nhãn "Mèo AI viết" nằm dưới cùng. */
-function catPost(p, full) {
+/** Bài của mèo Phóng viên, dáng như mọi bài khác: tên mèo và nhãn "Mèo AI viết" ở trên, tựa, vài câu ngắn, ảnh thật kèm tên người chụp, một nút. */
+function catPost(p, full, stream) {
   const pic = catPhoto(p);
   const to = `#/bai/${p.id}`;
-  const title = p.title && html`<h3 class="cat-title">${full ? p.title : html`<a href="${to}">${p.title}</a>`}</h3>`;
   return html`<article class="post is-cat ${pic ? 'has-pic' : ''}" data-post="${p.id}" data-type="community">
-    ${pic && html`<div class="cat-pic">${photo(pic.src, p.title)}${catChip(p, 'is-over')}</div>`}
-    <div class="cat-in">${pic?.by && html`<small class="cat-by">${t('press.photoBy')} <a href="${pic.page}" target="_blank" rel="noopener">${pic.by}, ${pic.license}</a></small>`}
-      ${p.quiz ? html`<span class="cat-chip is-plain">${LOOK.quang[0]} ${t('press.kind.quang')}</span>${title}<div class="cat-quiz"><b lang="zh-HK">${p.quiz.han}</b><span>${t('press.read')} <b>${p.quiz.read}</b></span></div>`
-    : pic ? title : html`<div class="cat-row"><i style="background:${LOOK[p.kind][1]}" aria-hidden="true">${LOOK[p.kind][0]}</i><div>${catChip(p, 'is-plain')}${title}</div></div>`}
-      ${p.content && html`<p class="post-text">${p.content}</p>`}
-      ${p.quiz && html`<details class="cat-answer"><summary class="btn btn-quiet btn-block">${t('press.answer')}</summary><p>${p.quiz.means}</p></details>`}
-      ${p.link && html`<a class="btn btn-primary btn-block post-go" href="${p.link}">${t(`press.go.${p.kind}`)}</a>`}
-      <header class="post-head">${avatar(p.author.name, 'is-cat', p.author.avatar)}<div class="post-author"><h2>${authorLink(p.author)}</h2>
-        <p><span class="cat-tag">${t('press.tag')}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</header>
-      ${actions(p)}</div></article>`;
+    <header class="post-head">${avatar(p.author.name, 'is-cat', p.author.avatar)}<div class="post-author"><h2>${authorLink(p.author)}</h2>
+      <p><span class="cat-tag">${t('press.tag')}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time><span>${t(`press.kind.${p.kind}`)}</span></p></div>${moreButton(p)}</header>
+    ${p.title && html`<h3 class="cat-title">${full ? p.title : html`<a href="${to}">${p.title}</a>`}</h3>`}
+    ${p.content && html`<p class="post-text">${p.content}</p>`}
+    ${pic && html`<div class="cat-pic">${photo(pic.src, p.title)}</div>${pic.by && html`<small class="cat-by">${t('press.photoBy')} <a href="${pic.page}" target="_blank" rel="noopener">${pic.by}, ${pic.license}</a></small>`}`}
+    ${p.quiz && html`<div class="cat-quiz"><b lang="zh-HK">${p.quiz.han}</b><span>${t('press.read')} <b>${p.quiz.read}</b></span></div>
+      <details class="cat-answer"><summary class="btn btn-quiet btn-block">${t('press.answer')}</summary><p>${p.quiz.means}</p></details>`}
+    ${p.link && html`<a class="btn btn-quiet btn-block post-go" href="${p.link}">${t(`press.go.${p.kind}`)}</a>`}
+    ${actions(p, stream)}</article>`;
 }
 
-/** Dải "Báo Mèo hôm nay" ở đầu trang Cộng đồng, vuốt ngang. */
-export function catStrip(items) {
-  if (!items.length) return '';
-  const by = [...new Map(items.map(catPhoto).filter((x) => x?.by).map((x) => [x.by, x])).values()];
-  return html`<section class="cat-paper" aria-label="${t('press.paper')}"><div class="cat-paper-head"><img src="assets/brand/meo-phong-vien.svg" alt="" width="46" height="46"><h2>${t('press.paper')}</h2><a href="#/kham-pha?tab=cong-dong&loai=bao-meo">${t('list.viewAll')}</a></div>
-    <div class="cat-track">${items.map((p) => { const pic = catPhoto(p); return html`<a class="cat-card" href="#/bai/${p.id}">${pic ? photo(pic.small ?? pic.src, '') : html`<i style="background:${LOOK[p.kind][1]}" aria-hidden="true">${p.quiz ? html`<b lang="zh-HK">${p.quiz.han}</b>` : LOOK[p.kind][0]}</i>`}<b>${p.title || p.content}</b></a>`; })}</div>
-    ${by.length > 0 && html`<small>${t('press.photoBy')} ${by.map((x) => `${x.by} (${x.license})`).join(', ')}</small>`}</section>`;
-}
-
-function communityPost(p, { full, showFollow, showAnswer }) {
-  if (p.isCat) return catPost(p, full);
+function communityPost(p, { full, showFollow, showAnswer, stream }) {
+  if (p.isCat) return catPost(p, full, stream);
   return html`<article class="post is-${formatOf(p)} ${p.media.length ? 'has-photo' : ''}" data-post="${p.id}" data-type="community">
     <header class="post-head">${avatar(p.author.name, '', p.author.avatar)}
       <div class="post-author"><h2>${authorLink(p.author)}</h2>
@@ -106,14 +96,14 @@ function communityPost(p, { full, showFollow, showAnswer }) {
     ${postText(p, full)}
     ${media(p, full)}
     ${!full && showAnswer && 'answer' in p && answerPreview(p)}
-    ${actions(p)}
+    ${actions(p, stream)}
   </article>`;
 }
 
 const listingPhoto = (l) => html`${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${!l.images.length && html`<span class="no-photo-note">${t('listing.noPhoto')}</span>`}${photoTag(l)}`;
 
 /** Tin rao vặt cỡ lớn: ảnh, giá, tên hàng, tình trạng, người bán. */
-function listingPost(p, { full }) {
+function listingPost(p, { full, stream }) {
   const l = p.listing;
   return html`<article class="post sale ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
     <a class="post-listing" href="#/tin/${l.id}">
@@ -122,7 +112,7 @@ function listingPost(p, { full }) {
     ${full && html`<p class="post-text">${p.content}</p>`}
     <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '', p.author.avatar)}
       <div><h2>${p.author.href ? authorLink(p.author) : html`<a href="#/tin/${l.id}">${authorName(p.author)}</a>`}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
-    ${actions(p)}
+    ${actions(p, stream)}
   </article>`;
 }
 
@@ -139,7 +129,7 @@ export function saleTile(p) {
 }
 
 /** Bài viết hoặc tin rao vặt đầy đủ. full: hiện trọn nội dung; showFollow: tắt ở trang hồ sơ. */
-export const postCard = (p, { full = false, showFollow = true, showAnswer = true } = {}) => (p.type === 'listing' ? listingPost(p, { full }) : communityPost(p, { full, showFollow, showAnswer }));
+export const postCard = (p, { full = false, showFollow = true, showAnswer = true, stream = false } = {}) => (p.type === 'listing' ? listingPost(p, { full, stream }) : communityPost(p, { full, showFollow, showAnswer, stream }));
 
 /** Dòng tin: một tin rao vặt lẻ thì hiện lớn, nhiều tin liền nhau thì gom thành lưới. */
 export function feedList(items, options) {
@@ -151,7 +141,7 @@ export function feedList(items, options) {
   }
   return html`<div class="feed">${blocks.map((b) => {
     if (!Array.isArray(b)) return postCard(b, options);
-    const lead = b.length % 2 ? postCard(b[0]) : '';
+    const lead = b.length % 2 ? postCard(b[0], options) : '';
     const rest = lead ? b.slice(1) : b;
     return html`${lead}${rest.length > 0 && html`<div class="tile-grid">${rest.map(saleTile)}</div>`}`;
   })}</div>`;

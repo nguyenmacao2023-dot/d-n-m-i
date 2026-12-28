@@ -138,6 +138,14 @@ export function createTest({ browser, app, origin }) {
     async go(page, hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForFunction((h) => location.hash === h, hash); await page.waitForTimeout(110); await test.ready(page); },
     /** Mở phần "Thêm chi tiết" của biểu mẫu tin nếu đang thu gọn. */
     async more(form) { const m = form.locator('[data-more-fields]'); if (!(await m.evaluate((d) => d.open))) await m.locator('summary').click(); },
+    /** Màn Đăng tin: gõ vài chữ, nhờ Sen viết, dừng ở bước xem lại (điền sẵn số nếu có). Chưa đặt s.state.help thì máy chủ giả báo chưa có AI. */
+    async compose(page, body, phone = null) {
+      if (!s.state.help) allowed.push(/503.*viet-giup/);
+      await page.fill('[data-compose] [name=body]', body);
+      await page.click('[data-compose] [type=submit]');
+      await page.locator('[data-review]').waitFor();
+      if (phone !== null) await page.fill('[data-compose] [name=phone]', phone);
+    },
     toast: (page, text) => page.locator('#toast').filter({ hasText: text }).waitFor(),
     async finish(failed, name, folder) {
       if (failed && folder) for (const [i, c] of contexts.entries()) for (const p of c.pages()) { const path = join(folder, `qa-hong-${name.replace(/[^\p{L}\d]+/gu, '-').slice(0, 60)}-${i}.png`); await p.screenshot({ path }).then(() => shots.push(path), () => {}); }

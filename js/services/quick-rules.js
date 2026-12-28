@@ -196,3 +196,31 @@ export function postedTwin(post, listings) {
   const written = post.draft ? `${post.draft.title ?? ''} ${post.draft.description ?? ''}` : '';
   return listings.find((l) => alike(written, `${l.title} ${plain(l.description)}`) || alike(post.body, plain(l.description))) ?? null;
 }
+
+/* Tin người đăng đã xem và đồng ý trước khi gửi duyệt. Hàng chờ chỉ có một ô chữ, nên ghi thành các dòng đọc được; lúc duyệt đọc lại đúng từng chữ,
+   để câu chữ người đăng đã xem không bị Sen viết lại. Người gửi trả lời thêm thì bản cũ hết đúng, theo bản Sen viết lại. */
+const SEEN = '[Bản người đăng đã xem]';
+const LIMIT = 3000; // cột quick_posts.body
+const line = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+export function approvedBody({ category = '', title, price = '', currency = 'MOP', area = '', description }, details = [], names = {}) {
+  const head = [SEEN, category && `Loại: ${names.category ?? getCategory(category)?.name ?? category} (${category})`, `Tiêu đề: ${line(title)}`, price && `Giá: ${price} ${currency}`,
+    area && `Khu vực: ${names.area ?? area} (${area})`, ...details.map(([label, value]) => `${label}: ${line(value)}`), 'Nội dung:'].filter(Boolean).join('\n');
+  return `${head}\n${String(description ?? '').trim()}`.slice(0, LIMIT);
+}
+export function approvedText(body) {
+  const text = String(body ?? '');
+  const at = text.indexOf('\nNội dung:\n');
+  if (!text.startsWith(SEEN) || at < 0 || text.includes('\n\nNgười gửi trả lời: ')) return null;
+  const head = text.slice(0, at);
+  const find = (re) => head.match(re);
+  const out = {};
+  const category = find(/^Loại: .*\(([a-z-]+)\)$/m);
+  if (category) out.category = category[1];
+  out.title = find(/^Tiêu đề: (.*)$/m)?.[1] ?? '';
+  const price = find(/^Giá: (\S+) (\S+)$/m);
+  if (price) Object.assign(out, { price: price[1], currency: price[2] });
+  const area = find(/^Khu vực: .*\(([a-z]+)\)$/m);
+  if (area) out.area = area[1];
+  out.description = text.slice(at + '\nNội dung:\n'.length);
+  return out;
+}

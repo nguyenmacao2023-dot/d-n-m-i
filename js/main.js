@@ -115,7 +115,7 @@ route('/tai-khoan/ho-so', later('./pages/account.js', 'editProfilePage'));
 route('/mat-khau-moi', later('./pages/account.js', 'passwordPage'));
 route('/ma-khoi-phuc', later('./pages/account.js', 'recoveryPage'));
 route('/xoa-tai-khoan', later('./pages/delete-account.js', 'deleteAccountPage'));
-route('/dang-nhanh', hasFeature('dangNhanh') ? later('./pages/quick.js', 'quickPage') : later('./pages/post.js', 'postPage'));
+route('/dang-nhanh', hasFeature('dangNhanh') ? later('./pages/compose.js', 'composePage') : later('./pages/post.js', 'postPage'));
 route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 if (hasFeature('dangNhanh')) route('/nhap-tin', later('./pages/quick.js', 'manyQuickPage'));
 route('/van-phong', later('./pages/office.js', 'officePage'));
@@ -134,11 +134,11 @@ const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|l
 // Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
 const FAB = ['home', 'living', 'explore', 'profile'];
 
-// Nút Đăng mở bảng đủ các cách đăng; mở trong thẻ mới thì vẫn tới trang Đăng tin.
+// Có Sen viết giúp thì nút Đăng vào thẳng trang Đăng tin; chưa có thì mở bảng chọn loại (mở trong thẻ mới vẫn tới trang Đăng tin).
 nav.addEventListener('click', (e) => {
-  if (!e.target.closest('.nav-post') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (hasFeature('dangNhanh') || !e.target.closest('.nav-post') || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  openSheet(t(hasFeature('dangNhanh') ? 'pw.title' : 'qp.title'), postSheet(), 'is-post');
+  openSheet(t('qp.title'), postSheet(), 'is-post');
 });
 
 let unread = 0;
@@ -146,7 +146,8 @@ let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
-  const fab = FAB.includes(active) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()); // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
+  const fab = FAB.includes(active) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()); // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
   paintBells();

@@ -20,3 +20,11 @@ export function readPress({ author_id, content, topic }) {
   out.kind = quiz ? 'quang' : KIND.find(([re]) => re.test(out.link ?? ''))?.[1] ?? (topic === 'experience' ? 'mach' : 'meo');
   return { ...out, content: rest };
 }
+
+/** Chen bài của mèo vào dòng tin của bà con: một bài ở đầu, sau đó cứ ba bài người mới thêm một. Mèo viết cả ngày nên chỉ lấy ba tới năm bài, phần còn lại ở mục Báo Mèo. */
+export function mixCats(people, cats) {
+  const picked = cats.slice(0, Math.min(5, Math.max(3, Math.floor(people.length / 3) + 1)));
+  const out = [];
+  people.forEach((p, i) => { if (i % 3 === 0 && picked.length) out.push(picked.shift()); out.push(p); });
+  return [...out, ...picked];
+}

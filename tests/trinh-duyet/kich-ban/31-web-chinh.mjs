@@ -25,14 +25,15 @@ export default [
   ['web chính: khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết', async (x) => {
     const page = await x.open('#/', { host: LIVE });
     x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
-    for (const hash of ['#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
+    for (const hash of ['#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
+    await x.go(page, '#/dang-tin');
+    x.same(await shown(page), [0, 1, 0], 'Trang Đăng tin');
     await x.go(page, '#/dang-nhanh?cach=chu');
     x.same(await shown(page), [0, 1, 0], 'Trang gửi tin nhanh');
-    await page.fill('[data-quick] [name=body]', 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa');
-    await page.fill('[data-quick] [name=phone]', '6612 3456');
+    await x.compose(page, 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '6612 3456');
     await page.click('[data-quick] [type=submit]');
     await page.locator('#main [role=status]').getByText(x.t('quick.done')).waitFor();
-    x.same(x.s.quick.map((r) => [r.body, r.phone]), [['Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '66123456']], 'Tin máy chủ nhận');
+    x.same(x.s.quick.map((r) => [r.body.endsWith('Nội dung:\nThanh lý nồi cơm còn mới 100 mop, lấy tại Taipa'), r.phone]), [[true, '66123456']], 'Tin máy chủ nhận');
     x.ok(x.s.quick[0].user_id, 'Tin gửi lên phải có người gửi');
     await x.until(() => x.s.log.some((r) => r.path.includes('/functions/v1/viet-tin')), 'Gửi xong phải nhờ AI viết');
     clean(x);
@@ -56,7 +57,7 @@ export default [
   ['web chính: thành viên và quản trị viên dùng các trang bình thường, không gọi phần database chưa có', async (x) => {
     for (const user of [WHO.lan, WHO.sep]) {
       const page = await x.open('#/', { host: LIVE, user });
-      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [0, 0], hash); }
+      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-tin' ? 1 : 0, 0], hash); }
     }
     clean(x);
   }],

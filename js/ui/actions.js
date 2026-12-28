@@ -74,6 +74,8 @@ async function tellOn(id) {
   refresh();
 }
 
+const paintLikes = (id, n) => document.querySelectorAll(`[data-likes="${CSS.escape(id)}"]`).forEach((s) => { s.textContent = n ? t('post.likes', { n }) : ''; });
+
 // Trong dòng tin chỉ đổi nút tại chỗ: tải lại sẽ xếp hạng lại và làm bài viết nhảy vị trí.
 function afterFollow(action, id, isFollowed) {
   closeSheet();
@@ -215,6 +217,7 @@ const handlers = {
       const count = b.querySelector('[data-count]');
       if (count) count.textContent = l.favoriteCount;
     });
+    paintLikes(l.id, l.favoriteCount);
     toast(l.isFavorited ? t('fav.added') : t('fav.removed'));
   },
   'drop-favorites': async (el) => { await dropFavorites(el.dataset.ids.split(',')); toast(t('fav.dropped')); await refresh(); },
@@ -236,6 +239,7 @@ const handlers = {
       b.setAttribute('aria-pressed', String(p.isLiked));
       b.querySelector('[data-count]').textContent = p.likeCount || '';
     });
+    paintLikes(p.id, p.likeCount);
   },
   'post-menu': (el) => openPostMenu(el.dataset),
   'ask-delete-post': (el) => openSheet(t('post.deleteQ'), html`<p class="sheet-text">${t('post.deleteText')}</p>

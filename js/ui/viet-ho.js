@@ -21,7 +21,7 @@ const askKeys = (c) => ASKS[c?.slug] ?? [...(c?.fields.filter((f) => f.required)
 const has = (v) => (Array.isArray(v) ? v.length > 0 : Boolean(String(v ?? '').trim()));
 
 /** Ảnh gửi cho AI chỉ cần đủ nhìn: thu nhỏ để gửi nhanh. Ảnh đã nằm trên máy chủ thì bỏ qua. */
-async function small(src) {
+export async function smallPhoto(src) {
   const img = new Image();
   img.src = src;
   await img.decode();
@@ -113,7 +113,7 @@ export function openWriter({ start, images, onUse }) {
     const was = main.textContent;
     main.textContent = t('help.working');
     try {
-      const seen = (await Promise.all(photos.map((src) => small(src).catch(() => null)))).filter(Boolean);
+      const seen = (await Promise.all(photos.map((src) => smallPhoto(src).catch(() => null)))).filter(Boolean);
       const next = await helpWrite({ typed, category: slug, facts: known, photos: seen, style, previous: style && done ? { title: done.values.title, description: done.values.description } : null });
       if (!root.isConnected || !box.open) return;
       done = { ...next, answered: { ...answers }, category: slug };
