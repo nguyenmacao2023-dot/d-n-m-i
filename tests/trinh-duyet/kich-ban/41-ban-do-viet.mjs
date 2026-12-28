@@ -12,7 +12,7 @@ export default [
     x.same(await page.locator('.map-tabs [aria-current]').getAttribute('data-map-tab'), 'viet', 'Không mở phần người Việt');
     const all = await names(page);
     x.ok(all.includes('Quán bún chả thử') && all.includes('Rau cô Tư') && !all.includes('Đang chờ'), `Danh sách sai: ${all}`);
-    await page.click('[data-kinds]'); x.same(await page.locator('.kind-grid > *').count(), 24, 'Không đủ 24 loại'); await page.click('[data-kind=rau]');
+    await page.click('[data-kinds]'); x.same(await page.locator('.kind-grid > *').count(), 27, 'Không đủ 27 loại'); await page.click('[data-kind=rau]');
     await x.until(async () => { const n = await names(page); return n.includes('Rau cô Tư') && !n.includes('Quán bún chả thử'); }, 'Lọc rau thịt sai');
     await page.reload(); await x.ready(page);
     x.same(await page.locator('[data-muc=rau]').getAttribute('aria-pressed'), 'true', 'Tải lại mất loại đang chọn');
@@ -102,7 +102,13 @@ export default [
   ['mục Sauna: chỉ hiện khi bấm, 13 chỗ, trang từng chỗ ghi 18+ và chữ đưa tài xế, không có ô mách nhỏ', async (x) => {
     const page = await x.open('#/ban-do');
     x.ok(!(await names(page)).includes('Quầy Hăng'), 'Sauna lẫn vào "Tất cả"');
-    await page.click('[data-muc=sauna]');
+    x.same(await page.locator('.vm-chips [data-muc=sauna]').count(), 0, 'Còn nút Sauna ở hàng ngoài');
+    await page.click('[data-kinds]');
+    const night = page.locator('dialog[open] h3', { hasText: x.t('land.group.dem') });
+    await night.waitFor();
+    x.same(await night.locator('xpath=following-sibling::div[1]').locator('button').evaluateAll((all) => all.map((b) => b.dataset.kind)), ['sauna', 'bar', 'club'], 'Nhóm Về đêm sai');
+    x.ok(!(await page.locator('dialog[open]').innerText()).includes('18'), 'Bảng loại còn ghi 18+');
+    await page.click('dialog[open] [data-kind=sauna]');
     await x.until(async () => (await names(page)).includes('Nhất Hầu'), 'Bấm Sauna mà không ra danh sách');
     x.same(await page.locator('#main [data-count]').innerText(), x.t('vm.count', { n: 13 }), 'Không đủ 13 chỗ');
     await x.until(async () => await page.locator('#main [data-pin], #main .vm-many').count() > 0 && !await page.locator('#main .vm-zone').count(), 'Bấm Sauna mà bản đồ chỉ có số theo khu, không có ghim');

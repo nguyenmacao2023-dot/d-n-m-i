@@ -62,7 +62,7 @@ const NIGHT_GROUP = { cafe: 'an-uong', restaurant: 'an-uong' };
 const fromNight = (v) => ({ id: v.id, source: 'night', kind: v.kind, groups: [NIGHT_GROUP[v.kind] ?? 'giai-tri'], name: lang === 'zh-CN' && v.zh ? v.zh : v.name, type: t(`nv.cat.${v.cats[0]}`), about: '', area: v.area, address: v.address.find(Boolean) ?? '', zh: v.zh, also: v.name, ...point(v.lat, v.lng), near: v.near, photo: null, openingHours: null, isOpen: null, status: 'ref', href: `#/macao-ve-dem/${v.id}` });
 /** Tên loại. Nơi trong danh mục và nơi về đêm có tên loại riêng ở `type`, không dùng bảng vm.kind. */
 export const kindName = (p) => (['dir', 'night'].includes(p.source) || (p.kind === 'khac' && p.type) ? p.type : t(`vm.kind.${p.kind}`));
-/* Mục Sauna: chỉ hiện khi người xem tự bật, không nằm trong "Tất cả" của người Việt và không nằm trong nhóm mặc định. */
+/* Sauna: chỉ hiện khi người xem tự chọn, không nằm trong "Tất cả" của người Việt và không nằm trong nhóm mặc định. */
 const fromSauna = (s) => { const l = lang === 'zh-CN' ? 'zh' : lang === 'en' ? 'en' : 'vi'; return { id: s.id, source: 'sauna', kind: 'sauna', groups: ['sauna'], name: s.name[l], type: '', about: '', area: s.area, address: s.address[l], sign: s.sign, zh: s.name.zh, also: `sauna spa xông hơi 桑拿 水療 ${s.sign} ${Object.values(s.name).join(' ')}`, lat: s.lat, lng: s.lng, near: true, photo: null, openingHours: null, isOpen: null, status: 'chua', isLabelled: true, href: `#/ban-do/${s.id}` }; };
 export const saunaPlaces = () => SAUNAS.map(fromSauna);
 const fromDemo = (p) => ({ source: 'demo', type: '', groups: groupsOf(p.kind, true), photo: null, openingHours: null, isOpen: null, status: 'demo', href: `#/ban-do/${p.id}`, ...p });
@@ -82,19 +82,20 @@ export function allPlaces(stores, places = []) {
   return [...own, ...demoPlaces(), ...PLACES.map(fromTour), ...offices().map(fromOffice), ...listed, ...(hasSauna ? saunaPlaces() : [])];
 }
 
-/* Bản đồ người Việt: nhóm Cộng đồng Việt, thêm các chợ lớn của Macao. 24 loại chia bốn nhóm. */
+/* Bản đồ người Việt: nhóm Cộng đồng Việt, thêm các chợ lớn của Macao. Các loại chia năm nhóm, nhóm cuối là Về đêm. */
 /* [mã trên địa chỉ ?muc=, biểu tượng, các loại]. Công viên, chùa, bệnh viện… lấy cả nơi ngoài nhóm Cộng đồng Việt (WIDE). nha-tro: danh sách phòng theo khu. */
 export const KIND_GROUPS = [
   ['an', [['quan', '🍜', ['quan-an', 'vietnamese']], ['tap-hoa', '🧺', ['cho-viet', 'cua-hang']], ['rau', '🥬', ['rau-thit', 'market']], ['an-san', '🍱', ['do-san']], ['nha-lam', '🫙', ['nha-lam']], ['banh-co', '🎂', ['banh-co']]]],
   ['dich-vu', [['gui-do', '📦', ['gui-do']], ['ve-bay', '✈️', ['ve-bay']], ['ve-xe', '🚌', ['ve-xe']], ['sim', '📱', ['sim']], ['giay-to', '📄', ['giay-to', 'co-quan']], ['chuyen-tien', '💵', ['chuyen-tien']]]],
   ['nghe', [['sua-do', '🧵', ['sua-do']], ['lam-dep', '💇', ['lam-dep']], ['sua-chua', '🔧', ['sua-chua', 'dich-vu']], ['cho-do', '🚚', ['cho-do']], ['trong-tre', '👶', ['trong-tre']], ['day-hoc', '📚', ['day-hoc']]]],
   ['choi', [['nha-tro', '🏠', shops ? ['nha-tro'] : []], ['viec-lam', '💼', []], ['cong-vien', '🌳', ['cong-vien', 'park', 'trail', 'viewpoint']], ['the-thao', '⚽', ['the-thao']], ['tam-linh', '⛪', ['tam-linh', 'church', 'temple']], ['y-te', '🏥', ['y-te']]]],
+  ['dem', [...(hasSauna ? [['sauna', '♨️', ['sauna']]] : []), ['bar', '🍸', ['bar', 'lounge']], ['club', '🎵', ['club']]]],
 ];
-const WIDE = ['cong-vien', 'tam-linh', 'y-te', 'sauna'];
+const WIDE = ['cong-vien', 'tam-linh', 'y-te', 'sauna', 'bar', 'club'];
 const TILES = KIND_GROUPS.flatMap(([, tiles]) => tiles);
 /** Nút lọc nhanh trên bản đồ; đủ loại thì nằm trong bảng "Bạn tìm gì?". */
-export const VIET_CHIPS = [['', '✨'], ['an-uong', '🍜'], ['nha-tro', '🏠'], ['nghe', '🧵'], ...(hasSauna ? [['sauna', '♨️']] : [])];
-const MIXED = { 'an-uong': ['quan-an', 'vietnamese', 'do-san', 'nha-lam', 'banh-co'], nghe: ['sua-do', 'lam-dep', 'sua-chua', 'dich-vu', 'cho-do', 'trong-tre', 'day-hoc', 'khac'], ...(hasSauna && { sauna: ['sauna'] }) };
+export const VIET_CHIPS = [['', '✨'], ['an-uong', '🍜'], ['nha-tro', '🏠'], ['nghe', '🧵']];
+const MIXED = { 'an-uong': ['quan-an', 'vietnamese', 'do-san', 'nha-lam', 'banh-co'], nghe: ['sua-do', 'lam-dep', 'sua-chua', 'dich-vu', 'cho-do', 'trong-tre', 'day-hoc', 'khac'] };
 const CHIP_KINDS = new Map([...Object.entries(MIXED), ...TILES.map(([id, , kinds]) => [id, kinds])]);
 export const isVietChip = (id) => CHIP_KINDS.has(id);
 export const chipFace = (id) => [...VIET_CHIPS, ...TILES].find(([x]) => x === id)?.[1];

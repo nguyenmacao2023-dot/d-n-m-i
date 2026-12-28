@@ -224,7 +224,7 @@ test('phòng trọ gộp theo khu, đặt giữa khu, không lộ chỗ của ti
   assert.deepEqual(all.map((p) => [p.count, p.from]), [[2, 1800], [1, null]]);
   assert.deepEqual([all[0].lat, all[0].lng], z.at);
   const tiles = M.KIND_GROUPS.flatMap(([, x]) => x);
-  assert.equal(tiles.length, 24);
+  assert.equal(tiles.length, M.hasSauna ? 27 : 26);
   const { SUGGEST_KINDS } = await import('../js/services/places.js');
   for (const k of SUGGEST_KINDS) assert.ok(M.kindFace(k), k);
 });
@@ -283,4 +283,12 @@ test('web chính chưa bật Sauna; bản thử bật', async () => {
   const { hasFeature } = await import('../js/core/config.js');
   assert.deepEqual([hasFeature('sauna', 'live'), hasFeature('sauna', 'staging')], [false, true]);
   assert.ok(!M.DEFAULT_GROUPS.includes('sauna'), 'mục 18+ không bật sẵn');
+});
+
+test('nhóm Về đêm nằm trong bảng đủ loại: Sauna, Quán bar, Club; không còn nút Sauna ở hàng ngoài', () => {
+  const [group, tiles] = M.KIND_GROUPS.at(-1);
+  assert.equal(group, 'dem');
+  assert.deepEqual(tiles.map(([id]) => id), M.hasSauna ? ['sauna', 'bar', 'club'] : ['bar', 'club']);
+  assert.ok(!M.VIET_CHIPS.some(([id]) => id === 'sauna'));
+  for (const [chip, kind] of [['bar', 'bar'], ['bar', 'lounge'], ['club', 'club']]) assert.ok(M.inVietChip({ kind, groups: ['giai-tri'] }, chip), `${kind} → ${chip}`);
 });
