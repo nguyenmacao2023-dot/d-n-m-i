@@ -62,6 +62,7 @@ for f in doi_meo ban_do_viet quanh_day ban_do_dong; do db=$f; echo "--- $db"; tr
 db=merchant_pages; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=near_say_safe; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=no_cu; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
+db=co_merchant; fresh; sql -f "$here/proposals/merchant_pages.sql"; goc=co_merchant; db=boost_4h; echo "--- $db"; try_one
 goc=$goc_bao
 db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one; goc=$goc_cu
 echo '--- video (bảng và hàm mới)'; db=video; goc=da_co; fresh; shape > "$dir/truoc"

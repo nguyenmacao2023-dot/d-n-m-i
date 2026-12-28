@@ -318,3 +318,8 @@ test('mỗi ảnh gán cho nơi trong danh mục đều có tệp, tác giả v�
     for (const file of [p.photo.src, p.photo.small]) assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
   }
 });
+
+test('dòng "hôm nay" của quán đi theo lên thẻ bản đồ', () => {
+  assert.equal(M.fromStore(store({ isVerified: true, today: 'Nay có bún bò' })).today, 'Nay có bún bò');
+  assert.equal(M.fromStore(store({ isVerified: true })).today, '');
+});

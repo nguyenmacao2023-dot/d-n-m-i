@@ -19,7 +19,7 @@ import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } f
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
-import { askVisit, cancelVisit, boostStore, logHit } from '../services/shops.js';
+import { askVisit, cancelVisit, boostStore, unboostStore, logHit } from '../services/shops.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError, isDeviceAccount, hasDeviceAccount } from '../services/session.js';
@@ -359,6 +359,7 @@ const handlers = {
   'ask-visit': async (el) => { el.disabled = true; try { await askVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
   'cancel-visit': async (el) => { el.disabled = true; try { await cancelVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
   boost: async (el) => { el.disabled = true; try { await boostStore(el.dataset.id); toast(t('shop.boost.done')); refresh(); } catch (error) { el.disabled = false; throw error; } },
+  unboost: async (el) => { el.disabled = true; try { await unboostStore(el.dataset.id); toast(t('shop.boost.offDone')); refresh(); } catch (error) { el.disabled = false; throw error; } },
   'ask-verify': (el) => openSheet(t(el.dataset.to ? 'admin.verifyQ' : 'admin.unverifyQ'), html`<p class="sheet-text">${t(el.dataset.to ? 'admin.verifyText' : 'admin.unverifyText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t(el.dataset.to ? 'gate.later' : 'action.keep')}</button><button class="btn ${el.dataset.to ? 'btn-primary' : 'btn-danger'}" data-action="verify" data-id="${el.dataset.id}" data-to="${el.dataset.to}">${t(el.dataset.to ? 'admin.verify' : 'admin.unverify')}</button></div>`),
   verify: async (el) => { await setStoreVerified(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowVerified' : 'admin.nowUnverified')); refresh(); },

@@ -102,9 +102,9 @@ function loadStores(isFresh = false) {
 /** Chỉ cần vài cửa hàng thì hỏi đúng chừng đó: cả danh sách nặng hơn trăm KB, và chỉ có 500 cửa hàng đầu. */
 const someStores = (...params) => api.select('stores', [['select', STORE], ...params, ['order', 'follower_count.desc']]);
 /** isFresh: hỏi lại máy chủ ngay, dùng khi một trang mở lâu cần biết cửa hàng nào vừa bị ẩn. limit: chỉ mấy cửa hàng nhiều người theo dõi nhất. ownerId: cửa hàng của một người. */
-export async function listStores({ isFresh = false, limit = 0, ownerId = '' } = {}) {
+export async function listStores({ isFresh = false, limit = 0, ownerId = '', isBoosted = false } = {}) {
   if (ownerId && !isId(ownerId)) return [];
-  const [rows, followed] = await Promise.all([ownerId ? someStores(['owner_id', `eq.${ownerId}`]) : limit ? someStores(['limit', limit]) : loadStores(isFresh), orNone(mySet('store_follows', 'store_id'))]);
+  const [rows, followed] = await Promise.all([ownerId ? someStores(['owner_id', `eq.${ownerId}`]) : isBoosted ? someStores(['boost_until', `gt.${new Date().toISOString()}`], ['is_hidden', 'eq.false'], ['limit', 30]) : limit ? someStores(['limit', limit]) : loadStores(isFresh), orNone(mySet('store_follows', 'store_id'))]);
   return rows.map((r) => toStore(r, followed));
 }
 export async function getStore(id) {
