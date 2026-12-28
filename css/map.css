@@ -81,6 +81,17 @@
 .vm-ad .icon { width: 16px; height: 16px; } .vm-ad.is-on span { background: var(--pin); color: #fff; }
 .vm-me { border: 3px solid #fff; border-radius: 50%; background: #1f74dd; box-shadow: 0 0 0 5px rgb(31 116 221 / .25), 0 1px 5px rgb(0 0 0 / .4); }
 
+/* Trạm xe buýt: chấm xanh dương nhỏ, vùng chạm 32px; trạm đang chọn to và viền vàng. */
+.vm-stop { display: grid; place-items: center; }
+.vm-stop span { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #fff; border-radius: 7px; background: #1b62c4; color: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
+.vm-stop .icon { width: 13px; height: 13px; }
+.vm-stop.is-on span { width: 32px; height: 32px; border: 3px solid var(--gold); }
+.vm-stop.is-on .icon { width: 18px; height: 18px; }
+.vm-pick-main > .vm-nophoto.vm-stopface { background: #1b62c4; color: #fff; }
+.vm-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 108px; overflow-y: auto; margin-top: 9px; }
+.vm-lines > span { flex: 0 0 100%; color: var(--text-soft); font-size: 13px; }
+.vm-lines .bus-no { min-width: 46px; min-height: 36px; font-size: 14px; }
+
 .vm-pick, .vm-bad { position: absolute; z-index: 2; left: var(--edge); right: var(--edge); bottom: 44px; padding: 11px 12px; border-radius: 15px; background: var(--surface); box-shadow: 0 4px 18px rgb(16 51 74 / .3); }
 .vm-pick[hidden], .vm-bad[hidden], [data-note][hidden] { display: none; }
 .vm-pick .vm-x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text-2); }
