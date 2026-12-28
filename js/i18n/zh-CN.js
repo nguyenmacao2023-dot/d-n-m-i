@@ -1787,7 +1787,6 @@ export default {
   'video.current': '已有视频 {time}',
   'video.watch': '观看视频',
   'video.uploading': '视频上传中… {n}%',
-  'video.notOpen': '视频空间尚未开通。请移除视频后发布，以后再添加。',
   'video.storeFull': '视频空间已满。请移除视频后发布。',
   'video.mySpace': '你的视频空间已用完。请删除一些带视频的旧帖子后再试。',
   'video.bad': '这个视频无法使用，请换一个。',

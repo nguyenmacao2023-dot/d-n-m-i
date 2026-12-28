@@ -1,11 +1,13 @@
-// Edge Function "video": cấp đường dẫn ký sẵn để tải video lên, xem và dọn kho Cloudflare R2. Tệp không đi qua máy chủ này.
-// Khóa R2_* chỉ nằm trong phần bí mật của Supabase. Chưa đặt khóa thì trả "not_set".
+// Edge Function "video": cấp đường dẫn ký sẵn để tải video lên, xem và dọn kho. Tệp không đi qua máy chủ này.
+// Đặt đủ bốn khóa R2_* trong phần bí mật của Supabase thì video mới vào Cloudflare R2; chưa đặt thì vào kho "videos"
+// của Supabase. Mỗi dòng nhớ kho của mình (cột store) nên đổi kho không làm mất video cũ.
 import { presign } from "./r2.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const PUBLIC: string = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SECRET: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const r2 = () => ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"].map((k) => (Deno.env.get(k) ?? "").trim());
+const hasR2 = () => r2().every(Boolean);
 const HOUR = 3600;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -53,11 +55,35 @@ function signed(method: string, key: string, expires: number, headers: Record<st
   return presign({ method, host: `${account}.r2.cloudflarestorage.com`, path: `/${bucket}/${key}`, keyId, secret, expires, headers });
 }
 
+/** Kho Supabase, gọi bằng quyền máy chủ. */
+const storage = (path: string, method: string, body?: unknown) =>
+  fetch(`${URL_}/storage/v1/object/${path}`, { method, headers: asServer(), ...(body !== undefined && { body: JSON.stringify(body) }), signal: AbortSignal.timeout(6000) });
+async function signedBySupabase(path: string, body: unknown): Promise<string> {
+  const r = await storage(path, "POST", body);
+  if (!r.ok) throw new Failed(`storage ${r.status}`);
+  const made = await r.json();
+  return `${URL_}/storage/v1${made.signedURL ?? made.url}`;
+}
+/** Dung lượng tệp đang nằm trong kho; null nếu chưa có. */
+async function sizeOf(store: string, key: string): Promise<number | null> {
+  if (store === "r2") {
+    const head = await fetch(await signed("HEAD", key, 60), { method: "HEAD", signal: AbortSignal.timeout(6000) });
+    return head.ok ? Number(head.headers.get("content-length")) : null;
+  }
+  const r = await storage(`info/videos/${key}`, "GET");
+  return r.ok ? Number((await r.json()).size) : null;
+}
+async function remove(store: string, key: string): Promise<boolean> {
+  if (store !== "r2") return (await storage("videos", "DELETE", { prefixes: [key] })).ok;
+  if (!hasR2()) return false;
+  const gone = await fetch(await signed("DELETE", key, 60), { method: "DELETE", signal: AbortSignal.timeout(6000) });
+  return gone.ok || gone.status === 404;
+}
+
 /** Xóa video không còn gắn vào đâu. Hỏng thì để lần sau. */
 async function sweep() {
-  for (const { id, key } of await rpc("video_sweep", { p_limit: 20 })) {
-    const gone = await fetch(await signed("DELETE", key, 60), { method: "DELETE", signal: AbortSignal.timeout(6000) });
-    if (gone.ok || gone.status === 404) await rpc("video_forget", { p_video: id });
+  for (const { id, key, store } of await rpc("video_sweep", { p_limit: 20 })) {
+    if (await remove(store, key)) await rpc("video_forget", { p_video: id });
   }
 }
 
@@ -71,17 +97,20 @@ const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => P
     await limit(`video:up:${me}`, 30, HOUR);
     await sweep().catch((error) => console.warn("video sweep", (error as Error).message));
     const size = Number(body.size), seconds = Number(body.seconds), type = String(body.type);
-    const [made] = await rpc("video_reserve", { p_owner: me, p_mime: type, p_size: Number.isInteger(size) ? size : 0, p_seconds: Number.isInteger(seconds) ? seconds : 0 });
-    // Loại tệp và dung lượng nằm trong chữ ký: kho từ chối tệp khác hoặc to hơn đã khai.
-    return json(200, { id: made.id, url: await signed("PUT", made.key, 600, { "content-type": type, "content-length": String(size) }) });
+    const store = hasR2() ? "r2" : "sb";
+    const [made] = await rpc("video_reserve", { p_owner: me, p_mime: type, p_size: Number.isInteger(size) ? size : 0, p_seconds: Number.isInteger(seconds) ? seconds : 0, p_store: store });
+    // R2: loại tệp và dung lượng nằm trong chữ ký. Supabase: kho tự chặn loại lạ và tệp quá 20 MB, "done" so lại dung lượng.
+    const url = store === "r2"
+      ? await signed("PUT", made.key, 600, { "content-type": type, "content-length": String(size) })
+      : await signedBySupabase(`upload/sign/videos/${made.key}`, {});
+    return json(200, { id: made.id, url });
   },
   async done(req, body) {
     const me = await whoIs(req);
     const id = videoId(body);
-    const [mine] = await rows(`id=eq.${id}&owner_id=eq.${me}&select=key,size`, asServer());
+    const [mine] = await rows(`id=eq.${id}&owner_id=eq.${me}&select=key,size,store`, asServer());
     if (!mine) throw new Refuse(404, "not_found");
-    const head = await fetch(await signed("HEAD", mine.key, 60), { method: "HEAD", signal: AbortSignal.timeout(6000) });
-    if (!head.ok || Number(head.headers.get("content-length")) !== mine.size) throw new Refuse(409, "not_uploaded");
+    if (await sizeOf(mine.store, mine.key) !== mine.size) throw new Refuse(409, "not_uploaded");
     await rpc("video_ready", { p_video: id, p_owner: me });
     return json(200, { ok: true });
   },
@@ -93,8 +122,9 @@ const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => P
     // Hỏi bằng quyền của người xem: tin bị ẩn, bài chỉ cho người theo dõi thì người khác không lấy được đường dẫn.
     const seen = await rows(`id=eq.${id}&select=id`, { apikey: PUBLIC, ...(token && token !== PUBLIC && { Authorization: `Bearer ${token}` }) });
     if (!seen.length) throw new Refuse(404, "not_found");
-    const [file] = await rows(`id=eq.${id}&select=key`, asServer());
-    return json(200, { url: await signed("GET", file.key, 6 * HOUR) });
+    const [file] = await rows(`id=eq.${id}&select=key,store`, asServer());
+    const url = file.store === "r2" ? await signed("GET", file.key, 6 * HOUR) : await signedBySupabase(`sign/videos/${file.key}`, { expiresIn: 6 * HOUR });
+    return json(200, { url });
   },
   async sweep(req) {
     await limit(`video:sweep:${await whoIs(req)}`, 30, HOUR);
@@ -110,7 +140,6 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => null);
     const action = ACTIONS[body?.action];
     if (!Object.hasOwn(ACTIONS, body?.action ?? "")) throw new Refuse(400, "bad_request");
-    if (r2().some((v) => !v)) throw new Refuse(503, "not_set");
     return await action(req, body);
   } catch (error) {
     if (error instanceof Refuse) return json(error.status, { error_code: error.code });

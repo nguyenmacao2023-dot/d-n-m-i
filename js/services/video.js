@@ -1,4 +1,4 @@
-// Video của tin đăng và bài viết: tệp tải thẳng lên kho Cloudflare R2 bằng đường dẫn ký sẵn (functions/video),
+// Video của tin đăng và bài viết: tệp tải thẳng lên kho (Supabase, hoặc Cloudflare R2) bằng đường dẫn ký sẵn (functions/video),
 // database giữ thẻ ghi và quyền xem (supabase/proposals/video.sql).
 import { t } from '../core/i18n.js';
 import { isDemo, hasFeature } from '../core/config.js';

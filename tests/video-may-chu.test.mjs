@@ -18,14 +18,18 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.includes('/rpc/video_')) return new Response(null, { status: 204 });
   if (url.includes('/rest/v1/videos')) {
     if (url.includes('owner_id=')) return Response.json(state.mine);
-    if (url.includes('key')) return Response.json([{ key: `${ID}.mp4` }]);
+    if (url.includes('key')) return Response.json([{ key: `${ID}.mp4`, store: state.store }]);
     return Response.json(state.visible ? [{ id: ID }] : []);
   }
+  if (url.startsWith('http://db/storage/v1/object/upload/sign/')) return Response.json({ url: `/object/upload/sign/videos/${ID}.mp4?token=t1` });
+  if (url.startsWith('http://db/storage/v1/object/sign/')) return Response.json({ signedURL: `/object/sign/videos/${ID}.mp4?token=t2` });
+  if (url.startsWith('http://db/storage/v1/object/info/')) return state.head === 200 ? Response.json({ size: state.stored }) : Response.json({ statusCode: '404' }, { status: 400 });
+  if (url === 'http://db/storage/v1/object/videos' && init.method === 'DELETE') return Response.json([]);
   if (url.includes('r2.cloudflarestorage.com')) return init.method === 'HEAD' ? new Response(null, { status: state.head, headers: { 'content-length': String(state.stored) } }) : new Response(null, { status: 204 });
   throw new Error(`gọi lạ ${url}`);
 };
 await import('../supabase/functions/video/index.ts');
-const reset = () => { state = { room: true, refuse: '', old: [], mine: [{ key: `${ID}.mp4`, size: 100 }], visible: true, head: 200, stored: 100 }; };
+const reset = () => { state = { room: true, refuse: '', old: [], mine: [{ key: `${ID}.mp4`, size: 100, store: 'r2' }], visible: true, head: 200, stored: 100, store: 'r2' }; };
 const ask = async (body, token = 'nguoi') => {
   calls = [];
   const res = await handler(new Request('http://x', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }));
@@ -44,7 +48,7 @@ test('xin tải lên: giữ chỗ cho đúng người rồi trả đường dẫ
   assert.equal(url.searchParams.get('X-Amz-SignedHeaders'), 'content-length;content-type;host');
   assert.ok(!JSON.stringify(r.body).includes('bi-mat'));
   const reserve = calls.find((c) => c.url.includes('video_reserve'));
-  assert.deepEqual(reserve.body, { p_owner: 'me', p_mime: 'video/mp4', p_size: 100, p_seconds: 12 });
+  assert.deepEqual(reserve.body, { p_owner: 'me', p_mime: 'video/mp4', p_size: 100, p_seconds: 12, p_store: 'r2' });
   assert.equal(reserve.auth, 'Bearer may-chu');
 });
 test('chưa đăng nhập, hết lượt, hết chỗ thì không cấp đường dẫn', async () => {
@@ -84,14 +88,46 @@ test('xem: hỏi database bằng quyền của người xem, thấy được m�
   assert.equal((await ask({ action: 'view', id: 'x&select=key' })).status, 400);
 });
 test('dọn: xóa tệp trong kho rồi mới xóa dòng', async () => {
-  reset(); state.old = [{ id: ID, key: `${ID}.mp4` }];
+  reset(); state.old = [{ id: ID, key: `${ID}.mp4`, store: 'r2' }];
   assert.deepEqual(await ask({ action: 'sweep' }), { status: 200, body: { ok: true } });
   const at = (part, method) => calls.findIndex((c) => c.url.includes(part) && (!method || c.method === method));
   assert.ok(at('r2.cloudflarestorage.com', 'DELETE') >= 0 && at('r2.cloudflarestorage.com', 'DELETE') < at('video_forget'));
 });
-test('chưa đặt khóa kho thì nói rõ là kho chưa mở', async () => {
-  reset();
+
+// Chưa đặt khóa R2: dùng kho "videos" của Supabase.
+const supabaseMode = async (run) => {
   const kept = env.R2_BUCKET; env.R2_BUCKET = '';
-  assert.deepEqual(await ask(UPLOAD), { status: 503, body: { error_code: 'not_set' } });
-  env.R2_BUCKET = kept;
-});
+  reset(); state.store = 'sb'; state.mine = [{ key: `${ID}.mp4`, size: 100, store: 'sb' }];
+  try { await run(); } finally { env.R2_BUCKET = kept; }
+};
+const called = (part) => calls.find((c) => c.url.includes(part));
+
+test('kho Supabase: xin tải lên nhận đường dẫn ký sẵn, không lộ khóa máy chủ', () => supabaseMode(async () => {
+  const r = await ask(UPLOAD);
+  assert.deepEqual(r, { status: 200, body: { id: ID, url: `http://db/storage/v1/object/upload/sign/videos/${ID}.mp4?token=t1` } });
+  assert.equal(called('video_reserve').body.p_store, 'sb');
+  assert.equal(called('/object/upload/sign/').auth, 'Bearer may-chu');
+}));
+test('kho Supabase: tải xong chỉ tính khi tệp có thật và đúng dung lượng', () => supabaseMode(async () => {
+  assert.deepEqual(await ask({ action: 'done', id: ID }), { status: 200, body: { ok: true } });
+  assert.ok(called('video_ready'));
+  for (const broken of [{ head: 404 }, { stored: 99 }]) {
+    Object.assign(state, { head: 200, stored: 100 }, broken);
+    assert.equal((await ask({ action: 'done', id: ID })).status, 409);
+    assert.ok(!called('video_ready'));
+  }
+}));
+test('kho Supabase: thấy được tin mới có đường dẫn xem', () => supabaseMode(async () => {
+  assert.deepEqual(await ask({ action: 'view', id: ID }, null), { status: 200, body: { url: `http://db/storage/v1/object/sign/videos/${ID}.mp4?token=t2` } });
+  assert.deepEqual(called('/object/sign/').body, { expiresIn: 21600 });
+  state.visible = false;
+  assert.equal((await ask({ action: 'view', id: ID })).status, 404);
+  assert.ok(!called('/object/sign/'));
+}));
+test('dọn: mỗi video xóa ở đúng kho của nó; thiếu khóa R2 thì để dành dòng R2', () => supabaseMode(async () => {
+  const other = '22222222-2222-4222-8222-222222222222';
+  state.old = [{ id: other, key: `${other}.mp4`, store: 'r2' }, { id: ID, key: `${ID}.mp4`, store: 'sb' }];
+  await ask({ action: 'sweep' });
+  assert.deepEqual(called('/storage/v1/object/videos').body, { prefixes: [`${ID}.mp4`] });
+  assert.deepEqual(calls.filter((c) => c.url.includes('video_forget')).map((c) => c.body.p_video), [ID]);
+}));

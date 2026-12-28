@@ -557,7 +557,7 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
     if (path === '/functions/v1/van-phong') { if (!isAdmin(me)) return { status: 403, json: { code: 'denied' } }; state.catAsked = body; return state.cat ? { json: { text: state.cat } } : { status: 503, json: { code: 'not_ready' } }; }
     if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; if (body.warm) return { status: 204 }; state.senAsked = body; return state.sen ? { lines: [...(state.sen.reply.match(/[^]{1,9}/gu) ?? []).map((t) => ({ t })), { done: state.sen }] } : { status: 503, json: { code: 'not_ready' } }; }
-    // functions/video: kho thật là Cloudflare R2, ở đây tệp nằm trong `stored`.
+    // functions/video: kho thật là Supabase hoặc R2 (trình duyệt chỉ thấy một đường dẫn ký sẵn), ở đây tệp nằm trong `stored`.
     if (path === '/functions/v1/video') {
       if (body.action === 'view') { const v = db.videos.find((x) => x.id === body.id); return v && READ.videos(v, me) ? { json: { url: `https://acc.r2.cloudflarestorage.com/kho/${v.key}?X-Amz-Signature=gia` } } : { status: 404, json: { error_code: 'not_found' } }; }
       if (!me) return { status: 401, json: { error_code: 'sign_in' } };

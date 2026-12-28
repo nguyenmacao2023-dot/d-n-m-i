@@ -1787,7 +1787,6 @@ export default {
   'video.current': 'Has a video {time}',
   'video.watch': 'Watch video',
   'video.uploading': 'Uploading video… {n}%',
-  'video.notOpen': 'Video storage is not open yet. Remove the video to post, and add it later.',
   'video.storeFull': 'The video storage is full. Remove the video to post.',
   'video.mySpace': 'You have used all your video space. Delete an old post with a video and try again.',
   'video.bad': 'This video can’t be used. Choose another one.',

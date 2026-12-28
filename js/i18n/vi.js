@@ -1787,7 +1787,6 @@ export default {
   'video.current': 'Đang có video {time}',
   'video.watch': 'Xem video',
   'video.uploading': 'Đang tải video… {n}%',
-  'video.notOpen': 'Kho video chưa mở. Hãy bỏ video rồi đăng, thêm video sau.',
   'video.storeFull': 'Kho video của chợ đã đầy. Hãy bỏ video rồi đăng.',
   'video.mySpace': 'Bạn đã dùng hết chỗ cho video. Xóa bớt tin hay bài cũ có video rồi thử lại.',
   'video.bad': 'Video này không dùng được. Hãy chọn video khác.',
