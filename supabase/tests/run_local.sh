@@ -60,6 +60,7 @@ for db in office quick_posts_skip; do echo "--- $db"; try_one; done
 goc_bao=$goc; db=da_co_vp; fresh; sql -f "$here/proposals/office.sql"; goc=da_co_vp
 for f in doi_meo ban_do_viet quanh_day ban_do_dong; do db=$f; echo "--- $db"; try_one; db="co_$f"; fresh; sql -f "$here/proposals/$f.sql"; goc="co_$f"; done
 db=merchant_pages; echo "--- $db (CHƯA áp dụng trên Production)"; try_one
+db=near_say_safe; echo "--- $db (CHƯA áp dụng trên Production)"; try_one
 goc=$goc_bao
 db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one; goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'

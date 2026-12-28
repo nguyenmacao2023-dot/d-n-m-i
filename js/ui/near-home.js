@@ -9,7 +9,9 @@ const spotOf = ({ lat, lng }) => [(lng - 113.5130) * 13600 * 0.926, (22.2182 - l
 export async function fillNear(root) {
   const go = root.querySelector('[data-near-go]');
   if (!go || !getUser()) return;
-  const { off, items } = await listNear();
+  const near = await listNear().catch(() => null); // ô phụ trên trang chủ: lỗi thì giữ nguyên lời mời, không báo gì
+  if (!near) return;
+  const { off, items } = near;
   if (!go.isConnected) return;
   if (off) { go.remove(); return; }
   const others = items.filter((n) => !n.isMine);
