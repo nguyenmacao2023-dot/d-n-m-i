@@ -3189,7 +3189,7 @@ export default {
   'vm.about.dong': 'A source says this place has closed, is suspended or has not opened yet.',
   'vm.group.an-uong': 'Food & drink',
   'vm.group.mua-sam': 'Shopping & markets',
-  'vm.group.luu-tru': 'Hotels & resorts',
+  'vm.group.luu-tru': 'Hotels & rooms',
   'vm.group.giai-tri': 'Entertainment',
   'vm.group.di-chuyen': 'Transport & borders',
   'vm.groupText.an-uong': 'Restaurants, local eateries, cafés, bakeries',

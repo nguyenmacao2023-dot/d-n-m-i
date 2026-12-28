@@ -35,10 +35,10 @@ export async function storePage({ id }, query) {
       ${s.isHidden && notice(t('store.hidden'))}
       ${storeCard(s)}
       ${hasShops && shopToday(s)}
+      ${rents && shopRooms(s, all, mine && !s.isHidden)}
       ${hasShops && mine && !s.isHidden && shopOwner(s, week)}
       ${hasShops && shopPrices(s)}
       ${hasShops && shopPhotos(s)}
-      ${rents && shopRooms(s, all, mine && !s.isHidden)}
       ${(!rents || items.length > 0) && html`<section class="block"><div class="block-head"><h2>${t('store.listings', { n: rents ? items.length : total })}</h2></div>
         ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
         ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>`}

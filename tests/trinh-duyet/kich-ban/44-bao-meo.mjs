@@ -40,6 +40,8 @@ export default [
       for (const width of [320, 390, 1280]) { await page.setViewportSize({ width, height: 800 }); x.same((await page.evaluate(sideways)).join('; '), '', `${theme} ${width}`); }
       x.same((await page.evaluate(contrast)).low.join('; '), '', theme);
       await x.go(page, '#/kham-pha?tab=cong-dong');
+      // Trang mới hiện dần: đo giữa chừng thì chữ còn mờ, bài lúc đạt lúc hỏng khi máy bận.
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity));
       x.same([(await page.evaluate(contrast)).low.join('; '), (await page.evaluate(sideways)).join('; ')], ['', ''], `Dòng tin chung, ${theme}`);
     }
   }],

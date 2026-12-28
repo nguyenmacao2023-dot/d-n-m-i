@@ -31,8 +31,8 @@ const stats = (n) => n && html`<div data-shop-stats><h2>${t('shop.stats.title')}
   <dl class="stat-row">${['views', 'contacts', 'directions'].map((k) => html`<div><dt>${t(`shop.stats.${k}`)}</dt><dd><b>${n[k]}</b></dd></div>`)}</dl><p class="muted small">${t('shop.stats.note')}</p></div>`;
 
 /** Chỉ chủ cửa hàng thấy. */
-export const shopOwner = (s, week) => html`<section class="card shop-owner" data-shop-owner>${s.isVerified ? boost(s) : gates(s)}${stats(week)}
-  <a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('shop.edit')}</a></section>`;
+export const shopOwner = (s, week) => html`<section class="card shop-owner" data-shop-owner><a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('shop.edit')}</a>
+  ${s.isVerified ? boost(s) : gates(s)}${stats(week)}</section>`;
 
 export const shopPrices = (s) => s.prices.length > 0 && html`<section class="block" data-shop-prices><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.prices`)}</h2></div>
   <ul class="card price-list">${s.prices.map((x) => html`<li><span>${x.n}</span><b>${x.p}</b></li>`)}</ul></section>`;

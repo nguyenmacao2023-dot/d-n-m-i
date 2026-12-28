@@ -7,6 +7,7 @@ import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { marked } from '../ranking.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
+import { tradeOf } from '../../data/trades.js';
 import { pageNumber } from '../../core/router.js';
 import { visit } from '../../core/fresh.js';
 import { closePush } from '../push.js';
@@ -63,7 +64,8 @@ const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 function toStore(r, followed) {
   const openingHours = cleanSchedule(r.opening_hours);
   return { id: r.id, ownerId: r.owner_id, name: r.name, storeType: r.store_type ?? '', description: r.description ?? '', logo: r.logo_url && listingPhoto(r.logo_url), cover: r.cover_url && listingPhoto(r.cover_url), isHidden: r.is_hidden, area: r.area, address: r.address ?? '',
-    latitude: r.latitude, longitude: r.longitude, hasMap: r.latitude !== null, openingHours, isOpen: isOpen(openingHours), isVerified: r.is_verified, isFollowed: followed.has(r.id), followerCount: r.follower_count,
+    latitude: r.latitude, longitude: r.longitude, hasMap: r.latitude !== null, openingHours, isOpen: hasShops && tradeOf(r.store_type) === 'rent' ? null : isOpen(openingHours), // nhà trọ không "đóng cửa"
+    isVerified: r.is_verified, isFollowed: followed.has(r.id), followerCount: r.follower_count,
     contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }), ...(hasShops && shopFields(r)) };
 }
 async function toListings(rows) {

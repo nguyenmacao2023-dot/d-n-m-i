@@ -307,4 +307,46 @@ export default [
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await x.until(async () => (await tag.innerText()).includes(x.t('shop.map.free', { n: 1 })), 'Bản đồ vẫn ghi số cũ');
   }],
+  ['tiệm không phải quán ăn thì không bị gọi là "quán" ở phần của chủ', async (x) => {
+    const id = shop(x, { latitude: 22.195, longitude: 113.545 });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const owner = page.locator('[data-shop-owner]');
+    const seen = [await owner.innerText()];
+    storeRow(x, id).is_verified = true;
+    const after = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    await after.click('[data-action=boost]');
+    await after.locator('.toast').first().waitFor();
+    await after.locator('[data-shop-boost]').getByText(x.t('shop.boost.none')).waitFor();
+    seen.push(await after.locator('[data-shop-owner]').innerText(), await after.locator('.toast').first().innerText());
+    await x.go(after, `#/cua-hang/${id}/trang`);
+    seen.push(await after.locator('#main').innerText());
+    x.same(seen.join('\n').split('\n').filter((line) => /quán/i.test(line)), [], 'Còn chữ "quán"');
+  }],
+  ['nhà trọ không bị ghi "Đã đóng cửa"; tiệm khác vẫn báo mở hay đóng', async (x) => {
+    const closed = [[], [], [], [], [], [], []];
+    const rent = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', opening_hours: closed });
+    const sew = shop(x, { opening_hours: closed });
+    const page = await x.open(`#/cua-hang/${rent}`, { user: WHO.minh });
+    x.same(await page.locator('#main .open-state').count(), 0, 'Nhà trọ vẫn báo đóng cửa');
+    const bare = shop(x, { name: 'Trọ Cô Bình', store_type: 'Nhà trọ' });
+    await x.go(page, `#/cua-hang/${bare}`);
+    x.same(await page.locator('#main .store-hours').count(), 0, 'Nhà trọ chưa ghi giờ mà vẫn hiện dòng "chưa cập nhật giờ mở cửa"');
+    await x.go(page, `#/cua-hang/${sew}`);
+    x.same(await page.locator('#main .store-card .open-state.is-closed').count(), 1, 'Tiệm may mất dòng đóng cửa');
+  }],
+  ['bấm từ bản đồ: thấy dòng hôm nay, nhà trọ không bị xếp vào "resort"', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545, today_note: 'Còn 2 giường nữ' });
+    const page = await x.open(`#/ban-do/${id}`, { user: WHO.minh });
+    x.ok((await page.locator('[data-shop-today]').innerText()).includes('Còn 2 giường nữ'), 'Trang trên bản đồ thiếu dòng hôm nay');
+    x.ok(!(await page.locator('#main .law-facts').innerText()).includes('resort'), 'Nhà trọ bị ghi là resort');
+  }],
+  ['chủ thấy nút sửa trang trước số liệu; nhà trọ thì phòng nằm trên phần của chủ và bảng giá', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ' });
+    x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title: 'Giường nữ', price: 1200, area: 'peninsula', category_data: { roomKind: 'Cho thuê', place: { name: 'Iao Hon' } } });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const top = async (selector) => (await page.locator(selector).first().boundingBox()).y;
+    const [edit, stats, rooms, owner, prices] = [await top(`a[href="#/cua-hang/${id}/trang"]`), await top('[data-shop-stats]'), await top('[data-shop-rooms]'), await top('[data-shop-owner]'), await top('[data-shop-prices]')];
+    x.ok(edit < stats, `Nút sửa trang nằm dưới số liệu (${edit} > ${stats})`);
+    x.ok(rooms < owner && rooms < prices, `Phòng nằm quá thấp (phòng ${rooms}, chủ ${owner}, giá ${prices})`);
+  }],
 ];

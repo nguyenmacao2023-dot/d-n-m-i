@@ -5,6 +5,7 @@ import { icon } from '../ui/icons.js';
 import { AREAS, areaName, hasShops } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { todayHours } from '../core/hours.js';
+import { shopToday } from '../ui/shop.js';
 import { topBar, avatar, photo, notFound, notice, emptyState } from '../ui/components.js';
 import { buildHash, parseHash, replaceRoute, pageNumber } from '../core/router.js';
 import { listStores, getStore, countAdsByArea, listRooms } from '../services/marketplace.js';
@@ -377,6 +378,7 @@ export async function mapPlacePage({ id }) {
       ${p.photo ? html`<figure class="place-hero">${photo(p.photo, p.name, { eager: true })}</figure>` : html`<div class="vm-hero">${picture(p)}</div>`}
       <h2 class="law-title">${p.name}</h2><p class="muted">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</p>
       <p class="vm-state">${statusTag(p)}<span>${t(hasShops && p.isHome && p.status === 'owner' ? 'shop.map.checkedHome' : place && p.status === 'checked' ? 'vm.about.placeChecked' : `vm.about.${p.status}`)}</span></p>
+      ${hasShops && store && shopToday(store)}
       ${p.owner && html`<section class="card near-who"><a class="near-person" href="#/nguoi-dung/${p.owner.id}">${avatar(p.owner.name, '', p.owner.avatar)}<span><b>${p.owner.name}</b><small>${t('land.owner')}</small></span></a>${p.owner.id !== getUser()?.id && html`<button class="btn btn-primary btn-block" data-action="chat" data-user="${p.owner.id}">${icon('message-circle')}${t('land.chat', { name: p.owner.name })}</button>`}</section>`}
       ${p.isHome && html`<p class="notice">🏡 <span>${t('land.homeNote')}</span></p>`}${p.kind === 'chuyen-tien' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('land.moneyNote')}</span></p>`}
       ${p.about && html`<p class="place-about">${p.about}</p>`}
