@@ -509,7 +509,7 @@ export function createServer({ categories = {} } = {}) {
     near_review: ({ p_id, p_ok }, me) => { boss(me); const i = near.findIndex((x) => x.id === p_id); if (p_ok) near[i].held = null; else near.splice(i, 1); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['login_handle', 'tips_of', 'spot_people']);
+  const PUBLIC_RPC = new Set(['login_handle', 'tips_of', 'spot_people', 'log_store_hit']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
