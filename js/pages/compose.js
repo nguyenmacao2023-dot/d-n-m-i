@@ -165,7 +165,7 @@ export async function composePage(_, query) {
               done = await helpWrite({ typed, category: style ? field('category').value : kind, photos: seen, style, previous: style ? { title: field('title').value, description: field('description').value } : null });
             }
           } catch (failed) {
-            if (style) throw failed; // đang xem bản đã viết thì giữ nguyên bản đó
+            if (style || failed.status === 422) throw failed; // đang xem bản đã viết thì giữ nguyên; không phải tin rao thì ở lại ô gõ
             failure = failed.message;
           }
           if (!form.isConnected) return;

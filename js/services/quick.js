@@ -101,6 +101,7 @@ export async function helpWrite({ typed = '', category = '', facts = [], photos:
     return { ai: true, values, warnings: warnings.slice(0, 3), phone };
   } catch (error) {
     if (error.status === 429) throw new api.ApiError(t('help.limit'), error);
+    if (error.status === 422) throw new api.ApiError(t('help.notListing'), error);
     if (error.status === 502) throw new api.ApiError(t('help.failed'), error);
     if (![404, 503].includes(error.status)) throw error;
     const values = guessTyped(typed);

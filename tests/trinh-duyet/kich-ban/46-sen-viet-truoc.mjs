@@ -59,6 +59,16 @@ export default [
     x.same([await value(page, 'category'), await value(page, 'price'), await value(page, 'phone'), await value(page, 'description')], ['thanh-ly', '100', '66123456', 'thanh lý bàn học cũ 100 mop ở taipa gọi 66123456'], 'Điền sẵn từ chữ gõ');
     x.same(await page.locator('[data-style]').count(), 0, 'Còn nút viết lại khi Sen không viết được');
   }],
+  ['nhờ việc không phải viết tin: Sen từ chối, ở nguyên ô gõ chứ không qua bước gửi', async (x) => {
+    x.allow(/422/);
+    x.s.state.help = 422;
+    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    await page.fill('[data-compose] [name=body]', 'giai giup minh bai toan lop 9 nay voi');
+    await page.click('[data-compose] [type=submit]');
+    const alert = page.locator('[data-compose] [role=alert]');
+    await x.until(async () => (await alert.innerText()) !== '', 'Không báo gì');
+    x.same([await alert.innerText(), await page.locator('[data-review]').isVisible(), x.s.quick.length], [x.t('help.notListing'), false, 0], 'Phải ở lại ô gõ');
+  }],
   ['chưa gõ gì thì không gọi Sen; tự viết thì mở biểu mẫu', async (x) => {
     const page = await x.open('#/dang-tin', { user: WHO.lan });
     await page.click('[data-compose] [type=submit]');

@@ -206,6 +206,7 @@ export default {
   'help.empty': 'Hãy chọn vài ô, kể vài chữ hoặc thêm ảnh món đồ trước.',
   'help.login': 'Đăng nhập để dùng nút viết hộ.',
   'help.limit': 'Hôm nay bạn đã dùng hết lượt viết hộ. Mai thử lại nhé.',
+  'help.notListing': 'Sen chỉ giúp viết tin mua bán, cho thuê, tìm việc và dịch vụ thôi. Bạn gõ lại món đồ hay việc cần đăng nhé.',
   'anon.post': 'Đăng ẩn danh',
   'anon.comment': 'Bình luận ẩn danh',
   'anon.hint': 'Người khác không thấy tên bạn, quản trị viên vẫn biết khi có báo cáo. Bài ẩn danh chỉ có chữ, ai cũng xem được.',

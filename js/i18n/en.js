@@ -206,6 +206,7 @@ export default {
   'help.empty': 'Pick a few answers, type a few words or add a photo first.',
   'help.login': 'Sign in to use Write it for me.',
   'help.limit': 'You have used all your writing help for today. Try again tomorrow.',
+  'help.notListing': 'Sen only helps write posts to sell, rent, hire or offer a service. Please type the item or job you want to post.',
   'anon.post': 'Post anonymously',
   'anon.comment': 'Comment anonymously',
   'anon.hint': 'Others cannot see your name; admins can when something is reported. Anonymous posts are text only and public.',
