@@ -107,6 +107,8 @@ export default [
     const page = await x.open('#/ban-do', { user: WHO.minh });
     const lit = page.locator(`.vm-boost[data-pin="${id}"]`);
     await lit.waitFor();
+    const covered = () => page.evaluate(() => { const parts = [...document.querySelectorAll('.vm-boost-face, .vm-boost-tag')].map((e) => e.getBoundingClientRect()); return [...document.querySelectorAll('.vm-room > span')].filter((e) => { const r = e.getBoundingClientRect(); return parts.some((b) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top); }).length; });
+    x.same(await covered(), 0, 'Ô số phòng chồng lên nơi đang nổi');
     const words = `Trọ Cô Ánh ✔ ${x.t('shop.map.free', { n: 2 })} · ${x.t('land.from', { price: '1.200' })}`;
     x.same((await lit.innerText()).replace(/\s+/g, ' ').replace('🏠 ', ''), words, 'Nhãn nơi đang nổi');
     await lit.click();
@@ -126,6 +128,7 @@ export default [
     x.same(await page.locator('[data-house-map] .vm-pin').allInnerTexts().then((l) => l.map((v) => v.trim()).sort()), ['1', '2'], 'Ghim đánh số');
     x.ok((await page.locator('#main').innerText()).includes(x.t('shop.rent.summary', { h: 2, n: 2 })), 'Thiếu dòng tổng');
     x.same(await page.locator('[data-house] h3').allInnerTexts(), [x.t('shop.rent.house', { n: 1 }) + ' · Iao Hon', x.t('shop.rent.house', { n: 2 }) + ' · Toi San'], 'Danh sách nhà');
+    x.same(await page.locator('[data-house] .room-state').allInnerTexts(), ['Còn phòng', 'Còn phòng'], 'Phòng phải ghi rõ còn hay hết');
   }],
   ['làm tại nhà: tích một ô thì không cần địa chỉ, trang quán chỉ hiện khu', async (x) => {
     const page = await x.open('#/mo-cua-hang', { user: WHO.quan });
@@ -157,6 +160,8 @@ export default [
     await x.until(() => counted() === '[[1,1,1]]', `Đếm sai: ${counted()}`);
     const mine = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
     const box = mine.locator('[data-shop-stats]');
+    const [card, words] = await Promise.all([mine.locator('[data-shop-owner]').boundingBox(), box.locator('h2').boundingBox()]);
+    x.ok(words.x - card.x >= 12, 'Chữ dính mép khung của chủ quán');
     x.same(await box.locator('b').allInnerTexts(), ['1', '1', '1'], 'Chủ quán thấy sai số');
     x.same(counted(), '[[1,1,1]]', 'Chủ xem quán của mình cũng bị đếm');
     x.same((await mine.evaluate(sideways)).join('; '), '', 'Trang chủ quán tràn ngang');
@@ -168,6 +173,7 @@ export default [
     await page.click(`[data-action=follow][data-id="${id}"]`);
     const invite = page.locator('.sheet [data-follow-push]');
     await invite.waitFor();
+    x.same(await page.locator('#toast.show').count(), 0, 'Thông báo nổi đè lên bảng mời');
     x.ok((await page.locator('.sheet h2').innerText()).includes(x.t('shop.push.title', { name: 'Trọ Cô Ánh' })), 'Tiêu đề lời mời');
     await invite.locator('[data-action=follow-push-later]').click();
     await x.go(page, `#/cua-hang/${other}`);

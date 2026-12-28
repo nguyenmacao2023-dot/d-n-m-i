@@ -199,9 +199,11 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     pins.clearLayers();
     paintZones();
     drawNames();
-    ads.forEach(adMark);
     const zoom = map.getZoom();
     const lit = litPins();
+    // Ô số phòng nằm sát nơi đang nổi thì tạm ẩn để khỏi rối; phóng to là tách ra.
+    const near = lit.map((p) => map.latLngToLayerPoint([p.lat, p.lng]));
+    ads.filter((p) => p.id === chosen || !near.some(({ x, y }) => { const at = map.latLngToLayerPoint([p.lat, p.lng]); return Math.abs(at.x - x) < 120 && at.y - y > -52 && at.y - y < 90; })).forEach(adMark);
     for (const g of groupPins(lit.map((p) => ({ ...map.project([p.lat, p.lng], zoom), p })), 60)) g.items.forEach(({ p }, i) => litPin(p, (i - (g.items.length - 1) / 2) * 56));
     const visible = (showsPins() ? places : places.filter((p) => !zoneOf(p) && zoom >= NAMES)).filter((p) => !lit.includes(p)); // nơi không thuộc khu nào (sân bay, đảo cửa khẩu) thì vẫn có ghim
     const spots = visible.filter((p) => p.id !== chosen || zoom >= CLOSE).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });

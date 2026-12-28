@@ -7,7 +7,8 @@ import { getStore, searchListings } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { createMap, preloadMap } from '../ui/map-view.js';
 import { icon } from '../ui/icons.js';
-import { topBar, notFound, followButton, priceText } from '../ui/components.js';
+import { topBar, notFound, followButton } from '../ui/components.js';
+import { roomRow } from '../ui/shop.js';
 
 export async function shopMapPage({ id }) {
   preloadMap();
@@ -22,7 +23,7 @@ export async function shopMapPage({ id }) {
       <p class="muted">${t('shop.rent.summary', { h: houses.length, n: houses.reduce((n, h) => n + h.free, 0) })}</p>
       ${pins.length > 0 && html`<div class="card house-map" data-house-map><div class="vm-map" data-map></div></div>`}
       ${houses.map((h, i) => html`<section class="card house" data-house="nha-${i + 1}"><h3>${t('shop.rent.house', { n: i + 1 })} · ${h.name || areaName(h.area)}</h3>
-        <ul>${h.rooms.map((l) => html`<li class="room-row"><a href="#/tin/${l.id}"><b>${l.title}</b>${priceText(l)}</a>${l.available && html`<span class="room-state is-free">${icon('check')}</span>`}</li>`)}</ul></section>`)}
+        <ul>${h.rooms.map((l) => roomRow(l, false))}</ul></section>`)}
       <div class="action-bar">${s.ownerId !== getUser()?.id && followButton(s)}<a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${t('shop.rent.action')}</a></div>`,
     async mount(root) {
       const box = root.querySelector('[data-map]');

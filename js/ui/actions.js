@@ -66,11 +66,12 @@ function openLocation(store) {
 
 /* Theo dõi mà không bật thông báo thì khó biết quán có gì mới. Đã bấm "Để sau" thì nghỉ một tháng. */
 async function invitePush(name) {
-  if (!await canInvite()) return;
+  if (!await canInvite()) return false;
   const install = await pushState() === 'install'; // iPhone: phải thêm vào Màn hình chính trước
   openSheet(t('shop.push.title', { name }), html`<div data-follow-push><p class="sheet-text">${t(install ? 'push.install' : 'push.inviteText')}</p>
     ${install && html`<ol class="steps-list"><li>${t('push.install1')}</li><li>${t('push.install2')}</li><li>${t('push.install3')}</li></ol>`}
     <div class="btn-row"><button class="btn btn-quiet" data-action="follow-push-later">${t('gate.later')}</button>${!install && html`<button class="btn btn-primary" data-action="follow-push">${icon('bell')}${t('shop.push.on')}</button>`}</div></div>`);
+  return true;
 }
 
 /* Bật chuông của một tìm kiếm. Hỏi quyền thông báo trước mọi việc khác, vì Safari chỉ cho hỏi trong lúc bấm. */
@@ -235,9 +236,9 @@ const handlers = {
   follow: async (el) => {
     const s = await toggleFollow(el.dataset.id, el.dataset.on);
     if (!s) { toast(t('error.notFound'), 'error'); refresh(); return; }
-    toast(s.isFollowed ? nowFollowing(s.name) : t('follow.unfollowed', { name: s.name }));
     afterFollow('follow', s.id, s.isFollowed);
-    if (hasShops && s.isFollowed) await invitePush(s.name);
+    if (hasShops && s.isFollowed && await invitePush(s.name)) return; // bảng mời đã nói "bạn vừa theo dõi", không bật thêm thông báo nổi đè lên
+    toast(s.isFollowed ? nowFollowing(s.name) : t('follow.unfollowed', { name: s.name }));
   },
   'follow-user': async (el) => {
     const p = await toggleFollowUser(el.dataset.id, el.dataset.on);

@@ -37,7 +37,7 @@ export const shopPrices = (s) => s.prices.length > 0 && html`<section class="blo
 export const shopPhotos = (s) => s.gallery.length > 0 && html`<section class="block" data-shop-photos><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.photos`)}</h2></div>
   <div class="shop-photos">${s.gallery.map((src) => photo(src, ''))}</div></section>`;
 
-const roomRow = (l, mine) => {
+export const roomRow = (l, mine) => {
   const status = term(availabilityOf(l)[l.available ? 0 : 1]);
   const mark = l.available ? 'is-free' : '';
   return html`<li class="room-row" data-room="${l.id}"><a href="#/tin/${l.id}"><b>${l.title}</b>${priceText(l)}<small>${l.attributes.roomType && term(l.attributes.roomType)}</small></a>

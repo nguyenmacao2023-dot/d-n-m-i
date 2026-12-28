@@ -509,7 +509,7 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .shop-gates .icon { flex: none; width: 18px; }
 .shop-gates .is-ok { color: var(--text); }
 .shop-gates .is-ok .icon { color: var(--ok); }
-.price-list { margin: 0; padding-block: 4px; list-style: none; }
+.price-list { margin: 0; padding: 4px 14px; list-style: none; }
 .price-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .price-list li + li { border-top: 1px solid var(--line); }
 .price-list span { min-width: 0; overflow-wrap: anywhere; }
@@ -536,3 +536,8 @@ p.store-place { cursor: default; }
 .stat-row div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
 .stat-row dt { color: var(--text-2); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
 .stat-row dd { margin: 0; font-size: 26px; line-height: 1.2; }
+.shop-today, .shop-owner, .house { padding: 14px; }
+.shop-owner [data-shop-stats] { margin-top: 20px; }
+.shop-owner h2 { margin: 0 0 6px; }
+.shop-owner p { margin: 8px 0; }
+.shop-owner [data-shop-stats] p { margin-bottom: 0; }
