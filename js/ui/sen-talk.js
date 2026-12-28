@@ -114,7 +114,7 @@ async function reply(question) {
   const tell = (text, quiet = false) => {
     if (!speakText(text, { onEnd: resume, quiet, rest: true })) return resume();
     // Có máy không báo đã đọc xong, hoặc cứ báo đang đọc mãi: quá thời gian đủ đọc thì vẫn nghe lại.
-    const until = Date.now() + 3000 + text.length * 100;
+    const until = Date.now() + 8000 + text.length * 100;
     setTimeout(function check() { if (ears === session && session.paused) isSpeaking() && Date.now() < until ? setTimeout(check, 1000) : resume(); }, 2000);
   };
   hold('think');

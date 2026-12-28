@@ -1,7 +1,8 @@
-// Sen đọc thành tiếng bằng giọng có sẵn của máy: không gửi gì đi đâu, không tốn tiền.
+// Sen đọc thành tiếng: tiếng Việt thì dùng giọng riêng của Sen (js/ui/giong-sen.js); không được thì dùng giọng có sẵn của máy, như các tiếng khác.
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { toast } from './overlay.js';
+import { voiceReady, voiceBusy, sayLine, stopVoice } from './giong-sen.js';
 
 const synth = globalThis.speechSynthesis;
 const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
@@ -13,7 +14,9 @@ let pace = 1;
 export const setPace = (slow) => { pace = slow ? 0.75 : 1; };
 const START_WAIT = 4000; // máy thiếu giọng hay im luôn, không báo gì
 
-export const canSpeak = () => Boolean(synth && globalThis.SpeechSynthesisUtterance);
+/** Máy có sẵn giọng đọc; tiếng Quảng, tiếng Trung, tiếng Anh cần cái này. */
+export const canPhoneSpeak = () => Boolean(synth && globalThis.SpeechSynthesisUtterance);
+export const canSpeak = () => voiceReady() || canPhoneSpeak();
 export const speakButton = () => canSpeak() && html`<button type="button" class="btn btn-quiet sen-speak" data-speak aria-pressed="false">🔊 <span>${t('sen.listen')}</span></button>`;
 
 const paint = (button, on) => { button.setAttribute('aria-pressed', String(on)); button.querySelector('span').textContent = t(on ? 'sen.stop' : 'sen.listen'); };
@@ -22,6 +25,7 @@ export function stopSpeaking() {
   reading = null;
   current = null;
   early = '';
+  stopVoice();
   synth?.cancel();
 }
 
@@ -44,7 +48,14 @@ function speakRest(text, options) {
 export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false, queue = false, rest = false } = {}) {
   if (rest) return speakRest(text, { code, onEnd, quiet });
   if (!queue) stopSpeaking();
-  if (!canSpeak()) return false;
+  // Đang đọc dở bằng giọng của máy thì đọc nốt giọng đó, kẻo một câu hai giọng.
+  if (code !== 'vi-VN' || !voiceReady() || (queue && synth?.speaking)) return phone(text, { code, onEnd, quiet });
+  sayLine(text, { pace, onEnd, onFail: (left) => { if (!phone(left, { code, onEnd, quiet })) onEnd?.(); } });
+  return true;
+}
+/** Đọc bằng giọng có sẵn của máy, nối sau câu máy đang đọc. */
+function phone(text, { code, onEnd, quiet }) {
+  if (!canPhoneSpeak()) return false;
   const voices = synth.getVoices();
   const norm = (v) => v.lang.replace('_', '-').toLowerCase();
   // Tiếng Quảng Đông (zh-HK) phải đúng giọng đó; các tiếng khác đúng ngôn ngữ là được.
@@ -69,7 +80,7 @@ export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = 
   setTimeout(() => { if (!started && !synth.speaking) silent(); }, START_WAIT);
   return true;
 }
-export const isSpeaking = () => Boolean(synth?.speaking);
+export const isSpeaking = () => voiceBusy() || Boolean(synth?.speaking);
 
 let fillers = 0;
 /** Phải chờ AI thì lên tiếng ngay cho người nghe biết là đã nghe; máy không đọc được thì thôi. */

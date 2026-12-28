@@ -1,0 +1,7 @@
+{
+  "name": "giong-sen",
+  "private": true,
+  "type": "module",
+  "scripts": { "vercel-build": "node _tai.mjs" },
+  "dependencies": { "@breezystack/lamejs": "1.2.7", "sherpa-onnx-node": "2.0.4" }
+}
