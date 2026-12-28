@@ -84,3 +84,25 @@ test('thơ lục bát: đúng sáu tám', () => {
   assert.ok(isLucBat('Sáng ra mèo ghé chợ chơi\nThấy con cá nướng bồi hồi đứng trông\nHỏi mua mà túi rỗng không\nMèo đành về ngủ mơ trong nồi cơm'));
   assert.ok(!isLucBat('Mèo đi chợ\nMèo về nhà\nMèo ăn cá\nMèo ngủ'));
 });
+
+// Ba lỗi thấy trên bản chính ngày 28/12/2026.
+const QUAN = (ten) => `Quán món Việt: ${ten}. Địa chỉ: 19 Travessa da Corda, bán đảo Macao. Chưa biết giá, giờ mở cửa hay ngon dở; nên nhắn hỏi trước khi đi.`;
+const bai = (tua, than = 'Mèo chưa ăn thử nên không dám khen. Ai ghé rồi thì bình luận kể bà con với nhé.') => `${tua}\n\n${than}`;
+test('soát bài: dữ liệu không nói quán mới thì không được gọi là quán mới', () => {
+  const tai = QUAN('Tai On (Quán Ăn Việt)');
+  for (const tua of ['Quán Việt mới ở ngõ Corda', 'Quán Việt mới, mèo chưa dám khen', 'Tiệm ăn Việt mới mở', 'Mèo thấy chỗ khai trương']) assert.match(faultOf(bai(tua), tai), /mới/, tua);
+  assert.equal(faultOf(bai('Mèo mới nghe một quán Việt'), tai), '');
+  assert.equal(faultOf(bai('Quán phở mới mở'), 'Tiêu đề: Quán phở bò khai trương'), '');
+  assert.equal(faultOf(bai('Chỗ mới trên bản đồ'), 'Bà con vừa mách một chỗ mới trên bản đồ'), '');
+});
+test('soát bài: tên quán giữ nguyên, không tự thêm dấu thành tên khác', () => {
+  const mak = QUAN('Pho Mak Mak (越南河)');
+  assert.match(faultOf(bai('Quán Việt ở Taipa', 'Mèo nghe có quán Pho Mak Mak, tên tiếng Việt là Phở Mák Mák. Mèo chưa ăn thử.'), mak), /Pho Mak Mak/);
+  assert.equal(faultOf(bai('Quán Việt ở Taipa', 'Mèo nghe có quán PHO MAK MAK bán phở. Mèo chưa ăn thử nên không dám khen.'), mak), '');
+  assert.equal(faultOf(bai('Bánh mì ở bán đảo', 'Mèo nghe có quán Bánh Mì Tik. Mèo chưa ăn thử nên không dám khen.'), QUAN('Bánh Mì Tik')), '');
+});
+test('kho chuyện: dòng chú thích dùng chung cho nhiều nơi không thành chuyện kể', () => {
+  const all = stories();
+  assert.deepEqual(all.filter(([, , facts]) => facts.includes('Giờ ghi ở đây')).map(([ref]) => ref), []);
+  assert.ok(all.some(([ref]) => ref === 'noi:vuon-flora'), 'nơi có mô tả riêng vẫn được kể');
+});

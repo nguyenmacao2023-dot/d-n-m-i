@@ -117,6 +117,20 @@ export function splitPost(text: string): { title: string; body: string } {
 }
 /** Thơ lục bát: số dòng chẵn, dòng lẻ sáu tiếng, dòng chẵn tám tiếng. */
 export const isLucBat = (body: string) => { const lines = body.split("\n").map((x) => x.trim()).filter(Boolean); return lines.length >= 4 && lines.length % 2 === 0 && lines.every((x, i) => (x.match(/[\p{L}\d]+/gu) ?? []).length === (i % 2 ? 8 : 6)); };
+/* Gọi một chỗ là mới mở. Chỉ được nói khi chuyện gốc cũng nói vậy. */
+const NEWNESS = /(?<!\p{L})(?:(?:quán|tiệm|hàng|chỗ)(?:\s+(?:ăn|việt|phở|này))*\s+mới|mới\s+(?:mở|toanh)|khai\s+trương)(?!\p{L})/iu;
+/** Từng chữ cái bỏ dấu: một chữ vào, một chữ ra, để vị trí trong hai bản khớp nhau. */
+const bare = (chars: string[]) => chars.map((c) => (c === "đ" ? "d" : c.normalize("NFD")[0])).join("");
+/** Tên quán trong chuyện gốc mà bài viết thành chữ khác dấu ("Pho Mak Mak" thành "Phở Mák Mák"), hoặc rỗng. */
+function renamed(text: string, facts: string): string {
+  const name = facts.match(/^Quán món Việt: (.+?)(?: \(.+?\))?\. Địa chỉ/)?.[1];
+  if (!name) return "";
+  const chars = Array.from(text.normalize("NFC").toLowerCase());
+  const want = name.normalize("NFC").toLowerCase();
+  const find = new RegExp(`(?<![a-z0-9])${bare(Array.from(want)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`, "g");
+  const flat = bare(chars);
+  return [...flat.matchAll(find)].some((m) => chars.slice(m.index, m.index + Array.from(want).length).join("") !== want) ? name : "";
+}
 /** Lý do không đăng được, hoặc rỗng. Số nào không có trong chuyện gốc là số bịa. */
 export function faultOf(text: string, facts: string): string {
   const known = new Set(figures(facts));
@@ -125,7 +139,10 @@ export function faultOf(text: string, facts: string): string {
   if (text.length < 40 || text.length > 900) return "Bài phải dài từ 40 tới 900 ký tự.";
   if (/https?:|www\.|\*\*|^#|\[số\]|\d(?:[\s.\-]?\d){6,}/m.test(text)) return "Bỏ đường dẫn, ký hiệu định dạng và số điện thoại.";
   const odd = figures(text).find((n) => !known.has(n));
-  return odd ? `Số ${odd} không có trong phần chuyện thật, bỏ đi.` : "";
+  if (odd) return `Số ${odd} không có trong phần chuyện thật, bỏ đi.`;
+  if (NEWNESS.test(text.normalize("NFC")) && !/mới|khai trương/i.test(facts)) return "Phần chuyện thật không nói chỗ này mới mở, đừng gọi là quán mới hay khai trương.";
+  const name = renamed(text, facts);
+  return name ? `Giữ nguyên tên quán là ${name}, không thêm dấu, không dịch.` : "";
 }
 /** Câu tiếng Quảng: chữ Hán, cách đọc, nghĩa lấy thẳng từ kho, không để AI chép lại. */
 const phraseOf = (facts: string) => { const m = facts.match(/^Câu tiếng Quảng: (.+), đọc là (.+), nghĩa là: (.+)$/); return m ? { han: m[1], read: m[2], means: m[3].replace(/\.$/, "") } : null; };
@@ -145,7 +162,7 @@ const HOW: Record<string, [voice: string, what: string]> = {
   luat: ["tin", "Kể lại quy định cho dễ hiểu, phần quy định phải đúng y nguyên. Nhắc xem kỹ trong chợ, đây không phải tư vấn pháp lý."],
   giay: ["tin", "Mách một điều hữu ích, phần giấy tờ và nơi chốn phải đúng y nguyên."],
   dep: ["tam", "Rủ mọi người đi chơi chỗ này. Không bịa giờ mở cửa, giá vé, cách đi."],
-  an: ["tam", "Mách quán, nói rõ là mèo chưa ăn thử, nhờ ai ăn rồi bình luận kể cho bà con."],
+  an: ["tam", "Mách quán, nói rõ là mèo chưa ăn thử, nhờ ai ăn rồi bình luận kể cho bà con. Giữ nguyên tên quán như đã ghi, không thêm dấu hay đặt tên tiếng Việt. Không biết quán mở từ bao giờ nên đừng gọi là quán mới."],
   app: ["tin", "Mách mẹo dùng chợ, giữ đúng tên nút và thứ tự bước."],
   quang: ["tam", "Đố bà con câu tiếng Quảng này nghĩa là gì, kèm một tình huống vui để đoán. Máy tự in chữ Hán, cách đọc và đáp án bên dưới, nên bạn không chép lại và TUYỆT ĐỐI không nói ra nghĩa của câu."],
   meo: ["ke", "Kể một chuyện vui rất ngắn của chính con mèo theo đề tài này, rồi hỏi mọi người có ai giống mèo không. Chỉ nói về mèo, không nhắc người hay quán có thật."],
