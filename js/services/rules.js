@@ -1,6 +1,6 @@
 // Hằng số và phép kiểm tra dùng chung cho dữ liệu thật và chế độ xem thử. Database kiểm tra lại các quy tắc này.
 import { t, lang } from '../core/i18n.js';
-import { CURRENCIES, AREAS } from '../core/config.js';
+import { CURRENCIES, AREAS, hasFeature } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { DAY_NAMES } from '../core/hours.js';
 import { fold, macaoToday } from '../core/format.js';
@@ -93,7 +93,7 @@ export const cleanAttributes = (slug, data) => Object.fromEntries((getCategory(s
   .filter(([key, v]) => { const f = getCategory(slug).fields.find((x) => x.key === key); return f.list || f.type === 'checks' ? Array.isArray(v) && v.every((x) => typeof x === 'string') : (FITS[f.type] ?? ((x) => typeof x === 'string'))(v); }));
 
 /* Cửa hàng */
-export const STORE_TYPES = ['Nhà hàng Việt Nam', 'Quán ăn', 'Quán cà phê', 'Cửa hàng tạp hóa', 'Dịch vụ tại nhà', 'Làm đẹp', 'Thời trang', 'Công nghệ', 'Khác'];
+export const STORE_TYPES = ['Nhà hàng Việt Nam', 'Quán ăn', 'Quán cà phê', 'Cửa hàng tạp hóa', 'Dịch vụ tại nhà', 'Làm đẹp', 'Thời trang', 'Công nghệ', ...(hasFeature('quanHang') ? ['Nhà trọ', 'May vá', 'Sửa chữa'] : []), 'Khác'];
 // Nút ghi tên kênh nào thì chỉ nhận liên kết của kênh đó; database kiểm tra lại.
 export const STORE_LINKS = [
   { key: 'zalo', label: 'Zalo', hosts: ['zalo.me'], example: 'zalo.me/…' }, { key: 'messenger', label: 'Messenger', hosts: ['m.me', 'messenger.com'], example: 'm.me/…' },

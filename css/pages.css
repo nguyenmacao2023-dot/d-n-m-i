@@ -495,3 +495,25 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .need-switch [aria-current] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
 .qp-need { display: grid; gap: 8px; margin-top: 12px; padding: 12px 6px 0; border-top: 1px solid var(--line); } .qp-need-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14.5px; }
 .no-photo-note:has(+ .tag-want) { display: none; }
+
+/* Trang cửa hàng theo nghề */
+.shop-today { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; border-color: var(--accent); }
+.shop-today .icon { flex: none; color: var(--accent); }
+.shop-today p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.shop-today b { display: block; color: var(--accent); font-size: 13px; }
+.shop-owner { margin-top: 14px; }
+.shop-owner h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.shop-owner > :first-child, .shop-owner > .btn-block:first-child { margin-top: 0; }
+.shop-gates { margin: 10px 0 0; padding: 0; list-style: none; }
+.shop-gates li { display: flex; align-items: center; gap: 9px; padding: 5px 0; color: var(--text-2); }
+.shop-gates .icon { flex: none; width: 18px; }
+.shop-gates .is-ok { color: var(--text); }
+.shop-gates .is-ok .icon { color: var(--ok); }
+.price-list { margin: 0; padding-block: 4px; list-style: none; }
+.price-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.price-list li + li { border-top: 1px solid var(--line); }
+.price-list span { min-width: 0; overflow-wrap: anywhere; }
+.price-list b { max-width: 45%; text-align: right; overflow-wrap: anywhere; }
+.shop-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shop-photos img { width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
+.price-edit { display: grid; grid-template-columns: minmax(0, 1fr) 92px 44px; gap: 6px; margin-bottom: 6px; }

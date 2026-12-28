@@ -96,6 +96,7 @@ route('/cua-hang', storesPage);
 route('/cua-hang/:id', later('./pages/store.js', 'storePage'));
 route('/cua-hang/:id/lien-he', later('./pages/store.js', 'storeContactPage'));
 route('/cua-hang/:id/sua', later('./pages/store-form.js', 'editStorePage'));
+route('/cua-hang/:id/trang', later('./pages/shop-edit.js', 'shopEditPage'));
 route('/mo-cua-hang', later('./pages/store-form.js', 'newStorePage'));
 route('/tai-khoan/cua-hang', later('./pages/store-form.js', 'myStoresPage'));
 route('/xin-lam-thuong-gia', later('./pages/merchant.js', 'merchantPage'));

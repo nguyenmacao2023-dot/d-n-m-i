@@ -1,7 +1,8 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks, SEEKING } from '../../data/categories.js';
-import { AREAS, CONFIG, areasNamed, hasFeature } from '../../core/config.js';
+import { AREAS, CONFIG, areasNamed, hasFeature, hasShops } from '../../core/config.js';
+import { shopFields, SHOP_COLUMNS } from './shop-rows.js';
 import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { marked } from '../ranking.js';
@@ -52,7 +53,7 @@ export async function toggleLink(table, column, id, on, owner = 'user_id') {
 }
 
 /* Chuyển dòng trong bảng thành dạng giao diện dùng */
-const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url,is_hidden';
+const STORE = 'id,owner_id,name,store_type,description,logo_url,cover_url,area,address,latitude,longitude,opening_hours,is_verified,follower_count,phone,whatsapp,zalo_url,messenger_url,facebook_url,tiktok_url,website_url,is_hidden' + (hasShops ? `,${SHOP_COLUMNS}` : '');
 const LISTING = `id,owner_id,store_id,category_id,title,description,price,currency,price_unit,area,is_available,is_featured,is_hidden,favorite_count,status,published_at,expires_at,created_at,category_data,`
   + `listing_images(storage_path,sort_order),owner:public_authors!listings_owner_profile_fkey(id,display_name,avatar_url,is_public),stores(${STORE}),post:posts(comment_count)`;
 const kept = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
@@ -61,7 +62,7 @@ function toStore(r, followed) {
   const openingHours = cleanSchedule(r.opening_hours);
   return { id: r.id, ownerId: r.owner_id, name: r.name, storeType: r.store_type ?? '', description: r.description ?? '', logo: r.logo_url && listingPhoto(r.logo_url), cover: r.cover_url && listingPhoto(r.cover_url), isHidden: r.is_hidden, area: r.area, address: r.address ?? '',
     latitude: r.latitude, longitude: r.longitude, hasMap: r.latitude !== null, openingHours, isOpen: isOpen(openingHours), isVerified: r.is_verified, isFollowed: followed.has(r.id), followerCount: r.follower_count,
-    contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }) };
+    contacts: kept({ phone: r.phone, whatsapp: r.whatsapp, zalo: r.zalo_url, messenger: r.messenger_url, facebook: r.facebook_url, tiktok: r.tiktok_url, website: r.website_url }), ...(hasShops && shopFields(r)) };
 }
 async function toListings(rows) {
   const [favorites, followed, anon] = await Promise.all([mySet('favorites', 'listing_id'), mySet('store_follows', 'store_id'), rows.some((r) => r.owner_id === ANON) ? myAnon() : new Set()]);

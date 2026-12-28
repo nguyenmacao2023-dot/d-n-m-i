@@ -20,7 +20,7 @@ const STATUS = { 23505: 409, 42501: 403, PT429: 429, PGRST202: 404 };
 const COLUMNS = Object.fromEntries(Object.entries({
   profiles: 'id display_name avatar_url bio is_public follower_count following_count preferred_currency created_at',
   public_authors: 'id display_name avatar_url is_public role',
-  stores: 'id owner_id name store_type description logo_url cover_url area address latitude longitude opening_hours is_verified follower_count phone whatsapp zalo_url messenger_url facebook_url tiktok_url website_url is_hidden created_at',
+  stores: 'id owner_id name store_type description logo_url cover_url area address latitude longitude opening_hours is_verified follower_count phone whatsapp zalo_url messenger_url facebook_url tiktok_url website_url is_hidden created_at area_only today_note today_at price_list gallery verify_asked_at boost_until boost_day', // supabase/proposals/merchant_pages.sql
   listings: 'id owner_id store_id category_id title description price currency price_unit price_group area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
   listing_images: 'listing_id storage_path sort_order', favorites: 'user_id listing_id created_at', store_follows: 'user_id store_id created_at', user_follows: 'follower_id following_id created_at',
   posts: 'id author_id post_type topic content listing_id visibility status like_count comment_count created_at edited_at search_text', post_media: 'post_id storage_path sort_order', post_likes: 'user_id post_id created_at',
@@ -186,7 +186,7 @@ export function createServer({ categories = {} } = {}) {
     images.forEach((path, i) => { db.files.push({ bucket: 'listing-images', path, owner: rest.owner_id }); db.listing_images.push({ listing_id: rest.id, storage_path: path, sort_order: i }); });
     return rest.id;
   }
-  const addStore = (s) => { const row = { id: randomUUID(), store_type: 'Quán ăn', description: '', logo_url: null, cover_url: null, area: 'taipa', address: 'Rua do Cunha 1', latitude: null, longitude: null, opening_hours: {}, is_verified: false, follower_count: 0, phone: '+853 6300 0000', whatsapp: null, zalo_url: null, messenger_url: null, facebook_url: null, tiktok_url: null, website_url: null, is_hidden: false, created_at: now(), ...s }; db.stores.push(row); return row.id; };
+  const addStore = (s) => { const row = { id: randomUUID(), store_type: 'Quán ăn', description: '', logo_url: null, cover_url: null, area: 'taipa', address: 'Rua do Cunha 1', latitude: null, longitude: null, opening_hours: {}, is_verified: false, follower_count: 0, phone: '+853 6300 0000', whatsapp: null, zalo_url: null, messenger_url: null, facebook_url: null, tiktok_url: null, website_url: null, is_hidden: false, created_at: now(), area_only: false, today_note: null, today_at: null, price_list: [], gallery: [], verify_asked_at: null, boost_until: null, boost_day: null, ...s }; db.stores.push(row); return row.id; };
   const calls = []; // cuộc gọi thật giữa hai người trong bài thử: { id, conversation_id, from, to, offer, answer, status }
   const rings = []; // cuộc gọi đang đổ chuông tới người mở ứng dụng: { id, conversation_id, offer }
   const addPost = (p) => { const row = { id: randomUUID(), post_type: 'community', topic: 'share', content: '', listing_id: null, visibility: 'public', status: 'published', like_count: 0, comment_count: 0, created_at: now(), edited_at: null, ...p }; db.posts.push(row); return row.id; };
@@ -241,15 +241,24 @@ export function createServer({ categories = {} } = {}) {
     if (post.author_id !== me && post.author_id !== parent?.author_id) notify(post.author_id, me, 'comment', { post_id: post.id, comment_id: row.id });
     return row;
   }
-  const EDITABLE = { listings: [['status', 'is_available', 'title', 'description', 'price', 'currency', 'area', 'category_data', 'store_id'], 'owner_id'], profiles: [['display_name', 'avatar_url', 'bio', 'is_public', 'phone', 'whatsapp', 'preferred_currency'], 'id'], notifications: [['read_at'], 'recipient_id'] };
+  const EDITABLE = { stores: [['area_only', 'today_note', 'price_list', 'gallery', 'verify_asked_at'], 'owner_id'], listings: [['status', 'is_available', 'title', 'description', 'price', 'currency', 'area', 'category_data', 'store_id'], 'owner_id'], profiles: [['display_name', 'avatar_url', 'bio', 'is_public', 'phone', 'whatsapp', 'preferred_currency'], 'id'], notifications: [['read_at'], 'recipient_id'] };
   function patch(table, params, change, me) {
     if (!EDITABLE[table]) throw new Unsupported(`sửa ${table}`);
     const [columns, owner] = EDITABLE[table];
     if (Object.keys(change).some((k) => !columns.includes(k))) throw new DbError('42501', `permission denied for column ${Object.keys(change)}`);
     const hit = query(table, params, me);
     const rows = db[table].filter((r) => r[owner] === me && hit.raw.some((x) => x.id === r.id));
-    rows.forEach((r) => { const before = { ...r }; Object.assign(r, change); if (table === 'listings') stampListing(r, before); });
+    rows.forEach((r) => { const before = { ...r }; Object.assign(r, change); if (table === 'listings') stampListing(r, before); if (table === 'stores') guardStorePage(r, before); });
     return hit.rows.filter((_, i) => rows.some((r) => r.id === hit.raw[i].id));
+  }
+  /* supabase/proposals/merchant_pages.sql: ràng buộc và trigger của trang cửa hàng. */
+  function guardStorePage(r, before) {
+    const bad = (r.today_note?.length > 120) || !Array.isArray(r.price_list) || r.price_list.length > 40 || r.price_list.some((x) => typeof x.n !== 'string' || typeof x.p !== 'string' || !x.n.trim() || x.n.trim().length > 60 || x.p.length > 20)
+      || r.gallery.length > 6 || r.gallery.some((f) => !f.startsWith(`${r.owner_id}/`));
+    if (bad) { Object.assign(r, before); throw new DbError('23514'); }
+    r.today_note = r.today_note?.trim() || null;
+    if (r.today_note !== before.today_note) r.today_at = r.today_note ? now() : null;
+    if (r.verify_asked_at && r.verify_asked_at !== before.verify_asked_at) r.verify_asked_at = r.is_verified ? null : now();
   }
   const DELETABLE = { ...OWNER, listings: 'owner_id', stores: 'owner_id', posts: 'author_id', merchant_requests: 'user_id' };
   delete DELETABLE.post_comments; delete DELETABLE.reports;
@@ -349,7 +358,17 @@ export function createServer({ categories = {} } = {}) {
       if (old && old.owner_id !== me) throw new DbError('42501');
       if (!old && db.stores.filter((s) => s.owner_id === me).length >= 3) throw new DbError('CB002');
       const values = Object.fromEntries(Object.entries(p_data).map(([k, v]) => [k, v ?? null]));
-      if (old) { if (old.name !== p_data.name) old.is_verified = false; Object.assign(old, values); } else addStore({ ...values, id: p_id, owner_id: me });
+      values.area_only ??= old?.area_only ?? false;
+      if (values.area_only) { values.latitude = null; values.longitude = null; }
+      if (old) { if (old.name !== p_data.name) { old.is_verified = false; old.boost_until = null; } Object.assign(old, values); } else addStore({ ...values, id: p_id, owner_id: me });
+      return null;
+    },
+    set_store_verified({ p_store, p_verified }, me) {
+      if (roleOf(me) !== 'admin') throw new DbError('42501');
+      const row = db.stores.find((x) => x.id === p_store);
+      if (!row) throw new DbError('P0002');
+      row.is_verified = Boolean(p_verified);
+      if (row.is_verified) row.verify_asked_at = null; else row.boost_until = null;
       return null;
     },
     request_merchant({ p_shop, p_about }, me) { const old = db.merchant_requests.find((r) => r.user_id === me); if (roleOf(me) !== 'user' || old?.status === 'pending') return false; db.merchant_requests = db.merchant_requests.filter((r) => r !== old); db.merchant_requests.push({ id: randomUUID(), user_id: me, shop_name: p_shop, about: p_about, status: 'pending', reply: '', created_at: now() }); return true; },

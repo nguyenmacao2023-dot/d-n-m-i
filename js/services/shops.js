@@ -1,0 +1,24 @@
+// Việc riêng của cửa hàng: trang theo nghề, hẹn xác minh. Chỉ gọi khi hasShops (database thật đã chạy merchant_pages.sql).
+import { t } from '../core/i18n.js';
+import * as api from './supabase.js';
+import { requireUser } from './session.js';
+import { storeWithPhotos, dropFiles } from './live/files.js';
+
+const one = (id) => [['id', `eq.${id}`]];
+
+export async function saveShopPage(store, { today, prices, photos }) {
+  requireUser();
+  const note = today.trim();
+  // Ghi lại đúng câu cũ đã hết hạn thì vẫn là tin mới của hôm nay.
+  if (note && note === store.todayNote && !store.today) await api.update('stores', one(store.id), { today_note: null });
+  const [before] = await api.select('stores', [['select', 'gallery'], ...one(store.id)]);
+  await storeWithPhotos('listing-images', photos, async (paths) => {
+    const changed = await api.update('stores', one(store.id), { today_note: note || null, price_list: prices, gallery: paths });
+    if (!changed) throw new api.ApiError(t('error.ownStoreOnly'), { status: 403 });
+    await dropFiles('listing-images', (before?.gallery ?? []).filter((p) => !paths.includes(p)));
+  });
+}
+
+/** Xin quản trị viên đến tận nơi. Giờ xin do database ghi. */
+export const askVisit = (id) => api.update('stores', one(id), { verify_asked_at: new Date().toISOString() });
+export const listVisitAsks = () => api.select('stores', [['select', 'id,name,area,address,verify_asked_at'], ['verify_asked_at', 'not.is.null'], ['order', 'verify_asked_at']]);

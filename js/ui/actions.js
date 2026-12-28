@@ -19,6 +19,7 @@ import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } f
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
+import { askVisit } from '../services/shops.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError, isDeviceAccount, hasDeviceAccount } from '../services/session.js';
@@ -341,6 +342,7 @@ const handlers = {
   'ask-hide-place': (el) => openSheet(t('sug.hideQ'), html`<p class="sheet-text">${t('sug.hideText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-hide" data-type="place" data-id="${el.dataset.id}" data-to="1">${t('sug.hide')}</button></div>`),
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
+  'ask-visit': async (el) => { el.disabled = true; try { await askVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
   'ask-verify': (el) => openSheet(t(el.dataset.to ? 'admin.verifyQ' : 'admin.unverifyQ'), html`<p class="sheet-text">${t(el.dataset.to ? 'admin.verifyText' : 'admin.unverifyText', { name: el.dataset.name })}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t(el.dataset.to ? 'gate.later' : 'action.keep')}</button><button class="btn ${el.dataset.to ? 'btn-primary' : 'btn-danger'}" data-action="verify" data-id="${el.dataset.id}" data-to="${el.dataset.to}">${t(el.dataset.to ? 'admin.verify' : 'admin.unverify')}</button></div>`),
   verify: async (el) => { await setStoreVerified(el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowVerified' : 'admin.nowUnverified')); refresh(); },
