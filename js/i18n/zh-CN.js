@@ -3189,7 +3189,7 @@ export default {
   'vm.about.dong': '有来源称此处已结业、暂停开放或尚未开放。',
   'vm.group.an-uong': '餐饮',
   'vm.group.mua-sam': '购物与街市',
-  'vm.group.luu-tru': '酒店与租房',
+  'vm.group.luu-tru': '酒店与度假村',
   'vm.group.giai-tri': '娱乐与演出',
   'vm.group.di-chuyen': '交通与口岸',
   'vm.groupText.an-uong': '餐厅、地道小吃、咖啡、饼店',

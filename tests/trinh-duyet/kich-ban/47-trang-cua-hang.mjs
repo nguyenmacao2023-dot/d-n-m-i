@@ -334,11 +334,13 @@ export default [
     await x.go(page, `#/cua-hang/${sew}`);
     x.same(await page.locator('#main .store-card .open-state.is-closed').count(), 1, 'Tiệm may mất dòng đóng cửa');
   }],
-  ['bấm từ bản đồ: thấy dòng hôm nay, nhà trọ không bị xếp vào "resort"', async (x) => {
+  ['bấm từ bản đồ: thấy dòng hôm nay, nhà trọ nằm ở nhóm Nhà trọ, không nằm chung với khách sạn', async (x) => {
     const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545, today_note: 'Còn 2 giường nữ' });
     const page = await x.open(`#/ban-do/${id}`, { user: WHO.minh });
     x.ok((await page.locator('[data-shop-today]').innerText()).includes('Còn 2 giường nữ'), 'Trang trên bản đồ thiếu dòng hôm nay');
-    x.ok(!(await page.locator('#main .law-facts').innerText()).includes('resort'), 'Nhà trọ bị ghi là resort');
+    const facts = await page.locator('#main .law-facts').innerText();
+    x.same([facts.includes(x.t('vm.group.nha-tro')), facts.includes(x.t('vm.group.luu-tru'))], [true, false], `Nhóm của nhà trọ: ${facts}`);
+    x.same(x.t('vm.group.luu-tru'), 'Khách sạn & resort', 'Tên nhóm khách sạn như cũ');
   }],
   ['chủ thấy nút sửa trang trước số liệu; nhà trọ thì phòng nằm trên phần của chủ và bảng giá', async (x) => {
     const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ' });

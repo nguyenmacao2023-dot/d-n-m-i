@@ -3189,7 +3189,7 @@ export default {
   'vm.about.dong': 'Có nguồn nói nơi này đã đóng, đang tạm ngưng hoặc chưa mở.',
   'vm.group.an-uong': 'Ăn uống',
   'vm.group.mua-sam': 'Mua sắm & chợ',
-  'vm.group.luu-tru': 'Khách sạn & nhà trọ',
+  'vm.group.luu-tru': 'Khách sạn & resort',
   'vm.group.giai-tri': 'Giải trí & biểu diễn',
   'vm.group.di-chuyen': 'Tàu, xe, cửa khẩu',
   'vm.groupText.an-uong': 'Nhà hàng, quán địa phương, cà phê, bánh',
