@@ -408,8 +408,14 @@ export function createServer({ categories = {} } = {}) {
       const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
       if (row.boost_day === day) throw new DbError('CB013');
       row.boost_day = day;
-      row.boost_until = new Date(Date.now() + 86400000).toISOString();
+      row.boost_until = new Date(Date.now() + 4 * 3600000).toISOString(); // supabase/proposals/boost_4h.sql
       return row.boost_until;
+    },
+    unboost_store({ p_store }, me) {
+      const row = db.stores.find((x) => x.id === p_store && x.owner_id === me);
+      if (!row) throw new DbError('42501');
+      row.boost_until = null;
+      return null;
     },
     request_merchant({ p_shop, p_about }, me) { const old = db.merchant_requests.find((r) => r.user_id === me); if (roleOf(me) !== 'user' || old?.status === 'pending') return false; db.merchant_requests = db.merchant_requests.filter((r) => r !== old); db.merchant_requests.push({ id: randomUUID(), user_id: me, shop_name: p_shop, about: p_about, status: 'pending', reply: '', created_at: now() }); return true; },
     start_conversation({ p_listing }, me) {

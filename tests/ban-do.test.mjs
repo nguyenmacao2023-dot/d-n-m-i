@@ -284,3 +284,8 @@ test('web chính chưa bật Sauna; bản thử bật', async () => {
   assert.deepEqual([hasFeature('sauna', 'live'), hasFeature('sauna', 'staging')], [false, true]);
   assert.ok(!M.DEFAULT_GROUPS.includes('sauna'), 'mục 18+ không bật sẵn');
 });
+
+test('dòng "hôm nay" của quán đi theo lên thẻ bản đồ', () => {
+  assert.equal(M.fromStore(store({ isVerified: true, today: 'Nay có bún bò' })).today, 'Nay có bún bò');
+  assert.equal(M.fromStore(store({ isVerified: true })).today, '');
+});

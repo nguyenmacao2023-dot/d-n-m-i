@@ -1,9 +1,9 @@
 // Trang Chợ (#/): lời chào, tìm kiếm, ba việc chính, bản đồ người Việt, năm mục phụ, đăng tin cùng Sen, rồi tới tin mới. Mọi phần khác nằm dưới tin mới.
 // Tin rao tải trong lượt đầu; cộng đồng, cửa hàng và tin tức tải sau khi trang đã hiện.
-import { t } from '../core/i18n.js';
+import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { CONFIG, isDemo, hasFeature, areaName, shortAreaName, PRIVACY_URL } from '../core/config.js';
+import { CONFIG, isDemo, hasFeature, hasShops, areaName, shortAreaName, PRIVACY_URL } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { getCategory, availabilityOf, isOverdue } from '../data/categories.js';
 import { searchListings, listStores, listListings, countAdsByArea } from '../services/marketplace.js';
@@ -19,7 +19,7 @@ import { gemGrid, secHead } from '../ui/sketch.js';
 import { todayChips, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { senCard, quickPost, mountQuickPost, botAsks } from '../ui/post-types.js';
 import { installBar } from '../ui/install-bar.js';
-import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, laterBox, fillLater, priceText, favoriteButton } from '../ui/components.js';
+import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, laterBox, fillLater, priceText, favoriteButton, storeName } from '../ui/components.js';
 import { shopCard } from './functions.js';
 import { searchName, countNew } from './browse.js';
 import { savedSearches, seenIds } from '../core/mine.js';
@@ -48,8 +48,18 @@ const mapCard = () => html`<section class="home-map" aria-label="${t('hm.title')
 const talkCard = (p) => html`<a class="talk" href="#/bai/${p.id}"><span class="talk-head">${avatar(p.author.name, '', p.author.avatar)}<span><b>${p.author.name}</b><small>${p.isCat ? t('press.tag') : TOPICS[p.topic]} · ${timeAgo(p.createdAt)}</small></span></span>
   <span class="talk-text">${p.title && html`<b class="cat-title">${p.title}</b> `}${p.content}</span><span class="talk-foot"><span>${icon('heart')}${p.likeCount}</span><span>${icon('message-circle')}${p.commentCount}</span></span></a>`;
 
+/* Quán đang bấm nổi: một hàng vuốt ngang trên ô bản đồ, xáo thứ tự mỗi lần mở để quán nào cũng có lúc đứng đầu. Không ai nổi thì không có mục này. */
+const shuffled = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const boostedBlock = (all) => {
+  const stores = shuffled(all.filter((s) => s.boostUntil));
+  return stores.length > 0 && html`<section class="block boosted" data-boosted><div class="block-head"><h2>${t('home.boosted')}${stores.length > 1 && ` (${stores.length})`}</h2></div>
+    <div class="shop-strip">${stores.map((s) => html`<a class="boost-card" href="#/cua-hang/${s.id}">${photo(s.cover || s.logo, '', { emoji: icon('store') })}
+      <span class="boost-text"><b class="boost-name">${storeName(s)}</b><small>${term(s.storeType)}${s.area && ` · ${areaName(s.area)}`}</small>${s.today && html`<small><b>${t('shop.today')}:</b> ${s.today}</small>`}</span></a>`)}</div></section>`;
+};
+
 /* Phần tải sau: hỏng thì để nguyên như đang có, không có dữ liệu thì không hiện gì. */
 const LATER = {
+  boosted: [() => (hasShops ? listStores({ isBoosted: true }) : Promise.resolve([])), (stores) => boostedBlock(stores)],
   seen: [() => listListings(seenIds().slice(0, 8)), (items) => items.length > 0 && html`<section class="block">${secHead(t('seen.title'), '#/da-xem', t('list.viewAll'))}<div class="feature-strip">${items.map(featuredCard)}</div></section>`],
   /* Phóng viên viết cả ngày: ở trang chủ chỉ giữ một bài của mèo, chỗ còn lại dành cho bà con. */
   talks: [() => Promise.all([listFeed({ tab: 'community', pageSize: 1, cat: 'only' }), listFeed({ tab: 'community', pageSize: 4, cat: 'none' })]).then(([cat, folk]) => ({ items: [...cat.items, ...folk.items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) })), ({ items }) => items.length > 0 && html`<section class="block">${secHead(t('home.community'), '#/kham-pha?tab=cong-dong', t('list.viewAll'))}<div class="talk-strip">${items.map(talkCard)}</div></section>`],
@@ -163,6 +173,7 @@ export async function homePage() {
       ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
       <div data-asks></div>
       ${mainTiles()}
+      ${laterBox('boosted')}
       ${mapCard()}
       ${moreTiles()}
       ${card || quickPost()}

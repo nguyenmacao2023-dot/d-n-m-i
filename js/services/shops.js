@@ -32,5 +32,6 @@ export async function weekStats(id) {
   return rows.reduce((sum, r) => ({ views: sum.views + r.views, contacts: sum.contacts + r.contacts, directions: sum.directions + r.directions }), { views: 0, contacts: 0, directions: 0 });
 }
 
-/** Cho nổi 24 giờ; database giới hạn mỗi ngày một lượt. */
+/** Cho nổi 4 giờ; database giới hạn mỗi ngày một lượt, tắt sớm không trả lại lượt. */
 export const boostStore = (id) => api.rpc('boost_store', { p_store: id });
+export const unboostStore = (id) => api.rpc('unboost_store', { p_store: id });
