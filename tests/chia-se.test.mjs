@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { FILE, shareData, write } from '../tools/chia-se.mjs';
-import { PROJECTS } from '../js/core/config.js';
+import { PROJECTS, PRESS_ID } from '../js/core/config.js';
+import { readPress } from '../js/core/bao-meo.js';
 
 process.env.VERCEL_ENV = 'production'; // các bài dưới đây chạy như trên website chính thức; môi trường khác nằm ở moi-truong.test.mjs
 const { default: handler, fill, KINDS, PAGES } = await import('../api/page.mjs');
@@ -90,6 +91,17 @@ test('địa điểm: đọc cả khi mã còn trên đường dẫn', async () 
 test('sự kiện: tên và ngày', async () => { const r = await call('/api/page?kind=su-kien&id=abc', () => ({ items: [{ key: 'abc', name: { en: 'Light Festival', zh: '光影節' }, ranges: [['2026-12-05', '2027-02-28']] }] })); assert.equal(meta(r.body, 'og:title'), 'Light Festival'); assert.equal(meta(r.body, 'og:description'), '光影節 · 05/12/2026 – 28/02/2027'); });
 test('tên miền tự khai bị bỏ qua', async () => { const r = await call('/dia-diem/tan-tich-thanh-phaolo', undefined, 'evil.example'); assert.ok(!r.body.includes('evil')); });
 test('sơ đồ trang: có trang công khai, không có trang riêng tư', async () => { const r = await call('/sitemap.xml', (u) => (u.includes('/listings') ? [{ id: ID, published_at: '2026-12-01T00:00:00Z' }] : [])); assert.ok(r.body.includes(`/tin/${ID}</loc><lastmod>2026-12-01`) && r.body.includes('/dia-diem/') && r.body.includes('/co-quan/')); assert.doesNotMatch(r.body, /nguoi-dung|tin-nhan|quan-tri|tai-khoan/); });
+const cat = (content) => call(`/api/page?kind=bai&id=${ID}`, () => [{ content, author_id: PRESS_ID, author: { display_name: 'Mèo Phóng viên' } }]);
+test('bài của mèo: thẻ lấy tựa bài làm tiêu đề, không lộ đáp án câu đố và đường dẫn trong ứng dụng', async () => {
+  const content = 'Gặp chủ nhà là nói gì\n\nĐố bà con câu này nghĩa là gì?\n你好 (nei5 hou2)\nĐáp án: Xin chào\n→ #/cau-noi';
+  const r = await cat(content);
+  assert.match(r.asked[0], /select=content,author_id,/);
+  assert.equal(meta(r.body, 'og:title'), readPress({ author_id: PRESS_ID, content }).title);
+  assert.equal(meta(r.body, 'og:description'), 'Đố bà con câu này nghĩa là gì? 你好 (nei5 hou2)');
+  assert.doesNotMatch(r.body, /Đáp án|Xin chào|#\/cau-noi/);
+});
+test('bài của mèo kiểu cũ, chỉ một đoạn: giữ tên người viết làm tiêu đề', async () => { const r = await cat('Mèo ngủ trưa một giấc thật ngon.\n→ #/lich'); assert.deepEqual([meta(r.body, 'og:title'), meta(r.body, 'og:description')], ['Mèo Phóng viên trên Chợ Việt Macao', 'Mèo ngủ trưa một giấc thật ngon.']); });
+test('bài của người dùng: chữ giữ nguyên, không đọc như bài của mèo', async () => { const r = await call(`/api/page?kind=bai&id=${ID}`, () => [{ content: 'Hỏi bài này\n\nĐáp án: 42', author_id: ID, author: { display_name: 'Lan' } }]); assert.deepEqual([meta(r.body, 'og:title'), meta(r.body, 'og:description')], ['Lan trên Chợ Việt Macao', 'Hỏi bài này Đáp án: 42']); });
 test('mỗi thẻ chỉ có một', () => { const out = fill(page, { site: 'https://x', path: '/tin/1', found: { title: 'A', text: 'B' }, isSure: true }); for (const re of [/<title>/g, /name="description"/g, /og:title"/g, /og:image"/g, /rel="canonical"/g, /<base /g, /charset=/g]) assert.equal(out.match(re).length, 1, String(re)); assert.ok(out.indexOf('<base') < out.indexOf('href="assets')); });
 test('index.html tải trước đúng những tệp cần ngay', async () => { const { eager, withList } = await import('../tools/tai-truoc.mjs'); assert.equal(page, withList(page, eager())); });
 
