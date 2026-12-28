@@ -1,7 +1,7 @@
 // Cửa hàng của tôi (#/tai-khoan/cua-hang), mở cửa hàng (#/mo-cua-hang) và sửa cửa hàng (#/cua-hang/:id/sua).
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
-import { AREAS, isDemo } from '../core/config.js';
+import { AREAS, isDemo, hasShops } from '../core/config.js';
 import { DAY_NAMES } from '../core/hours.js';
 import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
@@ -50,7 +50,7 @@ const hoursRow = (days, d) => html`<div class="hours-day"><label class="hours-on
     : html`<span class="muted">${t('hours.closed')}</span>`}</div></div>`;
 
 const EMPTY_WEEK = () => Array.from({ length: 7 }, () => []);
-const valuesOf = (s) => ({ name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
+const valuesOf = (s) => ({ areaOnly: s.areaOnly, name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
 
 const opened = new Set(); // mã những cửa hàng đã mở xong trong lần mở trang này
 function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false }) {
@@ -64,8 +64,9 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
       ${field('name', t('store.name'), input('name', v.name, { max: LIMITS.storeName }), { required: true, hint: store?.isVerified ? t('store.nameVerified') : '' })}
       ${field('storeType', t('store.type'), choices('storeType', types, v.storeType), { required: true })}
       ${field('area', t('field.area'), choices('area', AREAS.map((a) => [a.id, a.name]), v.area), { required: true })}
+      ${hasShops && html`<label class="tick" data-field="areaOnly"><input type="checkbox" name="areaOnly" ${v.areaOnly ? 'checked' : ''}><span><b>${t('store.areaOnly')}</b><small>${t('store.areaOnlyHint')}</small></span><em class="error" id="err-areaOnly"></em></label>`}
       ${field('address', t('contact.address'), input('address', v.address, { max: 200 }), { required: true, hint: t('store.addressHint') })}
-      <div>${field('pin', t('store.pin'), input('pin', v.pin, { max: 1000 }), { hint: t('store.pinHint') })}
+      <div data-pin-box>${field('pin', t('store.pin'), input('pin', v.pin, { max: 1000 }), { hint: t('store.pinHint') })}
         <button type="button" class="btn btn-small btn-quiet pin-here" data-here>${icon('map-pin')}${t('store.pinHere')}</button></div>
       ${field('description', t('store.about'), html`<textarea name="description" rows="4" maxlength="${LIMITS.storeAbout}" aria-describedby="err-description">${v.description ?? ''}</textarea>`)}
       ${picker('logo', t('store.logo'))}${picker('cover', t('store.cover'))}
@@ -135,6 +136,13 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
         }, failed, { enableHighAccuracy: true, timeout: 15000 });
       }
       draw();
+
+      const home = form.elements.areaOnly;
+      const fitHome = () => { form.querySelector('[data-field=address]').hidden = form.querySelector('[data-pin-box]').hidden = Boolean(home?.checked); };
+      home?.addEventListener('change', fitHome);
+      // "Dịch vụ tại nhà" thì tích sẵn: người làm tại nhà không phải tự nhớ giấu địa chỉ.
+      form.elements.storeType.addEventListener('change', (e) => { if (home && e.target.value === 'Dịch vụ tại nhà') { home.checked = true; fitHome(); } });
+      fitHome();
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();

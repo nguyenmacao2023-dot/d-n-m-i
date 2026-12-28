@@ -126,7 +126,7 @@ export async function saveStore(input, id = null) {
   const images = [input.logo, input.cover].filter(Boolean);
   await storeWithPhotos('listing-images', images, async (paths) => {
     const pathOf = (src) => (src ? paths[images.indexOf(src)] : null);
-    await api.rpc('save_store', { p_id: target, p_data: { name: f.name, store_type: f.storeType, description: f.description, area: f.area, address: f.address, latitude: f.latitude, longitude: f.longitude, opening_hours: f.openingHours ?? {},
+    await api.rpc('save_store', { p_id: target, p_data: { ...(hasShops && { area_only: f.areaOnly }), name: f.name, store_type: f.storeType, description: f.description, area: f.area, address: f.address, latitude: f.latitude, longitude: f.longitude, opening_hours: f.openingHours ?? {},
       logo_url: pathOf(input.logo), cover_url: pathOf(input.cover), phone: c.phone, whatsapp: c.whatsapp, zalo_url: c.zalo, messenger_url: c.messenger, facebook_url: c.facebook, tiktok_url: c.tiktok, website_url: c.website } });
     await dropFiles('listing-images', before.filter((p) => !paths.includes(p)));
   });
@@ -211,8 +211,9 @@ export async function searchListings(o = {}) {
 
 /** Phòng trọ đang đăng cho Bản đồ người Việt. Chỉ dùng chỗ mà chính tin đó đã công khai, và chỉ để biết phòng thuộc khu nào. */
 export async function listRooms() {
-  const rows = await api.select('listings', [['select', 'id,title,price,area,place:category_data->place,kind:category_data->>roomKind,per:category_data->>payPer'], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ['category_id', 'eq.tim-tro'], ['order', 'created_at.desc'], ['limit', 500]]);
-  return rows.filter((r) => r.kind !== 'Cần thuê').map((r) => ({ id: r.id, title: r.title, price: !r.per || r.per === 'tháng' ? Number(r.price) || 0 : 0, area: r.area, at: typeof r.place?.lat === 'number' && typeof r.place.lng === 'number' ? { lat: r.place.lat, lng: r.place.lng } : null }));
+  // hasShops: thêm chủ trọ của phòng, và phòng đã gạt "đã thuê" thì không còn trên bản đồ.
+  const rows = await api.select('listings', [['select', `id,title,price,area,place:category_data->place,kind:category_data->>roomKind,per:category_data->>payPer${hasShops ? ',store_id' : ''}`], ['status', 'eq.published'], ['is_hidden', 'eq.false'], ...(hasShops ? [['is_available', 'eq.true']] : []), ['category_id', 'eq.tim-tro'], ['order', 'created_at.desc'], ['limit', 500]]);
+  return rows.filter((r) => r.kind !== 'Cần thuê').map((r) => ({ id: r.id, storeId: r.store_id ?? null, title: r.title, price: !r.per || r.per === 'tháng' ? Number(r.price) || 0 : 0, area: r.area, at: typeof r.place?.lat === 'number' && typeof r.place.lng === 'number' ? { lat: r.place.lat, lng: r.place.lng } : null }));
 }
 
 /** Số tin đang đăng theo khu vực, cho bản đồ. Chỉ hỏi danh mục và khu vực: không đọc tên tin, địa điểm hay tọa độ. @returns {{[slug]: {[area]: number}}} '' là tin chưa ghi khu vực. */

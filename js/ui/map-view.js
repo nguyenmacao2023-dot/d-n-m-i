@@ -127,6 +127,15 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     m.getElement().setAttribute('aria-label', p.name);
     m.getElement().dataset.pin = p.id;
   };
+  /* Nơi đang cho nổi: ghim tròn phát sáng kèm tên. Xa quá (dưới mức NAMES) thì chỉ đếm ★ ở khu vực. */
+  const litPins = () => places.filter((p) => p.boost && (map.getZoom() >= NAMES || showsPins()));
+  const litPin = (p, dx = 0) => {
+    const free = p.vacancy && [t('shop.map.free', { n: p.vacancy.n }), p.vacancy.from && t('land.from', { price: formatPrice(p.vacancy.from) })].filter(Boolean).join(' · ');
+    const m = L.marker([p.lat, p.lng], { keyboard: true, zIndexOffset: p.id === chosen ? 1200 : 900, icon: L.divIcon({ className: `vm-boost ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span class="vm-boost-face">${p.face ?? '★'}</span><span class="vm-boost-tag"><b>${p.name} ✔</b>${free && html`<small>${free}</small>`}</span>`), iconSize: [50, 50], iconAnchor: [25 - dx, 25] }) });
+    onPress(m, () => onPick(p.id)).addTo(pins);
+    m.getElement().setAttribute('aria-label', `${p.name} (${t('shop.map.lit')})`);
+    m.getElement().dataset.pin = p.id;
+  };
   const roomMark = (p) => { // phòng trọ của một khu: đặt giữa khu, ghi số phòng và giá thấp nhất
     const m = L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: `vm-room ${p.id === chosen ? 'is-on' : ''}`, html: String(html`<span><b>🏠 ${t('land.rooms', { n: p.count })}</b>${p.from && html`<small>${t('land.from', { price: formatPrice(p.from) })}</small>`}</span>`), iconSize: [96, 46], iconAnchor: [48, 23] }) });
     onPress(m, () => onPick(p.id)).addTo(pins);
@@ -157,13 +166,15 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     names.clearLayers();
     if (!onZone || showsPins()) return;
     const count = (test) => places.filter(test).length;
+    const stars = (test) => places.filter((p) => p.boost && test(p)).length;
     const list = map.getZoom() < NAMES
-      ? AREAS.map((a) => ({ id: `area:${a.id}`, name: a.short ?? a.name, at: AREA_AT[a.id], n: count((p) => p.area === a.id), go: () => fitTo(L.latLngBounds(ZONES.filter((z) => z.area === a.id).flatMap((z) => z.ring)), { maxZoom: 14.25 }) }))
-      : ZONES.map((z) => ({ id: z.id, name: zoneName(z), at: z.at, n: count((p) => zoneOf(p) === z.id), go: () => (onSpot ? fitTo(z.ring, { maxZoom: 16 }) : onZone(z.id)) }));
+      ? AREAS.map((a) => ({ id: `area:${a.id}`, name: a.short ?? a.name, at: AREA_AT[a.id], n: count((p) => p.area === a.id), lit: stars((p) => p.area === a.id), go: () => fitTo(L.latLngBounds(ZONES.filter((z) => z.area === a.id).flatMap((z) => z.ring)), { maxZoom: 14.25 }) }))
+      : ZONES.map((z) => ({ id: z.id, name: zoneName(z), at: z.at, n: count((p) => zoneOf(p) === z.id), lit: stars((p) => zoneOf(p) === z.id), go: () => (onSpot ? fitTo(z.ring, { maxZoom: 16 }) : onZone(z.id)) }));
     const taken = ads.map((p) => { const { x, y } = map.latLngToLayerPoint([p.lat, p.lng]); if (p.rooms) return [x - 48, y - 23, x + 48, y + 23]; const left = x - (p.kind === 'nha-tro' ? 86 : -28); return [left, y - 17, left + 58, y + 17]; });
+    for (const p of litPins()) { const { x, y } = map.latLngToLayerPoint([p.lat, p.lng]); taken.push([x - 70, y - 28, x + 70, y + 66]); }
     const hits = (r) => taken.some((b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
     for (const it of list.sort((a, b) => b.n - a.n)) {
-      const m = L.marker(it.at, { keyboard: true, zIndexOffset: 200, icon: L.divIcon({ className: `vm-zone ${it.id.startsWith('area:') ? 'is-area' : ''}`, html: String(html`<span><b>${it.name}</b>${it.n > 0 && html`<i>${it.n}</i>`}</span>`), iconSize: [0, 0] }) }).addTo(names);
+      const m = L.marker(it.at, { keyboard: true, zIndexOffset: 200, icon: L.divIcon({ className: `vm-zone ${it.id.startsWith('area:') ? 'is-area' : ''}`, html: String(html`<span><b>${it.name}</b>${it.n > 0 && html`<i>${it.n}</i>`}${it.lit > 0 && html`<em>★${it.lit}</em>`}</span>`), iconSize: [0, 0] }) }).addTo(names);
       const el = m.getElement();
       el.dataset.zone = it.id;
       el.setAttribute('aria-label', it.n ? `${it.name}: ${t('vm.count', { n: it.n })}` : it.name);
@@ -190,7 +201,9 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     drawNames();
     ads.forEach(adMark);
     const zoom = map.getZoom();
-    const visible = showsPins() ? places : places.filter((p) => !zoneOf(p) && zoom >= NAMES); // nơi không thuộc khu nào (sân bay, đảo cửa khẩu) thì vẫn có ghim
+    const lit = litPins();
+    for (const g of groupPins(lit.map((p) => ({ ...map.project([p.lat, p.lng], zoom), p })), 60)) g.items.forEach(({ p }, i) => litPin(p, (i - (g.items.length - 1) / 2) * 56));
+    const visible = (showsPins() ? places : places.filter((p) => !zoneOf(p) && zoom >= NAMES)).filter((p) => !lit.includes(p)); // nơi không thuộc khu nào (sân bay, đảo cửa khẩu) thì vẫn có ghim
     const spots = visible.filter((p) => p.id !== chosen || zoom >= CLOSE).map((p) => { const { x, y } = map.project([p.lat, p.lng], zoom); return { x, y, p }; });
     for (const g of groupPins(spots, zoom >= CLOSE ? 24 : 46)) {
       if (g.items.length === 1) { pin(g.items[0].p); continue; }
@@ -201,7 +214,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
       m.getElement().setAttribute('aria-label', t('vm.many', { n: g.items.length }));
     }
     const now = places.find((p) => p.id === chosen);
-    if (now && !(zoom >= CLOSE && visible.includes(now))) pin(now);
+    if (now && !lit.includes(now) && !(zoom >= CLOSE && visible.includes(now))) pin(now);
     if (held) [...box.querySelectorAll(`[data-${held[0]}]`)].find((e) => e.dataset[held[0]] === held[1])?.focus({ preventScroll: true });
   };
   map.on('zoomstart', () => walkers.forEach((m) => m.getElement()?.classList.remove('is-gliding'))); // phóng bản đồ thì hình nhảy theo ngay

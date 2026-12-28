@@ -11,7 +11,7 @@ import { listStores, getStore, countAdsByArea, listRooms } from '../services/mar
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
-import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -42,7 +42,8 @@ const openTag = (p) => p.isOpen !== null && html`<span class="${p.isOpen ? 'is-o
 const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<button class="btn ${cls}" data-go="${p.id}">${icon('navigation')}${t(p.isHome ? 'land.toZone' : 'contact.directions')}</button>`
   : p.address ? html`<a class="btn ${cls}" href="${directionsUrl({ address: p.address, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a>` : '');
 const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}">${t('vm.details')}</a>`;
-const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
+const freeRooms = (v) => `${t('shop.map.free', { n: v.n })}${v.from ? ` · ${t('land.from', { price: formatPrice(v.from) })} MOP` : ''}`;
+const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy && html`<small class="vm-price">${freeRooms(p.vacancy)}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
   ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`
@@ -86,7 +87,8 @@ export async function mapPage() {
   let isNamed = parseHash().query.lop !== undefined; // địa chỉ có ghi nhóm hay không
   const wantsAds = () => Object.keys(AD_GROUPS).some((g) => on.has(g));
   let rooms = null; // phòng trọ theo khu, chỉ ở bản đồ người Việt; null: chưa đọc được, khi đó dùng con số theo khu vực lớn
-  const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn ? listRooms().catch(quiet) : null]); if (list) rooms = roomSpots(list); return n; };
+  let free = new Map(); // phòng còn trống của từng chủ trọ
+  const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn ? listRooms().catch(quiet) : null]); if (list) { rooms = roomSpots(list); free = vacancies(list); } return n; };
   const allAds = (muc = '') => [...(isVn && rooms ? rooms : []), ...areaAds(counts).filter((p) => (muc ? p.kind === muc && !rooms : !(isVn && rooms && p.kind === 'nha-tro')))];
   const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   let counts = firstCounts; // null: chưa cần đọc, undefined: đọc hỏng
@@ -94,7 +96,7 @@ export async function mapPage() {
   let places = allPlaces(stores ?? [], community ?? []);
   const asked = [...places, ...allAds()].find((p) => p.id === state().chon); // mở liên kết tới một nơi thuộc nhóm đang tắt: bật nhóm đó cho lần xem này
   if (asked && isVn && asked.source !== 'ads' && !isViet(asked)) { isVn = false; on.clear(); openingGroups(opened).forEach((g) => on.add(g)); }
-  if (asked && !isViet(asked) && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
+  if (asked && !isVn && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
   const pool = (muc) => (isVn ? places.filter((p) => inVietChip(p, muc)) : places);
   const shownGroups = () => (isVn ? null : on); // bản đồ người Việt đã lọc sẵn, không lọc theo nhóm nữa
 
@@ -204,7 +206,8 @@ export async function mapPage() {
         $('[data-count]').textContent = `${t('vm.count', { n: found.length })}${here ? ` · ${t('bus.straight')}` : ''}`;
         $('[data-ads]').innerHTML = String(html`${adLinks()}`);
         const isRooms = state().muc === 'nha-tro';
-        if (isRooms) { $('[data-count]').textContent = t('land.rooms', { n: ads.reduce((n, p) => n + p.count, 0) }); $('[data-ads]').innerHTML = String(html`${ads.filter((p) => p.rooms).map(roomRow)}${adLinks().slice(0, 1)}`); listBox.innerHTML = ''; return; }
+        // Nhà trọ: phòng theo khu, rồi các chủ trọ đã xác minh.
+        if (isRooms) { $('[data-count]').textContent = t('land.rooms', { n: ads.reduce((n, p) => n + p.count, 0) }); $('[data-ads]').innerHTML = String(html`${ads.filter((p) => p.rooms).map(roomRow)}${adLinks().slice(0, 1)}`); listBox.innerHTML = found.length ? String(html`<div class="vm-list">${found.map(card)}</div>`) : ''; markCard(); return; }
         listBox.innerHTML = String(found.length ? html`<div class="vm-list">${found.slice(0, shown).map(card)}</div>
           ${found.length > shown && html`<button class="btn btn-quiet btn-block" data-more>${t('list.more')}</button>`}` : html`${empty(state())}`);
         markCard();
@@ -217,7 +220,7 @@ export async function mapPage() {
         chosen = p ? id : null;
         if (state().chon !== (chosen ?? '')) save({ chon: chosen });
         chosenBox.hidden = !p;
-        chosenBox.innerHTML = p ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button><div class="vm-pick-main">${isAd ? html`<span class="vm-nophoto is-${p.tone}">${icon(kindIcon(p.kind))}</span>` : html`<span class="vm-photo">${picture(p)}</span>`}<div class="vm-text">${p.rooms ? roomFacts(p) : isAd ? adFacts(p) : facts(p)}</div></div><div class="vm-actions">${isAd ? adActions(p) : html`${goButton(p, 'btn-small btn-quiet')}<a class="btn btn-small btn-primary" href="${p.href}">${t('vm.seeDetails')}</a>`}</div>`) : '';
+        chosenBox.innerHTML = p ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button><div class="vm-pick-main">${isAd ? html`<span class="vm-nophoto is-${p.tone}">${icon(kindIcon(p.kind))}</span>` : html`<span class="vm-photo">${picture(p)}</span>`}<div class="vm-text">${p.rooms ? roomFacts(p) : isAd ? adFacts(p) : facts(p)}</div></div><div class="vm-actions">${isAd ? adActions(p) : html`${goButton(p, 'btn-small btn-quiet')}${p.source === 'store' && p.kind === 'nha-tro' ? html`<a class="btn btn-small btn-primary" href="#/cua-hang/${p.id}">${t('shop.map.landlord')}${icon('chevron-right')}</a>` : html`<a class="btn btn-small btn-primary" href="${p.href}">${t('vm.seeDetails')}</a>`}`}</div>`) : '';
         mapBox.parentElement.classList.toggle('has-pick', Boolean(p));
         view?.pick(chosen, { move });
         markCard();
@@ -239,7 +242,7 @@ export async function mapPage() {
       };
       const update = () => {
         const { q, khu, vung, muc } = state();
-        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
         paintChips(muc);
         ads = muc && muc !== 'nha-tro' ? [] : findOnMap(allAds(muc), { q, khu, vung, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();

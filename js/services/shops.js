@@ -22,3 +22,6 @@ export async function saveShopPage(store, { today, prices, photos }) {
 /** Xin quản trị viên đến tận nơi. Giờ xin do database ghi. */
 export const askVisit = (id) => api.update('stores', one(id), { verify_asked_at: new Date().toISOString() });
 export const listVisitAsks = () => api.select('stores', [['select', 'id,name,area,address,verify_asked_at'], ['verify_asked_at', 'not.is.null'], ['order', 'verify_asked_at']]);
+
+/** Cho nổi 24 giờ; database giới hạn mỗi ngày một lượt. */
+export const boostStore = (id) => api.rpc('boost_store', { p_store: id });

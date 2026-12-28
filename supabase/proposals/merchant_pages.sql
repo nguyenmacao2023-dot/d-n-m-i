@@ -78,8 +78,8 @@ declare s public.stores; v_day date := (now() at time zone 'Asia/Macau')::date;
 begin
   select * into s from public.stores where id = p_store and owner_id = auth.uid() for update;
   if not found then raise exception 'Chỉ chủ cửa hàng được thực hiện' using errcode = '42501'; end if;
-  if s.is_hidden or not s.is_verified then raise exception 'Cửa hàng chưa được xác minh' using errcode = 'CB010'; end if;
-  if s.boost_day = v_day then raise exception 'Hôm nay đã dùng lượt cho nổi' using errcode = 'CB011'; end if;
+  if s.is_hidden or not s.is_verified then raise exception 'Cửa hàng chưa được xác minh' using errcode = 'CB012'; end if;
+  if s.boost_day = v_day then raise exception 'Hôm nay đã dùng lượt cho nổi' using errcode = 'CB013'; end if;
   update public.stores set boost_until = now() + interval '24 hours', boost_day = v_day where id = p_store;
   return now() + interval '24 hours';
 end $$;

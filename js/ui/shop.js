@@ -1,6 +1,7 @@
 // Các phần của trang cửa hàng theo nghề.
 import { t, term } from '../core/i18n.js';
 import { areaName } from '../core/config.js';
+import { macaoToday, formatDateTime } from '../core/format.js';
 import { availabilityOf } from '../data/categories.js';
 import { housesOf } from '../services/houses.js';
 import { html } from '../core/html.js';
@@ -17,8 +18,14 @@ const gates = (s) => html`<h2>${icon('clock')}${t('shop.unverified')}</h2>
     <li>${icon('lock')}${t('shop.no.map')}</li><li>${icon('lock')}${t('shop.no.boost')}</li></ul>
   ${s.askedVisit ? html`<p class="notice">${t('shop.visitSent')}</p>` : html`<button class="btn btn-primary btn-block" data-action="ask-visit" data-id="${s.id}">${icon('phone')}${t('shop.askVisit')}</button>`}`;
 
+/* Mỗi ngày (giờ Macao) một lượt, sáng 24 giờ; database tính lượt. */
+const boost = (s) => html`<div data-shop-boost><h2>${icon('map-pin')}${t('shop.boost.title')}</h2><p class="muted small">${t('shop.boost.text')}</p>
+  ${s.boostUntil && html`<p class="notice">${t('shop.boost.until', { time: formatDateTime(s.boostUntil) })}</p>`}
+  ${s.boostDay === macaoToday() ? html`<p class="muted small">${t('shop.boost.none')}</p>` : html`<button class="btn btn-primary btn-block" data-action="boost" data-id="${s.id}">${icon('sparkles')}${t('shop.boost.go')}</button>`}
+  ${!s.hasMap && !s.areaOnly && s.storeType !== 'Dịch vụ tại nhà' && html`<p class="notice notice-warn">${t('shop.boost.needPin')} <a class="text-btn" href="#/cua-hang/${s.id}/sua">${t('shop.boost.pin')}</a></p>`}</div>`;
+
 /** Chỉ chủ cửa hàng thấy. */
-export const shopOwner = (s) => html`<section class="card shop-owner" data-shop-owner>${!s.isVerified && gates(s)}
+export const shopOwner = (s) => html`<section class="card shop-owner" data-shop-owner>${s.isVerified ? boost(s) : gates(s)}
   <a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('shop.edit')}</a></section>`;
 
 export const shopPrices = (s) => s.prices.length > 0 && html`<section class="block" data-shop-prices><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.prices`)}</h2></div>
@@ -42,5 +49,6 @@ export function shopRooms(s, listings, mine) {
   return html`<section class="block" data-shop-rooms><div class="block-head"><h2>${t('shop.rent.rooms')}</h2></div>
     ${houses.length > 0 && html`<p class="muted small">${t('shop.rent.summary', { h: houses.length, n: houses.reduce((n, h) => n + h.free, 0) })}</p>`}
     ${houses.map((h, i) => html`<div class="card house" data-house><h3>${t('shop.rent.house', { n: i + 1 })} · ${h.name || areaName(h.area)}</h3><ul>${h.rooms.map((l) => roomRow(l, mine))}</ul></div>`)}
+    ${houses.some((h) => h.at) && html`<a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/nha">${icon('map-pin')}${t('shop.rent.onMap')}</a>`}
     ${mine && html`<a class="btn btn-quiet btn-block" href="#/dang-tin?category=tim-tro&store=${s.id}">${icon('plus')}${t('shop.rent.add')}</a>`}</section>`;
 }

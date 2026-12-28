@@ -32,12 +32,12 @@ const sentText = (x) => JSON.stringify(x.s.calls(/./).map((c) => [c.path, c.quer
 export default [
   ['ai được lên bản đồ và ở nhóm nào: xác minh, duyệt, chờ, từ chối, ẩn, dịch vụ tại nhà', async (x) => {
     fill(x);
-    const want = { 'Quán đã xác minh Việt': 'viet,cua-hang', 'Quán đã xác minh thường': 'cua-hang', 'Quán chưa xác minh': '', 'Thợ tới tận nhà': '', 'Quán bị ẩn': '', 'Chợ đã duyệt': 'viet', 'Chợ đã kiểm tra': 'viet,cua-hang', 'Chợ chờ duyệt': '', 'Chợ bị từ chối': '', 'Chợ tạm ẩn': '' };
+    const want = { 'Quán đã xác minh Việt': 'viet,cua-hang', 'Quán đã xác minh thường': 'viet,cua-hang', 'Quán chưa xác minh': '', 'Thợ tới tận nhà': 'viet,dich-vu', 'Quán bị ẩn': '', 'Chợ đã duyệt': 'viet', 'Chợ đã kiểm tra': 'viet,cua-hang', 'Chợ chờ duyệt': '', 'Chợ bị từ chối': '', 'Chợ tạm ẩn': '' };
     for (const user of [null, WHO.lan]) { // chủ quán thấy được quán đang ẩn của mình qua API, bản đồ vẫn không hiện
       const page = await x.open(ALL, { user });
       for (const [name, on] of Object.entries(want)) x.same(await onMap(page, name), Boolean(on), `${user ? 'chủ quán' : 'khách'}, bật hết: ${name}`);
       if (user) continue;
-      await search(page, 'đã xác minh'); await only(page, 'viet'); x.same((await names(page)).join(), 'Quán đã xác minh Việt', 'Chỉ Cộng đồng Việt');
+      await search(page, 'đã xác minh'); await only(page, 'viet'); x.same((await names(page)).sort().join(), 'Quán đã xác minh Việt,Quán đã xác minh thường', 'Chỉ Cộng đồng Việt');
       await only(page, 'cua-hang'); x.same((await names(page)).sort().join(), 'Quán đã xác minh Việt,Quán đã xác minh thường', 'Chỉ Cửa hàng');
       await only(page, 'viet', 'cua-hang'); x.same((await names(page)).length, 2, 'Quán thuộc hai nhóm chỉ hiện một lần');
       await search(page, 'Chợ đã'); await only(page, 'cua-hang'); x.same((await names(page)).filter((n) => n.startsWith('Chợ đã')).join(), 'Chợ đã kiểm tra', 'Nơi chưa kiểm tra không vào nhóm Cửa hàng');

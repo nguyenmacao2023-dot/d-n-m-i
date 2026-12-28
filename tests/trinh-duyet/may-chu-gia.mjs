@@ -371,6 +371,16 @@ export function createServer({ categories = {} } = {}) {
       if (row.is_verified) row.verify_asked_at = null; else row.boost_until = null;
       return null;
     },
+    boost_store({ p_store }, me) {
+      const row = db.stores.find((x) => x.id === p_store && x.owner_id === me);
+      if (!row) throw new DbError('42501');
+      if (row.is_hidden || !row.is_verified) throw new DbError('CB012');
+      const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      if (row.boost_day === day) throw new DbError('CB013');
+      row.boost_day = day;
+      row.boost_until = new Date(Date.now() + 86400000).toISOString();
+      return row.boost_until;
+    },
     request_merchant({ p_shop, p_about }, me) { const old = db.merchant_requests.find((r) => r.user_id === me); if (roleOf(me) !== 'user' || old?.status === 'pending') return false; db.merchant_requests = db.merchant_requests.filter((r) => r !== old); db.merchant_requests.push({ id: randomUUID(), user_id: me, shop_name: p_shop, about: p_about, status: 'pending', reply: '', created_at: now() }); return true; },
     start_conversation({ p_listing }, me) {
       const old = db.conversations.find((c) => c.listing_id === p_listing && c.buyer_id === me);

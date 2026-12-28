@@ -87,4 +87,58 @@ export default [
     await page.locator('[data-post] [name=storeId]').waitFor();
     x.same([await page.inputValue('[data-post] [name=storeId]'), await page.inputValue('[data-post] [name=category]')], [id, 'tim-tro'], 'Biểu mẫu chưa chọn sẵn quán và loại tin');
   }],
+  ['cho nổi: chủ đã xác minh bấm một lượt mỗi ngày; chưa xác minh thì không có nút', async (x) => {
+    const id = shop(x, { is_verified: true, latitude: 22.195, longitude: 113.545 });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    await page.click('[data-action=boost]');
+    await x.until(() => storeRow(x, id).boost_until, 'Chưa cho nổi');
+    await page.locator('[data-shop-boost]').getByText(x.t('shop.boost.none')).waitFor();
+    x.same(await page.locator('[data-action=boost]').count(), 0, 'Hết lượt mà vẫn còn nút');
+    const other = shop(x);
+    const not = await x.open(`#/cua-hang/${other}`, { user: WHO.quan });
+    x.same(await not.locator('[data-action=boost], [data-shop-boost]').count(), 0, 'Chưa xác minh mà cho nổi được');
+  }],
+  ['bản đồ: nơi đang nổi sáng to kèm số phòng còn trống; bấm vào thì sang trang chủ trọ', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545, boost_until: ago(-20) });
+    const room = (title, price, more = {}) => x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title, price, area: 'peninsula', category_data: { roomKind: 'Cho thuê', place: { name: 'Iao Hon', lat: 22.2095, lng: 113.5495, near: true } }, ...more });
+    room('Giường một', 1200); room('Giường hai', 1500); room('Giường đã thuê', 900, { is_available: false });
+    const page = await x.open('#/ban-do', { user: WHO.minh });
+    const lit = page.locator(`.vm-boost[data-pin="${id}"]`);
+    await lit.waitFor();
+    const words = `Trọ Cô Ánh ✔ ${x.t('shop.map.free', { n: 2 })} · ${x.t('land.from', { price: '1.200' })}`;
+    x.same((await lit.innerText()).replace(/\s+/g, ' ').replace('🏠 ', ''), words, 'Nhãn nơi đang nổi');
+    await lit.click();
+    const chosen = page.locator('[data-chosen]');
+    x.ok((await chosen.innerText()).includes(x.t('shop.map.free', { n: 2 })), 'Thẻ chọn thiếu số phòng trống');
+    await chosen.locator(`a[href="#/cua-hang/${id}"]`).first().waitFor();
+    await x.go(page, '#/ban-do?muc=nha-tro');
+    x.same(await page.locator(`[data-card="${id}"]`).count(), 1, 'Chọn Nhà trọ phải thấy chủ trọ');
+  }],
+  ['chủ trọ có nhiều nhà: bản đồ đánh số từng nhà kèm số chỗ trống', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true });
+    const room = (title, name, lat, more = {}) => x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title, price: 1200, area: 'peninsula', category_data: { roomKind: 'Cho thuê', place: { name, lat, lng: 113.5495, near: true } }, ...more });
+    room('A', 'Iao Hon', 22.2095, { published_at: ago(72) }); room('B', 'Toi San', 22.205);
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh });
+    await page.click(`a[href="#/cua-hang/${id}/nha"]`);
+    await page.locator('[data-house-map] .vm-pin').nth(1).waitFor();
+    x.same(await page.locator('[data-house-map] .vm-pin').allInnerTexts().then((l) => l.map((v) => v.trim()).sort()), ['1', '2'], 'Ghim đánh số');
+    x.ok((await page.locator('#main').innerText()).includes(x.t('shop.rent.summary', { h: 2, n: 2 })), 'Thiếu dòng tổng');
+    x.same(await page.locator('[data-house] h3').allInnerTexts(), [x.t('shop.rent.house', { n: 1 }) + ' · Iao Hon', x.t('shop.rent.house', { n: 2 }) + ' · Toi San'], 'Danh sách nhà');
+  }],
+  ['làm tại nhà: tích một ô thì không cần địa chỉ, trang quán chỉ hiện khu', async (x) => {
+    const page = await x.open('#/mo-cua-hang', { user: WHO.quan });
+    const form = page.locator('[data-store]');
+    await form.locator('[name=name]').fill('Cô Mai may vá');
+    await form.locator('[name=storeType]').selectOption('May vá');
+    await form.locator('[name=area]').selectOption('taipa');
+    await form.locator('[name=areaOnly]').check();
+    x.same([await form.locator('[name=address]').isVisible(), await form.locator('[name=pin]').isVisible()], [false, false], 'Vẫn hỏi địa chỉ');
+    await form.locator('[name=phone]').fill('66123456');
+    await form.locator('[type=submit]').click();
+    await x.until(() => x.s.db.stores.some((r) => r.name === 'Cô Mai may vá'), 'Chưa mở được');
+    const row = x.s.db.stores.find((r) => r.name === 'Cô Mai may vá');
+    x.same([row.area_only, row.address, row.latitude], [true, '', null], 'Vẫn lưu địa chỉ');
+    await page.locator('[data-area-only]').waitFor();
+    x.same(await page.locator('[data-action=location]').count(), 0, 'Còn nút xem đúng nhà');
+  }],
 ];

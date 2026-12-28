@@ -527,3 +527,8 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .room-row a small { color: var(--text-2); }
 .room-state { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font-size: 14px; font-weight: 600; }
 .room-state.is-free { border-color: var(--ok); color: var(--ok); }
+.tick { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; }
+.tick input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); }
+.tick b, .tick small { display: block; font-size: 15px; }
+.tick small { color: var(--text-2); font-size: 14px; font-weight: 400; }
+p.store-place { cursor: default; }

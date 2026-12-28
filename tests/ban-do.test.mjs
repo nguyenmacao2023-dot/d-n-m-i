@@ -40,7 +40,7 @@ test('địa điểm mẫu: ghi rõ là mẫu, trong Macao, không có số đi�
 test('cửa hàng ẩn hoặc chưa xác minh không lên bản đồ; liên hệ không bị kéo theo; tọa độ thiếu hoặc ngoài Macao thì không có ghim', () => {
   const on = (more) => M.allPlaces([store({ storeType: 'Nhà hàng Việt Nam', isVerified: true, ...more })], []).some((p) => p.id === 's1');
   assert.ok(on({}));
-  for (const bad of [{ isHidden: true }, { isVerified: false }, { storeType: 'Dịch vụ tại nhà' }]) assert.ok(!on(bad), JSON.stringify(bad));
+  for (const bad of [{ isHidden: true }, { isVerified: false }]) assert.ok(!on(bad), JSON.stringify(bad));
   assert.doesNotMatch(JSON.stringify(M.fromStore(store())), /85312345678/);
   for (const bad of [{ latitude: null, longitude: null }, { latitude: 10.77, longitude: 106.7 }, { latitude: 'x', longitude: 1 }]) assert.equal(M.fromStore(store(bad)).lat, null);
 });
@@ -48,9 +48,10 @@ test('tìm không dấu theo tên, loại, địa chỉ; kết hợp với bộ 
   const all = [store(), store({ id: 's2', name: 'Tiệm tóc Lan', storeType: 'Làm đẹp', area: 'peninsula', address: 'Areia Preta' })].map(M.fromStore);
   const ids = (o) => M.findOnMap(all, o).map((p) => p.id);
   assert.deepEqual(ids({ q: 'pho ha noi' }), ['s1']);
-  assert.deepEqual(ids({ q: 'dich vu' }), ['s2']);
+  assert.deepEqual(ids({ q: 'lam dep' }), ['s2']);
   assert.deepEqual(ids({ q: 'areia' }), ['s2']);
-  assert.deepEqual(ids({ q: 'areia', on: new Set(['cua-hang', 'viet']) }), []);
+  assert.deepEqual(ids({ q: 'areia', on: new Set(['cua-hang']) }), []);
+  assert.deepEqual(ids({ q: 'areia', on: new Set(['cua-hang', 'viet']) }), ['s2']);
   assert.deepEqual(ids({ khu: 'peninsula' }), ['s2']);
   assert.deepEqual(ids({ khu: 'taipa', on: new Set(['dich-vu']) }), []);
   assert.deepEqual(ids({}), ['s1', 's2']);
@@ -121,9 +122,10 @@ test('nơi cộng đồng đề xuất: nhãn riêng, không bao giờ thành "C
 test('một nơi thuộc nhiều nhóm nhưng chỉ có một bản ghi; chưa rõ tiêu chí thì không vào Cộng đồng Việt', () => {
   const place = (more) => ({ id: 'p1', name: 'Chợ A', kind: 'cho-viet', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.15, longitude: 113.55, checked_at: null, ...more });
   const groups = (stores, places) => { const all = M.allPlaces(stores, places); assert.equal(new Set(all.map((p) => p.id)).size, all.length, 'có mã hiện hai lần'); return all.find((p) => ['s1', 'p1'].includes(p.id))?.groups; };
+  // Đã đến tận nơi xác minh thì cửa hàng nào cũng lên bản đồ người Việt.
   assert.deepEqual(groups([store({ isVerified: true, storeType: 'Nhà hàng Việt Nam' })], []), ['viet', 'cua-hang']);
-  assert.deepEqual(groups([store({ isVerified: true, name: 'Phở Việt' })], []), ['cua-hang'], 'không đoán theo tên quán');
-  assert.deepEqual(groups([store({ isVerified: true, storeType: 'Làm đẹp' })], []), ['dich-vu']);
+  assert.deepEqual(groups([store({ isVerified: true })], []), ['viet', 'cua-hang']);
+  assert.deepEqual(groups([store({ isVerified: true, storeType: 'Làm đẹp' })], []), ['viet', 'dich-vu']);
   assert.deepEqual(groups([], [place()]), ['viet'], 'chưa kiểm tra thông tin thì chưa vào nhóm chủ đề');
   assert.deepEqual(groups([], [place({ checked_at: '2026-12-24T00:00:00Z' })]), ['viet', 'cua-hang']);
   assert.deepEqual(groups([], [place({ checked_at: '2026-12-24T00:00:00Z', kind: 'cong-dong' })]), ['viet']);
@@ -236,4 +238,25 @@ test('khu đổi tên: tên cũ và tên mới tìm ra cùng nơi, tin rao nhậ
   }
   assert.equal(M.zoneOf({ lat: 22.1578286, lng: 113.5746547 }), 'san-bay', 'nhà ga'); assert.equal(M.zoneOf({ lat: 22.15942, lng: 113.57466 }), 'san-bay', 'ga tàu điện sân bay');
   assert.equal(M.zoneOf({ lat: 22.156, lng: 113.584 }), 'san-bay', 'bãi đậu'); assert.equal(M.zoneOf({ lat: 22.1635598, lng: 113.5760238 }), 'bac-an', 'bến phà Taipa');
+});
+
+test('mỗi nghề vào đúng nút lọc trên bản đồ người Việt', () => {
+  const chip = (storeType, muc) => M.inVietChip(M.fromStore(store({ isVerified: true, storeType })), muc);
+  for (const [type, muc] of [['Nhà trọ', 'nha-tro'], ['May vá', 'sua-do'], ['Sửa chữa', 'sua-chua'], ['Làm đẹp', 'lam-dep'], ['Quán ăn', 'quan'], ['Cửa hàng tạp hóa', 'tap-hoa']]) assert.ok(chip(type, muc), `${type} → ${muc}`);
+  assert.ok(!chip('May vá', 'nha-tro') && !chip('Nhà trọ', 'quan'));
+  assert.equal(M.kindFace('nha-tro'), '🏠');
+});
+
+test('người làm tại nhà: chỉ đặt theo khu, không địa chỉ, không đúng nhà', () => {
+  for (const s of [store({ isVerified: true, areaOnly: true }), store({ isVerified: true, storeType: 'Dịch vụ tại nhà' })]) {
+    const p = M.fromStore(s);
+    assert.deepEqual([p.isHome, p.address, p.area], [true, '', 'taipa']);
+    assert.ok(Math.abs(p.lat - 22.158) < 0.004 && Math.abs(p.lng - 113.557) < 0.004, `${p.lat},${p.lng}`);
+  }
+});
+
+test('đang cho nổi thì đánh dấu; hết giờ thì thôi', () => {
+  const until = (ms) => new Date(Date.now() + ms).toISOString();
+  assert.equal(M.fromStore(store({ isVerified: true, boostUntil: until(3600000) })).boost, true);
+  assert.equal(M.fromStore(store({ isVerified: true, boostUntil: '' })).boost, false);
 });

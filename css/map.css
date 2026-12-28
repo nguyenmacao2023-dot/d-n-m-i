@@ -172,3 +172,14 @@
 .vm-note { position: absolute; z-index: 3; left: var(--edge); right: calc(var(--edge) + 54px); bottom: 96px; align-items: center; margin: 0; padding-right: 0; box-shadow: var(--float); } .vm-note[hidden] { display: none; }
 .vm-note > span { flex: 1; min-width: 0; } .vm-note .vm-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-block: -8px; }
 @media (min-width: 860px) { .vm-note { right: auto; max-width: 396px; } }
+
+/* Nơi đang cho nổi */
+.vm-boost { display: grid; place-items: center; }
+.vm-boost-face { width: 46px; height: 46px; display: grid; place-items: center; border: 3px solid var(--gold); border-radius: 50%; background: #fff; color: #13233a; font-size: 23px; box-shadow: 0 0 0 5px rgb(242 183 5 / .4), 0 4px 12px rgb(16 51 74 / .35); animation: vm-glow 1.6s ease-in-out infinite alternate; }
+.vm-boost.is-on .vm-boost-face { width: 54px; height: 54px; font-size: 27px; }
+@keyframes vm-glow { to { box-shadow: 0 0 0 12px rgb(242 183 5 / .14), 0 4px 12px rgb(16 51 74 / .35); } }
+@media (prefers-reduced-motion: reduce) { .vm-boost-face { animation: none; } }
+.vm-boost-tag { position: absolute; top: 54px; left: 50%; translate: -50% 0; width: max-content; max-width: 180px; padding: 4px 9px; border-radius: 10px; background: #fff; color: #13233a; text-align: center; font-size: 12.5px; line-height: 1.3; box-shadow: 0 2px 8px rgb(16 51 74 / .3); }
+.vm-boost-tag b, .vm-boost-tag small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vm-zone em { padding: 0 5px; border-radius: 9px; background: var(--gold); color: #13233a; font-size: 12px; font-style: normal; line-height: 18px; text-shadow: none; }
+.house-map { position: relative; height: 320px; margin-bottom: 14px; padding: 0; overflow: hidden; }

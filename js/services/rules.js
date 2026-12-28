@@ -182,8 +182,8 @@ export function validateStore(input) {
   if ([...name].length < 2 || name.length > LIMITS.storeName) errors.name = t('store.error.name');
   if (!input.storeType) errors.storeType = t('store.error.type');
   if (!AREAS.some((a) => a.id === input.area)) errors.area = t('error.chooseArea');
-  if (!input.address?.trim()) errors.address = t('store.error.address');
-  const { error } = readPin(input.pin);
+  if (!input.areaOnly && !input.address?.trim()) errors.address = t('store.error.address');
+  const { error } = readPin(input.areaOnly ? '' : input.pin);
   if (error) errors.pin = error;
   const day = wrongDay(input.days);
   if (day >= 0) errors.hours = t('store.error.hours', { day: DAY_NAMES[day] });
@@ -194,8 +194,9 @@ export function validateStore(input) {
 }
 /** Chuyển nội dung form thành dữ liệu để lưu. Chỉ gọi sau khi validateStore không còn lỗi. */
 export function storeFields(input) {
-  const { pin } = readPin(input.pin);
-  return { name: input.name.trim(), storeType: input.storeType, description: input.description?.trim() ?? '', area: input.area, address: input.address.trim(), latitude: pin?.[0] ?? null, longitude: pin?.[1] ?? null,
+  const areaOnly = Boolean(input.areaOnly); // làm tại nhà: địa chỉ và ghim không rời máy
+  const { pin } = readPin(areaOnly ? '' : input.pin);
+  return { name: input.name.trim(), storeType: input.storeType, description: input.description?.trim() ?? '', area: input.area, areaOnly, address: areaOnly ? '' : input.address.trim(), latitude: pin?.[0] ?? null, longitude: pin?.[1] ?? null,
     // Không ghi ngày nào nghĩa là chưa khai báo giờ, không phải nghỉ cả tuần.
     openingHours: input.days.some((d) => d.length) ? input.days.map((d) => d.map(([open, close]) => (open === '00:00' && close === '00:00' ? ['00:00', '24:00'] : [open, close]))) : null,
     contacts: Object.fromEntries([['phone', input.phone.trim()], ['whatsapp', input.whatsapp?.trim() ?? ''], ...STORE_LINKS.map((l) => [l.key, readLink(l, input[l.key])])].filter(([, v]) => v)) };

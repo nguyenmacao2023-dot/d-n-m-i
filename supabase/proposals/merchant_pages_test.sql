@@ -13,7 +13,7 @@ grant execute on function t.quan(jsonb) to anon, authenticated;
 
 select t.login('CHU');
 select public.save_store(t.id('q1'), t.quan('{"latitude":22.19,"longitude":113.54}'));
-select t.is('chưa xác minh thì không cho nổi', t.code($$select public.boost_store(t.id('q1'))$$) = 'CB010');
+select t.is('chưa xác minh thì không cho nổi', t.code($$select public.boost_store(t.id('q1'))$$) = 'CB012');
 select t.is('mở cửa hàng: mặc định chưa có gì', (select not area_only and price_list = '[]' and gallery = '{}' and boost_until is null and latitude is not null from public.stores where id = t.id('q1')));
 select t.is('chủ không tự đặt giờ nổi', t.code($$update public.stores set boost_until = now() + interval '1 year' where id = t.id('q1')$$) = '42501');
 select t.is('chủ không tự đặt ngày đã dùng', t.code($$update public.stores set boost_day = null where id = t.id('q1')$$) = '42501');
@@ -40,7 +40,7 @@ select t.is('người khác không cho nổi hộ được', t.code($$select pub
 select t.login('CHU');
 select t.is('đã xác minh: cho nổi được', t.code($$select public.boost_store(t.id('q1'))$$) = 'ok');
 select t.is('sáng đúng 24 giờ', (select boost_until between now() + interval '23 hours 59 minutes' and now() + interval '24 hours' from public.stores where id = t.id('q1')));
-select t.is('một ngày chỉ một lượt', t.code($$select public.boost_store(t.id('q1'))$$) = 'CB011');
+select t.is('một ngày chỉ một lượt', t.code($$select public.boost_store(t.id('q1'))$$) = 'CB013');
 select t.login('guest'); select t.is('khách đọc được giờ nổi', (select boost_until is not null from public.stores where id = t.id('q1')));
 select t.is('khách không gọi được cho nổi', t.code($$select public.boost_store(t.id('q1'))$$) = '42501');
 select t.login('CHU'); select public.save_store(t.id('q1'), t.quan('{"name":"Trọ Đổi Tên"}'));
