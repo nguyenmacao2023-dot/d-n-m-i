@@ -22,22 +22,27 @@ const aliasesOf = (name) => {
 /* Lấy lại đúng đoạn chữ có dấu tương ứng với phần không dấu còn lại. */
 const slice = (name, short) => { const all = fold(name).trim().split(/\s+/); const n = short.split(/\s+/).length; const at = all.findIndex((_, i) => all.slice(i, i + n).join(' ') === short); return [at, at + n]; };
 /* Tên quá chung thì không dùng để đoán: hỏi "công viên ở đâu" không phải hỏi một công viên nào. */
-const COMMON = new Set(['cua khau', 'san bay', 'trung tam', 'nha hang', 'khach san', 'cong vien', 'quan an', 'sieu thi', 'benh vien', 'thu vien', 'buu dien', 'nha tho', 'bao tang', 'nha tro', 'phong tro', 'tiem toc', 'cua hang']);
+const COMMON = new Set(['cua khau', 'san bay', 'trung tam', 'nha hang', 'khach san', 'cong vien', 'quan an', 'sieu thi', 'benh vien', 'thu vien', 'buu dien', 'nha tho', 'bao tang', 'nha tro', 'phong tro', 'tiem toc', 'cua hang',
+  // Không ở Macao: "đi hồng kông bằng gì" không phải hỏi cây cầu Hồng Kông – Chu Hải – Macao.
+  'hong kong', 'zhuhai', 'chu hai']);
 
 /* Tên khu đọc theo âm Hán Việt, có người gọi vậy; trên bản đồ thì vẫn hiện tên quen. */
 const READ = { 'quan-ap': 'Quan Áp', 'khoai-tu-co': 'Khoái Tử Cơ', 'huu-han': 'Hựu Hán', 'hac-sa-hoan': 'Hắc Sa Hoàn', 'tan-kieu': 'Tân Kiều', 'sa-le-dau': 'Sa Lê Đầu', 'thap-thach': 'Tháp Thạch', 'tan-khau-ngan': 'Tân Khẩu Ngạn', 'lo-hoan': 'Lộ Hoàn' };
+
+/* Tên bà con gọi theo tai nghe hay theo chữ Hán, khác tên ghi trên bản đồ. */
+const CALLED = { 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'] };
 
 /** Danh sách tên để so. Khu và mốc đứng trước nơi thường; giống nhau thì khu thắng. */
 export function spotNames(places) {
   const names = [];
   const add = (spot, list) => { for (const name of new Set(list.filter(Boolean).flatMap((x) => x.split(/\s*[/・–(),·]\s*/)).filter(Boolean).flatMap(aliasesOf))) {
     const ready = readyName(name);
-    if (/\p{Script=Han}/u.test(name) || (COMMON.has(ready.plain) && name !== spot.name) || ready.sound.length < 4 || (ready.size < 2 && ready.sound.length < 6)) continue;
+    if (/\p{Script=Han}/u.test(name) || (COMMON.has(ready.plain) && fold(name) !== fold(spot.name)) || ready.sound.length < 4 || (ready.size < 2 && ready.sound.length < 6)) continue;
     names.push({ spot, ready });
   } };
   for (const [name, ways, area, [lat, lng]] of LANDMARKS) add({ id: ways[0].replace(/ /g, '-'), kind: 'mark', name, area, lat, lng }, [name, ...ways]);
   for (const z of ZONES) if (z.id !== 'khu-a') add({ id: z.id, kind: 'zone', name: z.vi, zh: z.zh, pt: z.pt, area: z.area, lat: z.at[0], lng: z.at[1] }, [z.vi, z.find, z.khac, READ[z.id], z.pt]);
-  for (const p of places) if (!['dong', 'demo'].includes(p.status)) add({ id: p.id, kind: p.source === 'office' ? 'office' : 'place', name: p.name, area: p.area, address: p.address, lat: p.lat, lng: p.lng, href: p.href }, [p.name.replace(/\s*\(.*$/, '')]);
+  for (const p of places) if (!['dong', 'demo'].includes(p.status)) add({ id: p.id, kind: p.source === 'office' ? 'office' : 'place', name: p.name, area: p.area, address: p.address, lat: p.lat, lng: p.lng, href: p.href }, [p.name.replace(/\s*\(.*$/, ''), ...(CALLED[p.id] ?? [])]);
   return names;
 }
 /** Chỗ được nhắc trong câu, hoặc null. */
@@ -65,12 +70,16 @@ export function spotNear(text, said) {
 export const zoneAround = (spot) => (spot.kind === 'zone' || !spot.lat ? null : findZone(zoneOf(spot)));
 
 let names = null;
+let places = [];
 let loading = null;
+/** Mọi nơi đã nạp để dò tên, dùng lại khi tìm theo loại. */
+export const knownPlaces = () => places;
+const keep = (list) => { places = list; names = spotNames(list); };
 /** Nạp tên mọi chỗ trên bản đồ: phần có sẵn trong app trước, cửa hàng và nơi bà con đề xuất (phải hỏi máy chủ) thêm vào sau. */
 export function loadSpots() {
   loading ??= loadDirectory().then(() => {
-    names = spotNames(allPlaces([], []));
-    Promise.all([listStores(), listPlaces()]).then(([stores, places]) => { names = spotNames(allPlaces(stores ?? [], places ?? [])); })
+    keep(allPlaces([], []));
+    Promise.all([listStores(), listPlaces()]).then(([stores, spots]) => { keep(allPlaces(stores ?? [], spots ?? [])); })
       .catch(() => { setTimeout(() => { loading = null; }, 30000); }); // mất mạng: vẫn dùng phần có sẵn, lát nữa thử lại
   }).catch((error) => { loading = null; throw error; });
   return loading;

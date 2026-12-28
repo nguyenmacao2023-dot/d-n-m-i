@@ -1,0 +1,137 @@
+// Tủ tài liệu của Sen: pháp luật, thủ tục, cơ quan (và sự kiện, Báo Mèo khi được hỏi tới). Tìm ngay trên máy vài mục đúng nhất rồi gửi kèm câu hỏi,
+// để AI trả lời theo đó chứ không tự nghĩ ra. Không bao giờ gửi giấy tờ riêng hay vị trí của người dùng.
+import { fold, macaoToday } from '../core/format.js';
+import { ALL as LAW, listArticles } from '../data/law.js';
+import { PLACES } from '../data/places.js';
+import { TASKS } from '../data/gov-tasks.js';
+import { OFFICES, getOffice } from '../data/gov-places.js';
+
+export const FACTS_MAX = 4000; // máy chủ cũng cắt ở mức này (supabase/functions/sen)
+const EACH = 1100;
+
+/* Lời bà con hay hỏi → tài liệu. Viết không dấu; mỗi vế là một cách nói. Bài nào thêm mà chữ trong tựa đã đủ quen thì khỏi ghi. */
+const KEYS = {
+  'luong-toi-thieu': 'luong (toi thieu|thap nhat|can ban|co ban|it nhat)|luong gio|tra luong thap|muc luong',
+  'phep-nam-thai-san': 'thai san|(co|mang) (bau|thai)|bau bi|sinh con duoc nghi|nghi (sinh|de)|phep nam|ngay phep|nghi phep|nghi may ngay|(ngay|duoc) nghi (co luong|bao nhieu)|nghi (le|om|benh)|le co (duoc )?tra luong',
+  'nghi-viec-6-thang': 'cam (6|sau) thang|(6|sau) thang|nghi viec|bi (chu |cho )?(duoi|sa thai|nghi)|duoi viec|sa thai|thoi viec|(doi|chuyen|nhay|sang) (chu|viec|cong ty)|chu (moi|khac)|bo viec|xin nghi',
+  'gia-han-the-lao-dong': '(gia han|het han|sap het han|lam lai|doi) .*(the xanh|the lao dong|visa lao dong|blue card)|(the xanh|the lao dong|blue card) .*(gia han|het han)',
+  'gia-han-luu-tru': '(xin|muon) (them|o them)|o them|gia han (visa|luu tru|o lai)|het han (o lai|luu tru|visa)|o lai them',
+  'qua-han-luu-tru': 'qua han|qua ngay|o lo|het han .*(phat|o lai)|(phat|tru xuat) .*(qua han|visa)|o (chui|lau)',
+  'vn-o-lai-trai-phep': 'o (lai )?(chui|trai phep)|bo tron|tron (o lai|ra ngoai)|khong ve nuoc|het hop dong .*o lai',
+  'ly-lich-tu-phap': 'ly lich( tu phap)?|phieu so 2', 'vn-ly-lich-tu-phap': 'ly lich( tu phap)?|vneid',
+  'viec:ly-lich-macao': 'ly lich .*macao?u?|giay (hanh kiem|khong co tien an)|tien an',
+  'qua-cua-khau-mong-mat': 'mong mat|quet mat|(qua|di) cua khau|(xep hang|qua) hai quan|cong tu dong',
+  'le-phi-bang-lai': '(gia han|doi|phi|le phi|tien) .*bang lai|bang lai .*(gia han|het han|phi|bao nhieu)',
+  'lai-xe-bang-nuoc-ngoai': 'bang lai|lai xe|chay xe (may|hoi)?|thi (bang|lai)|giay phep lai|bang quoc te',
+  'canh-giac-lua-dao': 'lua dao|bi lua|lua tien|(cho )?(muon|thue|ban) tai khoan|tin nhan la|viec nhe luong cao|lua (tinh|gat)|goi dien gia',
+  'kiem-tra-lao-dong-trai-phep': 'lam (chui|lau|trai phep|den)|lao dong (chui|trai phep)|canh sat (bat|kiem tra)|lam them (ben ngoai|cho khac|ngoai gio cho)|lam .*bi bat',
+  'lam-7-nam-co-the-cu-tru': '(7|bay) nam|nhap (tich|quoc tich)|thuong tru|cu dan|the cu tru|quoc tich macau?o?|dinh cu|o lai luon',
+  'thue-luong-2026': 'thue( luong| thu nhap)?( bao nhieu)?|dong thue|hoan thue|khai thue',
+  'phi-tuyen-dung-chu-tra': 'phi tuyen( dung)?|tien tuyen dung|200 (mop|pataca|dong)|tru (vao )?luong|chu (bat|doi|thu) .*(tien|phi)',
+  'visa-giay-phep-nhap-canh': 'visa|entry permit|nhap canh|(qua|sang|di) (macau|macao) .*(lam|can|giay)|giay phep nhap canh',
+  'vn-cong-ty-moi-gioi-khong-duoc': 'moi gioi|co (moi|lao dong)|phi moi gioi|thu (tien|phi)( cao| qua)?|tien coc|dat coc di lam|trung gian',
+  'vn-khieu-nai-cong-ty-dua-di': 'cong ty (dua|lua|moi gioi|xuat khau)|xuat khau lao dong|(kien|to cao|khieu nai) .*(cong ty|moi gioi)|(cong ty|moi gioi) .*(kien|to cao|khieu nai|lua)',
+  'vn-luat-di-lam-nuoc-ngoai-2027': 'luat (moi )?(ve )?di lam (viec )?(o )?nuoc ngoai|luat moi',
+  'vn-cap-ho-chieu-trong-nuoc': '(lam|doi|cap|xin) .*(ho chieu|passport)|(ho chieu|passport) .*(viet nam|ve que|trong nuoc|bao lau|bao nhieu|nhieu tien)',
+  'vn-le-phi-lanh-su': 'lanh su|dai su( quan)?|(lam|doi|gia han|cap|xin) (lai )?.*(ho chieu|passport)|(ho chieu|passport) .*(het han|lam lai|moi|bao nhieu|nhieu tien)',
+  'vn-luat-xuat-nhap-canh-2026': 'ho chieu (cu|rut gon)|xuat (nhap )?canh|xuat canh',
+  'vn-bao-mat-ho-chieu': '(mat|rot|lac) .*(ho chieu|passport) .*(viet nam|o que)',
+  'vn-can-cuoc-o-nuoc-ngoai': 'can cuoc|cccd|chung minh( nhan dan| thu)?|cmnd', 'vn-hop-dong-tu-ky': 'tu ky|ky hop dong|hop dong (ca nhan|truc tiep)|khong qua moi gioi',
+  'vn-bhxh-lam-viec-nuoc-ngoai': 'bao hiem( xa hoi)?|bhxh|luong huu|dong bao hiem',
+  'viec:the-xanh-moi': '(lam|xin) the xanh|the xanh lan dau|the lao dong moi|(qua|sang) (macau|macao) lam', 'viec:the-xanh-gia-han': '(gia han|het han|sap het han|doi) .*(the xanh|the lao dong|blue card)|(the xanh|the lao dong|blue card) .*(gia han|het han)',
+  'viec:the-xanh-mat': '(mat|rot|lac|hu|gay|rach|hong) .*(the xanh|the lao dong|blue card)|(the xanh|blue card) .*(bi mat|bi hu|gay)', 'viec:mat-ho-chieu': '(mat|rot|lac|bi trom|bi giat|hu) .*(ho chieu|passport)|(ho chieu|passport) .*(bi mat|bi trom|that lac)',
+  'viec:xin-o-them': 'xin o them|gia han (visa|luu tru|o lai)|het han (o lai|luu tru|visa)|o lai them|xin them', 'viec:dua-gia-dinh': '(dua|bao lanh|ruoc|don) .*(vo|chong|con|gia dinh)|(vo|chong|con|gia dinh) .*(qua|sang) (day |o |macau|macao)|o cung (vo|chong|con)|doan tu',
+  'viec:sinh-con': '(sinh|de) (con|em be)|khai sinh|lam giay to cho (be|con)', 'viec:cong-chung': 'cong chung|chung thuc|sao y', 'viec:apostille': 'apostille|hop phap hoa|dung o (nuoc ngoai|viet nam)',
+  'viec:mot-cua': 'mot cua|tai khoan chinh phu|macao one', 'viec:hoi-lao-dong': '(hoi|thac mac|tu van) .*(luong|hop dong|lao dong)|tang ca|lam them gio|ngay nghi|nghi (le|phep|bu)|hop dong|bi (chu )?(duoi|sa thai)|duoi viec|sa thai|(giu|cam) (ho chieu|passport|giay to)|quyen loi|gap doi',
+  'viec:khieu-nai-lao-dong': '(no|quyt|giam|thieu|cham|khong tra|chua tra|an chan) (tien )?luong|(khieu nai|to cao|kien) .*(chu|luong)|chu .*(khong tra|no|quyt|danh|chui|ep|giu)|boc lot|(giu|cam) (ho chieu|passport|giay to)|xu ep|bi (duoi|sa thai)',
+  'viec:cap-cuu': 'cap cuu|(dau|sot|chay mau|kho tho|chong mat) .*(qua|du doi|nang|cao|nhieu)|xe cuu thuong|bat tinh|tai nan|gay (tay|chan)|kho tho|ngo doc',
+  'viec:kham-tram-y-te': 'kham (benh|suc khoe)?|bi (benh|om|cam|sot|ho|di ung)|(con|be|em be|chau|nguoi) (bi )?(sot|om|benh|ho|tieu chay)|(dau|nhuc) (bung|dau|rang|lung|hong|nguoi|mat)|tram y te|bac si|uong thuoc|mua thuoc|benh vien (cong|re)',
+  'mieu-a-ma': 'a ma|thien hau',
+  'viec:the-vang': 'the vang|the kham benh|kim ca', 'viec:kham-chuyen-khoa': 'chuyen khoa|kham (tim|mat|da|thai|phu khoa)', 'viec:chup-phoi': 'chup phoi|kham phoi|x quang|benh lao|kham lao|ho lao|ho (keo dai|ra mau)',
+  'viec:trinh-bao': 'trinh bao|bao (canh sat|cong an)|(bi )?(mat cap|mat trom|trom|cuop|moc tui|giat do)|bi lua|lua tien|bi mat (dien thoai|vi|tien|bop)|(mat|rot) (dien thoai|vi|bop)', 'viec:the-thu-vien': 'muon sach|doc sach|thu vien',
+  'viec:gop-y-do-thi': '(phan anh|gop y) .*(rac|duong|ve sinh|cay)|rac (ban|do bay)|ong nuoc be ngoai duong', 'viec:gap-kho-khan': '(chong|vo|ban trai|chu) .*(danh|bao hanh|hanh ha)|bao (hanh|luc)|tam lanh|khong co cho o|vo gia cu|bi danh',
+};
+/* Câu hỏi có những chữ này là hỏi sự kiện, hỏi Báo Mèo: tải thêm hai thứ đó. */
+const LIVE = { events: /\b(su kien|le hoi|phao hoa|trien lam|bieu dien|hoa nhac|concert|dua xe|grand prix|marathon|di choi|cho dem|hoi cho)\b/, news: /\b(bao meo|tin tuc|tin moi|bai bao)\b/ };
+
+const day = (iso) => `kiểm tra ngày ${iso.split('-').reverse().join('/')}`;
+const law = listArticles(macaoToday()).map((a) => {
+  const v = LAW.find((x) => x.id === a.id).text.vi;
+  return { id: a.id, href: `#/phap-luat/${a.id}`, title: v.title, text: [v.change, v.who, ...v.todo].join(' '), note: [a.country === 'vn' ? 'luật Việt Nam' : 'luật và quy định Macao', a.checked && day(a.checked)].filter(Boolean).join(', ') };
+});
+const phoneOf = (o) => o.tel?.[0]?.[0];
+const tasks = TASKS.map((x) => {
+  const at = x.at.map(getOffice).find(Boolean);
+  return { id: `viec:${x.id}`, href: `#/co-quan?viec=${x.id}`, title: x.titles?.[0] ?? x.title, note: `thủ tục ở Macao, ${day(x.checked)}`,
+    text: [x.who, x.docs.length && `Giấy tờ: ${x.docs.join('; ')}.`, ...x.steps, x.fee && `Lệ phí: ${x.fee}`, x.time && `Giờ làm việc: ${x.time}.`, at && `Nơi làm: ${at.names[0]}${phoneOf(at) ? `, điện thoại ${phoneOf(at)}` : ''}.`].filter(Boolean).join(' ') };
+});
+const other = (names) => `Tên khác: ${[...new Set(names.slice(1))].join(', ')}.`;
+// Vườn, đồi, bãi biển nằm ở cả hai danh sách: lấy bản có bài giới thiệu.
+const offices = OFFICES.filter((o) => o.names).map((o) => ({ id: o.id, href: o.href, title: o.names[0], spot: true, note: 'cơ quan, nơi công cộng ở Macao', names: o.names,
+  text: [o.does?.join('. '), o.hours && `Giờ mở cửa: ${o.hours}`, o.addr?.[1] && `Địa chỉ: ${o.addr[1]} (${o.addr[0]}).`, phoneOf(o) && `Điện thoại: ${phoneOf(o)}.`, o.note, other(o.names)].filter(Boolean).join(' ') }));
+const places = PLACES.map((p) => ({ id: p.id, href: `#/dia-diem/${p.id}`, title: p.names.vi, spot: true, note: `địa điểm ở Macao, ${day(p.checked)}`, names: Object.values(p.names),
+  text: [p.about, p.story, p.tips, p.price && `Giá vé: ${p.price}`, p.address?.[1] && `Địa chỉ: ${p.address[1]} (${p.address[0]}).`, p.hours && `Giờ mở cửa: ${p.hours}`, other(Object.values(p.names))].filter(Boolean).join(' ') }));
+export const DOCS = [...law, ...tasks, ...offices, ...places];
+
+/* ----- tìm ----- */
+const STOP = new Set('a ai anh ba bac ban bang bao bi bo ca cac cach cai can chi cho chu chua co con cua da dang dau day de den di do duoc em gi gio hay hoi hom khi khong la lai lam luc may minh moi mot muon nay nen neu nha nhe nhieu nhu no noi o oi phai qua ra roi sao sen se tai the thi toi tren trong tu va vao vay ve vi viec voi xin xong'.split(' '));
+// "thuê" bỏ dấu thành "thuế", "nhà vệ sinh" thành chuyện vệ sinh đường phố: đổi sang chữ khác trước khi bỏ dấu.
+const wordsIn = (text) => fold(text.normalize('NFC').replace(/thuê/giu, 'muon').replace(/nhà vệ sinh/giu, 'toilet')).split(/[^a-z0-9]+/).filter(Boolean);
+// "Việt Nam" có ở khắp nơi, trùng hai chữ đó không nói lên điều gì.
+const pairs = (w) => w.slice(1).map((x, i) => `${w[i]} ${x}`).filter((p) => !/\b(viet|nam)\b/.test(p));
+const index = (d) => {
+  const [title, body] = [wordsIn([d.title, ...(d.names ?? [])].join(' ')), wordsIn(d.text)];
+  return { d, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id]?.split('|').length ? new RegExp(`\\b(?:${KEYS[d.id]})\\b`, 'g') : null };
+};
+const INDEX = DOCS.map(index);
+const seenIn = new Map();
+for (const { title, body } of INDEX) for (const w of new Set([...title, ...body])) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);
+const rare = (w) => Math.log(1 + INDEX.length / (seenIn.get(w) ?? INDEX.length));
+function rate({ d, title, body, keys }, said) {
+  const plain = said.join(' ');
+  const hits = keys ? [...plain.matchAll(keys)].map((m) => m[0].split(' ').length) : [];
+  let score = hits.reduce((sum, n) => sum + 6 + 2 * Math.min(n, 4), 0);
+  const known = said.filter((w) => !STOP.has(w));
+  for (const w of new Set(known)) score += rare(w) * (title.has(w) ? 1 : body.has(w) ? 0.3 : 0);
+  let near = 0;
+  for (const p of new Set(pairs(said))) {
+    if (p.split(' ').every((w) => STOP.has(w))) continue;
+    if (title.has(p)) near += 2 * rare(p); else if (body.has(p)) near += 0.7 * rare(p);
+  }
+  return { d, score: score + near, sure: hits.length > 0 || near >= (d.spot ? 9 : 7) };
+}
+// Câu ngắn hỏi tiếp chuyện đang nói: "vậy phạt bao nhiêu", "cần giấy tờ gì".
+const FOLLOWS = /^(vay|the|con|roi|neu|nhung|ma|sao|u|uh|uhm)\b|\b(thi sao|bao nhieu|nhieu tien|bao lau|o dau|giay to gi|giay gi|can gi|may ngay|goi ai|cai do|cho do|vu do)\b/;
+/** Tài liệu hợp với câu hỏi, đúng nhất đứng trước. `before`: câu hỏi liền trước, chỉ tính (nửa điểm) khi câu này là hỏi tiếp. */
+export function searchDocs(text, { before = '' } = {}) {
+  const said = wordsIn(text);
+  const old = before && said.length <= 9 && FOLLOWS.test(said.join(' ')) ? wordsIn(before) : null;
+  const found = INDEX.map((x) => {
+    const now = rate(x, said);
+    const then = old && rate(x, old);
+    return then ? { ...now, score: now.score + then.score / 2, sure: now.sure || then.sure } : now;
+  }).filter((x) => x.sure).sort((a, b) => b.score - a.score);
+  return found.filter((x) => x.score >= found[0].score * 0.35).slice(0, 5).map((x) => x.d);
+}
+
+/* ----- gửi kèm ----- */
+const wait = (promise, ms = 2500) => Promise.race([promise, new Promise((done) => { setTimeout(() => done([]), ms); })]).catch(() => []);
+async function liveDocs(said) {
+  const { eventItems, newsItems } = await import('./sen-tin.js');
+  const [events, news] = await Promise.all([LIVE.events.test(said) ? wait(eventItems()) : [], LIVE.news.test(said) ? wait(newsItems(3)) : []]);
+  return [...events.slice(0, 4).map((e) => ({ href: e.href, title: e.title, note: 'sự kiện ở Macao', text: `Thời gian: ${e.sub}.` })), ...news.map((n) => ({ href: n.href, title: n.title, note: `Báo Mèo, mèo AI viết, ${n.sub}`, text: n.text }))];
+}
+/** Phần tài liệu gửi kèm câu hỏi: { facts: "[1] tựa…", sources: [{ href, title }] }. Không có gì hợp thì rỗng. */
+export async function documents(text, before = '') {
+  const said = fold(text);
+  const live = Object.values(LIVE).some((re) => re.test(said)) ? await wait(liveDocs(said), 3000) : [];
+  const sources = [];
+  let facts = '';
+  for (const d of [...searchDocs(text, { before }), ...live]) {
+    const part = `[${sources.length + 1}] ${d.title} (${d.note})\n${d.text}`.slice(0, EACH);
+    if (facts.length + part.length + 1 > FACTS_MAX) break;
+    facts += `${facts && '\n'}${part}`;
+    sources.push({ href: d.href, title: d.title });
+  }
+  return { facts, sources };
+}

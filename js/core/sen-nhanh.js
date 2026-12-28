@@ -19,6 +19,8 @@ const HARD = /\b(khong|chua|loi|xoa|sua|go|huy|lua|bao cao|mat tin|bien mat|het|
 export function quickTopic(text) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
   if (said.split(' ').length > 12 || HARD.test(said)) return null;
+  // Hỏi cách trả tiền xe, nhờ dịch một câu, tìm đúng một nghề: các bước mở trang không trả lời được.
+  if (/\b(tra tien|gia ve|tien xe|ve xe|dich)\b/.test(said) || (RULES.job.test(said) && !/\b(cach|lam sao|sao|o dau|the nao)\b/.test(said) && jobWanted(text))) return null;
   const found = Object.keys(RULES).filter((id) => RULES[id].test(said));
   return found.length === 1 ? found[0] : null;
 }
@@ -64,15 +66,18 @@ export function spokenNumbers(text) {
 }
 
 /* ----- đổi tiền ----- */
-const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$)\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b/], ['USD', /\b(usd|do la my|do my)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
+const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$|(do|tien) (macau|macao|ma cao))\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b/], ['USD', /\b(usd|do la( my)?|do my|tien do)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
 const UNIT = { nghin: 1e3, ngan: 1e3, k: 1e3, trieu: 1e6, tr: 1e6 };
 /** "500 pataca bằng bao nhiêu tiền Việt" → { amount: 500, from: 'MOP', to: 'VND' }; không phải câu đổi tiền thì null. */
 export function parseMoney(text) {
   const typed = spokenNumbers(text).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/(?<![\p{L}])tệ(?![\p{L}])/gu, 'cny');
   const said = fold(typed).replace(/[^a-z0-9.$]+/g, ' ');
-  if (!/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/.test(said)) return null;
+  if (!/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may|doi \d.* (ra|sang|qua))\b/.test(said)) return null;
   const found = said.match(/(\d+(?:\.\d+)?)\s*(nghin|ngan|k|trieu|tr)?\b/);
-  if (!found) return null;
+  if (!found) { // "hôm nay tiền đô bao nhiêu": giá của một đồng
+    const one = said.match(/^(?:(?:hom nay|bua nay|gia|ty gia|sen oi) )*(mop|pataca|usd|do la|tien do|do my|hkd|do hong kong|nhan dan te|cny)(?: (?:hom nay|bua nay))? (?:la )?bao nhieu/)?.[1];
+    return one ? { amount: 1, from: MONEY.find(([, re]) => re.test(one))[0], to: 'VND' } : null;
+  }
   const amount = Number(found[1]) * (UNIT[found[2]] ?? 1);
   const at = MONEY.map(([code, re]) => [code, said.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]).map(([code]) => code);
   // "2 triệu bằng bao nhiêu pataca": không nói đồng gì thì số nghìn, triệu là tiền Việt.
@@ -116,7 +121,7 @@ export function phraseAsked(text) {
   const said = plain(text);
   // Than khó, hỏi chỗ học thì không phải hỏi một câu.
   if (!/\btieng (quang|hoa|macao|ma cao)\b/.test(said) || /\b(kho (qua|lam|the)|hoc tieng|lop tieng)\b/.test(said)) return null;
-  return said.replace(/\b(sen oi|trong|bang|sang|tieng (quang dong|quang|hoa|macao|ma cao)|noi (the nao|nhu the nao|lam sao|sao|la gi)|(the nao|nhu the nao|lam sao|la gi)$|cau|noi|doc|day|chi|cho|minh|toi|voi|nhe|nha|a)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return said.replace(/\b(sen oi|trong|bang|sang|tieng (quang dong|quang|hoa|macao|ma cao)|dich|giup|noi (the nao|nhu the nao|lam sao|sao|la gi)|(the nao|nhu the nao|lam sao|la gi)$|cau|noi|doc|day|chi|cho|minh|toi|voi|nhe|nha|a)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** "có ai bán tủ lạnh không" → 'tủ lạnh' (giữ dấu để tìm cho đúng). */
@@ -188,8 +193,8 @@ const EVENTS = [['lny-1', /\btet( nguyen dan| am| am lich| ta)?$/], ['new-year',
 /** "còn mấy ngày nữa đến Tết" → 'lny-1'. */
 export function countdownTo(text) {
   const said = plain(text).replace(/( (nua|vay|nhi|a|sen|nhe|nha|the))+$/, '');
-  if (!/\b(may ngay|bao nhieu ngay|bao lau|khi nao|bao gio)\b/.test(said)) return null;
-  const rest = said.replace(/ (la )?(khi nao|bao gio|ngay may)$/, '');
+  if (!/\b(may ngay|bao nhieu ngay|bao lau|khi nao|bao gio|ngay (nao|may))\b/.test(said)) return null;
+  const rest = said.replace(/( (la|vao|roi vao))?( (khi nao|bao gio|ngay (nao|may)))$/, '').replace(/ nam (nay|sau|toi)$/, '');
   return EVENTS.find(([, re]) => re.test(rest))?.[0] ?? null;
 }
 /** "250 nhân 8 bằng bao nhiêu" → { a: 250, op: '×', b: 8, value: 2000 }. */
@@ -251,16 +256,133 @@ export function dataKind(text) {
   if (/\b(hom nay|nay|bay gio) (la )?(thu may|ngay may|ngay bao nhieu|may gio)\b|^may gio roi/.test(said)) return 'date';
   if (/^(con (nua|cai|quan|phong|tin) (nua )?khong|con nua khong|xem them|them nua( di)?|co cai khac khong)( a| sen)?$/.test(said)) return 'more';
   if (/^(the )?con (cho|quan|cai|phong) nao (nua|khac) (khong|ko)( a| sen)?$/.test(said)) return 'more';
-  if (/\b(ke (chuyen|truyen)( cuoi| vui)?|noi chuyen vui)\b/.test(said)) return 'joke';
+  if (/\bke (chuyen|truyen)( cuoi| vui| hai)?( (di|nghe|cho|minh|toi|em|anh|sen|nha|nhe|mot|cai|a|voi|nua))*$|\bnoi chuyen vui\b/.test(said)) return 'joke'; // chuyện ma, chuyện cổ tích thì để AI kể
   if (/^(sen oi )?(toi|minh|tui|em)? ?(dang )?(buon|co don|nho nha|met)( qua| lam| ghe)?( sen)?( oi| a)?$/.test(said)) return 'sad';
   if (/^sen (xinh|de thuong|dep|gioi|cute|ngoan)( qua| lam| the| ghe)?( a| nha)?$/.test(said)) return 'praise';
   if (/^sen (an com|an|ngu)( com)? chua\b/.test(said)) return 'eaten';
   // Đang hỏi cách làm, hay muốn đăng tin: không phải hỏi dữ liệu.
   if (/\b(lam sao|lam the nao|cach|cho thue|dang tin|dang bai)\b/.test(said) || /đăng|sửa|xóa/.test(typed)) return null;
+  if (stormSaid(said)) return 'weather';
   if (/\b(thoi tiet|troi ((hom nay|bay gio|nay|mai) )?(co )?(mua|nang|nong|lanh|the nao|ra sao)|bao so|nhiet do|may do)\b/.test(said) || (/(?<!tủ |máy |bình |áo )(mưa|nóng không|lạnh không)/.test(typed) && !/\b(ban|mua o dau)\b/.test(said))) return 'weather';
   if (/\b(le gi|le tet|ngay le|nghi le|co le|tet|am lich|ngay ram|mung may)\b/.test(said)) return 'holiday';
+  if (/\b(co|tim|kiem|xin) viec\b/.test(said) && !/\bco viec (gi )?(muon|can|nho|hoi)\b/.test(said)) return 'job'; // "có việc phục vụ nhà hàng không" là hỏi việc
   if (/\b(quan an|nha hang|quan pho|quan com|quan bun|an gi|(?<!cong )an o dau|cho an|an ngon|doi bung)\b/.test(said)) return 'food';
-  if (/\b(phong tro|nha tro|co tro|tro gi|tim tro|o ghep|tim phong|thue phong|thue nha)\b/.test(said)) return 'room';
+  if (/\b(phong tro|nha tro|co tro|tro gi|tim tro|o ghep|tim phong|thue phong|thue nha)\b|\bco phong( nao| trong)?\b(?! (kham|gym|tap|hop|hoc|ve))|^phong\b.*\bduoi \d+/.test(said)) return 'room';
   if (/\b(viec lam|tim viec|co viec gi|tuyen nguoi nao)\b/.test(said)) return 'job';
+  return null;
+}
+
+/* ----- đáp ngay chỉ khi chắc ----- */
+// Câu chỉ gồm chữ quen của đúng một chuyện thì Sen đáp ngay trên máy. Còn chữ lạ ("thời tiết hà nội", "phòng trọ bị dột") là họ hỏi chuyện khác: để AI đọc trọn câu.
+const words = (list) => new Set(list.split(' '));
+const FILL = words('xin sen oi cho minh toi tui em anh chi co chu bac ban hoi biet voi nhe nha nhi a ha ne vay the khong ko k la gi nao di dang hom nay bay gio o dau day gan quanh khu vuc xem giup can muon tim kiem qua lam ghe roi ra sao thi cai con may nhat ma nua luon coi thu dum chut mot vai ai duoc ca cung ben cua den toi ve va');
+const VOCAB = {
+  weather: words('thoi tiet troi mua nang nong lanh nhiet do bao so mai ngay chieu sang dem cuoi tuan to nho ngoai macau macao cao du am mat sap tuan hom sau ket'),
+  holiday: words('le tet nghi am lich ram mung ngay sap dip thang nam mai'),
+  food: words('quan an com nha hang ngon re mon doi bung trua sang chieu khuya tiem'),
+  room: words('phong tro nha thue ghep re rong duoi tam khoang da trieu nghin ngan mop pataca thang chung nguoi nu nam cap gia moi trong taipa cotai coloane dao dam tu'),
+  job: words('viec lam them luong cao tuyen moi part time nguoi'),
+  date: words('thu ngay bao nhieu gio macau macao cao am lich thang'),
+};
+/** Câu hỏi đúng loại này và không lẫn chuyện gì khác. `spot`: { from, to } là đoạn chữ chỉ tên chỗ đã nhận ra. */
+export function isSure(text, kind, spot = null) {
+  return !VOCAB[kind] || strangeWords(text, VOCAB[kind], spot).length === 0;
+}
+/** Những chữ trong câu không thuộc chuyện đang hỏi, giữ dấu: "tìm việc phụ bếp" → ['phụ', 'bếp']. */
+export function strangeWords(text, vocab, spot = null) {
+  const known = typeof vocab === 'string' ? VOCAB[vocab] : vocab;
+  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).filter((w, i) => {
+    const said = fold(w);
+    return !(spot && i >= spot.from && i < spot.to) && !FILL.has(said) && !known.has(said) && !/^\d+k?$/.test(said);
+  });
+}
+
+/** Tên nghề người ta nói tới, còn dấu để đọc lại: "có việc phục vụ nhà hàng không" → "phục vụ nhà hàng". Hỏi việc chung chung thì ''. */
+export function jobWanted(text) {
+  const all = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const start = all.findIndex((w) => !FILL.has(fold(w)) && !VOCAB.job.has(fold(w)));
+  if (start < 0) return '';
+  const rest = all.slice(start, start + 6);
+  const end = rest.findIndex((w) => /^(không|khong|ko|k|nào|nao|ở|o|gần|gan|lương|luong|nha|nhé|nhe|vậy|vay|với|voi|cho|gì|gi|đi|di)$/.test(w.normalize('NFC'))); // so cả dấu: "nha" chứ không phải "nhà"
+  return (end < 0 ? rest : rest.slice(0, end)).join(' ');
+}
+
+/* ----- thời tiết đúng ngày, giờ xe, giờ Việt Nam, sự kiện, tin mới ----- */
+const stormSaid = (said) => /\b(bao so (may|bao nhieu|\d+)|(co|con|sap|het) bao)\b(?! (nhieu|lau|gio|gom))/.test(said) && !/\b(du|thong) bao\b/.test(said);
+/** 'now' | 'tomorrow' | 'weekend' | 'days' | 'storm'. */
+export function weatherWhen(text) {
+  const said = plain(text);
+  if (stormSaid(said)) return 'storm';
+  if (/\bcuoi tuan\b/.test(said)) return 'weekend';
+  if (/\b(may|vai|nhung|\d) (ngay|hom) (toi|nua|sau|sap toi)\b|\btuan (nay|sau|toi)\b/.test(said)) return 'days';
+  return /(?<!\p{L})mai(?!\p{L})/iu.test(text) ? 'tomorrow' : 'now';
+}
+/** "tuyến 26a mấy giờ hết xe": hỏi giờ chạy, không hỏi lộ trình. */
+export const busHoursAsked = (text) => Boolean(busAsked(text)) && /\b(may gio|gio (chay|nao)|(chuyen|xe) (cuoi|dau|som nhat|tre nhat)|het xe)\b/.test(plain(text));
+const only = (text, list, spot) => strangeWords(text, list, spot).length === 0;
+const VN_TIME = words('viet nam bay gio');
+export const timeInVietnam = (text) => /\bviet nam\b/.test(plain(text)) && /\bmay gio\b/.test(plain(text)) && only(text, VN_TIME);
+const EVENT_WORDS = words('su kien le hoi sap cuoi tuan thang macau macao cao vui hay choi hom moi sang nao');
+/** "sự kiện sắp tới", "hôm nay macau có gì vui". Hỏi một sự kiện cụ thể ("pháo hoa mấy giờ") thì để AI. */
+export const eventsAsked = (text) => /\b(su kien|le hoi)\b|\b(macau|macao|ma cao)\b.*\bco gi (vui|hay|choi)\b|\bco gi (vui|hay|choi)\b.*\b(macau|macao|ma cao)\b/.test(plain(text)) && only(text, EVENT_WORDS);
+const NEWS_WORDS = words('tin tuc moi bao meo doc hay nong macau macao cao ngay');
+export const newsAsked = (text) => /\b(tin (gi )?moi|tin tuc|bao meo|co tin gi)\b/.test(plain(text)) && only(text, NEWS_WORDS);
+
+/* ----- hỏi một loại nơi chốn ----- */
+// [mã, chữ nhận ra]. Loại nào gồm những nơi gì: KINDS trong services/sen-du-lieu.js.
+const PLACE = [
+  ['grocer', /\b(do|hang|rau|gia vi|thuc pham) viet( nam)?\b/],
+  ['viet', /\b(quan (an )?viet( nam)?|(mon|do an|com) viet( nam)?|(quan )?pho( bo| ga)?|(quan )?bun( bo( hue)?| cha| rieu| dau)?|banh (mi|cuon|xeo)|com tam|hu tieu|mien ga|goi cuon)\b/],
+  ['cafe', /\b(tra sua|ca phe|cafe|coffee)\b/],
+  ['temple', /\b(chua|mieu)\b/], ['church', /\bnha tho\b/], ['museum', /\bbao tang\b/], ['library', /\bthu vien\b/],
+  ['market', /\b(sieu thi|cho)\b/], ['hospital', /\b(benh vien|phong kham|tram y te)\b/], ['park', /\bcong vien\b/],
+  ['cinema', /\b(rap( chieu)? phim|xem phim)\b/], ['view', /\b(chup (hinh|anh)|song ao|ngam canh|check in)\b/],
+  ['family', /\b(dan|cho|dua) (con|be|tre|may be|con nit)( nho| em)? (di )?choi\b|\bkhu vui choi\b/],
+  ['fun', /\b(cho nao|di dau|o dau|co gi|di) (choi|vui|di choi)\b|\bdi dau (choi|cuoi tuan)\b/],
+  ['hotel', /\bkhach san\b/], ['casino', /\b(casino|song (bac|bai))\b/], ['bar', /\b(quan )?(bar|pub|nhau|bia)\b/], ['lrt', /\b(ga )?(tau (dien|nhe)|lrt)\b/],
+  ['beauty', /\b(cat toc|lam toc|goi dau|lam nail|nail|lam mong|spa)\b/], ['sewing', /\b(sua quan ao|may va|tho may)\b/],
+  ['repair', /\b(sua (dien thoai|may lanh|may giat|xe|dien nuoc|nha|dien|may tinh)|tho (dien|nuoc))\b/],
+  ['ship', /\bgui (hang|do)( ve)?( viet nam| nha)?\b/], ['sim', /\bsim( dien thoai)?\b/], ['remit', /\b(gui|chuyen) tien( ve)?( viet nam| nha)?\b/],
+];
+const WHERE = /\b(o dau|cho nao|dau|nao|gan day|gan nhat|gan (minh|toi)|quanh day|tim|kiem)\b/;
+const PLACE_WORDS = words('vui cuoi tuan hom macau macao taipa cotai coloane dao ngon re dep hay tot quan tiem mua an uong nam nu tieng noi nhat choi cho');
+/** "bún bò huế ở đâu" → { id: 'viet' }. Kể chuyện, hỏi cách làm, hỏi giờ mở cửa thì null. */
+export function wantedPlace(text, spot = null) {
+  const said = plain(text);
+  const typed = text.toLowerCase().normalize('NFC');
+  if (!WHERE.test(said) || /(?<!\p{L})(bán|đăng|sang lại)(?!\p{L})/u.test(typed)) return null;
+  for (const [id, re] of PLACE) {
+    const hit = said.match(re);
+    if (!hit) continue;
+    // Bỏ dấu thì trùng nhau: "chưa" với "chùa", "phố" với "phở", "cho" với "chợ".
+    if (id === 'temple' && !/chùa|miếu/.test(typed) && (/chưa/.test(typed) || !/\b(chua nao|(di|ngoi|den) chua)\b/.test(said))) continue;
+    if (id === 'viet' && /phố/.test(typed) && !/phở/.test(typed)) continue;
+    if (id === 'market' && !/chợ|siêu thị/.test(typed) && !/\bsieu thi\b/.test(said)) continue;
+    return only(text, new Set([...PLACE_WORDS, ...hit[0].split(' ')]), spot) ? { id } : null;
+  }
+  return null;
+}
+
+/* ----- đi từ đâu tới đâu bằng xe gì ----- */
+const RIDE = '(?:(?:di )?(?:bang )?(?:xe (?:buyt |bus )?|bus |tuyen )(?:gi|nao|so may)|bang gi)';
+const LEAD = '(?:sen oi )?(?:cho (?:minh|toi|em) hoi )?(?:(?:muon|can) )?';
+const END = '(?: (?:vay|a|nhi|the|sen|ha|duoc|nhanh nhat|re nhat))*';
+const TRIP = [
+  new RegExp(`^${LEAD}(?:di )?tu (?<from>.+?) (?:toi|den|ra|qua|sang|di|ve|vao) (?<to>.+?) (?:thi )?${RIDE}${END}$`),
+  new RegExp(`^${LEAD}(?:xe buyt|xe bus|bus|xe|tuyen) (?:nao|so may|gi) (?:chay |di )?tu (?<from>.+?) (?:toi|den|ra|qua|sang|di|ve|vao) (?<to>.+?)${END}$`),
+  new RegExp(`^${LEAD}(?:(?:di|ra|toi|den|qua|ve|vao) )*(?<to>.+?) (?:thi )?${RIDE}${END}$`),
+];
+/** "đi từ cam lùng tới venetian bằng xe gì" → { from: 'cam lùng', to: 'venetian' }; không nói nơi đi thì from rỗng. */
+export function tripAsked(text) {
+  const typed = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const said = typed.map(fold).join(' ');
+  for (const re of TRIP) {
+    const m = new RegExp(re.source, 'd').exec(said);
+    if (!m) continue;
+    const back = (name) => { const at = m.indices.groups[name]; if (!at) return ''; const start = said.slice(0, at[0]).split(' ').length - 1; return typed.slice(start, start + said.slice(...at).split(' ').length).join(' '); };
+    const [from, to] = [back('from'), back('to')];
+    if ([from, to].some((x) => x.split(' ').length > 6) || /^(do|day|dau|cho do|lam|hoc|choi|ve|xe)$/.test(fold(to))) return null;
+    return { from, to };
+  }
   return null;
 }

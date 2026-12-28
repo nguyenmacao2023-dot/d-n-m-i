@@ -10,7 +10,8 @@ const listen = () => {
   speechSynthesis.getVoices = () => [];
   speechSynthesis.speak = (u) => { window.phone.push(u.text); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 20); };
   const play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () { this.addEventListener('ended', () => window.heard.push(this.src.split('/').at(-1)), { once: true }); return play.call(this); };
+  // Ghi ngay lúc tiếng dứt, trước khi ứng dụng làm việc tiếp (capture); tiếng bị câu khác thay giữa chừng thì không tính là đã nghe.
+  HTMLMediaElement.prototype.play = function () { const { src } = this; this.addEventListener('ended', () => { if (this.src === src) window.heard.push(src.split('/').at(-1)); }, { once: true, capture: true }); return play.call(this); };
 };
 const talk = async (x, options = {}) => {
   const page = await x.open('#/', { user: WHO.minh, before: listen, ...options });
