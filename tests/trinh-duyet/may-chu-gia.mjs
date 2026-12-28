@@ -528,7 +528,8 @@ export function createServer({ categories = {} } = {}) {
       if (kind === 'refresh_token') { const user = refreshTokens.get(body.refresh_token); refreshTokens.delete(body.refresh_token); return user ? { json: openSession(user) } : { status: 400, json: { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' } }; }
     }
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
-    if (path === '/auth/v1/settings') return { json: { external: { google: false, facebook: false } } };
+    if (path === '/auth/v1/settings') return { json: { external: state.providers ?? { google: false, facebook: false } } };
+    if (path === '/auth/v1/authorize') return { status: 204 };
     if (path === '/auth/v1/user' && method === 'PUT' && me) { accounts.get(me).password = body.password; return { json: { id: me } }; }
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
     if (path === '/functions/v1/viet-tin' && body?.photos) return state.photoCheck ? { json: state.photoCheck } : { json: {} };

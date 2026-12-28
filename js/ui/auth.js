@@ -91,8 +91,6 @@ export function openGate(message, after = null, back = undefined) {
 
 const FIELD_OF = { username_taken: 'username', username_invalid: 'username', password_short: 'password', password_long: 'password', password_weak: 'password', recovery_wrong: 'code' };
 const SOCIAL = { google: 'Google', facebook: 'Facebook' };
-// Facebook ra mắt cùng app Chợ Việt Macao: trên web, người dùng phải gõ lại mật khẩu Facebook vì trang web không tự mở được app Facebook. Mở lại thì xóa khỏi đây.
-const WITH_APP = new Set(['facebook']);
 
 /** after: việc người dùng đang làm dở trước khi bị mời đăng nhập, chạy tiếp sau khi vào được. */
 export function openLogin(message = t('login.default'), after = null, { mode: firstMode = 'in', back } = {}) {
@@ -122,7 +120,7 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
     const el = openSheet(m.title, html`${mode === 'in' && html`<p class="sheet-text">${message}</p>`}
       ${social && html`${quickBlock()}<p class="auth-or"><span>${t('auth.or')}</span></p>
         ${inAppBrowser && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('auth.oauth.inApp')}</span></p>`}
-        ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${WITH_APP.has(id) ? name : t('auth.continueWith', { name })}</span>${WITH_APP.has(id) ? html`<small>${t('auth.oauth.withApp')}</small>` : html`<small data-off hidden>${t('auth.oauth.soon')}</small>`}</button>`)}
+        ${Object.entries(SOCIAL).map(([id, name]) => html`<button class="btn btn-quiet btn-block auth-social" data-oauth="${id}">${id === 'google' ? googleIcon : icon('facebook')}<span>${t('auth.continueWith', { name })}</span><small data-off hidden>${t('auth.oauth.soon')}</small></button>`)}
         <p class="auth-or"><span>${t('auth.or')}</span></p>`}
       <form class="form" data-auth="${mode}" novalidate>${m.body({ username: typed })}<em class="error" role="alert"></em>
         <button class="btn btn-primary btn-block">${m.submit}</button></form>
@@ -137,7 +135,6 @@ export function openLogin(message = t('login.default'), after = null, { mode: fi
     if (social) oauthProviders().then((on) => el.querySelectorAll('[data-off]').forEach((x) => { x.hidden = on[x.closest('button').dataset.oauth]; })).catch(() => {});
     buttons.forEach((b) => b.addEventListener('click', async () => {
       const name = SOCIAL[b.dataset.oauth];
-      if (WITH_APP.has(b.dataset.oauth)) { toast(t('auth.oauth.withAppText', { name })); return; }
       try { if ((await oauthProviders())[b.dataset.oauth]) await startOAuth(b.dataset.oauth, back); else toast(t('auth.oauth.off', { name }), 'error'); } catch (error) { toast(error.message, 'error'); }
     }));
     form.addEventListener('submit', async (e) => {

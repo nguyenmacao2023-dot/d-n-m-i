@@ -65,10 +65,12 @@ export default [
     await boss.locator('.sheet [data-action=verify]').click();
     await x.until(() => storeRow(x, id).is_verified && !storeRow(x, id).verify_asked_at, 'Chưa cấp được dấu xác minh');
   }],
-  ['web chính chưa bật: không hỏi cột mới và trang cửa hàng như cũ', async (x) => {
+  ['web chính đã bật thương gia: chủ thấy bảng sửa trang, khách thấy dòng hôm nay và bảng giá', async (x) => {
     const id = shop(x);
     const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan, host: LIVE });
-    x.same([await page.locator('[data-shop-owner], [data-shop-today], [data-shop-prices]').count(), x.s.log.some((r) => /price_list|boost_until|area_only|store_stats|log_store_hit/.test(`${r.path} ${JSON.stringify(r.body)}`))], [0, false], 'Web chính bị đụng tới');
+    await page.locator('[data-shop-owner]').waitFor();
+    x.same([await page.locator('[data-shop-today]').count(), await page.locator('[data-shop-prices]').count()], [1, 1], 'Web chính chưa hiện phần thương gia');
+    await page.locator(`a[href="#/cua-hang/${id}/trang"]`).waitFor();
   }],
   ['nhà trọ: phòng gom theo từng nhà, chủ gạt còn hay hết ngay trên trang, thêm phòng từ đó', async (x) => {
     const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', price_list: [], gallery: [] });

@@ -1385,8 +1385,6 @@ export default {
   'auth.oauth.cancelled': 'Bạn đã hủy đăng nhập',
   'auth.oauth.noEmail': 'Không lấy được email từ tài khoản này nên chưa đăng nhập được. Hãy dùng tên đăng nhập và mật khẩu.',
   'auth.oauth.inApp': 'Google có thể không đăng nhập được khi mở trang trong WeChat, Zalo hoặc ứng dụng khác. Hãy bấm dấu ⋯ ở góc trên rồi chọn mở bằng Chrome hoặc Safari, hoặc dùng tên đăng nhập và mật khẩu.',
-  'auth.oauth.withApp': 'Đang phát triển · ra mắt cùng app Chợ Việt Macao',
-  'auth.oauth.withAppText': 'Đăng nhập bằng {name} đang phát triển, sẽ ra mắt cùng app Chợ Việt Macao. Hãy dùng Google hoặc tên đăng nhập.',
   'auth.oauth.failed': 'Chưa đăng nhập được. Hãy thử lại.',
   'recovery.title': 'Mã khôi phục',
   'recovery.save': 'Nếu quên mật khẩu, bạn chỉ lấy lại được tài khoản bằng mã này. Hãy chụp màn hình hoặc chép lại ngay.',

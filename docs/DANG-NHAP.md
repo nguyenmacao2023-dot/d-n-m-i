@@ -41,7 +41,7 @@ Cả hai đã bật trên CHỢ MACAO và đã có người đăng nhập thật
 | Google | **Đã đăng nhập thật**: chuyển đi, quay về, mở phiên, đăng xuất. Nếu ứng dụng Google còn ở chế độ Testing thì chỉ người trong Test users vào được |
 | Facebook | **Đã đăng nhập thật**: chuyển đi, quay về, mở phiên. Ứng dụng Meta còn "Chưa đăng" nên chỉ người có vai trò trong ứng dụng vào được |
 | Site URL | Đã cho phép địa chỉ chính thức (nhật ký 21:16 UTC ngày 23/12/2026). Giữ cả địa chỉ Preview trong Redirect URLs |
-| Nút Facebook trên web | **Tạm khóa theo yêu cầu chủ dự án**, ghi "Đang phát triển", ra mắt cùng app. Lý do: trang web không tự mở được app Facebook nên người dùng phải gõ lại mật khẩu. Mở lại: xóa `facebook` khỏi `WITH_APP` trong `js/ui/auth.js`. Phía Supabase vẫn bật |
+| Nút Facebook trên web | **Đã mở ngày 28/12/2026 theo yêu cầu chủ dự án.** Trên điện thoại, người dùng có thể phải gõ lại mật khẩu Facebook vì trang web không tự mở được app Facebook. Người ngoài danh sách của ứng dụng Meta chỉ vào được khi ứng dụng Meta đã bấm Đăng (Live) |
 
 Chưa thấy bằng chứng thử thật: đổi tên rồi đăng nhập lại, bấm Hủy, điện thoại. Các việc này mới thử với nhà cung cấp giả hoặc chưa thử.
 

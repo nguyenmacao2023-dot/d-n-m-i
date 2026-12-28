@@ -89,4 +89,15 @@ export default [
     x.same(await page.locator('#main [name=title]').inputValue(), 'Cho thuê phòng gần chợ Đỏ', 'Tiêu đề AI viết');
     clean(x);
   }],
+  ['web chính: nút Facebook đăng nhập thật, chuyển sang trang của nhà cung cấp', async (x) => {
+    x.s.state.providers = { google: true, facebook: true };
+    const page = await x.open('#/tai-khoan', { host: LIVE });
+    await page.locator('#main [data-action=login]:not([data-start])').click();
+    const button = page.locator('#sheet[open] [data-oauth=facebook]');
+    x.same((await button.innerText()).trim(), x.t('auth.continueWith', { name: 'Facebook' }), 'Nút Facebook còn ghi đang phát triển');
+    const asked = page.waitForRequest((r) => r.url().includes('/auth/v1/authorize'), { timeout: 5000 });
+    await button.click();
+    const url = new URL((await asked).url());
+    x.same([url.searchParams.get('provider'), url.searchParams.get('code_challenge_method')], ['facebook', 's256'], 'Chưa chuyển sang Facebook');
+  }],
 ];
