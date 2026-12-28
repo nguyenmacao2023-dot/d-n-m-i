@@ -256,3 +256,8 @@ Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
 - `guia-hill-municipal-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Guia_Hill_Municipal_Park_and_Flora_Garden_28-01-2023(2).jpg
 - `hong-kung-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260713_Templo_de_Hong_Chan_Kuan.jpg
 - `lin-kai-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260314_Templo_de_Lin_Kai.jpg
+- `rua-de-s-paulo.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_de_S%C3%A3o_Paulo_15-02-2025.jpg
+- `rua-dos-ervanarios.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_dos_Ervan%C3%A1rios_26-10-2023(2).jpg
+- `taipa-grande-natural-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Taipa_Grande_Natrual_Park_barbecue_site_28-01-2023(2).jpg
+- `tap-seac-gallery.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260614_Galeria_Tap_Seac.jpg
+- `holiday-inn-macau.webp`: Wei-Te Wong from Taipei City, Taiwan, Republic of China, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Wongwt_%E9%87%91%E6%B2%99%E5%9F%8E%E4%B8%AD%E5%BF%83%E9%85%92%E5%BA%97_(17098958248).jpg
