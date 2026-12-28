@@ -5,7 +5,7 @@ import { html } from '../core/html.js';
 import { LABELS } from '../data/guide.js';
 import { TOURS } from '../data/tours.js';
 import { closeSheet } from './overlay.js';
-import { speakText, stopSpeaking } from './speak.js';
+import { speakText, stopSpeaking, isSpeaking } from './speak.js';
 import { play, muted } from './sound.js';
 import { live } from './cat.js';
 
@@ -62,7 +62,7 @@ function draw() {
     <div class="sen-tour-buttons">${done
     ? html`<button type="button" class="btn btn-primary" data-t="stop">${t('action.close')}</button>`
     : html`<button type="button" class="btn btn-quiet" data-t="stop">${t('sen.tour.stop')}</button><button type="button" class="btn btn-quiet" data-t="say" aria-label="${t('sen.listen')}">🔊</button><button type="button" class="btn btn-primary" data-t="next">${t('sen.tour.next')}</button>`}</div>`);
-  live(tour.card.querySelector('.sen-face'), () => (done ? 'jump' : speechSynthesis?.speaking ? 'talk' : 'idle'));
+  live(tour.card.querySelector('.sen-face'), () => (done ? 'jump' : isSpeaking() ? 'talk' : 'idle'));
   if (!muted()) speakText(text, { quiet: true });
   if (done) play('right');
   follow();

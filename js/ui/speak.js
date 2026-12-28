@@ -44,18 +44,24 @@ function speakRest(text, options) {
   return true;
 }
 
-/** Đọc một đoạn; `queue`: đọc nối sau phần đang đọc; `rest`: bỏ phần speakEarly đã đọc; `code` là mã giọng (mặc định theo ngôn ngữ ứng dụng). Trả về false nếu máy không đọc được. */
-export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false, queue = false, rest = false } = {}) {
-  if (rest) return speakRest(text, { code, onEnd, quiet });
+/** Đọc một đoạn; `queue`: đọc nối sau phần đang đọc; `rest`: bỏ phần speakEarly đã đọc; `code` là mã giọng (mặc định theo ngôn ngữ ứng dụng); `onDevice`: chữ riêng tư, chỉ đọc bằng giọng của máy, không gửi đi tạo tiếng. Trả về false nếu máy không đọc được. */
+export function speakText(text, { code = VOICE[lang] ?? 'vi-VN', onEnd, quiet = false, queue = false, rest = false, onDevice = false } = {}) {
+  if (rest) return speakRest(text, { code, onEnd, quiet, onDevice });
   if (!queue) stopSpeaking();
   // Đang đọc dở bằng giọng của máy thì đọc nốt giọng đó, kẻo một câu hai giọng.
-  if (code !== 'vi-VN' || !voiceReady() || (queue && synth?.speaking)) return phone(text, { code, onEnd, quiet });
+  const byPhone = () => phone(text, { code, onEnd, quiet });
+  if (onDevice || code !== 'vi-VN' || !voiceReady() || (queue && synth?.speaking)) {
+    if (!voiceBusy()) return byPhone();
+    const turn = () => { if (!byPhone()) onEnd?.(); }; // giọng Sen còn đang nói câu trước: đợi, kẻo hai giọng đè lên nhau
+    sayLine('', { onEnd: turn, onFail: turn });
+    return true;
+  }
   sayLine(text, { pace, onEnd, onFail: (left) => { if (!phone(left, { code, onEnd, quiet })) onEnd?.(); } });
   return true;
 }
 /** Đọc bằng giọng có sẵn của máy, nối sau câu máy đang đọc. */
 function phone(text, { code, onEnd, quiet }) {
-  if (!canPhoneSpeak()) return false;
+  if (!canPhoneSpeak()) { if (!quiet) toast(t('sen.noVoice'), 'error'); return false; }
   const voices = synth.getVoices();
   const norm = (v) => v.lang.replace('_', '-').toLowerCase();
   // Tiếng Quảng Đông (zh-HK) phải đúng giọng đó; các tiếng khác đúng ngôn ngữ là được.
@@ -91,11 +97,11 @@ async function finishSpeaking(max = 2000) {
 }
 
 /** Bấm lần nữa vào nút đang đọc thì dừng. */
-export function speak(button, text, { rest = false } = {}) {
+export function speak(button, text, { rest = false, onDevice = false } = {}) {
   const again = reading === button;
   if (!rest) stopSpeaking();
   if (again) return;
-  if (!speakText(text, { rest, onEnd: () => { if (reading === button) { paint(button, false); reading = null; } } })) return;
+  if (!speakText(text, { rest, onDevice, onEnd: () => { if (reading === button) { paint(button, false); reading = null; } } })) return;
   reading = button;
   paint(button, true);
 }

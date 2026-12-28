@@ -101,7 +101,10 @@ const cantonese = (zh) => zh && canPhoneSpeak() && html`<button type="button" cl
 export const openLink = (answer) => [cantonese(answer.yue), cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
 /** Chữ để đọc của một ô trả lời. */
 export const spokenText = (bubble) => { const p = bubble.querySelector('[data-said]'); return p.dataset.say || p.textContent; };
-const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}</div>`);
+/** Câu có hạn giấy tờ hay vị trí của người dùng: đọc bằng giọng của máy, không gửi đi tạo tiếng. */
+export const staysHere = (m) => Boolean(m.private || m.onDevice);
+export const bubbleStays = (bubble) => bubble.querySelector('[data-said]').hasAttribute('data-stay');
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said ${staysHere(m) && html`data-stay`} data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}</div>`);
 
 // Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
 const STARTERS = ['brief', 'weather', 'room', 'money', 'papers', 'sos', 'who'];
@@ -130,7 +133,7 @@ export function mountChat(root, { onState, onWait, onText, onReply, onFail } = {
   const add = (content) => { log.insertAdjacentHTML('beforeend', String(content)); log.lastElementChild.scrollIntoView({ block: 'nearest' }); return log.lastElementChild; };
   log.addEventListener('click', (e) => {
     const b = e.target.closest('[data-speak]');
-    if (b) speak(b, spokenText(b.parentElement));
+    if (b) speak(b, spokenText(b.parentElement), { onDevice: bubbleStays(b.parentElement) });
     const yue = e.target.closest('[data-yue]');
     if (yue) speakText(yue.dataset.yue, { code: 'zh-HK' });
   });

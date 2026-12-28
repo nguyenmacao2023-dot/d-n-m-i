@@ -78,6 +78,38 @@ export default [
     await page.waitForTimeout(6300);
     x.same([await phone(page), (await page.evaluate(() => window.heard)).filter((s) => s !== 'im.mp3').length], [[], 1], 'Đã bấm dừng mà còn đọc');
   }],
+  ['hạn giấy tờ và quán gần chỗ đang đứng: không rời khỏi máy, đọc bằng giọng điện thoại', async (x) => {
+    x.s.state.voice = ok;
+    const page = await talk(x);
+    await page.context().grantPermissions(['geolocation']);
+    await page.context().setGeolocation({ latitude: 22.1972, longitude: 113.5432, accuracy: 10 });
+    await page.evaluate(async () => (await import('./js/core/mine.js')).writePapers([{ id: 'a', kind: 'ho-chieu', date: '2030-05-06', name: 'BIMAT' }]));
+    await (await ask(page, 'giấy tờ của tôi còn bao lâu')).click();
+    await page.waitForFunction(() => window.phone.length === 1);
+    x.ok((await phone(page))[0].includes('BIMAT'), await phone(page));
+    await done(page);
+    await (await ask(page, 'quán ăn nào gần đây')).click();
+    await page.waitForFunction(() => window.phone.length === 2);
+    x.ok((await phone(page))[1].includes('khoảng'), 'Phải là danh sách có khoảng cách tính từ chỗ đang đứng');
+    await done(page);
+    await (await ask(page, 'còn quán nào nữa không')).click();
+    await page.waitForFunction(() => window.phone.length === 3);
+    x.same(x.s.state.voiced?.length ?? 0, 0, 'Lộ hạn giấy tờ hoặc vị trí lên máy chủ');
+  }],
+  ['câu sau phải đọc bằng giọng điện thoại: chờ giọng Sen nói xong câu trước, không đè lên nhau', async (x) => {
+    x.s.state.voice = ok;
+    const page = await talk(x);
+    const order = await page.evaluate(async () => {
+      const { speakText } = await import('./js/ui/speak.js');
+      const busy = []; const talk = speechSynthesis.speak;
+      speechSynthesis.speak = (u) => { busy.push(window.heard.length); talk(u); };
+      window.heard.length = 0;
+      speakText('Đói rồi hả, để Sen kiếm cho. Đợi Sen tìm quán gần bạn nha.');
+      await new Promise((done) => speakText('Quán cách bạn 100 m', { queue: true, onDevice: true, onEnd: done }));
+      return [busy, window.phone];
+    });
+    x.same(order, [[2], ['Quán cách bạn 100 m']], 'Giọng điện thoại phải đợi đủ hai câu trước');
+  }],
   ['app tiếng Trung và máy không có giọng nào: tiếng Trung không hỏi máy chủ; tiếng Việt vẫn nghe được', async (x) => {
     x.s.state.voice = ok;
     const page = await talk(x, { before: () => { delete window.speechSynthesis; Object.defineProperty(window, 'speechSynthesis', { value: undefined }); window.heard = []; } });

@@ -50,8 +50,8 @@ const reply = (intro, items, more) => ({ content: [intro, ...items.map((x, i) =>
 // Danh sách vừa đưa ra, để hỏi tiếp "còn nữa không" hay "cái thứ hai".
 let last = null; // { intro, items, more, from }
 const text_ = (content, cards = []) => ({ content, topic: '', cards });
-function list(intro, items, more) {
-  last = { intro, items, more, from: 0 };
+function list(intro, items, more, onDevice = false) {
+  last = { intro, items, more, from: 0, onDevice };
   return page();
 }
 // Gợi ý câu hỏi nối: chỉ đưa câu mà lúc này Sen làm được.
@@ -59,7 +59,7 @@ const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${na
 function page() {
   const found = last.items.length > last.from;
   const listing = /#\/danh-muc\//.test(last.more.href);
-  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more),
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more), ...(last.onDevice && { onDevice: true }),
     next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
 }
 
@@ -270,7 +270,7 @@ const ANSWERS = {
     const here = found && inMacao(found) ? found : null;
     const places = filterNight(allNight(), { nhom: 'an', xep: here ? 'gan' : '' }, here).slice(0, 12)
       .map((v) => ({ href: v.href, title: v.title, sub: [areaName(v.area), here && v.lat ? t('sen.data.metres', { n: Math.round(metres(here, v) / 10) * 10 }) : ''].filter(Boolean).join(', ') }));
-    return list(here && spot ? t('sen.data.foodAt', { name: spot.name }) : t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') });
+    return list(here && spot ? t('sen.data.foodAt', { name: spot.name }) : t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') }, Boolean(here && !spot)); // khoảng cách tính từ chỗ đang đứng: đừng gửi đi tạo tiếng
   },
   room: (text) => listings('tim-tro', 'sen.data.room', withSpot(text)),
   job: (text) => listings('viec-lam', 'sen.data.job', withSpot(text)),
