@@ -2,7 +2,7 @@
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, areaName } from '../core/config.js';
+import { AREAS, areaName, hasShops } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { todayHours } from '../core/hours.js';
 import { topBar, avatar, photo, notFound, notice, emptyState } from '../ui/components.js';
@@ -12,6 +12,7 @@ import { getUser } from '../services/session.js';
 import { listPlaces, getPlace } from '../services/places.js';
 import { inMacao } from '../services/bus.js';
 import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { logHit } from '../services/shops.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -326,7 +327,7 @@ export async function mapPage() {
         else if ('kinds' in b.dataset) openKinds();
         else if (b.dataset.rooms) openRooms([...ads, ...(rooms ?? [])].find((p) => p.id === b.dataset.rooms));
         else if (b.dataset.pick) { pick(b.dataset.pick, true); window.scrollTo({ top: 0, behavior: 'instant' }); }
-        else if (b.dataset.go) { const p = places.find((x) => x.id === b.dataset.go); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
+        else if (b.dataset.go) { const p = places.find((x) => x.id === b.dataset.go); if (hasShops && p.source === 'store') logHit(p.id, 'direction'); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
         else if ('unpick' in b.dataset) pick(null);
         else if ('unzone' in b.dataset) setZone('');
         else if ('more' in b.dataset) { save({ xem: state().xem + 1 }); paintList(); }
@@ -391,7 +392,7 @@ export async function mapPlacePage({ id }) {
       if (p.lat === null) return;
       const to = { lat: p.lat, lng: p.lng, name: p.name };
       root.querySelector('[data-spot]').addEventListener('click', () => openMap(to));
-      root.querySelector('[data-go]').addEventListener('click', () => openDirections(to));
+      root.querySelector('[data-go]').addEventListener('click', () => { if (hasShops && p.source === 'store') logHit(p.id, 'direction'); openDirections(to); });
       mountStops(root.querySelector('[data-stops]'), p);
     },
   };

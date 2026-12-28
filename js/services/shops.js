@@ -23,5 +23,13 @@ export async function saveShopPage(store, { today, prices, photos }) {
 export const askVisit = (id) => api.update('stores', one(id), { verify_asked_at: new Date().toISOString() });
 export const listVisitAsks = () => api.select('stores', [['select', 'id,name,area,address,verify_asked_at'], ['verify_asked_at', 'not.is.null'], ['order', 'verify_asked_at']]);
 
+/* Số liệu cho chủ quán. Database không đếm chủ xem quán mình, và mỗi người một lần mỗi ngày. Đếm hỏng thì thôi, không làm phiền khách. */
+export const logHit = (id, kind) => { api.rpc('log_store_hit', { p_store: id, p_kind: kind }).catch(() => {}); };
+export async function weekStats(id) {
+  const from = new Date(Date.now() - 6 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Macau' });
+  const rows = await api.select('store_stats', [['select', 'views,contacts,directions'], ['store_id', `eq.${id}`], ['day', `gte.${from}`]]);
+  return rows.reduce((sum, r) => ({ views: sum.views + r.views, contacts: sum.contacts + r.contacts, directions: sum.directions + r.directions }), { views: 0, contacts: 0, directions: 0 });
+}
+
 /** Cho nổi 24 giờ; database giới hạn mỗi ngày một lượt. */
 export const boostStore = (id) => api.rpc('boost_store', { p_store: id });

@@ -24,8 +24,11 @@ const boost = (s) => html`<div data-shop-boost><h2>${icon('map-pin')}${t('shop.b
   ${s.boostDay === macaoToday() ? html`<p class="muted small">${t('shop.boost.none')}</p>` : html`<button class="btn btn-primary btn-block" data-action="boost" data-id="${s.id}">${icon('sparkles')}${t('shop.boost.go')}</button>`}
   ${!s.hasMap && !s.areaOnly && s.storeType !== 'Dịch vụ tại nhà' && html`<p class="notice notice-warn">${t('shop.boost.needPin')} <a class="text-btn" href="#/cua-hang/${s.id}/sua">${t('shop.boost.pin')}</a></p>`}</div>`;
 
+const stats = (n) => n && html`<div data-shop-stats><h2>${t('shop.stats.title')}</h2>
+  <dl class="stat-row">${['views', 'contacts', 'directions'].map((k) => html`<div><dt>${t(`shop.stats.${k}`)}</dt><dd><b>${n[k]}</b></dd></div>`)}</dl><p class="muted small">${t('shop.stats.note')}</p></div>`;
+
 /** Chỉ chủ cửa hàng thấy. */
-export const shopOwner = (s) => html`<section class="card shop-owner" data-shop-owner>${s.isVerified ? boost(s) : gates(s)}
+export const shopOwner = (s, week) => html`<section class="card shop-owner" data-shop-owner>${s.isVerified ? boost(s) : gates(s)}${stats(week)}
   <a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('shop.edit')}</a></section>`;
 
 export const shopPrices = (s) => s.prices.length > 0 && html`<section class="block" data-shop-prices><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.prices`)}</h2></div>

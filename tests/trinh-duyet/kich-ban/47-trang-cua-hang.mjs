@@ -6,6 +6,8 @@ import { sideways } from '../do-trang.mjs';
 const ago = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
 const shop = (x, more = {}) => x.s.addStore({ owner_id: WHO.quan, name: 'May Cô Hà', store_type: 'May vá', area: 'peninsula', address: 'Rua 2', today_note: 'Đang nhận hàng, lấy sau 2 ngày', today_at: ago(1),
   price_list: [{ n: 'Lên gấu quần', p: '30' }, { n: 'Thay khóa áo', p: 'từ 50' }], gallery: [`${WHO.quan}/do1.jpg`], ...more });
+const asks = () => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); // máy chưa hỏi quyền lần nào
+const iphone = () => { delete window.PushManager; Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => false }); }; // Safari, chưa thêm vào Màn hình chính
 const storeRow = (x, id) => x.s.db.stores.find((r) => r.id === id);
 
 export default [
@@ -140,5 +142,47 @@ export default [
     x.same([row.area_only, row.address, row.latitude], [true, '', null], 'Vẫn lưu địa chỉ');
     await page.locator('[data-area-only]').waitFor();
     x.same(await page.locator('[data-action=location]').count(), 0, 'Còn nút xem đúng nhà');
+  }],
+  ['số liệu: chủ quán thấy số người xem, gọi, chỉ đường trong 7 ngày; mỗi người tính một lần một ngày', async (x) => {
+    const id = shop(x, { phone: '+85366123456', latitude: 22.195, longitude: 113.545 });
+    const counted = () => JSON.stringify(x.s.db.store_stats.map((r) => [r.views, r.contacts, r.directions]));
+    for (let again = 0; again < 2; again++) {
+      const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh });
+      await page.context().route(/openstreetmap\.org\/export|google\.com\/maps/, (r) => r.fulfill({ contentType: 'text/html', body: '' })); // bản đồ ngoài: trả trang trống
+      await page.click('[data-action=location]');
+      await page.locator('.sheet a[href*="google.com/maps"]').click();
+      await x.go(page, `#/cua-hang/${id}/lien-he`);
+      await page.locator('.contact-row a[href^="tel:"]').click();
+    }
+    await x.until(() => counted() === '[[1,1,1]]', `Đếm sai: ${counted()}`);
+    const mine = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const box = mine.locator('[data-shop-stats]');
+    x.same(await box.locator('b').allInnerTexts(), ['1', '1', '1'], 'Chủ quán thấy sai số');
+    x.same(counted(), '[[1,1,1]]', 'Chủ xem quán của mình cũng bị đếm');
+    x.same((await mine.evaluate(sideways)).join('; '), '', 'Trang chủ quán tràn ngang');
+  }],
+  ['theo dõi xong thì được mời bật thông báo; bấm Để sau thì không hỏi lại', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh' });
+    const other = shop(x);
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh, before: asks });
+    await page.click(`[data-action=follow][data-id="${id}"]`);
+    const invite = page.locator('.sheet [data-follow-push]');
+    await invite.waitFor();
+    x.ok((await page.locator('.sheet h2').innerText()).includes(x.t('shop.push.title', { name: 'Trọ Cô Ánh' })), 'Tiêu đề lời mời');
+    await invite.locator('[data-action=follow-push-later]').click();
+    await x.go(page, `#/cua-hang/${other}`);
+    await page.click(`[data-action=follow][data-id="${other}"]`);
+    await x.until(() => x.s.db.store_follows.some((f) => f.user_id === WHO.minh && f.store_id === other), 'Chưa theo dõi được');
+    await page.waitForTimeout(300);
+    x.same(await page.locator('.sheet[open]').count(), 0, 'Hỏi lại ngay sau khi bấm Để sau');
+  }],
+  ['theo dõi trên iPhone: chỉ cách thêm vào Màn hình chính trước', async (x) => {
+    const id = shop(x);
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.minh, before: iphone });
+    await page.click(`[data-action=follow][data-id="${id}"]`);
+    const invite = page.locator('.sheet [data-follow-push]');
+    await invite.waitFor();
+    x.same(await invite.locator('li').allInnerTexts(), ['push.install1', 'push.install2', 'push.install3'].map((k) => x.t(k)), 'Thiếu hướng dẫn cho iPhone');
+    x.same(await invite.locator('[data-action=follow-push]').count(), 0, 'iPhone chưa cài thì không có nút bật');
   }],
 ];

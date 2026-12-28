@@ -3761,6 +3761,13 @@ export default {
   'store.areaOnly': 'Tôi làm tại nhà, chỉ hiện theo khu',
   'store.areaOnlyHint': 'Khách chỉ thấy khu vực, không thấy địa chỉ nhà. Họ nhắn hỏi thì bạn tự gửi địa chỉ.',
   'store.areaOnlyPlace': '{area} · làm tại nhà, nhắn hỏi để có địa chỉ',
+  'shop.stats.title': '7 ngày qua',
+  'shop.stats.views': 'Người xem quán',
+  'shop.stats.contacts': 'Bấm gọi, Zalo',
+  'shop.stats.directions': 'Bấm chỉ đường',
+  'shop.stats.note': 'Mỗi người chỉ tính một lần một ngày, nên đây là con số gần đúng.',
+  'shop.push.title': 'Bạn vừa theo dõi {name}',
+  'shop.push.on': 'Bật thông báo',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -532,3 +532,7 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .tick b, .tick small { display: block; font-size: 15px; }
 .tick small { color: var(--text-2); font-size: 14px; font-weight: 400; }
 p.store-place { cursor: default; }
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.stat-row div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.stat-row dt { color: var(--text-2); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.stat-row dd { margin: 0; font-size: 26px; line-height: 1.2; }

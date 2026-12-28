@@ -3761,6 +3761,13 @@ export default {
   'store.areaOnly': '我在家工作，只显示区域',
   'store.areaOnlyHint': '顾客只看到区域，看不到住址。需要时由你发送地址。',
   'store.areaOnlyPlace': '{area} · 在家服务，留言索取地址',
+  'shop.stats.title': '过去 7 天',
+  'shop.stats.views': '浏览人数',
+  'shop.stats.contacts': '点击电话、Zalo',
+  'shop.stats.directions': '点击路线',
+  'shop.stats.note': '每人每天只计一次，因此是大致数字。',
+  'shop.push.title': '你已关注 {name}',
+  'shop.push.on': '开启通知',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

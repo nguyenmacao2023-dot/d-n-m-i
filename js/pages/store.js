@@ -10,6 +10,7 @@ import { isDemo, hasShops } from '../core/config.js';
 import { shopAction, shopToday, shopOwner, shopPrices, shopPhotos, shopRooms } from '../ui/shop.js';
 import { tradeOf } from '../data/trades.js';
 import { directionsUrl } from '../ui/actions.js';
+import { logHit, weekStats } from '../services/shops.js';
 import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice, guestState } from '../ui/components.js';
 import { storeCard } from './listing.js';
 
@@ -23,6 +24,7 @@ export async function storePage({ id }, query) {
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
   const mine = s.ownerId === getUser()?.id;
   const { items: all, total, hasMore } = await listings;
+  const week = hasShops && mine && !s.isHidden ? await weekStats(s.id).catch(() => null) : null;
   const rents = hasShops && tradeOf(s.storeType) === 'rent';
   const isRoom = (l) => l.category === 'tim-tro' && l.attributes.roomKind !== 'Cần thuê';
   const items = rents ? all.filter((l) => !isRoom(l)) : all;
@@ -33,7 +35,7 @@ export async function storePage({ id }, query) {
       ${s.isHidden && notice(t('store.hidden'))}
       ${storeCard(s)}
       ${hasShops && shopToday(s)}
-      ${hasShops && mine && !s.isHidden && shopOwner(s)}
+      ${hasShops && mine && !s.isHidden && shopOwner(s, week)}
       ${hasShops && shopPrices(s)}
       ${hasShops && shopPhotos(s)}
       ${rents && shopRooms(s, all, mine && !s.isHidden)}
@@ -44,6 +46,7 @@ export async function storePage({ id }, query) {
       ${mine && !s.isHidden && html`<nav class="card menu-list" aria-label="${t('flyer.title')}"><a href="#/to-roi/cua-hang/${s.id}">${icon('qr-code')}<span>${t('flyer.store')}</span>${icon('chevron-right')}</a></nav>`}
       ${!mine && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="store" data-id="${s.id}">${icon('flag')}<span>${t('report.store')}</span>${icon('chevron-right')}</button></nav>`}
       <div class="action-bar">${!s.areaOnly && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}${mine && !s.isHidden ? html`<a class="btn btn-primary" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>` : html`<a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${hasShops ? shopAction(s) : t('contact.title')}</a>`}</div>`,
+    mount() { if (hasShops && !mine && !s.isHidden) logHit(s.id, 'view'); },
   };
 }
 
@@ -84,6 +87,11 @@ export async function storeContactPage({ id }) {
           ${s.openingHours && groupedHours(s.openingHours).map((g) => html`<div><dt>${g.label}</dt><dd>${g.hours}</dd></div>`)}
           <div><dt>${t('hours.dayOff')}</dt><dd>${closedDays(s.openingHours)}</dd></div></dl></section>
       ${sampleNotice()}`,
+    // Đếm lúc bấm gọi, mở Zalo… hoặc chỉ đường.
+    mount(root) {
+      if (!hasShops) return;
+      for (const link of root.querySelectorAll('.contact-row a[href]')) link.addEventListener('click', () => logHit(s.id, link.closest('.contact-row').querySelector('.c-address') ? 'direction' : 'contact'));
+    },
   };
 }
 

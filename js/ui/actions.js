@@ -5,7 +5,7 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '../core/router.js';
-import { AREAS, areaName, isDemo } from '../core/config.js';
+import { AREAS, areaName, isDemo, hasShops } from '../core/config.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
 import { toggleSearch, isSaved, savedSearches, clearSeen, noteOf, writeNote, NOTE_LENGTH, MAX_NOTES, MAX_SEARCHES } from '../core/mine.js';
@@ -14,12 +14,12 @@ import { saveSearchButton, noteInner } from './mine.js';
 import { openLogin, openGate, quickLogin } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
-import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater } from '../services/push.js';
+import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater, canInvite } from '../services/push.js';
 import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
-import { askVisit, boostStore } from '../services/shops.js';
+import { askVisit, boostStore, logHit } from '../services/shops.js';
 import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError, isDeviceAccount, hasDeviceAccount } from '../services/session.js';
@@ -55,12 +55,22 @@ function openLocation(store) {
   const { latitude: lat, longitude: lng } = store;
   const d = 0.004;
   const embed = store.hasMap && `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d},${lat - d},${lng + d},${lat + d}&layer=mapnik&marker=${lat},${lng}`;
-  openSheet(t('store.location'), html`
+  const sheet = openSheet(t('store.location'), html`
     ${embed ? html`<iframe class="map" src="${embed}" title="${t('store.mapOf', { name: store.name })}" loading="lazy" referrerpolicy="no-referrer"></iframe>`
       : html`<p class="notice">${icon('info')}<span>${t('store.noPin')}</span></p>`}
     <p class="sheet-text"><b>${store.name}</b><br>${store.address}</p>
     <div class="btn-row"><button class="btn btn-quiet" data-action="copy" data-text="${store.address}">${icon('copy')}${t('action.copy')}</button>
     <a class="btn btn-primary" href="${directionsUrl(store)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></div>`);
+  if (hasShops) sheet.querySelector('a.btn-primary').addEventListener('click', () => logHit(store.id, 'direction'));
+}
+
+/* Theo dõi mà không bật thông báo thì khó biết quán có gì mới. Đã bấm "Để sau" thì nghỉ một tháng. */
+async function invitePush(name) {
+  if (!await canInvite()) return;
+  const install = await pushState() === 'install'; // iPhone: phải thêm vào Màn hình chính trước
+  openSheet(t('shop.push.title', { name }), html`<div data-follow-push><p class="sheet-text">${t(install ? 'push.install' : 'push.inviteText')}</p>
+    ${install && html`<ol class="steps-list"><li>${t('push.install1')}</li><li>${t('push.install2')}</li><li>${t('push.install3')}</li></ol>`}
+    <div class="btn-row"><button class="btn btn-quiet" data-action="follow-push-later">${t('gate.later')}</button>${!install && html`<button class="btn btn-primary" data-action="follow-push">${icon('bell')}${t('shop.push.on')}</button>`}</div></div>`);
 }
 
 /* Bật chuông của một tìm kiếm. Hỏi quyền thông báo trước mọi việc khác, vì Safari chỉ cho hỏi trong lúc bấm. */
@@ -227,6 +237,7 @@ const handlers = {
     if (!s) { toast(t('error.notFound'), 'error'); refresh(); return; }
     toast(s.isFollowed ? nowFollowing(s.name) : t('follow.unfollowed', { name: s.name }));
     afterFollow('follow', s.id, s.isFollowed);
+    if (hasShops && s.isFollowed) await invitePush(s.name);
   },
   'follow-user': async (el) => {
     const p = await toggleFollowUser(el.dataset.id, el.dataset.on);
@@ -260,6 +271,8 @@ const handlers = {
     }
     refresh();
   },
+  'follow-push': async () => { const done = enablePush(); closeSheet(); await done; toast(t('push.enabled')); },
+  'follow-push-later': () => { inviteLater(); closeSheet(); },
   'push-later': (el) => { inviteLater(); el.closest('.push-invite').remove(); },
   'push-text': async () => { const on = !await pushShowsText(); await setPushShowsText(on); toast(t(on ? 'push.textOn' : 'push.textOff')); await refresh(); },
   'push-test': async () => { const sent = await testPush(); toast(t(sent ? 'push.testSent' : 'push.failed'), sent ? 'ok' : 'error'); },

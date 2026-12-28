@@ -3761,6 +3761,13 @@ export default {
   'store.areaOnly': 'I work from home, show my area only',
   'store.areaOnlyHint': 'Customers see only the area, not your home address. Send it yourself when they ask.',
   'store.areaOnlyPlace': '{area} · works from home, message for the address',
+  'shop.stats.title': 'Last 7 days',
+  'shop.stats.views': 'Shop visitors',
+  'shop.stats.contacts': 'Tapped call, Zalo',
+  'shop.stats.directions': 'Tapped directions',
+  'shop.stats.note': 'Each person counts once a day, so these are approximate.',
+  'shop.push.title': 'You\'re now following {name}',
+  'shop.push.on': 'Turn on notifications',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

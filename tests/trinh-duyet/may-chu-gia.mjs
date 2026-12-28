@@ -27,7 +27,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
   post_comments: 'id post_id parent_id author_id content status client_id created_at', notifications: 'id recipient_id actor_id type post_id comment_id read_at created_at',
   reports: 'id reporter_id target_type target_id reason details status created_at', user_blocks: 'blocker_id blocked_id created_at',
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
-  merchant_requests: 'id user_id shop_name about status reply created_at', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
+  merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
   saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
@@ -95,6 +95,7 @@ export function createServer({ categories = {} } = {}) {
     favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
+    store_stats: (r, me) => isAdmin(me) || db.stores.some((x) => x.id === r.store_id && x.owner_id === me),
     saved_searches: (r, me) => r.user_id === me, merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
   const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests', 'saved_searches']);
@@ -308,6 +309,7 @@ export function createServer({ categories = {} } = {}) {
       other_id: other, other_name: (me === c.buyer_id && store?.name) || profile(other).display_name, is_seller: me === c.seller_id, last_body: last?.body.slice(0, 200) ?? null, last_mine: last ? last.sender_id === me : null, last_message_at: c.last_message_at,
       unread: mine.filter((m) => m.sender_id !== me && !m.read_at).length, is_blocked: iBlock, state, left_count: state === 'new' ? 2 : state === 'waiting' ? Math.max(2 - p.sent, 0) : null, last_kind: last?.image_path ? 'image' : last?.place ? 'place' : last?.media_kind ?? null };
   }
+  const hits = new Set();
   const RPC = {
     login_handle: ({ p_username }) => `${p_username.trim().toLowerCase()}@tai-khoan.test`,
     my_account: (_, me) => (me ? [{ username: accounts.get(me).username, role: roleOf(me), has_recovery: accounts.get(me).hasRecovery }] : []),
@@ -369,6 +371,18 @@ export function createServer({ categories = {} } = {}) {
       if (!row) throw new DbError('P0002');
       row.is_verified = Boolean(p_verified);
       if (row.is_verified) row.verify_asked_at = null; else row.boost_until = null;
+      return null;
+    },
+    log_store_hit({ p_store, p_kind }, me) {
+      const column = { view: 'views', contact: 'contacts', direction: 'directions' }[p_kind];
+      if (!column || !db.stores.some((x) => x.id === p_store && !x.is_hidden && x.owner_id !== me)) return null;
+      const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      const who = `${p_store}|${p_kind}|${day}|${me ?? 'khách'}`;
+      if (hits.has(who)) return null;
+      hits.add(who);
+      let row = db.store_stats.find((r) => r.store_id === p_store && r.day === day);
+      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0 });
+      row[column] += 1;
       return null;
     },
     boost_store({ p_store }, me) {
