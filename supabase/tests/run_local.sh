@@ -44,7 +44,7 @@ db=da_co; fresh; for f in security_fixes block_scope; do sql -f "$here/proposals
 new='room_location search_words saved_searches'
 for db in $new; do echo "--- $db (đã áp dụng ngày 25/12/2026)"; try_one; done
 for f in $new; do db=da_co; sql -f "$here/proposals/$f.sql"; done; goc=da_co # đúng như Production trước khi có Đăng nhanh
-db=listing_offers; echo '--- listing_offers (CHƯA áp dụng)'; try_one
+db=listing_offers; echo '--- listing_offers (đã áp dụng ngày 28/12/2026)'; try_one
 quick='quick_posts quick_posts_shots quick_posts_source quick_posts_draft quick_posts_phone quick_posts_split quick_posts_limit'
 echo '--- quick_posts (bảy tệp, thêm bảng và hàm mới)'; db=quick_posts; fresh; shape > "$dir/truoc"
 for f in $quick; do sql -1 -f "$here/proposals/$f.sql"; done

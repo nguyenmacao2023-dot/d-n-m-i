@@ -1,4 +1,4 @@
--- CHƯA ÁP DỤNG. Gợi ý tin có sẵn cho người đang tìm: người có phòng, có việc, có đồ chọn tin hoặc cửa hàng của mình gửi vào tin "Cần mua", "Cần dịch vụ", "Cần thuê", "Tìm việc", "Cần tìm".
+-- ĐÃ CHẠY trên Production ngày 28/12/2026, không chạy lại. Gợi ý tin có sẵn cho người đang tìm: người có phòng, có việc, có đồ chọn tin hoặc cửa hàng của mình gửi vào tin "Cần mua", "Cần dịch vụ", "Cần thuê", "Tìm việc", "Cần tìm".
 -- Chỉ người tìm đọc được danh sách; người khác chỉ biết số lượng. Mỗi người gợi ý một lần cho mỗi tin tìm. Thử ở máy: bash supabase/tests/run_local.sh
 -- Chỉ thêm: một bảng, năm hàm, một loại thông báo; thay hàm clear_listing_notice để lời báo tự gỡ khi tin tìm không còn hiện. Không sửa dữ liệu cũ.
 -- Cần saved_searches.sql. Đưa hàm push bản mới lên TRƯỚC, chạy tệp này, rồi mới bật goiY trong js/core/config.js. Hoàn tác: listing_offers_rollback.sql.
