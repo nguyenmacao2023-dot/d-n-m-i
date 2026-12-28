@@ -4,6 +4,8 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { chatPhoto } from './components.js';
+import { findRef } from '../services/links.js';
+import { linkCard } from './link-card.js';
 import { VIDEO_TYPES } from '../services/chat.js';
 
 export const VIDEO_MB = 20;
@@ -21,7 +23,9 @@ const place = (p) => html`<div class="bubble-place"><span class="place-pin">${ic
   <span class="place-go"><a href="${mapUrl(p)}" target="_blank" rel="noopener noreferrer">${icon('map-pin')}${t('chat.openMap')}</a><a href="${routeTo(p)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a></span></div>`;
 const lasted = (s) => (s < 60 ? t('call.lastedS', { s }) : t('call.lasted', { m: Math.floor(s / 60), s: s % 60 }));
 const call = (m) => html`<div class="bubble-call ${!m.call.seconds && !m.isMine ? 'is-missed' : ''}">${icon('m-phone')}<span><b>${t(m.call.seconds ? 'call.voice' : m.isMine ? 'call.sentNoAnswer' : 'call.missed')}</b>${m.call.seconds > 0 && html`<small>${lasted(m.call.seconds)}</small>`}</span></div>`;
-export const messageBody = (m) => html`${m.call && call(m)}${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.media && (m.media.kind === 'video' ? video(m.media) : voice(m.media))}${m.place && place(m.place)}${m.body && html`<p>${m.body}</p>`}`;
+/* Link của chính web trong tin thì thành thẻ, phần chữ còn lại giữ nguyên. */
+const words = (body) => { const ref = findRef(body); return ref ? html`${ref.rest && html`<p>${ref.rest}</p>`}${linkCard(ref)}` : html`<p>${body}</p>`; };
+export const messageBody = (m) => html`${m.call && call(m)}${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.media && (m.media.kind === 'video' ? video(m.media) : voice(m.media))}${m.place && place(m.place)}${m.body && words(m.body)}`;
 
 /** Nghe tin thoại trong một vùng. Mỗi lúc chỉ phát một tin. Trả về hàm dừng. */
 export function mountVoice(root) {

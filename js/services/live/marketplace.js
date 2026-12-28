@@ -14,6 +14,7 @@ import { closePush } from '../push.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
 import { isDay, validateListing, listingFields, validateStore, storeFields, cleanAttributes, cleanPlace, cleanSeller, cleanSource, assertValid } from '../rules.js';
+import { plainRef } from '../links.js';
 import { listingPhoto, storeWithPhotos, dropFiles, personPhoto } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
@@ -327,7 +328,7 @@ export async function listNotifications() {
   const rows = await api.select('notifications', [['order', 'created_at.desc'], ['limit', 50],
     ['select', 'id,type,read_at,created_at,actor_id,actor:public_authors!notifications_actor_id_fkey(display_name),post:posts(id,content,listing_id,listings(title,stores(name))),comment:post_comments(content)']]);
   return rows.map((r) => ({ id: r.id, type: r.type === 'reply' ? 'comment' : r.type, title: t(`notif.${r.type}`, { name: (r.type === 'listing_new' && r.post?.listings?.stores?.name) || (r.actor?.display_name ?? t('member')) }), createdAt: r.created_at, isRead: Boolean(r.read_at),
-    body: FIXED_LINKS[r.type] ? t(`notif.${r.type}Body`) : r.type === 'follow' ? t('notif.followPerson') : r.comment?.content ? `“${shorten(r.comment.content)}”` : shorten(r.post?.listings?.title ?? r.post?.content ?? ''),
+    body: FIXED_LINKS[r.type] ? t(`notif.${r.type}Body`) : r.type === 'follow' ? t('notif.followPerson') : r.comment?.content ? `“${shorten(plainRef(r.comment.content, '📎'))}”` : shorten(r.post?.listings?.title ?? r.post?.content ?? ''),
     link: FIXED_LINKS[r.type] ?? (LISTING_NOTICES.includes(r.type) && r.post?.listing_id ? `#/tin/${r.post.listing_id}` : r.type === 'follow' ? `#/nguoi-dung/${r.actor_id}` : r.post ? `#/bai/${r.post.listing_id ? `tin-${r.post.listing_id}` : r.post.id}` : '#/thong-bao') }));
 }
 let unread = null; // đếm lại tối đa mỗi nửa phút, vì thanh điều hướng vẽ lại ở mọi trang

@@ -23,6 +23,9 @@ import { onPing, isLive } from '../services/realtime.js';
 import { callSetting } from '../services/calls.js';
 import { getListing } from '../services/marketplace.js';
 import { questionsFor } from '../data/ask.js';
+import { findRef, plainRef, withRef } from '../services/links.js';
+import { fillLinkCards } from '../ui/link-card.js';
+import { openLinkPicker, attachedChip } from '../ui/link-picker.js';
 
 /* Hai ngăn: trò chuyện, và yêu cầu của người chưa được chấp nhận (?muc=yeu-cau). */
 export async function inboxPage(params, query = {}) {
@@ -58,7 +61,7 @@ export async function inboxPage(params, query = {}) {
   });
 }
 const isMissed = (c) => c.lastKind === 'call' && !c.lastMine && c.lastSeconds === 0;
-const lastText = (c) => c.lastBody || (isMissed(c) ? t('call.missed') : `${t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace', call: 'call.voice' }[c.lastKind] ?? 'chat.photo')}${c.lastSeconds > 0 ? ` · ${clock(c.lastSeconds)}` : ''}`);
+const lastText = (c) => plainRef(c.lastBody, `📎 ${t('attach.preview')}`) || (isMissed(c) ? t('call.missed') : `${t({ video: 'chat.sentVideo', voice: 'chat.sentVoice', place: 'chat.sentPlace', call: 'call.voice' }[c.lastKind] ?? 'chat.photo')}${c.lastSeconds > 0 ? ` · ${clock(c.lastSeconds)}` : ''}`);
 const inboxList = (items) => html`${items.length ? html`<div class="chat-rows">${items.map((c) => html`<article class="chat-row ${c.unread ? 'is-unread' : ''}">${avatar(c.otherName, '', c.otherAvatar)}
       <div><h3><a class="stretched" href="#/tro-chuyen/${c.id}">${c.otherName}</a><time>${timeAgo(c.lastAt)}</time></h3>
         <p class="chat-last ${isMissed(c) ? 'is-missed' : ''}">${c.lastMine && `${t('chat.you')}: `}${lastText(c)}</p>${c.title && html`<p class="chat-about">${c.title}</p>`}${c.state === 'waiting' && html`<p class="chat-wait">${icon('clock')}${t('chat.waiting')}</p>`}</div>${c.unread > 0 && html`<b class="badge" aria-label="${t('chat.unreadN', { n: c.unread })}">${c.unread}</b>`}</article>`)}</div>`
@@ -87,8 +90,9 @@ function bubbles(rows, waiting) {
     if (dayOf(m.createdAt) !== day) { day = dayOf(m.createdAt); lines.push([`day-${day}`, html`<li class="chat-day">${day} · ${time}</li>`]); } else if (at - before > GAP) lines.push([`at-${m.id}`, html`<li class="chat-day">${time}</li>`]);
     before = at;
     const state = m === lastMine && !waiting.length && t(m.isRead ? 'chat.seen' : 'chat.sent');
-    lines.push([m.id, html`<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${messageBody(m)}${translationSlot(m)}
-      <div class="bubble-foot">${state && html`<small>${state}</small>`}<small class="bubble-time">${time}</small>${translateButton(m)}</div>
+    const said = { ...m, body: findRef(m.body)?.rest ?? m.body }; // dịch phần chữ, không dịch link
+    lines.push([m.id, html`<li class="bubble ${m.isMine ? 'is-mine' : ''}" data-message="${m.id}">${messageBody(m)}${translationSlot(said)}
+      <div class="bubble-foot">${state && html`<small>${state}</small>`}<small class="bubble-time">${time}</small>${translateButton(said)}</div>
       ${!m.isMine && html`<button class="bubble-more" data-action="message-menu" data-id="${m.id}" data-text="${m.body}" aria-label="${t('chat.messageMenu')}">${icon('ellipsis')}</button>`}</li>`]);
   }
   for (const m of waiting) {
@@ -99,6 +103,8 @@ function bubbles(rows, waiting) {
   return lines;
 }
 
+let kept = null; // mục đang chờ gửi kèm: { key: mã cuộc trò chuyện, url, title }
+
 /* Phần dưới khung chat đổi theo trạng thái giữa hai người. */
 const mode = (c) => (c.isBlocked ? 'blocked' : ['request', 'declined', 'closed'].includes(c.state) ? c.state : c.left === 0 ? 'locked' : c.state === 'open' ? 'open' : 'first');
 const firstNote = (c) => (c.left === FIRST_LIMIT ? t('chat.firstNote', { n: FIRST_LIMIT }) : t('chat.firstLeft', { n: FIRST_LIMIT - c.left, max: FIRST_LIMIT }));
@@ -106,10 +112,10 @@ const tool = (name, label, attrs = '') => html`<button type="button" class="chat
 const fileTool = (name, label, attrs) => html`<label class="chat-tool" title="${label}">${icon(name)}<input type="file" ${raw(attrs)} aria-label="${label}"></label>`;
 const composer = (c) => html`<form data-chat-form>
   ${mode(c) === 'first' && html`<p class="chat-first" data-first role="status">${firstNote(c)}</p>`}
-  <div class="chat-asks" data-asks role="group" aria-label="${t('ask.title')}" hidden></div><div class="chat-picked" data-picked></div><div class="chat-rec" data-rec hidden></div>
-  <div class="chat-write" data-write>${mode(c) === 'open' ? html`${tool('m-plus', t('chat.more'), 'data-more aria-expanded="false"')}${fileTool('m-cam', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}` : tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}
+  <div class="chat-asks" data-asks role="group" aria-label="${t('ask.title')}" hidden></div><div class="chat-picked" data-picked></div><div class="attach-chip" data-attached hidden></div><div class="chat-rec" data-rec hidden></div>
+  <div class="chat-write" data-write>${mode(c) === 'open' ? html`${tool('m-plus', t('chat.more'), 'data-more aria-expanded="false"')}${fileTool('m-cam', t('chat.addPhoto'), 'data-photos accept="image/jpeg,image/png,image/webp" multiple')}` : html`${tool('m-grid', t('attach.add'), 'data-attach')}${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}`}
     <textarea name="body" rows="1" maxlength="${MESSAGE_LIMIT}" placeholder="${t('chat.placeholder')}" aria-label="${t('chat.placeholder')}"></textarea>${mode(c) === 'open' && c.isFull && tool('m-mic', t('chat.addVoice'), 'data-mic')}<button class="send" aria-label="${t('chat.send')}">${icon('m-send')}</button></div>
-  ${mode(c) === 'open' && html`<div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools hidden>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
+  ${mode(c) === 'open' && html`<div class="chat-tools" role="group" aria-label="${t('chat.tools')}" data-tools hidden>${tool('smile', t('chat.emoji'), 'data-emoji-toggle aria-expanded="false"')}${tool('m-grid', t('attach.add'), 'data-attach')}${matchMedia('(pointer: coarse)').matches && fileTool('camera', t('chat.takePhoto'), 'data-photos accept="image/*" capture="environment"')}
     ${c.isFull && html`${fileTool('video', t('chat.addVideo', { mb: VIDEO_MB, s: VIDEO_SECONDS }), `data-video accept="${VIDEO_TYPES.join()}"`)}${tool('map-pin', t('chat.sendPlace'), 'data-pick-place')}`}</div>`}
   <div class="emoji-panel" data-emoji-panel hidden></div></form>`;
 const bar = (c) => ({
@@ -153,7 +159,7 @@ function mountThread(root, start, first, draft) {
 
   const toEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
   const nearEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
-  const translate = mountTranslate(list, { textOf: (id) => rows.find((m) => m.id === id)?.body ?? '', around: (change) => { const stick = nearEnd(); change(); if (stick) toEnd(); } });
+  const translate = mountTranslate(list, { textOf: (id) => { const body = rows.find((m) => m.id === id)?.body ?? ''; return findRef(body)?.rest ?? body; }, around: (change) => { const stick = nearEnd(); change(); if (stick) toEnd(); } });
   let drawn = new Map(); // khóa -> { code, el }
   function paint(stick = nearEnd()) {
     menu.dataset.empty = rows.some((m) => !m.isMine) ? '' : '1'; // có tin của người kia rồi mới báo cáo được
@@ -166,6 +172,7 @@ function mountThread(root, start, first, draft) {
     while (at) { const gone = at; at = at.nextElementSibling; gone.remove(); }
     drawAsks();
     if (stick) toEnd();
+    fillLinkCards(list, () => { if (stick) toEnd(); });
   }
   function drawAsks() {
     const box = form?.querySelector('[data-asks]');
@@ -283,6 +290,12 @@ function mountThread(root, start, first, draft) {
     input.addEventListener('input', grow);
     input.addEventListener('focus', () => { showEmoji(false); setTimeout(() => { if (list.isConnected) toEnd(); }, 300); }); // chờ bàn phím mở xong
     const send = form.querySelector('.send');
+    const chip = el('attached');
+    // Mục đã chọn để gắn; khung viết vẽ lại thì vẫn còn.
+    const paintAttach = () => { const stick = nearEnd(); chip.hidden = kept?.key !== c.id; chip.innerHTML = String(attachedChip(chip.hidden ? null : kept)); if (stick) toEnd(); };
+    paintAttach();
+    chip.addEventListener('click', (e) => { if (e.target.closest('[data-attach-remove]')) { kept = null; paintAttach(); } });
+    el('attach')?.addEventListener('click', () => openLinkPicker({ onPick: (found) => { kept = { key: c.id, ...found }; if (form.isConnected) paintAttach(); } }));
     const strip = el('picked');
     let picked = []; // { photo } hoặc { clientId, media }
     const drawPicked = () => {
@@ -363,13 +376,16 @@ function mountThread(root, start, first, draft) {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const body = input.value.trim();
+      const body = withRef(input.value, kept?.key === c.id ? kept.url : '');
       if (send.disabled || (!body && !picked.length)) return;
+      if (body.length > MESSAGE_LIMIT) { toast(t('attach.tooLong'), 'error'); return; }
       if (c.left !== null && waiting.length >= c.left) { toast(t(waiting.some((m) => failed.has(m.clientId)) ? 'chat.error.unsent' : 'chat.error.wait'), 'error'); return; } // tin trước còn đang gửi hoặc gửi hỏng, không xếp quá số tin mở đầu
       // Mỗi ảnh hoặc video là một tin; chữ đi cùng tệp cuối để hộp thư hiện đúng chữ đó.
       const items = picked.length ? picked.map((p, i) => ({ clientId: crypto.randomUUID(), ...p, body: i === picked.length - 1 ? body : '' })) : [{ clientId: crypto.randomUUID(), body }];
       input.value = '';
       picked = [];
+      kept = null;
+      paintAttach();
       drawPicked();
       showEmoji(false);
       grow();
