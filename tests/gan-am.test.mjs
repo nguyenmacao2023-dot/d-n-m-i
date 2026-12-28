@@ -64,3 +64,8 @@ test('mọi khu gọi đúng tên thì ra đúng khu đó', () => {
   for (const z of ZONES.filter((x) => x.id !== 'khu-a')) assert.equal(said(`${z.vi} ở đâu`), z.id, z.vi);
   assert.equal(bestName('không có gì', []), null);
 });
+
+test('bệnh viện gọi theo tai nghe; Hồng Kông không phải cây cầu', () => {
+  for (const q of ['bệnh viện kiến giang ở đâu', 'bệnh viện kính hồ ở đâu']) { const at = spotSaid(q, NAMES); assert.equal(at?.spot.id, 'benh-vien-kinh-ho', q); assert.ok(placeAsked(q, at), q); }
+  for (const q of ['đi hồng kông bằng gì', 'đi chu hải cần giấy gì']) assert.notEqual(spotSaid(q, NAMES)?.sure, true, q);
+});

@@ -39,9 +39,10 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    goiY: gợi ý tin có sẵn cho người đang tìm; hàm push bản mới rồi listing_offers.sql, đã chạy trên Production ngày 28/12/2026.
    phongVien: doi_meo.sql, hàm push, van-phong, sen, viet-tin, viet-giup bản mới (công tắc từng bé và bé Phóng viên). banDoViet: ban_do_viet.sql. quanhDay: quanh_day.sql, rồi ban_do_dong.sql (24 loại, người làm nghề, Đi theo mình). Chạy đúng thứ tự đó; đã chạy trên Production ngày 28/12/2026.
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn.
+   saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql); chưa có thì ẩn nút và mục Sen nói sai trong Quản trị.
    giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.
    quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt. */
-const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, sauna: false, video: false };
+const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 
 /** Tài khoản của bé Phóng viên (doi_meo.sql). Bài của tài khoản này luôn mang nhãn "Mèo AI viết". */

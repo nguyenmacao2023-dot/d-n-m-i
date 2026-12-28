@@ -43,7 +43,7 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files'].map((t) => [t, []]));
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong'].map((t) => [t, []]));
   const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
@@ -481,6 +481,9 @@ export function createServer({ categories = {} } = {}) {
     admin_members: ({ p_query }) => db.profiles.filter((p) => fold(p.display_name).includes(fold(p_query))).map((p) => ({ id: p.id, display_name: p.display_name, username: accounts.get(p.id).username, role: roleOf(p.id), created_at: p.created_at })),
     admin_merchant_requests: () => db.merchant_requests.filter((r) => r.status === 'pending').map((r) => ({ id: r.id, user_id: r.user_id, display_name: profile(r.user_id).display_name, username: accounts.get(r.user_id).username, joined_at: profile(r.user_id).created_at, shop_name: r.shop_name, about: r.about, created_at: r.created_at })),
     admin_places: () => [],
+    report_sen({ p_question, p_answer, p_note }, me) { if (state.wrongLimit) throw new DbError('PT429'); const [question, answer, note] = [p_question, p_answer, p_note].map((x) => (x ?? '').trim()); if (!question || !answer || question.length > 500 || answer.length > 1500 || note.length > 300) throw new DbError('22023'); db.sen_wrong.push({ id: randomUUID(), user_id: me, question, answer, note: note || null, created_at: new Date().toISOString() }); return null; },
+    sen_wrong_list(_, me) { if (!isAdmin(me)) throw new DbError('42501'); return db.sen_wrong.map(({ user_id: _by, ...r }) => r).reverse(); },
+    sen_wrong_done({ p_id }, me) { if (!isAdmin(me)) throw new DbError('42501'); db.sen_wrong = db.sen_wrong.filter((r) => r.id !== p_id); return null; },
     admin_office() { // số thật do Postgres đếm, xem supabase/proposals/office_test.sql
       const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
       const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1', note: '' }));

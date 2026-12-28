@@ -39,6 +39,23 @@ Câu Sen đáp ngay trên máy (không qua AI, chỉ tiếng Việt): thời ti�
 
 Câu không khớp luật nào thì tới AI. AI trả thêm `look`: một câu tra cứu theo dạng cho sẵn trong `supabase/functions/sen/index.ts`; ứng dụng tự tra bằng `lookUp` rồi hiện kết quả dưới lời dẫn. AI không thấy dữ liệu trên máy và không tự mở trang được. Bản web mới chạy được với hàm cũ (không có `look`), nên cài hàm trước hay sau đều được.
 
+## Khi nào Sen đáp ngay, khi nào hỏi AI
+
+`js/core/sen-nhanh.js` nhận ra loại câu; `isSure` chỉ cho đáp ngay khi mọi chữ trong câu đều thuộc loại đó. Có chữ lạ thì để AI trả lời. AI hỏng thì mới dùng cách đoán rộng (`dataAnswer(text, { loose: true })`), để người hỏi vẫn có gì đó xem.
+Sen đáp nhầm một câu: thêm câu đó vào `tests/sen-nhanh.test.mjs`, xem nó hỏng, rồi sửa bảng `VOCAB`, `PLACE` hoặc `FILL`.
+
+## Sen tra tài liệu trong ứng dụng
+
+`js/services/sen-tra.js` tìm trong 28 bài luật, 22 thủ tục, các cơ quan và 49 địa điểm, thêm sự kiện và Báo Mèo khi câu hỏi nhắc tới, rồi gửi tối đa 4.000 chữ kèm câu hỏi (`docs`). AI trả `use`: số thứ tự bài đã dùng; ứng dụng hiện nút mở đúng các bài đó. AI nghỉ thì Sen đưa luôn các bài tìm được.
+Sức khỏe, luật, tiền bạc: AI chỉ được nói theo tài liệu gửi kèm, không có thì chỉ tới nơi cần hỏi. Các chuyện khác (nấu ăn, dịch câu, mẹo vặt) thì nói bằng hiểu biết chung.
+Dạy thêm cách nói đời thường: thêm chữ không dấu vào bảng `KEYS` của tệp đó, rồi thêm câu vào `tests/sen-tra.test.mjs`. Hàm bản cũ bỏ qua `docs`, nên cài hàm trước hay sau web đều được.
+
+## Nút "Sen nói sai rồi"
+
+Người dùng bấm nút, đọc lời dặn rồi bấm Gửi thì mới gửi câu hỏi, câu trả lời và lời góp ý (`js/ui/sen-sai.js`). Câu có ngày hết hạn giấy tờ hoặc khoảng cách từ chỗ đang đứng không có nút này.
+Quản trị viên xem ở Quản trị, mục Sen nói sai: chép cả danh sách đưa cho người sửa, xong câu nào bấm xóa câu đó. Danh sách không cho biết ai gửi. Mỗi người 20 câu một ngày; tự xóa sau 90 ngày.
+Lên web chính: chạy `supabase/proposals/sen_wrong.sql` trên Production, đổi `saiRoi: true` trong `js/core/config.js`, rồi mới đẩy mã.
+
 ## Tên địa điểm nói lệch
 
 `js/services/sen-cho-nao.js` gom tên các khu (`js/data/khu-vuc.js`), mốc quen (`js/data/moc-macao.js`) và mọi nơi trên bản đồ; `js/core/gan-am.js` so theo âm đọc nên "cam lùn", "hắc sau bản" vẫn ra Khu Cam Lùng, Hắc Sao Bản. Chạy trên máy, không tốn lượt AI.

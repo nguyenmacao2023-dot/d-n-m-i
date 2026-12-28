@@ -10,6 +10,7 @@ import { getUser, loadProfile } from '../services/session.js';
 import { REPORT_REASONS, areaAt } from '../services/rules.js';
 import { listReports, listMembers, listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
+import { listWrong, dropWrong } from '../services/sen-sai.js';
 import { listSuggestions, reviewPlace, PLACE_LIMITS, listSpots } from '../services/places.js';
 import { spotReview, waitingSpots } from '../ui/spot-review.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
@@ -75,6 +76,13 @@ function mountPlaces(root, places) {
   }));
 }
 
+// Chép cả danh sách để dán cho người dạy Sen.
+const wrongText = (list) => list.map((w) => `Hỏi: ${w.question}\nSen: ${w.answer}\n${w.note ? `Góp ý: ${w.note}\n` : ''}`).join('\n');
+const wrongCard = (w) => html`<article class="card admin-card" data-wrong-id="${w.id}"><p class="muted small">${timeAgo(w.createdAt)}</p><h3>${w.question}</h3>
+  <blockquote>${w.answer}</blockquote>${w.note && html`<p>${icon('pencil')} ${w.note}</p>`}
+  <div class="btn-row"><button class="btn btn-small btn-quiet" data-done="${w.id}">${t('admin.senDone')}</button></div></article>`;
+const wrongList = (list) => (list.length ? html`<p class="notice">${t('admin.senNote')}</p><button class="btn btn-quiet btn-block" data-action="copy" data-copy-wrong data-text="${wrongText(list)}">${icon('copy')}${t('admin.senCopy')}</button>${list.map(wrongCard)}` : emptyState({ iconName: 'message-circle', title: t('admin.senNone'), text: t('admin.senNoneText') }));
+
 export async function adminPage(_, query) {
   const title = t('admin.title');
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
@@ -82,16 +90,17 @@ export async function adminPage(_, query) {
   if (getUser().role !== 'admin' && !isDemo) await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const isNew = hasFeature('banDoViet') && !isDemo;
-  const [requests, places, quick, visits] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick(), hasShops ? listVisitAsks() : []]); // places null: máy chủ chưa bật phần đề xuất địa điểm
-  const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
+  const [requests, places, quick, visits, wrong] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick(), hasShops ? listVisitAsks() : [], listWrong()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
+  const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ...(wrong ? [['sen', t('admin.senWrong')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
   const [tab, heading] = TABS.find(([id]) => id === query.tab) ?? TABS[0];
-  const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
-  const waiting = { 'don-xin': requests.length + visits.length, 'dia-diem': isNew && places ? waitingSpots(places) : places?.length };
+  const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem', 'sen'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
+  const waiting = { 'don-xin': requests.length + visits.length, 'dia-diem': isNew && places ? waitingSpots(places) : places?.length, sen: wrong?.length };
   const [spots, mountSpots] = tab === 'dia-diem' && isNew ? await spotReview(places, query) : [];
   return page(html`${hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/duyet-tin">${t('quick.review')}${quick > 0 && html` <b class="badge">${quick}</b>`}</a>`}<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
       : tab === 'don-xin' ? (requests.length || visits.length ? html`${requests.map(requestCard)}${visitList(visits)}` : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))
+      : tab === 'sen' ? wrongList(wrong)
       : spots ? spots
       : tab === 'dia-diem' ? (places.length ? html`<p class="notice">${t('sug.adminNote')}</p>${places.map(placeCard)}` : emptyState({ iconName: 'map-pin', title: t('sug.noneWaiting'), text: t('sug.noneWaitingText') }))
       : items.length ? items.map((r) => reportCard(r, tab === 'bao-cao')) : emptyState({ iconName: 'flag', title: t('admin.noReports'), text: t('admin.noReportsText') })}`,
@@ -100,6 +109,7 @@ export async function adminPage(_, query) {
     const active = tabs.querySelector('[aria-current]');
     if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2; // màn hình hẹp: tab đang mở có thể nằm ngoài mép
     if (mountSpots) mountSpots(root, signal); else if (tab === 'dia-diem') mountPlaces(root, places);
+    if (tab === 'sen') root.addEventListener('click', async (e) => { const b = e.target.closest('[data-done]'); if (!b || b.disabled) return; b.disabled = true; try { await dropWrong(b.dataset.done); refresh(); } catch (error) { b.disabled = false; toast(error.message, 'error'); } }, { signal });
     root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); });
   });
 }
