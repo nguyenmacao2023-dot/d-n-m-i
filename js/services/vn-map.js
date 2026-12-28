@@ -47,7 +47,7 @@ const point = (lat, lng) => { const p = { lat: Number(lat), lng: Number(lng) }; 
 
 /* Trạng thái không bao giờ gộp chung: 'owner' chủ đã được quản trị viên xác minh, 'checked' ban biên tập đã đối chiếu nguồn chính thức,
    'community' thành viên đề xuất và quản trị viên cho hiện nhưng chưa kiểm tra, 'demo' địa điểm mẫu. */
-export const fromStore = (s) => { const kind = STORE_KIND[s.storeType] ?? 'cua-hang'; const isHome = worksAtHome(s); return { id: s.id, source: 'store', kind, groups: groupsOf(kind, shops || servesVietnamese(s)), name: s.name, type: term(s.storeType), about: s.description, area: s.area, address: isHome ? '' : s.address, ...(isHome ? nearCentre(s) : point(s.latitude, s.longitude)), isHome, boost: shops && Boolean(s.boostUntil),
+export const fromStore = (s) => { const kind = STORE_KIND[s.storeType] ?? 'cua-hang'; const isHome = worksAtHome(s); return { id: s.id, source: 'store', kind, groups: groupsOf(kind, shops || servesVietnamese(s)), name: s.name, type: term(s.storeType), about: s.description, area: s.area, address: isHome ? '' : s.address, ...(isHome ? nearCentre(s) : point(s.latitude, s.longitude)), isHome, boost: shops && Boolean(s.boostUntil), today: shops ? s.today ?? '' : '',
   photo: s.cover || s.logo, openingHours: s.openingHours, isOpen: s.isOpen, status: isDemo ? 'demo' : 'owner', href: `#/ban-do/${s.id}`, ownerId: s.ownerId }; };
 const OFFICE_KIND = { hospital: 'y-te', clinic: 'y-te', transport: 'di-lai', park: 'tham-quan' };
 /* Nơi người lao động Việt hay phải tới: cũng thuộc nhóm Cộng đồng Việt. Danh sách đầy đủ vẫn ở trang Cơ quan & Dịch vụ công. */

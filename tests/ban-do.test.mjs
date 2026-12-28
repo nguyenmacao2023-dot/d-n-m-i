@@ -263,3 +263,8 @@ test('đang cho nổi thì đánh dấu; hết giờ thì thôi', () => {
   assert.equal(M.fromStore(store({ isVerified: true, boostUntil: until(3600000) })).boost, true);
   assert.equal(M.fromStore(store({ isVerified: true, boostUntil: '' })).boost, false);
 });
+
+test('dòng "hôm nay" của quán đi theo lên thẻ bản đồ', () => {
+  assert.equal(M.fromStore(store({ isVerified: true, today: 'Nay có bún bò' })).today, 'Nay có bún bò');
+  assert.equal(M.fromStore(store({ isVerified: true })).today, '');
+});

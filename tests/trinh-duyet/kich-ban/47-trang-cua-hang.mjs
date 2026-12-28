@@ -96,11 +96,58 @@ export default [
     const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
     await page.click('[data-action=boost]');
     await x.until(() => storeRow(x, id).boost_until, 'Chưa cho nổi');
-    await page.locator('[data-shop-boost]').getByText(x.t('shop.boost.none')).waitFor();
+    const box = page.locator('[data-shop-boost]');
+    await box.locator('[data-action=unboost]').waitFor();
     x.same(await page.locator('[data-action=boost]').count(), 0, 'Hết lượt mà vẫn còn nút');
+    x.ok((await box.innerText()).includes(x.t('shop.boost.offNote')), 'Chưa nói rõ tắt rồi thì mai mới bấm lại được');
+    const hours = (Date.parse(storeRow(x, id).boost_until) - Date.now()) / 3600000;
+    x.ok(hours > 3.9 && hours <= 4, `Sáng ${hours} giờ`);
+    await box.locator('[data-action=unboost]').click();
+    await x.until(() => storeRow(x, id).boost_until === null, 'Chưa tắt được');
+    await box.getByText(x.t('shop.boost.none')).waitFor();
+    x.same(await page.locator('[data-action=boost], [data-action=unboost]').count(), 0, 'Tắt rồi vẫn còn nút');
     const other = shop(x);
     const not = await x.open(`#/cua-hang/${other}`, { user: WHO.quan });
     x.same(await not.locator('[data-action=boost], [data-shop-boost]').count(), 0, 'Chưa xác minh mà cho nổi được');
+  }],
+  ['trang chủ: quán đang nổi hiện kèm dòng hôm nay; hết giờ, bị ẩn hay không ai nổi thì không có mục này', async (x) => {
+    const quiet = await x.open('#/', { user: WHO.minh });
+    await quiet.locator('[data-later=shops] .shop-card').first().waitFor().catch(() => {});
+    x.same(await quiet.locator('[data-boosted]').count(), 0, 'Không ai nổi mà vẫn hiện mục');
+    const lit = { is_verified: true, latitude: 22.195, longitude: 113.545, boost_until: ago(-3) };
+    const id = shop(x, { ...lit, name: 'Quán Đang Nổi', today_note: 'Nay có bún bò Huế' });
+    shop(x, { ...lit, name: 'Quán Hết Giờ', boost_until: ago(1) });
+    shop(x, { ...lit, name: 'Quán Bị Ẩn', is_hidden: true });
+    const page = await x.open('#/', { user: WHO.quan }); // chủ thấy được cả quán bị ẩn của mình, nhưng trang chủ không đưa lên
+    const block = page.locator('[data-boosted]');
+    await block.waitFor();
+    x.same(await block.locator('h2').innerText(), x.t('home.boosted'), 'Tên mục');
+    x.same(await block.locator('.boost-card').count(), 1, 'Chỉ quán còn giờ và không bị ẩn');
+    const words = await block.locator('.boost-card').innerText();
+    x.ok(words.includes('Quán Đang Nổi') && words.includes('Nay có bún bò Huế'), `Thẻ thiếu chữ: ${words}`);
+    const [a, b] = await Promise.all([block.boundingBox(), page.locator('.home-map').boundingBox()]);
+    x.ok(a.y + a.height <= b.y, 'Mục phải nằm trên ô bản đồ');
+    await block.locator(`a[href="#/cua-hang/${id}"]`).click();
+    await page.locator('[data-shop-today]').waitFor();
+  }],
+  ['trang chủ: mười quán cùng nổi thì xếp một hàng vuốt ngang, mỗi lần mở một thứ tự khác', async (x) => {
+    for (let i = 0; i < 10; i += 1) shop(x, { name: `Quán ${i}`, is_verified: true, latitude: 22.195, longitude: 113.545, boost_until: ago(-3) });
+    const page = await x.open('#/', { user: WHO.minh, before: () => { let n = 0; Math.random = () => (n++ % 2 ? 0.1 : 0.7); } });
+    const cards = page.locator('[data-boosted] .boost-card');
+    await cards.first().waitFor();
+    x.same(await cards.count(), 10, 'Đủ mười quán');
+    x.same(await page.locator('[data-boosted] h2').innerText(), `${x.t('home.boosted')} (10)`, 'Ghi số quán');
+    const tops = await cards.evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    x.same(tops, 1, 'Mười quán phải nằm một hàng');
+    x.same((await page.evaluate(sideways)).join('; '), '', 'Trang chủ tràn ngang');
+    const names = await cards.locator('.boost-name').allInnerTexts();
+    x.ok(names.join() !== [...Array(10).keys()].map((i) => `Quán ${i}`).join(), `Chưa xáo thứ tự: ${names}`);
+  }],
+  ['bản đồ: chạm vào quán thấy dòng hôm nay', async (x) => {
+    const id = shop(x, { is_verified: true, latitude: 22.195, longitude: 113.545, boost_until: ago(-3), today_note: 'Nay có bún bò Huế' });
+    const page = await x.open('#/ban-do', { user: WHO.minh });
+    await page.locator(`.vm-boost[data-pin="${id}"]`).click();
+    await page.locator('[data-chosen]').getByText('Nay có bún bò Huế').waitFor();
   }],
   ['bản đồ: nơi đang nổi sáng to kèm số phòng còn trống; bấm vào thì sang trang chủ trọ', async (x) => {
     const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545, boost_until: ago(-20) });
@@ -318,8 +365,11 @@ export default [
     const after = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
     await after.click('[data-action=boost]');
     await after.locator('.toast').first().waitFor();
-    await after.locator('[data-shop-boost]').getByText(x.t('shop.boost.none')).waitFor();
+    await after.locator('[data-shop-boost] [data-action=unboost]').waitFor();
     seen.push(await after.locator('[data-shop-owner]').innerText(), await after.locator('.toast').first().innerText());
+    await after.click('[data-shop-boost] [data-action=unboost]');
+    await after.locator('[data-shop-boost]').getByText(x.t('shop.boost.none')).waitFor();
+    seen.push(await after.locator('[data-shop-owner]').innerText());
     await x.go(after, `#/cua-hang/${id}/trang`);
     seen.push(await after.locator('#main').innerText());
     x.same(seen.join('\n').split('\n').filter((line) => /quán/i.test(line)), [], 'Còn chữ "quán"');
