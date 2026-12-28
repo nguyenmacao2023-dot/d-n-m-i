@@ -5,7 +5,7 @@ import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
 import { formatDate } from '../core/format.js';
 import { topBar, photo, notFound, badge } from '../ui/components.js';
-import { buildHash, parseHash, replaceRoute } from '../core/router.js';
+import { buildHash, parseHash, replaceRoute, openedCount, keepCount } from '../core/router.js';
 import { OFFICES, TYPES, SOS_LINES, STALE_DAYS, CHECKED, getOffice, findOffices } from '../data/gov-places.js';
 import { TASKS, NEEDS, tasksAt } from '../data/gov-tasks.js';
 import { getArticle } from '../data/law.js';
@@ -70,7 +70,7 @@ function readState() {
 }
 
 export async function agenciesPage() {
-  let shown = PAGE;
+  let shown = openedCount(PAGE);
   let note = '';
   const sorted = (s) => here && (s.gan || NEEDS.find((n) => n.id === s.can)?.near);
   const list = () => {
@@ -109,7 +109,7 @@ export async function agenciesPage() {
         near.setAttribute('aria-pressed', String(Boolean(sorted(s))));
         area.value = s.khu;
       };
-      const show = (next) => { shown = PAGE; note = ''; replaceRoute(buildHash('/co-quan', { ...readState(), gan: readState().gan ? 1 : '', viec: '', ...next })); paint(); };
+      const show = (next) => { shown = PAGE; note = ''; replaceRoute(buildHash('/co-quan', { ...readState(), gan: readState().gan ? 1 : '', viec: '', ...next })); keepCount(PAGE); paint(); };
       /* Định vị chỉ khi người dùng bấm. Từ chối hoặc đang ở ngoài Macao thì vẫn có danh sách, kèm lời nhắc chọn khu vực. */
       const locate = () => {
         const fail = (key) => { near.disabled = false; here = null; note = t(key); if (box.isConnected) paint(); };
@@ -145,7 +145,7 @@ export async function agenciesPage() {
         if (!on) locate();
       });
       box.addEventListener('click', (e) => {
-        if (e.target.closest('[data-more]')) { shown += PAGE; box.innerHTML = String(list()); box.querySelectorAll('.place-list h2 a')[shown - PAGE]?.focus({ preventScroll: true }); }
+        if (e.target.closest('[data-more]')) { shown += PAGE; keepCount(shown); box.innerHTML = String(list()); box.querySelectorAll('.place-list h2 a')[shown - PAGE]?.focus({ preventScroll: true }); }
         if (e.target.closest('[data-clear]')) { input.value = ''; show({ can: '', loai: '', khu: '', q: '', gan: '' }); }
       });
     },

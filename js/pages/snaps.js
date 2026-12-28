@@ -9,7 +9,7 @@ import { AREAS, areaName } from '../core/config.js';
 import { fold, timeAgo } from '../core/format.js';
 import { topBar, photo, emptyState } from '../ui/components.js';
 import { authorName } from '../ui/social.js';
-import { buildHash, parseHash } from '../core/router.js';
+import { buildHash, parseHash, openedCount, keepCount } from '../core/router.js';
 import { listFeed } from '../services/social.js';
 import { PLACES } from '../data/places.js';
 import { TYPES } from '../data/place-more.js';
@@ -37,13 +37,13 @@ function picksPage({ khu, loai }) {
   const state = { khu: AREAS.some((a) => a.id === khu) ? khu : '', loai: TYPES.includes(loai) && loai !== 'photo' ? loai : '' };
   const list = PLACES.filter((p) => p.photo && p.types.includes('photo') && (!state.khu || p.area === state.khu) && (!state.loai || p.types.includes(state.loai)));
   const chip = (key, value, label) => html`<a class="chip" data-replace href="${buildHash(PATH, { ...state, [key]: value })}" ${state[key] === value ? raw('aria-current="true"') : ''}>${label}</a>`;
-  let shown = STEP;
+  let shown = openedCount(STEP);
   return {
     title: t('dc.photos.title'), nav: 'home',
     body: frame('', html`<p class="bus-hint">${t('snap.pickNote')}</p>
       <nav class="chips" aria-label="${t('field.area')}">${chip('khu', '', t('area.all'))}${AREAS.map((a) => chip('khu', a.id, a.short ?? a.name))}</nav>
       <nav class="chips place-types" aria-label="${t('place.type')}">${chip('loai', '', t('place.anyType'))}${TYPES.filter((k) => k !== 'photo').map((k) => chip('loai', k, t(`place.type.${k}`)))}</nav>
-      ${list.length ? html`<div class="snap-grid" data-picks>${list.slice(0, STEP).map(pickTile)}</div>${list.length > STEP && html`<button class="btn btn-quiet btn-block" data-more>${t('snap.more', { n: list.length - STEP })}</button>`}`
+      ${list.length ? html`<div class="snap-grid" data-picks>${list.slice(0, shown).map(pickTile)}</div>${list.length > shown && html`<button class="btn btn-quiet btn-block" data-more>${t('snap.more', { n: list.length - shown })}</button>`}`
       : emptyState({ iconName: 'camera', title: t('place.noMatch'), text: t('filter.tryOther'), action: html`<a class="btn btn-quiet" data-replace href="${buildHash(PATH, {})}">${t('filter.clear')}</a>` })}`),
     mount(root) {
       const more = root.querySelector('[data-more]');
@@ -52,6 +52,7 @@ function picksPage({ khu, loai }) {
         grid.insertAdjacentHTML('beforeend', list.slice(shown, shown + STEP).map((p) => String(pickTile(p))).join(''));
         const first = grid.children[shown];
         shown += STEP;
+        keepCount(shown);
         if (shown >= list.length) more.remove(); else more.textContent = t('snap.more', { n: list.length - shown });
         first?.querySelector('a')?.focus({ preventScroll: true });
       });

@@ -9,7 +9,7 @@ import { openDirections } from './directions.js';
 import { openLogin } from './auth.js';
 import { AuthRequiredError } from '../services/session.js';
 import { zoneOf, zoneName, findZone } from '../services/vn-map.js';
-import { moodIcon, listNear, sayNear, askNear, answerNear } from '../services/near.js';
+import { moodIcon, listNear, readStory, sayNear, askNear, answerNear } from '../services/near.js';
 
 const STILL = 150000; // hơn chừng này không có điểm mới: ứng dụng của họ đang đóng, hình đứng lại
 export const zoneText = (n) => { const z = n.lat === null ? null : findZone(zoneOf(n)); return n.spot || (z ? zoneName(z) : ''); };
@@ -46,12 +46,17 @@ export function openPerson(n, again) {
   const sheet = openSheet(n.name, html`<div class="near-sheet" data-person>${card(n)}</div>`, 'is-near');
   const box = sheet.querySelector('[data-person]');
   let now = n;
+  /* Bấm "lên đây" là bật hoặc tắt trên máy chủ, nên nút phải nói đúng tình trạng thật, kể cả khi mở lại thẻ. */
+  const joined = async () => (await readStory(now.id)).some((x) => x.kind === 'join' && x.isMine);
+  const mark = (on) => box.querySelector('[data-come]')?.setAttribute('aria-pressed', String(on));
+  let touched = false;
+  joined().then((on) => { if (!touched) mark(on); }).catch(() => {}); // không đọc được thì nút để như chưa bấm
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-way], [data-ask-way], [data-come]');
     if (!b) return;
     if ('way' in b.dataset) { goTo(now); return; }
     press(b, async () => {
-      if ('come' in b.dataset) { await sayNear(now.id, 'join'); b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); toast(t(b.getAttribute('aria-pressed') === 'true' ? 'near.comeDone' : 'near.comeOff', { name: now.name })); } else { await askNear(now.id); toast(t('near.askDone', { name: now.name })); }
+      if ('come' in b.dataset) { touched = true; await sayNear(now.id, 'join'); const on = await joined(); mark(on); toast(t(on ? 'near.comeDone' : 'near.comeOff', { name: now.name })); } else { await askNear(now.id); toast(t('near.askDone', { name: now.name })); }
       await again();
     });
   });

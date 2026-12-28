@@ -6,7 +6,7 @@ import { AREAS, areaName } from '../core/config.js';
 import { formatDate, formatDateTime, fold } from '../core/format.js';
 import { topBar, photo, notFound, emptyState } from '../ui/components.js';
 import { toast } from '../ui/overlay.js';
-import { buildHash, parseHash, replaceRoute } from '../core/router.js';
+import { buildHash, parseHash, replaceRoute, openedCount, keepCount } from '../core/router.js';
 import { statusOf, groupOf, byTime, windowOf, within, macaoDay, current } from '../core/event-time.js';
 import { getEvents, checkEvents, refreshEvents, findEvent, getDetail, isSaved, toggleSaved, savedList, savedChange } from '../services/events.js';
 import { vietnamese } from '../data/event-names.js';
@@ -114,7 +114,7 @@ export function pickEvents(state, { items = [], past = [], saved = [] }, now = D
 }
 
 export async function eventsPage() {
-  let shown = PAGE;
+  let shown = openedCount(PAGE);
   const view = () => {
     const state = readState();
     const now = Date.now();
@@ -171,6 +171,7 @@ export async function eventsPage() {
         const state = { ...readState(), ...next };
         if (state.khi !== 'day') { state.ngay = ''; root.querySelector('[data-evt-day]').value = ''; }
         replaceRoute(buildHash('/su-kien', state));
+        keepCount(PAGE);
         root.querySelectorAll('[data-pick] [data-key]').forEach((x) => (x.dataset.value === readState()[x.dataset.key] ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')));
         load();
         paint();
@@ -183,7 +184,7 @@ export async function eventsPage() {
       root.querySelector('[data-evt-day]').addEventListener('change', (e) => show(e.target.value ? { khi: 'day', ngay: e.target.value } : { khi: '', ngay: '' }));
       // Nghe trên khung của trang này, không phải #main: #main còn mãi nên mỗi lần mở trang lại thêm một lần xử lý, bấm Lưu một lần thành lưu rồi bỏ lưu.
       root.querySelector('.dp').addEventListener('click', async (e) => {
-        if (e.target.closest('[data-evt-more]')) { const from = shown; shown += PAGE; paint(); box.querySelectorAll('.evt h2 a')[from]?.focus({ preventScroll: true }); return; }
+        if (e.target.closest('[data-evt-more]')) { const from = shown; shown += PAGE; keepCount(shown); paint(); box.querySelectorAll('.evt h2 a')[from]?.focus({ preventScroll: true }); return; }
         if (onSave(e)) { if (readState().khi === 'saved') paint(); return; }
         if (!e.target.closest('[data-evt-refresh]')) return;
         const jobs = [refreshEvents()];

@@ -44,6 +44,11 @@ export const pageNumber = (value) => Math.min(Math.max(1, Math.trunc(Number(valu
 export const navigate = (hash) => { location.hash = hash; };
 
 /** Thay địa chỉ, không thêm bước vào lịch sử. Gọi refresh() ngay sau thì nội dung vẽ lại theo địa chỉ mới; không gọi nghĩa là trang đã tự vẽ, địa chỉ mới khớp với nội dung đang hiện. */
+/* Danh sách có nút "xem thêm": nhớ đã mở bao nhiêu mục ở mỗi địa chỉ, để bấm quay lại không bị thu về trang đầu. */
+const opened = new Map();
+export const openedCount = (first) => opened.get(location.hash) ?? first;
+export const keepCount = (n) => { opened.set(location.hash, n); };
+
 export function replaceRoute(hash) {
   history.replaceState({ depth }, '', hash);
   currentKey = hash;
