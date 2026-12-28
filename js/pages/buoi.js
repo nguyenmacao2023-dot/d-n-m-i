@@ -9,7 +9,7 @@ import { buildHash, parseHash, replaceRoute, pageNumber } from '../core/router.j
 import { topBar, photo, emptyState, notFound } from '../ui/components.js';
 import { PLACES } from '../data/places.js';
 import { NIGHT } from '../data/night-places.js';
-import { loadDirectory, directory, otherName, kindOf } from '../services/noi.js';
+import { loadDirectory, directory, otherName, kindOf, isShown } from '../services/noi.js';
 import { kindIcon } from '../services/vn-map.js';
 import { timeOf } from '../ui/day-banner.js';
 
@@ -33,8 +33,8 @@ function itemsOf(time) {
   const list = [
     ...PLACES.map((p) => ({ id: p.id, group: pick(p.types ?? [], 3), name: p.name, sub: p.names.zh === p.name ? '' : p.names.zh, find: `${Object.values(p.names).join(' ')} ${p.about}`, area: p.area, photo: p.photo?.small ?? null, kind: 'tham-quan', label: t(`place.type.${p.types[0]}`), status: 'checked', href: `#/dia-diem/${p.id}` })),
     ...NIGHT.map((v) => ({ id: v.id, group: pick([v.kind], 4), name: v.name, sub: v.zh ?? '', find: `${v.about.join(' ')} ${v.address.join(' ')}`, area: v.area, kind: v.kind, label: t(`nv.cat.${v.cats[0]}`), status: 'ref', href: `#/macao-ve-dem/${v.id}` })),
-    ...directory().filter((p) => p.status !== 'dong').map((p) => ({ id: p.id, group: pick(p.cats, 2), name: p.name, sub: otherName(p), find: `${kindOf(p)} ${p.address}`, area: p.area, award: p.award, kind: p.cats[0], label: kindOf(p), status: p.status, listed: true, href: p.href })),
-  ].filter((x) => x.group);
+    ...directory().filter((p) => p.status !== 'dong').map((p) => ({ id: p.id, group: pick(p.cats, 2), name: p.name, sub: otherName(p), find: `${kindOf(p)} ${p.address}`, area: p.area, award: p.award, photo: p.photo?.small ?? null, kind: p.cats[0], label: kindOf(p), status: p.status, listed: true, href: p.href })),
+  ].filter((x) => x.group && isShown(x));
   return list.map((x, i) => [x, i]).sort((a, b) => weight(a[0]) - weight(b[0]) || a[1] - b[1]).map(([x]) => x);
 }
 
@@ -76,7 +76,7 @@ export async function dayPage({ buoi }) {
       <nav class="chips" aria-label="${t('nv.cats')}" data-chips>${chips()}</nav>
       <div class="nv-filters"><select data-khu aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select><a class="btn btn-quiet" href="#/ban-do?lop=${time.layers}">${icon('map-pin')}${t('nv.map')}</a></div>
       ${failed && html`<p class="notice notice-warn">${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
-      <p class="notice">${icon('info')}<span>${t('day.note')}</span></p>
+      <p class="notice">${icon('info')}<span><b>${t('vm.onlyVerified')}</b> ${t('day.note')}</span></p>
       <div data-results>${results()}</div>
       <a class="all-link" href="#/su-kien"><span class="all-icon">${icon('calendar')}</span><span><b>${t('nv.allEvents')}</b><small>${t('nv.allEventsText')}</small></span>${icon('chevron-right')}</a>`,
     mount(root, signal) {

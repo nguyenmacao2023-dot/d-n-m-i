@@ -21,10 +21,10 @@ export const directory = () => loaded;
 export const inDirectory = (id) => loaded.find((p) => p.id === id) ?? null;
 /** Tải danh mục một lần. Hỏng thì lần sau thử lại được. */
 export function loadDirectory() {
-  loading ??= import('../data/dia-diem.js').then(({ ROWS, AREA_IDS, CHECKED }) => {
+  loading ??= Promise.all([import('../data/dia-diem.js'), import('../data/noi-photos.js')]).then(([{ ROWS, AREA_IDS, CHECKED }, { noiPhoto }]) => {
     // Khu nghỉ dưỡng lớn và trung tâm thương mại đứng trước trong danh sách chưa lọc.
     const weight = (p) => ({ resort: 0, mall: 1, venue: 1 }[p.cats[0]] ?? 2);
-    loaded = ROWS.map((r) => toPlace(r, AREA_IDS, CHECKED)).map((p, i) => [p, i]).sort((a, b) => weight(a[0]) - weight(b[0]) || a[1] - b[1]).map(([p]) => p);
+    loaded = ROWS.map((r) => toPlace(r, AREA_IDS, CHECKED)).map((p) => ({ ...p, photo: noiPhoto(p.id) })).map((p, i) => [p, i]).sort((a, b) => weight(a[0]) - weight(b[0]) || a[1] - b[1]).map(([p]) => p);
     return loaded;
   }).catch((error) => { loading = null; throw error; });
   return loading;
@@ -42,12 +42,15 @@ export const pinNote = (p) => (p.near ? t(p.street ? 'nv.nearStreet' : 'nv.near'
 export const otherName = (p) => [p.zh, p.en, p.pt].filter((n, i, all) => n && n !== p.name && all.indexOf(n) === i).join(' · ');
 /** "Nhà hàng · Món Bồ Đào Nha" */
 export const kindOf = (p) => [t(`noi.cat.${p.cats[0]}`), p.dish && p.cats[0] !== 'vietnamese' && t(`noi.dish.${p.dish}`)].filter(Boolean).join(' · ');
+/** Bản đồ, "Macao theo buổi" và "Macao về đêm" chỉ hiện chỗ đã xác minh và có ảnh; chỗ khác vẫn còn trong dữ liệu, mở bằng liên kết thẳng được.
+    Không đòi ảnh: người làm tại nhà (không có mặt tiền) và cơ quan, bệnh viện (đã đối chiếu nguồn chính quyền, bà con cần tìm được). Địa điểm mẫu (chế độ thử) luôn hiện. */
+export const isShown = (p) => p.status === 'demo' || (['ok', 'checked', 'owner'].includes(p.status) && Boolean(p.photo || p.isHome || p.source === 'office'));
 /** Dạng dùng chung với Bản đồ Macao. */
 export const toMap = (p) => ({ id: p.id, source: 'dir', kind: p.cats[0], groups: p.groups, name: p.name, type: kindOf(p), about: '', area: p.area, address: p.address, zh: p.zh, also: `${p.en} ${p.pt} ${p.cats.map((c) => t(`noi.cat.${c}`)).join(' ')}`,
-  lat: p.lat, lng: p.lng, near: p.near, street: p.street, photo: null, openingHours: null, isOpen: null, status: p.status, href: p.href });
+  lat: p.lat, lng: p.lng, near: p.near, street: p.street, photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: p.status, href: p.href });
 /** Dạng dùng chung với "Macao về đêm". Không có giờ mở cửa nên không bao giờ hiện là đang mở. */
 export const toNight = (p) => { const cats = uniq(p.cats.flatMap((c) => NIGHT_OF[c] ?? [])); return cats.length && p.status !== 'dong' ? { id: p.id, shared: false, listed: true, cats, kind: p.cats[0], title: p.name, sub: otherName(p), name: p.en, zh: p.zh, area: p.area, lat: p.lat, lng: p.lng, near: p.near, street: p.street, award: p.award,
-  text: aboutOf(p), address: [p.address, ''], hours: null, hoursText: '', price: '', phone: '', site: '', status: p.status, checked: p.checked, photo: null, href: `#/macao-ve-dem/${p.id}`, sources: sourcesOf(p) } : null; };
+  text: aboutOf(p), address: [p.address, ''], hours: null, hoursText: '', price: '', phone: '', site: '', status: p.status, checked: p.checked, photo: p.photo?.small ?? null, shot: p.photo, href: `#/macao-ve-dem/${p.id}`, sources: sourcesOf(p) } : null; };
 
 const OFFICIAL = /(^|\.)(gov\.mo|macaotourism\.gov\.mo|culturalheritage\.mo|galaxymacau\.com|wynnresortsmacau\.com|mgm\.mo|sandsresortsmacao\.com|londonermacao\.com|cityofdreamsmacau\.com|studiocity-macau\.com|grandlisboa\.com|grandlisboapalace\.com|melco-resorts\.com|mlm\.com\.mo|broadwaymacau\.com\.mo)$/;
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };

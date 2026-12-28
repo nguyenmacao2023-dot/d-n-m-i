@@ -4,12 +4,12 @@ import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { areaName } from '../core/config.js';
 import { formatDate } from '../core/format.js';
-import { topBar } from '../ui/components.js';
+import { topBar, photo } from '../ui/components.js';
 import { PLACES, getPlace } from '../data/places.js';
 import { metres } from '../services/bus.js';
 import { kindIcon, isViet } from '../services/vn-map.js';
 import { mountTips } from '../ui/tips.js';
-import { loadDirectory, directory, inDirectory, otherName, kindOf, pinNote, sourcesOf } from '../services/noi.js';
+import { loadDirectory, directory, inDirectory, otherName, kindOf, pinNote, sourcesOf, isShown, toMap } from '../services/noi.js';
 import { openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -18,7 +18,7 @@ const TRUST = { ok: 'badge-check', ref: 'file-text', chua: 'circle-help', dong: 
 export const trustOf = (p) => html`<span class="vm-status is-${p.status}">${icon(TRUST[p.status])}${t(`vm.status.${p.status}`)}</span>`;
 const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`);
 /* Bốn nơi gần nhất ở cả danh mục và các điểm tham quan có sẵn. Nơi cùng tòa nhà thì bỏ: chúng trùng một ghim. */
-const nearby = (p) => [...PLACES.map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, kind: 'tham-quan', label: t('vm.kind.tham-quan') })), ...directory().filter((x) => x.lat && !x.near && x.status !== 'dong').map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, kind: x.cats[0], label: kindOf(x) }))]
+const nearby = (p) => [...PLACES.map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, kind: 'tham-quan', label: t('vm.kind.tham-quan') })), ...directory().filter((x) => x.lat && !x.near && isShown(toMap(x))).map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, kind: x.cats[0], label: kindOf(x) }))]
   .filter((x) => x.id !== p.id).map((x) => ({ ...x, far: metres(p, x) })).filter((x) => x.far > 5).sort((a, b) => a.far - b.far).slice(0, 4);
 
 export async function listedPage(id) {
@@ -31,7 +31,8 @@ export async function listedPage(id) {
   return {
     title: p.name, nav: 'living',
     body: html`${topBar({ title: t('noi.title'), back: '#/ban-do', actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp noi">
-      <div class="vm-hero"><span class="vm-nophoto is-${p.groups[0]}">${icon(kindIcon(p.cats[0]))}<small>${t('nv.noPhoto')}</small></span></div>
+      ${p.photo ? html`<figure class="noi-shot"><div class="vm-hero">${photo(p.photo.src, p.name)}</div><figcaption class="bus-hint">${t('place.photoBy', { by: p.photo.by })} · <a href="${p.photo.page}" target="_blank" rel="noopener">${p.photo.license}</a></figcaption></figure>`
+        : html`<div class="vm-hero"><span class="vm-nophoto is-${p.groups[0]}">${icon(kindIcon(p.cats[0]))}<small>${t('nv.noPhoto')}</small></span></div>`}
       <h2 class="law-title">${p.name}</h2>${otherName(p) && html`<p class="muted">${otherName(p)}</p>`}
       <p class="noi-kind"><b>${kindOf(p)}</b>${p.area && html` · ${areaName(p.area)}`}</p>
       ${p.award && html`<p class="noi-award">${icon('star')}${t(`noi.award.${p.award}`)}</p>`}

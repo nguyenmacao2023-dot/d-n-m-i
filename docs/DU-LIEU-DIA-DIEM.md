@@ -54,6 +54,10 @@ Tra cứu ngày 25/12/2026. Dữ liệu nằm ở `js/data/dia-diem.js` (ứng d
 
 Nơi có nhiều loại được đếm ở loại chính.
 
+## Chỗ nào được hiện
+
+Bản đồ Macao, "Macao theo buổi" và "Macao về đêm" chỉ hiện nơi **đã xác minh và có ảnh** (`isShown` trong `js/services/noi.js`). Người làm tại nhà và cơ quan, bệnh viện không cần ảnh. Nơi khác **không bị xóa**: dữ liệu còn nguyên, liên kết thẳng vẫn mở được; thêm ảnh và đối chiếu xong thì tự hiện lại.
+
 ## Nguồn
 
 Đã dùng:
@@ -82,7 +86,7 @@ Không truy cập được từ môi trường làm việc:
 5. Đối chiếu với tọa độ của MGTO: 68 nơi trùng tên, 67 nơi lệch không quá 90 m; còn lại là 十月初五街 (lệch 203 m, vì là cả một con phố dài).
 6. Đợt bổ sung cho 78 nơi chưa có tọa độ: tìm theo tên trong ba bộ dữ liệu, rồi theo số nhà, rồi theo tòa nhà chứa nơi đó, cuối cùng mới theo con phố. Sau đó soát lại bằng số nhà: một ghim lệch khoảng 85 m (YOHO Gold Coast) và một ghim lệch 114 m (林記燒烤) đã được sửa. Nơi chỉ tìm được con phố được ghi mức chính xác riêng, không ghi như đã tới đúng chỗ.
 
-Không có trường nào được đoán: giờ mở cửa, giá, số điện thoại, đánh giá và ảnh của 646 nơi này đều để trống và giao diện ghi "Chưa có thông tin". Câu giới thiệu chỉ ghép từ loại, món, khu và giải thưởng đã có nguồn.
+Không có trường nào được đoán: giờ mở cửa, giá, số điện thoại và đánh giá của 646 nơi này đều để trống và giao diện ghi "Chưa có thông tin". Ảnh chỉ gán khi chụp đúng nơi đó và có giấy phép dùng tự do (`js/data/noi-photos.js`). Câu giới thiệu chỉ ghép từ loại, món, khu và giải thưởng đã có nguồn.
 
 ## Còn thiếu
 

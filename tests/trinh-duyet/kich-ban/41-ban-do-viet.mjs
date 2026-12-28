@@ -1,7 +1,7 @@
 // Bản đồ người Việt: mở sẵn phần người Việt, thêm chỗ (chờ duyệt), Thổ địa hỏi thêm, quản trị viên duyệt, bà con mách nhau.
 import { WHO, id } from '../may-chu-gia.mjs';
 
-const add = (x, n, name, kind, more = {}) => x.s.db.places.push({ id: id(n), user_id: WHO.lan, name, kind, about: 'Bún chả', area: 'peninsula', address: 'Rua 1', latitude: 22.1972, longitude: 113.5432, photo: null, ask: null, checked_at: null, seen_at: null, status: 'approved', reply: '', created_at: new Date().toISOString(), ...more });
+const add = (x, n, name, kind, more = {}) => x.s.db.places.push({ id: id(n), user_id: WHO.lan, name, kind, about: 'Bún chả', area: 'peninsula', address: 'Rua 1', latitude: 22.1972, longitude: 113.5432, photo: 'assets/photos/macao/dd-mgm-nho.webp', ask: null, checked_at: new Date().toISOString(), seen_at: null, status: 'approved', reply: '', created_at: new Date().toISOString(), ...more });
 const names = (page) => page.locator('#main [data-card] .vm-name').allInnerTexts();
 const at = async (page) => { await page.context().grantPermissions(['geolocation']); await page.context().setGeolocation({ latitude: 22.1972, longitude: 113.5432, accuracy: 10 }); };
 
@@ -43,6 +43,7 @@ export default [
     const boss = await x.open('#/quan-tri?tab=dia-diem', { user: WHO.sep });
     const card = boss.locator(`[data-spot="${row.id}"]`); await card.waitFor();
     x.ok((await card.innerText()).includes(x.t('land.noPhoto')), 'Thổ địa không nhắc thiếu ảnh');
+    row.photo = 'assets/photos/macao/dd-mgm-nho.webp'; // bà con gửi ảnh thì chỗ này mới hiện được trên bản đồ
     await card.locator('[data-edit]').click(); await boss.fill('[data-fix] [name=name]', 'Bếp cô Ba Đèn'); await boss.click('[data-fix] .btn');
     await x.until(() => row.status === 'approved' && row.name === 'Bếp cô Ba Đèn' && row.checked_at, 'Duyệt kèm sửa hỏng');
     await x.go(boss, '#/ban-do'); x.ok((await names(boss)).includes('Bếp cô Ba Đèn'), 'Duyệt rồi mà chưa lên bản đồ');
@@ -61,7 +62,7 @@ export default [
     await page.waitForSelector('.sug-mine [data-drop]');
     const row = x.s.db.places.find((p) => p.name === 'Lan sửa xe đạp');
     x.ok(row.is_home && row.owner_id === WHO.lan && row.latitude !== 22.1972 && row.address === '' && row.kind_text === 'Sửa xe đạp', `Gửi sai: ${JSON.stringify(row)}`);
-    row.status = 'approved';
+    row.status = 'approved'; row.checked_at = new Date().toISOString();
     const guest = await x.open('#/ban-do?muc=nghe'); x.ok((await names(guest)).includes('Lan sửa xe đạp'), 'Không có ở Bà con làm nghề');
     const minh = await x.open(`#/ban-do/${row.id}`, { user: WHO.minh });
     x.same(await minh.locator('[data-action=chat]').getAttribute('data-user'), WHO.lan, 'Không nhắn được cho người làm');
@@ -99,9 +100,8 @@ export default [
     await guest.locator('[data-tips] li').waitFor();
     x.ok((await guest.locator('[data-tips]').innerText()).includes('Đi sớm còn chỗ'), 'Duyệt rồi không hiện');
   }],
-  ['mục Sauna: chỉ hiện khi bấm, 13 chỗ, trang từng chỗ ghi 18+ và chữ đưa tài xế, không có ô mách nhỏ', async (x) => {
+  ['Sauna: nằm trong nhóm Về đêm; chưa xác minh, chưa có ảnh nên tạm ẩn, trang từng chỗ vẫn mở được bằng liên kết thẳng', async (x) => {
     const page = await x.open('#/ban-do');
-    x.ok(!(await names(page)).includes('Quầy Hăng'), 'Sauna lẫn vào "Tất cả"');
     x.same(await page.locator('.vm-chips [data-muc=sauna]').count(), 0, 'Còn nút Sauna ở hàng ngoài');
     await page.click('[data-kinds]');
     const night = page.locator('dialog[open] h3', { hasText: x.t('land.group.dem') });
@@ -109,19 +109,12 @@ export default [
     x.same(await night.locator('xpath=following-sibling::div[1]').locator('button').evaluateAll((all) => all.map((b) => b.dataset.kind)), ['sauna', 'bar', 'club'], 'Nhóm Về đêm sai');
     x.ok(!(await page.locator('dialog[open]').innerText()).includes('18'), 'Bảng loại còn ghi 18+');
     await page.click('dialog[open] [data-kind=sauna]');
-    await x.until(async () => (await names(page)).includes('Nhất Hầu'), 'Bấm Sauna mà không ra danh sách');
-    x.same(await page.locator('#main [data-count]').innerText(), x.t('vm.count', { n: 13 }), 'Không đủ 13 chỗ');
-    await x.until(async () => await page.locator('#main [data-pin], #main .vm-many').count() > 0 && !await page.locator('#main .vm-zone').count(), 'Bấm Sauna mà bản đồ chỉ có số theo khu, không có ghim');
-    await x.until(async () => (await page.locator('#main .vm-pin .vm-label').allInnerTexts()).includes('Boss Sauna'), 'Ghim không kèm tên');
-    x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Tràn ngang');
-    await page.click('#main [data-more]');
-    await page.locator('#main [data-card="sauna-cu-hanh"] a[href="#/ban-do/sauna-cu-hanh"]').click(); await x.ready(page);
+    await x.until(async () => await page.locator('[data-muc=sauna][aria-pressed=true]').count() === 1, 'Chọn Sauna mà không lọc');
+    x.same(await names(page), [], 'Sauna chưa xác minh mà vẫn hiện');
+    await x.go(page, '#/ban-do/sauna-cu-hanh');
     await page.locator('#main .law-title').filter({ hasText: 'Quầy Hăng' }).waitFor();
     const text = await page.locator('#main').innerText();
-    x.ok(text.includes('巨亨桑拿') && text.includes(x.t('vm.saunaNote')), `Thiếu chữ đưa tài xế hoặc dòng 18+: ${text.slice(0, 400)}`);
+    x.ok(text.includes('巨亨桑拿') && text.includes(x.t('vm.saunaNote')), `Thiếu chữ đưa tài xế: ${text.slice(0, 400)}`);
     x.ok(await page.locator('#main [data-go]').count() === 1 && !await page.locator('#main .tips').count(), 'Thiếu nút chỉ đường, hoặc còn ô mách nhỏ');
-    await x.go(page, '#/ban-do?lop=sauna');
-    x.same(await page.locator('#main [data-group=sauna]').getAttribute('aria-checked'), 'true', 'Phần Tất cả không có nhóm Sauna');
-    x.ok((await names(page)).includes('Nhất Hầu'), 'Phần Tất cả không ra sauna');
   }],
 ];

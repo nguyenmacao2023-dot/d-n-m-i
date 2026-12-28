@@ -156,9 +156,13 @@
 .vm-legend li > span:last-child { display: block; margin-top: 3px; }
 .vm-hero { position: relative; height: 150px; border-radius: 18px; overflow: hidden; }
 .vm-hero > * { position: absolute; inset: 0; } .vm-hero .icon { width: 52px; height: 52px; }
+.noi-shot { margin: 0; }
 .vm-state { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 8px; color: var(--text-2); font-size: 14px; }
 
-@media (max-width: 359px) { .vm-tools button { padding: 0 10px; } }
+/* Ba nút phải nằm một hàng, nếu không lời báo phía trên che mất nút. */
+@media (max-width: 439px) { .vm-tools { gap: 6px; } .vm-tools button { gap: 4px; padding: 0 9px; font-size: 13px; } }
+@media (max-width: 359px) { .vm-tools button { justify-content: center; min-width: 44px; padding: 0 8px; } .vm-tools [data-whole] span, .vm-tools [data-bus] span { display: none; } }
+.vm-tools button[aria-pressed=true] { background: #1b62c4; color: #fff; } .vm-tools button[aria-pressed=true] .icon { color: #fff; }
 
 @media (min-width: 860px) {
   .vm-lead { font-size: 14px; }

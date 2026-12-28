@@ -4,7 +4,7 @@ import { LIVE } from '../khung.mjs';
 import { sideways } from '../do-trang.mjs';
 
 const ago = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
-const shop = (x, more = {}) => x.s.addStore({ owner_id: WHO.quan, name: 'May Cô Hà', store_type: 'May vá', area: 'peninsula', address: 'Rua 2', today_note: 'Đang nhận hàng, lấy sau 2 ngày', today_at: ago(1),
+const shop = (x, more = {}) => x.s.addStore({ owner_id: WHO.quan, name: 'May Cô Hà', store_type: 'May vá', area: 'peninsula', address: 'Rua 2', today_note: 'Đang nhận hàng, lấy sau 2 ngày', today_at: ago(1), cover_url: 'assets/photos/macao/dd-mgm-nho.webp',
   price_list: [{ n: 'Lên gấu quần', p: '30' }, { n: 'Thay khóa áo', p: 'từ 50' }], gallery: [`${WHO.quan}/do1.jpg`], ...more });
 const asks = () => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); // máy chưa hỏi quyền lần nào
 const iphone = () => { delete window.PushManager; Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => false }); }; // Safari, chưa thêm vào Màn hình chính

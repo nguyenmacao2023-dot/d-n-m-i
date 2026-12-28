@@ -292,3 +292,29 @@ test('nhóm Về đêm nằm trong bảng đủ loại: Sauna, Quán bar, Club; 
   assert.ok(!M.VIET_CHIPS.some(([id]) => id === 'sauna'));
   for (const [chip, kind] of [['bar', 'bar'], ['bar', 'lounge'], ['club', 'club']]) assert.ok(M.inVietChip({ kind, groups: ['giai-tri'] }, chip), `${kind} → ${chip}`);
 });
+
+test('chỉ hiện chỗ đã xác minh và có ảnh; người làm tại nhà thì không đòi ảnh; không xóa dữ liệu', async () => {
+  const { loadDirectory, directory, isShown, toMap } = await import('../js/services/noi.js');
+  await loadDirectory();
+  assert.ok(isShown({ status: 'ok', photo: 'a.webp' }) && isShown({ status: 'checked', photo: 'a.webp' }) && isShown({ status: 'owner', photo: 'a.webp' }));
+  assert.ok(!isShown({ status: 'ok', photo: null }), 'đã xác minh mà không có ảnh');
+  for (const status of ['ref', 'chua', 'community', 'dong']) assert.ok(!isShown({ status, photo: 'a.webp' }), status);
+  assert.ok(isShown({ status: 'checked', photo: null, isHome: true }) && !isShown({ status: 'community', photo: null, isHome: true }));
+  assert.ok(isShown({ status: 'checked', photo: null, source: 'office' }), 'cơ quan, bệnh viện vẫn phải tìm được');
+  assert.ok(directory().length > 600, 'dữ liệu vẫn còn nguyên');
+  const shown = directory().map(toMap).filter(isShown);
+  assert.ok(shown.some((p) => p.id === 'galaxy-macau'), 'Galaxy đã xác minh và có ảnh');
+  assert.ok(!M.allPlaces([]).filter(isShown).some((p) => p.source === 'sauna' || p.source === 'night'));
+});
+
+test('mỗi ảnh gán cho nơi trong danh mục đều có tệp, tác giả và giấy phép', async () => {
+  const { loadDirectory, directory } = await import('../js/services/noi.js');
+  await loadDirectory();
+  const { NOI_PHOTOS } = await import('../js/data/noi-photos.js');
+  for (const id of Object.keys(NOI_PHOTOS)) {
+    const p = directory().find((x) => x.id === id);
+    assert.ok(p, `mã không có trong danh mục: ${id}`);
+    assert.ok(p.photo?.by && p.photo.license && p.photo.page.startsWith('https://commons.wikimedia.org/'), id);
+    for (const file of [p.photo.src, p.photo.small]) assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
+  }
+});

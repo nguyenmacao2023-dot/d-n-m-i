@@ -17,7 +17,7 @@ import { logHit } from '../services/shops.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
-import { loadDirectory, pinNote } from '../services/noi.js';
+import { loadDirectory, pinNote, isShown } from '../services/noi.js';
 import { createMap, preloadMap } from '../ui/map-view.js';
 import { mapTabs } from '../ui/map-tabs.js';
 import { mountTips } from '../ui/tips.js';
@@ -101,7 +101,7 @@ export async function mapPage() {
   const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   let counts = firstCounts; // null: chưa cần đọc, undefined: đọc hỏng
   const failed = !stores || community === undefined || !listed;
-  let places = allPlaces(stores ?? [], community ?? []);
+  let places = allPlaces(stores ?? [], community ?? []).filter(isShown);
   const asked = [...places, ...allAds()].find((p) => p.id === state().chon); // mở liên kết tới một nơi thuộc nhóm đang tắt: bật nhóm đó cho lần xem này
   if (asked && isVn && asked.source !== 'ads' && !isViet(asked)) { isVn = false; on.clear(); openingGroups(opened).forEach((g) => on.add(g)); }
   if (asked && !isVn && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
@@ -130,7 +130,7 @@ export async function mapPage() {
       <section class="vm-stage" aria-label="${title}">
         <div class="vm-mapbox">
           <div class="vm-map" data-map><p class="vm-wait" role="status">${t('state.loading')}</p></div>
-          <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-whole>${icon('map-pin')}<span>${t('area.all')}</span></button><button data-bus aria-pressed="${String(Boolean(state().xe))}">${icon('bus')}<span>${t('vm.bus')}</span></button></div>
+          <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-whole aria-label="${t('area.all')}">${icon('map-pin')}<span>${t('area.all')}</span></button><button data-bus aria-label="${t('vm.bus')}" aria-pressed="${String(Boolean(state().xe))}">${icon('bus')}<span>${t('vm.bus')}</span></button></div>
           <div class="vm-bad" data-bad role="status" hidden></div>
           <div class="vm-pick" data-chosen aria-live="polite" hidden></div></div>
         <div class="vm-bar"><button class="icon-btn vm-back" data-action="back" data-fallback="#/" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
@@ -149,13 +149,13 @@ export async function mapPage() {
       <section class="vm-side">
         <div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
         ${isVn && community && html`<a class="btn btn-primary btn-block vm-add" href="#/de-xuat-dia-diem">${icon('plus')}${t('sug.titleNew')}</a>`}
-        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')}</p>
+        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')} <b>${t('vm.onlyVerified')}</b></p>
         <a class="all-link" href="#/macao-ve-dem/ban-do"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.mapTitle')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>
         <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
         ${demoNote()}
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div class="vm-ads" data-ads></div><div data-list></div></section>
-      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok', 'ref', 'chua', 'dong', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
+      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok'].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
       ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
       <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div></div>`,
     mount(root) {
@@ -281,7 +281,7 @@ export async function mapPage() {
         if (newStores) [last[0]] = [newStores];
         if (newCommunity !== undefined) last[1] = newCommunity;
         if (newStores && newCommunity !== undefined) $('[data-stores-bad]')?.remove();
-        const next = allPlaces(last[0] ?? [], last[1] ?? []);
+        const next = allPlaces(last[0] ?? [], last[1] ?? []).filter(isShown);
         const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...free]) === before;
         if (isSameAds && JSON.stringify(next) === JSON.stringify(places)) return;
         if (newCounts) counts = newCounts;

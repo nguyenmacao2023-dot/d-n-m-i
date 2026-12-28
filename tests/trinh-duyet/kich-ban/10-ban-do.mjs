@@ -3,15 +3,16 @@ import { TIN, WHO, id } from '../may-chu-gia.mjs';
 import { main, mainText, newPost, send, openEdit, day, row } from '../thao-tac.mjs';
 
 const S = { viet: id(601), an: id(602), chua: id(603), nha: id(604), giau: id(605) };
+const PHOTO = 'assets/photos/macao/dd-mgm-nho.webp';
 const P = { duyet: id(611), ktra: id(612), cho: id(613), tuchoi: id(614), giau: id(615) };
 function fill(x) {
   const db = x.s.db;
   const pin = { latitude: 22.1935, longitude: 113.5432, area: 'peninsula' };
-  const base = db.stores[0];
+  const base = { ...db.stores[0], cover_url: PHOTO }; // bản đồ chỉ hiện chỗ có ảnh
   const shop = (key, name, store_type, more = {}) => db.stores.push({ ...base, id: S[key], owner_id: WHO.lan, name, store_type, ...pin, is_verified: true, is_hidden: false, ...more });
   shop('viet', 'Quán đã xác minh Việt', 'Nhà hàng Việt Nam'); shop('an', 'Quán đã xác minh thường', 'Quán ăn');
   shop('chua', 'Quán chưa xác minh', 'Nhà hàng Việt Nam', { is_verified: false }); shop('nha', 'Thợ tới tận nhà', 'Dịch vụ tại nhà'); shop('giau', 'Quán bị ẩn', 'Nhà hàng Việt Nam', { is_hidden: true });
-  const place = (key, name, more = {}) => db.places.push({ id: P[key], user_id: WHO.lan, name, kind: 'cho-viet', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.1545, longitude: 113.5569, checked_at: null, status: 'approved', reply: '', created_at: new Date().toISOString(), is_hidden: false, ...more });
+  const place = (key, name, more = {}) => db.places.push({ id: P[key], user_id: WHO.lan, name, kind: 'cho-viet', about: '', area: 'taipa', address: 'Rua 1', latitude: 22.1545, longitude: 113.5569, photo: PHOTO, checked_at: null, status: 'approved', reply: '', created_at: new Date().toISOString(), is_hidden: false, ...more });
   place('duyet', 'Chợ đã duyệt'); place('ktra', 'Chợ đã kiểm tra', { checked_at: new Date().toISOString(), latitude: 22.16 }); place('cho', 'Chợ chờ duyệt', { status: 'pending' }); place('tuchoi', 'Chợ bị từ chối', { status: 'rejected' }); place('giau', 'Chợ tạm ẩn', { is_hidden: true });
 }
 const search = async (page, q) => { await main(page, '[data-vm-search] input').fill(q); await page.waitForFunction((want) => (new URLSearchParams(location.hash.split('?')[1]).get('q') ?? '') === want, q.trim()); }; // ô tìm đợi 200 ms rồi mới lọc; địa chỉ và danh sách đổi trong cùng một lượt
@@ -32,7 +33,8 @@ const sentText = (x) => JSON.stringify(x.s.calls(/./).map((c) => [c.path, c.quer
 export default [
   ['ai được lên bản đồ và ở nhóm nào: xác minh, duyệt, chờ, từ chối, ẩn, dịch vụ tại nhà', async (x) => {
     fill(x);
-    const want = { 'Quán đã xác minh Việt': 'viet,cua-hang', 'Quán đã xác minh thường': 'viet,cua-hang', 'Quán chưa xác minh': '', 'Thợ tới tận nhà': '', 'Quán bị ẩn': '', 'Chợ đã duyệt': 'viet', 'Chợ đã kiểm tra': 'viet,cua-hang', 'Chợ chờ duyệt': '', 'Chợ bị từ chối': '', 'Chợ tạm ẩn': '' };
+    const want = { 'Quán đã xác minh Việt': 'viet,cua-hang', 'Quán đã xác minh thường': 'viet,cua-hang', 'Quán chưa xác minh': '', 'Thợ tới tận nhà': '', 'Quán bị ẩn': '', 'Chợ đã duyệt': '',  // duyệt cho hiện nhưng chưa kiểm tra: chưa lên bản đồ
+       'Chợ đã kiểm tra': 'viet,cua-hang', 'Chợ chờ duyệt': '', 'Chợ bị từ chối': '', 'Chợ tạm ẩn': '' };
     for (const user of [null, WHO.lan]) { // chủ quán thấy được quán đang ẩn của mình qua API, bản đồ vẫn không hiện
       const page = await x.open(ALL, { user });
       for (const [name, on] of Object.entries(want)) x.same(await onMap(page, name), Boolean(on), `${user ? 'chủ quán' : 'khách'}, bật hết: ${name}`);
@@ -103,7 +105,7 @@ export default [
     x.ok((await mainText(page)).includes(x.t('vm.allOff')) && (await main(page, '[data-on]').innerText()) === x.t('vm.onCount', { n: 0, all: 13 }), 'Không nói là đang tắt hết');
     await page.reload(); await x.ready(page); x.same(await lit(page), '', 'Tắt hết rồi tải lại');
     await main(page, '[data-panel]').click(); await page.locator('#main .vm-all [data-all]').click();
-    x.same((await lit(page)).split(',').length, 13, 'Bật hết'); x.ok(await count(page) > 700, 'Bật hết mà thiếu nơi');
+    x.same((await lit(page)).split(',').length, 13, 'Bật hết'); x.ok(await count(page) > 100, 'Bật hết mà thiếu nơi'); // chỉ tính chỗ đã xác minh và có ảnh, không phải cả danh mục
     await x.go(page, '#/ban-do?lop=du-lich'); x.same(await lit(page), 'du-lich', 'Theo liên kết');
     await x.go(page, '#/ban-do?kieu=tat'); x.same((await lit(page)).split(',').length, 13, 'Xem liên kết của người khác không đổi lựa chọn đã nhớ');
     await x.go(page, '#/ban-do?lop=la,%3Cb%3E'); x.same((await lit(page)).split(',').length, 13, 'Nhóm lạ trên địa chỉ');
@@ -131,7 +133,7 @@ export default [
     const quick = page.getByRole('navigation', { name: x.t('vm.quick') }).getByRole('link');
     x.same(await quick.count(), 11, 'Số lối mở nhanh');
     const list = (await quick.allInnerTexts()).map((s) => s.trim());
-    await only(page, 'viet'); x.same(await count(page), 32, 'Chỉ Cộng đồng Việt, chưa có cửa hàng nào: 11 nơi, 16 quán Việt còn mở trong danh mục và 5 nơi mẫu của bản Preview');
+    await only(page, 'viet'); x.same(await count(page), 16, 'Chỉ Cộng đồng Việt, chưa có cửa hàng nào: 11 cơ quan và 5 nơi mẫu của bản Preview; quán trong danh mục chưa có ảnh nên chưa hiện');
     await only(page, 'co-quan'); for (const name of list) x.ok(await onMap(page, name), `Cơ quan & y tế thiếu ${name}`);
     await quick.first().click(); await x.ready(page);
     x.ok((await hash(page)).startsWith('#/co-quan/'), 'Mở nhanh không tới trang cơ quan');

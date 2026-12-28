@@ -13,8 +13,8 @@ export default [
   }],
   ['Macao theo buổi: chọn nhóm, tìm, lọc khu; mở được trang chi tiết có nguồn; mã lạ thì báo không có', async (x) => {
     const page = await x.open('#/macao-theo-gio/sang');
-    await page.locator('[data-chips] [data-nhom=ca-phe]').click();
-    await page.waitForFunction(() => location.hash.includes('nhom=ca-phe'));
+    await page.locator('[data-chips] [data-nhom=tham-quan]').click();
+    await page.waitForFunction(() => location.hash.includes('nhom=tham-quan'));
     await page.locator('[data-khu]').selectOption('taipa');
     x.ok(await page.locator('.nv-card').count() > 0 && (await page.locator('.nv-card .nv-meta').allInnerTexts()).every((s) => s.includes('Taipa')), 'Lọc khu');
     await page.locator('[data-day-search] input').fill('khongconoinao');
@@ -24,15 +24,17 @@ export default [
     await x.go(page, '#/dia-diem/khong-co-noi-nay');
     x.ok((await page.locator('#main').innerText()).includes(x.t('place.none')), 'Mã lạ');
   }],
-  ['danh sách: tìm, lọc nhóm, mở chi tiết; chi tiết ghi rõ chưa xác minh và nguồn', async (x) => {
+  ['danh sách: tìm, lọc nhóm, mở chi tiết; chi tiết có ảnh, tên người chụp, độ tin cậy và nguồn', async (x) => {
     const page = await x.open('#/macao-ve-dem');
-    await page.locator('[data-nhom=bar]').click();
-    await page.locator('[data-nv-search] input').fill('blind tiger');
+    await page.locator('[data-nhom=vui]').click();
+    await page.locator('[data-nv-search] input').fill('galaxy macau');
     await page.waitForFunction(() => document.querySelectorAll('.nv-card').length === 1);
-    x.ok(page.url().includes('nhom=bar'), 'Bộ lọc phải nằm trên địa chỉ');
+    x.ok(page.url().includes('nhom=vui'), 'Bộ lọc phải nằm trên địa chỉ');
     await page.locator('.nv-card a').click();
     await page.locator('.nv-sources a').first().waitFor();
     x.ok((await page.locator('#main .nv-trust').textContent()).length > 0, 'Thiếu nhãn độ tin cậy');
+    await page.locator('#main .noi-shot img').waitFor();
+    x.ok((await page.locator('#main .noi-shot figcaption').innerText()).includes('CC'), 'Thiếu tên người chụp và giấy phép');
   }],
   ['bản đồ riêng: ghim theo nhóm, ẩn tất cả, hiện tất cả; bản đồ chung không dùng ghim kiểu đêm', async (x) => {
     const page = await x.open('#/macao-ve-dem/ban-do');
