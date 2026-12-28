@@ -55,7 +55,7 @@ export default [
     await page.locator('#main [data-new]:visible').waitFor();
     x.same([await page.locator('#main .saved-list li').count(), await page.locator('#main [data-new]').innerText()], [1, x.t('saved.new', { n: 1 })], 'Số tin mới');
     const name = await page.locator('#main .saved-list a').innerText();
-    x.ok(has(name, 'Tìm trọ') && has(name, 'Phòng riêng') && has(name, '4,000 MOP'), `Tên tìm kiếm: ${name}`);
+    x.ok(has(name, 'Tìm trọ') && has(name, 'Phòng riêng') && has(name, '4.000 MOP'), `Tên tìm kiếm: ${name}`);
     await x.go(page, '#/');
     await page.locator('#main [data-searches] [data-new]:visible').waitFor();
     await main(page, '[data-searches] a.card').click();
