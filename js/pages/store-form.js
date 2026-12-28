@@ -40,7 +40,7 @@ export async function myStoresPage() {
 const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const input = (name, value = '', { max = 300, type = 'text', placeholder = '', mode = '' } = {}) => html`<input name="${name}" type="${type}" maxlength="${max}" value="${value}" placeholder="${placeholder}" ${mode && html`inputmode="${mode}"`} aria-describedby="err-${name}">`;
 const choices = (name, list, value) => html`<select name="${name}" aria-describedby="err-${name}"><option value="">${t('form.choose')}</option>${list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`)}</select>`;
-const picker = (name, label) => html`<div class="field store-photo is-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
+const picker = (name, label) => html`<div class="field store-photo of-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
 
 // Lưu 24:00 cho "tới hết ngày"; ô chọn giờ của trình duyệt chỉ có 00:00.
 const shown = (time) => (time === '24:00' ? '00:00' : time);

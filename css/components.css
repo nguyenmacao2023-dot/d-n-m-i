@@ -269,8 +269,8 @@
 .form-group legend + * { clear: both; }
 .form-group > .error { display: block; margin-top: 6px; color: var(--bad); font-style: normal; font-size: 14px; }
 .store-photo .compose-media { grid-template-columns: 1fr; }
-.store-photo.is-logo .compose-media > div { width: 120px; aspect-ratio: 1; }
-.store-photo.is-cover .compose-media > div { aspect-ratio: 16 / 7; }
+.store-photo.of-logo .compose-media > div { width: 120px; aspect-ratio: 1; }
+.store-photo.of-cover .compose-media > div { aspect-ratio: 16 / 7; }
 .pin-here { margin-top: 8px; }
 .hours-day { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .hours-day:last-child { margin-bottom: 12px; }
