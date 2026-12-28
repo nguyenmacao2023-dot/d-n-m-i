@@ -124,3 +124,21 @@ test('chặn đốt tiền: câu trả lời của AI bị giới hạn độ d�
   const got = readHelp(JSON.stringify({ ...GOOD, title: 'x'.repeat(500), description: 'y'.repeat(9000), warnings: ['z'.repeat(900)] }), ['thanh-ly']);
   assert.deepEqual([got.title.length, got.description.length, got.warnings[0].length], [120, 2600, 200]);
 });
+
+const SHOT_BODY = { text: '', screens: true, photos: ['data:image/jpeg;base64,AAAA'], categories: CATS };
+test('đọc ảnh chụp bài: dặn AI đọc chữ trong ảnh, lấy được số điện thoại, không bắt sửa vì số chỉ có trong ảnh', async () => {
+  reset();
+  model = says(JSON.stringify({ ...GOOD, price: '2800', description: 'Phòng 2800, cọc 1 tháng.', phone: '+853 6612-3456' }));
+  const got = await ask(SHOT_BODY);
+  assert.deepEqual([got.status, got.body.price, got.body.phone, got.body.warnings, aiCalls()], [200, '2800', '+85366123456', [], 1]);
+  const sent = JSON.parse(calls.at(-1).init.body);
+  assert.match(sent.messages[1].content.at(-1).text, /ảnh chụp màn hình/);
+  assert.match(sent.messages[0].content, /"phone"/);
+});
+test('không có số hay số quá ngắn thì không trả ô phone', async () => {
+  reset();
+  for (const phone of ['', '123', 'không rõ']) {
+    model = says(JSON.stringify({ ...GOOD, phone }));
+    assert.equal('phone' in (await ask(SHOT_BODY)).body, false, phone);
+  }
+});

@@ -28,7 +28,9 @@ export function readHelp(reply, slugs) {
   let ai;
   try { ai = JSON.parse(String(reply)); } catch { return null; }
   if (!ai || typeof ai !== 'object' || !text(ai.title) || !text(ai.description)) return null;
+  const phone = text(ai.phone).replace(/[^\d+]/g, '').slice(0, 16);
   return {
+    ...(phone.replace('+', '').length >= 8 && { phone }),
     category: slugs.includes(ai.category) ? ai.category : '', title: cut(ai.title, 120), description: cut(ai.description, 2600),
     price: text(ai.price).replace(/\D/g, ''), currency: MONEY.includes(ai.currency) ? ai.currency : 'MOP', area: AREAS.includes(ai.area) ? ai.area : '',
     attributes: list(ai.attributes).filter((a) => a && typeof a === 'object').map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : text(a.value) })).filter((a) => a.key && a.value),
