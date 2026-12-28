@@ -39,6 +39,12 @@ Câu Sen đáp ngay trên máy (không qua AI, chỉ tiếng Việt): thời ti�
 
 Câu không khớp luật nào thì tới AI. AI trả thêm `look`: một câu tra cứu theo dạng cho sẵn trong `supabase/functions/sen/index.ts`; ứng dụng tự tra bằng `lookUp` rồi hiện kết quả dưới lời dẫn. AI không thấy dữ liệu trên máy và không tự mở trang được. Bản web mới chạy được với hàm cũ (không có `look`), nên cài hàm trước hay sau đều được.
 
+## Tên địa điểm nói lệch
+
+`js/services/sen-cho-nao.js` gom tên các khu (`js/data/khu-vuc.js`), mốc quen (`js/data/moc-macao.js`) và mọi nơi trên bản đồ; `js/core/gan-am.js` so theo âm đọc nên "cam lùn", "hắc sau bản" vẫn ra Khu Cam Lùng, Hắc Sao Bản. Chạy trên máy, không tốn lượt AI.
+Không đúng hẳn tên thì Sen nói là đang đoán; giống hai chỗ thì đưa cả hai. Câu có tên chỗ nhưng nói chuyện khác thì AI trả lời, kèm tên đúng trong phần thông tin gửi đi.
+Dạy thêm cách gọi: ghi vào `khac` của khu đó, hoặc thêm một mốc vào `LANDMARKS`. Hai âm hay lẫn mà chưa nhận ra thì thêm vào bảng `CLOSE`, rồi thêm câu vào `tests/gan-am.test.mjs`.
+
 ## Tốc độ trả lời
 
 - Hàm `sen` trả chữ dần khi ứng dụng gửi `stream: true`; ứng dụng bản cũ vẫn nhận trọn câu một lần.
