@@ -471,7 +471,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         if (view) { const box = placeField.querySelector('[data-pinbox]'); box.hidden = true; placeField.querySelector('[data-pick-map]').setAttribute('aria-expanded', 'false'); view = null; } // mỗi lúc chỉ có một bản đồ
         const done = await lastCheck({ phone: storeOf()?.contacts.phone ? null : form.elements.phone.value.trim(), place: spot?.url ? undefined : spot && { name: form.elements.place.value.trim(), ...spot }, send: label });
         if (!done || !form.isConnected) return;
-        if (!storeOf()?.contacts.phone) form.elements.phone.value = done.phone;
+        if (!storeOf()?.contacts.phone) form.elements.phone.value = done.phone.replace(/[.()]/g, ' ').replace(/\s+/g, ' ').trim(); // bảng hỏi lại nhận cả dấu chấm, ngoặc; máy chủ thì không
         if (done.place) {
           const { name = '', ...pinned } = done.place;
           spot = pinned;

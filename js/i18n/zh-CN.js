@@ -3776,6 +3776,7 @@ export default {
   'shop.map.lead': '店铺、服务、同胞手艺人和好去处。出租房按区域显示房间数；已认证房东有单独标记。',
   'shop.map.roomNote': '房间按区域计数。已认证房东有单独标记。',
   'shop.map.checkedHome': '管理员已核实店主和电话号码。这不代表对质量或安全的担保。',
+  'chat.error.unsent': '有消息未发送成功。请先点重发或删除。',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

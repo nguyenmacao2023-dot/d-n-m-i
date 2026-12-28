@@ -309,7 +309,8 @@ export const setListingAvailable = (id, available) => change(id, { is_available:
 export async function deleteListing(id) {
   requireUser();
   const paths = await pathsOf(id);
-  if (!await api.remove('listings', [['id', `eq.${id}`]])) throw new Error(t('error.ownListingOnly'));
+  // Không xóa được dòng nào mà tin cũng không còn: lần trước đã xóa xong, chỉ mất câu trả lời.
+  if (!await api.remove('listings', [['id', `eq.${id}`]]) && await getListing(id)) throw new Error(t('error.ownListingOnly'));
   await dropFiles('listing-images', paths);
 }
 

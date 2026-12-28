@@ -365,7 +365,7 @@ function mountThread(root, start, first, draft) {
       e.preventDefault();
       const body = input.value.trim();
       if (send.disabled || (!body && !picked.length)) return;
-      if (c.left !== null && waiting.length >= c.left) { toast(t('chat.error.wait'), 'error'); return; } // tin trước còn đang gửi, không xếp quá số tin mở đầu
+      if (c.left !== null && waiting.length >= c.left) { toast(t(waiting.some((m) => failed.has(m.clientId)) ? 'chat.error.unsent' : 'chat.error.wait'), 'error'); return; } // tin trước còn đang gửi hoặc gửi hỏng, không xếp quá số tin mở đầu
       // Mỗi ảnh hoặc video là một tin; chữ đi cùng tệp cuối để hộp thư hiện đúng chữ đó.
       const items = picked.length ? picked.map((p, i) => ({ clientId: crypto.randomUUID(), ...p, body: i === picked.length - 1 ? body : '' })) : [{ clientId: crypto.randomUUID(), body }];
       input.value = '';

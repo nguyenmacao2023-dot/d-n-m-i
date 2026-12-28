@@ -3776,6 +3776,7 @@ export default {
   'shop.map.lead': 'Quán xá, dịch vụ, bà con làm nghề và chỗ đi chơi. Nhà trọ hiện số phòng theo khu; chủ trọ đã xác minh có ghim riêng.',
   'shop.map.roomNote': 'Phòng đếm theo khu. Chủ trọ đã xác minh có ghim riêng.',
   'shop.map.checkedHome': 'Quản trị viên đã kiểm tra đúng chủ và số điện thoại. Đây không phải lời bảo đảm về chất lượng hay an toàn.',
+  'chat.error.unsent': 'Có tin chưa gửi được. Bấm Gửi lại hoặc Bỏ tin đó trước đã.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

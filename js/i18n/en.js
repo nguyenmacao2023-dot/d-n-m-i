@@ -3776,6 +3776,7 @@ export default {
   'shop.map.lead': 'Shops, services, people with a trade and places to go. Rooms are counted by area; verified landlords have their own pin.',
   'shop.map.roomNote': 'Rooms are counted by area. Verified landlords have their own pin.',
   'shop.map.checkedHome': 'An admin has checked the owner and phone number. This is not a guarantee of quality or safety.',
+  'chat.error.unsent': 'Some messages did not send. Retry or discard them first.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

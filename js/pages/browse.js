@@ -8,7 +8,7 @@ import { readPrice, amountError } from '../core/amount.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
 import { newVisit } from '../core/fresh.js';
-import { formatDate, wordsOf } from '../core/format.js';
+import { formatDate, formatPrice, wordsOf } from '../core/format.js';
 import { isDay } from '../services/rules.js';
 import { CATEGORIES, getCategory, picks } from '../data/categories.js';
 import { searchListings } from '../services/marketplace.js';
@@ -35,7 +35,7 @@ export function toSearch(category, query) {
 const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label'), can: t('need.wanted') };
 /** Các bộ lọc đang bật: [tên, khóa trên địa chỉ, địa chỉ khi bỏ nó nếu không phải chỉ xóa khóa]. */
 function filtersOn(category, path, query) {
-  const [min, max] = [readPrice(query.min).text, readPrice(query.max).text];
+  const [min, max] = [query.min, query.max].map((v) => { const a = readPrice(v); return a.value === null ? a.text : formatPrice(a.value); }); // viết như giá trên tin
   const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
   const fields = category?.fields.filter((f) => f.filter && query[f.key]) ?? [];
   return [

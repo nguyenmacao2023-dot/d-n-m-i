@@ -1,5 +1,5 @@
 // Lỗi tìm được khi soát toàn bộ web (28/12/2026). Mỗi bài tái hiện đúng một lỗi.
-import { STAGING, WHO } from '../may-chu-gia.mjs';
+import { STAGING, TIN, WHO } from '../may-chu-gia.mjs';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 const broken = (page, path) => page.context().route((u) => u.host === STAGING && u.pathname.endsWith(path), (r) => r.fulfill({ status: 500, headers: CORS, json: { code: 'XX000', message: 'boom' } }));
@@ -40,5 +40,44 @@ export default [
       await x.go(page, '#/tai-khoan'); await page.goBack(); await page.locator(item).first().waitFor();
       await x.until(async () => (await page.locator(item).count()) === n, `${hash}: quay lại chỉ còn ${await page.locator(item).count()} trên ${n} mục`);
     }
+  }],
+  ['đăng tin: số điện thoại viết có dấu chấm hoặc ngoặc, xác nhận xong là đăng được', async (x) => {
+    for (const number of ['0912.345.678', '(853) 6200 1111']) {
+      const page = await x.open('#/dang-tin?category=thanh-ly', { user: WHO.lan });
+      const f = page.locator('form[data-post]'); await x.more(f);
+      await f.locator('[name=title]').fill(`Nồi cơm ${number}`); await f.locator('[name=price]').fill('150'); await f.locator('[name=condition]').selectOption({ index: 1 });
+      await f.locator('[name=description]').fill('Nồi còn mới, nấu tốt, giao ở Taipa.'); await f.locator('[name=area]').selectOption('taipa'); await f.locator('[name=phone]').fill(number);
+      await f.locator('[type=submit]').click();
+      await x.until(() => x.s.db.listings.some((l) => l.title === `Nồi cơm ${number}`), `${number}: xác nhận số rồi mà tin không đăng`);
+    }
+  }],
+  ['chat: tin mở đầu gửi hỏng vì mạng thì không nói là đã gửi đủ', async (x) => {
+    x.allow(/Failed to load resource|net::ERR/);
+    const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.minh });
+    await page.context().route((u) => u.host === STAGING && u.pathname.endsWith('/rpc/send_message'), (r) => r.abort('failed'));
+    await page.locator(`#main [data-action=chat][data-listing="${TIN.xe}"]`).first().click();
+    const body = page.locator('[data-chat-form] [name=body]'); await body.waitFor();
+    const say = async (text) => { await body.fill(text); await page.locator('[data-chat-form] [data-write] button.send').click(); };
+    await say('Xe còn không chị?'); await say('Em ở Taipa.'); await page.locator('[data-chat] li.is-failed').nth(1).waitFor();
+    await say('Chị ơi?');
+    await x.until(async () => (await page.locator('.toast').last().innerText()).includes(x.t('chat.error.unsent')), 'Tin chưa đi mà báo là đã gửi đủ tin mở đầu');
+  }],
+  ['xóa tin: máy chủ đã xóa mà mất câu trả lời, bấm lại thì báo đã xóa', async (x) => {
+    x.allow(/Failed to load resource|net::ERR/);
+    const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.lan });
+    let lost = false;
+    await page.context().route((u) => u.host === STAGING && u.pathname.endsWith('/rest/v1/listings'), (r) => {
+      if (r.request().method() !== 'DELETE' || lost) return r.fallback();
+      lost = true; x.s.db.listings.splice(x.s.db.listings.findIndex((l) => l.id === TIN.xe), 1); x.s.db.listing_images = x.s.db.listing_images.filter((i) => i.listing_id !== TIN.xe); return r.abort('failed');
+    });
+    await page.locator(`#main [data-action=manage-listing][data-id="${TIN.xe}"]`).first().click();
+    await page.locator('#sheet[open] [data-action=ask-delete]').click();
+    const yes = page.locator('#sheet [data-action=delete-listing]'); await yes.click();
+    await page.locator('.toast').first().waitFor(); await yes.click();
+    await x.until(async () => (await page.locator('.toast').last().innerText()).includes(x.t('listing.deleted')), 'Tin đã mất mà vẫn báo lỗi');
+  }],
+  ['lọc giá: nhãn viết số cùng kiểu với giá trên tin', async (x) => {
+    const page = await x.open('#/danh-muc/thanh-ly?max=5000', { user: WHO.lan });
+    await x.until(async () => (await page.locator('#main').innerText()).includes('≤ 5.000 MOP'), 'Nhãn lọc viết "5,000" còn giá trên tin viết "5.000"');
   }],
 ];
