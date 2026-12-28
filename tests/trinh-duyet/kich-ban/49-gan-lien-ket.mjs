@@ -143,4 +143,16 @@ export default [
     await sheet(page).locator('[data-pick="dia-diem/tan-tich-thanh-phaolo"]').click();
     await x.until(() => page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); return [...document.querySelectorAll('.comment-meta')].at(-1).getBoundingClientRect().bottom <= document.querySelector('.comment-bar').getBoundingClientRect().top; }), 'Khung viết che câu trả lời cuối', 3000);
   }],
+  ['bảng chọn liệt kê đủ: mọi tuyến xe, mọi địa điểm, không cắt còn 30', async (x) => {
+    const page = await x.open(BAI, { user: WHO.minh });
+    const all = await page.evaluate(async () => ({ bus: (await (await import('/js/services/bus.js')).loadBus()).routes.length, places: (await import('/js/data/places.js')).PLACES.length, law: (await import('/js/data/law.js')).listArticles().length }));
+    x.ok(all.bus > 30 && all.places > 30, `Dữ liệu: ${JSON.stringify(all)}`);
+    await page.locator('[data-attach]').click();
+    for (const [cat, total] of Object.entries(all)) {
+      await sheet(page).locator(`[data-cat="${cat}"]`).click();
+      await sheet(page).locator('[data-pick]').first().waitFor();
+      x.same(await sheet(page).locator('[data-pick]').count(), total, cat);
+      await sheet(page).locator('[data-attach-back]').click();
+    }
+  }],
 ];
