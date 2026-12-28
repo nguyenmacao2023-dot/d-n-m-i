@@ -269,6 +269,7 @@
 .form-group legend + * { clear: both; }
 .form-group > .error { display: block; margin-top: 6px; color: var(--bad); font-style: normal; font-size: 14px; }
 .store-photo .compose-media { grid-template-columns: 1fr; }
+.store-photo > small { display: block; margin-bottom: 8px; }
 .store-photo.of-logo .compose-media > div { width: 120px; aspect-ratio: 1; }
 .store-photo.of-cover .compose-media > div { aspect-ratio: 16 / 7; }
 .pin-here { margin-top: 8px; }

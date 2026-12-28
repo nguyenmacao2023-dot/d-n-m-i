@@ -40,7 +40,7 @@ export async function myStoresPage() {
 const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const input = (name, value = '', { max = 300, type = 'text', placeholder = '', mode = '' } = {}) => html`<input name="${name}" type="${type}" maxlength="${max}" value="${value}" placeholder="${placeholder}" ${mode && html`inputmode="${mode}"`} aria-describedby="err-${name}">`;
 const choices = (name, list, value) => html`<select name="${name}" aria-describedby="err-${name}"><option value="">${t('form.choose')}</option>${list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`)}</select>`;
-const picker = (name, label) => html`<div class="field store-photo of-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
+const picker = (name, label, hint) => html`<div class="field store-photo of-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${hint && html`<small class="muted">${hint}</small>`}${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
 
 // Lưu 24:00 cho "tới hết ngày"; ô chọn giờ của trình duyệt chỉ có 00:00.
 const shown = (time) => (time === '24:00' ? '00:00' : time);
@@ -53,7 +53,7 @@ const EMPTY_WEEK = () => Array.from({ length: 7 }, () => []);
 const valuesOf = (s) => ({ areaOnly: s.areaOnly, name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
 
 const opened = new Set(); // mã những cửa hàng đã mở xong trong lần mở trang này
-function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false }) {
+function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false, jump = '' }) {
   // Loại do bản cũ hoặc API ghi mà không có trong danh sách thì vẫn giữ.
   const types = [...new Set([...STORE_TYPES, v.storeType].filter(Boolean))].map((x) => [x, term(x)]);
   return {
@@ -69,7 +69,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
       <div data-pin-box>${field('pin', t('store.pin'), input('pin', v.pin, { max: 1000 }), { hint: t('store.pinHint') })}
         <button type="button" class="btn btn-small btn-quiet pin-here" data-here>${icon('map-pin')}${t('store.pinHere')}</button></div>
       ${field('description', t('store.about'), html`<textarea name="description" rows="4" maxlength="${LIMITS.storeAbout}" aria-describedby="err-description">${v.description ?? ''}</textarea>`)}
-      ${picker('logo', t('store.logo'))}${picker('cover', t('store.cover'))}
+      ${picker('logo', t('store.logo'))}${picker('cover', t('store.cover'), hasShops && t('store.coverMap'))}
       <fieldset class="form-group" data-field="hours"><legend>${t('hours.title')}</legend><p class="muted small">${t('store.hoursHint')}</p><div data-hours></div>
         <button type="button" class="btn btn-small btn-quiet same-hours" data-same>${icon('copy')}${t('store.sameHours')}</button><em class="error" id="err-hours" role="alert"></em></fieldset>
       <fieldset class="form-group form"><legend>${t('contact.title')}</legend>${notice(t(isDemo ? 'form.phoneHintDemo' : 'store.contactNote'))}
@@ -143,6 +143,8 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
       // "Dịch vụ tại nhà" thì tích sẵn: người làm tại nhà không phải tự nhớ giấu địa chỉ.
       form.elements.storeType.addEventListener('change', (e) => { if (home && e.target.value === 'Dịch vụ tại nhà') { home.checked = true; fitHome(); } });
       fitHome();
+      // Tới từ lời nhắc ảnh bìa: đưa đúng ô ra giữa màn hình (đợi một nhịp, vì bộ định tuyến cuộn lên đầu sau khi dựng trang).
+      if (jump) setTimeout(() => form.querySelector(`[data-field=${jump}]`).scrollIntoView({ block: 'center' }), 0);
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -190,12 +192,12 @@ export async function newStorePage() {
   return storeForm({ title, user, values: typed ? draft : {}, restored: typed, wasSent });
 }
 
-export async function editStorePage({ id }) {
+export async function editStorePage({ id }, query = {}) {
   const title = t('store.edit');
   const page = (content) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan/cua-hang' })}${content}` });
   const user = getUser();
   if (!user) return page(guestState(t('store.guest')));
   const store = await getStore(id);
   if (store?.ownerId !== user.id) return page(notFound(t('store.cannotEdit'), t('error.ownStoreOnly')));
-  return storeForm({ title, user, store, values: valuesOf(store) });
+  return storeForm({ title, user, store, values: valuesOf(store), jump: query.muc === 'anh-bia' ? 'cover' : '' });
 }

@@ -504,7 +504,9 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .shop-owner { margin-top: 14px; }
 .shop-owner h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .shop-owner > :first-child, .shop-owner > .btn-block:first-child { margin-top: 0; }
-.shop-owner > a.btn-block:first-child { margin-bottom: 16px; }
+.shop-owner > a.btn-block:first-child, .shop-owner > [data-need-photo] + a.btn-block { margin-bottom: 16px; }
+.shop-owner [data-need-photo] { margin-bottom: 10px; }
+.shop-owner [data-need-photo] .notice { margin-top: 0; }
 .shop-gates { margin: 10px 0 0; padding: 0; list-style: none; }
 .shop-gates li { display: flex; align-items: center; gap: 9px; padding: 5px 0; color: var(--text-2); }
 .shop-gates .icon { flex: none; width: 18px; }
