@@ -3,6 +3,8 @@ import { askButtons } from './quick.js';
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
+import { videoField, mountVideoField } from '../ui/video-field.js';
+import { hasVideo } from '../services/video.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatPrice } from '../core/format.js';
 import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
@@ -98,6 +100,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${stores.length > 0 && field('storeId', t('form.postAs'), html`<select name="storeId" aria-describedby="err-storeId"><option value="">${t('form.postAsMe', { name: user.displayName })}</option>${options(stores.map((s) => [s.id, s.name]), v.storeId)}</select>`)}
       ${field('category', t('category.label'), html`<select name="category" aria-describedby="err-category"><option value="">${t('form.chooseCategory')}</option>${options((await listCategories()).map((c) => [c.slug, c.name]), selected?.slug)}</select>`, { required: true })}
       <div class="field" data-field="images"><span>${t('form.photos', { n: LIMITS.listingImages })}</span>${photoPicker()}<em class="error" id="err-images"></em></div>
+      ${!quick && user !== GUEST && hasVideo() && videoField()}
       ${!isDemo && !quick && html`<div class="ai-help" data-help><button type="button" class="btn btn-quiet btn-block" data-help-write>${t('help.button')}</button>
         <small>${t('help.hint')}</small><div class="notice" role="status" data-help-note hidden><div></div><button type="button" class="text-btn" data-help-undo hidden>${t('help.undo')}</button></div></div>`}
       ${field('title', t('form.title'), html`<input name="title" maxlength="120" value="${v.title ?? ''}" aria-describedby="err-title">`, { required: true })}
@@ -129,6 +132,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       const more = form.querySelector('[data-more-fields]');
       let draftId = v.draftId ?? crypto.randomUUID(); // nháp giữ luôn mã: lần gửi trước lỡ đã tới nơi thì gửi lại không sinh tin thứ hai
       const images = mountPhotos(form, listing?.images ?? quick?.images ?? v.images ?? [], { max: LIMITS.listingImages, maxSide: 1280, button, cover: true });
+      const video = mountVideoField(form, button, listing && { listing: listing.id });
       /* Địa điểm: tên tự đặt, kèm ghim từ GPS, bản đồ hoặc liên kết dán vào. */
       const placeField = form.querySelector('[data-field=place]');
       const { name: _, ...kept } = cleanPlace(v.place) ?? {};
@@ -458,6 +462,8 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         for (const name of ['seller', 'source']) form.querySelector(`[data-field=${name}]`).hidden = on;
         const store = form.querySelector('[data-field=storeId]');
         if (store) store.hidden = on;
+        const clip = form.querySelector('[data-video-field]');
+        if (clip) clip.hidden = on; // ẩn danh không kèm video
       };
       form.addEventListener('change', paintAnon);
       paintAnon();
@@ -508,7 +514,9 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         keepDraft();
         button.textContent = t(images.some((src) => src.startsWith('data:')) && !isDemo ? 'form.uploading' : 'form.saving');
         try {
+          await video?.upload();
           const id = await saveListing(input, listing?.id);
+          await video?.save({ listing: id });
           saved = true;
           clearTimeout(timer);
           if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick) { leftToReview.set(id, quick.left); if (quick.draft && !approvedText(quick.body)) await learn(quick.prepared, input); for (const message of await afterPublish(id, quick, form.elements.handover?.checked)) toast(message, 'error'); } else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về

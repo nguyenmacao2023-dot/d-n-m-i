@@ -64,6 +64,10 @@ db=near_say_safe; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=no_cu; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 goc=$goc_bao
 db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one; goc=$goc_cu
+echo '--- video (bảng và hàm mới)'; db=video; goc=da_co; fresh; shape > "$dir/truoc"
+sql -f "$here/proposals/video.sql"; check "$here/proposals/video_test.sql"
+sql -f "$here/proposals/video_rollback.sql"; shape > "$dir/sau"
+if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

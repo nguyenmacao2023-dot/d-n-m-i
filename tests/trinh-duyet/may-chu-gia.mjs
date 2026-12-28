@@ -29,6 +29,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
   merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
   saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
+  videos: 'id owner_id listing_id post_id key mime size seconds ready created_at', // supabase/proposals/video.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
 /* Quan hệ để nhúng: [bảng đích, cột ở bảng này, cột ở bảng đích, nhiều dòng?] */
@@ -96,6 +97,7 @@ export function createServer({ categories = {} } = {}) {
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
     store_stats: (r, me) => isAdmin(me) || db.stores.some((x) => x.id === r.store_id && x.owner_id === me),
+    videos: (r, me) => READ.listings(listingOf(r.listing_id) ?? {}, me) || canViewPost(db.posts.find((p) => p.id === r.post_id), me),
     saved_searches: (r, me) => r.user_id === me, merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
   const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests', 'saved_searches']);
@@ -340,6 +342,18 @@ export function createServer({ categories = {} } = {}) {
       (p_images ?? []).forEach((path, i) => db.post_media.push({ post_id: p_id, storage_path: path, sort_order: i }));
       return null;
     },
+    video_detach({ p_listing, p_post }, me) {
+      if (!(listingOf(p_listing)?.owner_id === me || db.posts.some((p) => p.id === p_post && p.author_id === me))) throw new DbError('42501');
+      for (const v of db.videos) if ((p_listing && v.listing_id === p_listing) || (p_post && v.post_id === p_post)) Object.assign(v, { listing_id: null, post_id: null });
+      return null;
+    },
+    video_attach({ p_video, p_listing, p_post }, me) {
+      const v = db.videos.find((x) => x.id === p_video && x.owner_id === me && x.ready && !x.listing_id && !x.post_id);
+      if (!v) throw new DbError('42501');
+      RPC.video_detach({ p_listing, p_post }, me);
+      Object.assign(v, { listing_id: p_listing, post_id: p_post });
+      return null;
+    },
     my_anon: (_, me) => [...(db.anon ?? new Map())].filter(([, u]) => u === me).map(([id]) => ({ id })),
     save_anon_post({ p_id, p_topic, p_content }, me) { if (!p_content?.trim()) throw new DbError('23514'); addPost({ id: p_id, author_id: '00000000-0000-4000-8000-00000000a0a0', topic: p_topic, content: p_content.trim() }); (db.anon ??= new Map()).set(p_id, me); return null; },
     add_anon_comment({ p_post, p_parent, p_content, p_client }, me) { const id = randomUUID(); db.post_comments.push({ id, post_id: p_post, author_id: '00000000-0000-4000-8000-00000000a0a0', parent_id: p_parent, content: p_content, status: 'published', client_id: p_client, created_at: now(), edited_at: null }); db.posts.find((p) => p.id === p_post).comment_count += 1; (db.anon ??= new Map()).set(id, me); return id; },
@@ -543,6 +557,19 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
     if (path === '/functions/v1/van-phong') { if (!isAdmin(me)) return { status: 403, json: { code: 'denied' } }; state.catAsked = body; return state.cat ? { json: { text: state.cat } } : { status: 503, json: { code: 'not_ready' } }; }
     if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; if (body.warm) return { status: 204 }; state.senAsked = body; return state.sen ? { lines: [...(state.sen.reply.match(/[^]{1,9}/gu) ?? []).map((t) => ({ t })), { done: state.sen }] } : { status: 503, json: { code: 'not_ready' } }; }
+    // functions/video: kho thật là Cloudflare R2, ở đây tệp nằm trong `stored`.
+    if (path === '/functions/v1/video') {
+      if (body.action === 'view') { const v = db.videos.find((x) => x.id === body.id); return v && READ.videos(v, me) ? { json: { url: `https://acc.r2.cloudflarestorage.com/kho/${v.key}?X-Amz-Signature=gia` } } : { status: 404, json: { error_code: 'not_found' } }; }
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (body.action === 'upload') {
+        if (state.videoRefuse) return { status: 507, json: { error_code: state.videoRefuse } };
+        const id = randomUUID();
+        db.videos.push({ id, owner_id: me, listing_id: null, post_id: null, key: `${id}.mp4`, mime: body.type, size: body.size, seconds: body.seconds, ready: false, created_at: now() });
+        return { json: { id, url: `https://acc.r2.cloudflarestorage.com/kho/${id}.mp4?X-Amz-Signature=gia` } };
+      }
+      if (body.action === 'done') db.videos.find((x) => x.id === body.id).ready = true;
+      return { json: { ok: true } };
+    }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
@@ -578,6 +605,13 @@ export function createServer({ categories = {} } = {}) {
     throw new Unsupported('đường dẫn');
   }
 
+  const stored = []; // tệp đã tải lên kho video
+  async function keep(route) {
+    const request = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (request.method() === 'PUT') stored.push(request.postDataBuffer());
+    await route.fulfill(request.method() === 'GET' ? { status: 200, headers, contentType: 'video/mp4', body: stored.at(-1) ?? '' } : { status: request.method() === 'OPTIONS' ? 204 : 200, headers });
+  }
   const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
   async function handle(route) {
     const request = route.request();
@@ -670,7 +704,7 @@ export function createServer({ categories = {} } = {}) {
 
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, keep, stored, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),

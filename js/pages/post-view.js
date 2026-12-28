@@ -15,6 +15,8 @@ import { photoPicker, mountPhotos } from '../ui/photos.js';
 import { quickCard } from '../ui/post-types.js';
 import { topBar, guestState, notFound, notice, emptyState } from '../ui/components.js';
 import { postCard, commentThread } from '../ui/social.js';
+import { videoField, mountVideoField } from '../ui/video-field.js';
+import { hasVideo } from '../services/video.js';
 import { toast } from '../ui/overlay.js';
 
 // Khách mở liên kết của bài giới hạn người xem: mời đăng nhập. Câu chữ giống nhau cho bài bị xóa và bài bị giới hạn, để không lộ bài có tồn tại hay không.
@@ -92,7 +94,7 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
       ${!post && html`${quickCard()}<nav class="feed-tabs two" aria-label="${t('post.kind')}"><a aria-current="true"><span>${t('post.community')}</span></a><a data-replace href="#/dang-tin"><span>${t('listing.kind')}</span></a></nav>`}
       <form class="form card compose" novalidate>
         <label class="field" data-field="content"><span class="sr-only">${t('post.content')}</span><textarea name="content" rows="6" maxlength="${LIMITS.post}" placeholder="${t('post.placeholder')}">${post?.content ?? draft?.content ?? ''}</textarea><small class="counter"></small><em class="error"></em></label>
-        ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}<div data-media ${post?.isAnon ? 'hidden' : ''}>${photoPicker()}</div>
+        ${!userId && html`<p class="notice">${t('post.guestFirst')}</p>`}<div data-media ${post?.isAnon ? 'hidden' : ''}>${photoPicker()}${userId && hasVideo() && videoField()}</div>
         ${!post && !isDemo && hasFeature('anDanh') && html`<div class="field"><label class="check anon-box"><input type="checkbox" name="anonymous" value="1" ${draft?.anonymous ? 'checked' : ''}><span>${t('anon.post')}</span></label><small>${t('anon.hint')}</small></div>`}
         ${post?.isAnon && html`<p class="notice">${t('anon.editing')}</p>`}
         <fieldset class="group"><legend>${t('post.kind')}</legend>${choices('topic', TOPICS, post?.topic ?? draft?.topic ?? 'share')}</fieldset>
@@ -107,6 +109,7 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
       const setError = (text = '') => { form.querySelector('.error').textContent = text; setInvalid(input, Boolean(text)); };
       input.addEventListener('input', () => { count(); setError(); });
       const media = mountPhotos(form, post?.media ?? draft?.images ?? [], { max: LIMITS.images, button, onAdd: () => setError() });
+      const video = mountVideoField(form, button, post && { post: post.id });
       // Ẩn danh thì chỉ có chữ và ai cũng xem được.
       const secret = () => Boolean(form.elements.anonymous?.checked);
       const paintAnon = () => { if (post) return; form.querySelector('[data-media]').hidden = secret(); form.querySelector('[data-who]').hidden = secret(); };
@@ -133,8 +136,9 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
         isSent = true;
         keepDraft();
         try {
-          if (post) { await updatePost(post.id, value); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
-          else { const created = await createPost(value); saved = true; posted.add(created.id); clearDraft('post'); clearGuestDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
+          await video?.upload();
+          if (post) { await updatePost(post.id, value); await video?.save({ post: post.id }); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
+          else { const created = await createPost(value); await video?.save({ post: created.id }); saved = true; posted.add(created.id); clearDraft('post'); clearGuestDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) { if (error instanceof AuthRequiredError && form.isConnected) openLogin(); else toast(error.message, 'error'); button.disabled = false; }
       });
       count();

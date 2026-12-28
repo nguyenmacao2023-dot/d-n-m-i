@@ -19,6 +19,7 @@ import { getUser } from '../services/session.js';
 import { noteBox } from '../ui/mine.js';
 import { getPost, getPerson } from '../services/social.js';
 import { galleryNav, mountGallery, photoButton } from '../ui/viewer.js';
+import { videoSlot } from '../ui/video.js';
 import { openDirections } from '../ui/directions.js';
 import { shareUrl } from '../ui/actions.js';
 import { justPosted, toTell, leftToReview } from '../ui/post-types.js';
@@ -139,6 +140,7 @@ export async function listingPage({ id }, query = {}) {
       ${leftToReview.get(l.id) > 0 && getUser()?.role === 'admin' && html`<a class="btn btn-small btn-quiet btn-block" href="#/duyet-tin" data-next-quick>${t('quick.nextOne', { n: leftToReview.get(l.id) })}</a>`}
       ${mine && justPosted.has(l.id) && html`<section class="card posted-ok" role="status"><p><span>${icon('check')}</span><b>${t('post.done')}</b></p><small>${t(isDemo ? 'post.doneDemo' : 'post.doneText')}</small><div class="btn-row"><button class="btn btn-small btn-primary" data-action="share">${icon('share-2')}${t('action.share')}</button><a class="btn btn-small btn-quiet" href="#/dang-tin">${icon('plus')}${t('post.another')}</a></div></section>`}
       ${gallery(l, category.icon)}
+      ${videoSlot('listing', l.id)}
       <div class="detail-main">
         <section class="tin-card"><p class="tin-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="tin-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
           <h1>${l.title}</h1>

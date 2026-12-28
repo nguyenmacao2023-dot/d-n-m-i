@@ -25,6 +25,7 @@ import { homePage } from './pages/home.js';
 import { functionsPage, livingPage, storesPage, ratesPage } from './pages/functions.js';
 import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
+import { watchVideos } from './ui/video.js';
 
 // Mã của trang nào chỉ tải khi mở trang đó. Trang chủ, danh mục và cộng đồng luôn có sẵn; các trang hay mở tiếp theo được tải lúc máy rảnh (warm, cuối tệp).
 // Tab mở từ trước lần cập nhật website: tệp trang mới đòi một tên mà mã lõi cũ chưa có (SyntaxError), bấm Thử lại mãi cũng vậy. Tải lại cả ứng dụng, đúng một lần.
@@ -128,6 +129,7 @@ applyMode();
 watchTheme();
 if (!document.documentElement.dataset.shared) document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
+watchVideos(main);
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
 const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];

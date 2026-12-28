@@ -9,6 +9,7 @@ import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
 import { formatOf } from '../services/ranking.js';
 import { photoButton } from './viewer.js';
+import { videoSlot } from './video.js';
 import { photosOf } from '../data/place-photos.js';
 import { civicPhoto } from '../data/civic-photos.js';
 import { LOOK } from '../core/bao-meo.js';
@@ -95,6 +96,7 @@ function communityPost(p, { full, showFollow, showAnswer, stream }) {
     ${p.isMine && p.status === 'hidden' && html`<p class="notice">${icon('info')}<span>${t('post.state.hidden')}</span></p>`}
     ${postText(p, full)}
     ${media(p, full)}
+    ${videoSlot('post', p.id)}
     ${!full && showAnswer && 'answer' in p && answerPreview(p)}
     ${actions(p, stream)}
   </article>`;
@@ -109,6 +111,7 @@ function listingPost(p, { full, stream }) {
     <a class="post-listing" href="#/tin/${l.id}">
       <span class="sale-photo ${l.images.length ? '' : 'no-photo'}">${listingPhoto(l)}</span>
       <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${statusLine(l)}</span></a>
+    ${videoSlot('listing', l.id)}
     ${full && html`<p class="post-text">${p.content}</p>`}
     <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '', p.author.avatar)}
       <div><h2>${p.author.href ? authorLink(p.author) : html`<a href="#/tin/${l.id}">${authorName(p.author)}</a>`}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
