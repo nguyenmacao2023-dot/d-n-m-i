@@ -27,6 +27,7 @@ import { formatPrice } from '../core/format.js';
 const PAGE = 12;
 const RELOAD = 60000; // trang đang mở thì đọc lại mỗi phút, để nơi vừa bị ẩn hoặc xóa không nằm lại trên bản đồ
 const PATH = '/ban-do';
+const mostSaunas = (p) => p.area === 'peninsula'; // 11 trên 13 chỗ: phóng vào đó thì đọc được tên
 const NONE = 'khong'; // ?lop=khong: người dùng đã tắt hết
 /* Liên kết cũ ?loai= (một loại) mở đúng nhóm mới. */
 const OLD_KINDS = { 'quan-an': ['viet', 'cua-hang'], 'cho-viet': ['viet', 'cua-hang'], 'ho-tro': ['viet'], 'cong-dong': ['viet'], 'cua-hang': ['cua-hang'], 'dich-vu': ['dich-vu'], 'tham-quan': ['du-lich'], 'co-quan': ['co-quan'], 'y-te': ['co-quan'], 'di-lai': ['di-chuyen'], 'nha-tro': ['nha-tro'] };
@@ -194,7 +195,7 @@ export async function mapPage() {
         box.innerHTML = String(html`${list.map(([id, face]) => html`<button class="vm-group is-viet" data-muc="${id}" aria-pressed="${String(id === muc)}"><i>${face}</i><b>${t(`land.chip.${id || 'all'}`)}</b></button>`)}`);
         if (held) box.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
       };
-      const setKind = (muc) => { pick(null); go({ muc, q: '' }); input.value = ''; $('[data-x]').hidden = true; if (found.length || ads.length) view?.fit(); };
+      const setKind = (muc) => { pick(null); go({ muc, q: '' }); input.value = ''; $('[data-x]').hidden = true; if (found.length || ads.length) view?.fit(muc === 'sauna' ? mostSaunas : undefined); };
       const openKinds = () => {
         const sheet = openSheet(t('land.ask24'), kindSheet(state().muc), 'is-kinds');
         const box = sheet.querySelector('.kind-sheet');
@@ -244,12 +245,12 @@ export async function mapPage() {
       };
       const update = () => {
         const { q, khu, vung, muc } = state();
-        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'sauna' ? 'sauna' : p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store', 'sauna'].includes(p.source), tone: p.kind === 'sauna' ? 'sauna' : p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
         paintChips(muc);
         ads = muc && muc !== 'nha-tro' ? [] : findOnMap(allAds(muc), { q, khu, vung, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
         paintZone(vung);
-        view?.show(found, ads, { vung, q });
+        view?.show(found, ads, { vung, q, pins: muc === 'sauna' });
         if (chosen && ![...found, ...ads].some((p) => p.id === chosen)) pick(null);
       };
       /* Chỉ vẽ lại khi có gì đổi. Đọc không được thì giữ bản đang có. */
@@ -349,9 +350,9 @@ export async function mapPage() {
           if (!made || !mapBox.isConnected) return;
           view = made;
           $('.vm-wait')?.remove();
-          { const { vung, q } = state(); view.show(found, ads, { vung, q }); }
+          { const { vung, q, muc } = state(); view.show(found, ads, { vung, q, pins: muc === 'sauna' }); }
           if (here) view.here(here);
-          if (chosen) pick(chosen, true); else if (state().khu || state().vung || state().q) view.fit();
+          if (chosen) pick(chosen, true); else if (state().khu || state().vung || state().q) view.fit(); else if (state().muc === 'sauna') view.fit(mostSaunas);
         } catch (error) { console.error(error); if (mapBox.isConnected) tiles(false); }
       }
       if (parseHash().path !== PATH || parseHash().query.loai) { isNamed ||= Boolean(parseHash().query.loai); save({}); } // địa chỉ cũ thành địa chỉ mới

@@ -63,7 +63,7 @@ const fromNight = (v) => ({ id: v.id, source: 'night', kind: v.kind, groups: [NI
 /** Tên loại. Nơi trong danh mục và nơi về đêm có tên loại riêng ở `type`, không dùng bảng vm.kind. */
 export const kindName = (p) => (['dir', 'night'].includes(p.source) || (p.kind === 'khac' && p.type) ? p.type : t(`vm.kind.${p.kind}`));
 /* Mục Sauna: chỉ hiện khi người xem tự bật, không nằm trong "Tất cả" của người Việt và không nằm trong nhóm mặc định. */
-const fromSauna = (s) => { const l = lang === 'zh-CN' ? 'zh' : lang === 'en' ? 'en' : 'vi'; return { id: s.id, source: 'sauna', kind: 'sauna', groups: ['sauna'], name: s.name[l], type: '', about: '', area: s.area, address: s.address[l], sign: s.sign, zh: s.name.zh, also: `sauna spa xông hơi 桑拿 水療 ${s.sign} ${Object.values(s.name).join(' ')}`, lat: s.lat, lng: s.lng, near: true, photo: null, openingHours: null, isOpen: null, status: 'chua', href: `#/ban-do/${s.id}` }; };
+const fromSauna = (s) => { const l = lang === 'zh-CN' ? 'zh' : lang === 'en' ? 'en' : 'vi'; return { id: s.id, source: 'sauna', kind: 'sauna', groups: ['sauna'], name: s.name[l], type: '', about: '', area: s.area, address: s.address[l], sign: s.sign, zh: s.name.zh, also: `sauna spa xông hơi 桑拿 水療 ${s.sign} ${Object.values(s.name).join(' ')}`, lat: s.lat, lng: s.lng, near: true, photo: null, openingHours: null, isOpen: null, status: 'chua', isLabelled: true, href: `#/ban-do/${s.id}` }; };
 export const saunaPlaces = () => SAUNAS.map(fromSauna);
 const fromDemo = (p) => ({ source: 'demo', type: '', groups: groupsOf(p.kind, true), photo: null, openingHours: null, isOpen: null, status: 'demo', href: `#/ban-do/${p.id}`, ...p });
 

@@ -105,6 +105,8 @@ export default [
     await page.click('[data-muc=sauna]');
     await x.until(async () => (await names(page)).includes('Nhất Hầu'), 'Bấm Sauna mà không ra danh sách');
     x.same(await page.locator('#main [data-count]').innerText(), x.t('vm.count', { n: 13 }), 'Không đủ 13 chỗ');
+    await x.until(async () => await page.locator('#main [data-pin], #main .vm-many').count() > 0 && !await page.locator('#main .vm-zone').count(), 'Bấm Sauna mà bản đồ chỉ có số theo khu, không có ghim');
+    await x.until(async () => (await page.locator('#main .vm-pin .vm-label').allInnerTexts()).includes('Boss Sauna'), 'Ghim không kèm tên');
     x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Tràn ngang');
     await page.click('#main [data-more]');
     await page.locator('#main [data-card="sauna-cu-hanh"] a[href="#/ban-do/sauna-cu-hanh"]').click(); await x.ready(page);

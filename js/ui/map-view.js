@@ -251,11 +251,11 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
 
   return {
     /** Đổi bộ lọc mà mọi kết quả đều nằm ngoài khung đang xem thì đưa kết quả vào khung. */
-    show(list, areas = [], { vung = '', q = '' } = {}) {
+    show(list, areas = [], { vung = '', q = '', pins: always = false } = {}) {
       places = list.filter((p) => p.lat !== null);
       ads = areas;
       zone = vung;
-      isSearching = Boolean(q);
+      isSearching = Boolean(q) || always; // always: loại ít chỗ, hiện ghim ngay chứ không chỉ con số theo khu
       draw();
       if (places.length && !places.some((p) => map.getBounds().contains([p.lat, p.lng]))) this.fit();
     },
@@ -327,8 +327,9 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     home() { fitTo(MACAO); },
     start() { fitTo(START, { maxZoom: 14.25 }); },
     /** Đưa khu đang chọn, hoặc mọi nơi đang hiện, vào khung. */
-    fit() {
-      const all = [...places, ...ads];
+    fit(main = () => true) { // main: vào khung những chỗ này trước; không có chỗ nào khớp thì lấy tất cả
+      const first = places.filter(main);
+      const all = [...(first.length ? first : places), ...ads];
       const z = ZONES.find((x) => x.id === zone);
       fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: z ? 16 : 14.5 }); // chỉ có một, hai chỗ thì vẫn thấy tên khu xung quanh
     },
