@@ -26,7 +26,10 @@ export default [
     });
     await guest.setInputFiles('[data-shots] input[type=file]', { name: 'man-hinh.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await guest.locator('[data-shots] [data-previews] img').waitFor();
-    await guest.fill('[data-quick] [name=phone]', '6612 3456');
+    // Sen chưa đọc được (máy chủ chưa bật) thì người gửi vẫn gửi thẳng ảnh chụp.
+    x.allow(/503/);
+    await guest.click('[data-quick] [type=submit]');
+    await guest.locator('[data-quick] [name=phone]').fill('6612 3456');
     await guest.click('[data-quick] [type=submit]');
     await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
     x.same([x.s.quick[0].body, x.s.quick[0].shots.length, x.s.quick[0].images.length], ['', 1, 0], 'Dữ liệu gửi lên');

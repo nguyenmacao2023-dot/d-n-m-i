@@ -36,6 +36,8 @@ export function arrange(posts, shotCount, body = '') {
   const spare = every.filter((i) => !taken.has(i));
   for (const p of list) if (!p.shots.length && !p.text) p.shots = spare.length ? spare : every;
   const [{ draft }] = list;
+  // Bản người đăng đã xem và chỉnh (kèm ảnh chụp để đối chiếu) giữ là một tin: tách ra là mất bản họ duyệt.
+  if (String(body).startsWith('[Bản người đăng đã xem]')) return { one: draft };
   const one = { ...draft, warnings: [...(draft.warnings ?? []), `Lần gửi này có ${list.length} bài nhưng chưa tự tách được: hãy xem bài gốc.`] };
   if (list.some((p) => !p.shots.length && !p.text)) return { one };
   return { one, parts: list.map(({ shots, text, draft }) => ({ shots, ...(text && { body: text }), draft: { ...draft, crops: (draft.crops ?? []).filter((c) => shots.includes(c.shot)).map((c) => ({ ...c, shot: shots.indexOf(c.shot) })) } })) };

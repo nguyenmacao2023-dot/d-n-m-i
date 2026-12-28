@@ -2,7 +2,7 @@ import { t, term } from '../core/i18n.js';
 import { paintAnonAuthor } from '../services/admin.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { openSheet } from '../ui/overlay.js';
+import { openSheet, closeSheet } from '../ui/overlay.js';
 import { readPrice } from '../core/amount.js';
 import { areaName, shortAreaName, isDemo } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
@@ -11,6 +11,7 @@ import { getCategory, availabilityOf, isAsked, isFree, isWanted, isOverdue, unit
 import { buildHash } from '../core/router.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
+import { missingTips } from '../services/quick-rules.js';
 import { alike } from '../services/ranking.js';
 import { rememberSeen } from '../core/mine.js';
 import { getUser } from '../services/session.js';
@@ -47,13 +48,25 @@ const SHORT = ['deposit', 'utilities', 'moveIn', 'people', 'board', 'workHours']
 const labelOf = (f) => (SHORT.includes(f.key) ? t(`ad.f.${f.key}`) : f.label);
 
 /** brief: trang chi tiết đã có khu vực ở cạnh giá và ngày đăng ở thẻ người đăng nên không nhắc lại. between: phần chen giữa sáu ô đầu và các dòng còn lại. */
-/** Xem trước khi duyệt: dựng bằng đúng các khối của trang tin. */
-export function openPreview(input, images, by) {
+const TIP_KEYS = ['price', 'area', 'photos', 'morePhotos'];
+/** Khung nhắc những mục còn thiếu; đủ rồi thì không hiện gì. */
+export const tipsBox = (list) => (list.length ? html`<div class="tips-box" data-tips><h3>${icon('info')}${t('shelf.title')}</h3><ul>${list.map((x) => html`<li>${TIP_KEYS.includes(x.key) ? t(`shelf.${x.key}`) : x.label}</li>`)}</ul><p>${t('shelf.hint')}</p></div>` : '');
+
+/** Xem trước khi gửi hay khi duyệt: thẻ trong danh sách và trang tin, dựng bằng đúng các khối của web.
+    send: { label, run } thì có nút gửi ngay dưới; không có thì chỉ xem. */
+export function openPreview(input, images, by, { send = null } = {}) {
   // Ô chọn nhiều mà chưa chọn gì thì không hiện thành dòng trống; tin thật cũng bỏ ô đó khi lưu.
   const attributes = Object.fromEntries(Object.entries(input.attributes ?? {}).filter(([, v]) => !Array.isArray(v) || v.length));
-  const box = openSheet(t('quick.preview'), listingPreview({ ...input, attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
-    sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' })).querySelector('.gallery');
-  if (box) mountGallery(box);
+  // Chưa chọn loại tin thì dựng theo "rao vặt" để vẫn thấy được thẻ và giá.
+  const l = { ...input, category: getCategory(input.category) ? input.category : 'rao-vat', attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
+    sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' };
+  const box = openSheet(t(send ? 'preview.title' : 'quick.preview'), html`<h3 class="preview-h">${t('preview.inList')}</h3>
+    <div data-preview-card inert>${listingRow({ ...l, id: 'xem-truoc', store: null, favoriteCount: 0 })}</div><h3 class="preview-h">${t('preview.inside')}</h3>
+    ${listingPreview(l)}
+    ${send && html`${tipsBox(missingTips(input.category, { ...input, attributes }, images.length))}<div class="preview-foot"><button type="button" class="btn btn-quiet" data-action="close-sheet">${icon('pencil')}${t('preview.edit')}</button><button type="button" class="btn btn-primary" data-preview-send>${icon('check')}${send.label}</button></div>`}`, 'is-preview');
+  box.querySelector('[data-preview-send]')?.addEventListener('click', () => { closeSheet(); send.run(); });
+  const slides = box.querySelector('.gallery');
+  if (slides) mountGallery(slides);
 }
 function listingPreview(l) {
   const category = getCategory(l.category);

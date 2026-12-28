@@ -1,6 +1,6 @@
 // Bot dự phòng khi chưa có AI: đoán từ từ khóa trong phần chữ. Miễn phí, chỉ gợi ý, không đọc được chữ trong ảnh.
 // Trả về cùng dạng với draftQuick để form duyệt dùng chung.
-import { getCategory, wantedOf } from '../data/categories.js';
+import { getCategory, wantedOf, isAsked } from '../data/categories.js';
 import { direction } from './chieu.js';
 
 /** Khớp nguyên từ, kể cả từ có dấu (\b của JavaScript không hiểu tiếng Việt). */
@@ -223,4 +223,19 @@ export function approvedText(body) {
   if (area) out.area = area[1];
   out.description = text.slice(at + '\nNội dung:\n'.length);
   return out;
+}
+
+/** Những mục người xem hay hỏi mà tin chưa có, đúng theo loại tin: [{ key, label? }], tối đa bốn mục. */
+export function missingTips(category, { price = '', area = '', attributes = {} }, photos = 0) {
+  const c = getCategory(category);
+  const out = [];
+  if (c?.hasPrice !== false && !price) out.push({ key: 'price' });
+  if (!area) out.push({ key: 'area' });
+  // Tin việc làm, gửi tiền, tin tức không cần ảnh chụp món đồ.
+  if (!['viec-lam', 'gui-tien', 'tin-tuc-luat'].includes(category) && photos < 2) out.push({ key: photos ? 'morePhotos' : 'photos' });
+  for (const f of c?.fields ?? []) {
+    if (f.isUnit || f.isNote || f.key === c.variant?.key || !isAsked(f, attributes)) continue;
+    if (![attributes[f.key] ?? ''].flat().join('')) out.push({ key: f.key, label: f.label });
+  }
+  return out.slice(0, 4);
 }

@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
   let usedPhotos = photos;
   try {
     let done = await ask(user, photos, slugs, 40000).catch((error) => {
-      if (!photos.length || (text.length < 5 && !facts.length)) throw error;
+      if (screens || !photos.length || (text.length < 5 && !facts.length)) throw error;
       console.error(`viet-giup ${EYES}: ${error.message}`);
       usedPhotos = [];
       return ask(user, [], slugs, 30000);

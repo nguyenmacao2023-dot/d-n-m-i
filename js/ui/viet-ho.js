@@ -21,11 +21,11 @@ const askKeys = (c) => ASKS[c?.slug] ?? [...(c?.fields.filter((f) => f.required)
 const has = (v) => (Array.isArray(v) ? v.length > 0 : Boolean(String(v ?? '').trim()));
 
 /** Ảnh gửi cho AI chỉ cần đủ nhìn: thu nhỏ để gửi nhanh. Ảnh đã nằm trên máy chủ thì bỏ qua. */
-export async function smallPhoto(src) {
+export async function smallPhoto(src, side = 900) {
   const img = new Image();
   img.src = src;
   await img.decode();
-  const k = Math.min(1, 900 / Math.max(img.width, img.height));
+  const k = Math.min(1, side / Math.max(img.width, img.height));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.8);

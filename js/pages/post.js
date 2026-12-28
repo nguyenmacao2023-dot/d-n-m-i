@@ -120,7 +120,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       ${field('source', t('source.link'), html`<input name="source" type="url" maxlength="500" placeholder="https://www.facebook.com/..." value="${v.source ?? ''}" aria-describedby="err-source">`, { hint: t('source.hint') })}</details>
       ${isDemo && notice(t('form.preview'))}
       ${!listing && html`<p class="muted small">${t('form.expiry')}</p>`}
-      ${quick && html`<button class="btn btn-quiet btn-block" type="button" data-see>${t('quick.preview')}</button>`}
+      <button class="btn btn-quiet btn-block" type="button" data-see>${icon('eye')}${quick ? t('quick.preview') : t('compose.see')}</button>
       <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
     mount(root) {
       const form = root.querySelector('[data-post]');
@@ -442,7 +442,9 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         saved = false;
       });
       paintPrice();
-      form.querySelector('[data-see]')?.addEventListener('click', () => openPreview(read(), [...images], user.displayName));
+      // Người đăng xem trước thì gửi được ngay từ bảng đó; quản trị viên đang duyệt thì chỉ xem.
+      form.querySelector('[data-see]')?.addEventListener('click', () => openPreview(read(), [...images], user.displayName,
+        quick ? {} : { send: { label: form.querySelector('[type=submit]').textContent.trim(), run: () => form.requestSubmit() } }));
       // Tin của cửa hàng dùng thông tin liên hệ của cửa hàng, nên không hỏi số lần nữa.
       const storeOf = () => stores.find((s) => s.id === form.elements.storeId?.value);
       const paintStore = () => { const usesStore = Boolean(storeOf()?.contacts.phone); form.querySelector('[data-field=phone]').hidden = usesStore; form.querySelector('[data-store-phone]').hidden = !usesStore; };

@@ -1,11 +1,12 @@
 // Dòng tin Cộng đồng trộn bài mèo, và bản tin người đăng đã xem trước khi gửi.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CATEGORIES } from '../js/data/categories.js';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.document ??= { documentElement: {} };
 const { mixCats } = await import('../js/core/bao-meo.js');
-const { approvedBody, approvedText } = await import('../js/services/quick-rules.js');
+const { approvedBody, approvedText, missingTips } = await import('../js/services/quick-rules.js');
 
 const list = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
 
@@ -51,4 +52,20 @@ test('mô tả dài thì cắt cho vừa giới hạn 3000 chữ của hàng ch�
 });
 test('tiêu đề xuống dòng được gộp thành một dòng', () => {
   assert.equal(approvedText(approvedBody({ ...seen, title: 'Cho thuê\nphòng' })).title, 'Cho thuê phòng');
+});
+
+test('mục còn thiếu: chỉ nhắc cái chưa có, đúng theo từng loại tin', () => {
+  const keys = (category, values, photos) => missingTips(category, values, photos).map((x) => x.key);
+  assert.deepEqual(keys('thanh-ly', { price: '', area: '', attributes: {} }, 0), ['price', 'area', 'photos', 'condition']);
+  assert.deepEqual(keys('thanh-ly', { price: '200', area: 'taipa', attributes: { condition: 'Như mới', reason: 'Chuyển nhà' } }, 3), []);
+  assert.deepEqual(keys('thanh-ly', { price: '200', area: 'taipa', attributes: { condition: 'Như mới' } }, 1), ['morePhotos', 'reason']);
+  // Việc làm không đòi ảnh; tối đa bốn mục cho dễ đọc.
+  assert.deepEqual(keys('viec-lam', { price: '12000', area: 'taipa', attributes: {} }, 0), ['position', 'jobType', 'workHours', 'dayOff']);
+  // Tin cần thuê không hỏi tiền cọc của người cho thuê.
+  assert.ok(!keys('tim-tro', { price: '2000', area: 'taipa', attributes: { roomKind: 'Cần thuê' } }, 2).includes('deposit'));
+  assert.deepEqual(keys('', { price: '', area: '', attributes: {} }, 0), ['price', 'area', 'photos']);
+});
+
+test('mục còn thiếu: loại nào trong danh mục cũng tính được', () => {
+  for (const c of CATEGORIES) assert.ok(missingTips(c.slug, { price: '', area: '', attributes: {} }, 0).every((x) => x.key && (x.label || ['price', 'area', 'photos', 'morePhotos'].includes(x.key))), c.slug);
 });

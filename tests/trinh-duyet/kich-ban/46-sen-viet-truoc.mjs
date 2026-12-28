@@ -10,6 +10,19 @@ const write = async (page, text = TYPED) => {
   await page.locator('[data-review]').waitFor();
 };
 const value = (page, name) => page.inputValue(`[data-compose] [name=${name}]`);
+/** Ảnh chụp màn hình giả: nền trắng, giữa là một tấm ảnh nhiều màu để web cắt ra được. */
+const screenshot = async (page) => Buffer.from(await page.evaluate(() => {
+  const c = Object.assign(document.createElement('canvas'), { width: 720, height: 1400 });
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 1400);
+  for (let y = 300; y < 900; y += 8) for (let x2 = 0; x2 < 720; x2 += 8) { g.fillStyle = `hsl(${(x2 * 7 + y * 13) % 360} 60% ${30 + ((x2 + y) % 40)}%)`; g.fillRect(x2, y, 8, 8); }
+  return c.toDataURL('image/png').split(',')[1];
+}), 'base64');
+const pickShot = async (page) => {
+  await page.setInputFiles('[data-compose] [data-shots] input[type=file]', { name: 'man-hinh.png', mimeType: 'image/png', buffer: await screenshot(page) });
+  await page.locator('[data-compose] [data-shots] [data-previews] img').waitFor();
+};
+const send = (page) => page.locator('[data-compose] [type=submit]');
 
 export default [
   ['khách gõ vài chữ, Sen viết thành tin; sửa được, gửi thì hàng chờ giữ đúng bản đã xem', async (x) => {
@@ -77,16 +90,93 @@ export default [
     await page.locator('[data-compose] [data-self]').click();
     await page.locator('#main form[data-post]').waitFor();
   }],
-  ['gửi ảnh chụp bài Facebook: không qua bước xem trước, hỏi số ngay rồi gửi cho Sen', async (x) => {
+  ['ảnh chụp bài: Sen đọc, cắt ảnh, cho xem lại số và giá rồi mới gửi kèm ảnh chụp', async (x) => {
+    x.s.state.help = { ...WRITTEN, phone: '+85366123456' };
     const page = await x.open('#/dang-tin', { user: WHO.lan });
-    const png = await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 40, height: 80 }).toDataURL('image/png').split(',')[1]);
-    await page.setInputFiles('[data-compose] [data-shots] input[type=file]', { name: 'man-hinh.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-    await page.locator('[data-compose] [name=phone]').waitFor();
-    x.same(await page.locator('[data-compose] [type=submit]').innerText(), x.t('compose.sendShots'), 'Chữ trên nút');
-    await page.fill('[data-compose] [name=phone]', '66123456');
-    await page.click('[data-compose] [type=submit]');
+    await pickShot(page);
+    x.same([await send(page).innerText(), await page.locator('[data-compose] [name=phone]').isVisible()], [x.t('compose.read'), false], 'Nút đọc ảnh, chưa hỏi số');
+    await send(page).click();
+    await page.locator('[data-review]').waitFor();
+    x.same([x.s.quick.length, x.s.state.helpAsked.screens, x.s.state.helpAsked.photos.length], [0, true, 1], 'Gửi ảnh cho Sen đọc, chưa gửi tin');
+    x.same([await value(page, 'phone'), await value(page, 'price'), await value(page, 'title')], ['+85366123456', '2800', WRITTEN.title], 'Số, giá, tiêu đề đọc được');
+    x.same(await page.locator('[data-review] [data-previews] img').count(), 1, 'Không cắt được ảnh trong bài');
+    await send(page).click();
     await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
-    x.same([x.s.quick[0].shots.length, x.s.log.filter((r) => r.path.includes('viet-giup')).length], [1, 0], 'Gửi thẳng ảnh chụp');
+    const [sent] = x.s.quick;
+    x.same([sent.shots.length, sent.images.length, sent.body.includes(`Tiêu đề: ${WRITTEN.title}`)], [1, 1, true], 'Gửi cả ảnh chụp, ảnh đã cắt và bản đã xem');
+    // Quản trị viên mở tin: chỉ thấy đúng ảnh người đăng đã duyệt, không cắt thêm lần nữa.
+    sent.draft = { ...WRITTEN, verdict: 'ready', crops: [{ shot: 0, x1: 0, y1: 300, x2: 720, y2: 900 }] };
+    const boss = await x.open(`#/dang-tin?nhanh=${sent.id}`, { user: WHO.sep });
+    await boss.locator('[data-post] [data-previews] img').first().waitFor();
+    x.same(await boss.locator('[data-post] [data-previews] img').count(), 1, 'Ảnh bị cắt thêm lần nữa');
+  }],
+  ['ảnh chụp không có ảnh để cắt thì nói rõ và mời thêm ảnh', async (x) => {
+    x.s.state.help = WRITTEN;
+    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    const png = await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 400, height: 800 }).toDataURL('image/png').split(',')[1]);
+    await page.setInputFiles('[data-compose] [data-shots] input[type=file]', { name: 'chu.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await page.locator('[data-compose] [data-shots] [data-previews] img').waitFor();
+    await send(page).click();
+    await page.locator('[data-review]').waitFor();
+    x.same([await page.locator('[data-review] [data-previews] img').count(), await page.locator('[data-cut-note]').innerText()], [0, x.t('compose.noCut')], 'Không báo là chưa cắt được ảnh');
+  }],
+  ['Sen không đọc được ảnh chụp thì vẫn gửi cho quản trị viên như trước', async (x) => {
+    x.allow(/503/);
+    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    await pickShot(page);
+    await send(page).click();
+    const alert = page.locator('[data-compose] [role=alert]');
+    await x.until(async () => (await alert.innerText()).includes(x.t('compose.readFail')), 'Không báo Sen chưa đọc được');
+    x.same([await send(page).innerText(), x.s.quick.length], [x.t('compose.sendShots'), 0], 'Đổi sang nút gửi thẳng, chưa tự gửi');
+    await page.fill('[data-compose] [name=phone]', '66123456');
+    await send(page).click();
+    await x.until(() => x.s.quick.length === 1, 'Máy chủ chưa nhận tin');
+    x.same([x.s.quick[0].shots.length, x.s.quick[0].body], [1, ''], 'Gửi thẳng ảnh chụp');
+  }],
+  ['xem trước trên kệ: thẻ trong danh sách, trang tin, mục còn thiếu; sửa tiếp hoặc gửi luôn', async (x) => {
+    x.s.state.help = WRITTEN;
+    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    await write(page);
+    await page.fill('[data-compose] [name=phone]', '66123456');
+    await page.click('[data-see-shelf]');
+    const sheet = page.locator('#sheet');
+    await sheet.locator('[data-preview]').waitFor();
+    x.same([await sheet.locator('[data-preview-card] h3').innerText(), await sheet.locator('[data-preview] h1').innerText()], [WRITTEN.title, WRITTEN.title], 'Thẻ và trang tin');
+    x.ok((await sheet.locator('[data-tips]').innerText()).includes('Tiền đặt cọc'), 'Không nhắc mục còn thiếu của phòng trọ');
+    x.same(await sheet.locator('[data-tips] h3').innerText(), x.t('shelf.title'), 'Tiêu đề khung nhắc');
+    // Nút dưới bảng luôn bấm được, không bị ô thông tin phía trên đè lên.
+    const covered = await sheet.locator('[data-preview-send]').evaluate((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) || !b.contains(document.elementFromPoint(r.x + 6, r.y + r.height / 2)); });
+    x.same(covered, false, 'Nút gửi bị đè');
+    const tile = await sheet.evaluate((s) => { const foot = s.querySelector('.preview-foot').getBoundingClientRect(); const under = [...s.querySelectorAll('[data-preview] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 40 && r.height > 40 && r.top < foot.bottom - 4 && r.bottom > foot.top + 4; }); return under.filter((e) => { const r = e.getBoundingClientRect(); const y = Math.max(r.top, foot.top) + 3; return e.contains(document.elementFromPoint(r.left + r.width / 2, y)); }).length; });
+    x.same(tile, 0, 'Ô của tin vẽ đè lên hàng nút');
+    await sheet.locator('.preview-foot [data-action=close-sheet]').click();
+    await x.until(async () => !(await sheet.isVisible()), 'Sửa tiếp không đóng');
+    x.same(x.s.quick.length, 0, 'Sửa tiếp mà đã gửi');
+    await page.click('[data-see-shelf]');
+    await sheet.locator('[data-preview-send]').click();
+    await x.until(() => x.s.quick.length === 1, 'Gửi từ bảng xem trước không gửi');
+  }],
+  ['lời khuyên viết chi tiết: đóng sẵn, chọn ảnh chụp thì mở; ví dụ đổi theo loại tin', async (x) => {
+    const page = await x.open('#/dang-tin', { user: WHO.lan });
+    const advice = page.locator('[data-advice]');
+    x.same(await advice.evaluate((e) => e.open), false, 'Gõ chữ thì không choán chỗ');
+    await pickShot(page);
+    await advice.locator('[data-example]').nth(1).waitFor();
+    x.same(await advice.evaluate((e) => e.open), true, 'Chọn ảnh chụp thì mở lời khuyên');
+    await page.click('[data-kind="viec-lam"]');
+    await x.until(async () => (await advice.innerText()).includes(x.t('compose.ex.jobs.rich')), 'Ví dụ không đổi theo loại');
+    x.same(await advice.locator('[data-example]').count(), 2, 'Một sơ sài, một chi tiết');
+  }],
+  ['mình tự viết cũng xem trước được, kể cả mẹo cho đúng loại', async (x) => {
+    const page = await x.open('#/dang-tin?cach=tu-dien', { user: WHO.lan });
+    const form = page.locator('#main form[data-post]');
+    await form.locator('[name=category]').selectOption('thanh-ly');
+    await form.locator('[name=title]').fill('Bàn làm việc còn chắc');
+    await form.locator('[data-see]').click();
+    const sheet = page.locator('#sheet');
+    await sheet.locator('[data-preview-card] h3').waitFor();
+    x.same(await sheet.locator('[data-preview-card] h3').innerText(), 'Bàn làm việc còn chắc', 'Thẻ trong danh sách');
+    x.ok((await sheet.locator('[data-tips]').innerText()).includes('Tình trạng sản phẩm'), 'Không nhắc tình trạng');
   }],
   ['nút Đăng nổi vào thẳng màn đăng tin', async (x) => {
     const page = await x.open('#/song-o-macao', { user: WHO.lan });

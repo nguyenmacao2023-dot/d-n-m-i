@@ -3,6 +3,7 @@ import { t } from '../core/i18n.js';
 import { hasFeature } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { LIMITS, nearby, cleanPlace, areaAt } from './rules.js';
+import { approvedText } from './quick-rules.js';
 import * as api from './supabase.js';
 import { cropShots, dropTwins, findCrops, snapCrops, labelPhotos, polishPhotos, findPlace, illustration, handOver, deleteQuick } from './quick.js';
 
@@ -12,7 +13,9 @@ export async function prepareQuick(quick, ai) {
   // AI quên chỉ ảnh mà cả lần gửi chỉ có một bài (alone) thì cũng tự dò.
   // Bài không phải tin rao (câu hỏi, hỏi mua) thì không tự cắt: dễ cắt nhầm mặt người, ảnh đại diện.
   const own = !ai.crops.length && (ai.basic || ai.alone || (quick.draft && !Array.isArray(quick.draft.crops))) && !quick.images.length && !['not_listing', ...(ai.alone ? ['reject'] : [])].includes(ai.verdict);
-  const crops = own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops, ai.alone).catch(() => ai.crops);
+  // Người gửi đã xem và chỉnh bản đăng (cả ảnh Sen cắt sẵn) thì giữ đúng ảnh của họ, không cắt thêm.
+  const seen = Boolean(approvedText(quick.body));
+  const crops = seen ? [] : own ? await findCrops(quick.shots ?? []).catch((error) => { console.warn(error); return []; }) : await snapCrops(quick.shots ?? [], ai.crops, ai.alone).catch(() => ai.crops);
   const pieces = await cropShots(quick.shots ?? [], crops).catch((error) => { console.warn(error); return []; });
   const listed = (ai.items ?? []).map((i) => (crops.some((c) => c.grid) ? { ...i, photo: 0 } : i));
   const once = await dropTwins(pieces, listed).catch(() => ({ images: pieces, items: listed }));

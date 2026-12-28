@@ -855,10 +855,38 @@ body:has([data-compose]) .sen { display: none; } /* đã có Sen ở lời chào
 .compose-also { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 12px; color: var(--text-2); font-size: 14px; }
 .compose-also a { display: inline-flex; align-items: center; min-height: 44px; }
 .compose-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-.compose-cover { display: flex; gap: 8px; overflow-x: auto; }
-.compose-cover:empty { display: none; }
-.compose-cover img { flex: 0 0 auto; width: 100%; max-height: 220px; border-radius: 14px; object-fit: cover; }
-.compose-cover img:not(:only-child) { width: 72%; }
+.compose-cover .compose-tool { border: 0; }
+.compose-cover .compose-tool .compose-media { padding: 0; margin-bottom: 8px; }
+.compose-cover .compose-media > div:only-child { grid-column: 1 / -1; }
+.compose-cover .compose-tool .pick { justify-content: center; min-height: 44px; border: 1px dashed var(--line); border-radius: 13px; }
+.compose-cover .compose-tool .pick small { display: none; }
+.compose-cut { margin: 0; }
+.compose [data-see-wrap][hidden], .compose .compose-send[hidden], .compose .compose-cut[hidden] { display: none; }
+.compose [data-see-wrap] { margin-bottom: 8px; }
+.compose-advice { margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 0 12px; }
+.compose-advice > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.compose-advice > summary .icon { flex: none; color: var(--accent); }
+.compose-advice[open] { padding-bottom: 12px; }
+.advice-ex { display: grid; gap: 2px; margin-bottom: 8px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: 12px; line-height: 1.4; }
+.advice-ex.is-poor { border: 1px dashed var(--line); color: var(--text-2); }
+.advice-ex small { color: var(--text-2); font-size: 13px; font-weight: 600; }
+.compose-reading { display: grid; justify-items: center; gap: 14px; }
+.compose-reading img { max-width: 60%; max-height: 260px; border-radius: 14px; border: 1px solid var(--line); object-fit: contain; }
+.compose-reading ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.compose-reading li { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+.compose-reading li .icon { flex: none; visibility: hidden; color: var(--accent); }
+.compose-reading li.is-done { color: var(--text); }
+.compose-reading li.is-done .icon, .compose-reading li.is-done + li .icon { visibility: visible; }
+.tips-box { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tips-box h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15.5px; }
+.tips-box h3 .icon { flex: none; color: var(--accent); }
+.tips-box ul { margin: 0; padding-left: 20px; }
+.tips-box p { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
+.preview-h { margin: 14px 0 8px; font-size: 15px; color: var(--text-2); }
+.preview-h:first-child { margin-top: 0; }
+[data-preview-card] .row-card .icon-btn { display: none; }
+.preview-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: sticky; z-index: 6; bottom: 0; padding: 10px 0; background: var(--bg); }
+.sheet.is-preview .gallery-track { max-height: 220px; }
 .compose-field { display: grid; gap: 3px; min-width: 0; }
 .compose-field > span { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
 .compose-field > span .icon { width: 13px; height: 13px; }

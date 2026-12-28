@@ -1,13 +1,14 @@
-// Đăng tin cùng Sen (#/dang-tin, #/dang-nhanh): gõ vài chữ, Sen viết thành tin, người đăng xem và sửa rồi mới gửi vào hàng chờ duyệt.
-// Gửi ảnh chụp bài Facebook thì gửi thẳng, Sen viết sau: ảnh trong bài còn phải cắt ra và quản trị viên xem lại.
+// Đăng tin cùng Sen (#/dang-tin, #/dang-nhanh): gõ vài chữ hay gửi ảnh chụp bài, Sen viết thành tin,
+// người đăng xem trước, sửa rồi mới gửi vào hàng chờ duyệt. Sen không đọc được ảnh chụp thì gửi thẳng ảnh, quản trị viên xem sau.
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
 import { CATEGORIES, getCategory } from '../data/categories.js';
 import { getUser, quickSignIn } from '../services/session.js';
 import { cleanSeller, cleanSource } from '../services/rules.js';
-import { sendQuick, writeMine, helpWrite, phoneIn } from '../services/quick.js';
-import { approvedBody, guessTyped } from '../services/quick-rules.js';
+import { sendQuick, writeMine, helpWrite, phoneIn, findCrops, cropShots, dropTwins } from '../services/quick.js';
+import { approvedBody, guessTyped, missingTips } from '../services/quick-rules.js';
+import { openPreview, tipsBox } from './listing.js';
 import { readGuestDraft, writeGuestDraft, clearGuestDraft } from '../core/draft.js';
 import { canInvite } from '../services/push.js';
 import { lastCheck } from '../ui/last-check.js';
@@ -22,6 +23,30 @@ const SHOT = 2200; // cạnh dài ảnh chụp màn hình: nhỏ hơn thì bot �
 const KINDS = [['tim-tro', 'rooms'], ['viec-lam', 'jobs'], ['thanh-ly', 'sale'], ['gui-do', 'send'], ['', 'other']];
 const KEPT = ['body', 'phone', 'seller', 'source'];
 const digits = (v) => v.replace(/[ .,]/g, '');
+const EYES = 3; // máy chủ nhận tối đa ba ảnh mỗi lần
+const EXAMPLES = { 'tim-tro': 'rooms', 'viec-lam': 'jobs', 'thanh-ly': 'sale', 'gui-do': 'send' };
+
+/** Ảnh chụp gửi Sen đọc: đủ rõ chữ mà vẫn dưới mức máy chủ nhận. */
+async function forEyes(src) {
+  for (const side of [1600, 1200, 900]) {
+    const out = await smallPhoto(src, side);
+    if (out.length < 880000) return out;
+  }
+  return smallPhoto(src, 720);
+}
+/** Cắt ảnh đồ, phòng ra khỏi ảnh chụp bài. Không cắt được thì thôi, người đăng tự thêm ảnh. */
+async function cutPhotos(shots) {
+  try {
+    const { images } = await dropTwins(await cropShots(shots, await findCrops(shots)));
+    return await Promise.all(images.slice(0, EYES).map((src) => smallPhoto(src, 960)));
+  } catch (error) { console.warn(error); return []; }
+}
+/** Một bài viết sơ sài và một bài viết chi tiết, để thấy bài nào lên kệ trông đẹp hơn. */
+const examples = (kind) => {
+  const key = `compose.ex.${EXAMPLES[kind] ?? 'other'}`;
+  return html`<div class="advice-ex is-poor" data-example><small>${t('compose.poor')}</small><b>${t(`${key}.poor`)}</b><span>${t('compose.exPoorDesc')}</span></div>
+    <div class="advice-ex" data-example><small>${t('compose.rich')}</small><b>${t(`${key}.rich`)}</b><span>${t(`${key}.detail`)}</span></div>`;
+};
 
 const pick = (key, label, hint) => photoPicker(html`<span><b>${t(label)}</b><small>${t(hint)}</small></span>`);
 
@@ -41,10 +66,16 @@ export async function composePage(_, query) {
           <div class="compose-tool" data-shots>${pick('shots', 'compose.shots', 'compose.shotsHint')}</div>
         </div>
         <p class="notice" data-shot-note hidden>${icon('info')}<span>${t('compose.shotsNote')}</span></p>
+        <details class="compose-advice" data-advice><summary>${icon('info')}${t('compose.advice')}</summary>
+          <div data-examples></div><p class="muted small">${t('compose.adviceText')}</p>
+          <button type="button" class="btn btn-quiet btn-block" data-write-self>${icon('pencil')}${t('compose.writeSelf')}</button></details>
       </section>
+      <section data-step="reading" hidden><div class="compose-reading"><img data-reading-shot alt="">
+        <ul><li data-cut-step>${icon('check')}${t('compose.stepCut')}</li><li>${icon('sparkles')}${t('compose.stepWrite')}</li></ul></div></section>
       <section data-step="review" data-review hidden>
         <div class="compose-card">
           <div class="compose-cover" data-cover></div>
+          <p class="muted small compose-cut" data-cut-note hidden>${t('compose.cutNote')}</p>
           <label class="compose-cat"><span class="sr-only">${t('category.label')}</span><select name="category"><option value="">${t('compose.anyCat')}</option>${CATEGORIES.map((c) => html`<option value="${c.slug}">${c.name}</option>`)}</select></label>
           <label class="compose-field is-title"><span>${t('compose.title')}${icon('pencil')}</span><textarea name="title" rows="1" maxlength="120"></textarea></label>
           <div class="compose-row"><label class="compose-field"><span>${t('compose.price')}</span><input name="price" inputmode="numeric" maxlength="16"></label>
@@ -54,6 +85,7 @@ export async function composePage(_, query) {
           <div class="compose-facts" data-facts></div>
         </div>
         <div data-warnings></div>
+        <div data-tips-slot></div>
         <div class="chips compose-again" role="group" aria-label="${t('help.again')}" data-again></div>
         <button type="button" class="text-btn" data-edit-typed>${icon('chevron-left')}${t('compose.editTyped')}</button>
       </section>
@@ -66,6 +98,7 @@ export async function composePage(_, query) {
       </section>
       <em class="error" role="alert"></em>
       ${isDemo && notice(t('form.preview'))}
+      <div data-see-wrap hidden><button type="button" class="btn btn-quiet btn-block" data-see-shelf>${icon('eye')}${t('compose.see')}</button></div>
       <button class="btn btn-primary btn-block compose-send" type="submit"></button>
       ${guest && html`<div class="compose-guest" data-guest><p class="muted small quick-note">${t('fast.note')}</p><button type="button" class="text-btn" data-action="login">${t('fast.haveAccount')}</button></div>`}
       <p class="muted small compose-after" data-after></p>
@@ -95,24 +128,45 @@ export async function composePage(_, query) {
       let written = false; // Sen đã viết được hay chỉ là chữ của người gửi
       let failure = '';
       let fromText = false; // số lấy từ chữ đã gõ, người gửi chưa tự điền: bảng hỏi lại nói rõ
+      let fromShots = false; // bản đang xem do Sen đọc từ ảnh chụp
+      let unread = false; // Sen không đọc được ảnh chụp: gửi thẳng ảnh như trước
+      let fromRead = false; // số do Sen đọc trong ảnh
+      const cuts = new Set(); // ảnh Sen cắt, bỏ đi khi chọn lại ảnh chụp
+      const canRead = !isDemo && hasFeature('vietGiup');
 
       const grow = () => form.querySelectorAll('[data-review] textarea').forEach((el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; });
       const label = (i, key) => String(html`${i && icon(i)}${t(key)}`);
+      const reads = () => canRead && shots.length > 0 && !unread;
       function paint() {
         const review = step === 'review';
-        const sending = !review && shots.length > 0;
+        const writing = step === 'write';
+        const sending = writing && shots.length > 0 && !reads();
         form.querySelectorAll('[data-step]').forEach((s) => { s.hidden = s.dataset.step !== step; });
         $('[data-shot-note]').hidden = !sending;
         $('[data-contact]').hidden = !review && !sending;
         $('[data-phone-note]').textContent = t(review ? 'compose.phoneNote' : 'quick.phoneHint');
-        $('[data-after]').textContent = review ? t('compose.review') : sending ? '' : t('compose.note');
-        $('[data-say]').innerHTML = String(!review ? html`<b>${t('compose.hello')}</b><br>${t('compose.helloText')}`
-          : written ? html`<b>${t('compose.done')}</b><br>${t('compose.doneText')}` : html`<b>${t('compose.own')}</b><br>${failure || t('compose.ownText')}`);
-        if (!busy) button.innerHTML = review ? label('check', 'quick.send') : sending ? label('', !isDemo && account && !getUser() ? 'quick.sendGuest' : 'compose.sendShots') : label('sparkles', 'compose.write');
-        if ($('[data-guest]')) $('[data-guest]').hidden = Boolean(getUser());
+        $('[data-after]').textContent = review ? t('compose.review') : sending || step === 'reading' ? ''
+          : reads() ? [t('compose.readNote'), shots.length > EYES && t('compose.readOnly3')].filter(Boolean).join(' ') : t('compose.note');
+        const say = (head, text) => String(html`<b>${t(head)}</b><br>${text}`);
+        $('[data-say]').innerHTML = step === 'reading' ? say('compose.reading', t('compose.readingText'))
+          : writing ? say('compose.hello', t('compose.helloText'))
+          : fromShots ? say('compose.readDone', t('compose.readDoneText'))
+          : written ? say('compose.done', t('compose.doneText')) : say('compose.own', failure || t('compose.ownText'));
+        if (!busy) button.innerHTML = review ? label('check', 'quick.send')
+          : sending ? label('', !isDemo && account && !getUser() ? 'quick.sendGuest' : 'compose.sendShots') : label('sparkles', reads() ? 'compose.read' : 'compose.write');
+        button.hidden = step === 'reading';
+        $('[data-see-wrap]').hidden = !review;
+        $('[data-cut-note]').hidden = !(review && fromShots && (cuts.size || !images.length));
+        $('[data-cut-note]').textContent = t(cuts.size ? 'compose.cutNote' : 'compose.noCut');
+        $('[data-edit-typed]').innerHTML = label('chevron-left', fromShots ? 'compose.repick' : 'compose.editTyped');
+        if ($('[data-guest]')) $('[data-guest]').hidden = Boolean(getUser()) || step === 'reading';
         paintPhone();
+        paintTips();
       }
-      const paintPhone = () => { $('[data-phone-label]').textContent = t(step === 'review' && !field('phone').value.trim() ? 'compose.phoneMissing' : 'form.phone'); };
+      const paintPhone = () => { $('[data-phone-label]').textContent = t(step !== 'review' ? 'form.phone' : !field('phone').value.trim() ? 'compose.phoneMissing' : fromRead ? 'compose.phoneRead' : 'form.phone'); };
+      const entered = () => ({ category: field('category').value, title: field('title').value.trim(), description: field('description').value.trim(),
+        price: digits(field('price').value), currency: field('currency').value, area: field('area').value, attributes });
+      const paintTips = () => { $('[data-tips-slot]').innerHTML = String(step === 'review' && fromShots ? tipsBox(missingTips(field('category').value, entered(), images.length)) : ''); };
       const paintFacts = () => {
         const fields = getCategory(field('category').value)?.fields ?? [];
         $('[data-facts]').innerHTML = String(html`${fields.filter((f) => attributes[f.key]?.length).map((f) => html`<button type="button" class="chip" data-fact="${f.key}" aria-label="${t('compose.removeFact', { name: f.label })}">${f.label}: ${[attributes[f.key]].flat().map((v) => term(v)).join(', ')}${icon('x')}</button>`)}`);
@@ -136,10 +190,13 @@ export async function composePage(_, query) {
       function show(next) {
         step = next;
         error.textContent = '';
+        // Ô ảnh đi theo người đăng: lúc xem lại vẫn bỏ được ảnh cắt chưa đúng hay thêm ảnh khác.
+        if (next === 'review') $('[data-cover]').append($('[data-photos]'));
+        else $('[data-shots]').before($('[data-photos]'));
         paint();
         if (next === 'review') {
-          $('[data-cover]').innerHTML = String(html`${images.map((src, i) => html`<img src="${src}" alt="${t('post.photoN', { n: i + 1 })}">`)}`);
-          $('[data-again]').innerHTML = String(written ? html`${['short', 'full', 'warm'].map((s) => html`<button type="button" class="chip" data-style="${s}">${t(`help.style.${s}`)}</button>`)}<button type="button" class="chip" data-mine-words>${t('compose.mine')}</button>` : '');
+          const typed = field('body').value.trim();
+          $('[data-again]').innerHTML = String(written ? html`${['short', 'full', 'warm'].map((s) => html`<button type="button" class="chip" data-style="${s}">${t(`help.style.${s}`)}</button>`)}${(!fromShots || typed) && html`<button type="button" class="chip" data-mine-words>${t('compose.mine')}</button>`}` : '');
           grow();
         }
         scrollTo(0, 0);
@@ -148,7 +205,7 @@ export async function composePage(_, query) {
       async function write(style = '') {
         if (busy) return;
         const typed = field('body').value.trim();
-        error.textContent = typed.length < 5 && !images.length ? t('compose.empty') : '';
+        error.textContent = !style && typed.length < 5 && !images.length ? t('compose.empty') : '';
         if (error.textContent) return;
         busy = true;
         const was = button.innerHTML;
@@ -161,8 +218,10 @@ export async function composePage(_, query) {
           failure = '';
           try {
             if (!isDemo) {
-              const seen = (await Promise.all(images.slice(0, 3).map((src) => smallPhoto(src).catch(() => null)))).filter(Boolean);
-              done = await helpWrite({ typed, category: style ? field('category').value : kind, photos: seen, style, previous: style ? { title: field('title').value, description: field('description').value } : null });
+              const screens = Boolean(style) && fromShots;
+              const look = screens ? shots.slice(0, EYES).map(forEyes) : images.slice(0, EYES).map((src) => smallPhoto(src).catch(() => null));
+              const seen = (await Promise.all(look)).filter(Boolean);
+              done = await helpWrite({ typed, category: style ? field('category').value : kind, photos: seen, style, screens, previous: style ? { title: field('title').value, description: field('description').value } : null });
             }
           } catch (failed) {
             if (style || failed.status === 422) throw failed; // đang xem bản đã viết thì giữ nguyên; không phải tin rao thì ở lại ô gõ
@@ -175,9 +234,11 @@ export async function composePage(_, query) {
             field('title').value = done.values.title ?? '';
             field('description').value = done.values.description ?? '';
             warn(done.warnings);
-          } else if (written) fill(done.values, done.warnings);
-          else fill(mine());
-          if (!field('phone').value || fromText) { field('phone').value = phoneIn(typed) || done?.phone || ''; fromText = Boolean(field('phone').value); }
+          } else {
+            fromShots = false;
+            if (written) fill(done.values, done.warnings); else fill(mine());
+          }
+          if (!style && (!field('phone').value || fromText || fromRead)) { field('phone').value = phoneIn(typed) || done?.phone || ''; fromText = Boolean(field('phone').value); fromRead = false; }
           paintPhone();
           busy = false;
           if (style) { grow(); button.innerHTML = was; } else show('review');
@@ -189,6 +250,68 @@ export async function composePage(_, query) {
           button.disabled = false;
           form.querySelectorAll('[data-again] button').forEach((b) => { b.disabled = false; });
         }
+      }
+
+      /** Sen đọc ảnh chụp bài: cắt ảnh ra trước, rồi đọc chữ và viết. Không được thì quay về gửi thẳng ảnh chụp. */
+      async function read() {
+        if (busy) return;
+        busy = true;
+        const typed = field('body').value.trim();
+        const before = images.length;
+        error.textContent = '';
+        button.disabled = true;
+        try {
+          if (account && !getUser()) await quickSignIn();
+          $('[data-reading-shot]').src = shots[0];
+          $('[data-cut-step]').classList.remove('is-done');
+          show('reading');
+          const found = (await cutPhotos([...shots])).filter((src) => !images.includes(src)).slice(0, EYES - images.length);
+          if (!form.isConnected) return;
+          images.push(...found);
+          images.redraw();
+          if (found.length) $('[data-cut-step]').classList.add('is-done');
+          const seen = await Promise.all(shots.slice(0, EYES).map(forEyes));
+          const done = await helpWrite({ typed, category: kind, photos: seen, screens: true });
+          if (!done.ai) throw new Error('');
+          if (!form.isConnected) return;
+          found.forEach((src) => cuts.add(src));
+          written = true;
+          fromShots = true;
+          fill(done.values, done.warnings);
+          const own = phoneIn(typed);
+          if (!field('phone').value || fromText || fromRead) {
+            field('phone').value = own || done.phone || '';
+            fromText = Boolean(own);
+            fromRead = !own && Boolean(done.phone);
+          }
+          busy = false;
+          show('review');
+        } catch (failed) {
+          images.splice(before);
+          images.redraw();
+          unread = true;
+          busy = false;
+          show('write');
+          error.textContent = [t('compose.readFail'), failed.message].filter(Boolean).join(' ');
+        } finally {
+          busy = false;
+          button.disabled = false;
+          paint();
+        }
+      }
+      /** Về ô gõ. Bản đọc từ ảnh thì bỏ ảnh Sen đã cắt, lần đọc sau cắt lại. */
+      function back() {
+        if (fromShots) {
+          for (let i = images.length - 1; i >= 0; i--) if (cuts.has(images[i])) images.splice(i, 1);
+          images.redraw();
+          cuts.clear();
+          fromShots = false;
+          if (fromRead) { field('phone').value = ''; fromRead = false; }
+        }
+        show('write');
+      }
+      function preview() {
+        openPreview(entered(), [...images], field('seller').value.trim() || getUser()?.displayName || t('quick.guestSeller'), { send: { label: t('quick.send'), run: () => { if (!button.disabled) send(); } } });
       }
 
       async function send() {
@@ -204,7 +327,7 @@ export async function composePage(_, query) {
         if (isDemo) { error.textContent = t('form.preview'); return; }
         const typedPhone = field('phone').value.trim();
         const told = typedPhone || phoneIn(review ? description : typed);
-        const checked = await lastCheck({ phone: told, optional: !review, found: fromText || (!typedPhone && Boolean(told)), place: hasFeature('viTriNhanh') ? place : undefined, send: t('quick.send') });
+        const checked = await lastCheck({ phone: told, optional: !review, found: fromText || fromRead || (!typedPhone && Boolean(told)), place: hasFeature('viTriNhanh') ? place : undefined, send: t('quick.send') });
         if (!checked || !form.isConnected) return;
         place = checked.place;
         field('phone').value = checked.phone;
@@ -215,7 +338,7 @@ export async function composePage(_, query) {
         button.disabled = true;
         try {
           if (account && !getUser()) await quickSignIn();
-          await sendQuick({ body, phone: checked.phone.replace(/[ .()-]/g, ''), images: [...images], shots: review ? [] : [...shots], seller: cleanSeller(field('seller').value), source, place });
+          await sendQuick({ body, phone: checked.phone.replace(/[ .()-]/g, ''), images: [...images], shots: [...shots], seller: cleanSeller(field('seller').value), source, place });
           writeMine();
           clearGuestDraft('quick');
           // Bot viết xong thì câu hỏi (nếu có) hiện ngay phía trên, không phải đi tìm.
@@ -230,28 +353,34 @@ export async function composePage(_, query) {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         if (button.disabled) return;
-        if (step === 'review' || shots.length) send(); else write();
+        if (step === 'review') send(); else if (reads()) read(); else if (shots.length) send(); else write();
       });
       // Giữ chữ đang gõ trong thẻ này: lỡ bấm ra ngoài rồi quay lại không phải gõ lại.
       form.addEventListener('input', (e) => {
-        if (e.target.name === 'phone' && e.isTrusted) fromText = false;
+        if (e.target.name === 'phone' && e.isTrusted) { fromText = false; fromRead = false; }
         if (e.target.name === 'title') e.target.value = e.target.value.replace(/\n/g, ' ');
         if (e.target.closest?.('[data-review]')) grow();
         paintPhone();
+        if (e.target.closest?.('[data-review]')) paintTips();
         writeGuestDraft('quick', Object.fromEntries(KEPT.map((name) => [name, field(name).value])));
       });
-      field('category').addEventListener('change', paintFacts);
+      field('category').addEventListener('change', () => { paintFacts(); paintTips(); });
       form.addEventListener('click', (e) => {
         const b = e.target.closest('button[type=button]');
         if (!b || busy) return;
-        if ('kind' in b.dataset) { kind = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.kind; form.querySelectorAll('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b && b.getAttribute('aria-pressed') !== 'true'))); }
+        if ('kind' in b.dataset) { kind = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.kind; form.querySelectorAll('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b && b.getAttribute('aria-pressed') !== 'true'))); paintExamples(); }
+        else if ('seeShelf' in b.dataset) preview();
+        else if ('writeSelf' in b.dataset) { $('[data-advice]').open = false; field('body').focus(); }
         else if ('style' in b.dataset) write(b.dataset.style);
         else if ('mineWords' in b.dataset) { const own = mine(); field('title').value = own.title; field('description').value = own.description; grow(); }
-        else if ('editTyped' in b.dataset) { show('write'); field('body').focus({ preventScroll: true }); }
-        else if (b.dataset.fact) { delete attributes[b.dataset.fact]; paintFacts(); }
+        else if ('editTyped' in b.dataset) { const repick = fromShots; back(); if (!repick) field('body').focus({ preventScroll: true }); }
+        else if (b.dataset.fact) { delete attributes[b.dataset.fact]; paintFacts(); paintTips(); }
       });
-      // Thêm hay bỏ ảnh chụp màn hình thì đổi cách gửi.
-      new MutationObserver(paint).observe($('[data-shots] [data-previews]'), { childList: true });
+      // Thêm hay bỏ ảnh chụp màn hình thì đổi cách gửi; có ảnh chụp thì mở luôn lời khuyên.
+      new MutationObserver(() => { unread = false; if (shots.length) $('[data-advice]').open = true; paint(); }).observe($('[data-shots] [data-previews]'), { childList: true });
+      new MutationObserver(() => { paintTips(); if (step === 'review' && !cuts.size) paint(); }).observe($('[data-photos] [data-previews]'), { childList: true });
+      const paintExamples = () => { $('[data-examples]').innerHTML = String(examples(kind)); };
+      paintExamples();
       paint();
       // Bấm "Gửi ảnh chụp" thì mở luôn chỗ chọn ảnh, bấm "Dán bài viết" thì vào thẳng ô chữ. Mở lại từ liên kết thì trình duyệt không cho tự mở, người dùng bấm nút như thường.
       if (query.cach === 'chu') requestAnimationFrame(() => field('body').focus({ preventScroll: true })); // sau khi khung trang đặt con trỏ xong

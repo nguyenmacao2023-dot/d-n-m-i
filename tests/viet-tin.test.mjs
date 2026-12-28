@@ -188,3 +188,9 @@ test('ảnh chụp bảng tin dính meme và quảng cáo: chỉ giữ bài rao,
   assert.equal(dropStray([{ ...ad }]).length, 1);
   assert.equal(dropStray([job, { ...meme, shots: [1] }]).length, 2, 'bài ở ảnh khác thì giữ');
 });
+
+test('bản người đăng đã xem và chỉnh thì không tách thành nhiều tin, dù ảnh chụp có nhiều món', () => {
+  const body = '[Bản người đăng đã xem]\nTiêu đề: Thanh lý đồ\n\nNội dung:\nBàn và ghế còn tốt.';
+  const out = arrange([{ title: 'Bàn', shots: [0] }, { title: 'Ghế', shots: [0] }], 1, body);
+  assert.deepEqual([out.parts, out.one.title], [undefined, 'Bàn']);
+});

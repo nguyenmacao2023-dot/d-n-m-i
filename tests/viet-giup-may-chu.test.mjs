@@ -142,3 +142,8 @@ test('không có số hay số quá ngắn thì không trả ô phone', async ()
     assert.equal('phone' in (await ask(SHOT_BODY)).body, false, phone);
   }
 });
+test('đọc ảnh chụp mà AI không nhìn được thì báo lỗi, không viết mò từ chữ rồi nói là đã đọc', async () => {
+  reset(); model = () => new Response('', { status: 500 });
+  assert.deepEqual(await ask({ ...SHOT_BODY, text: 'phong o taipa 2800' }), { status: 502, body: { code: 'ai_failed' } });
+  assert.equal(aiCalls(), 1);
+});
