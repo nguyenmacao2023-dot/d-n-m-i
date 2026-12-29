@@ -195,6 +195,7 @@ function stopsAnswer(bus, spot, { n, ask, now, rail }) {
   const shown = list.length ? list : far;
   if (!shown.length) return said(t('sen.xe.noStops', { name: spot.name, n: n.toUpperCase() }), [busCard()]);
   const item = ({ stop, far: m }) => { const next = heading(stop, n); const ids = linesAt(stop, now); return [t('sen.xe.stopName', { stop: named(stop), id: stop.id }), m > 5 && t('sen.xe.away', { m: ROUND(m) }), n ? '' : t('sen.xe.lines', { list: ids.slice(0, 8).join(', ') + (ids.length > 8 ? t('sen.xe.andMore', { n: ids.length - 8 }) : '') }), next && t('sen.xe.toward', { next })].filter(Boolean).join(', '); };
+  if (ask.includes('zh')) return said([t('sen.xe.zhLead'), ...shown.map(({ stop }, i) => `${i + 1}. ${t('sen.xe.stopName', { stop: named(stop), id: stop.id })}: ${stop.zh}`)], shown.map((x) => stopCard(x.stop)));
   const lead = far.length ? t(n ? 'sen.xe.farStopN' : 'sen.xe.farStop', { name: spot.name, n: n.toUpperCase() }) : own.length ? t('sen.xe.atStop', { name: named(own[0]) }) : t(n ? 'sen.xe.nearN' : 'sen.xe.near', { name: spot.name, n: n.toUpperCase() });
   const lines = [lead, ...shown.map((x, i) => `${i + 1}. ${item(x)}`)];
   if (ask.includes('side')) lines.push(t('sen.xe.tip'));
@@ -301,7 +302,7 @@ export async function rideAnswer(asked, { before = null, locate, quiet }) {
 
   if (noGps && ask[0] === 'fare') return null; // chưa biết ga đi thì để câu chung về giá vé trả lời
   if (from && !to && old.need === 'to' && ask[0] && ask[0] !== 'near') return { answer: said(t('sen.xe.askTo'), [busCard()]), ride: { ...old, ask } };
-  if (from && !to && ways.length && ask[0] === 'near') return around(bus, from, { ...same, n: '', ask }); // "từ Cam Lùng ra ga gần nhất"
+  if (from && !to && ways.length && ask.includes('near')) return around(bus, from, { ...same, n: '', ask }); // "từ Cam Lùng ra ga gần nhất"
   if (from && !to) return noGps ? tellPlace({ n: wantN, wantN, need: 'from', ask }) : before && from === old.from ? around(bus, from, { ...same, n: wantN, ask }) : null;
   if (to) {
     if (!from && !noGps) from = await here(quiet);
@@ -336,6 +337,8 @@ export async function daysOff(kind) {
   const list = routes.filter((r) => runsWhen(r, { day, clock: '12:00' })?.rest).map((r) => r.id);
   return said(t('sen.xe.daysOff', { list: list.join(', ') }), [busCard()]);
 }
+/** Xem xe thật đang ở đâu: ứng dụng của Cục Giao thông. */
+export const liveHelp = () => said(t('sen.xe.live'), [busCard()]);
 /** Cách biết đứng đúng trạm, đúng bên đường. */
 export const signHelp = () => said(t('sen.xe.sign'), [busCard()]);
 /** Các tuyến, các ga tàu điện. */

@@ -576,6 +576,7 @@ export default {
   'sen.xe.dayRuns': '{day}{n}路服务时间：{first}至{last}。',
   'sen.xe.dayRest': '{day}{n}路不行驶。',
   'sen.xe.dayYes': '有，{day}从{from}到{to}可乘{n}路：',
+  'sen.xe.zhLead': '站牌上的名称：',
   'sen.xe.restDay': '{n}路当天不行驶。',
   'sen.xe.others': '其他可乘：{list}。',
   'sen.xe.other': '{n}路（{k}站）',

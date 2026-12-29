@@ -69,6 +69,10 @@ export const ASKS = {
   'chuyen-xe': 'đi hai chuyến xe buýt có được miễn phí chuyến sau không|đổi chuyến xe buýt trong bao lâu thì miễn phí|chuyển tuyến xe buýt có tính tiền lại không|đổi xe buýt có tính thêm tiền không|chuyển xe có phải quẹt thẻ trả tiền lại không',
   'thoi-tien-xe': 'lên xe buýt đưa tờ 20 có được thối không|xe buýt có trả lại tiền thừa không|đi xe buýt có cần tiền lẻ không|xe buýt có nhận tiền giấy không',
   'tre-em-xe-buyt': 'bé 3 tuổi đi xe buýt có tính tiền không|học sinh đi xe buýt có được giảm giá không|người già đi xe buýt có miễn phí không|vé xe buýt cho trẻ em bao nhiêu',
+  'xe-dua-don-song': 'xe đưa đón casino ở đâu|xe miễn phí của sòng đón chỗ nào|có xe đưa đón của khách sạn không|xe của casino ai đi cũng được hả',
+  'quen-do-xe-buyt': 'để quên túi trên xe buýt|rớt điện thoại trên xe bus rồi|muốn khiếu nại tài xế xe buýt|em bỏ quên đồ trên xe buýt giờ gọi ai',
+  'cach-di-xe-buyt': 'lần đầu đi xe buýt ở macao|chỉ em cách đi xe buýt với|đi xe buýt như thế nào|lên xe buýt cửa nào',
+  'xe-chu-x': 'xe buýt có chữ x là sao|xe 3x khác xe 3 chỗ nào|số xe có chữ x nghĩa là gì',
   'mua-macau-pass': 'thẻ đi xe buýt mua ở đâu|làm macau pass bao nhiêu tiền|macau pass là gì|seven eleven có bán macau pass không|muốn mua thẻ xe buýt|thẻ xe bus bao nhiêu tiền một cái',
   'nap-macau-pass': 'thẻ macau pass hết tiền nạp chỗ nào|nạp macau pass ít nhất bao nhiêu|nạp tiền vào thẻ xe buýt như thế nào|thẻ xe buýt hết tiền rồi nạp ở đâu',
   'mat-macau-pass': 'em làm rớt thẻ macau pass|mất thẻ xe buýt có lấy lại tiền được không|rơi mất macau pass thì báo ở đâu',
@@ -159,7 +163,6 @@ em mới mua thẻ macau pass rồi
 wifi nhà em yếu quá
 em bị chủ la
 đi casino xem biểu diễn miễn phí
-xe đưa đón casino ở đâu
 nghỉ việc rồi có bị cấm 6 tháng không
 muốn đổi chủ thì làm sao
 bảo lãnh vợ qua macao

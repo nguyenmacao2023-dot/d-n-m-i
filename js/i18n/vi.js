@@ -576,6 +576,7 @@ export default {
   'sen.xe.dayRuns': 'Hôm đó ({day}) xe {n} chạy từ {first} tới {last}.',
   'sen.xe.dayRest': 'Hôm đó ({day}) xe {n} nghỉ, không chạy.',
   'sen.xe.dayYes': 'Dạ có, {day} đi từ {from} tới {to} bằng xe {n} nè:',
+  'sen.xe.zhLead': 'Dạ trên bảng trạm ghi như vầy:',
   'sen.xe.restDay': 'Hôm đó xe {n} nghỉ, không chạy.',
   'sen.xe.others': 'Xe khác cũng tới: {list}.',
   'sen.xe.other': '{n} ({k} trạm)',

@@ -576,6 +576,7 @@ export default {
   'sen.xe.dayRuns': 'On {day}, bus {n} runs from {first} to {last}.',
   'sen.xe.dayRest': 'On {day}, bus {n} does not run.',
   'sen.xe.dayYes': 'Yes, on {day} take bus {n} from {from} to {to}:',
+  'sen.xe.zhLead': 'The stop sign reads:',
   'sen.xe.restDay': 'Bus {n} does not run that day.',
   'sen.xe.others': 'Other buses that get there: {list}.',
   'sen.xe.other': '{n} ({k} stops)',
