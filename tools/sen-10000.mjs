@@ -37,7 +37,9 @@ export async function make() {
   const put = (f, n) => f.replace('X', () => n);
   const short = (s) => s.replace(/\s*\(.*?\)/g, '').trim();
   // Nơi trên bản đồ
-  const places = allPlaces([], []).filter((p) => !['dong', 'demo'].includes(p.status)); const same = new Map();
+  // Có nhánh chỉ cho hiện nơi đã có ảnh (isShown): nơi đang ẩn thì Sen không dẫn tới, nên cũng không hỏi.
+  const { isShown = () => true } = await import('../js/services/noi.js');
+  const places = allPlaces([], []).filter((p) => !['dong', 'demo'].includes(p.status) && isShown(p)); const same = new Map();
   for (const p of places) { const k = fold(short(p.name)); (same.get(k) ?? same.set(k, []).get(k)).push(p.id); }
   for (const p of places) {
     const n = short(p.name); const want = { t: 'cho', ids: same.get(fold(n)), name: p.name };
@@ -111,7 +113,7 @@ export async function grade(all, pick) {
     mo: (a, w) => here(a, w) && /\d:\d\d|24 giờ|24h|\d ?(am|pm)|chưa có giờ|hôm nay .* nghỉ|giờ mở cửa của/i.test(a.content),
     lam: (a, w) => here(a, w) && (!w.does || has(a, w.does)),
     tin: (a, w) => links(a).includes(`danh-muc/${w.cat}`), an: (a) => /ve-dem|dia-diem|am-thuc|tin\//.test(links(a)), loai: (a, w) => (w.kind === 'remit' ? /so-gui-tien/ : /ban-do|dia-diem|ve-dem|tin\/|am-thuc|co-quan/).test(links(a)),
-    bus: (a, w) => links(a).includes(`tuyen/${w.id}`), gio: (a, w) => links(a).includes(`tuyen/${w.id}`) && /\d:\d\d/.test(a.content), tram: (a, w) => /xe-buyt/.test(links(a)) && (has(a, w.name.split(/\s*[/(]/)[0]) || w.same.some((name) => has(a, name))),
+    bus: (a, w) => links(a).includes(`tuyen/${w.id}`), gio: (a, w) => links(a).includes(`tuyen/${w.id}`) && /\d:\d\d/.test(a.content), tram: (a, w) => /xe-buyt/.test(links(a)) && (has(a, w.name.split(/\s*[/(]/)[0]) || w.same.some((name) => has(a, name)) || (/sân bay/i.test(w.name) && has(a, 'Sân bay'))),
     chuyen: (a, w) => /xe-buyt/.test(links(a)) && (/không có trạm/.test(a.content) ? [w.to] : [w.from, w.to]).every((x) => has(a, x.split(/\s*\/\s*/)[0]) || (/sân bay/i.test(x) && has(a, 'Sân bay'))), cau: (a, w) => w.zh.some((zh) => a.content.includes(zh)), le: (a, w) => has(a, w.name),
     am: (a) => /\d/.test(a.content) && /lich/.test(links(a)), tien: (a) => /ty-gia/.test(links(a)), mua: (a) => /kham-pha\?q=|danh-muc/.test(links(a)),
   };
