@@ -201,3 +201,9 @@ test('mẫu tra cứu dặn AI ghi vào look thì ứng dụng phải trả lờ
   assert.match(guide, /không nói tiếng nào.*tiếng Quảng Đông/);
   assert.match(guide, /chưa có danh sách đó, mời họ hỏi bà con ở mục Cộng đồng/);
 });
+
+test('nói kiểu khác mà cùng một chuyện: trễ lương, so hai tuyến xe', async () => {
+  for (const q of ['chủ trễ lương 2 tháng rồi', 'công ty chậm lương hoài', 'chủ giam lương em', 'chủ khất lương', 'hai tháng nay chưa được trả lương']) assert.match((await ask(q)).to, /viec=khieu-nai-lao-dong/, q);
+  for (const q of ['lương trễ một ngày thì sao mà lo', 'chậm chân mất việc lương cao']) assert.doesNotMatch((await ask(q)).to, /viec=khieu-nai-lao-dong/, q);
+  await each([['xe 3 với 3x khác gì nhau', /tuyến 3 đi từ Cửa khẩu Quan Áp đến.*tuyến 3X chạy vòng/s, 'tuyen/3X'], ['tuyến 26 và 26A khác nhau sao', /tuyến 26 .*tuyến 26A/s, 'tuyen/26A']]);
+});
