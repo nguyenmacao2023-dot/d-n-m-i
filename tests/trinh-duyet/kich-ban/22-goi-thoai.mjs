@@ -136,7 +136,7 @@ export default [
     await key(who.minh, 'speaker').click();
     await x.toast(who.minh, x.t('call.speakerFail'));
     x.same([await pressed(who.minh), await key(who.minh, 'mic').count()], ['false', 0], 'Giữ đường cũ, micro còn');
-    x.same(await who.minh.evaluate(() => window.pc.getSenders()[0].track.readyState), 'live', 'Micro');
+    await x.until(async () => await who.minh.evaluate(() => window.pc.getSenders()[0].track.readyState) === 'live', 'Mất micro'); // lời báo hiện trước khi micro mới gắn xong
   }],
   ['màn hình 320: bốn nút vừa, đều bấm được; trình duyệt không cho đổi loa thì nói rõ; máy tính không có nút này', async (x) => {
     for (const lang of ['vi', 'en', 'zh-CN']) {
