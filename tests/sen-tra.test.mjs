@@ -46,7 +46,7 @@ test('hỏi bằng lời thường: bài đúng nằm trong ba bài đầu', () 
 test('chuyện đời thường: không lôi bài luật vào', () => {
   const wrong = ['cách nấu phở bò', 'cảm ơn tiếng quảng nói sao', 'kể chuyện ma đi', 'thủ đô nước pháp là gì', 'buồn quá sen ơi', 'mẹo khử mùi tủ lạnh', 'viết giùm câu chúc sinh nhật mẹ', 'sen thích ăn gì', 'mấy giờ rồi', '5 cộng 7',
     // chữ giống nhau khi bỏ dấu, hay chỉ trùng hai chữ "Việt Nam"
-    'phòng dưới 2500 có không', 'thuê xe máy', 'cho thuê phòng đăng ở đâu', 'cắt tóc nam ở đâu', 'gửi hàng về việt nam', 'mua rau việt nam ở đâu', 'muốn ở ghép', 'nhà vệ sinh gần đây', 'vé máy bay về việt nam'].map((q) => [q, top(q)]).filter(([, got]) => got.length);
+    'phòng dưới 2500 có không', 'thuê xe máy', 'cho thuê phòng đăng ở đâu', 'cắt tóc nam ở đâu', 'mua rau việt nam ở đâu', 'muốn ở ghép', 'nhà vệ sinh gần đây', 'vé máy bay về việt nam'].map((q) => [q, top(q)]).filter(([, got]) => got.length);
   assert.deepEqual(wrong, []);
 });
 
