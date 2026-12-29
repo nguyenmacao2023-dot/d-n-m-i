@@ -51,3 +51,32 @@ test('Văn phòng: tin gửi cho AI đã che số, giữ giá', async () => {
   assert.doesNotMatch(text, /55 12|912 345|000 234/);
   assert.match(text, /1\.200\.000 VND, cọc 5000000/);
 });
+
+const { hidePhones, hideNumbers, findPhone } = await import('../js/core/che-so.js');
+
+test('Số điện thoại đọc bằng chữ cũng được che, web vẫn điền được vào ô riêng', async () => {
+  const cases = [
+    ['sáu sáu năm năm một hai không ba', '66551203'], ['Sáu sáu năm năm 1407', '66551407'], ['66 55 một hai không ba', '66551203'],
+    ['sáu, sáu, năm, năm, một, hai, không, ba', '66551203'], ['không chín một hai ba bốn năm sáu bảy tám', '0912345678'],
+    ['cộng tám bốn chín một hai ba bốn năm sáu bảy tám', '+84912345678'], ['một sáu sáu năm năm một hai không ba', '66551203'],
+    ['sáu sáu năm năm một hai không ba'.normalize('NFD'), '66551203'],
+  ];
+  for (const [phone, digits] of cases) {
+    const text = `ban tu lanh goi ${phone} nha`;
+    assert.equal(findPhone(text), digits, phone);
+    assert.equal(hidePhones(text).replace(/\s+/g, ' '), 'ban tu lanh goi nha', phone);
+    assert.equal(hideNumbers(text), 'ban tu lanh goi [số] nha', phone);
+    await helpWrite({ typed: text, facts: [{ label: 'Liên hệ', value: phone }] });
+    assert.deepEqual([sent.text.replace(/\s+/g, ' '), sent.facts], ['ban tu lanh goi nha', []], phone);
+  }
+  assert.equal(hideNumbers('số tài khoản không bốn năm một không không không hai ba bốn'), 'số tài khoản [số]');
+});
+
+test('Chữ số trong câu thường, giá tiền, địa chỉ, ngày tháng thì để nguyên', () => {
+  for (const text of [
+    'giá hai triệu ba trăm năm mươi nghìn', 'một ngàn hai trăm một tháng, cọc hai tháng', 'nhà số ba mươi hai tầng năm phòng một',
+    'còn hai ba bốn suất', 'năm 2025', 'từ năm 2019 đến năm 2024', 'không, một hai hôm nữa mình chuyển', 'ba năm kinh nghiệm, lương 6000 - 8000',
+    'số 319 đường số hai, tầng 12', 'mỗi người một, hai cái, giá 1.200.000 một cái', 'phòng một người 2800 không bao điện nước',
+    'Hồng Cai Sỉ, Ba Đèn, chung cư năm sao', 'bán 2 bàn, 4 ghế, 1 tủ 500', 'sau nam nam mot hai khong ba',
+  ]) assert.deepEqual([hideNumbers(text), hidePhones(text), findPhone(text)], [text, text, ''], text);
+});
