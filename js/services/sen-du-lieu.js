@@ -595,13 +595,16 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     const paper = paperAsked(text);
     if (paper) return papers(paper);
     const where = officeAsked(text);
-    const found = where && !dataKind(text) && office(officesNamed(where)[0], detailAsked(text));
+    const sort = wantedPlace(text, about);
+    // "công viên ở đâu" không phải "Bệnh viện công": hỏi cả loại nơi thì chỉ nhận cơ quan duy nhất có đúng cụm chữ đó trong tên.
+    let offices = where && !dataKind(text) ? officesNamed(where) : [];
+    if (sort) offices = offices.filter((p) => ` ${bareWords(p.name)} `.includes(` ${where} `));
+    const found = offices.length && (!sort || offices.length === 1) && office(offices[0], detailAsked(text));
     if (found) return found;
     const moved = search && about && text.split(/\s+/).length < 10 && /\bthi sao\b|^(sen oi )?(con|the|vay) /.test(fold(text)) && withSpot(text); // đang xem phòng: "còn ở cam lùng thì sao"
     if (moved?.spot) return await listings(search.category, search.key, { ...search.filters, ...moved });
     if (placeAsked(text, about)) return place(about);
     const item = itemWanted(text);
-    const sort = wantedPlace(text, about);
     // "tìm mua nước mắm": chưa có tiệm nào trên bản đồ thì tìm trong tin rao; "tìm mua cà phê" không phải tìm quán cà phê.
     if (sort && !(item && /\bmua\b/.test(fold(text)) && (sort.id !== 'grocer' || !placesOf('grocer').length))) return await placeList(sort, text);
     if (item && !['food', 'room', 'job'].includes(dataKind(text))) return await selling(item);
