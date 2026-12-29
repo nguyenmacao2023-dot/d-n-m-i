@@ -5,6 +5,9 @@ import { ALL as LAW, listArticles } from '../data/law.js';
 import { PLACES } from '../data/places.js';
 import { TASKS } from '../data/gov-tasks.js';
 import { OFFICES, getOffice } from '../data/gov-places.js';
+import { openHowTo } from '../data/cach-dung.js';
+import { aboutApp } from '../core/sen-app.js';
+import { t } from '../core/i18n.js';
 
 export const FACTS_MAX = 4000; // máy chủ cũng cắt ở mức này (supabase/functions/sen)
 const EACH = 1100;
@@ -71,7 +74,9 @@ const offices = OFFICES.filter((o) => o.names).map((o) => ({ id: o.id, href: o.h
   text: [o.does?.join('. '), o.hours && `Giờ mở cửa: ${o.hours}`, o.addr?.[1] && `Địa chỉ: ${o.addr[1]} (${o.addr[0]}).`, phoneOf(o) && `Điện thoại: ${phoneOf(o)}.`, o.note, other(o.names)].filter(Boolean).join(' ') }));
 const places = PLACES.map((p) => ({ id: p.id, href: `#/dia-diem/${p.id}`, title: p.names.vi, spot: true, note: `địa điểm ở Macao, ${day(p.checked)}`, names: Object.values(p.names),
   text: [p.about, p.story, p.tips, p.price && `Giá vé: ${p.price}`, p.address?.[1] && `Địa chỉ: ${p.address[1]} (${p.address[0]}).`, p.hours && `Giờ mở cửa: ${p.hours}`, other(Object.values(p.names))].filter(Boolean).join(' ') }));
-export const DOCS = [...law, ...tasks, ...offices, ...places];
+// Cách dùng ứng dụng: nút mở ghi tên trang ("Mở Cài đặt"), không ghi lại câu hỏi.
+const howTo = openHowTo().map((d) => ({ id: `dung:${d.id}`, href: d.href, title: d.title, go: t('sen.openPage', { name: d.go }), ask: d.ask, note: 'cách dùng ứng dụng', text: d.text }));
+export const DOCS = [...law, ...tasks, ...offices, ...places, ...howTo];
 
 /* ----- tìm ----- */
 const STOP = new Set('a ai anh ba bac ban bang bao bi bo ca cac cach cai can chi cho chu chua co con cua da dang dau day de den di do duoc em gi gio hay hoi hom khi khong la lai lam luc may minh moi mot muon nay nen neu nha nhe nhieu nhu no noi o oi phai qua ra roi sao sen se tai the thi toi tren trong tu va vao vay ve vi viec voi xin xong'.split(' '));
@@ -81,7 +86,7 @@ const wordsIn = (text) => fold(text.normalize('NFC').replace(/thuê/giu, 'muon')
 const pairs = (w) => w.slice(1).map((x, i) => `${w[i]} ${x}`).filter((p) => !/\b(viet|nam)\b/.test(p));
 const index = (d) => {
   const [title, body] = [wordsIn([d.title, ...(d.names ?? [])].join(' ')), wordsIn(d.text)];
-  return { d, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id]?.split('|').length ? new RegExp(`\\b(?:${KEYS[d.id]})\\b`, 'g') : null };
+  return { d, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id] ?? d.ask ? new RegExp(`\\b(?:${KEYS[d.id] ?? d.ask})(?![a-z0-9])`, 'g') : null };
 };
 const INDEX = DOCS.map(index);
 const seenIn = new Map();
@@ -98,7 +103,7 @@ function rate({ d, title, body, keys }, said) {
     if (p.split(' ').every((w) => STOP.has(w))) continue;
     if (title.has(p)) near += 2 * rare(p); else if (body.has(p)) near += 0.7 * rare(p);
   }
-  return { d, score: score + near, sure: hits.length > 0 || near >= (d.spot ? 9 : 7) };
+  return { d, score: score + near, sure: hits.length > 0 || (!d.go && near >= (d.spot ? 9 : 7)) }; // cách dùng ứng dụng: phải đúng cụm chữ, câu nói lạ thì AI chọn trong mục lục
 }
 // Câu ngắn hỏi tiếp chuyện đang nói: "vậy phạt bao nhiêu", "cần giấy tờ gì".
 const FOLLOWS = /^(vay|the|con|roi|neu|nhung|ma|sao|u|uh|uhm)\b|\b(thi sao|bao nhieu|nhieu tien|bao lau|o dau|giay to gi|giay gi|can gi|may ngay|goi ai|cai do|cho do|vu do)\b/;
@@ -111,7 +116,9 @@ export function searchDocs(text, { before = '' } = {}) {
     const then = old && rate(x, old);
     return then ? { ...now, score: now.score + then.score / 2, sure: now.sure || then.sure } : now;
   }).filter((x) => x.sure).sort((a, b) => b.score - a.score);
-  return found.filter((x) => x.score >= found[0].score * 0.35).slice(0, 5).map((x) => x.d);
+  const best = found.filter((x) => x.score >= found[0].score * 0.35).map((x) => x.d);
+  const how = DOCS.find((d) => d.id === `dung:${aboutApp(text)?.id}`); // chắc chắn hỏi về ứng dụng: mục đó đứng đầu
+  return [...new Set(how ? [how, ...best] : best)].slice(0, 5);
 }
 
 /* ----- gửi kèm ----- */
@@ -131,7 +138,7 @@ export async function documents(text, before = '') {
     const part = `[${sources.length + 1}] ${d.title} (${d.note})\n${d.text}`.slice(0, EACH);
     if (facts.length + part.length + 1 > FACTS_MAX) break;
     facts += `${facts && '\n'}${part}`;
-    sources.push({ href: d.href, title: d.title });
+    sources.push({ href: d.href, title: d.go ?? d.title });
   }
   return { facts, sources };
 }

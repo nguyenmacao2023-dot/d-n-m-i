@@ -31,6 +31,16 @@ Trả lời qua XAI247 (`https://xai247.xyz/v1`): model chính `glm-5.4`, dự p
 2. Chạy `node tools/sen-kien-thuc.mjs`.
 3. Cài lại hàm `sen` để phần trò chuyện biết việc mới.
 
+## Dạy Sen cách dùng một chức năng
+
+`js/data/cach-dung.js` có một mục cho mỗi việc trong ứng dụng (sửa tin, chặn người, bật thông báo…). Chỉ tiếng Việt, tên nút lấy từ `js/i18n/vi.js` nên đổi chữ trên nút thì Sen đổi theo. Sen dùng theo ba cách:
+
+1. Câu chỉ hỏi cách làm ("sửa tin ở đâu"): đáp ngay `steps`, không qua AI (`onlyHow` trong `js/core/sen-app.js`).
+2. Câu hỏi sâu hơn ("chặn rồi họ có biết không"): gửi `steps` và `more` của mục đó cho AI đọc rồi trả lời.
+3. Câu nói lạ, không khớp chữ nào: AI đọc mục lục (mã và tựa của mọi mục), trả `look` là "cách: mã", ứng dụng hiện `steps` của mục đó.
+
+Thêm mục: thêm một dòng vào `cach-dung.js`, vài câu hỏi vào `tests/sen-cach-dung.test.mjs`, chạy `node tools/sen-kien-thuc.mjs`, rồi cài lại hàm `sen` để AI biết mục mới. `ask` viết hẹp thôi: khớp là Sen thôi không tra phòng, tra việc nữa. Chức năng đổi cách làm thì phải sửa mục đó. Tính năng đang đóng trên web chính thì ghi `feature`; muốn Sen nói "chưa có" thì thêm mục `chua-<mã>` với `without`.
+
 ## Sen dẫn từng bước
 
 Mỗi việc trong `js/data/tours.js` là một chuỗi bước: số câu hướng dẫn và nút cần khoanh trên trang. Đổi giao diện (đổi nút, đổi trang) thì sửa bộ chọn ở đó; bài thử `32-dan-duong` sẽ báo khi vòng sáng không còn khớp.

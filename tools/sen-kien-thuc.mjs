@@ -3,6 +3,7 @@
 // Sửa xong phải cài lại hàm sen thì Sen trên web mới biết.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TOPICS, LABELS } from '../js/data/guide.js';
+import { HOW_TO } from '../js/data/cach-dung.js';
 
 const root = new URL('../', import.meta.url);
 export const OUT = new URL('supabase/functions/sen/kien-thuc.ts', root);
@@ -29,6 +30,7 @@ const MORE = [
   'Mục “{nav.livingShort}” có: {live.rates}, {live.pay}, {live.split}, {live.remit}, {live.bus}, {live.map}, {live.gov}, {live.sights}, {live.expiry}, {live.phrases}, {live.law}, {live.events}. Ở đó cũng xem được thời tiết và lịch âm.',
   'Ứng dụng KHÔNG chuyển tiền và không giữ tiền của ai; ai hỏi app có gửi tiền được không thì nói ngay điều này (đây là câu hỏi về ứng dụng, đừng từ chối). “{live.remit}” chỉ giúp so tỷ giá và phí do bạn tự hỏi rồi nhập vào, xem nơi nào người nhà nhận được nhiều nhất.',
   'Chữ nhỏ khó đọc: ứng dụng chưa có nút chỉnh cỡ chữ. Có thể dùng hai ngón tay kéo ra để phóng to trang, hoặc tăng cỡ chữ trong phần Cài đặt của điện thoại hay trình duyệt.',
+  'Ứng dụng CHƯA CÓ, đừng hứa: thu hồi, sửa hay xóa tin nhắn đã gửi; xóa cả cuộc trò chuyện; gọi video, gọi nhóm, trò chuyện nhóm; giỏ hàng, thanh toán, giao hàng, trả góp; số điện thoại hay hộp thư của quản trị viên; bản trên App Store hay CH Play; đổi tài khoản đăng nhập nhanh thành tài khoản có mật khẩu; đổi tên đăng nhập; cho tin đăng lẻ nổi lên đầu; số lượt xem của tin lẻ; sửa bình luận.',
   'Mục “{nav.explore}”: đọc và viết bài cho cộng đồng, bình luận.',
   'Về Sen: kéo chú mèo đi chỗ khác được; bấm vào mèo có “{sen.menu.help}”, “{sen.menu.talk}”, “{sen.menu.play}”, “{sen.menu.rest}”. Trong “{sen.menu.help}” có nút “{sen.tour.start}” để khoanh đúng nút cần bấm.',
 ];
@@ -41,6 +43,8 @@ export function knowledge() {
   const more = MORE.map((line) => `- ${line.replace(/\{([\w.]+)\}/g, (all, key) => text(key))}`);
   return [`Thanh dưới cùng có: ${[names.market, names.living, text('nav.explore'), text('account.messages'), names.me].join(', ')}. Nút "${names.post}" nổi ở góc dưới bên phải để đăng tin.`, ...topics, '## Câu hỏi thường gặp', ...faq, '## Những thứ khác trong ứng dụng', ...more].join('\n\n');
 }
-export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\n`;
+/** Mục lục cách dùng: AI chỉ chọn mã, các bước do ứng dụng hiện (js/data/cach-dung.js). Mục "chua-…" dùng chung mã với tính năng. Mục giải thích (`tell`) gửi kèm nội dung, vì người ta hay hỏi "có được không". */
+export const index = () => HOW_TO.filter((d) => !d.without).map((d) => `${d.id}: ${d.title}${d.tell ? `. ${d.steps.join(' ')}` : ''}`).join('\n');
+export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\n`;
 
 if (process.argv[1]?.endsWith('sen-kien-thuc.mjs')) writeFileSync(OUT, file());

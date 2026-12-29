@@ -78,7 +78,8 @@ async function reply(text, { onWait, onText } = {}) {
   const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
   const chatty = Boolean(facts) && isSmallTalk(text);
   if (chatty) facts.forgetOffer();
-  const quick = chatty ? null : (await facts?.dataAnswer(text)) ?? quickAnswer(text);
+  const how = Boolean(facts?.aboutApp(text));
+  const quick = chatty ? null : (await facts?.dataAnswer(text)) ?? (how ? null : quickAnswer(text));
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
@@ -92,13 +93,14 @@ async function reply(text, { onWait, onText } = {}) {
   let ai;
   try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(), ...(docs && { docs }) }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
-    const spare = sources.length ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
+    const spare = sources.length && !how ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
   }
-  const { reply: said, topic, look, offer, use = [] } = ai;
+  const { reply: said, topic, offer, use = [] } = ai;
   const cards = use.map((n) => sources[n - 1]).filter(Boolean);
+  const look = cards.length && ai.look?.startsWith('cách:') ? '' : ai.look; // đã trả lời theo mục cách dùng rồi thì khỏi hiện lại các bước
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);

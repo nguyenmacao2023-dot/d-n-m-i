@@ -589,6 +589,8 @@ export default {
   'sen.data.none': 'Dạ, giờ chưa có tin nào đang mở ạ.',
   'sen.data.more': 'Xem thêm',
   'sen.quickIntro': 'Dạ, dễ lắm ạ~ Bạn làm vầy nha:',
+  'sen.tellIntro': 'Dạ, chuyện này vầy nè:',
+  'sen.openPage': 'Mở {name}',
   'sen.yes': 'Dạ, Sen nghe nè~ Bạn hỏi đi ạ.',
   'sen.wakeHint': 'Bạn cứ hỏi, Sen nghe đây ạ~ Muốn nghỉ thì nói “thôi” nha.',
   'sen.always': '💬 Trò chuyện liên tục',
