@@ -9,7 +9,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 globalThis.location ??= { hostname: 'localhost', hash: '', search: '' };
 globalThis.fetch = async () => Response.json([]);
 const nhanh = await import('../js/core/sen-nhanh.js');
-const { aboutApp } = await import('../js/core/sen-app.js');
+const { aboutApp, onlyHow } = await import('../js/core/sen-app.js');
 const { HOW_TO } = await import('../js/data/cach-dung.js');
 const { lookUp, todayFacts, dataAnswer } = await import('../js/services/sen-du-lieu.js');
 const { readSounds, emptyPromise } = await import('../js/core/sen-loi.js');
@@ -192,4 +192,9 @@ test('"casino" kèm chữ thường không phải khu Casino Tròn', async () =>
   const { findSpot } = await import('../js/services/sen-cho-nao.js');
   for (const q of ['việc làm ở casino cho người việt', 'casino lớn nhất macao', 'casino nào gần đây', 'casino mới mở']) assert.equal(await findSpot(q), null, q);
   for (const q of ['casino tròn ở đâu', 'phòng trọ ở casino chòn']) assert.equal((await findSpot(q))?.spot.id, 'trung-tam', q);
+});
+
+test('nhờ vả kèm "được không" cho lịch sự: vẫn chỉ cách làm ngay', () => {
+  for (const q of ['hễ có việc rửa chén là báo cho em nha được không', 'có phòng mới thì báo cho mình được không', 'có việc mới nhắc em với được hông']) assert.ok(onlyHow(q, aboutApp(q)), q);
+  for (const q of ['tin hết hạn gia hạn được không', 'nhờ sen đăng tin giùm luôn được không', 'người ta có biết mình lưu tin không']) assert.ok(!aboutApp(q) || !onlyHow(q, aboutApp(q)), q);
 });
