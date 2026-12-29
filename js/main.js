@@ -30,15 +30,24 @@ import { feedPage } from './pages/feed.js';
 // Tab mở từ trước lần cập nhật website: tệp trang mới đòi một tên mà mã lõi cũ chưa có (SyntaxError), bấm Thử lại mãi cũng vậy. Tải lại cả ứng dụng, đúng một lần.
 const RELOADED = 'ctm17:tai-lai';
 const flag = (on) => { try { if (on === undefined) return Boolean(sessionStorage.getItem(RELOADED)); if (on) sessionStorage.setItem(RELOADED, '1'); else sessionStorage.removeItem(RELOADED); return true; } catch { return false; } };
+// Safari (và một số trình duyệt khác) nhớ luôn lần tải tệp bị hỏng: gọi lại vẫn lỗi dù mạng đã về, chỉ tải lại cả ứng dụng mới được.
+const failed = new Set();
+const reachable = (file) => fetch(new URL(file, import.meta.url), { cache: 'no-store' }).then((r) => r.ok, () => false);
+const restart = () => { location.reload(); return new Promise(() => {}); };
 async function load(file) {
   try {
     const page = await import(file);
     if (flag()) flag(false);
     return page;
   } catch (error) {
-    if (!(error instanceof SyntaxError) || flag() || !flag(true)) throw error; // không ghi được dấu thì thôi, kẻo tải lại mãi
-    location.reload();
-    return new Promise(() => {});
+    if (error instanceof SyntaxError) {
+      if (flag() || !flag(true)) throw error; // không ghi được dấu thì thôi, kẻo tải lại mãi
+      return restart();
+    }
+    // Hỏng lần nữa (bấm Thử lại, mở lại trang) mà tệp đã lấy được: trình duyệt đang giữ lỗi cũ. Còn mất mạng thì đừng tải lại, kẻo mất luôn ứng dụng.
+    if (failed.has(file) && await reachable(file)) return restart();
+    failed.add(file);
+    throw error;
   }
 }
 const later = (file, name) => async (...args) => (await load(file))[name](...args);
