@@ -152,7 +152,7 @@ async function placeList({ id }, text) {
   const from = found && inMacao(found) ? found : null;
   const items = placesOf(id, { from, area: filtersOf(text).area }).map((p) => ({ href: p.href, title: p.title, sub: [p.type, p.area, from && p.far !== null && t('sen.data.metres', { n: Math.round(p.far / 10) * 10 })].filter(Boolean).join(', ') }));
   // Bản đồ chưa có chỗ nào loại đó: món Việt thì còn tin bà con đăng, thứ khác thì nói thật.
-  if (!items.length) return id === 'viet' ? listings('am-thuc', 'sen.data.foodPosts', withSpot(text)) : text_(t('sen.data.nonePlaces'), [{ href: '#/ban-do', title: t('sen.data.openMap') }]);
+  if (!items.length) return id === 'viet' ? listings('am-thuc', 'sen.data.foodPosts', withSpot(text)) : text_(t(/sieu thi/.test(fold(text)) ? 'sen.data.noSupermarket' : 'sen.data.nonePlaces'), [{ href: '#/ban-do', title: t('sen.data.openMap') }]);
   const intro = from ? (spot ? t('sen.data.placesAt', { name: spot.name }) : t('sen.data.placesNear')) : t(near ? 'sen.data.placesNoSpot' : 'sen.data.places');
   // Ứng dụng chỉ có chợ, chưa có danh sách siêu thị: nói trước cho khỏi tưởng nhầm.
   return list(/sieu thi/.test(fold(text)) ? `${t('sen.data.noSupermarket')} ${noYes(intro)}` : intro, items, { href: '#/ban-do', title: t('sen.data.openMap') }, Boolean(from && !spot));
