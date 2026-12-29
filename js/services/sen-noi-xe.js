@@ -43,6 +43,9 @@ export async function rideEnd(name) {
   }
   const said = await findSpot(name).catch(() => null);
   const whole = said && said.to - said.from === flat(name).split(' ').length;
+  // Tâm "Khu Sân Bay" nằm giữa đường băng: tính từ nhà ga.
+  const gate = said?.spot.kind === 'zone' && getOffice(said.spot.id);
+  if (whole && said.sure && gate?.lat) return { name: gate.name, lat: gate.lat, lng: gate.lng };
   if (whole && said.sure && said.spot.lat) return said.spot;
   // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
   return await stopNamed(name, said?.sure) ?? (said?.spot.lat && !said.rival ? said.spot : null);
@@ -58,7 +61,7 @@ async function stopNamed(name, only = false) {
   let near = null;
   for (const stop of stops) for (const part of partsOf(stop)) {
     const own = flat(part);
-    if (own === wanted) return { name: part, lat: stop.lat, lng: stop.lng };
+    if (own === wanted || flat(part.replace(/[()]/g, ' ')) === wanted) return { name: part, lat: stop.lat, lng: stop.lng };
     if (!only && !near && wanted.includes(' ') && ` ${own} `.includes(` ${wanted} `)) near = { name: part, lat: stop.lat, lng: stop.lng };
   }
   return near;

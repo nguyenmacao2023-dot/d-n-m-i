@@ -112,7 +112,7 @@ function emergency(text) {
   // "Cục Cứu hỏa ở đâu": hỏi cơ quan, nhưng số 119 vẫn đứng đầu cho chắc.
   const fire = /\bcuc cuu hoa\b/.test(said) && !/\b(chay|goi|keu)\b/.test(said) && office(getOffice('cuu-hoa'), detailAsked(text));
   if (fire) return { ...sos(), content: `${t('sen.data.sos')}\n${fire.content}`, cards: [...sos().cards, ...fire.cards] };
-  const more = /\btieng (quang|hoa|macao)\b/.test(said) ? phrase(phraseAsked(text) ?? '', false, text)
+  const more = /\btieng (quang|hoa|macao)\b|\bvoi nguoi (ban xu|macao|macau|quang|hoa)\b/.test(said) ? phrase(phraseAsked(text) ?? '', false, text)
     : /\bcap cuu\b/.test(said) && /\b(giay to|thu tuc|(ton|mat|het|bao) (bao )?(nhieu|lau)|o dau|cach|huong dan|can gi)\b/.test(said) ? task('cap-cuu') : null;
   return more ? { ...sos(), content: `${t('sen.data.sos')}\n${more.content}`, ...(more.yue && { yue: more.yue }) } : sos();
 }
@@ -249,13 +249,16 @@ function known(spot) {
 }
 const phoneText = (o) => (o.tel ?? []).map(([n]) => n).join(', ');
 /** Hỏi số điện thoại, giờ mở cửa, "là chỗ gì". Không phải ba điều đó thì null. */
-function detail(spot, want) {
+function detail(place_, want) {
+  // Mốc quen trùng với một điểm có bài giới thiệu (Vòng xoay Ba Ngọn Đèn) thì lấy bài đó.
+  const twin = place_.kind === 'mark' && PLACES.find((p) => fold(p.name) === fold(place_.name));
+  const spot = twin ? { ...place_, id: twin.id, kind: 'place', href: `#/dia-diem/${twin.id}`, type: '' } : place_;
   if (want === 'where' || spot.kind === 'zone' || spot.kind === 'mark') return null;
   if (spot.kind === 'office' && (want !== 'what' || getOffice(spot.id).does?.length)) return office(getOffice(spot.id), want);
   const { phone, hours, today, about: story } = known(spot);
   const cards = [mapCard(spot), ...(phone ? [{ href: `tel:${phone.replace(/[^\d+]/g, '')}`, title: t('sen.data.call', { n: phone }) }] : [])];
   if (want === 'phone') return text_(t(phone ? 'sen.data.phone' : 'sen.data.noPhone', { name: spot.name, phone }), cards);
-  if (want === 'what') { const line = t('sen.data.isA', { name: spot.name, type: typeOf(spot), where: whereIs(spot) }); return { ...text_([line, story].filter(Boolean).join(' '), cards), say: unread([line, story].filter(Boolean).join(' ')) }; }
+  if (want === 'what') { const line = t(spot.type ? 'sen.data.isA' : 'sen.data.spot', { name: spot.name, type: typeOf(spot), where: whereIs(spot) }); return { ...text_([line, story].filter(Boolean).join(' '), cards), say: unread([line, story].filter(Boolean).join(' ')) }; }
   if (today) return text_(today.length ? t('sen.data.openToday', { name: spot.name, hours: today.map((x) => x.join(' – ')).join(', ') }) : t('sen.data.shutToday', { name: spot.name }), cards);
   return text_(t(hours ? 'sen.data.openHours' : 'sen.data.noHours', { name: spot.name, hours }), cards);
 }
@@ -475,7 +478,7 @@ export async function dataAnswer(text, { loose = false } = {}) {
     about = await findSpot(text).then((said) => said && { ...said, text }, () => null);
     if (offered && saidYes(text)) return await dataAnswer(offered, { loose: true });
     // Gọi đúng tên một nơi: "trạm y tế Fai Chi Kei" không phải hỏi chung chuyện khám bệnh, "số điện thoại Công viên Hà Hiền" không phải hỏi số trong tin.
-    const exact = about?.sure && !['zone', 'mark'].includes(about.spot.kind) && !tripAsked(text) && placeAsked(text, about);
+    const exact = about?.sure && about.spot.kind !== 'zone' && !tripAsked(text) && placeAsked(text, about);
     if (exact) return detail(about.spot, detailAsked(text)) ?? place(about);
     const how = aboutApp(text); // hỏi cách dùng ứng dụng: đáp bằng các bước soạn sẵn, hoặc để AI đọc mục đó; đừng tra phòng, tra việc
     if (how) return loose || onlyHow(text, how) ? howTo(how) : null;
@@ -502,7 +505,7 @@ export async function dataAnswer(text, { loose = false } = {}) {
     const where = officeAsked(text);
     const found = where && !dataKind(text) && office(officesNamed(where)[0], detailAsked(text));
     if (found) return found;
-    const moved = search && about && /\bthi sao\b|^(sen oi )?(con|the|vay) /.test(fold(text)) && withSpot(text); // đang xem phòng: "còn ở cam lùng thì sao"
+    const moved = search && about && text.split(/\s+/).length < 10 && /\bthi sao\b|^(sen oi )?(con|the|vay) /.test(fold(text)) && withSpot(text); // đang xem phòng: "còn ở cam lùng thì sao"
     if (moved?.spot) return await listings(search.category, search.key, { ...search.filters, ...moved });
     if (placeAsked(text, about)) return place(about);
     const item = itemWanted(text);
