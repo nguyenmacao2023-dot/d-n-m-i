@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sideways, nameless, contrast, smallInputs, underNotch } from '../do-trang.mjs';
+import { fontsReady, sideways, nameless, contrast, smallInputs, underNotch } from '../do-trang.mjs';
 import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
@@ -47,7 +47,7 @@ async function tour(x, page, list, measure) {
 }
 const at = (page, widths) => async () => {
   const bad = [];
-  for (const width of widths) { await page.setViewportSize({ width, height: 800 }); for (const line of await page.evaluate(sideways)) bad.push(`${width}px: ${line}`); }
+  for (const width of widths) { await page.setViewportSize({ width, height: 800 }); await page.evaluate(fontsReady); for (const line of await page.evaluate(sideways)) bad.push(`${width}px: ${line}`); }
   return bad;
 };
 const half = (list, n) => list.filter((_, i) => i % 2 === n);

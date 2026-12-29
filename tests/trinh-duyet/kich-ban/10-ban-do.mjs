@@ -1,6 +1,7 @@
 // Bản đồ Macao (một bản đồ, bảy nhóm bật/tắt) và vị trí của tin trọ.
 import { TIN, WHO, id } from '../may-chu-gia.mjs';
 import { main, mainText, newPost, send, openEdit, day, row } from '../thao-tac.mjs';
+import { fontsReady } from '../do-trang.mjs';
 
 const S = { viet: id(601), an: id(602), chua: id(603), nha: id(604), giau: id(605) };
 const P = { duyet: id(611), ktra: id(612), cho: id(613), tuchoi: id(614), giau: id(615) };
@@ -186,8 +187,8 @@ export default [
       const page = await x.open(path, { user: WHO.minh, lang, width });
       const isMap = path.startsWith('#/ban-do');
       if (!isMap) { await page.locator('form[data-post] [name=category]').selectOption('tim-tro'); await mode(page, 'exact'); }
-      const look = () => page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('.vm-layers button, .vm-quick a, .vm-tools button, .place-mode button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()),
-        cut: [...document.querySelectorAll('.vm-layers.is-open .vm-group b')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent) }));
+      const look = async () => (await page.evaluate(fontsReady), page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('.vm-layers button, .vm-quick a, .vm-tools button, .place-mode button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()),
+        cut: [...document.querySelectorAll('.vm-layers.is-open .vm-group b')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent) })));
       x.same(await look(), { over: 0, small: [], cut: [] }, `${path} ${width}`);
       if (!isMap) continue;
       const box = async (s) => page.locator(`#main ${s}`).boundingBox();

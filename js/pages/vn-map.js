@@ -89,8 +89,8 @@ export async function mapPage() {
   let isNamed = parseHash().query.lop !== undefined; // địa chỉ có ghi nhóm hay không
   const wantsAds = () => Object.keys(AD_GROUPS).some((g) => on.has(g));
   let rooms = null; // phòng trọ theo khu, chỉ ở bản đồ người Việt; null: chưa đọc được, khi đó dùng con số theo khu vực lớn
-  let free = null; // phòng còn trống của từng chủ trọ; null: chưa đọc được, khi đó không nói là còn hay hết
-  const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn || hasShops ? listRooms().catch(quiet) : null]); if (list) { if (isVn) rooms = roomSpots(list); free = vacancies(list); } return n; };
+  let free = null; // phòng còn trống của từng chủ trọ, chỉ đọc ở bản đồ người Việt; null: chưa đọc, khi đó không nói là còn hay hết
+  const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn ? listRooms().catch(quiet) : null]); if (list) { rooms = roomSpots(list); free = vacancies(list); } return n; };
   const allAds = (muc = '') => [...(isVn && rooms ? rooms : []), ...areaAds(counts).filter((p) => (muc ? p.kind === muc && !rooms : !(isVn && rooms && p.kind === 'nha-tro')))];
   const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   let counts = firstCounts; // null: chưa cần đọc, undefined: đọc hỏng

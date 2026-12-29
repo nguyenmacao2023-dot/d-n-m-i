@@ -1,3 +1,4 @@
+import { fontsReady } from '../do-trang.mjs';
 // Vừa mở ứng dụng: nút không đè nhau, chữ thanh dưới không dính nhau, Đăng tin nhanh (không cần tài khoản) thấy ngay; mọi trang đăng cũng mở đầu bằng nó.
 const measure = () => {
   const box = (e, name) => { const g = document.createRange(); g.selectNodeContents(e); const r = (name ? g : e).getBoundingClientRect(); return { name: name || e.className || e.dataset.db, l: r.left, t: r.top, r: r.right, b: r.bottom }; };
@@ -29,6 +30,7 @@ export default [
         await page.locator(`[data-db=${key}]`).click();
         await page.waitForFunction((k) => document.querySelector('[data-day-banner]').dataset.shown === k, key);
         await page.waitForTimeout(450);
+        await page.evaluate(fontsReady);
         x.same(await page.evaluate(measure), [], `${lang} ${width} ${key}`);
       }
       await page.context().close();

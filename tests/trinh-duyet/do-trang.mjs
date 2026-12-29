@@ -1,6 +1,9 @@
 // Các phép đo chạy bên trong trang. Mỗi hàm tự đứng một mình vì được gửi nguyên văn vào trình duyệt; trả về danh sách lỗi, rỗng là đạt.
 
 /** Trang rộng hơn màn hình, hoặc có phần tử lòi ra ngoài mà không nằm trong khung cuộn ngang. */
+/** Đo bố cục sau khi phông chữ của trang đã tải xong: máy chậm mà đo sớm thì đo nhầm phông thay thế. */
+export const fontsReady = () => (document.body.offsetWidth, document.fonts.ready.then(() => true));
+
 export function sideways() {
   const wide = document.documentElement.clientWidth;
   const describe = (e) => `${e.tagName.toLowerCase()}${typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/).join('.')}` : ''} "${(e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
