@@ -81,7 +81,7 @@ const ASKED = {
   'han-giay-to': ['nhắc hạn thẻ xanh', 'lưu ngày hết hạn hộ chiếu', 'app nhac giay to sap het han'],
   'dung-sen': ['con mèo che mất nút', 'tắt con mèo đi', 'sen không nghe mình nói', 'mic khong hoat dong', 'nói chuyện với sen bằng giọng nói', 'mỗi ngày hỏi sen được mấy câu'],
   'moi-ban': ['mời bạn bè dùng app', 'ma qr cua app'],
-  'rieng-tu': ['app có lấy dữ liệu của mình không', 'ai đọc được tin nhắn của mình', 'xóa dữ liệu trên máy'],
+  'rieng-tu': ['app có lấy dữ liệu của mình không', 'ai đọc được tin nhắn của mình', 'mấy ông quản lý có coi tin nhắn của mình không', 'xóa dữ liệu trên máy'],
 };
 const ALL = Object.entries(ASKED).flatMap(([id, qs]) => qs.map((q) => [q, `dung:${id}`]));
 
