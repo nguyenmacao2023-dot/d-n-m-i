@@ -1,4 +1,4 @@
--- Kiểm thử soat_loi_1230.sql. SLQ quản trị viên, SL1/SL2 người gửi tin, SLC chủ quán, SLN người chia sẻ Quanh đây, SLX người lạ.
+-- Kiểm thử soat_loi_1230.sql. SLQ quản trị viên, SL1/SL2 người gửi tin, SLC chủ quán, SLN người chia sẻ Quanh đây, SLX người lạ, SLP người gửi ảnh nơi.
 -- Chưa vá thì vẫn phải chạy hết: hàm và cột mới chỉ gọi qua t.code.
 reset role; select set_config('request.jwt.claim.sub', '', false); truncate t.log; delete from private.throttle; truncate net.sent; truncate public.quick_posts;
 delete from private.near; delete from private.near_trash; delete from private.store_hits; update private.cats set is_on = true;
@@ -87,6 +87,20 @@ select t.sl_cu();
 select t.is('đọc xong thì thôi hẳn', public.near_brain_next(:'khoa') = '[]' and (select is_read from private.near where id = :'luot'));
 select t.login('SLX'); select t.is('thành viên không báo đã đọc được', t.code($$select public.near_brain_done('x', '[]')$$) = '42501'); reset role;
 delete from private.near;
+
+-- ---------------------------------------------------------------- 6. Ảnh của nơi đã gửi duyệt
+create function t.sl_noi(f text) returns text language sql stable as $$ select t.id('SLP') || '/' || f $$;
+create function t.sl_tai(f text) returns text language sql stable as $$ select format('insert into storage.objects (bucket_id, name) values (''listing-images'', %L)', t.sl_noi(f)) $$;
+grant execute on function t.sl_noi(text), t.sl_tai(text) to authenticated;
+insert into auth.users (id) values (t.id('SLP')) on conflict do nothing; -- người gửi mới: các mục trên đã xóa một số tài khoản
+select t.login('SLP');
+select t.allowed('tải ảnh của nơi muốn đề xuất', t.sl_tai('noi.jpg'));
+select public.suggest_spot(t.id('sl-noi'), jsonb_build_object('name', 'Quán thử ảnh', 'kind', 'quan-an', 'about', '', 'area', 'taipa', 'address', 'Rua de Teste 1', 'latitude', 22.15, 'longitude', 113.56, 'photo', t.sl_noi('noi.jpg')));
+select t.allowed('tệp còn đó thì quy tắc cho qua để kho báo trùng', t.sl_tai('noi.jpg'));
+delete from storage.objects where name = t.sl_noi('noi.jpg');
+select t.denied('xóa rồi thì không tải ảnh khác đúng tên đó được', t.sl_tai('noi.jpg'));
+select t.allowed('ảnh tên khác vẫn tải được', t.sl_tai('khac.jpg'));
+reset role; delete from storage.objects where name like t.id('SLP') || '/%'; delete from public.places where id = t.id('sl-noi');
 
 select 'LỖI: ' || name from t.log where not ok;
 select count(*) filter (where ok) || ' đạt, ' || count(*) filter (where not ok) || ' lỗi' from t.log;

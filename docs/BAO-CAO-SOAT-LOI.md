@@ -74,6 +74,7 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 3. Mã băm người xem cửa hàng không giữ quá 2 ngày (đúng như trang quyền riêng tư).
 4. Tin nhắn "Quanh đây" được AI kiểm lại nếu lần gọi trước hỏng.
 5. Quản trị viên bỏ được lời xin ghé xác minh.
+6. **Ảnh địa điểm đã duyệt** (đang có trên web thật): người gửi xóa tệp rồi tải ảnh khác đúng tên đó, ảnh đã duyệt đổi thành ảnh khác.
 
 Áp dụng: chạy ở staging trước, theo thứ tự
 1. `select to_regclass('private.handed_images'), to_regclass('private.near_trash'), to_regclass('private.store_hits');` không cột nào được rỗng.
@@ -85,6 +86,27 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 
 Hoàn tác: `soat_loi_1230_rollback.sql`.
 
+## Đợt soát thứ ba (tối 29/12), đã sửa trên nhánh, CHƯA lên web thật
+- **Tài khoản:** phiên hỏng hay giờ máy sai từng làm app báo "đã xóa tài khoản" khi chưa xóa. Đổi tài khoản ở tab khác thì biểu mẫu cũ xóa hay sửa nhầm người mới. "Xóa dữ liệu trên máy" để nguyên chia sẻ vị trí và không đăng xuất thật.
+- **Hàm `account`:** đứt mạng lúc khôi phục làm mất mã khôi phục (cần deploy lại).
+- **Số điện thoại đọc bằng chữ** giờ bị che trước khi gửi cho AI (chữ không dấu và "mươi" thì chưa).
+- **Mạng chập chờn:** xóa bài, xóa tài khoản không còn để sót ảnh, bản nháp; trang tải hỏng trên Safari có đường tải lại (mới mô phỏng, chưa thử máy thật).
+- **AI viết tin** dùng Claude tự dừng ở 130 giây.
+- **Tiếng Trung, tiếng Anh:** tỷ giá "3.180đ" đọc thành số lẻ; vài câu lệch nghĩa.
+- **Dịch tin nhắn** hết lượt thì nói phải đợi.
+- **Đăng nhanh gửi lại** tạo tin trùng: bản sửa viết sẵn ở `supabase/proposals/quick_posts_resend.sql`, chưa áp dụng.
+
+Để lên web: gộp vào `main`, deploy lại `viet-tin`, `van-phong`, `account`.
+
+## Nhánh `preview-ui`: soát chỉ đọc, chưa sửa (nhánh của phiên khác)
+Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa trước khi đưa lên:
+1. `anh_noi.sql`: ảnh đã duyệt tráo được (như lỗi 6 ở trên).
+2. `video.sql`, `js/services/video.js`: mỗi lần thử lại giữ thêm 20 MB; năm lần hỏng là bị khóa 3 giờ, vài tài khoản làm đầy kho được.
+3. `api/giong`: ai cũng làm máy chủ nạp mô hình được, không cần đăng nhập, không giới hạn.
+4. Xóa tài khoản, bài, tin không xóa video.
+5. `link_limit.sql`: đường dẫn viết hoa hoặc có `?` lọt qua giới hạn liên kết.
+6. `video.sql`: mức video mỗi ngày bị đặt lại sau 3 giờ.
+
 ## Đã đưa lên ngày 29/12
 - **Web:** `main` đi từ `3e6bfa2` lên `a107489`, Vercel báo `READY`.
 - **Hàm AI:** `sen` v11, `viet-tin` v9, `viet-giup` v7, `van-phong` v4, ghim commit `a107489`, giữ nguyên `verify_jwt`. Cả bốn khởi động được; chưa thử một lượt gọi AI thật.
@@ -93,6 +115,8 @@ Hoàn tác: `soat_loi_1230_rollback.sql`.
 `preview-ui` đang được phiên khác sửa tiếp và chưa có các bản sửa này. Trước khi đưa `preview-ui` lên, phải gộp `main` vào nó (sẽ xung đột ở `config.js`, `post-view.js`, `vn-map.js`, `sen-du-lieu.js`, `shop.js`, `run_local.sh`, `ban-do.test.mjs`, `sen-nhanh.test.mjs`) rồi chạy lại bộ thử.
 
 ## Việc chủ chợ tự quyết
+- **Quản trị viên xóa tài khoản:** ảnh của tin đã chuyển cho người khác (nằm trong thư mục quản trị viên) mất theo.
+- **Tiếng Trung phồn thể:** app mới có giản thể, nhiều người Macao đọc phồn thể.
 - **Trang quyền riêng tư và tên thành viên:** khách chưa đăng nhập đọc được tên hiển thị và vai trò của mọi thành viên, kể cả hồ sơ riêng tư (view `public_authors`). Tên đăng nhập bằng Google/Facebook thường là tên thật.
 - **Tem dán cửa:** nơi trên bản đồ không phải quán cũng in dòng "Quán đã có mặt…".
 - **Số liệu pháp lý:** từ 1/1/2027 bài thuế lương trong app thành số liệu năm cũ, chưa có bản 2027. Giờ mở cửa các quán đêm sẽ ngừng hiện sau 30 ngày kể từ 25/12 nếu không kiểm lại.

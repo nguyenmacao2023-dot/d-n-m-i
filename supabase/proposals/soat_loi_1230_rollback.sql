@@ -1,6 +1,8 @@
 -- Hoàn tác soat_loi_1230.sql: năm hàm trở lại y như bản trước. Ảnh đã xếp vào thùng rác vẫn được xóa; dấu băm đã dọn không trở lại.
 -- Sau khi chạy, hàm van-phong bản mới vẫn dùng được (không thấy mark thì không gọi near_brain_done).
 begin;
+drop policy "place photos cannot be swapped" on storage.objects;
+drop function private.is_photo_locked(text);
 drop function public.dismiss_visit_request(uuid);
 
 create or replace function private.near_sweep() returns void

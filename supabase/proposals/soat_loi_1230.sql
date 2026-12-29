@@ -1,4 +1,4 @@
--- Sửa năm lỗi tìm thấy khi soát ngày 30/12/2026. CHƯA áp dụng ở đâu. Hoàn tác: soat_loi_1230_rollback.sql. Kiểm thử: soat_loi_1230_test.sql.
+-- Sửa sáu lỗi tìm thấy khi soát ngày 30/12/2026. CHƯA áp dụng ở đâu. Hoàn tác: soat_loi_1230_rollback.sql. Kiểm thử: soat_loi_1230_test.sql.
 -- Chạy sau quick_posts_place.sql, quick_posts_handover.sql, quanh_day.sql (và ban_do_dong.sql), merchant_pages.sql.
 -- Muốn hoàn tác các tệp đó thì hoàn tác tệp này TRƯỚC: trigger ở mục 2 ghi vào private.near_trash của quanh_day.
 begin;
@@ -118,5 +118,18 @@ begin
 end $$;
 revoke execute on function public.dismiss_visit_request(uuid) from public, anon;
 grant execute on function public.dismiss_visit_request(uuid) to authenticated;
+
+-- ---------------------------------------------------------------- 6. Ảnh của một nơi đã gửi duyệt không tráo được
+-- Người gửi xóa được tệp trong thư mục mình rồi tải tệp khác đúng tên đó: ảnh quản trị viên đã duyệt đổi thành ảnh khác.
+-- Tên đã ghi vào một nơi thì không tải mới được nữa. Tệp còn đó thì quy tắc này cho qua, để kho báo "đã có" (gửi lại sau khi mất mạng).
+create function private.is_photo_locked(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.places p where p.photo = p_name)
+     and not exists (select 1 from storage.objects o where o.bucket_id = 'listing-images' and o.name = p_name)
+$$;
+revoke execute on function private.is_photo_locked(text) from public, anon, authenticated;
+grant execute on function private.is_photo_locked(text) to authenticated;
+create policy "place photos cannot be swapped" on storage.objects as restrictive for insert to authenticated
+  with check (bucket_id <> 'listing-images' or not private.is_photo_locked(name));
 
 commit;
