@@ -22,6 +22,7 @@ await import('../supabase/functions/viet-tin/index.ts');
 const shot = 'data:image/png;base64,AAAA';
 let db; let split; const reseller = [];
 let hits = {}; // bộ đếm account_throttle trong database
+let admins = [];
 globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
   const u = new URL(url);
   if (u.pathname === '/rest/v1/quick_lessons') return new Response('[]');
@@ -35,6 +36,7 @@ globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
   }
   if (u.hostname === 'xai247.xyz') { reseller.push(JSON.parse(body)); return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '```json\n' + JSON.stringify({ posts: ai.posts }) + '\n```' } }] })); }
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status });
+  if (u.pathname === '/rest/v1/user_roles') return json(admins.includes(u.searchParams.get('user_id').slice(3)) ? [{ user_id: 'x' }] : []);
   if (u.pathname === '/auth/v1/user') return headers.authorization === 'Bearer u1' ? json({ id: 'u1' }) : json({}, 401);
   if (u.pathname === '/rest/v1/rpc/split_quick_post') { assert.equal(headers.authorization, 'Bearer service'); split = JSON.parse(body); return json(split.p_parts.length); }
   if (u.pathname === '/rest/v1/quick_posts') {
@@ -122,6 +124,13 @@ test('mỗi người chỉ được viết sẵn 10 tin một ngày, người kh
   hits = { 'viet-tin:mine:u1': 9 };
   assert.equal(await call({ mine: true }), 202);
   assert.deepEqual([reseller.length > 0, hits['viet-tin:mine']], [true, 1]);
+});
+
+test('chủ chợ đăng cả loạt thì không bị trần riêng, chỉ chịu trần chung', async () => {
+  admins = ['u1']; hits = { 'viet-tin:mine:u1': 10 }; reseller.length = 0; db = [row('a')];
+  assert.equal(await call({ mine: true }), 202);
+  assert.deepEqual([reseller.length > 0, hits['viet-tin:mine']], [true, 1]);
+  admins = [];
 });
 
 test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', () => {

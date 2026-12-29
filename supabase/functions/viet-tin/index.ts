@@ -4,7 +4,7 @@
 // tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Viết xong thì một lượt AI khác soát từng bài: tự chép lại thông tin từ ảnh gốc, so với bản nháp, bù chỗ thiếu, bỏ chỗ bịa, viết lại theo khuôn (soat.js). VIET_TIN_SOAT=off để tắt.
 // {photos, id}: quản trị viên nhờ AI nhìn lại các ảnh đã cắt: bỏ ảnh dính chữ hay trùng, gọt mép, chọn ảnh bìa.
-// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50; mỗi người 10). Cần quick_posts_ai.sql và quick_posts_answer.sql.
+// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50; mỗi người 10, chủ chợ không tính). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons, dropStray } from "./tach.js";
 import { readPosts, missed, noteMissed } from "./chuan.js";
@@ -96,6 +96,11 @@ async function rpc(name: string, key: string, token: string, body: unknown = {})
 }
 /** Còn lượt trong ngày không. Đếm trong database (account_throttle), đếm lỗi thì coi như hết. */
 const room = async (key: string, max: number) => await rpc("account_throttle", SERVICE, SERVICE, { p_key: key, p_max: max, p_seconds: 86400 }) === true;
+/** Chủ chợ đăng cả loạt ảnh một lúc nên không bị trần riêng; vẫn chịu trần chung trong ngày. */
+async function isAdmin(user: string) {
+  const res = await fetch(`${URL_}/rest/v1/user_roles?role=eq.admin&user_id=eq.${user}&select=user_id`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
+  return res.ok && ((await res.json()) as unknown[]).length > 0;
+}
 /** Đọc, sửa bảng tin chờ bằng khóa máy chủ. Chỉ dùng sau khi đã biết người gọi là ai. */
 async function table(method: string, query: string, body?: unknown) {
   const res = await fetch(`${URL_}/rest/v1/quick_posts?${query}`, { method, headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, "content-type": "application/json", prefer: "return=representation" }, body: body ? JSON.stringify(body) : undefined });
@@ -283,12 +288,13 @@ Deno.serve(async (req) => {
     const waiting = await table("GET", `select=id&user_id=eq.${user}&draft=is.null&ai_tried_at=is.null&or=(created_at.gt.${since(600000)},answered_at.gt.${since(600000)})&order=created_at&limit=2`);
     const mine: Post[] = [];
     let spent = false;
+    const own = waiting.length && !await isAdmin(user);
     for (const { id } of waiting) {
       // Đánh dấu trước khi đếm và gọi AI, chỉ đúng tin sắp viết: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
       const [post] = await table("PATCH", `id=eq.${id}&draft=is.null&ai_tried_at=is.null`, { ai_tried_at: new Date().toISOString() });
       if (!post) continue;
       // Đếm trong database nên xóa tin chờ cũng không mở lại được lượt. Lượt riêng đếm trước, để một người không ăn hết phần chung.
-      if (await room(`viet-tin:mine:${user}`, 10) && await room("viet-tin:mine", DAILY)) { mine.push(post); continue; }
+      if ((!own || await room(`viet-tin:mine:${user}`, 10)) && await room("viet-tin:mine", DAILY)) { mine.push(post); continue; }
       await table("PATCH", `id=eq.${id}`, { ai_tried_at: null });
       spent = true;
       break;
