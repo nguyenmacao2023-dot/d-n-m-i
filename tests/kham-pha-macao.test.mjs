@@ -165,7 +165,7 @@ test('pháp luật: bài chỉ nói về một năm hết hạn thì ghi số li
   assert.deepEqual(L.listArticles('2027-01-01').filter((a) => a.status === 'past').map((a) => a.id), ['thue-luong-2026']);
 });
 test('pháp luật: mỗi bài đủ ba thứ tiếng, có nước áp dụng, ngày kiểm tra và nguồn chính phủ đúng nước đó', () => {
-  const SITES = { mo: /^https:\/\/([a-z]+\.)*gov\.mo\//, vn: /^https:\/\/([a-z]+\.)*(chinhphu|baochinhphu|bocongan\.gov)\.vn\// };
+  const SITES = { mo: /^https:\/\/([a-z]+\.)*gov\.(mo|hk|cn)\//, vn: /^https:\/\/([a-z]+\.)*(chinhphu|baochinhphu|bocongan\.gov)\.vn\// };
   assert.equal(new Set(L.ALL.map((a) => a.id)).size, L.ALL.length);
   for (const a of L.ALL) {
     assert.ok(SITES[a.country], `${a.id} thiếu nước áp dụng`);

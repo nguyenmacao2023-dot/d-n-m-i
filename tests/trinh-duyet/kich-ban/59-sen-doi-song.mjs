@@ -35,6 +35,19 @@ export default [
     x.ok(/6 MOP/.test(await bus.innerText()), await bus.innerText());
     if (/^https:/.test(await go.getAttribute('href'))) x.same([await go.getAttribute('target'), await go.getAttribute('rel')], ['_blank', 'noopener'], 'Mở thẻ mới');
   }],
+  ['visa, hải quan, chuyện báo công an: đáp ngay, bấm mở được bài mới ở mục Pháp luật', async (x) => {
+    const page = await talk(x);
+    const visa = await ask(page, 'thẻ xanh đi hồng kông có cần visa không');
+    x.ok(/phải có visa/.test(await visa.innerText()), await visa.innerText());
+    const pork = await ask(page, 'mang chả lụa vô macao dc ko');
+    x.ok(/^Không\. Thịt/m.test(await pork.innerText()), await pork.innerText());
+    const beaten = await ask(page, 'bị chồng đánh có báo công an được không');
+    x.ok(/999/.test(await beaten.innerText()) && /2822 1150/.test(await beaten.innerText()), await beaten.innerText());
+    x.same(x.s.state.senAsked, undefined, 'Đáp ngay trên máy, không tốn lượt AI');
+    await beaten.locator('a.sen-go').first().click();
+    await x.until(() => page.evaluate(() => location.hash === '#/phap-luat/bao-luc-gia-dinh'), 'Chưa mở bài');
+    await x.until(async () => /bo\.dsaj\.gov\.mo/.test(await page.locator('main').innerHTML()), 'Bài phải có nguồn chính thức');
+  }],
   ['kể chuyện dài: AI trả lời kèm đúng bài luật; AI bận thì vẫn có ý soạn sẵn', async (x) => {
     const story = 'em làm được 2 năm rưỡi, chủ cho nghỉ khi hợp đồng còn 5 tháng, lương 9000 thì được đền bao nhiêu';
     x.s.state.sen = { reply: 'Chủ đền 15 ngày lương, tức 4.500 MOP nha.', topic: '', look: '', offer: '', use: [1] };

@@ -3,6 +3,7 @@
 import { lang } from '../core/i18n.js';
 import { ARTICLES_VN } from './law-vn.js';
 import { ARTICLES_LIFE } from './law-doi-song.js';
+import { ARTICLES_ASKED } from './law-hay-hoi.js';
 
 const GOV = 'https://www.gov.mo';
 const pick = (o) => o[lang] ?? o.vi;
@@ -120,7 +121,7 @@ export function statusOf(a, today) {
   const on = a.from.filter(([day]) => day <= today).length;
   return on === 0 ? 'soon' : on < a.from.length ? 'partly' : 'active';
 }
-const EVERY = [...[...ARTICLES, ...ARTICLES_LIFE].map((a) => ({ country: 'mo', ...a })), ...ARTICLES_VN];
+const EVERY = [...[...ARTICLES, ...ARTICLES_LIFE, ...ARTICLES_ASKED].map((a) => ({ country: 'mo', ...a })), ...ARTICLES_VN];
 /** Nhãn "Mới" chỉ dựa vào ngày đăng hoặc ngày hiệu lực có thật, trong 30 ngày gần đây. */
 const NEW_DAYS = 30;
 const isNew = (a, today) => [a.issued, ...a.from.map(([day]) => day)].some((day) => { const ago = (Date.parse(today) - Date.parse(day)) / 86400000; return ago >= 0 && ago <= NEW_DAYS; });

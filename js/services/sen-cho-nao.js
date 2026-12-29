@@ -32,7 +32,7 @@ const COMMON = new Set(['cua khau', 'san bay', 'trung tam', 'nha hang', 'khach s
 const READ = { 'quan-ap': 'Quan Áp', 'khoai-tu-co': 'Khoái Tử Cơ', 'huu-han': 'Hựu Hán', 'hac-sa-hoan': 'Hắc Sa Hoàn', 'tan-kieu': 'Tân Kiều', 'sa-le-dau': 'Sa Lê Đầu', 'thap-thach': 'Tháp Thạch', 'tan-khau-ngan': 'Tân Khẩu Ngạn', 'lo-hoan': 'Lộ Hoàn' };
 
 /* Tên bà con gọi theo tai nghe hay theo chữ Hán, khác tên ghi trên bản đồ. */
-const CALLED = { 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'benh-vien-nhan-ba-tuoc': ['Bệnh viện công', 'Bệnh viện Nhân Bá Tước', 'Bệnh viện Sơn Đỉnh'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
+const CALLED = { 'cua-khau-quan-ap': ['Cửa khẩu Củng Bắc', 'Cửa khẩu Công Bắc', 'Cửa khẩu Gongbei'], 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'benh-vien-nhan-ba-tuoc': ['Bệnh viện công', 'Bệnh viện Nhân Bá Tước', 'Bệnh viện Sơn Đỉnh'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
 
 /** Danh sách tên để so. Khu và mốc đứng trước nơi thường; giống nhau thì khu thắng. */
 export function spotNames(places) {

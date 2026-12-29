@@ -124,12 +124,15 @@ export function pickNumber(text) {
 }
 
 /* ----- khẩn cấp, câu tiếng Quảng, tìm đồ, xe buýt, cơ quan ----- */
-const DANGER = new RegExp(`\\b(${['so dien thoai khan cap|so khan cap|cap cuu|cuu thuong|cuu hoa|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan(?! lao dong)|danh|ngat|dien giat|xe (dung|tong|can|dam))|danh (toi|minh)',
+const DANGER = new RegExp(`\\b(${['so dien thoai khan cap|so khan cap|cap cuu|cuu thuong|cuu hoa|so (canh sat|cong an)|goi (canh sat|cong an)|bi (cuop|mat trom|an trom|tai nan(?! lao dong)|ngat|dien giat|xe (dung|tong|can|dam))',
   'kho tho|khong tho duoc|ngat xiu|bat tinh|co giat|dot quy|dau (that )?nguc|chay mau (nhieu|khong ngung|hoai)|hoc xuong|duoi nuoc|ngo doc|uong nham (?!ly|nuoc loc)|sot (39|40|41|42) do|chay nha|(nha|phong|bep) (toi |minh )?(bi |dang )chay'].join('|')})\\b`);
 /** Bỏ dấu thì "ở đâu tìm" thành "đau tim": có gõ dấu thì phải đúng dấu. */
 /** Đang bị đánh mà chỉ kêu lên. Hỏi "kêu ai", "đi đâu" thì để AI đọc mục nơi tạm lánh, mục khiếu nại rồi chỉ. */
 const BEATEN = /\b(bi (nguoi ta|chong|vo|chu|ong chu|ba chu|sep|ban trai|nguoi yeu|ban cung phong|no|ai) (danh(?! (gia|dau|thuc|van|may|rang|phan|doi|son))|bop co|hanh hung)|(chong|vo|chu|sep|ban trai|nguoi yeu|nguoi ta) (dang |hay |cu )?danh (em|minh|toi|tui|dap))\b/;
-export const isBeaten = (text) => BEATEN.test(plain(text)) && !/\b(ai|dau|sao|the nao|cho nao|gi)$|\b(keu ai|di dau|lam sao|lam gi|bao ai)\b/.test(plain(text));
+const HIT = /\b(bi danh(?! (gia|thue|dau|thuc|van|may|rang|phan|doi|son))|danh (toi|minh))\b/;
+/** Hỏi luật chứ không kêu cứu ("chồng đánh em kiện được không"): để ý soạn sẵn đáp, trong đó câu đầu cũng là gọi 999. */
+const LEGAL = /\b(kien (duoc|dc|o|ai|sao|the nao)|(bao|goi) (cong an|canh sat) (co )?(duoc|dc)|pham luat|toi gi|(chong|vo|ban trai|ban gai) .*danh .*(lam sao|phai sao|bao ai|keu ai))\b/;
+export const isBeaten = (text) => (BEATEN.test(plain(text)) || HIT.test(plain(text))) && !LEGAL.test(plain(text)) && !/\b(ai|dau|sao|the nao|cho nao|gi)$|\b(keu ai|di dau|lam sao|lam gi|bao ai)\b/.test(plain(text));
 export const isEmergency = (text) => DANGER.test(plain(text)) || isBeaten(text) || (/\bdau tim\b/.test(plain(text)) && !/đâu tìm/i.test(text.normalize('NFC')));
 /** Nói không muốn sống: đáp nhẹ nhàng và đưa số gọi ngay. Không bắt "nóng muốn chết". */
 export const inDespair = (text) => /\b(khong (con )?(muon|thiet) song|muon tu (tu|sat)|chan song|muon chet (cho (roi|xong|khoe)|quach)|song (lam gi|khong noi) nua)\b|^(sen oi )?(toi|minh|tui|em) muon chet\b/.test(plain(text));

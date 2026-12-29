@@ -16,7 +16,7 @@ test('mỗi ý có nguồn chính thức, ngày đọc, và bài mở được',
   assert.equal(new Set(FACTS.map((f) => f.id)).size, FACTS.length);
   for (const f of FACTS) {
     assert.match(f.checked, /^\d{4}-\d{2}-\d{2}$/, f.id);
-    assert.match(f.src, /^https:\/\/([a-z]+\.)*(gov\.mo|mlm\.com\.mo|macaupass\.com)\//, f.id);
+    assert.match(f.src, /^https:\/\/([a-z]+\.)*(gov\.(mo|hk|cn)|chinhphu\.vn|mlm\.com\.mo|macaupass\.com|ctm\.net|hzmbus\.com)\//, f.id);
     if (f.law) assert.ok(ALL.some((a) => a.id === f.law), `${f.id}: không có bài ${f.law}`); else assert.match(f.href, /^(#\/|https:\/\/)/, f.id);
     assert.ok(f.a.length > 20 && f.a.length < 420, `${f.id}: ${f.a.length} chữ`);
     assert.doesNotMatch(f.a, /[—–\p{Script=Han}]/u, f.id);
@@ -86,7 +86,55 @@ const ASKED = {
   'o-dien': ['điện macao bao nhiêu vôn', 'ổ cắm điện macao loại gì'],
   'mop-hkd': ['1 hkd bằng mấy mop cố định', 'tiền hồng kông xài ở macao được không'],
   'doi-tien-lau': ['đổi tiền lậu trong casino có bị bắt không', 'đổi tiền chui có sao không'],
+  // Lượt 4: đi Hồng Kông, Châu Hải, gửi và mang đồ, phạt, chuyện công an, ăn uống, thú nuôi, giấy tờ.
+  'visa-hong-kong': ['đi hồng kông có cần visa không', 'thẻ xanh đi hong kong được không', 'người việt qua hồng kông chơi cần giấy tờ gì'],
+  'visa-hk-nop': ['xin visa hồng kông ở đâu', 'visa hồng kông bao nhiêu tiền', 'làm visa hong kong mất mấy ngày'],
+  'visa-trung-quoc': ['đi châu hải có cần visa không', 'thẻ xanh qua châu hải được không', 'người việt đi trung quốc có được miễn visa không', 'qua thâm quyến chơi cần gì'],
+  'visa-tq-nop': ['xin visa trung quốc ở đâu', 'làm visa đi châu hải bao nhiêu tiền', 'visa trung quốc cần giấy tờ gì'],
+  'xe-cau-hong-kong': ['vé xe buýt qua cầu hồng kông bao nhiêu', 'xe bus đi hồng kông giá bao nhiêu', 'xe qua cầu hong kong chạy tới mấy giờ', 'đi hồng kông bằng xe buýt hết bao nhiêu tiền'],
+  'thuoc-la-hai-quan': ['mang bao nhiêu gói thuốc lá vào macao', 'được mang mấy điếu thuốc qua hải quan macao', 'mang rượu vào macao được mấy chai'],
+  'thit-trung': ['mang thịt qua macao được không', 'mang trứng vịt lộn vô macao có bị phạt không', 'đem chả lụa từ việt nam qua có sao không', 'mang khô mực vào macao được không'],
+  'thuc-pham-hai-quan': ['được mang bao nhiêu sữa bột vào macao', 'mang thuốc tây qua macao được không', 'mang trái cây vào macao được mấy ký'],
+  'mang-do-ve-vn': ['mang rượu về việt nam mấy chai', 'mang thuốc lá về việt nam được mấy cây', 'mang iphone về việt nam có bị đánh thuế không'],
+  'mang-tien-ve-vn': ['mang bao nhiêu tiền về việt nam', 'mang vàng về việt nam có phải khai không', 'cầm đô về việt nam bao nhiêu thì phải khai'],
+  'gui-do-ve-vn': ['từ macao gửi đồ về việt nam bao nhiêu tiền', 'gửi thùng hàng về việt nam ở đâu', 'gửi quà về việt nam qua bưu điện'],
+  'qua-bieu-thue': ['gửi quà về việt nam có bị đánh thuế không', 'gửi hàng về việt nam bao nhiêu thì phải đóng thuế'],
+  'sim': ['mua sim điện thoại ở đâu', 'thẻ xanh đăng ký được mấy sim', 'mua sim macao cần giấy tờ gì', 'mất sim điện thoại có làm lại được không'],
+  'sang-duong': ['đi bộ sang đường sai bị phạt bao nhiêu', 'vượt đèn đỏ đi bộ có bị phạt không', 'băng qua đường không đúng vạch phạt nhiêu'],
+  'xe-dien': ['chạy xe điện ở macao được không', 'đi xe trượt điện có bị phạt không', 'xe đạp điện ở macao có hợp pháp không'],
+  'ruou-lai-xe': ['uống rượu lái xe phạt sao', 'nhậu rồi chạy xe bị phạt bao nhiêu', 'nồng độ cồn bao nhiêu thì bị phạt'],
+  'khong-bang-lai': ['chạy xe không bằng lái phạt bao nhiêu', 'không có bằng mà lái xe máy có bị bắt không'],
+  'dien-thoai-lai-xe': ['vừa lái xe vừa nghe điện thoại phạt bao nhiêu', 'không thắt dây an toàn bị phạt không'],
+  'nhat-duoc': ['nhặt được điện thoại không trả có sao không', 'lượm được ví tiền thì làm gì', 'nhặt được tiền ngoài đường xài luôn có bị bắt không'],
+  'trom-cap': ['ăn cắp đồ siêu thị bị phạt sao', 'ăn trộm bị tù mấy năm', 'lấy đồ của chủ có bị đi tù không'],
+  'danh-nhau': ['đánh nhau ở macao bị xử sao', 'đánh người có bị ở tù không', 'bạn cùng phòng đánh em thì kiện được không'],
+  'de-doa': ['bị người ta nhắn tin đe dọa thì sao', 'hăm dọa đánh người có tội không'],
+  'quay-roi': ['bị chủ sờ mó thì làm sao', 'bị quấy rối tình dục ở chỗ làm', 'bị người ta sàm sỡ trên xe buýt'],
+  'dang-hinh': ['bị đăng hình bêu xấu trên facebook', 'chụp hình người ta đăng lên mạng có sao không', 'quay lén người khác bị phạt sao', 'ghi âm chủ có phạm luật không'],
+  'noi-xau': ['bị vu khống trên mạng thì làm sao', 'chửi người ta trên facebook có bị phạt không', 'bị nói xấu bịa chuyện kiện được không'],
+  'bao-luc-gia-dinh': ['chồng đánh thì báo ai', 'bị chồng bạo hành', 'đánh vợ ở macao bị xử sao'],
+  'vay-nang-lai': ['mượn tiền xã hội đen lãi cao có sao không', 'cho vay nặng lãi bị tội gì', 'vay nóng giữ hộ chiếu có đúng luật không'],
+  'choi-de': ['chơi đề ở macao có bị bắt không', 'bán số đề bị tội gì', 'ghi đề cho người ta có bị bắt không'],
+  'danh-bac': ['đánh bài ăn tiền trong phòng trọ có bị bắt không', 'cá độ bóng đá trên mạng có bị bắt không', 'đánh bạc online ở macao có hợp pháp không'],
+  'ma-tuy': ['hút cần sa ở macao bị sao', 'dùng ma túy bị tù mấy năm', 'mang ma túy giùm người ta bị tội gì'],
+  'ban-do-an': ['nấu đồ ăn bán online có cần giấy phép không', 'bán đồ ăn ở nhà có bị phạt không', 'mở quán ăn mang đi cần giấy gì'],
+  'doi-tra-hang': ['mua đồ online trả lại được không', 'mua hàng trên mạng mấy ngày được trả', 'mua hàng rồi đổi ý có được hoàn tiền không'],
+  'sinh-con-giay-to': ['con sinh ở macao làm giấy tờ trong mấy ngày', 'sinh con ở macao mà không khai cho bé thì sao'],
+  'vien-phi': ['khám bệnh cho người thẻ xanh có mất tiền không', 'thẻ xanh đi bệnh viện tốn bao nhiêu', 'thẻ xanh có được khám bệnh miễn phí không'],
+  'phat-tien': ['thẻ xanh có được phát tiền chính phủ không', 'chính phủ macao phát 10000 thẻ xanh có không'],
+  'doi-chu': ['đổi chủ có phải về nước không', 'chuyển chủ mới có cần ra khỏi macao không', 'đang ở macao xin chủ khác có được làm luôn không'],
+  'ket-hon': ['kết hôn với người macao cần giấy tờ gì', 'đăng ký kết hôn ở macao ở đâu', 'hai người việt cưới nhau ở macao được không'],
+  'phat-cong-cong': ['tiểu bậy ở macao bị phạt bao nhiêu', 'quăng đồ từ cửa sổ xuống bị phạt sao', 'phơi đồ ngoài đường có bị phạt không', 'máy lạnh nhỏ nước bị phạt bao nhiêu'],
+  'nuoi-cho': ['nuôi chó ở macao cần giấy gì', 'dắt chó đi dạo không dây có bị phạt không', 'làm giấy phép nuôi chó bao nhiêu tiền'],
+  'tuoi-lam-viec': ['bao nhiêu tuổi được đi làm ở macao', '15 tuổi có được đi làm không'],
+  'bi-trom': ['bị trộm đồ thì gọi ai', 'em bị móc túi trên xe buýt phải làm sao', 'phòng bị trộm vô lấy đồ thì báo ở đâu'],
+  'dau-xe': ['đậu xe sai chỗ phạt bao nhiêu', 'đậu xe máy trên lề đường có bị phạt không', 'xe bị khóa bánh vì đậu bậy'],
+  'quay-phim-casino': ['quay phim trong casino được không', 'chụp hình trong sòng bài có sao không', 'vô casino có được dùng điện thoại không'],
+  'muon-tai-khoan': ['cho mượn tài khoản ngân hàng có sao không', 'người ta thuê em đứng tên tài khoản ngân hàng', 'nhận tiền giùm rồi chuyển lại cho người ta có bị bắt không'],
+  'gio-cua-khau': ['cửa khẩu nào mở 24 giờ', 'cửa khẩu mấy giờ đóng cửa', 'khuya muốn qua châu hải thì đi cửa khẩu nào'],
+  'bau-nang': ['có bầu có được làm việc nặng không', 'mang thai mà chủ bắt khiêng đồ nặng'],
 };
+const NEW = new Set(Object.keys(ASKED).slice(Object.keys(ASKED).indexOf('visa-hong-kong')));
 test('câu bà con hay hỏi: đáp đúng ý, kèm nút mở bài hay trang chính thức', async () => {
   const wrong = [];
   for (const [id, qs] of Object.entries(ASKED)) {
@@ -102,6 +150,23 @@ test('câu na ná mà hỏi chuyện khác thì không giành', () => {
     'đăng tin cho thuê nhà sao', 'app có thu phí không', 'xe buýt nào ra sân bay', 'ga tàu điện gần nhất', 'casino londoner ở đâu', 'nghỉ việc có bị cấm 6 tháng không', 'luật cho vợ qua ở cùng', 'mua xe máy cũ', 'tìm nhà trọ ở taipa', 'việc giúp việc nhà lương 8000', 'dịch giúp mình câu tôi muốn nghỉ việc']) assert.equal(factAsked(q), null, `${q} → ${factAsked(q)?.id}`);
 });
 
+test('lượt 4: câu có chữ giống mà hỏi chuyện khác thì không giành', () => {
+  for (const q of ['xe buýt nào ra cầu hồng kông', 'cửa khẩu hoành cầm ở đâu', 'gia hạn hộ chiếu ở hồng kông', 'gửi tiền về việt nam', 'tìm quán thịt nướng', 'mua trứng ở đâu', 'bán iphone 13 cũ', 'đăng hình lên app sao', 'nhắn tin cho người bán sao', 'mất điện thoại rồi làm sao',
+    'việc phụ bếp quán chó', 'thuốc lá tiếng quảng nói sao', 'bệnh viện gần đây', 'cưới xong đưa vợ qua ở cùng', 'tìm phòng ở gần cửa khẩu', 'casino nào to nhất', 'nhà hàng việt nam gần đây', 'chợ bán đồ ăn việt nam', 'tin nhắn của em đâu', 'mua xe điện cũ', 'bán xe đạp điện', 'chụp hình ở đâu đẹp', 'bao nhiêu tuổi được dùng app',
+    'dịch câu tôi bị trộm', 'đi hồng kông chơi chỗ nào', 'taxi ra cửa khẩu bao nhiêu', 'đổi tiền việt nam ở đâu', 'tìm chỗ đậu xe', 'bãi đậu xe gần đây', 'cho mượn xe', 'tài khoản của em bị khóa', 'xóa tài khoản sao', 'trong app có mượn tài khoản được không', 'việc khiêng đồ nặng lương cao',
+    // Lượt 1 chấm lại lòi ra: "cầm ... giờ", "bao lâu", "muốn", "tiểu đường", "chỗ gửi hàng" từng bị giành nhầm.
+    'cua khau hoanh cam may gio dong cua', 'xin phieu ly lich do macao cap mat bao lau', 'muon tu cam minh vao song bai', 'bệnh tiểu đường khám ở đâu', 'chỗ gửi hàng về việt nam gần cửa khẩu', 'giay to cho con di hoc', 'cua hang nao cho xin giay phep', 'mang qua muc cho phep',
+    'moi nguoi di duong o macao', 'mang ghe vao phong', 'em với bạn cãi nhau ở Lai Chi Vun', 'vo chong cai nhau roi lam lai', 'kiếm chỗ gửi hàng về viet nam ở Chinh Châu', 'nuoc chay ra san']) assert.ok(!NEW.has(factAsked(q)?.id), `${q} → ${factAsked(q)?.id}`);
+});
+
+test('"bị đánh thuế", "bị đánh giá" không phải bị đánh: đừng báo gọi 999', async () => {
+  const { isEmergency } = await import('../js/core/sen-nhanh.js');
+  for (const q of ['mang đồ về có bị đánh thuế không', 'gửi hàng bi danh thue bao nhieu', 'tin bị đánh giá thấp']) assert.equal(isEmergency(q), false, q);
+  // Hỏi kiện được không, báo công an được không: đáp ý luật (câu đầu vẫn là gọi 999), không chỉ đọc số khẩn cấp.
+  for (const q of ['bạn trai đánh em có kiện được không', 'bị vợ đánh có báo công an được không', 'đồng nghiệp đánh tôi có kiện được không']) assert.equal(isEmergency(q), false, q);
+  for (const q of ['em bị đánh', 'bị đánh chảy máu', 'cấp cứu với']) assert.equal(isEmergency(q), true, q);
+});
+
 test('hỏi AI thì ý đó cũng nằm trong tài liệu gửi kèm', async () => {
   for (const [q, part] of [['em làm nhà hàng tháng nào cũng tăng ca mà lương y vậy thì sao', /20%/], ['anh em em thuê nhà bị đòi đặt cọc bốn tháng', /hai tháng|2 tháng/], ['xe buýt trả tiền mặt với quẹt thẻ khác nhau chỗ nào', /3 MOP/]]) assert.match((await documents(q)).facts, part, q);
 });
@@ -110,6 +175,19 @@ test('gọi "ê sen" rồi hỏi thật: không bị coi là tán gẫu', async 
   const { smallTalk } = await import('../js/services/sen-du-lieu.js');
   for (const q of ['ê sen mấy tuổi thì được vào casino chơi', 'sen ơi bao nhiêu tuổi được vào sòng bài']) { const heard = await hear(q); assert.equal(smallTalk(q, heard), false, q); assert.equal(factAsked(heard)?.id, 'casino-tuoi', q); }
   for (const q of ['sen mấy tuổi rồi', 'kể chuyện cười đi', 'sen dễ thương quá']) assert.equal(smallTalk(q, await hear(q)), true, q);
+});
+
+test('một phần câu của lượt 4 (tools/sen-10000-4.mjs): visa, hải quan, phạt đường phố, chuyện báo công an; câu nhờ AI thì phần lớn vẫn kèm đúng bài', async () => {
+  const [{ grade3 }, { make4 }, { searchDocs }] = [await import('../tools/sen-10000-3.mjs'), await import('../tools/sen-10000-4.mjs'), await import('../js/services/sen-tra.js')];
+  const rows = await grade3(await make4(), (k) => k % 25 === 3);
+  const part = (kq) => rows.filter((r) => r.kq === kq);
+  assert.ok(rows.length > 300);
+  assert.ok(part('đúng').length / rows.length > 0.93, `đúng ${part('đúng').length}/${rows.length}`);
+  assert.ok(part('sai').length / rows.length < 0.01, part('sai').map((r) => r.q).join(' | '));
+  assert.deepEqual(rows.filter((r) => r.group === 'bẫy' && r.kq === 'sai').map((r) => r.q), []);
+  const docOf = (id) => { const f = FACTS.find((x) => x.id === id); return f.law ?? `y:${id}`; };
+  const helped = part('AI').filter((r) => { const got = searchDocs(r.heard).map((d) => d.id); return r.y.split(':').pop().split('/').some((id) => got.includes(docOf(id))); });
+  assert.ok(helped.length >= part('AI').length / 2, `${helped.length}/${part('AI').length} câu nhờ AI có đúng bài`);
 });
 
 test('một phần câu của lượt 3 (tools/sen-10000-3.mjs): hầu hết đáp đúng ngay, câu bẫy không nhầm câu nào', async () => {
