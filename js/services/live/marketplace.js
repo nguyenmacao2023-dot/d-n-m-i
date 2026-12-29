@@ -15,6 +15,7 @@ import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
 import { isDay, validateListing, listingFields, validateStore, storeFields, cleanAttributes, cleanPlace, cleanSeller, cleanSource, assertValid } from '../rules.js';
 import { plainRef } from '../links.js';
+import { sweepVideos } from '../video.js';
 import { listingPhoto, storeWithPhotos, dropFiles, toDrop, personPhoto } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
@@ -319,6 +320,7 @@ export async function deleteListing(id) {
   // Không xóa được dòng nào mà tin cũng không còn: lần trước đã xóa xong, chỉ mất câu trả lời.
   if (!await api.remove('listings', [['id', `eq.${id}`]]) && await getListing(id)) throw new Error(t('error.ownListingOnly'));
   await drop('listing-images');
+  if (hasFeature('video')) sweepVideos(); // video của tin vừa mất theo: dọn luôn, không đợi người khác tải lên
 }
 
 /* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */

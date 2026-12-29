@@ -10,7 +10,7 @@ Một bản đồ duy nhất ở `#/ban-do`, mười hai nhóm bật/tắt đư�
 
 Bản đồ người Việt cần `supabase/proposals/ban_do_viet.sql`; web chính chưa bật (`LIVE_READY.banDoViet`, `quanhDay`, `phongVien` trong `js/core/config.js`) thì vẫn chạy form và bảng duyệt cũ. Bảng duyệt mới ở `js/ui/spot-review.js`, lời mách ở `js/ui/tips.js`.
 
-Ảnh bà con gửi cho nơi trong danh mục cần thêm `supabase/proposals/anh_noi.sql` (web chính chưa chạy: `LIVE_READY.anhNoi`). Trang một nơi có nút "Gửi ảnh cho chỗ này", danh sách chỗ thiếu ảnh ở `#/gop-anh`, quản trị viên duyệt ở Quản trị → Địa điểm; duyệt rồi nơi đó mới hiện trên bản đồ. Mỗi nơi một ảnh, mỗi người tối đa 10 ảnh một ngày.
+Ảnh bà con gửi cho nơi trong danh mục cần thêm `supabase/proposals/anh_noi.sql`, rồi `anh_noi_khoa.sql` để ảnh đã gửi không tráo được (web chính chưa chạy: `LIVE_READY.anhNoi`). Trang một nơi có nút "Gửi ảnh cho chỗ này", danh sách chỗ thiếu ảnh ở `#/gop-anh`, quản trị viên duyệt ở Quản trị → Địa điểm; duyệt rồi nơi đó mới hiện trên bản đồ. Mỗi nơi một ảnh, mỗi người tối đa 10 ảnh một ngày.
 
 | Tệp | Việc |
 |---|---|

@@ -4,7 +4,7 @@ Tệp đang nằm ở kho `videos` (riêng tư) của Supabase. Đặt khóa R2 
 
 | Phần | Tệp |
 | --- | --- |
-| Bảng, quyền, hạn mức | `supabase/proposals/video.sql` (hoàn tác: `video_rollback.sql`) |
+| Bảng, quyền, hạn mức | `supabase/proposals/video.sql`, rồi `video_han_muc.sql` (hoàn tác theo thứ tự ngược: `*_rollback.sql`) |
 | Cấp đường dẫn ký sẵn, dọn kho | `supabase/functions/video/` (Verify JWT: tắt) |
 | Giao diện | `js/services/video.js`, `js/ui/video-field.js`, `js/ui/video.js` |
 
@@ -19,7 +19,8 @@ Gói Supabase miễn phí: khoảng 1 GB lưu trữ (chung với ảnh và chat)
 
 ## Trạng thái
 
-- Bản thử: đã chạy `video.sql` và triển khai hàm `video`, lưu ở Supabase.
+- Bản thử: đã chạy `video.sql` và triển khai hàm `video`, lưu ở Supabase. Chưa chạy `video_han_muc.sql`, chưa triển khai lại `video` và `account`.
+- Xóa tài khoản thì tệp video của người đó xóa ngay. Xóa tin hay bài thì web gọi dọn luôn; video mới tải chưa quá 3 giờ đợi lượt dọn sau.
 - Web chính: chưa bật (`video: false` trong `js/core/config.js`).
 
 ## Chuyển sang R2 (khi cần thêm chỗ)
@@ -35,6 +36,6 @@ CORS của kho (R2 > kho > Settings > CORS Policy):
 ## Trước khi bật trên web chính
 
 1. Thử tải và xem thật trên bản thử, bằng iPhone và Android.
-2. Chạy `video.sql`, triển khai hàm `video` ở dự án Production.
+2. Chạy `video.sql` rồi `video_han_muc.sql`, triển khai hàm `video` và `account` ở dự án Production.
 3. Đổi `video: true` trong `LIVE_READY`.
 4. Nếu sau này dùng R2: nêu trong trang quyền riêng tư rằng video lưu ở Cloudflare; nên dùng kho riêng cho web chính.

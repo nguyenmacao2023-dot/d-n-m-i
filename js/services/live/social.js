@@ -1,12 +1,13 @@
 // Cộng đồng từ Supabase. Kiểu trả về giống demo/social.js. Tin rao vặt trong dòng tin đọc thẳng từ bảng tin đăng,
 // "thích" một tin chính là "yêu thích" tin đó, nên giá, trạng thái và số đếm chỉ có một nguồn.
 import { t } from '../../core/i18n.js';
-import { PRESS_ID } from '../../core/config.js';
+import { PRESS_ID, hasFeature } from '../../core/config.js';
 import { readPress } from '../../core/bao-meo.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
+import { sweepVideos } from '../video.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles, toDrop } from './files.js';
@@ -181,6 +182,7 @@ export async function deletePost(id) {
   // Không xóa được dòng nào mà bài cũng không còn: lần trước đã xóa xong, chỉ mất câu trả lời.
   if (!await api.remove('posts', [['id', `eq.${id}`]]) && await getPost(id)) throw new Error(t('error.ownPostOnly'));
   await drop('post-images');
+  if (hasFeature('video')) sweepVideos(); // video của bài vừa mất theo
 }
 export async function toggleLike(id, on) {
   await toggleLink('post_likes', 'post_id', id, on);

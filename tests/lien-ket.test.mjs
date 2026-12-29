@@ -30,6 +30,13 @@ test('link ngoài, link giả dạng và trang không gắn được thì để 
   assert.equal(L.findRef(undefined), null);
 });
 
+test('viết hoa tên máy hay "?…" trước "#/" vẫn ra thẻ; dạng database không đếm được thì chỉ là chữ', () => {
+  for (const url of [`https://D-N-M-I-TAU.Vercel.App/tin/${UUID}`, `${LIVE}/?a#/tin/${UUID}`, `${LIVE}:443/index.html#/tin/${UUID}`, `http://[::1]:4173/tin/${UUID}`]) assert.equal(L.findRef(url)?.kind, 'tin', url);
+  const { host } = new URL(LIVE);
+  for (const url of [`https://%64${host.slice(1)}/tin/${UUID}`, `https://ｄ${host.slice(1)}/tin/${UUID}`, `https:////${host}/tin/${UUID}`, `${LIVE}\\tin\\${UUID}`,
+    `${LIVE}/x/../tin/${UUID}`, `${LIVE}?a#/tin/${UUID}`, `http://127.1/tin/${UUID}`]) assert.equal(L.findRef(url), null, url);
+});
+
 test('ghép link vào chữ và thay link bằng nhãn khi hiện một dòng xem trước', () => {
   assert.equal(L.withRef('  Xem nhé  ', `${LIVE}/tin/${UUID}`), `Xem nhé\n${LIVE}/tin/${UUID}`);
   assert.equal(L.withRef('   ', `${LIVE}/tin/${UUID}`), `${LIVE}/tin/${UUID}`);

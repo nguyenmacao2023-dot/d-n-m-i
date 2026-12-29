@@ -1,0 +1,20 @@
+-- Kiểm thử anh_noi_khoa.sql (database đã có anh_noi.sql). KSQ quản trị viên, KSP người gửi ảnh.
+reset role; select set_config('request.jwt.claim.sub', '', false); truncate t.log; delete from private.throttle;
+insert into auth.users (id) select t.id(k) from unnest(array['KSQ','KSP']) k on conflict do nothing;
+insert into public.user_roles values (t.id('KSQ'), 'admin') on conflict do nothing;
+create function t.ks(f text) returns text language sql stable as $$ select t.id('KSP') || '/' || f $$;
+create function t.ks_tai(f text) returns text language sql stable as $$ select format('insert into storage.objects (bucket_id, name) values (''listing-images'', %L)', t.ks(f)) $$;
+grant execute on function t.ks(text), t.ks_tai(text) to authenticated;
+select t.login('KSP');
+select t.allowed('tải ảnh muốn gửi cho một nơi', t.ks_tai('noi.jpg'));
+select public.add_shot(t.id('ks-1'), 'koi-kei-bakery', 'Koi Kei', t.ks('noi.jpg'));
+select t.allowed('tệp còn đó thì quy tắc cho qua để kho báo trùng', t.ks_tai('noi.jpg'));
+select t.login('KSQ'); select public.show_shot(t.id('ks-1')); select t.login('KSP');
+delete from storage.objects where name = t.ks('noi.jpg');
+select t.denied('ảnh đã duyệt: xóa rồi thì không tải ảnh khác đúng tên đó được', t.ks_tai('noi.jpg'));
+select t.allowed('ảnh tên khác vẫn tải được', t.ks_tai('khac.jpg'));
+select public.drop_shot(t.id('ks-1'));
+select t.allowed('rút ảnh rồi thì tên đó dùng lại được', t.ks_tai('noi.jpg'));
+reset role; delete from storage.objects where name like t.id('KSP') || '/%';
+select 'LỖI: ' || name from t.log where not ok;
+select count(*) filter (where ok) || ' đạt, ' || count(*) filter (where not ok) || ' lỗi' from t.log;

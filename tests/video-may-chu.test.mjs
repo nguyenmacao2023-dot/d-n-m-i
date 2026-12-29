@@ -131,3 +131,11 @@ test('dọn: mỗi video xóa ở đúng kho của nó; thiếu khóa R2 thì đ
   assert.deepEqual(called('/storage/v1/object/videos').body, { prefixes: [`${ID}.mp4`] });
   assert.deepEqual(calls.filter((c) => c.url.includes('video_forget')).map((c) => c.body.p_video), [ID]);
 }));
+test('kho Supabase: gửi lại tệp đã nằm trong kho mà chưa kịp báo xong thì bỏ tệp cũ rồi mới ký đường dẫn', () => supabaseMode(async () => {
+  const at = (part, method) => calls.findIndex((c) => c.url.includes(part) && (!method || c.method === method));
+  await ask(UPLOAD);
+  assert.ok(at('/storage/v1/object/videos', 'DELETE') >= 0 && at('/storage/v1/object/videos', 'DELETE') < at('/object/upload/sign/'));
+  state.head = 404; // chưa có tệp: không xóa gì
+  assert.equal((await ask(UPLOAD)).status, 200);
+  assert.equal(at('/storage/v1/object/videos', 'DELETE'), -1);
+}));

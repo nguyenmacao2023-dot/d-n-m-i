@@ -61,7 +61,7 @@ const call = async (handler, request) => {
 };
 const build = ({ allow = { ok: true, status: 204 }, engine = { say: async (text) => Buffer.from(`mp3:${text}`) }, env = 'preview' } = {}) => {
   const asked = []; const said = [];
-  const handler = createHandler({ env, ask: async (url, options) => { asked.push([url, options]); return { json: async () => ({ code: allow.code }), ...allow }; },
+  const handler = createHandler({ env, ask: async (url, options) => { if (url.endsWith('/auth/v1/user')) return { ok: true, status: 200 }; asked.push([url, options]); return { json: async () => ({ code: allow.code }), ...allow }; },
     load: async () => { if (!engine) throw new Error('chưa có tệp giọng'); return { say: (t) => { said.push(t); return engine.say(t); } }; } });
   return { handler, asked, said };
 };
@@ -92,7 +92,17 @@ test('máy chủ giọng: chưa đăng nhập, hết lượt, câu quá dài hay
 });
 test('máy chủ giọng: gọi trước để đánh thức, chỉ khởi động một lần', async () => {
   let loads = 0;
-  const handler = createHandler({ env: 'preview', load: async () => { loads++; return { say: async () => Buffer.from('x') }; } });
-  const [a] = await Promise.all([call(handler, { method: 'GET' }), call(handler, { method: 'GET' })]);
+  const handler = createHandler({ env: 'preview', ask: async () => ({ ok: true, status: 200 }), load: async () => { loads++; return { say: async () => Buffer.from('x') }; } });
+  const [a] = await Promise.all([call(handler, { method: 'GET', headers: signed }), call(handler, { method: 'GET', headers: signed })]);
   assert.equal(a.statusCode, 200); assert.equal(JSON.parse(a.body).ready, true); assert.equal(loads, 1);
+});
+test('máy chủ giọng: không đăng nhập hay mã bịa thì không làm máy chủ nạp bộ giọng', async () => {
+  let loads = 0;
+  const asked = [];
+  const handler = createHandler({ env: 'preview', ask: async (url) => { asked.push(url); return { ok: false, status: 401 }; }, load: async () => { loads++; return { say: async () => Buffer.from('x') }; } });
+  assert.equal((await call(handler, { method: 'GET' })).statusCode, 401);
+  assert.equal((await call(handler, { method: 'GET', headers: signed })).statusCode, 401);
+  assert.equal((await call(handler, { method: 'POST', headers: signed, body: { text: 'Dạ' } })).statusCode, 401);
+  assert.equal(loads, 0);
+  assert.ok(asked.every((u) => u.endsWith('/auth/v1/user')), 'mã bịa không được trừ lượt của ai');
 });

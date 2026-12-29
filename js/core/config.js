@@ -38,7 +38,7 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    viTriNhanh: người gửi Đăng nhanh gắn được vị trí; quick_posts_place.sql, đã chạy trên Production ngày 28/12/2026.
    goiY: gợi ý tin có sẵn cho người đang tìm; hàm push bản mới rồi listing_offers.sql, đã chạy trên Production ngày 28/12/2026.
    phongVien: doi_meo.sql, hàm push, van-phong, sen, viet-tin, viet-giup bản mới (công tắc từng bé và bé Phóng viên). banDoViet: ban_do_viet.sql. quanhDay: quanh_day.sql, rồi ban_do_dong.sql (24 loại, người làm nghề, Đi theo mình). Chạy đúng thứ tự đó; đã chạy trên Production ngày 28/12/2026.
-   anhNoi: anh_noi.sql (bà con gửi ảnh cho nơi trong danh mục, quản trị viên duyệt), chưa chạy trên Production.
+   anhNoi: anh_noi.sql rồi anh_noi_khoa.sql (bà con gửi ảnh cho nơi trong danh mục, quản trị viên duyệt), chưa chạy trên Production.
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn.
    saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql); chưa có thì ẩn nút và mục Sen nói sai trong Quản trị.
    giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.

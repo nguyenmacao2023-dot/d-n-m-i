@@ -99,6 +99,9 @@ const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => P
     const size = Number(body.size), seconds = Number(body.seconds), type = String(body.type);
     const store = hasR2() ? "r2" : "sb";
     const [made] = await rpc("video_reserve", { p_owner: me, p_mime: type, p_size: Number.isInteger(size) ? size : 0, p_seconds: Number.isInteger(seconds) ? seconds : 0, p_store: store });
+    // Gửi lại cùng tệp thì database trả lại tên cũ (video_han_muc.sql). Lần trước tải xong mà chưa kịp báo thì tệp còn đó và
+    // kho Supabase không cho ký đè: bỏ tệp đó rồi mới ký lại. Dòng trả về luôn là dòng chưa xác nhận.
+    if (store === "sb" && await sizeOf(store, made.key) !== null) await remove(store, made.key);
     // R2: loại tệp và dung lượng nằm trong chữ ký. Supabase: kho tự chặn loại lạ và tệp quá 20 MB, "done" so lại dung lượng.
     const url = store === "r2"
       ? await signed("PUT", made.key, 600, { "content-type": type, "content-length": String(size) })

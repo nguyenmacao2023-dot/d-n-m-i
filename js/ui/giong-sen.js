@@ -25,7 +25,8 @@ const rest = (ms) => { restUntil = Math.max(restUntil, Date.now() + ms); };
 /** Mở bảng Sen: đánh thức máy chủ trước. Không có thì dùng giọng của máy ngay từ câu đầu, kẻo câu "đợi Sen xíu" một giọng, câu trả lời một giọng. */
 export async function wakeVoice() {
   if (!voiceReady()) return;
-  const response = await fetch('/api/giong', { signal: AbortSignal.timeout(20000) }).catch(() => null);
+  const token = await accessToken().catch(() => null); // máy chủ chỉ nạp bộ giọng cho người đã đăng nhập
+  const response = await fetch('/api/giong', { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) }).catch(() => null);
   if (response?.status !== 200) rest(REST.broken);
 }
 

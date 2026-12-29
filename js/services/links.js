@@ -11,7 +11,12 @@ function parse(token) {
   let url;
   try { url = new URL(token); } catch { return null; }
   if (!Object.hasOwn(HOSTS, url.hostname) || url.username || url.password) return null;
-  const path = url.hash.startsWith('#/') ? url.hash.slice(1).split('?')[0] : url.pathname;
+  // Database đếm số lần gắn theo đúng chữ trong bình luận (link_limit_hoa.sql), nên chỉ nhận link viết thẳng:
+  // không mã hóa tên máy, không đổi gạch chéo, không đi vòng bằng "..". Viết hoa tên máy thì được.
+  const [, host = '', rest = '/'] = /^https?:\/\/([^/?#\\]+)(\/.*)?$/i.exec(token) ?? [];
+  const inHash = url.hash.startsWith('#/');
+  if (host.toLowerCase().replace(/:\d+$/, '') !== url.hostname || (!inHash && !rest.startsWith(url.pathname))) return null;
+  const path = inHash ? url.hash.slice(1).split('?')[0] : url.pathname;
   const m = PATH.exec(path);
   return m && { kind: m[1], id: m[2], hash: `#/${m[1]}/${m[2]}` };
 }

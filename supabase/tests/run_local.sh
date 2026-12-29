@@ -76,6 +76,11 @@ echo '--- video (bảng và hàm mới)'; db=video; goc=da_co; fresh; shape > "$
 sql -f "$here/proposals/video.sql"; check "$here/proposals/video_test.sql"
 sql -f "$here/proposals/video_rollback.sql"; shape > "$dir/sau"
 if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
+# Hai bản vá tiếp theo cho tệp đã chạy trên staging.
+goc=da_co; db=da_co_video; fresh; sql -f "$here/proposals/video.sql"; goc=da_co_video; db=video_han_muc; echo "--- $db"; try_one
+goc=co_merchant; db=da_co_link; fresh; sql -f "$here/proposals/link_limit.sql"; goc=da_co_link; db=link_limit_hoa; echo "--- $db"; try_one
+fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/link_limit_test.sql" # bản vá không làm hỏng bài thử cũ
+goc=da_du; db=da_co_anh; fresh; for f in soat_loi_1230 anh_noi; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_anh; db=anh_noi_khoa; echo "--- $db"; try_one
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
