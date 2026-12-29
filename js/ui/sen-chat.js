@@ -71,10 +71,11 @@ async function reply(text, { onWait, onText } = {}) {
   }
   // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
   const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
-  const chatty = Boolean(facts) && isSmallTalk(text);
+  const heard = facts ? await facts.hear(text) : text; // chữ tắt, chữ gõ sai, lời chào dài: tra theo câu đã gọn; AI vẫn đọc đúng câu người ta gõ
+  const chatty = Boolean(facts) && (isSmallTalk(text) || isSmallTalk(heard));
   if (chatty) facts.forgetOffer();
-  const how = Boolean(facts?.aboutApp(text));
-  const quick = chatty ? null : (await facts?.dataAnswer(text)) ?? (how ? null : quickAnswer(text));
+  const how = Boolean(facts?.aboutApp(heard));
+  const quick = chatty ? null : (await facts?.dataAnswer(heard)) ?? (how ? null : quickAnswer(heard));
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
@@ -84,11 +85,11 @@ async function reply(text, { onWait, onText } = {}) {
   onWait?.();
   // Bài pháp luật, thủ tục, địa điểm… đúng chuyện đang hỏi thì gửi kèm, để AI trả lời theo đó.
   const lately = history.findLast((m) => m.role === 'user')?.content;
-  const { facts: docs = '', sources = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(text, lately)).catch(() => null)) || {};
+  const { facts: docs = '', sources = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately)).catch(() => null)) || {};
   let ai;
-  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(text), ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
+  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(heard), ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
-    const spare = sources.length && !how ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
+    const spare = sources.length && !how ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(heard, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
@@ -98,10 +99,10 @@ async function reply(text, { onWait, onText } = {}) {
   const cards = use.map((n) => sources[n - 1]).filter(Boolean);
   const look = cards.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
   const talk = history.slice(-2).map((m) => m.content).join(' ');
-  let found = look && facts ? await facts.lookUp(look, text, talk) : null;
+  let found = look && facts ? await facts.lookUp(look, heard, talk) : null;
   // "Để Sen tìm cho nha" mà không ghi tìm gì: tra luôn theo lời người hỏi, đừng để người ta chờ suông.
   const promised = !look && !cards.length && !topic && !offer && facts && emptyPromise(said);
-  if (promised) found = await facts.dataAnswer(text, { loose: true });
+  if (promised) found = await facts.dataAnswer(heard, { loose: true });
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
   if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
