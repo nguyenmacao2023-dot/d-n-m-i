@@ -142,7 +142,6 @@ export const NOI_PHOTOS = {
   'tin-hau-temple-coloane': ['Saber568438', 'CC BY-SA 4.0', 'File:%E8%B7%AF%E7%92%B0%E5%A4%A9%E5%90%8E%E5%8F%A4%E5%BB%9F.jpg'],
   'tin-hau-temple-taipa': ['Underwaterbuffalo', 'CC BY-SA 4.0', 'File:Tin_Hau_Temple,_Taipa_01.jpg'],
   'triangle-garden': ['Doraemon.tvb', 'CC BY-SA 3.0', 'File:Jardim_Triangular_01.jpg'],
-  'union-hospital-station-lrt': ['Fei0316', 'CC BY-SA 4.0', 'File:Macau_LRT_Islands_Hospital_Station_construction_2_-_202307.jpg'],
   'victoria-hotel': ['LN9267', 'CC BY-SA 4.0', 'File:Macau_Victoria_Hotel_17-04-2024(1).jpg'],
   'waldo-hotel': ['whhalbert', 'CC BY 2.5', 'File:Hotel_Waldo,_Macau_(2006).jpg'],
   'wu-yee-sun-library-of-the-university-of-macau-e2': ['LN9267', 'CC BY-SA 4.0', 'File:UM_Wu_Yee_Sun_Library_03-09-2025(1).jpg'],
