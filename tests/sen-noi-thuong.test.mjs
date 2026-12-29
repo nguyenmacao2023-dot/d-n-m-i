@@ -54,7 +54,7 @@ test('kể chuyện có nhắc tên nơi, tên việc thì không đáp như đa
 
 test('tên chỗ gõ sai một chữ vẫn ra đúng chỗ, tên đúng thì để yên', async () => {
   for (const [q, want] of [['số điện thoại Lodnoner Macao', /Londoner Macao/], ['giờ này Wynn Plaace còn mở không', /Wynn Palace/], ['Di tch Thánh Phaolô ở đâu', /Di tích Thánh Phaolô/], ['có ai tuyển người ở Làng Coloan không', /^Dạ|^(?!Chắc)/]]) assert.match((await ask(q)).text, want, q);
-  for (const q of ['Pho Mak Mak ở đâu', 'Lisboa ở đâu', 'Portas do Entendimento là chỗ gì']) assert.equal(await hear(q), q);
+  for (const q of ['Pho Mak Mak ở đâu', 'quán Zuzu Lala Lala ở đâu', 'Lisboa ở đâu', 'Portas do Entendimento là chỗ gì']) assert.equal(await hear(q), q);
 });
 
 test('câu đời thường hỏi kiểu miền Nam: ngày mai, ngày âm, thời tiết, giờ xe, quán còn mở', async () => {

@@ -170,12 +170,13 @@ export function tidy(text, keep = null, names = NO_NAMES) {
     const better = unglue(w, bare) ?? unslip(w, bare) ?? names.fix(raw[i], raw[i - 2] ?? '', raw[i + 2] ?? '');
     if (better) parts[i] = say(better);
   }
-  // Nói vấp: "xe nào nào tới", "bảo tàng ờ Grand Prix".
+  // Nói vấp: "xe nào nào tới", "bảo tàng ờ Grand Prix". Hai chữ cùng viết hoa đầu ("Pho Mak Mak") là tên riêng, kể cả nơi chưa hiện trên bản đồ.
+  const named = (w) => /^\p{Lu}\p{Ll}/u.test(w ?? '');
   for (let i = 0; i < parts.length; i += 2) {
     if (locked(i) || !parts[i]) continue;
     const w = parts[i].toLowerCase();
     if (w === 'không' && parts[i + 4] === 'biết') continue; // "có quán việt không, không biết nữa"
-    const again = parts[i + 1] === ' ' && parts[i + 2]?.toLowerCase() === w && !/\d/.test(w) && !TWICE.has(w) && !names.pair(raw[i], raw[i]);
+    const again = parts[i + 1] === ' ' && parts[i + 2]?.toLowerCase() === w && !/\d/.test(w) && !TWICE.has(w) && !names.pair(raw[i], raw[i]) && !(named(parts[i]) && named(parts[i + 2]));
     if (again || (i && i < parts.length - 1 && FILLER.has(w))) { parts[i] = ''; parts[i + 1] = ''; }
   }
   const whole = parts.join('').replace(/\s+/g, ' ').trim();
