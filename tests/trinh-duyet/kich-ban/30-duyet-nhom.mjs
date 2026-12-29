@@ -174,7 +174,7 @@ export default [
     const good = { ...draft('ready'), title: 'Bán bàn còn tốt', description: 'Còn dùng tốt, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] };
     x.s.quick.push({ ...row('một', good), user_id: WHO.sep }, { ...row('hai', { ...good, title: 'Bán tủ gỗ', description: 'Tủ ba ngăn ở Cotai.', attributes: [] }), user_id: WHO.sep, phone: '66999888' });
     const page = await x.open('#/duyet-tin', { user: WHO.sep });
-    const card = page.locator('article', { hasText: 'Bán tủ gỗ' });
+    const card = page.locator('article[data-quick]', { hasText: 'Bán tủ gỗ' }); // bảng xem trước đã đóng còn giữ thẻ mẫu cùng tên
     await card.locator('[data-fill] [name=condition]').selectOption('Đã qua sử dụng');
     for (const part of ['[data-look]', '.quick-lead', 'h3']) {
       await card.locator(part).click();
@@ -183,7 +183,7 @@ export default [
       await page.click('#sheet [data-action=close-sheet]');
     }
     page.once('dialog', (d) => d.accept());
-    await page.locator('article', { hasText: 'Bán bàn còn tốt' }).locator('[data-publish]').click();
+    await page.locator('article[data-quick]', { hasText: 'Bán bàn còn tốt' }).locator('[data-publish]').click();
     await page.click('[data-posted] a');
     await page.waitForFunction(() => location.hash.startsWith('#/tin/') && document.querySelector('#main h1')?.textContent.includes('Bán bàn còn tốt'));
   }],
