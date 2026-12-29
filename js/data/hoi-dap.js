@@ -96,7 +96,7 @@ export const FACTS = [
   { id: 'den-bu', law: 'nghi-truoc-han', q: 'Bị cho nghỉ trước hạn được đền bao nhiêu?', src: `${LEAFLET}fire_compensation_viet.pdf`,
     ask: `${DUOI} .*(den|boi thuong|${MAY} (tien|ngay luong|thang luong)|tro cap)|(den|boi thuong|tro cap) .*(duoi|sa thai|thoi viec|cho nghi|truoc han|mat viec)|(cham dut|cat|pha|huy) hop dong .*(den|boi thuong)|(bi )?cho nghi truoc (han|khi het)`,
     not: `(co|mang) (bau|thai)|thue nha|chu nha|phong|tai nan|thu viec`,
-    a: 'Chủ cho nghỉ không có lý do chính đáng khi hợp đồng còn hạn thì đền 3 ngày lương cơ bản cho mỗi tháng còn lại. Còn 7 tháng thì được 21 ngày lương. Không báo trước 15 ngày thì cộng thêm lương của những ngày thiếu. Chủ còn phải lo tiền về nước. Hỏi Cục Lao động 2871 7810.' },
+    a: 'Chủ cho nghỉ không có lý do chính đáng khi hợp đồng còn hạn thì đền 3 ngày lương cơ bản cho mỗi tháng còn lại. Còn 7 tháng thì được 21 ngày lương; một ngày lương là lương tháng chia 30. Không báo trước 15 ngày thì cộng thêm lương của những ngày thiếu. Chủ còn phải lo tiền về nước. Hỏi Cục Lao động 2871 7810.' },
   { id: 'bao-truoc', law: 'nghi-truoc-han', q: 'Nghỉ việc phải báo trước mấy ngày?', src: LABOUR,
     ask: `${NGHI} .*bao (chu |cho chu |cong ty |cho cong ty |sep )?(truoc|som)|bao (chu |cho chu |cong ty |sep )?truoc .*(${NGHI}|nghi)|(${DUOI}|chu (muon )?cho nghi) .*bao truoc|${NGHI} .*bao (chu|cong ty|sep) .*(${MAY}|bao lau)|${NGHI} .*truoc (${MAY}|bao lau)|${NGHI} .*(noi|bao|xin) .*truoc|(tu )?nghi truoc (han|khi het)|cho nghi .*${MAY} ngay truoc|cho nghi .*\\d+ ngay truoc|bao co \\d+ ngay .*nghi`,
     not: 'thu viec|chu nha|nha tro|tra nha|phong|bao so|nghi viec o nha',
