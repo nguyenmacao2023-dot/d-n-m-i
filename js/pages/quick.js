@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { hasFeature } from '../core/config.js';
-import { timeAgo } from '../core/format.js';
+import { timeAgo, formatPrice } from '../core/format.js';
 import { refresh, navigate } from '../core/router.js';
 import { getUser, loadProfile } from '../services/session.js';
 import { cleanSource, validateListing } from '../services/rules.js';
@@ -195,7 +195,7 @@ export async function reviewQuickPage() {
   const preview = ({ made: { values, images }, missing, fillable, fields, loading }) => {
     const place = values.place?.name;
     return html`<div class="quick-preview" data-preview><div class="quick-lead">${loading ? icon('image-off') : images[0] && html`<img src="${images[0]}" alt="">`}</div>
-      <h3>${values.title}</h3>${values.price && html`<p><b>${Number(values.price).toLocaleString('vi-VN')} ${values.currency}</b></p>`}
+      <h3>${values.title}</h3>${values.price && html`<p><b>${formatPrice(Number(values.price))} ${values.currency}</b></p>`}
       <p class="muted small">${[getCategory(values.category)?.name, place, values.phone || t('quick.noPhone')].filter(Boolean).join(' · ')}</p>
       <details><summary>${t('quick.readAll')}</summary><p style="white-space:pre-line">${values.description}</p></details>
       ${missing.length > 0 && html`<p class="small" data-missing><b>${t(fillable ? 'quick.fill' : 'quick.missing')}</b> ${missing.join(' · ')}</p>`}
@@ -371,7 +371,7 @@ export async function reviewQuickPage() {
 function pickMany(list, publish) {
   const form = openSheet(t('quick.publishAll', { n: list.length }), html`<form class="quick-pick">
     ${list.some((x) => x.notes.length) && html`<p class="muted small">${t('quick.pickNote')}</p>`}
-    ${list.map((x) => html`<label class="consent"><input type="checkbox" value="${x.id}"${x.notes.length ? '' : html` checked`}><span><b>${x.title}</b>${x.price && html`<br>${Number(x.price).toLocaleString('vi-VN')} ${x.currency}`}${x.notes.map((w) => html`<small>• ${w}</small>`)}</span></label>`)}
+    ${list.map((x) => html`<label class="consent"><input type="checkbox" value="${x.id}"${x.notes.length ? '' : html` checked`}><span><b>${x.title}</b>${x.price && html`<br>${formatPrice(Number(x.price))} ${x.currency}`}${x.notes.map((w) => html`<small>• ${w}</small>`)}</span></label>`)}
     <button type="submit" class="btn btn-primary btn-block"></button></form>`).querySelector('form'); // không gắn vào bảng trượt: bảng dùng lại mãi nên sự kiện sẽ chồng lên nhau
   const button = form.querySelector('[type=submit]');
   const chosen = () => [...form.querySelectorAll('input:checked')].map((x) => x.value);

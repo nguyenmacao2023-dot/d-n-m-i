@@ -34,8 +34,8 @@ export default [
     await page.locator('#main .need-switch a').nth(1).click();
     await page.waitForURL(/can=1/);
     await page.locator('#main .tag-want', { hasText: 'Cần mua' }).first().waitFor();
-    const count = await page.locator('#main .tile').count();
-    x.same(await page.locator('#main .tile .tag-want').count(), count, 'Lẫn tin của người có');
+    // Danh sách cũ cũng có nhãn "Cần mua": đợi tới khi mọi ô đều là tin cần, tức danh sách đã vẽ lại.
+    await x.until(async () => await page.locator('#main .tile').count() === await page.locator('#main .tile .tag-want').count(), 'Lẫn tin của người có');
     x.ok(await fits(page), 'Tràn ngang');
     await page.locator('#main .market-bar [data-category=cong-nghe]').click();
     await page.locator('#main .market-bar [data-category=cong-nghe][aria-current]').waitFor();

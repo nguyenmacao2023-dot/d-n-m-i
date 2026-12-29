@@ -36,8 +36,9 @@ export const dayBanner = () => html`<section class="db" data-day-banner aria-rol
 export const bannerCredits = () => ORDER.map((k) => TIMES[k].photo());
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** Dải vuốt ngang: đếm vị trí, kéo bằng chuột, bấm để đi. onMove(i) gọi khi thẻ đứng giữa đổi. */
-export function dragTrack(track, onMove) {
+/** Dải vuốt ngang: đếm vị trí, kéo bằng chuột, bấm để đi. onMove(i) gọi khi thẻ đứng giữa đổi.
+ * signal: báo sang trang khác (js/main.js). Người nghe trên window giữ cả trang cũ trong bộ nhớ, nên phải gỡ ngay, không đợi tới lần sự kiện sau. */
+export function dragTrack(track, onMove, signal) {
   const items = () => [...track.children];
   const middle = (el) => el.offsetLeft + el.offsetWidth / 2 - track.offsetLeft;
   const index = () => { const at = track.scrollLeft + track.clientWidth / 2; const far = items().map((el) => Math.abs(middle(el) - at)); return far.indexOf(Math.min(...far)); };
@@ -76,13 +77,14 @@ export function dragTrack(track, onMove) {
     setTimeout(() => track.dispatchEvent(new CustomEvent('dropped')), 0);
   };
   const stop = new AbortController();
+  signal?.addEventListener('abort', () => stop.abort(), { once: true });
   window.addEventListener('pointermove', (e) => { if (!track.isConnected) stop.abort(); else move(e); }, { signal: stop.signal });
   window.addEventListener('pointerup', drop, { signal: stop.signal });
   window.addEventListener('pointercancel', () => { from = null; track.classList.remove('is-dragging'); }, { signal: stop.signal });
   return { index, go, tell, count: () => items().length };
 }
 
-export function mountDayBanner(root) {
+export function mountDayBanner(root, signal) {
   const box = root.querySelector('[data-day-banner]');
   if (!box) return;
   let view;
@@ -97,7 +99,7 @@ export function mountDayBanner(root) {
       box.querySelectorAll('[data-db]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.db === key)));
       box.querySelectorAll('.db-slide').forEach((s, n) => { s.inert = n !== i; });
     };
-    view = dragTrack(box.querySelector('.db-track'), names);
+    view = dragTrack(box.querySelector('.db-track'), names, signal);
     view.go(at, false);
     view.tell();
   };
@@ -105,5 +107,5 @@ export function mountDayBanner(root) {
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-db]'); if (b) view.go(slidesFor().findIndex((s) => s.key === b.dataset.db)); });
   // Qua mốc giờ thì đổi tại chỗ, không tải lại trang.
   const again = () => { if (!box.isConnected) { window.removeEventListener('ctm17:period', again); return; } box.innerHTML = String(inner()); start(); const top = root.querySelector('.market-photo'); if (top) top.src = heroPhoto().src; };
-  window.addEventListener('ctm17:period', again);
+  window.addEventListener('ctm17:period', again, { signal }); // mốc giờ cách nhau nhiều tiếng: không gỡ theo trang thì mỗi lần vào trang Chợ lại dồn thêm một bản
 }

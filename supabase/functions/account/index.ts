@@ -104,7 +104,8 @@ async function recover(req: Request, body: Record<string, unknown>) {
   const hash = await hashCode(body.code);
   const user = await rpc("account_use_recovery", { p_username: username, p_hash: hash });
   if (!user) throw new Refuse(400, "recovery_wrong"); // không nói rõ sai tên hay sai mã
-  const changed = await call(`/auth/v1/admin/users/${user}`, { password }, { method: "PUT" });
+  // Đứt mạng giữa chừng cũng phải trả lại mã, không thì người dùng mất đường vào. Lỡ đã đổi được thì mã cũ còn dùng được cũng không sao.
+  const changed = await call(`/auth/v1/admin/users/${user}`, { password }, { method: "PUT" }).catch(() => ({ ok: false, status: 0, data: null }));
   if (!changed.ok) {
     await rpc("account_set_recovery", { p_user: user, p_hash: hash }); // trả lại mã cũ vì chưa đổi được mật khẩu
     if (changed.data?.error_code === "weak_password") throw new Refuse(400, "password_weak");
@@ -120,6 +121,7 @@ async function recover(req: Request, body: Record<string, unknown>) {
 async function whoIs(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
   const me = token ? await call("/auth/v1/user", undefined, { method: "GET", token }) : null;
+  if (me?.status === 429) throw new Refuse(429, "too_many"); // không phải hết phiên
   if (!me?.ok) throw me && me.status >= 500 ? new Error(`user ${me.status}`) : new Refuse(401, "sign_in");
   return me;
 }

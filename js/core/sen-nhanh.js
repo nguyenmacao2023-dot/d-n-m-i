@@ -77,7 +77,10 @@ const INTO = /\d.* (ra|sang|qua|thanh) (tien )?(mop|pataca|hkd|cny|usd|vnd|do la
 const UNIT = { nghin: 1e3, ngan: 1e3, k: 1e3, trieu: 1e6, tr: 1e6 };
 /** "500 pataca bằng bao nhiêu tiền Việt" → { amount: 500, from: 'MOP', to: 'VND' }; không phải câu đổi tiền thì null. */
 export function parseMoney(text) {
-  const typed = spokenNumbers(text).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/(?<![\p{L}])tệ(?![\p{L}])/gu, 'cny');
+  // "2tr5", "3k5", "2 triệu 5" là hai triệu rưỡi, ba nghìn rưỡi, hai triệu rưỡi: tính ra số trước, kẻo chỉ đọc được số 5.
+  const whole = text.toLowerCase().replace(/(\d+)\s*(triệu|trieu|tr|k)\s*(\d{1,3})(?![\d.,\p{L}])(?!\s*(?:trăm|mươi|nghìn|ngàn|k(?!\p{L})))/gu,
+    (_, a, unit, b) => ` ${Math.round(Number(`${a}.${b}`) * UNIT[unit === 'triệu' ? 'trieu' : unit])} `);
+  const typed = spokenNumbers(whole).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/(?<![\p{L}])tệ(?![\p{L}])/gu, 'cny');
   const said = fold(typed).replace(/[^a-z0-9.$]+/g, ' ');
   if (!/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may|doi \d.* (ra|sang|qua))\b/.test(said) && !INTO.test(said)) return null;
   if (/\b(dong thue|thue (thu nhap|luong)|phat|le phi)\b/.test(said) && !/\btien (viet|macau|macao|ma cao)\b|\bdoi\b/.test(said)) return null; // hỏi thuế, tiền phạt chứ không phải đổi tiền
@@ -89,9 +92,9 @@ export function parseMoney(text) {
   }
   const amount = Number(found[1]) * (UNIT[found[2]] ?? 1);
   const at = MONEY.map(([code, re]) => [code, said.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]).map(([code]) => code);
-  // "2 triệu bằng bao nhiêu pataca": không nói đồng gì thì số nghìn, triệu là tiền Việt.
+  // "2 triệu bằng bao nhiêu pataca", "500k bằng bao nhiêu pataca": không nói đồng gì thì số nghìn, triệu là tiền Việt.
   // Hỏi lại câu gốc, vì "2 triệu" lúc này đã đổi thành 2000000.
-  if (/\b(trieu|nghin|ngan|tr)\b/.test(fold(text)) && at.length === 1 && at[0] !== 'VND' && said.search(MONEY.find(([c]) => c === at[0])[1]) > said.search(/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/)) at.unshift('VND');
+  if (/\b(trieu|nghin|ngan|tr|k)\b|\d(tr|k)(?=\d|\b)/.test(fold(text)) && at.length === 1 && at[0] !== 'VND' && said.search(MONEY.find(([c]) => c === at[0])[1]) > said.search(/\b(bao nhieu|doi ra|doi duoc|doi sang|bang may|la may)\b/)) at.unshift('VND');
   const [from, to = from === 'VND' ? 'MOP' : 'VND'] = at;
   // Vài chục "đồng" là tiền Macao nói quen miệng ("một giờ 45 đồng"), không phải tiền Việt.
   return from && from !== to && amount > 0 && amount < 1e12 && !(from === 'VND' && amount < 1000) ? { amount, from, to } : null;

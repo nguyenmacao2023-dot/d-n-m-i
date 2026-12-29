@@ -17,6 +17,8 @@ export async function paintAnonAuthor(box, kind, id, label) {
 export const reviewReport = (id, status) => api.rpc('review_report', { p_report: id, p_status: status });
 export const hideContent = (type, id, hidden) => api.rpc('moderate_content', { p_type: type, p_id: id, p_hidden: hidden });
 export const setStoreVerified = (id, verified) => api.rpc('set_store_verified', { p_store: id, p_verified: verified });
+/** Quản trị bỏ lời hẹn đến xác minh (chủ quán không còn chờ, hoặc đã hẹn nhầm). */
+export const dismissVisit = (id) => api.rpc('dismiss_visit_request', { p_store: id });
 export async function listMembers(query) {
   const rows = await api.rpc('admin_members', { p_query: query });
   const photoOf = await photosOfPeople(rows.map((m) => m.id));

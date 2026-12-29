@@ -15,7 +15,7 @@ import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
 import { isDay, validateListing, listingFields, validateStore, storeFields, cleanAttributes, cleanPlace, cleanSeller, cleanSource, assertValid } from '../rules.js';
 import { plainRef } from '../links.js';
-import { listingPhoto, storeWithPhotos, dropFiles, personPhoto } from './files.js';
+import { listingPhoto, storeWithPhotos, dropFiles, toDrop, personPhoto } from './files.js';
 
 const ALL = 500; // mức chặn cho các danh sách không phân trang
 export const isId = (id) => /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i.test(id ?? '');
@@ -292,6 +292,7 @@ export async function saveListing(input, id = null) {
   const me = requireUser();
   // Sửa tin đã xóa ở máy khác: hàm của database sẽ tạo lại tin, nên phải hỏi trước.
   const [old] = id ? await api.select('listings', [['select', 'owner_id,category_data,listing_images(storage_path)'], ['id', `eq.${id}`], ['or', ownedBy('owner_id', me.id, await myAnon())]]) : [];
+  requireUser(); // phiên hết hạn giữa lúc đọc thì tin tạm ẩn hay đã bán không còn thấy được: mời đăng nhập lại, đừng báo đã xóa
   if (id && !old) throw new Error(t('error.listingGone'));
   assertValid(validateListing(input, { isNew: !id, old: old?.category_data }));
   const { category, attributes, place, seller, proxy, source, ...fields } = listingFields(input);
@@ -313,10 +314,11 @@ export async function renewListing(id) { requireUser(); await api.rpc('renew_lis
 export const setListingAvailable = (id, available) => change(id, { is_available: available });
 export async function deleteListing(id) {
   requireUser();
-  const paths = await pathsOf(id);
+  const drop = toDrop(id, await pathsOf(id));
+  requireUser(); // phiên hết hạn giữa lúc đọc thì mời đăng nhập lại
   // Không xóa được dòng nào mà tin cũng không còn: lần trước đã xóa xong, chỉ mất câu trả lời.
   if (!await api.remove('listings', [['id', `eq.${id}`]]) && await getListing(id)) throw new Error(t('error.ownListingOnly'));
-  await dropFiles('listing-images', paths);
+  await drop('listing-images');
 }
 
 /* Thông báo do database tạo khi có người thích, bình luận, trả lời, theo dõi, hoặc khi có đơn xin làm thương gia. */

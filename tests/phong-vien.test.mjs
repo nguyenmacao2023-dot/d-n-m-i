@@ -63,6 +63,14 @@ test('Thổ địa: chỉ giữ lời nhắn AI chắc là xấu, che số đi�
   db = { near_brain_next: [{ id: 'a', text: 'Nhậu đi' }, { id: 'b', text: 'vay gọi 6234 5678' }] }; says = ['{"items":[{"i":0,"bad":false},{"i":1,"bad":true},{"i":7,"bad":true}]}'];
   assert.deepEqual(await call('near'), [200, { read: 2 }]); assert.doesNotMatch(JSON.stringify(ai()[0].body), /5678/); assert.deepEqual(calls.at(-1).body, { p_key: 'k', p_bad: ['b'] });
 });
+test('Thổ địa: database có mark thì chỉ báo đọc xong lời nhắn AI đã trả lời; AI hỏng thì không báo', async () => {
+  db = { near_brain_next: [{ id: 'a', text: 'Nhậu đi', mark: 'm1' }, { id: 'b', text: 'vay nhanh', mark: 'm2' }, { id: 'c', text: 'Cà phê', mark: 'm3' }] }; says = ['{"items":[{"i":0,"bad":false},{"i":1,"bad":true}]}'];
+  assert.deepEqual(await call('near'), [200, { read: 3 }]);
+  assert.deepEqual(calls.filter((c) => c.name.startsWith('near_brain_')).map((c) => [c.name, c.body.p_bad ?? c.body.p_items]).slice(1), [['near_brain_save', ['b']], ['near_brain_done', [{ id: 'a', mark: 'm1' }, { id: 'b', mark: 'm2' }]]]);
+  const { error } = console; console.error = () => {};
+  says = ['không phải JSON']; assert.equal((await call('near'))[0], 502); assert.ok(!calls.some((c) => c.name === 'near_brain_done'));
+  console.error = error;
+});
 test('dọn ảnh Quanh đây đã tắt', async () => { db = { near_trash: ['u/a.jpg'], 'listing-images': [] }; assert.deepEqual(await call('sweep'), [200, { gone: 1 }]); assert.deepEqual(calls.map((c) => [c.name, c.method]), [['near_trash', 'POST'], ['listing-images', 'DELETE'], ['near_trash', 'POST']]); assert.deepEqual(calls[1].body, { prefixes: ['u/a.jpg'] }); });
 
 test('câu đố tiếng Quảng: chữ Hán và đáp án lấy từ kho; mèo lỡ nói đáp án thì viết lại', async () => {

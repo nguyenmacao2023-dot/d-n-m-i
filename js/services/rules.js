@@ -242,3 +242,6 @@ export function validateMerchant({ shopName, about }) {
 export const interest = (p) => p.likeCount + 2 * p.commentCount;
 /** Đủ dữ liệu mới gọi là "Đang thịnh hành": ít nhất 5 bài trong 7 ngày qua, mỗi bài từ 5 điểm. */
 export const isTrending = (posts, now = Date.now()) => posts.filter((p) => now - Date.parse(p.createdAt) <= 7 * 86400000 && interest(p) >= 5).length >= 5;
+
+/** Nháp tin đã có gì đáng giữ chưa. Chỉ chọn loại tin rồi bỏ đi thì coi như nháp trống. */
+export const hasListingText = (d) => Boolean(d && (d.title || d.description || d.price || d.phone || cleanPlace(d.place)));

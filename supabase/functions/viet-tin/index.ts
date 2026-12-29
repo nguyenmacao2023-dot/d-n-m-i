@@ -4,7 +4,7 @@
 // tùy chọn SEN_API_URL, VIET_TIN_XAI_MODEL). Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Viết xong thì một lượt AI khác soát từng bài: tự chép lại thông tin từ ảnh gốc, so với bản nháp, bù chỗ thiếu, bỏ chỗ bịa, viết lại theo khuôn (soat.js). VIET_TIN_SOAT=off để tắt.
 // {photos, id}: quản trị viên nhờ AI nhìn lại các ảnh đã cắt: bỏ ảnh dính chữ hay trùng, gọt mép, chọn ảnh bìa.
-// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50). Cần quick_posts_ai.sql và quick_posts_answer.sql.
+// Tùy chọn: VIET_TIN_MODEL, VIET_TIN_DAILY (số tin tự viết tối đa một ngày, mặc định 50; mỗi người 10, chủ chợ không tính). Cần quick_posts_ai.sql và quick_posts_answer.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { arrange, pickLessons, dropStray } from "./tach.js";
 import { readPosts, missed, noteMissed } from "./chuan.js";
@@ -94,6 +94,13 @@ async function rpc(name: string, key: string, token: string, body: unknown = {})
   const res = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
   return res.ok ? (res.status === 204 ? true : await res.json()) : null;
 }
+/** Còn lượt trong ngày không. Đếm trong database (account_throttle), đếm lỗi thì coi như hết. */
+const room = async (key: string, max: number) => await rpc("account_throttle", SERVICE, SERVICE, { p_key: key, p_max: max, p_seconds: 86400 }) === true;
+/** Chủ chợ đăng cả loạt ảnh một lúc nên không bị trần riêng; vẫn chịu trần chung trong ngày. */
+async function isAdmin(user: string) {
+  const res = await fetch(`${URL_}/rest/v1/user_roles?role=eq.admin&user_id=eq.${user}&select=user_id`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
+  return res.ok && ((await res.json()) as unknown[]).length > 0;
+}
 /** Đọc, sửa bảng tin chờ bằng khóa máy chủ. Chỉ dùng sau khi đã biết người gọi là ai. */
 async function table(method: string, query: string, body?: unknown) {
   const res = await fetch(`${URL_}/rest/v1/quick_posts?${query}`, { method, headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, "content-type": "application/json", prefer: "return=representation" }, body: body ? JSON.stringify(body) : undefined });
@@ -114,9 +121,15 @@ price chỉ là con số. currency là một trong MOP, HKD, CNY, USD, VND. area
 
 type Part = { text: string } | { image: string };
 
-async function askClaude(parts: Part[], slugs: string[]) {
-  const client = new Anthropic({ apiKey: KEY, timeout: 120000, maxRetries: 1 });
-  const reply = await client.beta.messages.create({
+async function askClaude(parts: Part[], slugs: string[], until: number) {
+  // Một hạn chung cho cả lượt gọi lại của SDK: tính riêng từng lượt thì hai lượt vượt quá giờ người duyệt chờ.
+  const wait = until - Date.now();
+  const client = new Anthropic({ apiKey: KEY, timeout: wait, maxRetries: 1 });
+  const stop = new AbortController();
+  let timer;
+  // SDK có thể đang nghỉ chờ gọi lại (tới một phút) nên không chỉ dựa vào signal: hết hạn là trả lời ngay.
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { stop.abort(); reject(new Error("ai timeout")); }, wait); });
+  const request = client.beta.messages.create({
     model: MODEL, max_tokens: 16000, system: SYSTEM,
     // Haiku chưa có chuyển mô hình dự phòng phía máy chủ.
     ...(MODEL.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
@@ -126,7 +139,8 @@ async function askClaude(parts: Part[], slugs: string[]) {
       const [, media_type, data] = /^data:(image\/\w+);base64,(.*)$/.exec(p.image)!;
       return { type: "image", source: { type: "base64", media_type, data } };
     }) }],
-  });
+  }, { signal: stop.signal });
+  const reply = await Promise.race([request, late]).finally(() => clearTimeout(timer));
   const text = reply.content.find((b: { type: string }) => b.type === "text");
   return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
 }
@@ -134,10 +148,10 @@ async function askClaude(parts: Part[], slugs: string[]) {
 /** Một câu hỏi có ảnh tới nơi bán lại, nhận về chữ JSON. GPT hỏng thì minimax trả lời thay. */
 async function askEyes(system: string, parts: Part[], wait: number): Promise<string> {
   const end = Date.now() + wait; // hai lượt gộp lại vẫn không quá wait
-  const once = async (model: string) => {
+  const once = async (model: string, until = end) => {
     const gpt = model.startsWith("gpt-");
     const res = await fetch(`${XAI_API}/chat/completions`, {
-      method: "POST", headers: { authorization: `Bearer ${gpt ? GPT_KEY : XAI_KEY}`, "content-type": "application/json" }, signal: AbortSignal.timeout(Math.max(1, end - Date.now())),
+      method: "POST", headers: { authorization: `Bearer ${gpt ? GPT_KEY : XAI_KEY}`, "content-type": "application/json" }, signal: AbortSignal.timeout(Math.max(1, until - Date.now())),
       body: JSON.stringify({ model, ...(gpt ? {} : { max_tokens: 8000, thinking: { type: "disabled" } }), response_format: { type: "json_object" },
         messages: [{ role: "system", content: system }, { role: "user", content: parts.map((p) => ("text" in p ? { type: "text", text: p.text } : { type: "image_url", image_url: { url: p.image } })) }] }),
     });
@@ -146,7 +160,8 @@ async function askEyes(system: string, parts: Part[], wait: number): Promise<str
     if (choice?.finish_reason !== "stop") throw new Error("ai empty");
     return String(choice.message?.content ?? "");
   };
-  return await once(XAI_MODEL).catch((error) => { if (!XAI_MODEL.startsWith("gpt-")) throw error; return once("minimax-m4"); });
+  if (!XAI_MODEL.startsWith("gpt-")) return await once(XAI_MODEL);
+  return await once(XAI_MODEL, end - wait * 0.4).catch(() => once("minimax-m4")); // GPT treo thì vẫn chừa 40% giờ cho minimax
 }
 
 /** Người soát xem từng bài một, cùng lúc. Hỏng bài nào thì giữ bản nháp bài đó và nói rõ là chưa soát. */
@@ -177,12 +192,14 @@ async function edit(drafts: Draft[], post: Post, categories: Category[], learnt:
   }));
 }
 
-async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string, hasPhone: boolean, model = XAI_MODEL) {
+async function askReseller(parts: Part[], slugs: string[], shotCount: number, sentAt: string, hasPhone: boolean, until: number, model = XAI_MODEL) {
   const gpt = model.startsWith("gpt-");
+  const wait = Math.min(120000, until - Date.now());
+  if (wait < 5000) throw new Error("ai timeout"); // hết giờ: không gọi thêm cho tốn tiền
   const res = await fetch(`${XAI_API}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${gpt ? GPT_KEY : XAI_KEY}`, "content-type": "application/json" },
-    signal: AbortSignal.timeout(120000),
+    signal: AbortSignal.timeout(wait),
     body: JSON.stringify({
       // GPT không nhận max_tokens và thinking.
       model, ...(gpt ? {} : { max_tokens: 8000, thinking: { type: "disabled" } }), response_format: { type: "json_object" },
@@ -230,9 +247,11 @@ async function write(post: Post, categories: Category[]) {
   ];
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
-  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone));
-  const spare = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), "minimax-m4");
-  const posts = KEY ? await askClaude(parts, slugs) : await full(reseller).then((out) => out ?? Promise.reject(new Error("ai empty"))).catch((error) => {
+  // Người duyệt chỉ chờ 145 giây: mọi lượt viết xong trong 130 giây, GPT (kể cả lần thử lại) tối đa 80 giây để còn giờ cho minimax.
+  const until = started + 130000;
+  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), XAI_MODEL.startsWith("gpt-") ? started + 80000 : until);
+  const spare = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), until, "minimax-m4");
+  const posts = KEY ? await askClaude(parts, slugs, until) : await full(reseller).then((out) => out ?? Promise.reject(new Error("ai empty"))).catch((error) => {
     if (!XAI_MODEL.startsWith("gpt-")) throw error;
     console.error(`viet-tin ${XAI_MODEL}: ${error.message}`);
     return full(spare);
@@ -273,11 +292,22 @@ Deno.serve(async (req) => {
     if (!user) return answer(403, { code: "denied" });
     if (!READY || await resting(token)) return answer(503, { code: "not_ready" });
     const since = (ms: number) => new Date(Date.now() - ms).toISOString();
-    if ((await table("GET", `select=id&ai_tried_at=gt.${since(86400000)}&limit=${DAILY}`)).length >= DAILY) return answer(429, { code: "limit" });
-    // Đánh dấu trước khi gọi AI: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
-    const mine = await table("PATCH", `user_id=eq.${user}&draft=is.null&ai_tried_at=is.null&or=(created_at.gt.${since(600000)},answered_at.gt.${since(600000)})`, { ai_tried_at: new Date().toISOString() });
-    if (mine.length) EdgeRuntime.waitUntil(writeMine(mine.slice(0, 2), input.categories));
-    return answer(202, { queued: Math.min(mine.length, 2) });
+    const waiting = await table("GET", `select=id&user_id=eq.${user}&draft=is.null&ai_tried_at=is.null&or=(created_at.gt.${since(600000)},answered_at.gt.${since(600000)})&order=created_at&limit=2`);
+    const mine: Post[] = [];
+    let spent = false;
+    const own = waiting.length && !await isAdmin(user);
+    for (const { id } of waiting) {
+      // Đánh dấu trước khi đếm và gọi AI, chỉ đúng tin sắp viết: gọi hai lần cùng lúc cũng chỉ tốn tiền một lần.
+      const [post] = await table("PATCH", `id=eq.${id}&draft=is.null&ai_tried_at=is.null`, { ai_tried_at: new Date().toISOString() });
+      if (!post) continue;
+      // Đếm trong database nên xóa tin chờ cũng không mở lại được lượt. Lượt riêng đếm trước, để một người không ăn hết phần chung.
+      if ((!own || await room(`viet-tin:mine:${user}`, 10)) && await room("viet-tin:mine", DAILY)) { mine.push(post); continue; }
+      await table("PATCH", `id=eq.${id}`, { ai_tried_at: null });
+      spent = true;
+      break;
+    }
+    if (mine.length) EdgeRuntime.waitUntil(writeMine(mine, input.categories));
+    return spent && !mine.length ? answer(429, { code: "limit" }) : answer(202, { queued: mine.length });
   }
 
   // Database tự kiểm tra quyền quản trị: người khác gọi hàm này nhận lỗi và không tốn tiền AI.
@@ -289,7 +319,7 @@ Deno.serve(async (req) => {
   if (Array.isArray(input.photos)) {
     const photos = input.photos.filter((p: unknown) => typeof p === "string" && p.length < 1500000 && /^data:image\/(?:jpeg|png|webp);base64,/.test(p)).slice(0, 8);
     if (!photos.length || photos.length !== input.photos.length || !XAI_KEY) return answer(400, { code: "bad_request" });
-    if (await rpc("account_throttle", SERVICE, SERVICE, { p_key: "viet-tin:anh", p_max: 150, p_seconds: 86400 }) !== true) return answer(429, { code: "limit" });
+    if (!await room("viet-tin:anh", 150)) return answer(429, { code: "limit" });
     const reply = await askEyes(PHOTO_EDITOR, [...photos.flatMap((image: string, i: number) => [{ text: `Ảnh số ${i}:` }, { image }]), { text: `Tin: ${String(input.title ?? "").slice(0, 200)}` }], 25000).catch(() => "");
     const checked = readPhotoCheck(reply, photos.length);
     return checked ? answer(200, checked) : answer(502, { code: "no_answer" });

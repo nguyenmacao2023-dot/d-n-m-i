@@ -15,7 +15,7 @@ import { openLogin, openGate, quickLogin } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater, canInvite } from '../services/push.js';
-import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
+import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified, dismissVisit } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
@@ -24,7 +24,7 @@ import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError, isDeviceAccount, hasDeviceAccount } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setBlocked, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
-import { REPORT_REASONS, LIMITS } from '../services/rules.js';
+import { REPORT_REASONS, LIMITS, hasListingText } from '../services/rules.js';
 import { toggleFavorite, dropFavorites, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
 /** Địa chỉ để gửi cho người khác. Trên Vercel, các trang dưới đây có địa chỉ riêng kèm tên và ảnh (api/page.mjs); nơi khác, hoặc trang khác, dùng địa chỉ có dấu #.
@@ -164,6 +164,15 @@ async function decide(id, approve, reply) {
   refresh();
 }
 
+/** Rời tài khoản trên máy này: tắt chia sẻ vị trí và thông báo đẩy khi phiên còn dùng được, rồi mới đăng xuất. */
+async function leave() {
+  if (readStore('near-live', null)) await import('../services/near-live.js').then((m) => m.endLive()).catch((error) => console.warn(error));
+  clearSeen(); clearDrafts(); clearOutbox();
+  await Promise.all([disablePush(), closePush()]);
+  await signOut();
+  clearDrafts(); clearOutbox();
+}
+
 const handlers = {
   back: (el) => goBack(el.dataset.fallback),
   retry: () => refresh(),
@@ -192,12 +201,14 @@ const handlers = {
   'quick-login': (el) => quickLogin(el),
   chat: async (el) => {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
+    const from = location.hash;
     const id = await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing));
+    if (location.hash !== from) return; // đã sang trang khác trong lúc chờ: không kéo người dùng về
     navigate(buildHash(`/tro-chuyen/${id}`, { soan: el.dataset.text })); // câu soạn sẵn chỉ nằm trong ô nhập, người dùng tự gửi
   },
   call: async (el) => { const { placeCall } = await import('./call.js'); placeCall(el.dataset.id); },
   calls: async (el) => { const on = el.getAttribute('aria-checked') !== 'true'; await setCallSetting(on); toast(t(on ? 'call.turnedOn' : 'call.turnedOff')); refresh(); },
-  'chat-accept': async (el) => { await respondRequest(el.dataset.id, true); toast(t('chat.accepted')); if (location.hash.startsWith('#/tro-chuyen/')) refresh(); else navigate(`#/tro-chuyen/${el.dataset.id}`); },
+  'chat-accept': async (el) => { const from = location.hash; await respondRequest(el.dataset.id, true); toast(t('chat.accepted')); if (location.hash !== from) return; if (from.startsWith('#/tro-chuyen/')) refresh(); else navigate(`#/tro-chuyen/${el.dataset.id}`); },
   'chat-decline': async (el) => { await respondRequest(el.dataset.id, false); toast(t('chat.declined')); refresh(); },
   'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
     ${!d.empty && html`<button data-action="report" data-type="conversation" data-id="${d.id}">${icon('flag')}<span>${t('chat.report')}</span></button>`}
@@ -218,7 +229,7 @@ const handlers = {
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
   /* Xóa nháp và tin chưa gửi trước: đăng xuất có thể chờ mạng lâu, đóng tab lúc đó thì chúng không được ở lại máy. */
-  logout: async () => { if (readStore('near-live', null)) await import('../services/near-live.js').then((m) => m.endLive()).catch((error) => console.warn(error)); const device = isDeviceAccount(); clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { const device = isDeviceAccount(); await leave(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     if (!l) { toast(t('fav.removed')); refresh(); return; } // tin vừa bán hoặc bị ẩn
@@ -293,7 +304,7 @@ const handlers = {
   /* Đăng tin mới giống tin cũ. Đang có nháp khác thì hỏi trước, vì mỗi người chỉ có một nháp. */
   'copy-listing': ({ dataset: d }) => {
     const draft = readDraft('listing', requireUser().id);
-    if (!draft || !(draft.title || draft.description)) { closeSheet(); navigate(`#/dang-tin?tu=${d.id}`); return; }
+    if (!hasListingText(draft)) { closeSheet(); navigate(`#/dang-tin?tu=${d.id}`); return; }
     openSheet(t('copyAd.draftQ'), html`<p class="sheet-text">${t('copyAd.draftText', { title: draft.title || t('copyAd.untitled') })}</p>
       <div class="btn-row"><a class="btn btn-quiet" href="#/dang-tin" data-action="close-sheet">${t('copyAd.openDraft')}</a><button class="btn btn-primary" data-action="copy-listing-now" data-id="${d.id}">${t('copyAd.drop')}</button></div>`);
   },
@@ -357,6 +368,11 @@ const handlers = {
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-hide" data-type="place" data-id="${el.dataset.id}" data-to="1">${t('sug.hide')}</button></div>`),
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
   'ask-visit': async (el) => { el.disabled = true; try { await askVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
+  'dismiss-visit': async (el) => {
+    try { await dismissVisit(el.dataset.id); } catch (error) { throw error.code === 'PGRST202' ? new Error(t('admin.visitDropMissing')) : error; } // database chưa chạy tệp SQL có hàm này
+    toast(t('admin.visitDropped'));
+    refresh();
+  },
   'cancel-visit': async (el) => { el.disabled = true; try { await cancelVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
   boost: async (el) => { el.disabled = true; try { await boostStore(el.dataset.id); toast(t('shop.boost.done')); refresh(); } catch (error) { el.disabled = false; throw error; } },
   unboost: async (el) => { el.disabled = true; try { await unboostStore(el.dataset.id); toast(t('shop.boost.offDone')); refresh(); } catch (error) { el.disabled = false; throw error; } },
@@ -390,7 +406,8 @@ const handlers = {
   'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
     ${!isDemo && hasDeviceAccount() && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('fast.resetWarn')}</span></p>`}
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
-  reset: async () => { await Promise.all([disablePush(), closePush()]); clearStore(); location.hash = '#/'; location.reload(); },
+  // "Bạn sẽ đăng xuất": đăng xuất thật trước khi xóa, nếu không thì "Đi theo mình" vẫn để hình trên bản đồ mà máy không còn đường tắt.
+  reset: async () => { await leave(); clearStore(); location.hash = '#/'; location.reload(); },
 };
 
 // Nút đang gửi. Không dùng disabled: trình duyệt bỏ tiêu điểm khỏi nút bị tắt, người dùng bàn phím phải đi lại từ đầu trang.

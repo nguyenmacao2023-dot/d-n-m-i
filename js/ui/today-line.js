@@ -8,11 +8,12 @@ import { getWeather, checkWeather, getForecast } from '../services/weather.js';
 import { getRates, checkRates, onRates, vndPer } from '../services/rates.js';
 import { watchWeather, degrees, warningBar } from './today.js';
 import { say } from './lunar-text.js';
+import { formatPrice } from '../core/format.js';
 import { civicPhoto } from '../data/civic-photos.js';
 
 export const tempText = () => { const { data, status } = getWeather(); return data ? degrees(data.temp) : status === 'loading' ? '…' : t('tl.noTemp'); };
 /** 1 MOP đổi ra bao nhiêu đồng, theo nguồn tỷ giá của trang; chưa có thì trả chuỗi rỗng. */
-export const mopText = () => { const { data } = getRates(); return data ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(vndPer(data, 'MOP'))}đ` : ''; };
+export const mopText = () => { const { data } = getRates(); return data ? `${formatPrice(Math.round(vndPer(data, 'MOP')))}${lang === 'vi' ? 'đ' : ' VND'}` : ''; };
 export const lunarShort = () => { const l = toLunar(todayInMacao()); return `${l.day}/${l.month}`; };
 export const holidayToday = () => eventsOn(todayInMacao())[0]?.name ?? '';
 /** Lời chúc đi cùng câu chào, chỉ vào đúng dịp. */

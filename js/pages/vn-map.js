@@ -11,7 +11,7 @@ import { topBar, avatar, photo, notFound, notice, emptyState } from '../ui/compo
 import { buildHash, parseHash, replaceRoute, pageNumber } from '../core/router.js';
 import { listStores, getStore, countAdsByArea, listRooms } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
-import { listPlaces, getPlace } from '../services/places.js';
+import { listPlaces, getPlace, canStick } from '../services/places.js';
 import { inMacao, loadBus, nearest, metres } from '../services/bus.js';
 import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap, hasSauna, saunaPlaces } from '../services/vn-map.js';
 import { logHit } from '../services/shops.js';
@@ -47,7 +47,7 @@ const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<b
   : p.address ? html`<a class="btn ${cls}" href="${directionsUrl({ address: p.address, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a>` : '');
 const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}">${t('vm.details')}</a>`;
 const freeRooms = (v) => `${t('shop.map.free', { n: v.n })}${v.from ? ` · ${t('land.from', { price: formatPrice(v.from) })} MOP` : ''}`;
-const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy ? html`<small class="vm-price">${freeRooms(p.vacancy)}</small>` : hasShops && p.source === 'store' && p.kind === 'nha-tro' && html`<small class="muted">${t('shop.map.full')}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
+const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy ? html`<small class="vm-price">${freeRooms(p.vacancy)}</small>` : hasShops && p.vacancy === null && p.source === 'store' && p.kind === 'nha-tro' && html`<small class="muted">${t('shop.map.full')}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
   ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`
@@ -96,7 +96,7 @@ export async function mapPage() {
   let isNamed = parseHash().query.lop !== undefined; // địa chỉ có ghi nhóm hay không
   const wantsAds = () => Object.keys(AD_GROUPS).some((g) => on.has(g));
   let rooms = null; // phòng trọ theo khu, chỉ ở bản đồ người Việt; null: chưa đọc được, khi đó dùng con số theo khu vực lớn
-  let free = new Map(); // phòng còn trống của từng chủ trọ
+  let free = null; // phòng còn trống của từng chủ trọ, chỉ đọc ở bản đồ người Việt; null: chưa đọc, khi đó không nói là còn hay hết
   const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn ? listRooms().catch(quiet) : null]); if (list) { rooms = roomSpots(list); free = vacancies(list); } return n; };
   const allAds = (muc = '') => [...(isVn && rooms ? rooms : []), ...areaAds(counts).filter((p) => (muc ? p.kind === muc && !rooms : !(isVn && rooms && p.kind === 'nha-tro')))];
   const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
@@ -262,7 +262,7 @@ export async function mapPage() {
       };
       const update = () => {
         const { q, khu, vung, muc } = state();
-        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store', 'sauna'].includes(p.source), tone: p.kind === 'sauna' ? 'sauna' : p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free ? free.get(p.id) ?? null : undefined })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store', 'sauna'].includes(p.source), tone: p.kind === 'sauna' ? 'sauna' : p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
         paintChips(muc);
         ads = muc && muc !== 'nha-tro' ? [] : findOnMap(allAds(muc), { q, khu, vung, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
@@ -276,7 +276,7 @@ export async function mapPage() {
       const reload = async () => {
         if (reading || document.visibilityState !== 'visible') return;
         reading = true;
-        const before = JSON.stringify([...free]); // chủ trọ gạt hết phòng thì số tin theo khu không đổi, phải so cả số chỗ trống
+        const before = JSON.stringify([...(free ?? [])]); // chủ trọ gạt hết phòng thì số tin theo khu không đổi, phải so cả số chỗ trống
         const [newStores, newCommunity, newCounts] = await Promise.all([listStores({ isFresh: true }).catch(quiet), listPlaces({ isFresh: true }).catch(quiet), wantsAds() ? readAds() : counts]);
         reading = false;
         if (!mapBox.isConnected) return;
@@ -284,7 +284,7 @@ export async function mapPage() {
         if (newCommunity !== undefined) last[1] = newCommunity;
         if (newStores && newCommunity !== undefined) $('[data-stores-bad]')?.remove();
         const next = allPlaces(last[0] ?? [], last[1] ?? []).filter(isShown);
-        const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...free]) === before;
+        const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...(free ?? [])]) === before;
         if (isSameAds && JSON.stringify(next) === JSON.stringify(places)) return;
         if (newCounts) counts = newCounts;
         const had = chosen;
@@ -406,6 +406,7 @@ export async function mapPlacePage({ id }) {
   const top = { title: t('vm.title'), back: `#${PATH}` };
   const p = demo ?? sauna ?? (store ? fromStore(store) : place && fromPlace(place));
   if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'))}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
+  const sticker = place && await canStick(place).catch((error) => { console.warn(error); return false; }); // tem dán cửa; hỏi hỏng thì chỉ thiếu liên kết
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {
     title: p.name, nav: 'home',
@@ -422,7 +423,7 @@ export async function mapPlacePage({ id }) {
       <dl class="facts card law-facts">${fact(t('vm.groups'), p.groups.map((g) => t(`vm.group.${g}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('land.price'), p.price)}${fact(t('land.hours'), p.hours)}${fact(t('place.address'), p.address)}${fact(t('hours.today'), p.openingHours && todayHours(p.openingHours))}</dl>
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
-      ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
+      ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}">${sticker && html`<a href="#/to-roi/tem-ban-do/${p.id}">${icon('qr-code')}<span>${t('tem.link')}</span>${icon('chevron-right')}</a>`}<button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
         ${getUser()?.role === 'admin' && html`<button data-action="ask-hide-place" data-id="${p.id}" data-name="${p.name}">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${demo && notice(t('vm.demoDetail'))}
       <div data-tips></div><section data-stops></section></div>`,

@@ -124,7 +124,8 @@ export function openDirections(to, { mode = 'transit', track = null, note = '', 
         ${walks && route.total > FAR_WALK && html`<p class="notice">${icon('bus')}<span>${t('dir.far')}</span></p>`}
         <details class="dir-steps" open><summary>${t('dir.steps')}${icon('chevron-down')}</summary><ol>${e.stepsOf(route).map(stepRow)}<li><span class="dir-turn is-end">${icon('check')}</span><span>${t('dir.arrive', { name: to.name })}</span></li></ol></details>` };
   };
-  const paint = () => {
+  /* keep: người kia vừa nhích, giữ nguyên chỗ người xem đang phóng to hay kéo tới. */
+  const paint = ({ keep = false } = {}) => {
     if (!alive()) return;
     const typed = Boolean(start?.text);
     const url = start && routeUrl(start, to, state.mode);
@@ -139,7 +140,7 @@ export function openDirections(to, { mode = 'transit', track = null, note = '', 
       ${now.lines && html`<p class="bus-hint">${now.lines.some((l) => l.kind === 'guess') && html`${t('dir.guess')} `}${t('dir.source')}</p>`}
       <h3 class="dir-h">${t('dir.others')}</h3>
       <div class="btn-row dir-apps"><a class="btn btn-quiet" data-dir-go href="${url || spotUrl(to)}" target="_blank" rel="noopener noreferrer">${icon('navigation')}Google Maps${icon('external-link')}</a>${phone && html`<a class="btn btn-quiet" data-dir-app href="${phone}">${icon('map-pin')}${t('dir.phoneApp')}</a>`}</div>`);
-    map?.show({ from: typed ? null : start, to, lines: now.lines, stops: now.stops });
+    map?.show({ from: typed ? null : start, to, lines: now.lines, stops: now.stops, keep });
   };
   const choose = (next) => {
     start = next;
@@ -192,7 +193,7 @@ export function openDirections(to, { mode = 'transit', track = null, note = '', 
       if (!next) { clearInterval(tick); box.querySelector('[data-dir-note] span').textContent = lost; return; }
       if (metres(next, to) < 20) return;
       to = { ...to, ...next };
-      paint();
+      paint({ keep: true });
     }, 9000);
   }
   let timer;

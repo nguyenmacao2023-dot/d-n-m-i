@@ -20,8 +20,15 @@ const fixed = { facts: ['Bún 50 một tô', 'Chả 30', 'Bán 7h đến 11h'], 
 
 test('soát xong: sửa giá, bù giờ bán, giữ khung ảnh, người bán, số điện thoại và ảnh của từng món', () => {
   const got = applyEdit(draft, JSON.stringify(fixed), opts);
-  assert.deepEqual([got.verdict, got.title, got.items.map((i) => [i.price, i.photo]), got.crops, got.seller, got.phone, got.area, got.warnings, got.checked], ['ready', 'Bún chả nóng mỗi sáng', [['50', 2], ['30', 1]], draft.crops, 'Lan', '66551203', 'taipa', [], true]);
+  assert.deepEqual([got.verdict, got.title, got.items.map((i) => [i.price, i.photo]), got.crops, got.seller, got.phone, got.area, got.warnings, got.checked], ['ask', 'Bún chả nóng mỗi sáng', [['50', 2], ['30', 1]], draft.crops, 'Lan', '66551203', 'taipa', ['Thiếu giá'], true]); // nháp "ask" có cảnh báo: người duyệt tự quyết
   assert.doesNotMatch(got.description, /6655/);
+});
+test('người soát không được xóa cảnh báo của bản nháp, hay tự nâng "ask" có cảnh báo thành "ready"', () => {
+  const scam = { ...draft, ask_message: 'Cọc bao nhiêu?', warnings: ['Đòi chuyển cọc trước khi xem phòng: nghi lừa đảo.'] };
+  const got = applyEdit(scam, JSON.stringify({ ...fixed, warnings: ['Ảnh mờ'] }), opts);
+  assert.deepEqual([got.verdict, got.ask_message, got.warnings], ['ask', 'Cọc bao nhiêu?', ['Đòi chuyển cọc trước khi xem phòng: nghi lừa đảo.', 'Ảnh mờ']]);
+  assert.equal(applyEdit({ ...draft, warnings: [] }, JSON.stringify(fixed), opts).verdict, 'ready'); // nháp không cảnh báo gì thì vẫn được nâng
+  assert.deepEqual(applyEdit(scam, JSON.stringify({ ...fixed, warnings: scam.warnings }), opts).warnings, scam.warnings); // không ghi hai lần
 });
 test('người soát tự thêm số không có trong bài gốc thì nhắc người duyệt', () => { assert.match(applyEdit(draft, JSON.stringify({ ...fixed, description: 'Bún chả nóng, giao hàng phí 15.' }), opts).warnings[0], /15/); });
 test('bài ghi đã bán thì người soát cũng không cho đăng ngay', () => { assert.equal(applyEdit(draft, JSON.stringify({ ...fixed, description: 'Đã bán hết hàng rồi nhé mọi người.' }), opts).verdict, 'ask'); });

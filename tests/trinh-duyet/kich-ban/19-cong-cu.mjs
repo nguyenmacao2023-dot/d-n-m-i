@@ -18,6 +18,10 @@ export default [
     await put(form, 'per', 'giờ');
     await put(form, 'amount', '30');
     x.ok(has(await text(page, '[data-verdict=low]'), 'thiếu 5 MOP'), 'Không báo thấp hơn mức tối thiểu');
+    await put(form, 'amount', '34.96');
+    x.ok(has(await text(page, '[data-verdict=low]'), 'thiếu 0.04 MOP'), 'Thiếu vài xu mà ghi thiếu 0');
+    x.ok(has(await text(page, '.pay-board .is-given'), '34.96 MOP'), 'Số đã nhập bị làm tròn');
+    await put(form, 'amount', '30');
     await put(form, 'extra', '10');
     await put(form, 'times', '1.5');
     x.ok(has(await text(page, '.pay-extra'), '450 MOP'), 'Tiền làm thêm sai: 30 x 10 x 1,5');

@@ -245,3 +245,14 @@ test('tỷ giá hôm nay, chỗ bán món gì', async () => {
   for (const [q, id] of [['bánh mì việt nam bán ở đâu', 'viet'], ['chỗ nào bán rau việt nam', 'grocer'], ['ở đâu có bán bún', 'viet']]) assert.equal(wantedPlace(q)?.id, id, q);
   for (const q of ['mình bán phở ở taipa', 'bán xe ở đâu cho lẹ', 'muốn bán bún thì đăng chỗ nào']) assert.equal(wantedPlace(q), null, q);
 });
+
+test('đổi tiền: "500k" là tiền Việt, "2tr5" và "2 triệu 5" là hai triệu rưỡi', () => {
+  assert.deepEqual(parseMoney('500k bằng bao nhiêu pataca'), { amount: 500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('2tr5 bằng bao nhiêu pataca'), { amount: 2500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('3 triệu 250 đổi ra bao nhiêu mop'), { amount: 3250000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('2 triệu 5 bằng bao nhiêu pataca'), { amount: 2500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('3k5 pataca đổi ra bao nhiêu'), { amount: 3500, from: 'MOP', to: 'VND' });
+  assert.deepEqual(parseMoney('2 triệu 5 trăm nghìn bằng bao nhiêu mop'), { amount: 2500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('1 triệu 200 nghìn đổi ra bao nhiêu mop'), { amount: 1200000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('500k mop đổi ra bao nhiêu'), { amount: 500000, from: 'MOP', to: 'VND' });
+});

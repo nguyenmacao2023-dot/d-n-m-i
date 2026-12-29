@@ -81,13 +81,14 @@ export async function postPageView({ id }) {
         e.preventDefault();
         if (sending) return;
         sending = true;
+        const sent = input.value;
         try {
-          const c = await addComment({ postId: id, parentId, content: withRef(input.value, kept?.key === id ? kept.url : ''), clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
+          const tag = kept?.key === id ? kept : null;
+          const c = await addComment({ postId: id, parentId, content: withRef(sent, tag?.url ?? ''), clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
           clientId = crypto.randomUUID();
           setReply(null);
-          input.value = '';
-          kept = null;
-          input.blur();
+          if (kept === tag) kept = null; // mục gắn thêm trong lúc chờ thì để cho câu sau
+          if (input.value === sent) { input.value = ''; input.blur(); } // đang gõ câu tiếp trong lúc chờ thì giữ nguyên
           await refresh();
           document.querySelector(`[data-comment="${c.id}"]`)?.scrollIntoView({ block: 'center' });
           toast(t(isDemo ? 'comment.savedDemo' : 'comment.saved'));

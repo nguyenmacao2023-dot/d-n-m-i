@@ -12,6 +12,8 @@ const HOME_M = 300;
 const STEP_M = 12; // nhích chưa tới chừng này thì chưa gửi
 const QUICK = 7000; // hai lần gửi cách nhau ít nhất
 const BEAT = 60000; // đứng yên cũng báo một lần, để người khác biết ứng dụng vẫn đang mở
+const BLUR_M = 500; // sai số hơn chừng này thì không dùng làm điểm chia sẻ
+export const isRough = (at) => Boolean(at && at.accuracy > BLUR_M);
 let run = null;
 const listeners = new Set();
 
@@ -27,13 +29,13 @@ const setState = (state) => { if (run && run.state !== state) { run.state = stat
 /** Hỏi vị trí của máy một lần. */
 export const locate = () => new Promise((done, fail) => {
   if (!navigator.geolocation) { fail(new Error('no-gps')); return; }
-  navigator.geolocation.getCurrentPosition(({ coords }) => done({ lat: coords.latitude, lng: coords.longitude }), fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+  navigator.geolocation.getCurrentPosition(({ coords }) => done({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }), fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
 });
 
 async function send() {
   const mine = run;
+  if (mine && Date.parse(mine.endsAt) <= Date.now()) { drop(); return; } // hết giờ thì dừng, kể cả khi đang không có vị trí
   if (!mine?.at || mine.busy || document.hidden) return; // chỉ gửi khi ứng dụng đang hiện trên màn hình
-  if (Date.parse(mine.endsAt) <= Date.now()) { drop(); return; }
   if (Date.now() - mine.sentAt < QUICK) return; // nhịp kiểm tra bên dưới sẽ gửi sau
   const moved = !mine.sent || metres(mine.sent, mine.at) >= STEP_M;
   if (!moved && Date.now() - mine.sentAt < BEAT) return;
@@ -63,10 +65,19 @@ function watch() {
   if (run.watching != null) navigator.geolocation.clearWatch(run.watching);
   if (!navigator.geolocation) { setState('denied'); return; }
   run.watching = navigator.geolocation.watchPosition(({ coords }) => {
-    if (!run || coords.accuracy > 500) return; // quá lệch thì đợi lần sau
-    run.at = { lat: coords.latitude, lng: coords.longitude };
+    if (!run) return;
+    const at = { lat: coords.latitude, lng: coords.longitude };
+    // Quá lệch thì đợi lần sau. Lệch mà vẫn thấy đã rời xa điểm cũ thì thôi báo lại điểm cũ như thể còn đứng đó.
+    if (coords.accuracy > BLUR_M) { if (run.at && metres(run.at, at) > coords.accuracy) run.at = null; return; }
+    run.at = at;
     send();
-  }, (error) => { if (error.code === 1) setState('denied'); }, { enableHighAccuracy: true, maximumAge: 5000 });
+  }, (error) => {
+    if (error.code !== 1 || !run) return; // mất sóng định vị một lúc thì đợi, chỉ xử lý khi bị tắt quyền
+    run.at = null;
+    run.sent = null;
+    setState('denied');
+    pauseNear(run.id).catch((e) => console.warn('Chưa ẩn được điểm', e.message));
+  }, { enableHighAccuracy: true, maximumAge: 5000 });
   if (run.isAwake) navigator.wakeLock?.request('screen').then((lock) => { if (run) run.lock = lock; else lock.release(); }, () => {}); // máy tiết kiệm pin có thể từ chối
 }
 const onShow = () => { if (!document.hidden && run) { run.at = null; watch(); } }; // vừa mở lại: hệ điều hành đã ngắt việc theo dõi vị trí
@@ -90,6 +101,8 @@ export function startLive({ id, endsAt, at = null, isAwake = false }) {
   watch();
   tell();
 }
+/** Bấm thêm giờ thì máy đang gửi phải biết giờ mới, không thì tự dừng theo giờ cũ. */
+export function extendLive(endsAt) { if (!run) return; run.endsAt = endsAt; save(); tell(); }
 /** Mở lại ứng dụng khi lượt chia sẻ còn giờ thì chạy tiếp. */
 export function resumeLive() {
   const kept = readStore(KEY, null);

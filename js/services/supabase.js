@@ -159,19 +159,35 @@ export async function recover({ username, code, password }) {
   if (done.signedIn) await keepOnlyThisDevice();
   return done;
 }
-export async function newRecoveryCode(password) {
+/* Việc cần phiên đăng nhập của hàm "account". Máy chủ bảo phiên hỏng thì làm mới một lần rồi gửi lại, như authed():
+   đồng hồ máy chạy sai thì mã đã hết hạn mà máy tưởng còn. Đã đổi sang người khác thì không gửi lại.
+   onLost: lệnh đã đi mà không biết máy chủ làm tới đâu. */
+async function accountAsMe(body, onLost) {
   const used = await token();
   if (!used) throw new AuthRequiredError(t('error.auth'));
-  return (await account({ action: 'new-code', password }, used)).recoveryCode;
+  const who = auth.user.id;
+  const post = (with_) => account(body, with_).catch((error) => { if (error.code === 'network' || error.status >= 500) onLost?.(who); throw error; });
+  try { return await post(used); } catch (error) {
+    if (error.code !== 'sign_in') throw error;
+    await refresh(used);
+    if (auth?.user.id !== who || auth.access_token === used) throw error;
+    return post(auth.access_token);
+  }
+}
+export async function newRecoveryCode(password) {
+  try { return (await accountAsMe({ action: 'new-code', password })).recoveryCode; } catch (error) {
+    throw error.code === 'sign_in' ? new AuthRequiredError(t('error.auth')) : error;
+  }
 }
 /** Xóa hẳn tài khoản đang đăng nhập. Mã sign_in_again: tài khoản Google/Facebook cần đăng nhập lại rồi mới xóa được. */
+let lostDelete = null; // người đã bấm xóa mà câu trả lời không về
 export async function deleteAccount(password) {
-  const used = await token();
-  if (!used) throw new AuthRequiredError(t('error.auth'));
-  try { await account({ action: 'delete', password }, used); } catch (error) {
+  const who = auth?.user.id;
+  try { await accountAsMe({ action: 'delete', password }, (id) => { lostDelete = id; }); } catch (error) {
     if (error.code !== 'sign_in') throw error;
     setAuth(null);
-    throw new ApiError(t('delete.gone'), error);
+    // Chỉ nhắc "đã được xóa" khi trước đó có lệnh xóa mất câu trả lời. Còn lại máy chủ chưa làm gì cả.
+    throw new ApiError(t(lostDelete === who ? 'delete.gone' : 'delete.notDone'), error);
   }
   setAuth(null);
 }

@@ -65,8 +65,8 @@ function howTo(d) {
   const answer = text_([t(d.tell ? 'sen.tellIntro' : 'sen.quickIntro'), ...steps].join('\n'));
   return d.guide ? { ...answer, topic: d.guide } : { ...answer, cards: [{ href: d.href, title: t('sen.openPage', { name: d.go }) }] };
 }
-function list(intro, items, more, onDevice = false) {
-  last = { intro, items, more, from: 0, onDevice };
+function list(intro, items, more, secret = false) {
+  last = { intro, items, more, from: 0, secret };
   if (there && there.spot.kind !== 'zone' && about?.spot.id !== there.spot.id) there = null; // vừa kể nhiều chỗ: "chỗ đó" không còn rõ là chỗ nào
   return page();
 }
@@ -75,7 +75,7 @@ const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${na
 function page() {
   const found = last.items.length > last.from;
   const listing = /#\/danh-muc\//.test(last.more.href);
-  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more), ...(last.onDevice && { onDevice: true }),
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more), ...(last.secret && { private: true }),
     next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
 }
 
@@ -360,7 +360,7 @@ export function lunarDays({ day, month }, today = todayInMacao()) {
   return text_(days.map((d) => t('sen.data.lunarDay', { lunar: lunarText(toLunar(d, 'vi')), day: dayText(d), left: d < today ? t('sen.data.lunarPast') : untilText(d, today).toLowerCase() })).join('\n'), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
 }
 
-// Hạn giấy tờ chỉ nằm trên máy này: câu trả lời mang dấu `private` để không bao giờ gửi kèm cho AI.
+// Hạn giấy tờ chỉ nằm trên máy này (khoảng cách tới quán cũng vậy): câu trả lời mang dấu `private` để không bao giờ gửi kèm cho AI.
 const paperLine = (p) => `${paperName(p)}: ${paperLeft(p).toLowerCase()}`;
 function papers({ kind }) {
   const mine = readPapers().filter((p) => !kind || p.kind === kind);
@@ -477,7 +477,7 @@ const ANSWERS = {
     const here = found && inMacao(found) ? found : null;
     const places = filterNight(allNight(), { nhom: 'an', xep: here ? 'gan' : '' }, here).slice(0, 12)
       .map((v) => ({ href: v.href, title: v.title, sub: [areaName(v.area), here && v.lat ? t('sen.data.metres', { n: Math.round(metres(here, v) / 10) * 10 }) : ''].filter(Boolean).join(', ') }));
-    return list(here && spot ? t('sen.data.foodAt', { name: spot.name }) : t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') }, Boolean(here && !spot)); // khoảng cách tính từ chỗ đang đứng: đừng gửi đi tạo tiếng
+    return list(here && spot ? t('sen.data.foodAt', { name: spot.name }) : t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') }, Boolean(here && !spot)); // "cách bạn … m" là vị trí của người dùng: không gửi cho AI, không gửi đi tạo tiếng
   },
   room: (text) => listings('tim-tro', 'sen.data.room', withSpot(text)),
   async job(text) {

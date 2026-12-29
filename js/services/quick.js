@@ -6,6 +6,7 @@ import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { guessTyped, approvedText } from './quick-rules.js';
 import { findPhotos, matchCrops, matchRows, keepFirst } from './photo-split.js';
+import { findPhone, hidePhones } from '../core/che-so.js';
 import { CATEGORIES } from '../data/categories.js';
 
 export const sendQuick = async ({ body, phone, images, shots, seller, source, place = null }) => {
@@ -82,22 +83,22 @@ export function draftOf(row, ai = readQuickDraft(row.draft)) {
 }
 
 const categoryList = () => CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
-const OWN_PHONE = /(?<!\d)(?:(?:\+?853[ .-]?)?6\d{3}[ .-]?\d{4}|(?:\+84|0)\d{9})(?!\d)/;
-
 /** Số điện thoại người gửi đã ghi trong bài, để hỏi lại cho chắc; không có thì ''. */
-export const phoneIn = (typed) => OWN_PHONE.exec(typed)?.[0].trim() ?? '';
+export const phoneIn = (typed) => findPhone(typed);
 
 /** Viết hộ người đăng từ câu trả lời, chữ gõ vội và ảnh. Máy chủ chưa bật AI thì đoán vài ô bằng quy tắc có sẵn, không viết lại câu chữ.
     facts: [{ label, value }]. style: short | full | warm khi xin viết lại bản previous.
     screens: seen là ảnh chụp bài của người đăng, AI đọc chữ trong đó và có thể trả cả số điện thoại. */
 export async function helpWrite({ typed = '', category = '', facts = [], photos: seen = [], style = '', previous = null, screens = false }) {
-  const phone = OWN_PHONE.exec(typed)?.[0].replace(/[^\d+]/g, '') ?? '';
+  const phone = findPhone(typed).replace(/[^\d+]/g, '');
   try {
     if (!hasFeature('vietGiup')) throw new api.ApiError('', { status: 404 });
-    // Số điện thoại web tự điền vào ô riêng, không gửi cho AI.
-    const body = typed.replace(new RegExp(OWN_PHONE, 'g'), ' ').trim();
-    if (body.length < 5 && !facts.length && !seen.length) throw new api.ApiError(t('help.empty'));
-    const ai = await api.writeHelp({ text: body, category, facts, photos: seen, style, ...(screens && { screens }), ...(previous && { previous }), categories: categoryList() });
+    // Số điện thoại web tự điền vào ô riêng, không gửi cho AI: chữ gõ, câu trả lời và bản viết trước đều che.
+    const hide = (v) => hidePhones(v).trim();
+    const body = hide(typed);
+    const told = facts.map((f) => ({ ...f, value: hide(f.value) })).filter((f) => f.value);
+    if (body.length < 5 && !told.length && !seen.length) throw new api.ApiError(t('help.empty'));
+    const ai = await api.writeHelp({ text: body, category, facts: told, photos: seen, style, ...(screens && { screens }), ...(previous && { previous: { title: hide(previous.title), description: hide(previous.description) } }), categories: categoryList() });
     const { values, warnings } = readQuickDraft({ ...ai, verdict: 'ready' });
     return { ai: true, values, warnings: warnings.slice(0, 3), phone: phone || (screens ? ai.phone ?? '' : '') };
   } catch (error) {

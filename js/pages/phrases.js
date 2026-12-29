@@ -35,7 +35,7 @@ export async function phrasesPage(_, query = {}) {
       <ul class="phrases">${group.list.map(row)}</ul>
       <p class="muted small" data-no-voice hidden>${t('phrase.noVoice')}</p>
       <p class="muted small">${t(lang === 'vi' ? 'phrase.aboutVi' : 'phrase.about')}</p>`,
-    mount(root) {
+    mount(root, signal) {
       const list = root.querySelector('.phrases');
       const active = root.querySelector('.chips-scroll [aria-current]');
       if (active) active.parentElement.scrollLeft = active.offsetLeft - (active.parentElement.clientWidth - active.offsetWidth) / 2;
@@ -45,7 +45,8 @@ export async function phrasesPage(_, query = {}) {
         root.querySelector('[data-no-voice]').hidden = on;
       };
       paintVoice();
-      talker?.addEventListener?.('voiceschanged', () => { if (list.isConnected) paintVoice(); }); // danh sách giọng thường tới muộn
+      // Danh sách giọng thường tới muộn. speechSynthesis còn mãi: gỡ theo trang, không thì trang cũ nằm lại trong bộ nhớ.
+      talker?.addEventListener?.('voiceschanged', () => { if (list.isConnected) paintVoice(); }, { signal });
       list.addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;

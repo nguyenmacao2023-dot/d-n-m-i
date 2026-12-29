@@ -29,7 +29,7 @@ export async function routeMap(box, { onSpot = null, onTiles = () => {} } = {}) 
   const fit = () => { if (bounds) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17, animate: false }); };
   return {
     /** lines: [{ kind, points }]; stops: các trạm lên, đổi và xuống xe. */
-    show({ from = null, to, lines = [], stops = [] }) {
+    show({ from = null, to, lines = [], stops = [], keep = false }) {
       drawn.clearLayers();
       for (const { points } of lines) L.polyline(points.map(at), { color: '#fff', weight: 10, opacity: 0.9, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(drawn);
       for (const { kind, points } of lines) L.polyline(points.map(at), { ...LINE[kind], interactive: false, lineCap: 'round', lineJoin: 'round', className: `rm-line is-${kind}` }).addTo(drawn);
@@ -38,7 +38,7 @@ export async function routeMap(box, { onSpot = null, onTiles = () => {} } = {}) 
       if (to.face) L.marker(at(to), { interactive: false, keyboard: false, zIndexOffset: 800, icon: L.divIcon({ className: 'rm-face', html: to.face, iconSize: [48, 48], iconAnchor: [24, 24] }) }).addTo(drawn); // người: hình của họ thay cho ghim
       else mark(to, 'vm-pin is-on rm-to', 'map-pin', [44, 44], [22, 40]);
       bounds = L.latLngBounds([to, ...(from ? [from] : []), ...lines.flatMap((l) => l.points)].map(at));
-      fit();
+      if (!keep || !map.getBounds().contains(at(to))) fit(); // người kia đi ra ngoài khung thì mới vẽ lại khung
     },
     /** Chỗ người dùng đang đứng, cập nhật trong lúc đi. Chỉ vẽ trên máy. */
     here(p) { if (me) me.setLatLng(at(p)); else me = L.marker(at(p), { interactive: false, keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: 'vm-me', iconSize: [20, 20] }) }).addTo(map); },

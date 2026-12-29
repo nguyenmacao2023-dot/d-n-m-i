@@ -9,8 +9,8 @@ const one = (id) => [['id', `eq.${id}`]];
 export async function saveShopPage(store, { today, prices, photos }) {
   requireUser();
   const note = today.trim();
-  // Ghi lại đúng câu cũ đã hết hạn thì vẫn là tin mới của hôm nay.
-  if (note && note === store.todayNote && !store.today) await api.update('stores', one(store.id), { today_note: null });
+  // Bấm lưu lại đúng câu cũ, còn hạn hay đã hết, đều là tin mới của hôm nay.
+  if (note && note === store.todayNote) await api.update('stores', one(store.id), { today_note: null });
   const [before] = await api.select('stores', [['select', 'gallery'], ...one(store.id)]);
   await storeWithPhotos('listing-images', photos, async (paths) => {
     const changed = await api.update('stores', one(store.id), { today_note: note || null, price_list: prices, gallery: paths });

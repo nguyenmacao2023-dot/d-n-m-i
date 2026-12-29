@@ -17,18 +17,23 @@ export function macauNow(date = new Date()) {
   return { day: DAY_KEYS.indexOf(parts.weekday), minutes: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 
-// Trả về null khi cửa hàng chưa khai báo giờ, để giao diện không đoán.
-export function isOpen(schedule, date = new Date()) {
-  if (!schedule) return null;
+/* Các ca đang mở lúc này, kể cả ca của hôm trước kéo qua nửa đêm: [giờ đóng như đã ghi, phút đóng tính từ 0 giờ hôm nay]. */
+function openShifts(schedule, date) {
   const { day, minutes } = macauNow(date);
-  const covers = ([open, close], offset) => {
+  const of = (ranges, offset) => ranges.flatMap(([open, close]) => {
     const start = toMinutes(open) + offset;
     let end = toMinutes(close) + offset;
     if (end <= start) end += 1440; // qua nửa đêm
-    return minutes >= start && minutes < end;
-  };
-  return schedule[day].some((r) => covers(r, 0)) || schedule[(day + 6) % 7].some((r) => covers(r, -1440));
+    return minutes >= start && minutes < end ? [[close, end]] : [];
+  });
+  return [...of(schedule[day], 0), ...of(schedule[(day + 6) % 7], -1440)];
 }
+
+// Trả về null khi cửa hàng chưa khai báo giờ, để giao diện không đoán.
+export const isOpen = (schedule, date = new Date()) => (schedule ? openShifts(schedule, date).length > 0 : null);
+
+/** Giờ đóng của đúng ca đang mở ('15:00' khi còn ca tối sau giờ nghỉ trưa); '' khi đang đóng hoặc chưa có lịch. */
+export const closingAt = (schedule, date = new Date()) => (schedule ? openShifts(schedule, date).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' : '');
 
 // Lần mở cửa kế tiếp trong 7 ngày tới: { inDays, time } hoặc null khi chưa có lịch.
 export function nextOpening(schedule, date = new Date()) {

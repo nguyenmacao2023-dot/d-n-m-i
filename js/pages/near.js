@@ -17,7 +17,7 @@ import { openSheet, closeSheet, toast } from '../ui/overlay.js';
 import { openLogin } from '../ui/auth.js';
 import { topBar, avatar, photo, emptyState, guestState, errorState, notice } from '../ui/components.js';
 import { mapTabs } from '../ui/map-tabs.js';
-import { startLive, endLive, quietLive, locate, myHome, setHome, isNearHome } from '../services/near-live.js';
+import { startLive, endLive, extendLive, quietLive, locate, isRough, myHome, setHome, isNearHome } from '../services/near-live.js';
 import { initLiveBar } from '../ui/live-bar.js';
 import { listFollowedPeople } from '../services/social.js';
 import { zoneText, leftText, liveText, onMap, press, wayButton, goTo, openPerson, palsCard, pressPal, nearTips } from '../ui/near-who.js';
@@ -38,7 +38,7 @@ function mountMine(root, again, signal) {
     const b = e.target.closest('[data-off], [data-more], [data-let], [data-deny]');
     if (!b || pressPal(b, again)) return;
     press(b, async () => {
-      if ('off' in b.dataset) { await endLive(); toast(t('near.offDone')); } else { const end = await moreNear(); toast(end ? t('near.moreDone', { left: leftText(end) }) : t('near.error.gone')); }
+      if ('off' in b.dataset) { await endLive(); toast(t('near.offDone')); } else { const end = await moreNear(); if (end) extendLive(end); toast(end ? t('near.moreDone', { left: leftText(end) }) : t('near.error.gone')); }
       again();
     });
   }, { signal });
@@ -123,16 +123,22 @@ export async function nearNewPage() {
     };
     const homeBox = form.querySelector('[data-home]');
     const paintHome = () => { homeBox.innerHTML = String(html`<button type="button" class="btn btn-quiet btn-block" data-home-set>🏡 ${t(myHome() ? 'near.homeDrop' : 'near.homeSet')}</button><p class="muted small">${t(myHome() ? 'near.homeOn' : 'near.homeNote')}</p>`); };
-    homeBox.addEventListener('click', (e) => { const b = e.target.closest('[data-home-set]'); if (!b) return; press(b, async () => { if (myHome()) setHome(null); else setHome(await locate().catch(() => { throw new Error(t('near.error.gps')); })); paintHome(); }); });
+    homeBox.addEventListener('click', (e) => { const b = e.target.closest('[data-home-set]'); if (!b) return; press(b, async () => { if (myHome()) setHome(null); else { const at = await locate().catch(() => { throw new Error(t('near.error.gps')); }); if (isRough(at)) throw new Error(t('near.error.coarse')); setHome(at); } paintHome(); }); });
     paintForm(); paintHome();
     form.addEventListener('input', (e) => { const f = e.target.closest('[data-field]'); if (f) error(f.dataset.field); if (e.target.name === 'pals') error('who'); paintForm(); if (e.target.name === 'where') pin.repaint(); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (button.disabled) return;
-      const input = { ...Object.fromEntries(new FormData(form)), at: pin.at(), pals: new FormData(form).getAll('pals') };
+      let found = null;
+      if (new FormData(form).get('where') === 'live') { button.disabled = true; button.textContent = t('near.finding'); found = await locate().catch(() => null); if (!form.isConnected) return; button.disabled = false; paintForm(); }
+      // Đọc biểu mẫu SAU khi có vị trí: ai đổi "ai được thấy" trong lúc chờ thì theo lựa chọn mới.
+      const data = new FormData(form);
+      const input = { ...Object.fromEntries(data), at: pin.at(), pals: data.getAll('pals') };
       const isLive = input.where === 'live';
-      if (isLive) { button.disabled = true; button.textContent = t('near.finding'); input.at = await locate().catch(() => null); if (!form.isConnected) return; button.disabled = false; paintForm(); }
+      const rough = isLive && isRough(found);
+      if (isLive) input.at = rough ? null : found;
       const errors = validateNear(input);
+      if (rough) errors.pin = t('near.error.coarse');
       problem.textContent = '';
       if (isLive && !errors.pin && isNearHome(input.at)) errors.pin = t('near.error.atHome');
       ['mood', 'body', 'pin', 'spot', 'who', 'adult'].forEach((name) => error(name, errors[name]));

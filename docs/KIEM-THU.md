@@ -14,7 +14,7 @@ Không bộ nào gọi dự án staging hay Production.
 node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh bài hỏng>] [--phan=1/3]
 ```
 
-Cả bộ mất khoảng 10 phút. `--phan=1/3` chỉ chạy một phần ba số bài; mở ba cửa sổ chạy `1/3`, `2/3`, `3/3` cùng lúc thì còn khoảng 4 phút. Máy 4 nhân không nên chia quá 3 phần, bài đo giao diện sẽ quá giờ.
+`--thu-lai` chạy lại từng bài hỏng một lần (GitHub dùng cờ này); đạt ở lần hai thì ghi là chập chờn. Cả bộ mất khoảng 10 phút. `--phan=1/3` chỉ chạy một phần ba số bài; mở ba cửa sổ chạy `1/3`, `2/3`, `3/3` cùng lúc thì còn khoảng 4 phút. Máy 4 nhân không nên chia quá 3 phần, bài đo giao diện sẽ quá giờ.
 
 Ví dụ: `node tests/trinh-duyet/chay.mjs . 5-tro-chuyen`. Thư mục gốc bỏ trống là kho đang chứa bộ thử. Mã thoát: 0 đạt hết, 1 có bài hỏng, 2 không chạy được. Cần Playwright cài sẵn trên máy; kho không có `package.json` và không cần thêm.
 

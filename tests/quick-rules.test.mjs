@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessQuick, readPriceFrom, duplicateWarnings } from '../js/services/quick-rules.js';
+import { guessQuick, guessTyped, readPriceFrom, duplicateWarnings } from '../js/services/quick-rules.js';
 
 const CASES = [
   ['E còn 3 chân gà + 1bún đậu và mỳ cay alô e đi đơn liền ạ 66137807', 'am-thuc', 'ask'],
@@ -38,6 +38,30 @@ test('đọc giá theo cách người ta hay viết, không có giá thì để 
   assert.deepEqual(readPriceFrom('còn 3 suất, phòng 2 người'), { price: '', currency: 'MOP' });
 });
 
+test('giá ghi tắt kiểu Việt: 3k5, 3tr5, 1 triệu 200, 2 nghìn 5, rưỡi', () => {
+  const read = (text) => { const { price, currency } = readPriceFrom(text); return `${price} ${currency}`; };
+  for (const [text, want] of [
+    ['giá 3k5', '3500 MOP'], ['giá 2k8 một tháng', '2800 MOP'], ['bàn học 3k5 mop', '3500 MOP'], ['giá 3k rưỡi', '3500 MOP'],
+    ['giá 3tr5', '3500000 VND'], ['giá 3 triệu rưỡi', '3500000 VND'], ['giá 1 triệu 200', '1200000 VND'], ['1 triệu 200 vnd', '1200000 VND'],
+    ['giá 1tr200/tháng', '1200000 VND'], ['giá 1 triệu 200 nghìn', '1200000 VND'], ['bán tủ 1 triệu 200', '1200000 VND'], ['cho thuê 3 triệu rưỡi', '3500000 VND'],
+    ['giá 2 nghìn 5', '2500 MOP'], ['giá 5 triệu 1 tháng', '5000000 VND'], ['giá 3 triệu 2 phòng', '3000000 VND'], ['giá 2k 1 cái', '2000 MOP'],
+    // Không chắc thì để trống, không đoán.
+    ['giá 1 triệu 2 bao điện nước', ' MOP'], ['giá 1 triệu 50', ' MOP'], ['giá 2 rưỡi', ' MOP'], ['giá 3 trăm', ' MOP'], ['giá 500 nghìn', ' MOP'], ['bán tủ 2 triệu, giường 3 triệu', ' MOP'],
+  ]) assert.equal(read(text), want, text);
+});
+
+test('giá ghi tắt không để lọt số lẻ thành giá khi điền form', () => {
+  const filled = (text) => { const v = guessTyped(text); return `${v.price} ${v.currency}`; };
+  assert.equal(filled('Bán tủ lạnh cũ 1 triệu 200'), '1200000 VND');
+  assert.equal(filled('Phòng cho thuê 3k5 một tháng'), '3500 MOP');
+  assert.equal(filled('Cho thuê phòng 3 triệu rưỡi'), '3500000 VND');
+  assert.equal(filled('Cho thuê phòng 3tr500 một tháng'), '3500000 VND');
+  assert.equal(filled('Thanh lý tủ lạnh 1 triệu 20 bao ship'), ' MOP');
+  assert.equal(filled('Thanh lý tủ lạnh 200 nghìn'), ' MOP');
+  // Mô tả giữ nguyên chữ người đăng gõ.
+  assert.match(guessQuick('Bán tủ 1 triệu 200').values.description, /1 triệu 200/);
+});
+
 test('lừa việc làm bị chặn, link lạ bị cảnh báo, link Facebook thì không', () => {
   for (const body of ['Tuyển phục vụ, đóng phí hồ sơ 500 mop', 'Việc nhẹ sang Campuchia lương 2000 usd', 'Tuyển tạp vụ, công ty giữ hộ chiếu']) assert.equal(guessQuick(body).verdict, 'reject', body);
   assert.match(guessQuick('Bán vali giá 200 mop https://bit.ly/abc').warnings.join(), /link lạ/);
@@ -68,4 +92,11 @@ test('cảnh báo theo ngày giờ: tin theo ngày, tin để lâu, ngày đã q
   assert.match(warn('Tuyển người làm ngày 09 tháng 12'), /đã qua/);
   assert.doesNotMatch(warn('Thẻ xanh hết hạn ngày 15 tháng 1'), /đã qua/);
   assert.doesNotMatch(warn('Thanh lý vali giá 200 mop', 5), /ngày/);
+});
+
+test('cảnh báo ngày đã qua còn đúng khi sang năm mới', () => {
+  const warn = (body, sentAt) => guessQuick(body, { sentAt, now: Date.parse(sentAt) }).warnings.join(' ');
+  assert.match(warn('Tuyển người làm ngày 28/12', '2027-01-05T11:00:00Z'), /28\/12 đã qua/);
+  assert.doesNotMatch(warn('Tuyển người làm ngày 5/1', '2026-12-29T11:00:00Z'), /đã qua/);
+  assert.doesNotMatch(warn('Thẻ xanh hết hạn ngày 15 tháng 1', '2027-01-05T11:00:00Z'), /đã qua/);
 });

@@ -11,9 +11,15 @@ globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } 
 registerHooks({ load: (url, context, next) => (url.endsWith('/functions/account/index.ts') ? { format: 'module', shortCircuit: true, source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8'), { mode: 'transform' }) } : next(url, context)) });
 let grant = 200;
 let keys = [];
+let who = 200;
+let change = () => Response.json({ email: 'u@account.invalid' });
+let saved = [];
 globalThis.fetch = async (url, o) => {
   const path = String(url).slice('http://db'.length);
-  if (path === '/auth/v1/user') return Response.json({ id: 'toi', email: 'u@account.invalid', app_metadata: { username: 'toi' } });
+  if (path === '/auth/v1/user') return Response.json(who === 200 ? { id: 'toi', email: 'u@account.invalid', app_metadata: { username: 'toi' } } : {}, { status: who });
+  if (path.includes('/rpc/account_use_recovery')) return Response.json('toi');
+  if (path.includes('/rpc/account_set_recovery')) { saved.push(JSON.parse(o.body).p_hash); return Response.json(null); }
+  if (path === '/auth/v1/admin/users/toi') return change();
   if (path.startsWith('/auth/v1/token')) return Response.json(grant === 200 ? { access_token: 'tam' } : {}, { status: grant });
   if (path.includes('/rpc/account_throttle')) { keys.push(JSON.parse(o.body).p_key); return Response.json(true); }
   return Response.json([]);
@@ -40,4 +46,18 @@ test('đếm số lần thử theo dải IPv6 /64, IPv4 giữ từng địa ch�
   assert.equal(await keyOf('2001:db8::1'), await keyOf('2001:db8:0:0:9::9'));
   assert.notEqual(await keyOf('203.0.113.5'), await keyOf('203.0.113.6'));
   assert.notEqual(await keyOf('::ffff:203.0.113.5'), await keyOf('::ffff:203.0.113.6'));
+});
+
+test('đổi mật khẩu bằng mã mà đứt mạng giữa chừng thì mã khôi phục vẫn còn dùng được', async () => {
+  const log = console.error; console.error = () => {};
+  try {
+    change = () => { throw new TypeError('đứt mạng'); };
+    saved = [];
+    assert.deepEqual(await call({ action: 'recover', username: 'ai_do', password: 'mot-mat-khau-dai', code: 'ABCDE' }), { status: 500, body: { error_code: 'server' } });
+    assert.equal(saved.length, 1, 'mã đã dùng phải được trả lại');
+  } finally { console.error = log; change = () => Response.json({ email: 'u@account.invalid' }); }
+});
+
+test('máy chủ đăng nhập đang giới hạn thì không báo "hết phiên"', async () => {
+  try { who = 429; assert.deepEqual(await call({ action: 'delete', password: 'x' }), { status: 429, body: { error_code: 'too_many' } }); } finally { who = 200; }
 });

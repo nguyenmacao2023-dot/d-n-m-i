@@ -4,6 +4,7 @@ import { html } from '../core/html.js';
 import { isDemo, PRIVACY_URL } from '../core/config.js';
 import { clearDrafts } from '../core/draft.js';
 import { clearMine } from '../core/mine.js';
+import { readStore, writeStore } from '../core/storage.js';
 import { navigate, refresh } from '../core/router.js';
 import { getUser, deleteAccount, isDeviceAccount } from '../services/session.js';
 import { myProviders, startOAuth } from '../services/supabase.js';
@@ -14,12 +15,24 @@ import { toast } from '../ui/overlay.js';
 import { topBar, guestState, emptyState } from '../ui/components.js';
 
 const NAMES = { google: 'Google', facebook: 'Facebook' };
+const UNSURE = 'delete-unsure'; // mã người đã gửi lệnh xóa mà không nhận được câu trả lời
+
+/** Tài khoản không còn: không để lại nháp, ghi chú, tin chưa gửi của người đó trên máy. */
+function wipe(userId) {
+  clearDrafts();
+  clearMine(userId);
+  clearOutbox();
+  writeStore(`profile:${userId}`, {});
+  writeStore(UNSURE, null);
+}
 
 export async function deleteAccountPage() {
   const title = t('delete.title');
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan/cai-dat' })}${content}`, mount });
   if (isDemo) return page(emptyState({ iconName: 'info', title: t('delete.demo'), text: t('delete.demoText') }));
   const user = getUser();
+  const unsure = readStore(UNSURE, null);
+  if (!user && unsure) wipe(unsure); // tải lại trang sau lần mất câu trả lời, phiên đã bị máy chủ bỏ
   if (!user) return page(html`${guestState(t('delete.guest'))}<p class="muted small auth-demo"><a class="text-link" href="${PRIVACY_URL}">${t('privacy.title')}</a></p>`);
   const device = isDeviceAccount(); // mật khẩu do máy giữ, không hỏi người dùng
   const askPassword = user.hasPassword && !device;
@@ -40,6 +53,8 @@ export async function deleteAccountPage() {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (busy || !form.elements.sure.checked) return;
+      // Tab khác đã đổi người mà trang này còn ghi tên người trước: vẽ lại, không xóa nhầm.
+      if (getUser() && getUser().id !== user.id) { form.remove(); toast(t('account.switched'), 'error'); refresh(); return; }
       const password = form.elements.password?.value;
       problem.textContent = '';
       if (askPassword && !showErrors(form, password ? {} : { password: t('auth.error.passwordEmpty') })) return;
@@ -48,14 +63,19 @@ export async function deleteAccountPage() {
       button.textContent = t('state.wait');
       try {
         await deleteAccount(password);
-        clearDrafts();
-        clearMine(user.id);
-        clearOutbox();
+        wipe(user.id);
         form.remove();
         toast(t('delete.done'));
         navigate('#/');
       } catch (error) {
-        if (!getUser()) { form.remove(); toast(error.message, 'error'); refresh(); return; }
+        // Đứt mạng hay máy chủ lỗi thì có thể tài khoản đã xóa rồi: nhớ lại, để lần sau thấy phiên không còn thì dọn máy.
+        const lost = error.code === 'network' || error.status >= 500;
+        if (!getUser()) {
+          const gone = readStore(UNSURE, null) === user.id;
+          if (gone) wipe(user.id);
+          form.remove(); toast(gone ? t('delete.gone') : error.message, 'error'); refresh(); return;
+        }
+        if (lost) writeStore(UNSURE, user.id); else writeStore(UNSURE, null);
         if (error.code === 'password_wrong') showErrors(form, { password: error.message }); else problem.textContent = error.message;
         if (error.code === 'sign_in_again') await offerSignIn(form).catch((again) => { problem.textContent = again.message; });
         busy = false;

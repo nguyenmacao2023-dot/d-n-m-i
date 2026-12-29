@@ -239,11 +239,11 @@
 .tin-seller .store-head p { font-size: 14px; }
 .tin-seller .follow-btn, [data-follow-seller] button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 700; }
 .action-bar.tin-bar { gap: 10px; padding: 12px calc(14px + var(--safe-x)) calc(14px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--surface-2); }
-.tin-bar .btn { flex: none; flex-direction: row !important; gap: 7px; min-height: 52px !important; padding: 0 15px !important; border: 1.5px solid var(--gold-line); border-radius: 14px; background: none; color: var(--accent); font-size: 14.5px !important; font-weight: 700; box-shadow: none; }
+.tin-bar .btn { flex: 0 1 auto; flex-direction: row !important; gap: 7px; min-height: 52px !important; padding: 0 15px !important; border: 1.5px solid var(--gold-line); border-radius: 14px; background: none; color: var(--accent); font-size: 14.5px !important; font-weight: 700; box-shadow: none; }
 .tin-bar .btn .icon { width: 20px; height: 20px; }
 .tin-bar .btn-primary { flex: 1; border: 0; background: var(--cta); color: var(--on-cta); }
 .tin-bar .btn:only-child, .tin-bar .btn-quiet:first-child { flex: 1; }
-@media (max-width: 359px) { .action-bar.tin-bar { gap: 6px; padding-inline: 10px; } .tin-bar .btn { padding: 0 9px !important; font-size: 14px !important; } .tin-bar .btn .icon { width: 17px; height: 17px; } }
+@media (max-width: 389px) { .action-bar.tin-bar { gap: 6px; padding-inline: 10px; } .tin-bar .btn { padding: 0 9px !important; font-size: 14px !important; } .tin-bar .btn .icon { width: 17px; height: 17px; } }
 
 [data-mode='advanced'] .is-tin { position: relative; }
 [data-mode='advanced'] .tin-head { position: absolute; z-index: 5; inset: calc(18px + env(safe-area-inset-top, 0px)) 0 auto; min-height: 42px; margin: 0; padding: 0; pointer-events: none; }
@@ -465,6 +465,12 @@
 :is(.chat-row, .chat-who, .call-face, .rings) .tone-3 { background: #a92c5c; }
 :is(.chat-row, .chat-who, .call-face, .rings) .tone-4 { background: #187a5b; }
 :is(.chat-row, .chat-who, .call-face, .rings) .tone-5 { background: #7538d6; }
+/* Hàng vòng tròn người liên lạc */
+.rings { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 14px; }
+.rings a { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 5px; text-align: center; }
+.ring { width: 64px; height: 64px; padding: 3px; border-radius: 50%; background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--gg) border-box; border: 2px solid transparent; box-shadow: 0 0 14px rgb(243 190 80 / .35); }
+.ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.rings b { max-width: 100%; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .ring .person-avatar { width: 100%; height: 100%; border-radius: 50%; font-size: 21px; font-weight: 700; }
 .inbox .rings { justify-content: flex-start; gap: 0; margin-bottom: 0; }
 .inbox .rings a { flex: 0 0 20%; }
@@ -680,8 +686,9 @@
   .db-go { padding: 0 8px; font-size: 12px; } .db-tabs { padding: 0 1px; } .db-tabs button { min-width: 40px; padding: 0 5px; }
     .db-bar { gap: 6px; } .db-go { padding: 0 10px; font-size: 12.5px; } .db-go .icon { display: none; } .db-tabs button { min-width: 40px; padding: 0 5px; font-size: 12px; }
   .qp-head h2 { font-size: 14px; }
+  .db-bar { left: calc(var(--gutter) + 9px); right: calc(var(--gutter) + 15px); }
 }
-@media (max-width: 339px) { .bottom-nav a:not(.nav-post), [data-mode='advanced'] .bottom-nav a:not(.nav-post) { font-size: 10.5px; letter-spacing: -.3px; } }
+@media (max-width: 340px) { .bottom-nav a:not(.nav-post), [data-mode='advanced'] .bottom-nav a:not(.nav-post) { font-size: 10px; letter-spacing: -.3px; } [data-mode='advanced'] .bottom-nav { left: max(6px, var(--safe-x)); right: max(6px, var(--safe-x)); } } /* tiếng Anh ở 320: Community và Messages phải cách nhau rõ */
 @media not ((hover: hover) and (pointer: fine)) { .is-tin .gallery-nav { display: none; } }
 @media (hover: hover) and (pointer: fine) { .db-track, .spot-track { cursor: grab; } .spot-nav .icon-btn { display: grid; } }
 @media (min-width: 700px) {
@@ -744,6 +751,7 @@
 /* Ba cách xem bản đồ, bản đồ người Việt */
 .map-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 6px rgb(16 51 74 / .2); }
 .map-tabs a { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 13px; color: var(--text-soft); font-size: 14px; font-weight: 600; white-space: nowrap; } .map-tabs [aria-current] { background: var(--gg); color: #2a1b00; }
+@media (max-width: 359px) { .map-tabs a { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 13px; line-height: 1.25; text-align: center; white-space: normal; } }
 .vm-tabs-row { position: absolute; z-index: 4; top: 64px; left: var(--edge); right: var(--edge); } .vm-layers { top: 120px; }
 .vm-chips { position: absolute; z-index: 4; top: 118px; left: var(--edge); right: var(--safe-x); } .vm-chips .vm-group[aria-pressed=true] { background: #08764d; color: #fff; } .vm-chips .vm-group[aria-pressed=true] i { background: rgb(255 255 255 / .2); color: #fff; }
 .vm-here { top: 174px; } .vm-bad { top: 172px; } .near-map .vm-bad { top: 10px; } .vm-layers[hidden] { display: none; } .vm-layers.is-open { max-height: calc(100% - 140px); }
@@ -863,7 +871,7 @@ body:has([data-compose]) .sen { display: none; } /* đã có Sen ở lời chào
 .compose-cut { margin: 0; }
 .compose [data-see-wrap][hidden], .compose .compose-send[hidden], .compose .compose-cut[hidden] { display: none; }
 .compose [data-see-wrap] { margin-bottom: 8px; }
-.compose-advice { margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 0 12px; }
+.compose-advice { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 0 12px; }
 .compose-advice > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; cursor: pointer; }
 .compose-advice > summary .icon { flex: none; color: var(--accent); }
 .compose-advice[open] { padding-bottom: 12px; }

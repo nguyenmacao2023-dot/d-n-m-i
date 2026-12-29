@@ -71,7 +71,7 @@ export const toTell = new Map();
 export const leftToReview = new Map();
 
 /** Thẻ Đăng tin nhanh còn trên màn hình, hoặc nút Đăng nổi đè lên khối chọn loại, thì ẩn nút đi: đã có đủ lối vào, che mất chỗ bấm thì khó dùng. */
-export function mountQuickPost(root) {
+export function mountQuickPost(root, signal) {
   const box = root.querySelector('.qp');
   if (!box) return;
   const card = root.querySelector('.qk');
@@ -90,5 +90,5 @@ export function mountQuickPost(root) {
     if (card) { watch.push(new IntersectionObserver(mark(card))); watch[1].observe(card); }
   };
   requestAnimationFrame(look);
-  window.addEventListener('resize', look);
+  window.addEventListener('resize', look, { signal });
 }

@@ -368,7 +368,7 @@ export function createServer({ categories = {} } = {}) {
       return null;
     },
     admin_anon_author: ({ p_id }) => accounts.get(db.anon?.get(p_id))?.username ?? null,
-    delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me); if (!c) throw new DbError('42501'); if (c.status === 'published') db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
+    delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me && x.status === 'published'); if (!c) throw new DbError('42501'); db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
     save_store({ p_id, p_data }, me) {
       if (!['merchant', 'admin'].includes(roleOf(me))) throw new DbError('42501');
       const unknown = Object.keys(p_data).filter((k) => !COLUMNS.stores.has(k));
@@ -389,6 +389,14 @@ export function createServer({ categories = {} } = {}) {
       row.is_verified = Boolean(p_verified);
       if (row.is_verified) row.verify_asked_at = null; else row.boost_until = null;
       return null;
+    },
+    // supabase/proposals/soat_loi_1230.sql. hasDismissVisit = false: database chưa chạy tệp đó.
+    dismiss_visit_request({ p_store }, me) {
+      if (!state.hasDismissVisit) throw new DbError('PGRST202', 'Could not find the function');
+      boss(me);
+      const row = db.stores.find((x) => x.id === p_store && x.verify_asked_at);
+      if (row) row.verify_asked_at = null;
+      return Boolean(row);
     },
     log_store_hit({ p_store, p_kind }, me) {
       const column = { view: 'views', contact: 'contacts', direction: 'directions' }[p_kind];
@@ -553,6 +561,14 @@ export function createServer({ categories = {} } = {}) {
     const path = decodeURIComponent(u.pathname);
     const params = [...u.searchParams];
     const me = tokens.get(token) ?? null;
+    // Hàm "account" tự kiểm tra phiên và trả lời bằng mã của nó (supabase/functions/account).
+    if (path === '/functions/v1/account' && ['delete', 'new-code'].includes(body?.action)) {
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (body.password !== accounts.get(me).password) return { status: 400, json: { error_code: 'password_wrong' } };
+      if (body.action === 'new-code') return { json: { recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
+      revoke(me); accounts.delete(me); db.profiles = db.profiles.filter((p) => p.id !== me);
+      return { json: { deleted: true } };
+    }
     if (token && !me) return { status: 401, json: { code: 'PGRST301', message: 'JWT expired' } };
     let m;
     if (path === '/auth/v1/token') {
@@ -657,7 +673,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };
@@ -676,6 +692,9 @@ export function createServer({ categories = {} } = {}) {
 
   // Đăng nhanh (supabase/proposals/quick_posts.sql).
   // Web chính vẫn nhận khách; bản thử nghiệm đăng nhập trước khi gửi (bài 16 kiểm user_id).
+  /** Chỉ mã đang dùng hết hạn, mã làm mới còn tốt: như khi đồng hồ máy người dùng chạy chậm. */
+  const expire = (user) => { for (const [k, v] of tokens) if (v === user) tokens.delete(k); };
+
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
   const lessons = [];
@@ -723,7 +742,7 @@ export function createServer({ categories = {} } = {}) {
 
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, keep, stored, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, keep, stored, socket, storedSession, revoke, expire, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),

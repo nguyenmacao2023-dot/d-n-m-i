@@ -41,9 +41,9 @@ function result(p) {
   const inVnd = (n) => data && html`<small>≈ ${vnd(toVnd(data, p.currency, n))} VND</small>`;
   const missing = p.currency === 'MOP' ? belowMinimum(p.amount, p.per) : 0;
   const bonus = pay['giờ'] * p.extra * p.times;
-  return html`<dl class="pay-board">${PERS.map((per) => html`<div class="${per === p.per ? 'is-given' : ''}"><dt>${t('pay.per', { unit: term(per) })}</dt><dd><b>${money(pay[per])}</b> ${p.currency}${inVnd(pay[per])}</dd></div>`)}</dl>
+  return html`<dl class="pay-board">${PERS.map((per) => html`<div class="${per === p.per ? 'is-given' : ''}"><dt>${t('pay.per', { unit: term(per) })}</dt><dd><b>${per === p.per ? formatNumber(pay[per]) : money(pay[per])}</b> ${p.currency}${inVnd(pay[per])}</dd></div>`)}</dl>
     ${p.extra > 0 && html`<dl class="facts pay-extra"><div><dt>${t('pay.extraSum', { n: formatNumber(p.extra), times: formatNumber(p.times) })}</dt><dd>${money(bonus)} ${p.currency}</dd></div><div><dt>${t('pay.monthTotal')}</dt><dd><b>${money(pay['tháng'] + bonus)} ${p.currency}</b>${inVnd(pay['tháng'] + bonus)}</dd></div></dl>`}
-    ${p.currency !== 'MOP' ? '' : missing > 0 ? html`<p class="notice notice-warn" data-verdict="low">${icon('alert')}<span>${t('pay.low', { min: formatNumber(MIN_WAGE[p.per]), unit: term(p.per), gap: money(missing) })} <a href="tel:+853${DSAL}">DSAL 2871 7810</a></span></p>`
+    ${p.currency !== 'MOP' ? '' : missing > 0 ? html`<p class="notice notice-warn" data-verdict="low">${icon('alert')}<span>${t('pay.low', { min: formatNumber(MIN_WAGE[p.per]), unit: term(p.per), gap: formatNumber(missing) })} <a href="tel:+853${DSAL}">DSAL 2871 7810</a></span></p>`
       : html`<p class="notice" data-verdict="ok">${icon('check')}<span>${t('pay.ok', { min: formatNumber(MIN_WAGE[p.per]), unit: term(p.per) })}</span></p>`}
     ${!data && html`<p class="muted small">${t('pay.noRates')}</p>`}`;
 }

@@ -115,7 +115,7 @@ export const openLink = (answer) => [cantonese(answer.yue), cardLinks(answer.car
 /** Chữ để đọc của một ô trả lời. */
 export const spokenText = (bubble) => { const p = bubble.querySelector('[data-said]'); return p.dataset.say || p.textContent; };
 /** Câu có hạn giấy tờ hay vị trí của người dùng: đọc bằng giọng của máy, không gửi đi tạo tiếng. */
-export const staysHere = (m) => Boolean(m.private || m.onDevice);
+export const staysHere = (m) => Boolean(m.private);
 export const bubbleStays = (bubble) => bubble.querySelector('[data-said]').hasAttribute('data-stay');
 const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said ${staysHere(m) && html`data-stay`} data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}${!staysHere(m) && wrongButton(m.asked)}</div>`);
 

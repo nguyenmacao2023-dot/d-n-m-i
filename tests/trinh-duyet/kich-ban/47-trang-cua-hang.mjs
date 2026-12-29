@@ -428,4 +428,34 @@ export default [
     x.ok(edit < stats, `Nút sửa trang nằm dưới số liệu (${edit} > ${stats})`);
     x.ok(rooms < owner && rooms < prices, `Phòng nằm quá thấp (phòng ${rooms}, chủ ${owner}, giá ${prices})`);
   }],
+  ['bản đồ tất cả các nhóm không đọc phòng nên không được nói là hết chỗ', async (x) => {
+    const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true, latitude: 22.195, longitude: 113.545 });
+    x.s.addListing({ owner_id: WHO.quan, store_id: id, category_id: 'tim-tro', title: 'Giường', price: 1200, area: 'peninsula', category_data: { roomKind: 'Cho thuê', place: { name: 'Iao Hon' } } });
+    const page = await x.open('#/ban-do?kieu=tat', { user: WHO.minh });
+    const card = page.locator(`[data-card="${id}"]`);
+    await card.waitFor();
+    const words = await card.innerText();
+    x.ok(!words.includes(x.t('shop.map.full')), `Còn 1 chỗ mà ghi hết: ${words}`);
+  }],
+  ['còn đang nổi (qua nửa đêm) thì không mời bấm nổi nữa, kẻo mất lượt của ngày mới', async (x) => {
+    const id = shop(x, { is_verified: true, latitude: 22.19, longitude: 113.54, boost_until: ago(-3), boost_day: '2020-01-01' });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const box = page.locator('[data-shop-boost]');
+    x.same([await box.locator('[data-action=unboost]').count(), await box.locator('[data-action=boost]').count()], [1, 0], 'Nút tắt và nút nổi');
+  }],
+  ['lưu lại đúng dòng hôm nay thì được tính là tin mới', async (x) => {
+    const id = shop(x, { today_at: ago(23) });
+    const before = storeRow(x, id).today_at;
+    const page = await x.open(`#/cua-hang/${id}/trang`, { user: WHO.quan });
+    await page.click('[data-shop-form] [type=submit]');
+    await x.until(() => storeRow(x, id).today_at !== before, 'Giờ của dòng hôm nay vẫn cũ, một tiếng nữa là mất');
+  }],
+  ['chọn "Dịch vụ tại nhà" rồi đổi nghề khác: dấu tích giúp được bỏ lại', async (x) => {
+    const page = await x.open('#/mo-cua-hang', { user: WHO.quan });
+    const tick = page.locator('[name=areaOnly]');
+    await page.locator('[name=storeType]').selectOption('Dịch vụ tại nhà');
+    x.ok(await tick.isChecked(), 'Không tích sẵn');
+    await page.locator('[name=storeType]').selectOption('May vá');
+    x.same([await tick.isChecked(), await page.locator('[data-field=address]').isVisible()], [false, true], 'Dấu tích còn, địa chỉ vẫn bị giấu');
+  }],
 ];

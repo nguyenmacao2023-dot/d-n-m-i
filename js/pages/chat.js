@@ -226,7 +226,8 @@ function mountThread(root, start, first, draft) {
     if (saved) {
       merge([saved]);
       waiting = waiting.filter((m) => m.clientId !== clientId);
-      if (c.left !== null) { c = { ...c, state: 'waiting', left: Math.max(0, c.left - 1) }; drawBar(); }
+      // Đếm theo số tin của mình đang thấy, không trừ dồn: mạng chậm thì sync() có thể đã trừ tin này trước khi lệnh gửi trả lời.
+      if (c.left !== null) { c = { ...c, state: 'waiting', left: Math.min(c.left, Math.max(0, FIRST_LIMIT - rows.filter((m) => m.isMine).length)) }; drawBar(); }
     } else if (error?.code === 'cancelled') { waiting = waiting.filter((m) => m.clientId !== clientId); toast(t('chat.cancelled')); } else if (error) {
       failed.set(clientId, error.code === 'network' ? t('chat.notSent') : error.message);
       if (['CB001', 'CB003', 'CB004'].includes(error.code)) sync();
@@ -337,6 +338,7 @@ function mountThread(root, start, first, draft) {
       const button = e.currentTarget;
       button.disabled = true;
       showEmoji(false);
+      const mine = form; // trong lúc hỏi quyền, phần dưới có thể vẽ lại hoặc mất hẳn (bị chặn)
       try {
         const next = await record({
           onTick: (s) => { const time = box.querySelector('time'); if (time) time.textContent = clock(s); },
@@ -348,7 +350,7 @@ function mountThread(root, start, first, draft) {
             showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button>${messageBody({ media: voice.media })}<button type="button" class="send" data-rec-send aria-label="${t('chat.send')}">${icon('m-send')}</button>`);
           },
         });
-        if (!list.isConnected || !form.isConnected) { next.cancel(); return; } // đã rời trang trong lúc hỏi quyền
+        if (!list.isConnected || !mine.isConnected) { next.cancel(); return; } // đã rời trang, hoặc ô ghi âm không còn, trong lúc hỏi quyền
         recorder = next;
         showRec(html`<button type="button" class="chat-tool" data-rec-cancel aria-label="${t('chat.recCancel')}">${icon('trash-2')}</button><span class="rec-live"><i></i><span role="status">${t('chat.recording')}</span><time>0:00</time><small>/ ${clock(VOICE_SECONDS)}</small></span><button type="button" class="send is-stop" data-rec-stop aria-label="${t('chat.recStop')}">${icon('square')}</button>`);
       } catch (error) { toast(error.message, 'error'); } finally { button.disabled = false; }

@@ -3,7 +3,7 @@
 import { t } from '../core/i18n.js';
 import { isDemo, hasFeature, ENVIRONMENT } from '../core/config.js';
 import * as api from './supabase.js';
-import { requireUser } from './session.js';
+import { getUser, requireUser } from './session.js';
 import { assertValid } from './rules.js';
 import { inMacao, blur } from './bus.js';
 import { listingPhoto, personPhoto, storeWithPhotos } from './live/files.js';
@@ -70,6 +70,13 @@ const spot = (p) => ({ id: p.id, name: p.name, kind: p.kind, about: p.about, are
 /** Lời hỏi thêm: quản trị viên tự gõ, hoặc mã do Thổ địa đặt. */
 export const askText = (ask) => (['photo', 'address'].includes(ask) ? t(`sug.ask.${ask}`) : ask);
 export const myPlaces = async () => (isWide() ? (await api.rpc('my_spots', {}).catch(orNull))?.map(spot) ?? null : (await api.rpc('my_places', {}).catch(orNull))?.map((p) => ({ id: p.id, name: p.name, kind: p.kind, status: p.status, reply: p.reply, createdAt: p.created_at })) ?? null);
+
+/** Tem dán cửa: chỉ người đã thêm chỗ này hoặc quản trị viên. Cột người gửi không đọc được nên phải hỏi danh sách chỗ của mình. */
+export async function canStick(place) {
+  const me = getUser();
+  if (!me) return false;
+  return me.role === 'admin' || place.owner?.id === me.id || Boolean((await myPlaces())?.some((p) => p.id === place.id));
+}
 
 /** Người làm nghề tự gỡ chỗ của mình; người mách chỗ rút lại lúc còn chờ duyệt. */
 export const dropSpot = (id) => api.rpc('drop_spot', { p_id: id });

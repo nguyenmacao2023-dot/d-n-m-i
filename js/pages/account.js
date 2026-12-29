@@ -19,7 +19,7 @@ import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
 import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
-import { goBack, buildHash, pageNumber } from '../core/router.js';
+import { goBack, buildHash, pageNumber, refresh } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
 import { postCard, followAuthor } from '../ui/social.js';
@@ -161,7 +161,10 @@ export const editProfilePage = async () => ({
     if (!form) return;
     const avatarNow = mountAvatar(form);
     const button = form.querySelector('.btn-primary');
+    const owner = getUser().id;
     mountForm(async (input) => {
+      // Tab khác đã đổi người mà biểu mẫu còn chữ của người trước: không chép sang hồ sơ người mới.
+      if (getUser() && getUser().id !== owner) { form.remove(); toast(t('account.switched'), 'error'); refresh(); return true; }
       const picked = avatarNow();
       button.textContent = t(picked ? 'form.uploading' : 'form.saving');
       try { await updateMyProfile({ ...input, avatar: picked }); } finally { button.textContent = t('post.saveChanges'); }

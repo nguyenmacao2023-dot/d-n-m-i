@@ -2,7 +2,7 @@
 import { fold } from '../core/format.js';
 import { lang } from '../core/i18n.js';
 import { areaName } from '../core/config.js';
-import { isOpen, macauNow } from '../core/hours.js';
+import { isOpen, closingAt } from '../core/hours.js';
 import { macaoDay } from '../core/event-time.js';
 import { NIGHT, SHARED, CLOSURES } from '../data/night-places.js';
 import { PLACES } from '../data/places.js';
@@ -40,8 +40,7 @@ export function stateOf(v, now = Date.now()) {
   if (now - Date.parse(v.verified ?? v.checked) > HOURS_TTL * DAY) return 'stale';
   return isOpen(v.hours, new Date(now)) ? 'open' : 'shut';
 }
-const closesAt = (v, now) => { const { day } = macauNow(new Date(now)); return v.hours?.[day]?.at(-1)?.[1] ?? ''; };
-export { closesAt };
+export const closesAt = (v, now) => closingAt(v.hours, new Date(now));
 
 /* Thứ tự mặc định theo buổi: sáng và chiều ưu tiên đi chơi, tối ưu tiên ăn và biểu diễn, khuya ưu tiên bar. */
 const ORDER = { morning: ['an', 'du-lich', 'gia-dinh', 'vui', 'bar', 'club'], afternoon: ['du-lich', 'gia-dinh', 'an', 'vui', 'bar', 'club'], evening: ['an', 'vui', 'du-lich', 'bar', 'gia-dinh', 'club'], night: ['bar', 'club', 'an', 'vui', 'du-lich', 'gia-dinh'] };

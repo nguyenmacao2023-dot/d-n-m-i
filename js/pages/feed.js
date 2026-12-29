@@ -14,7 +14,7 @@ import { getArea } from '../ui/actions.js';
 import { topBar, menuButton, searchBar, emptyState, firstListing, avatar } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
 import { pageHead } from '../ui/sketch.js';
-import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash } from './browse.js';
+import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash, areaOf } from './browse.js';
 import { saveSearchButton } from '../ui/mine.js';
 import { openedSearch } from '../core/mine.js';
 
@@ -27,8 +27,8 @@ const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KE
 
 function emptyFeed(tab, query, category) {
   if (query.q && tab !== 'market') return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
-  if (tab === 'market' && !query.q && !activeFilters(category, query, true) && !getArea()) return firstListing(category);
-  if (tab === 'market') return emptyState({ title: t(query.q ? 'feed.noMatch' : 'filter.noMatch'), text: query.q ? t('feed.noMatchText', { q: query.q }) : t('filter.tryOther'), action: html`${clearOrMove((query.q || activeFilters(category, query, true) || category || query.khu) && '#/kham-pha?tab=mua-ban', query.khu || getArea())}${saveSearchButton(searchHash(category, query), true)}` });
+  if (tab === 'market' && !query.q && !activeFilters(category, query, true) && !areaOf(query)) return firstListing(category);
+  if (tab === 'market') return emptyState({ title: t(query.q ? 'feed.noMatch' : 'filter.noMatch'), text: query.q ? t('feed.noMatchText', { q: query.q }) : t('filter.tryOther'), action: html`${clearOrMove((query.q || activeFilters(category, query, true) || category || query.khu) && '#/kham-pha?tab=mua-ban', areaOf(query))}${saveSearchButton(searchHash(category, query), true)}` });
   return emptyState({ iconName: 'message-circle', title: t('feed.empty'), text: t('feed.emptyText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
 }
 

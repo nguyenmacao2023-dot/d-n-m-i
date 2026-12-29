@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sideways, nameless, contrast, smallInputs, underNotch } from '../do-trang.mjs';
+import { fontsReady, sideways, nameless, contrast, smallInputs, underNotch } from '../do-trang.mjs';
 import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
 const SAMPLES = {
-  '/macao-theo-gio/:buoi': '#/macao-theo-gio/chieu', '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
+  '/macao-theo-gio/:buoi': 'chieu', '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
   '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/cua-hang/:id/trang': STORE, '/cua-hang/:id/nha': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}` };
 const MORE = ['/ban-do?kieu=tat', '/quan-tri?tab=dia-diem', '/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
 function hashes(x, chat) {
@@ -14,6 +14,7 @@ function hashes(x, chat) {
   return [...list, ...MORE].map((path) => {
     const sample = path === '/tro-chuyen/:id' ? chat : path === '/quanh-day/:id' ? x.s.rpc('near_list', {}, WHO.lan).items[0]?.id ?? '0' : SAMPLES[path];
     if (path.includes(':') && !sample) throw new Error(`Trang mới ${path}: hãy thêm mẫu vào SAMPLES trong kich-ban/6-giao-dien.mjs`);
+    x.ok(!String(sample).includes('#'), `${path}: mẫu chỉ là giá trị, không phải cả địa chỉ`);
     return `#${path.replace(/:\w+(\/:\w+)*/, sample)}`;
   });
 }
@@ -47,7 +48,7 @@ async function tour(x, page, list, measure) {
 }
 const at = (page, widths) => async () => {
   const bad = [];
-  for (const width of widths) { await page.setViewportSize({ width, height: 800 }); for (const line of await page.evaluate(sideways)) bad.push(`${width}px: ${line}`); }
+  for (const width of widths) { await page.setViewportSize({ width, height: 800 }); await page.evaluate(fontsReady); for (const line of await page.evaluate(sideways)) bad.push(`${width}px: ${line}`); }
   return bad;
 };
 const half = (list, n) => list.filter((_, i) => i % 2 === n);
