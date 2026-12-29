@@ -240,7 +240,7 @@ export const FACTS = [
     not: 'thoi tiet|thoi gian',
     a: 'Xe buýt Macao không thối tiền. Trả tiền mặt thì chuẩn bị đúng 6 MOP bỏ vào thùng cạnh tài xế. Quẹt thẻ Macau Pass hay ví điện tử Macao chỉ 3 MOP.' },
   { id: 'vay-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Làm sao để xe buýt dừng lại đón mình?', src: RIDE,
-    ask: `(vay|gio|ra hieu)( cai)?( tay)?( cho)? ?${BUSES}|${BUSES} .*(vay tay|gio tay|ra hieu)|(lam sao|the nao|cach nao) .*${BUSES} .*(dung|ngung) (lai )?(don|cho)( .*)?|(lam sao|the nao|cach nao) (de )?${BUSES} (dung|ngung)( lai)?|${BUSES} (khong|ko) (chiu )?(dung|ngung)( lai)?( don)?( .*(sao|the nao|vay))?$|(dung|cho|don) (o|tai) tram .*${BUSES} .*(chay (qua|luon)|bo qua)`,
+    ask: `(vay|gio( cai)? tay|ra hieu)( tay)?( cho)? ?${BUSES}|${BUSES} .*(vay tay|gio tay|ra hieu)|(lam sao|the nao|cach nao) .*${BUSES} .*(dung|ngung) (lai )?(don|cho)( .*)?|(lam sao|the nao|cach nao) (de )?${BUSES} (dung|ngung)( lai)?|${BUSES} (khong|ko) (chiu )?(dung|ngung)( lai)?( don)?( .*(sao|the nao|vay))?$|(dung|cho|don) (o|tai) tram .*${BUSES} .*(chay (qua|luon)|bo qua)`,
     not: 'tuyen \\d|xe \\d|o dau|tram nao|cho nao',
     a: 'Thấy xe của mình tới gần thì vẫy tay cho tài xế biết mình muốn lên. Xếp hàng, chờ xe dừng hẳn rồi hãy lên, sau đó đi vào giữa xe, đừng đứng chắn lối đi.' },
   { id: 'vali-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Mang vali, xe đẩy lên xe buýt được không?', src: RIDE,

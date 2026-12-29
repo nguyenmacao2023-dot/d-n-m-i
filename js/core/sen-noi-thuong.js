@@ -180,7 +180,7 @@ export function tidy(text, keep = [], names = NO_NAMES) {
     const w = parts[i].toLowerCase();
     if (w === 'không' && parts[i + 4] === 'biết') continue; // "có quán việt không, không biết nữa"
     const again = parts[i + 1] === ' ' && parts[i + 2]?.toLowerCase() === w && !/\d/.test(w) && !TWICE.has(w) && !names.pair(raw[i], raw[i]) && !(named(parts[i]) && named(parts[i + 2]));
-    if (again || (i && i < parts.length - 1 && FILLER.has(w))) { parts[i] = ''; parts[i + 1] = ''; }
+    if ((again && !locked(i + 2)) || (i && i < parts.length - 1 && FILLER.has(w))) { parts[i] = ''; parts[i + 1] = ''; }
   }
   const whole = parts.join('').replace(/\s+/g, ' ').trim();
   return trimPolite(bare ? whole : whole.replace(/nhà thương(?! (?:mại|lượng|gia))/giu, 'bệnh viện').replace(/(?<=số )đ\p{L}{1,3} thoại/giu, 'điện thoại').replace(/(?<!\p{L})vi[eê]?t nam(?!\p{L})/giu, 'việt nam'));

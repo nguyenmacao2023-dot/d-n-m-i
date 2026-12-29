@@ -29,10 +29,11 @@ import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
 import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName, namesIn } from './sen-noi-xe.js';
-import { rideAsked, guessAgain, mayRide } from '../core/sen-xe.js';
-import { rideAnswer } from './sen-xe.js';
+import { rideAsked, guessAgain, mayRide, railAsked, dayOffAsked, stopAgain, wrongWay } from '../core/sen-xe.js';
+import { rideAnswer, daysOff, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
+import { FACTS } from '../data/hoi-dap.js';
 import { readPapers } from '../core/mine.js';
 import { paperState } from '../core/papers.js';
 import { paperName, paperLeft } from '../ui/papers.js';
@@ -52,12 +53,18 @@ const quietPosition = async () => ((await navigator.permissions?.query({ name: '
 const placeWords = async (text, loose = false) => { const own = await namesIn(text, loose).catch(() => []); return about?.sure && !own.some(([a, b]) => about.from < b && about.to > a) ? [...own, [about.from, about.to]] : own; };
 /** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
 const rideFor = async (text, before = null) => {
+  const oops = wrongWay(text);
+  if (oops) return wrongWayAnswer(oops, before?.to);
   if (!before && !mayRide(text)) return null;
+  const again = before?.stops && stopAgain(text); // "bến đấy", "trạm thứ hai" trong danh sách vừa kể
+  const id = again && before.stops[again.at];
+  if (id && again.walk) return walkToStop(before, (await loadBus()).stops.find((s) => s.id === id));
+  if (id) text = again.code(id);
   let spot = null; // đọc lại mấy lần cũng chỉ hỏi định vị một lần
   const locate = () => (spot ??= position());
   const read = async (words, keep) => { const asked = rideAsked(words, { follow: Boolean(before), keep }); return asked && rideAnswer(asked, { before, locate, quiet: quietPosition }); };
   const clean = (found) => found && !found.lost && !found.rough;
-  const keep = await placeWords(text);
+  const keep = await (id ? namesIn(text).catch(() => []) : placeWords(text));
   const first = await read(text, keep);
   if (clean(first)) return first;
   // Không hiểu, có tên lạ, hay còn chữ thừa dính vào tên chỗ: thử lại câu gốc chưa sửa chữ, rồi đoán chữ gõ sai. Cách nào ra trọn tên chỗ thì lấy.
@@ -334,6 +341,15 @@ function place({ spot, sure, rival }) {
   return { ...text_(after(line), [mapCard(spot)]), say: unread(after(line)) };
 }
 
+/* "mình muốn đi Venetian": kể chỗ đó ở đâu rồi hỏi đang đứng đâu, để câu sau "mình ở Cam Lùng" là chỉ được đường. */
+async function heading(text, answer) {
+  if (!about?.sure || !/\b(muon|can|dinh|tinh|phai)( \w+)? (di|toi|den|ra|qua|ve|sang) /.test(fold(text))) return answer;
+  const to = await rideEnd(about.spot.name, { whole: true });
+  if (!to?.lat || to.rough) return answer;
+  topic = { ...topic, ride: { to, n: '', wantN: '', need: 'from', ask: [] } };
+  const more = `\n${t('sen.xe.askHere')}`;
+  return { ...answer, content: answer.content + more, ...(answer.say && { say: answer.say + more }) };
+}
 async function tomorrowWeather() {
   if (!getForecast().tomorrow) await refreshWeather().catch(() => {});
   const { tomorrow } = getForecast();
@@ -560,6 +576,8 @@ const riding = ({ answer, ride }) => { if (ride) topic = { ride, bus: ride.n || 
 async function goOn(text, before) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^sen oi /, '').replace(/ (vay|a|nhi|ha|sen)$/, '');
   const keep = (answer) => { if (answer) topic ??= before; return answer; };
+  if (before.ride && /^(?:(?:the|vay|con|thi|di|xe) )*(?:gia ve|tien ve|ve xe|ve|gia|het|ton|mat|tra)?(?: (?:het|la|ton|xe))* ?(?:bao nhieu(?: tien)?|may (?:dong|tien|mop|pataca))$/.test(said)) return keep(fact(FACTS.find((f) => f.id === (before.ride.rail ? 'gia-tau-dien' : 'gia-xe-buyt'))));
+  if (before.bus && before.ride && !before.ride.to) { const asked = passAsked(`xe ${before.bus} ${text}`); const pass = asked && await busPasses(asked); if (pass) return keep(pass); } // "xe 33 đi đâu" → "có qua Taipa không"
   if (before.ride?.to) { const found = await rideFor(text, before.ride); if (found) return riding(found); } // đang nói chuyện đi từ đâu tới đâu thì "mấy giờ hết xe" là hỏi chuyến đó
   if (before.bus) {
     if (/^(the |vay |no )?(may gio|luc nao|khi nao) (thi )?(het|co|chay)( (xe|chuyen))?$|^(chuyen|xe) (cuoi|dau)( cung| tien)?( (la )?(may gio|luc nao))?$|^gio chay( (sao|the nao))?$|^(con|het) (xe|chuyen) (khong|chua)$|^chay (tu|toi|den) may gio$/.test(said)) return rideInfo(before.bus, true);
@@ -589,13 +607,16 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     offer = null;
     about = spot ?? await findSpot(text).then((said) => said && { ...said, text }, () => null);
     if (offered && saidYes(text)) return await dataAnswer(offered, { loose: true });
-    const same = !spot && there && there.left-- > 0 && aboutThere(text, shortName(there.spot), there.spot.kind === 'zone');
+    const same = !spot && there && there.left-- > 0 && !(topic?.ride?.stops && stopAgain(text)) && aboutThere(text, shortName(there.spot), there.spot.kind === 'zone');
     if (same) return await dataAnswer(same.text, { loose, spot: { spot: there.spot, sure: true, rival: null, from: same.from, to: same.from + shortName(there.spot).split(/[^\p{L}\p{N}]+/u).filter(Boolean).length, text: same.text } });
     const before = topic;
     topic = null;
     const next = !spot && before && await goOn(text, before);
     if (next) return next;
     if (about?.sure) goBy(about.spot);
+    if (railAsked(text)) return railLines();
+    const off_ = dayOffAsked(text);
+    if (off_) return await daysOff(off_);
     const ride = await rideFor(text);
     if (ride) return riding(ride);
     const known = factAsked(text, loose);
@@ -603,7 +624,7 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (!loose && factAsked(text, true)) return null; // chuyện dài, có số liệu riêng: đừng đưa thủ tục chung chung, để AI đọc luật
     // Gọi đúng tên một nơi: "trạm y tế Fai Chi Kei" không phải hỏi chung chuyện khám bệnh, "số điện thoại Công viên Hà Hiền" không phải hỏi số trong tin.
     const exact = about?.sure && about.spot.kind !== 'zone' && !tripAsked(text) && placeAsked(text, about);
-    if (exact) { topic = { want: detailAsked(text) }; return detail(about.spot, topic.want) ?? place(about); }
+    if (exact) { topic = { want: detailAsked(text) }; return detail(about.spot, topic.want) ?? await heading(text, place(about)); }
     const how = aboutApp(text); // hỏi cách dùng ứng dụng: đáp bằng các bước soạn sẵn, hoặc để AI đọc mục đó; đừng tra phòng, tra việc
     if (how) return loose || onlyHow(text, how) ? howTo(how) : null;
     const teased = teaseAsked(text);
@@ -647,7 +668,7 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (found) return found;
     const moved = search && about && text.split(/\s+/).length < 10 && /\bthi sao\b|^(sen oi )?(con|the|vay) /.test(fold(text)) && withSpot(text); // đang xem phòng: "còn ở cam lùng thì sao"
     if (moved?.spot) return await listings(search.category, search.key, { ...search.filters, ...moved });
-    if (placeAsked(text, about)) return place(about);
+    if (placeAsked(text, about)) return heading(text, place(about));
     const item = itemWanted(text);
     // "tìm mua nước mắm": chưa có tiệm nào trên bản đồ thì tìm trong tin rao; "tìm mua cà phê" không phải tìm quán cà phê.
     if (sort && !(item && /\bmua\b/.test(fold(text)) && (sort.id !== 'grocer' || !placesOf('grocer').length))) return await placeList(sort, text);

@@ -21,8 +21,8 @@ const NUMBERS = RAW.routes.map((r) => r.id);
 
 /* ----- câu hỏi ----- */
 const TRIP = {
-  which: ['từ A tới B đi xe gì', 'từ A qua B bằng xe nào', 'xe nào từ A đi B', 'từ A ra B đi xe số mấy', 'mình ở A muốn đi B thì bắt xe mấy', 'đang ở A, đi B xe nào', 'xe buýt từ A đến B số mấy', 'đi B từ A bắt xe nào', 'có xe nào đi từ A về B không', 'từ A về B có xe buýt không', 'đi từ A sang B bằng xe buýt số mấy', 'A tới B đi xe gì'],
-  how: ['từ A tới B đi sao', 'đi từ A tới B kiểu gì', 'chỉ mình đường đi từ A qua B', 'từ A đến B đi thế nào', 'làm sao đi từ A tới B', 'em ở A mà muốn qua B thì đi kiểu gì', 'cách đi từ A tới B', 'từ A muốn qua B đi làm sao cho nhanh'],
+  which: ['nhà mình ở A, làm ở B thì đi xe gì', 'em ở A đi làm ở B bắt xe nào', 'mới tan ca ở A muốn về B đi xe số mấy', 'vừa xuống xe ở A giờ muốn qua B thì đi xe nào', 'từ A tới B đi xe gì', 'từ A qua B bằng xe nào', 'xe nào từ A đi B', 'từ A ra B đi xe số mấy', 'mình ở A muốn đi B thì bắt xe mấy', 'đang ở A, đi B xe nào', 'xe buýt từ A đến B số mấy', 'đi B từ A bắt xe nào', 'có xe nào đi từ A về B không', 'từ A về B có xe buýt không', 'đi từ A sang B bằng xe buýt số mấy', 'A tới B đi xe gì'],
+  how: ['mình đang ở A giờ muốn ra B đi sao', 'chỉ đường từ A ra B với', 'từ A tới B đi sao', 'đi từ A tới B kiểu gì', 'chỉ mình đường đi từ A qua B', 'từ A đến B đi thế nào', 'làm sao đi từ A tới B', 'em ở A mà muốn qua B thì đi kiểu gì', 'cách đi từ A tới B', 'từ A muốn qua B đi làm sao cho nhanh'],
   count: ['từ A tới B mấy bến', 'từ A đến B bao nhiêu trạm', 'đi xe từ A tới B qua mấy trạm', 'từ A qua B ngồi mấy bến thì xuống', 'xe buýt từ A tới B đi hết mấy trạm'],
   off: ['từ A đi B xuống trạm nào', 'đi từ A tới B thì xuống ở đâu', 'đi xe buýt từ A qua B xuống bến nào', 'từ A tới B xuống xe chỗ nào'],
   board: ['từ A đi B bắt xe ở đâu', 'từ A tới B đón xe ở trạm nào', 'đi từ A qua B thì lên xe ở đâu', 'bắt xe từ A đi B ở bến nào'],
@@ -123,7 +123,7 @@ const stopAt = (id) => BY_ID.get(id)[0];
 const closeTo = (p, far) => new Set(STOPS.map((s, i) => [i, metres(s, p)]).filter(([, m]) => m <= far).map(([i]) => i));
 /* Có xe đi thẳng không: dò hết mọi tuyến trong dữ liệu gốc. */
 function straightRide(a, b, far = 300, n = null) { const [from, to] = [closeTo(a, far), closeTo(b, far)]; return DIRS.filter((d) => (!n || d.n === n) && d.stops.some((s, i) => from.has(s) && i < d.stops.length - 1 && d.stops.slice(i + 1).some((x) => to.has(x)))).map((d) => d.n); }
-const reach = (p) => (p.wide ? 1500 : !closeTo(p, 550).size ? 1100 : 760); // nơi không có trạm ở sát bên thì được đi bộ xa hơn
+const usual = (p) => (p.wide ? 1500 : !closeTo(p, 550).size ? 1100 : 760); // nơi không có trạm ở sát bên thì được đi bộ xa hơn
 function trip(text, { a, b, ask, n, when, q }) {
   const legs = legsIn(text); const first = text.split('\n')[0]; const head = /không đi thẳng|không tiện đi tàu/.test(first) ? text.split('\n')[1] : first;
   if (!legs.length) {
@@ -132,6 +132,8 @@ function trip(text, { a, b, ask, n, when, q }) {
     return 'không chỉ được đường';
   }
   for (const l of legs) if (!realLeg(l)) return `sai dữ liệu ${JSON.stringify(l)}`;
+  const late = ask === 'now' && /không còn|vẫn có xe N/.test(text); // khuya thì đi bộ xa hơn một chút để có xe đêm
+  const reach = (p) => (late ? Math.max(1100, usual(p)) : usual(p));
   if (farTo(legs[0].on, a) > reach(a)) return `trạm đón cách ${Math.round(farTo(legs[0].on, a))} m`;
   if (farTo(legs.at(-1).off, b) > reach(b)) return `trạm xuống cách ${Math.round(farTo(legs.at(-1).off, b))} m`;
   if (legs[1] && metres(stopAt(legs[0].off), stopAt(legs[1].on)) > 350) return 'chỗ đổi xe quá xa';
