@@ -31,7 +31,7 @@ const COMMON = new Set(['cua khau', 'san bay', 'trung tam', 'nha hang', 'khach s
 const READ = { 'quan-ap': 'Quan Áp', 'khoai-tu-co': 'Khoái Tử Cơ', 'huu-han': 'Hựu Hán', 'hac-sa-hoan': 'Hắc Sa Hoàn', 'tan-kieu': 'Tân Kiều', 'sa-le-dau': 'Sa Lê Đầu', 'thap-thach': 'Tháp Thạch', 'tan-khau-ngan': 'Tân Khẩu Ngạn', 'lo-hoan': 'Lộ Hoàn' };
 
 /* Tên bà con gọi theo tai nghe hay theo chữ Hán, khác tên ghi trên bản đồ. */
-const CALLED = { 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'] };
+const CALLED = { 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
 
 /** Danh sách tên để so. Khu và mốc đứng trước nơi thường; giống nhau thì khu thắng. */
 export function spotNames(places) {
@@ -41,7 +41,9 @@ export function spotNames(places) {
     if (/\p{Script=Han}/u.test(name) || (COMMON.has(ready.plain) && fold(name) !== fold(spot.name)) || ready.sound.length < 4 || (ready.size < 2 && ready.sound.length < 6)) continue;
     names.push({ spot, ready });
   } };
-  for (const [name, ways, area, [lat, lng]] of LANDMARKS) add({ id: ways[0].replace(/ /g, '-'), kind: 'mark', name, area, lat, lng }, [name, ...ways]);
+  // Mốc quen trùng với một điểm có bài giới thiệu (Vòng xoay Ba Ngọn Đèn) thì nhớ luôn bài đó.
+  const twin = (name) => places.find((p) => p.source === 'tour' && fold(p.name) === fold(name))?.id ?? '';
+  for (const [name, ways, area, [lat, lng]] of LANDMARKS) add({ id: ways[0].replace(/ /g, '-'), kind: 'mark', name, twin: twin(name), area, lat, lng }, [name, ...ways]);
   for (const z of ZONES) if (z.id !== 'khu-a') add({ id: z.id, kind: 'zone', name: z.vi, zh: z.zh, pt: z.pt, area: z.area, lat: z.at[0], lng: z.at[1] }, [z.vi, z.find, z.khac, READ[z.id], z.pt]);
   for (const p of places) if (!['dong', 'demo'].includes(p.status)) add({ id: p.id, kind: p.source === 'office' ? 'office' : 'place', name: p.name, type: p.type, area: p.area, address: p.address, lat: p.lat, lng: p.lng, href: p.href }, [p.name.replace(/\s*\(.*$/, ''), ...(CALLED[p.id] ?? [])]);
   return names;
@@ -96,7 +98,7 @@ export function spotSaid(text, names, exact = new Map()) {
 const ASK = new Set('sen oi cho minh toi tui em anh chi co chu bac hoi biet la o dau nao khu vuc cho nam dia chi duong toi den ra ve qua di chi dan the lam sao cach muon can tim xem mo tren ban do vay nhi a ha nha nhe ne khong ko gi vui choi gan day xa bang xe buyt bus tuyen so may giup voi thi cai ben phia nay duoc va'.split(' '));
 export function placeAsked(text, said) {
   if (!said) return false;
-  const more = said.sure && said.spot.kind !== 'zone' && detailAsked(text) !== 'where'; // hỏi giờ, số điện thoại: chỉ khi gọi đúng tên
+  const more = said.sure && said.spot.kind !== 'zone' && (said.spot.kind !== 'mark' || said.spot.twin) && detailAsked(text) !== 'where' && !/đông|nhất/i.test(text.normalize('NFC')); // hỏi giờ, số điện thoại: chỉ khi gọi đúng tên; "mấy giờ đông nhất" thì khác
   return wordsOf(text).every((w, i) => (i >= said.from && i < said.to) || ASK.has(w) || (more && DETAIL.has(w)));
 }
 /* Hỏi điều gì về chỗ đó. */
