@@ -110,6 +110,16 @@ export default [
     await loginSheet(x, page);
     x.ok(x.s.db.posts.some((p) => p.id === POST.hoi), 'Bài mất dù chưa đăng nhập lại');
   }],
+  ['hết phiên: xóa tin rao mời đăng nhập', async (x) => {
+    x.allow(/Failed to load resource/);
+    const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.lan });
+    await page.locator('#main [data-action=manage-listing]').first().click();
+    await page.locator('#sheet[open] [data-action=ask-delete]').click();
+    x.s.revoke(WHO.lan);
+    await page.locator('#sheet[open] [data-action=delete-listing]').click();
+    await loginSheet(x, page);
+    x.ok(x.s.db.listings.some((l) => l.id === TIN.xe), 'Tin mất dù chưa đăng nhập lại');
+  }],
   ['sửa bài viết đã bị xóa giữa chừng: nói đúng là bài không còn', async (x) => {
     const page = await x.open(`#/bai/${POST.hoi}/sua`, { user: WHO.minh });
     await page.locator('form.compose textarea[name=content]').fill('Câu hỏi đã sửa');
