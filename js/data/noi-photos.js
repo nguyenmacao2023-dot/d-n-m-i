@@ -213,6 +213,8 @@ export const NOI_PHOTOS = {
   'tou-tei-temple-patane': ['LN9267', 'CC BY-SA 4.0', 'File:Rua_da_Palmeira_temple_04-08-2023.jpg'],
   'yoho-resorts-world-shopping-centre-treasure-island': ['LN9267', 'CC BY-SA 4.0', 'File:YOHO_Treasure_Island_Resorts_World_Hotel_20-02-2024(1).jpg'],
   'lotus-flower-in-full-bloom': ['LN9267', 'CC BY-SA 4.0', 'File:Golden_Lotus_Square_05-09-2023.jpg'],
+  'mong-ha-villas': ['LN9267', 'CC BY-SA 4.0', 'File:Mong-Ha_Villas_26-08-2023.jpg'],
+  'statue-of-xian-xinghai': ['No1lovesu', 'CC BY-SA 4.0', 'File:%E5%86%BC%E6%98%9F%E6%B5%B7%E7%B4%80%E5%BF%B5%E9%8A%85%E5%83%8F.jpg'],
 };
 
 export function noiPhoto(id) {

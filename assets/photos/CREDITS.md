@@ -441,3 +441,5 @@ Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
 - `tou-tei-temple-patane.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_da_Palmeira_temple_04-08-2023.jpg
 - `yoho-resorts-world-shopping-centre-treasure-island.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:YOHO_Treasure_Island_Resorts_World_Hotel_20-02-2024(1).jpg
 - `lotus-flower-in-full-bloom.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Golden_Lotus_Square_05-09-2023.jpg
+- `mong-ha-villas.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mong-Ha_Villas_26-08-2023.jpg
+- `statue-of-xian-xinghai.webp`: No1lovesu, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E5%86%BC%E6%98%9F%E6%B5%B7%E7%B4%80%E5%BF%B5%E9%8A%85%E5%83%8F.jpg
