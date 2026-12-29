@@ -1,4 +1,5 @@
 // Bản đồ Macao (#/ban-do): một bản đồ duy nhất, các nhóm địa điểm bật/tắt được, danh sách ở dưới. Trang chi tiết: #/ban-do/:id. Xem docs/BAN-DO.md.
+import { canShoot } from '../ui/shot.js';
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
@@ -157,6 +158,7 @@ export async function mapPage() {
         <div class="vm-ads" data-ads></div><div data-list></div></section>
       <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok', 'ref', 'chua', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
       ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
+      ${canShoot && html`<a class="all-link" href="#/gop-anh"><span class="all-icon">${icon('image-plus')}</span><span><b>${t('shot.helpTitle')}</b><small>${t('shot.helpText')}</small></span>${icon('chevron-right')}</a>`}
       <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div></div>`,
     mount(root) {
       const $ = (s) => root.querySelector(s);

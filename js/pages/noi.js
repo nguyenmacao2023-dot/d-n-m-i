@@ -11,6 +11,7 @@ import { kindIcon, isViet } from '../services/vn-map.js';
 import { mountTips } from '../ui/tips.js';
 import { loadDirectory, directory, inDirectory, otherName, kindOf, pinNote, sourcesOf, isShown, toMap } from '../services/noi.js';
 import { openDirections } from '../ui/directions.js';
+import { shotButton, mountShot, creditOf } from '../ui/shot.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
 
@@ -31,8 +32,9 @@ export async function listedPage(id) {
   return {
     title: p.name, nav: 'living',
     body: html`${topBar({ title: t('noi.title'), back: '#/ban-do', actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp noi">
-      ${p.photo ? html`<figure class="noi-shot"><div class="vm-hero">${photo(p.photo.src, p.name)}</div><figcaption class="bus-hint">${t('place.photoBy', { by: p.photo.by })} · <a href="${p.photo.page}" target="_blank" rel="noopener">${p.photo.license}</a></figcaption></figure>`
+      ${p.photo ? html`<figure class="noi-shot"><div class="vm-hero">${photo(p.photo.src, p.name)}</div><figcaption class="bus-hint">${creditOf(p.photo)}</figcaption></figure>`
         : html`<div class="vm-hero"><span class="vm-nophoto is-${p.groups[0]}">${icon(kindIcon(p.cats[0]))}<small>${t('nv.noPhoto')}</small></span></div>`}
+      ${shotButton(p)}
       <h2 class="law-title">${p.name}</h2>${otherName(p) && html`<p class="muted">${otherName(p)}</p>`}
       <p class="noi-kind"><b>${kindOf(p)}</b>${p.area && html` · ${areaName(p.area)}`}</p>
       ${p.award && html`<p class="noi-award">${icon('star')}${t(`noi.award.${p.award}`)}</p>`}
@@ -48,6 +50,7 @@ export async function listedPage(id) {
       <a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('pencil')}</span><span><b>${t('noi.fix')}</b><small>${t('noi.fixText')}</small></span>${icon('chevron-right')}</a></div>`,
     mount(root) {
       mountTips(root.querySelector('[data-tips]'), p);
+      mountShot(root, p);
       if (!spot) return;
       root.querySelector('[data-directions]').addEventListener('click', () => openDirections(spot));
       mountStops(root.querySelector('[data-stops]'), spot);

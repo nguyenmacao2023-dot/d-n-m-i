@@ -11,11 +11,11 @@ import { REPORT_REASONS, areaAt } from '../services/rules.js';
 import { listReports, listMembers, listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
 import { listWrong, dropWrong } from '../services/sen-sai.js';
-import { listSuggestions, reviewPlace, PLACE_LIMITS, listSpots } from '../services/places.js';
+import { listSuggestions, reviewPlace, PLACE_LIMITS, listSpots, adminShots, showShot, dropShot } from '../services/places.js';
 import { spotReview, waitingSpots } from '../ui/spot-review.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
 import { openMap } from '../ui/directions.js';
-import { topBar, guestState, emptyState, avatar, roleBadge } from '../ui/components.js';
+import { photo, topBar, guestState, emptyState, avatar, roleBadge } from '../ui/components.js';
 
 const PATH = '/quan-tri';
 const kinds = { post: t('post.title'), comment: t('comment.label'), profile: t('profile.title'), listing: t('listing.kind'), store: t('store.label'), conversation: t('chat.conversation'), message: t('chat.message'), place: t('sug.place') };
@@ -46,6 +46,19 @@ const requestCard = (r) => html`<article class="card admin-card">
 
 const visitList = (list) => list.length > 0 && html`<section data-visits><h3>${t('admin.visits')}</h3><nav class="card menu-list" aria-label="${t('admin.visits')}">${list.map((s) => html`<a href="#/cua-hang/${s.id}">${icon('map-pin')}<span><b>${s.name}</b><br><small class="muted">${[areaName(s.area), s.address].filter(Boolean).join(' · ')}</small></span>${icon('chevron-right')}</a>`)}</nav></section>`;
 
+/* Ảnh bà con gửi cho một nơi trong danh mục: xem đúng nơi, không lộ mặt ai rồi mới cho hiện. */
+const shotCard = (x) => html`<article class="card admin-card" data-shot-card="${x.id}"><p class="muted small">${x.displayName} · ${timeAgo(x.createdAt)}</p><h3><a href="#/dia-diem/${x.placeId}">${x.placeName || x.placeId}</a></h3>
+  <div class="vm-hero">${photo(x.photo, x.placeName)}</div>
+  <div class="btn-row"><button class="btn btn-small btn-primary" data-shot-show>${t('shot.show')}</button><button class="btn btn-small btn-quiet" data-shot-drop>${t('shot.drop')}</button></div></article>`;
+function mountShots(root) {
+  root.querySelectorAll('[data-shot-card]').forEach((card) => card.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-shot-show], [data-shot-drop]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    const show = 'shotShow' in b.dataset;
+    try { await (show ? showShot : dropShot)(card.dataset.shotCard); toast(t(show ? 'shot.shown' : 'shot.dropped')); refresh(); } catch (error) { toast(error.message, 'error'); b.disabled = false; }
+  }));
+}
 const placeCard = (p) => html`<article class="card admin-card" data-place="${p.id}">
   <p class="muted small">${t(`vm.kind.${p.kind}`)} · ${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
   <blockquote>${p.address}${p.about && html`<br>${p.about}`}<footer>${p.displayName}</footer></blockquote>
@@ -92,22 +105,24 @@ export async function adminPage(_, query) {
   const isNew = hasFeature('banDoViet') && !isDemo;
   const [requests, places, quick, visits, wrong] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick(), hasShops ? listVisitAsks() : [], listWrong()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
   const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ...(wrong ? [['sen', t('admin.senWrong')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
+  const shots = places ? await adminShots() : null; // ảnh bà con gửi, chờ duyệt
   const [tab, heading] = TABS.find(([id]) => id === query.tab) ?? TABS[0];
   const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem', 'sen'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
-  const waiting = { 'don-xin': requests.length + visits.length, 'dia-diem': isNew && places ? waitingSpots(places) : places?.length, sen: wrong?.length };
+  const waiting = { 'don-xin': requests.length + visits.length, 'dia-diem': (isNew && places ? waitingSpots(places) : places?.length) + (shots?.length ?? 0), sen: wrong?.length };
   const [spots, mountSpots] = tab === 'dia-diem' && isNew ? await spotReview(places, query) : [];
   return page(html`${hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/duyet-tin">${t('quick.review')}${quick > 0 && html` <b class="badge">${quick}</b>`}</a>`}<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
       : tab === 'don-xin' ? (requests.length || visits.length ? html`${requests.map(requestCard)}${visitList(visits)}` : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))
       : tab === 'sen' ? wrongList(wrong)
-      : spots ? spots
+      : spots ? html`${shots?.length > 0 && html`<h3>${t('shot.waiting', { n: shots.length })}</h3>${shots.map(shotCard)}`}${spots}`
       : tab === 'dia-diem' ? (places.length ? html`<p class="notice">${t('sug.adminNote')}</p>${places.map(placeCard)}` : emptyState({ iconName: 'map-pin', title: t('sug.noneWaiting'), text: t('sug.noneWaitingText') }))
       : items.length ? items.map((r) => reportCard(r, tab === 'bao-cao')) : emptyState({ iconName: 'flag', title: t('admin.noReports'), text: t('admin.noReportsText') })}`,
   (root, signal) => {
     const tabs = root.querySelector('.feed-tabs');
     const active = tabs.querySelector('[aria-current]');
     if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2; // màn hình hẹp: tab đang mở có thể nằm ngoài mép
+    if (tab === 'dia-diem') mountShots(root);
     if (mountSpots) mountSpots(root, signal); else if (tab === 'dia-diem') mountPlaces(root, places);
     if (tab === 'sen') root.addEventListener('click', async (e) => { const b = e.target.closest('[data-done]'); if (!b || b.disabled) return; b.disabled = true; try { await dropWrong(b.dataset.done); refresh(); } catch (error) { b.disabled = false; toast(error.message, 'error'); } }, { signal });
     root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); });

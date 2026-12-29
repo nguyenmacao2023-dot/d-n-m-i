@@ -43,7 +43,7 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong'].map((t) => [t, []]));
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots'].map((t) => [t, []]));
   const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
@@ -510,6 +510,14 @@ export function createServer({ categories = {} } = {}) {
       if (p_result === 'ask') p.ask = p_reply; else if (p_result === 'hide' || p_result === 'show') p.is_hidden = p_result === 'hide'; else if (p_result === 'seen') { p.seen_at = now(); p.is_old = false; } else { p.status = p_result === 'rejected' ? 'rejected' : 'approved'; p.reply = p_reply; if (p_result === 'checked') p.checked_at = now(); }
       return null;
     },
+    add_shot({ p_id, p_place, p_name, p_path }, me) { // anh_noi.sql
+      if (!me || !p_path.startsWith(`${me}/`) || !db.files.some((f) => f.bucket === 'listing-images' && f.path === p_path)) throw new DbError('42501');
+      if (!db.shots.some((x) => x.id === p_id)) db.shots.push({ id: p_id, place_id: p_place, place_name: p_name, user_id: me, path: p_path, is_shown: false, created_at: now() }); return null;
+    },
+    shots: () => db.shots.filter((x) => x.is_shown).map((x) => ({ place_id: x.place_id, path: x.path })),
+    admin_shots: (_, me) => { boss(me); return db.shots.filter((x) => !x.is_shown).map((x) => ({ id: x.id, place_id: x.place_id, place_name: x.place_name, path: x.path, display_name: profile(x.user_id).display_name, created_at: x.created_at })); },
+    show_shot({ p_id }, me) { boss(me); const x = db.shots.find((y) => y.id === p_id); if (!x) throw new DbError('P0002'); db.shots = db.shots.filter((y) => y === x || y.place_id !== x.place_id || !y.is_shown); x.is_shown = true; return null; },
+    drop_shot({ p_id }, me) { const x = db.shots.find((y) => y.id === p_id && (y.user_id === me || isAdmin(me))); if (!x) throw new DbError('P0002'); db.shots = db.shots.filter((y) => y !== x); return null; },
     add_tip({ p_id, p_place, p_name, p_body }, me) { tips.push({ id: p_id, place_id: p_place, place_name: p_name, body: p_body, user_id: me, status: 'pending', created_at: now() }); return null; },
     tips_of: ({ p_place }, me) => tips.filter((x) => x.place_id === p_place && x.status === 'approved').map((x) => ({ id: x.id, body: x.body, display_name: profile(x.user_id).display_name, created_at: x.created_at, is_mine: x.user_id === me })),
     show_tip: ({ p_id }, me) => { boss(me); tips.find((x) => x.id === p_id).status = 'approved'; return null; },
@@ -537,7 +545,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['login_handle', 'tips_of', 'spot_people', 'log_store_hit']);
+  const PUBLIC_RPC = new Set(['login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {

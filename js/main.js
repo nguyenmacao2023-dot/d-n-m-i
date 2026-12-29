@@ -68,6 +68,7 @@ route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
 route('/de-xuat-dia-diem', later('./pages/suggest-place.js', 'suggestPlacePage'));
+route('/gop-anh', later('./pages/shot-help.js', 'shotHelpPage'));
 route('/macao-theo-gio/:buoi', later('./pages/buoi.js', 'dayPage'));
 route('/macao-ve-dem', later('./pages/night.js', 'nightPage'));
 route('/macao-ve-dem/ban-do', later('./pages/night.js', 'nightMapPage'));

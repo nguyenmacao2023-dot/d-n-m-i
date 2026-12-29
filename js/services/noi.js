@@ -1,6 +1,7 @@
 // Danh mục địa điểm (js/data/dia-diem.js): chỉ tải khi mở Bản đồ, Macao theo buổi, Macao về đêm hoặc trang của một nơi.
 // Một nơi một bản ghi và có thể thuộc nhiều nhóm. Trạng thái và cách thu thập: docs/DU-LIEU-DIA-DIEM.md.
 import { t, lang } from '../core/i18n.js';
+import { ENVIRONMENT, hasFeature, isDemo } from '../core/config.js';
 
 /** Loại → nhóm trên Bản đồ Macao (thứ tự trong GROUPS của vn-map.js quyết định màu ghim). */
 export const GROUPS_OF = {
@@ -19,12 +20,21 @@ let loading = null;
 /** Các nơi đã tải; rỗng khi chưa gọi loadDirectory. */
 export const directory = () => loaded;
 export const inDirectory = (id) => loaded.find((p) => p.id === id) ?? null;
-/** Tải danh mục một lần. Hỏng thì lần sau thử lại được. */
-export function loadDirectory() {
+/** Tải danh mục một lần (hỏng thì lần sau thử lại được), rồi gắn ảnh bà con gửi đã duyệt. */
+export async function loadDirectory() {
+  await loadRows();
+  /* Ảnh bà con gửi thay ảnh sẵn có. Mạng chậm thì không chờ: danh mục hiện trước, lần mở sau có ảnh. */
+  const shots = !isDemo && ENVIRONMENT && hasFeature('anhNoi') ? await Promise.race([readShots(), new Promise((r) => { setTimeout(r, 2500, null); })]) : null;
+  if (shots) for (const p of loaded) p.photo = shots.has(p.id) ? { src: shots.get(p.id), small: shots.get(p.id), by: '', license: '', page: '' } : p.own;
+  return loaded;
+}
+/* places.js nối máy chủ nên chỉ tải khi có database: bộ kiểm thử dùng danh mục mà không cần trình duyệt. */
+const readShots = () => import('./places.js').then((m) => m.listShots()).catch((error) => { console.warn(error); return null; });
+function loadRows() {
   loading ??= Promise.all([import('../data/dia-diem.js'), import('../data/noi-photos.js')]).then(([{ ROWS, AREA_IDS, CHECKED }, { noiPhoto }]) => {
     // Khu nghỉ dưỡng lớn và trung tâm thương mại đứng trước trong danh sách chưa lọc.
     const weight = (p) => ({ resort: 0, mall: 1, venue: 1 }[p.cats[0]] ?? 2);
-    loaded = ROWS.map((r) => toPlace(r, AREA_IDS, CHECKED)).map((p) => ({ ...p, photo: noiPhoto(p.id) })).map((p, i) => [p, i]).sort((a, b) => weight(a[0]) - weight(b[0]) || a[1] - b[1]).map(([p]) => p);
+    loaded = ROWS.map((r) => toPlace(r, AREA_IDS, CHECKED)).map((p) => ({ ...p, photo: noiPhoto(p.id), own: noiPhoto(p.id) })).map((p, i) => [p, i]).sort((a, b) => weight(a[0]) - weight(b[0]) || a[1] - b[1]).map(([p]) => p);
     return loaded;
   }).catch((error) => { loading = null; throw error; });
   return loading;

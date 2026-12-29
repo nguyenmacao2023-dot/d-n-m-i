@@ -13,6 +13,7 @@ import { getEvents, checkEvents } from '../services/events.js';
 import { statusOf, current, macaoDay, addDays } from '../core/event-time.js';
 import { titleOf } from './events.js';
 import { loadDirectory, pinNote, isShown } from '../services/noi.js';
+import { creditOf } from '../ui/shot.js';
 import { CATS, CAT_IDS, catIcon, allNight, findNight, filterNight, stateOf, closureOf, closesAt } from '../services/night.js';
 
 const PATH = '/macao-ve-dem';
@@ -190,7 +191,7 @@ export async function nightPlacePage({ id }) {
   return {
     title: v.title, nav: 'living',
     body: html`${topBar({ title: t('nv.title'), back: `#${PATH}`, actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}
-      ${v.shot ? html`<figure class="noi-shot"><div class="vm-hero">${photo(v.shot.src, v.title)}</div><figcaption class="bus-hint">${t('place.photoBy', { by: v.shot.by })} · <a href="${v.shot.page}" target="_blank" rel="noopener">${v.shot.license}</a></figcaption></figure>`
+      ${v.shot ? html`<figure class="noi-shot"><div class="vm-hero">${photo(v.shot.src, v.title)}</div><figcaption class="bus-hint">${creditOf(v.shot)}</figcaption></figure>`
         : html`<div class="nv-hero tone-${v.cats[0]}">${icon(catIcon(v.cats[0]))}<small>${t('nv.noPhoto')}</small></div>`}
       <h2 class="law-title">${v.title}</h2>${v.sub && html`<p class="muted">${v.sub}</p>`}
       <p class="nv-tags">${stateTag(v)}${trustTag(v)}</p>
