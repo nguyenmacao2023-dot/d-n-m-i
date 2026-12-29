@@ -417,3 +417,28 @@ Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
 - `tung-sin-tong-historical-archive-exhibition-hall.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260613_Associa%C3%A7%C3%A3o_de_Benefic%C3%AAncia_Tung_Sin_Tong.jpg
 - `university-of-macau-bus-terminus.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:UNIVERSIDADE_DE_MACAU_TERMINAL_202610.jpg
 - `utm-educational-restaurant.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260701_Edif%C3%ADcio_do_Restaurante-Escola_(172626).jpg
+- `albergue-scm-old-ladies-house.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Albergue_SCM_(Albergue_da_Santa_Casa_da_Miseric%C3%B3rdia)_21-09-2023(10).jpg
+- `animarte-nam-van.webp`: Jacklamf1d14, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Anim%E2%80%99Arte_Nam_Van.jpg
+- `capela-de-s-miguel.webp`: Tinho C. (talk), CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Cemit%C3%A9rio_S%C3%A3o_Miguel_Arcanjo_7452.JPG
+- `d-maria-ii-hill-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Fort_Dona_Maria_II_24-03-2023(1).jpg
+- `east-asia-hotel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:East_Asia_Hotel_04-07-2024.jpg
+- `former-chong-sai-pharmacy.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Former_Chong_Sai_Pharmacy_15-10-2023(24).jpg
+- `guia-hill-fitness-trail.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Guia_Hill_Fitness_Trail_22-02-2023(1).jpg
+- `hac-sa-reservoir-circuit.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_S%C3%A1_Reservoir_23-02-2023(6).jpg
+- `iao-hon-hawkers-building-cooked-food-centre.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_De_Comidas_Do_Complexo_Iao_Hon_09-01-2024(4).jpg
+- `iao-hon-market.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mercado_Municipal_do_Bairro_Iao_Hon_09-01-2024(1).jpg
+- `jardim-da-rua-de-malaca.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_da_Rua_de_Malaca_15-11-2024(2).jpg
+- `koi-kei-bakery.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Koi_Kei_Bakery_flagship_store_10-12-2023.jpg
+- `miradouro-de-nossa-senhora-do-mar.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Miradouro_De_Nossa_Senhora_Do_Mar_22-02-2024(3).jpg
+- `mount-fortress-corridor.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mount_Fortress_Corridor_24-10-2023(10).jpg
+- `na-tcha-exhibition-room.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:The_Na_Tcha_Exhibition_Room_28-09-2023(2).jpg
+- `olympic-sports-centre.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Stadium_17-01-2023.jpg
+- `pao-kong-temple-and-temple-of-divinity-of-medicine.webp`: Dinkun Chen, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pao_Gong_Temple,_Macau.jpg
+- `parque-da-fortaleza-do-monte.webp`: Paolobon140, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:I_bastioni_della_Fortaleza_do_Monte_a_Macao.jpg
+- `praca-ferreira-do-amaral-bus-interchange.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_de_Ferreira_do_Amaral_Bus_Interchange_29-07-2024.jpg
+- `rua-da-tercena.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_da_Tercena_06-10-2025.jpg
+- `rua-das-estalagens.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_das_Estalagens_bus_stop_15-10-2023(2).jpg
+- `skypark-macau-tower-bungy-skywalk-skyjump.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250816_Torre_de_Macau.jpg
+- `tou-tei-temple-patane.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_da_Palmeira_temple_04-08-2023.jpg
+- `yoho-resorts-world-shopping-centre-treasure-island.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:YOHO_Treasure_Island_Resorts_World_Hotel_20-02-2024(1).jpg
+- `lotus-flower-in-full-bloom.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Golden_Lotus_Square_05-09-2023.jpg
