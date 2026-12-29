@@ -45,7 +45,7 @@ jobs:
           node-version: 22
       - run: npm install -g playwright@1.63.0
       - run: playwright install --with-deps chromium
-      - run: NODE_PATH="$(npm root -g)" node tests/trinh-duyet/chay.mjs . --phan=${{ matrix.phan }}/3 --anh=anh-loi
+      - run: NODE_PATH="$(npm root -g)" node tests/trinh-duyet/chay.mjs . --phan=${{ matrix.phan }}/3 --anh=anh-loi --thu-lai
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

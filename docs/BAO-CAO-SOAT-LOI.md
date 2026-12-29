@@ -108,4 +108,4 @@ Phải có chủ dự án đồng ý, theo thứ tự:
 - Chưa thử bản sửa nào trên điện thoại thật; mọi kiểm thử chạy với máy chủ giả.
 
 ## Bộ thử tự chạy
-`.github/workflows/kiem-thu.yml` chạy cả ba bộ thử mỗi lần đẩy mã; sau khi vào `main` thì thêm mỗi ngày 09:00 giờ Macao. Nó chạy trên GitHub nên không phụ thuộc Claude. Bài hỏng thì GitHub gửi thư; nó không tự sửa.
+`.github/workflows/kiem-thu.yml` chạy cả ba bộ thử mỗi lần đẩy mã; sau khi vào `main` thì thêm mỗi ngày 09:00 giờ Macao. Nó chạy trên GitHub nên không phụ thuộc Claude. Bài hỏng cả hai lần chạy thì GitHub gửi thư; bài chỉ hỏng lần đầu được ghi là "chập chờn" trong trang của lượt chạy. Nó không tự sửa.
