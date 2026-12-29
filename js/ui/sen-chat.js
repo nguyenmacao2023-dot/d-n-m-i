@@ -100,7 +100,7 @@ async function reply(text, { onWait, onText } = {}) {
   }
   const { reply: said, topic, offer, use = [] } = ai;
   const cards = use.map((n) => sources[n - 1]).filter(Boolean);
-  const look = cards.length && ai.look?.startsWith('cách:') ? '' : ai.look; // đã trả lời theo mục cách dùng rồi thì khỏi hiện lại các bước
+  const look = cards.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);

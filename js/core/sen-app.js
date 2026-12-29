@@ -5,7 +5,9 @@ import { openHowTo } from '../data/cach-dung.js';
 import { isEmergency, inDespair } from './sen-nhanh.js';
 
 const plain = (text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
-const ASK = openHowTo().map((d) => ({ d, re: new RegExp(`(?<![a-z0-9])(?:${d.ask})(?![a-z0-9])`, 'g') }));
+/** ".*(an|xoa)" phải bắt đầu ở đầu một chữ, kẻo "ẩn" khớp vào đuôi chữ "cần", "quán". */
+export const wholeWords = (words) => words.replace(/\.\*\((?=[a-z(])/g, '.*(?<![a-z0-9])(');
+const ASK = openHowTo().map((d) => ({ d, re: new RegExp(`(?<![a-z0-9])(?:${wholeWords(d.ask)})(?![a-z0-9])`, 'g') }));
 const lengthOf = (said, re) => Math.max(0, ...[...said.matchAll(re)].map((m) => m[0].trim().length));
 
 /** Mục hướng dẫn đúng nhất cho câu này; không phải hỏi về ứng dụng thì null. */
