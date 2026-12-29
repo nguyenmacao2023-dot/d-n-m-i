@@ -64,14 +64,14 @@ export default [
     x.allow(/503/);
     x.s.state.sen = { reply: 'Sen chỉ có thời tiết Macao thôi nha.', topic: '' };
     const page = await talk(x);
-    for (const q of ['thời tiết hà nội hôm nay', 'đi hồng kông bằng gì', 'có việc phục vụ nhà hàng không']) {
+    for (const q of ['thời tiết hà nội hôm nay', 'đi hồng kông bằng gì', 'có việc phục vụ nhà hàng lương cao bao ăn ở không cần kinh nghiệm không']) {
       x.s.state.senAsked = undefined;
       const a = await ask(page, q);
       x.same(x.s.state.senAsked?.messages.at(-1).content, q, 'Phải hỏi AI');
       x.same(a.text, 'Sen chỉ có thời tiết Macao thôi nha.', q);
     }
     x.s.state.sen = undefined;
-    const job = await ask(page, 'có việc phục vụ nhà hàng không');
+    const job = await ask(page, 'có việc phục vụ nhà hàng lương cao bao ăn ở không cần kinh nghiệm không');
     x.ok(job.links.includes('#/danh-muc/viec-lam'), `AI nghỉ: ${job.text}`);
   }],
   ['AI nhờ tìm việc theo nghề: có thì hiện đúng nghề, không có thì nói thật', async (x) => {
