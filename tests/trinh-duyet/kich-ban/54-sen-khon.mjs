@@ -27,6 +27,10 @@ export default [
     const page = await talk(x);
     const pho = await ask(page, 'quán phở ở đâu ngon');
     x.ok(/pho|phở|bánh mì|việt/i.test(pho.names[0]) && !pho.text.includes("Lord Stow"), `Quán phở: ${pho.text}`);
+    // Bản đồ chưa có chỗ nào loại đó: nói thật và mở bản đồ, không im, không để AI đoán.
+    const phone = await ask(page, 'sửa điện thoại ở đâu');
+    x.same([phone.text, phone.links], [x.t('sen.data.nonePlaces'), ['#/ban-do']], 'Chưa có tiệm nào thì nói thật');
+    x.ok((await ask(page, 'quán phở ở coloane')).links.includes('#/danh-muc/am-thuc'), 'Không có quán Việt ở khu đó thì đưa món bà con đang đăng');
     const ride = await ask(page, 'đi từ cam lùng tới venetian bằng xe gì');
     x.ok(/^Tuyến \w+/m.test(ride.text.replace(/^\d\. /gm, '')) && ride.links[0].startsWith('#/xe-buyt/tuyen/') && ride.text.includes('The Venetian Macao'), `Đường đi: ${ride.text}`);
     const taipa = await ask(page, 'bus nào đi từ cửa khẩu ra taipa');
