@@ -30,18 +30,19 @@ Chủ dự án là thành viên (không phải quản trị viên) của một n
 
 ## Hai cửa vào, chung một bot
 
-- **Đợt 1, link trên web:** `#/dang-nhanh` đã có sẵn phần nhận ảnh chụp, AI viết, hỏi lại tối đa 3 lần, báo quản trị viên. Làm thêm phần xin phép và sổ ghi.
+- **Đợt 1, trang gửi 2 lần bấm:** một trang riêng, ngắn, để dán vào bài mời trong nhóm. Chọn ảnh chụp, bấm Gửi, hết. `#/dang-nhanh` giữ nguyên cho người muốn tự viết. Hiện nay gửi một ảnh chụp ở `#/dang-nhanh` mất 5 lần bấm: chọn loại, chọn ảnh, cho Sen đọc, xem lại rồi gửi, xác nhận số và vị trí rồi gửi. Dùng lại phần Sen đọc ảnh, viết, hỏi lại và báo quản trị viên đã có. Làm thêm sổ ghi.
 - **Đợt 2, Messenger:** Trang Facebook Chợ Việt Macao, tin nhắn đến được chuyển tới một Edge Function. Dùng chung phần viết, hỏi, sổ và duyệt của đợt 1. Bot chỉ trả lời người đã nhắn trước, trong 24 giờ kể từ tin cuối của họ. Thử nối Trang ngay đầu đợt, trước khi viết phần còn lại: tài liệu Meta nói bot chỉ phục vụ Trang của chính mình không phải xin duyệt ứng dụng, nhưng chưa thử thật. Khóa của Trang nằm trong secret của Supabase, không nằm trong kho.
 
 ## Quy tắc
 
 - Bot nói rõ mình là trợ lý AI của Chợ Việt Macao.
-- Hỏi riêng từng thứ: hiện số điện thoại, dùng ảnh, hiện tên. Không chọn sẵn.
-- Hỏi cả việc bài có phải của họ không. Không phải của họ thì không nhận.
+- Người gửi lười (chủ dự án nhấn mạnh 29/12/2026): không bắt gõ chữ, không bắt đọc lại, không hỏi vị trí.
+- Trên web, bấm Gửi là đồng ý. Ngay dưới nút ghi rõ: bài là của họ, họ đồng ý đăng cả ảnh và số điện thoại trong bài lên web, đổi ý thì bấm gỡ. Trong Messenger thì bot hỏi một câu, có nút Đồng ý và Không đồng ý.
+- Chỉ hỏi thêm khi thiếu chuyện quan trọng, mỗi lần một câu, có nút để chạm và nút "Bỏ qua". Không trả lời thì tin vẫn sang trang duyệt.
 - Lưu câu đã hỏi, câu trả lời, ngày giờ. Database tự chặn việc đăng bài chưa có đồng ý, không chỉ ẩn nút.
 - Không cho hiện số: web hiện bắt buộc có số điện thoại, phải sửa để tin loại này được để trống khi có link bài gốc hoặc liên hệ được qua chat của web.
 - Đổi ý: nhắn "gỡ tin" cho bot, hoặc bấm gỡ trên web, thì tin ẩn ngay và sổ ghi ngày gỡ.
-- Không đồng ý, hoặc 14 ngày không trả lời: xóa chữ, ảnh, tên, số điện thoại; chỉ giữ kết quả và ngày.
+- Không đồng ý, đổi ý trước khi đăng, hoặc 14 ngày không trả lời câu xin phép: xóa chữ, ảnh, tên, số điện thoại; chỉ giữ kết quả và ngày.
 - Sổ chỉ quản trị viên đọc được. Thông báo chỉ có con số, không có nội dung bài.
 - Thêm mục vào `quyen-rieng-tu.html`, đủ ba ngôn ngữ, trước khi bật.
 - Mức AI đếm chung với Đăng nhanh (50 tin tự viết một ngày).
@@ -56,6 +57,6 @@ Có công tắc riêng cho từng đợt, mặc định tắt trên web chính. 
 
 ## Xong là khi
 
-- Người đăng gửi một ảnh chụp, trả lời bot, và tin nằm ở trang duyệt mà chủ dự án chưa phải làm gì.
+- Từ lúc mở link, người đăng bấm 2 lần là tin sang trang duyệt, chủ dự án chưa phải làm gì.
 - Bài chưa đồng ý không đăng được, kể cả gọi thẳng vào database.
 - Sổ đếm đúng ba nhóm. Bấm "Không đồng ý" thì nội dung bài không còn trong database.
