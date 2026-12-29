@@ -1728,6 +1728,7 @@ export default {
   'delete.yes': 'Delete permanently',
   'delete.done': 'Account deleted',
   'delete.gone': 'You are no longer logged in. If you just tapped delete, the account has been deleted.',
+  'account.switched': 'This device just switched to another account. Check the page before continuing.',
   'delete.notDone': 'You are no longer logged in, so the account has NOT been deleted. Log in again to delete it.',
   'delete.again': 'Log in again to confirm this is your account, then tap delete once more.',
   'delete.lastAdmin': 'You are the only administrator. Make someone else an administrator first.',

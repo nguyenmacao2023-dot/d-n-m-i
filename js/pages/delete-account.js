@@ -53,6 +53,8 @@ export async function deleteAccountPage() {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (busy || !form.elements.sure.checked) return;
+      // Tab khác đã đổi người mà trang này còn ghi tên người trước: vẽ lại, không xóa nhầm.
+      if (getUser() && getUser().id !== user.id) { form.remove(); toast(t('account.switched'), 'error'); refresh(); return; }
       const password = form.elements.password?.value;
       problem.textContent = '';
       if (askPassword && !showErrors(form, password ? {} : { password: t('auth.error.passwordEmpty') })) return;

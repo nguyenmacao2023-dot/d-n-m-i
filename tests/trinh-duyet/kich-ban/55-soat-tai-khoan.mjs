@@ -1,4 +1,4 @@
-// Tài khoản: xóa tài khoản không được báo nhầm.
+// Tài khoản: xóa tài khoản không được báo nhầm, không đụng nhầm người.
 import { WHO } from '../may-chu-gia.mjs';
 
 const PASS = 'mat-khau-lan_banhang';
@@ -11,6 +11,15 @@ async function confirmDelete(page, last = () => {}) {
   last();
   await page.click('[data-delete] .btn-danger');
 }
+/** Tab khác trên cùng máy đổi sang người khác. */
+async function switchAccount(x, page, user, store = {}) {
+  const other = await page.context().newPage();
+  await other.goto(new URL('quyen-rieng-tu.html', page.url().split('#')[0]).href);
+  await other.evaluate((values) => { for (const [k, v] of Object.entries(values)) localStorage.setItem(`ctm17:${k}`, JSON.stringify(v)); }, { ...store, auth: x.s.storedSession(user) });
+  await other.close();
+  await page.waitForTimeout(400);
+}
+
 export default [
   ['xóa tài khoản lúc phiên đã bị hủy ở máy khác: nói rõ là CHƯA xóa', async (x) => {
     x.allow(/Failed to load resource|Supabase 40/);
@@ -43,5 +52,22 @@ export default [
     await page.fill('#main form [name=password]', PASS);
     await page.click('#main form .btn-primary');
     await page.locator('#sheet').getByText('ABCDE-FGHIJ-KLMNO-PQRST').waitFor();
+  }],
+  ['trang xóa tài khoản còn mở, tab khác đổi người: không xóa người kia', async (x) => {
+    const page = await openDelete(x);
+    // Người kia là tài khoản nhanh: mật khẩu nằm sẵn trên máy nên bấm Xóa là mất luôn.
+    await switchAccount(x, page, WHO.minh, { 'device-account': { username: 'minh_mua', password: 'mat-khau-minh_mua' } });
+    await confirmDelete(page);
+    await x.toast(page, x.t('account.switched'));
+    x.same([has(x, WHO.minh), has(x, WHO.lan)], [true, true], 'Đã xóa tài khoản');
+    x.same(x.s.calls(/functions\/v1\/account/).length, 0, 'Vẫn gửi lệnh xóa');
+  }],
+  ['trang sửa hồ sơ còn mở, tab khác đổi người: không chép hồ sơ sang người kia', async (x) => {
+    const page = await x.open('#/tai-khoan/ho-so', { user: WHO.lan });
+    await page.fill('#main [name=displayName]', 'Tên của Lan');
+    await switchAccount(x, page, WHO.minh);
+    await page.click('#main form .btn-primary');
+    await x.toast(page, x.t('account.switched'));
+    x.same(x.s.db.profiles.find((p) => p.id === WHO.minh).display_name, 'Trần Minh', 'Tên của người kia bị đổi');
   }],
 ];

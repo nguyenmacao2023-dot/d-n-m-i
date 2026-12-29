@@ -1728,6 +1728,7 @@ export default {
   'delete.yes': 'Xóa vĩnh viễn',
   'delete.done': 'Đã xóa tài khoản',
   'delete.gone': 'Phiên đăng nhập không còn hiệu lực. Nếu bạn vừa bấm xóa thì tài khoản đã được xóa.',
+  'account.switched': 'Máy này vừa chuyển sang tài khoản khác. Xem lại rồi bấm tiếp.',
   'delete.notDone': 'Phiên đăng nhập không còn hiệu lực nên tài khoản CHƯA được xóa. Đăng nhập lại rồi xóa.',
   'delete.again': 'Hãy đăng nhập lại để xác nhận đây là tài khoản của bạn, rồi bấm xóa lần nữa.',
   'delete.lastAdmin': 'Bạn là quản trị viên duy nhất. Hãy cấp quyền quản trị cho người khác trước.',
