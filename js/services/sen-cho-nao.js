@@ -100,7 +100,7 @@ export function placeAsked(text, said) {
   return wordsOf(text).every((w, i) => (i >= said.from && i < said.to) || ASK.has(w) || (more && DETAIL.has(w)));
 }
 /* Hỏi điều gì về chỗ đó. */
-const DETAIL = new Set('cua gio dong con nua hom bay thu chu nhat ngay le nghi lam viec luc tu dien thoai sdt goi lien he ban gioi thieu ve loai'.split(' '));
+const DETAIL = new Set('xin cua gio dong con nua hom bay thu chu nhat ngay le nghi lam viec luc tu dien thoai sdt goi lien he ban gioi thieu ve loai'.split(' '));
 /** 'phone' | 'hours' | 'what' | 'where'. */
 export function detailAsked(text) {
   const said = wordsOf(text).join(' ');

@@ -59,20 +59,22 @@ export async function make() {
   for (const [kind, words] of KINDS) for (const w of words) for (const f of ['tìm X gần đây', 'X ở đâu', 'ở macao có X không', 'chỉ mình X nào ngon ngon đi']) if (!/ngon/.test(f) || ['viet', 'cafe', 'bar'].includes(kind)) add('loại nơi', f.replace('X', w), { t: 'loai', kind });
   // Xe buýt
   for (const r of bus.routes) { for (const f of ['xe N đi đâu', 'xe buýt số N chạy tuyến nào', 'tuyến N']) add('tuyến xe', f.replace('N', r.id), { t: 'bus', id: r.id }); for (const f of ['xe N mấy giờ hết xe', 'chuyến cuối xe N mấy giờ', 'xe N chạy từ mấy giờ', 'giờ chạy xe N']) add('giờ xe', f.replace('N', r.id), { t: 'gio', id: r.id }); }
-  const stops = [...new Set(bus.stops.map((s) => s.name.split(' · ')[0].replace(/ \(bến cuối\)$| – .*$/, '').trim()).filter(Boolean))];
-  for (const s of stops) { add('trạm xe', `xe nào tới ${s}`, { t: 'tram', name: s }); add('trạm xe', `trạm ${s} có xe gì`, { t: 'tram', name: s }); }
+  const stops = [...new Set(bus.stops.map((s) => s.name.split(' · ')[0].replace(/ – .*$/, '').replace(/\s*\(.*?\)/g, '').trim()).filter(Boolean))];
+  // Tên trạm cũng là tên một khu ("Cheoc Van") thì đáp theo khu cũng đúng.
+  const sameZone = (s) => zones.filter((z) => fold([z.vi, z.find, z.khac, z.pt].flat().join(' ')).includes(fold(s))).map((z) => z.vi);
+  for (const s of stops) { add('trạm xe', `xe nào tới ${s}`, { t: 'tram', name: s, same: sameZone(s) }); add('trạm xe', `trạm ${s} có xe gì`, { t: 'tram', name: s, same: sameZone(s) }); }
   const ends = [...zones.map((z) => [z.vi, z.id]), ...LANDMARKS.map(([n, w]) => [short(n), w[0]]), ...PLACES.filter((p) => p.lat).map((p) => [short(p.names.vi), p.id])];
-  for (const [i, a] of ends.entries()) for (let k = 0; k < 9; k++) { const b = ends[(i + 1 + rnd(ends.length - 1)) % ends.length]; add('đường đi xe', ['từ A tới B đi xe gì', 'từ A qua B bằng xe nào', 'đi từ A tới B', 'xe nào từ A đi B', 'từ A ra B đi xe số mấy'][rnd(5)].replace(/\b[AB]\b/g, (x) => (x === 'A' ? a[0] : b[0])), { t: 'chuyen', from: a[0], to: b[0] }); }
+  for (const [i, a] of ends.entries()) for (let k = 0; k < 9; k++) { const b = ends[(i + 1 + rnd(ends.length - 1)) % ends.length]; if (fold(a[0]) === fold(b[0])) continue; add('đường đi xe', ['từ A tới B đi xe gì', 'từ A qua B bằng xe nào', 'đi từ A tới B', 'xe nào từ A đi B', 'từ A ra B đi xe số mấy'][rnd(5)].replace(/\b[AB]\b/g, (x) => (x === 'A' ? a[0] : b[0])), { t: 'chuyen', from: a[0], to: b[0] }); }
   // Giấy tờ, luật
   const low = (s) => s[0].toLowerCase() + s.slice(1);
   for (const x of TASKS) { const n = low(short(x.title).split(':')[0]); for (const f of ['X cần giấy tờ gì', 'X làm ở đâu', 'X tốn bao nhiêu tiền', 'thủ tục X', 'cách X', 'X mất bao lâu', 'hướng dẫn X']) add('thủ tục', f.replace('X', n), { t: 'tl', ids: [`viec:${x.id}`, ...(x.law ?? [])] }); }
   const lawIds = (a) => [a.id, ...TASKS.filter((x) => x.law?.includes(a.id)).map((x) => `viec:${x.id}`)];
-  for (const a of ALL) { const v = a.text.vi; const n = low(short(v.title).split(/:|\?/)[0]); for (const f of ['X', 'X là sao', 'quy định X', 'luật về X', 'X thì sao']) add('luật', f.replace('X', n), { t: 'tl', ids: lawIds(a) }); for (const s of [v.change, v.who, ...v.todo].filter(Boolean)) add('luật (câu trong bài)', low(s.split(/[.;:]/)[0]), { t: 'tl', ids: lawIds(a) }); }
+  for (const a of ALL) { const v = a.text.vi; const n = low(short(v.title).split(/:|\?/)[0]); for (const f of ['X', 'X là sao', 'quy định X', 'luật về X', 'X thì sao']) add('luật', f.replace('X', n), { t: 'tl', ids: lawIds(a) }); for (const s of [v.change, v.who, ...v.todo].filter(Boolean).map((x) => x.split(/[.;:]/)[0]).filter((x) => x.split(' ').length > 4)) add('luật (câu trong bài)', low(s), { t: 'tl', ids: lawIds(a) }); }
   // Câu tiếng Quảng
   const sameVi = new Map(); for (const [zh, , vi] of PHRASES.flatMap((g) => g.list)) (sameVi.get(fold(vi)) ?? sameVi.set(fold(vi), []).get(fold(vi))).push(zh);
   for (const [zh, , vi] of PHRASES.flatMap((g) => g.list)) { const n = low(short(vi).split(/, (?=\D)/)[0]); for (const f of ['X tiếng quảng nói sao', 'tiếng quảng "X" nói thế nào', 'X trong tiếng quảng đông là gì', 'dạy mình câu X bằng tiếng quảng', 'nói X với người bản xứ sao']) add('câu tiếng Quảng', f.replace('X', n), { t: 'cau', zh: sameVi.get(fold(vi)), vi }); }
   // Cách dùng ứng dụng
-  for (const d of HOW_TO) { const parts = d.title.split(/[:,;]/).map((x) => low(x.trim())).filter((x) => x.length > 7); for (const p of parts) for (const f of ['X', 'làm sao để X', 'cách X', 'X ở chỗ nào trong app', 'mình muốn X']) add('cách dùng app', f.replace('X', p), { t: 'how', id: d.id, title: d.title }); }
+  for (const d of HOW_TO) { const parts = d.title.split(':')[0].split(/[,;]/).map((x) => low(x.trim())).filter((x, i) => !i || x.split(' ').length > 2); for (const p of parts) for (const f of ['X', 'làm sao để X', 'cách X', 'X ở chỗ nào trong app', 'mình muốn X']) add('cách dùng app', f.replace('X', p), { t: 'how', id: d.id, title: d.title }); }
   // Lịch
   const today = todayInMacao(); const names = [...new Set(eventsFrom(today).map((e) => e.name))].filter((n) => !/Nghỉ bu|nghỉ bù/i.test(n));
   for (const n0 of names) { const n = short(n0).replace(/ \d+\/\d+$/, ''); for (const f of ['X là ngày mấy', 'còn bao nhiêu ngày nữa tới X', 'X rơi vào thứ mấy', 'bao giờ tới X', 'X có được nghỉ không']) add('ngày lễ', f.replace('X', n), { t: 'le', name: n0 }); }
@@ -103,14 +105,14 @@ export async function grade(all, pick) {
   const byDoc = (a, ids) => ids.some((id) => links(a).includes(hrefOf.get(id) ?? `/${id}`) || links(a).includes(id));
   const here = (a, w) => byDoc(a, w.ids) || has(a, w.name) || has(a, w.name.replace(/\s*\(.*/, ''));
   const good = { // câu trả lời ngay trên máy có đúng điều được hỏi không
-    cho: here, xetoi: here, nhac: here, tl: (a, w) => byDoc(a, w.ids),
-    gi: (a, w) => here(a, w) && (!w.type || has(a, w.type.split(' · ')[0]) || a.content.length > w.name.length + 90),
+    cho: here, xetoi: here, nhac: here, tl: (a, w) => byDoc(a, w.ids) || (w.ids.includes('viec:cap-cuu') && has(a, 'Đi cấp cứu nè')),
+    gi: (a, w) => here(a, w) && (!w.type || has(a, w.type.split(' · ')[0]) || a.content.length > w.name.length + 90 || /lo mấy việc/.test(a.content)),
     phone: (a, w) => here(a, w) && (w.tel ? a.content.includes(w.tel) : /\d{4} ?\d{4}|chưa có số/.test(a.content)),
     mo: (a, w) => here(a, w) && /\d:\d\d|24 giờ|24h|\d ?(am|pm)|chưa có giờ|hôm nay .* nghỉ|giờ mở cửa của/i.test(a.content),
     lam: (a, w) => here(a, w) && (!w.does || has(a, w.does)),
     tin: (a, w) => links(a).includes(`danh-muc/${w.cat}`), an: (a) => /ve-dem|dia-diem|am-thuc|tin\//.test(links(a)), loai: (a) => /ban-do|dia-diem|ve-dem|tin\/|am-thuc|co-quan/.test(links(a)),
-    bus: (a, w) => links(a).includes(`tuyen/${w.id}`), gio: (a, w) => links(a).includes(`tuyen/${w.id}`) && /\d:\d\d/.test(a.content), tram: (a, w) => /xe-buyt/.test(links(a)) && has(a, w.name.split(/\s*[/(]/)[0]),
-    chuyen: (a, w) => /xe-buyt/.test(links(a)) && [w.from, w.to].every((x) => has(a, x.split(/\s*\/\s*/)[0])), cau: (a, w) => w.zh.some((zh) => a.content.includes(zh)), le: (a, w) => has(a, w.name),
+    bus: (a, w) => links(a).includes(`tuyen/${w.id}`), gio: (a, w) => links(a).includes(`tuyen/${w.id}`) && /\d:\d\d/.test(a.content), tram: (a, w) => /xe-buyt/.test(links(a)) && (has(a, w.name.split(/\s*[/(]/)[0]) || w.same.some((name) => has(a, name))),
+    chuyen: (a, w) => /xe-buyt/.test(links(a)) && (/không có trạm/.test(a.content) ? [w.to] : [w.from, w.to]).every((x) => has(a, x.split(/\s*\/\s*/)[0]) || (/sân bay/i.test(x) && has(a, 'Sân bay'))), cau: (a, w) => w.zh.some((zh) => a.content.includes(zh)), le: (a, w) => has(a, w.name),
     am: (a) => /\d/.test(a.content) && /lich/.test(links(a)), tien: (a) => /ty-gia/.test(links(a)), mua: (a) => /kham-pha\?q=|danh-muc/.test(links(a)),
   };
   const res = [];

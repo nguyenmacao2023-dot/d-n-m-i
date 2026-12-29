@@ -24,7 +24,7 @@ function titled(text) {
   const said = plain(text);
   const hit = TITLES.get(said) ?? TITLES.get(bare(said));
   if (!hit?.name) return hit?.d;
-  return text.toLowerCase().normalize('NFC').includes(hit.name) || (plain(text) === text.toLowerCase().trim() && /^(.* )?(cach|lam sao)\b/.test(said)) ? hit.d : undefined;
+  return text.toLowerCase().normalize('NFC').includes(hit.name) || (plain(text) === text.toLowerCase().trim() && /^(.* )?(cach|lam sao|muon)\b|\btrong (app|ung dung)$/.test(said)) ? hit.d : undefined;
 }
 
 /** Mục hướng dẫn đúng nhất cho câu này; không phải hỏi về ứng dụng thì null. */
@@ -33,7 +33,8 @@ export function aboutApp(text) {
   const said = plain(text);
   const own = titled(text);
   if (own) return own;
-  return ASK.map(({ d, re }) => ({ d, n: lengthOf(said, re) })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.d ?? null;
+  const typed = text.toLowerCase().normalize('NFC');
+  return ASK.filter(({ d }) => !d.not?.test(typed)).map(({ d, re }) => ({ d, n: lengthOf(said, re) })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.d ?? null;
 }
 
 // Hỏi cách làm, hỏi chỗ bấm, hay nói gọn "xóa tin": các bước soạn sẵn trả lời trọn. Hỏi "có … không", "là gì", "bao nhiêu" thì để AI đọc mục đó rồi trả lời thẳng câu hỏi.

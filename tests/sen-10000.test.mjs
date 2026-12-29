@@ -125,3 +125,29 @@ test('tên mục hướng dẫn hai chữ, hay có đuôi "trong ứng dụng"',
   for (const [q, id] of [['làm sao để gọi thoại trong ứng dụng', 'goi-thoai'], ['lam sao de dang nhap', 'dang-nhap'], ['bình luận ở chỗ nào trong app', 'binh-luan'], ['mình muốn quanh đây', 'quanh-day']]) assert.equal(aboutApp(q)?.id, id, q);
   for (const q of ['chợ đỏ ở đâu', 'cho do o dau']) assert.equal(aboutApp(q), null, q);
 });
+
+test('những câu lẻ còn sót', async () => {
+  await each([
+    ['cho xin sđt cinnebar', /Cinnebar/, 'cinnebar'], ['xe nào từ cửa khẩu đi khu sân bay macao', /đi xe buýt nè/, 'tuyen/'], ['xe nào tới Mong-Há', /Dốc Bạc Cai.*\d/, '#/xe-buyt'], ['xe nào tới lam mau', /Lam Mau.*\d/, '#/xe-buyt'],
+    ['ở chợ già hòn có chỗ bán sim nào không', /ạ|nè/], ['nói làm ơn gọi xe cấp cứu với người bản xứ sao', /唔該叫救護車/, 'tel:120'], ['500 te bang bao nhieu tien viet', /Tỷ giá|tỷ giá/, 'ty-gia'], ['vòng xoay ba ngọn đèn là chỗ gì', /Vòng xoay Ba Ngọn Đèn/, 'vong-xoay-ba-ngon-den'],
+    ['khu vui choi tre em o dau', /nè|ạ/],
+  ]);
+  assert.equal(aboutApp('minh muon dang nhap')?.id, 'dang-nhap');
+  assert.equal(aboutApp('bao meo o cho nao trong app')?.id, 'bao-meo');
+  for (const q of ['mình đang nói chuyện với bạn', 'chồng em đang nói xấu em', 'cho nội thất cũ', 'em dang noi tieng viet ma', 'bật nói tiếng việt', 'tối nay nói gì đây']) assert.notEqual(aboutApp(q)?.id, 'cho-noi', q);
+  for (const q of ['tắt nổi', 'cửa hàng đang nổi', 'lượt nổi mỗi ngày mấy lần', 'cho noi sao', 'cho quán nổi lên sao']) assert.equal(aboutApp(q)?.id, 'cho-noi', q);
+  assert.equal(nhanh.tripAsked('xe nào qua cầu tây loan'), null);
+  assert.equal(nhanh.paperAsked('người đang ở Macao còn hạn, giấy tờ còn hiệu lực và cần ở thêm'), null);
+  assert.match((await ask('tieng quang "mot ngay uong may lan?" noi the nao')).text, /一日食幾多次/);
+  await ask('phòng ở cam lùng');
+  assert.ok(!(await ask('lao động nước ngoài được qua cửa khẩu bằng quét mống mắt thì sao')).to.includes('danh-muc'), 'đang xem phòng mà hỏi câu dài chuyện khác thì không phải lọc tiếp');
+});
+
+test('hỏi mẫu trong hơn 10.000 câu tự sinh: không câu nào đáp sai, gần như câu nào cũng có sẵn thông tin', async () => {
+  const { make, grade } = await import('../tools/sen-10000.mjs');
+  const all = await make();
+  assert.ok(all.length > 10000, `còn ${all.length} câu`);
+  const rows = await grade(all, (k) => k % 53 === 7);
+  assert.deepEqual(rows.filter((r) => r.kq === 'sai').map((r) => `${r.loai}: ${r.q} → ${r.a}`), []);
+  assert.ok(rows.filter((r) => r.kq === 'ai-').length <= rows.length * 0.02, 'nhiều câu AI phải tự đoán');
+});
