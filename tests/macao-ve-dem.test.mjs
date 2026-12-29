@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { NIGHT, SHARED } from '../js/data/night-places.js';
 import { PLACES } from '../js/data/places.js';
 import { cleanSchedule } from '../js/core/hours.js';
-import { allNight, filterNight, stateOf, closureOf, CAT_IDS, HOURS_TTL } from '../js/services/night.js';
+import { allNight, filterNight, stateOf, closureOf, closesAt, CAT_IDS, HOURS_TTL } from '../js/services/night.js';
 
 test('mỗi nơi một mã, có nhóm hợp lệ, có nguồn và ngày tra cứu', () => {
   const ids = allNight().map((v) => v.id);
@@ -38,4 +38,17 @@ test('tìm không dấu theo tên, lọc theo nhóm và khu; nơi nhiều nhóm 
   const family = filterNight(all, { nhom: 'gia-dinh' });
   assert.ok(family.length && family.every((v) => v.cats.includes('gia-dinh')));
   assert.equal(filterNight(all, {}).length, all.length);
+});
+
+test('"mở tới mấy giờ": lấy đúng ca đang mở, kể cả nghỉ trưa và ca từ đêm trước', () => {
+  const at = (s) => Date.parse(`${s}+08:00`);
+  const lunch = [['12:00', '15:00'], ['17:30', '23:00']];
+  assert.equal(closesAt({ hours: Array(7).fill(lunch) }, at('2026-12-28T13:00:00')), '15:00');
+  assert.equal(closesAt({ hours: Array(7).fill(lunch) }, at('2026-12-28T19:00:00')), '23:00');
+  // Chủ nhật mở 18:00–01:00, thứ Hai nghỉ: 00:30 sáng thứ Hai vẫn đang mở của tối Chủ nhật.
+  const bar = { hours: [[['18:00', '01:00']], [], [], [], [], [], [['11:00', '02:00']]] };
+  assert.equal(closesAt(bar, at('2026-12-28T00:30:00')), '01:00');
+  // Sáng Chủ nhật 01:30 còn ca thứ Bảy tới 02:00, không phải giờ đóng của tối Chủ nhật.
+  assert.equal(closesAt(bar, at('2026-12-27T01:30:00')), '02:00');
+  assert.equal(closesAt(bar, at('2026-12-28T12:00:00')), '');
 });

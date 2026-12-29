@@ -97,7 +97,9 @@ function timeWarnings(text, sentAt, now) {
   const date = /(?:ngày|mùng)\s+(\d{1,2})\s*(?:tháng|\/)\s*(\d{1,2})/iu.exec(text);
   if (date) {
     const [day, month] = [Number(date[1]), Number(date[2])];
-    const past = (sent - Date.UTC(new Date(sent).getUTCFullYear(), month - 1, day)) / DAY;
+    const since = (year) => (sent - Date.UTC(year, month - 1, day)) / DAY;
+    const year = new Date(sent).getUTCFullYear();
+    const past = since(year) < 0 ? since(year - 1) : since(year); // bài không ghi năm: đầu tháng 1 nhắc "28/12" là của năm ngoái
     if (month >= 1 && month <= 12 && past > 1 && past < 60) out.push(`Bài nhắc ngày ${day}/${month} đã qua: kiểm tra còn hiệu lực không.`);
   }
   return out;

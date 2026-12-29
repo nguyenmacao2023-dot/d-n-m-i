@@ -93,3 +93,10 @@ test('cảnh báo theo ngày giờ: tin theo ngày, tin để lâu, ngày đã q
   assert.doesNotMatch(warn('Thẻ xanh hết hạn ngày 15 tháng 1'), /đã qua/);
   assert.doesNotMatch(warn('Thanh lý vali giá 200 mop', 5), /ngày/);
 });
+
+test('cảnh báo ngày đã qua còn đúng khi sang năm mới', () => {
+  const warn = (body, sentAt) => guessQuick(body, { sentAt, now: Date.parse(sentAt) }).warnings.join(' ');
+  assert.match(warn('Tuyển người làm ngày 28/12', '2027-01-05T11:00:00Z'), /28\/12 đã qua/);
+  assert.doesNotMatch(warn('Tuyển người làm ngày 5/1', '2026-12-29T11:00:00Z'), /đã qua/);
+  assert.doesNotMatch(warn('Thẻ xanh hết hạn ngày 15 tháng 1', '2027-01-05T11:00:00Z'), /đã qua/);
+});

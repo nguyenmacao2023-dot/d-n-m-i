@@ -151,3 +151,14 @@ test('trêu Sen, xin gợi ý, đồng ý lời rủ', () => {
   for (const q of ['ừ', 'ok sen', 'được đi em', 'Ừ tìm đi', 'có']) assert.ok(saidYes(q), q);
   for (const q of ['không', 'có phòng trọ không', 'thôi', 'ừ mà cái này là gì']) assert.ok(!saidYes(q), q);
 });
+
+test('đổi tiền: "500k" là tiền Việt, "2tr5" và "2 triệu 5" là hai triệu rưỡi', () => {
+  assert.deepEqual(parseMoney('500k bằng bao nhiêu pataca'), { amount: 500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('2tr5 bằng bao nhiêu pataca'), { amount: 2500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('3 triệu 250 đổi ra bao nhiêu mop'), { amount: 3250000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('2 triệu 5 bằng bao nhiêu pataca'), { amount: 2500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('3k5 pataca đổi ra bao nhiêu'), { amount: 3500, from: 'MOP', to: 'VND' });
+  assert.deepEqual(parseMoney('2 triệu 5 trăm nghìn bằng bao nhiêu mop'), { amount: 2500000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('1 triệu 200 nghìn đổi ra bao nhiêu mop'), { amount: 1200000, from: 'VND', to: 'MOP' });
+  assert.deepEqual(parseMoney('500k mop đổi ra bao nhiêu'), { amount: 500000, from: 'MOP', to: 'VND' });
+});
