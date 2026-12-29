@@ -1,6 +1,6 @@
 # Soát lỗi và nâng cấp, 29–30/12/2026
 
-Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao): `main` ở commit `a107489`, bốn hàm AI đã deploy lại. Riêng `soat_loi_1230.sql` **chưa áp dụng**.
+Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao), hai đợt: `main` ở commit `b1d456b`. `soat_loi_1230.sql` đã chạy trên **staging**, **chưa chạy trên Production**.
 
 ## Đã sửa
 
@@ -86,7 +86,7 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 
 Hoàn tác: `soat_loi_1230_rollback.sql`.
 
-## Đợt soát thứ ba (tối 29/12), đã sửa trên nhánh, CHƯA lên web thật
+## Đợt soát thứ ba (tối 29/12), đã lên web thật
 - **Tài khoản:** phiên hỏng hay giờ máy sai từng làm app báo "đã xóa tài khoản" khi chưa xóa. Đổi tài khoản ở tab khác thì biểu mẫu cũ xóa hay sửa nhầm người mới. "Xóa dữ liệu trên máy" để nguyên chia sẻ vị trí và không đăng xuất thật.
 - **Hàm `account`:** đứt mạng lúc khôi phục làm mất mã khôi phục (cần deploy lại).
 - **Số điện thoại đọc bằng chữ** giờ bị che trước khi gửi cho AI (chữ không dấu và "mươi" thì chưa).
@@ -96,7 +96,13 @@ Hoàn tác: `soat_loi_1230_rollback.sql`.
 - **Dịch tin nhắn** hết lượt thì nói phải đợi.
 - **Đăng nhanh gửi lại** tạo tin trùng: bản sửa viết sẵn ở `supabase/proposals/quick_posts_resend.sql`, chưa áp dụng.
 
-Để lên web: gộp vào `main`, deploy lại `viet-tin`, `van-phong`, `account`.
+Đã đưa lên: `viet-tin` v10, `van-phong` v5, `account` v8, ghim commit `b1d456b`; cả ba khởi động được, chưa thử lượt dùng thật. Bản cũ để quay lại: `viet-tin`, `van-phong` ở `a107489`, `account` ở `78575ae74f66c49e127f9cd1ba4454772c967568`.
+
+## `soat_loi_1230.sql` trên staging (29/12)
+- Đã áp dụng (`v17_soat_loi_1230`). Cả 10 hàm khớp đúng tệp; trigger, lịch `v17-store-hits` và quy tắc khóa ảnh đều có; `v17-near-sweep` chạy không lỗi.
+- Thử trong giao dịch rồi hủy: tải ảnh bình thường được, tải đè tên ảnh địa điểm bị chặn.
+- Chưa thử bằng tay trên bản staging của web. Hàm `van-phong` trên staging **chưa** deploy lại, nên lời nhắn "Quanh đây" ở staging sẽ được AI đọc lại tối đa 3 lần (không hại, chỉ tốn lượt).
+- Để lên Production: chạy cùng tệp đó; `van-phong` ở Production đã là bản mới.
 
 ## Nhánh `preview-ui`: soát chỉ đọc, chưa sửa (nhánh của phiên khác)
 Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa trước khi đưa lên:
