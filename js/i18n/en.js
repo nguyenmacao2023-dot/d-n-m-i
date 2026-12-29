@@ -431,7 +431,7 @@ export default {
   'sen.data.opening': 'Opening it for you.',
   'sen.data.openNow': 'Open page',
   'sen.data.thanks': 'You are welcome!',
-  'sen.data.who': 'I am Sen, the Cho Viet helper cat.',
+  'sen.data.who': 'I am Sen, the Chợ Việt helper cat. I can show you how to use the app, check the weather and holidays, convert money, find places to eat, rooms and jobs, and open pages for you.',
   'sen.data.date': 'It is {time}, {day}, lunar {lunar}.',
   'sen.data.noMore': 'That is all.',
   'sen.data.noneMatch': 'Nothing matches that area or price.',
