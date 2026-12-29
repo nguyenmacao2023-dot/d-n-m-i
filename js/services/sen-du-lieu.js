@@ -124,7 +124,7 @@ function emergency(text) {
   if (fire) return { ...sos(), content: `${t('sen.data.sos')}\n${fire.content}`, cards: [...sos().cards, ...fire.cards] };
   const more = /\btieng (quang|hoa|macao)\b|\bvoi nguoi (ban xu|macao|macau|quang|hoa)\b/.test(said) ? phrase(phraseAsked(text) ?? '', false, text)
     : /\bcap cuu\b/.test(said) && /\b(giay to|thu tuc|(ton|mat|het|bao) (bao )?(nhieu|lau)|o dau|cach|huong dan|can gi)\b/.test(said) ? task('cap-cuu')
-    : factAsked(text)?.id === 'tai-nan-lao-dong' ? fact(factAsked(text)) : null; // bị thương khi làm việc: số gọi ngay, rồi mới tới chuyện báo chủ, tiền thuốc
+    : factAsked(text, true)?.id === 'tai-nan-lao-dong' ? fact(factAsked(text, true)) : null; // bị thương khi làm việc: số gọi ngay, rồi mới tới chuyện báo chủ, tiền thuốc
   if (isBeaten(text)) { // đưa số gọi ngay, kèm trang chỉ nơi giúp và chỗ tạm lánh
     const help = TASKS.find((x) => x.id === 'gap-kho-khan');
     return help ? { ...sos(), cards: [...sos().cards, { href: `#/co-quan?viec=${help.id}`, title: help.title }] } : sos();
@@ -565,8 +565,9 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     const next = !spot && before && await goOn(text, before);
     if (next) return next;
     if (about?.sure) goBy(about.spot);
-    const known = factAsked(text);
+    const known = factAsked(text, loose);
     if (known) return fact(known);
+    if (!loose && factAsked(text, true)) return null; // chuyện dài, có số liệu riêng: đừng đưa thủ tục chung chung, để AI đọc luật
     // Gọi đúng tên một nơi: "trạm y tế Fai Chi Kei" không phải hỏi chung chuyện khám bệnh, "số điện thoại Công viên Hà Hiền" không phải hỏi số trong tin.
     const exact = about?.sure && about.spot.kind !== 'zone' && !tripAsked(text) && placeAsked(text, about);
     if (exact) { topic = { want: detailAsked(text) }; return detail(about.spot, topic.want) ?? place(about); }

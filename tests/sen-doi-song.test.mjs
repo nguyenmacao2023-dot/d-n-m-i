@@ -131,3 +131,21 @@ test('nói tự nhiên, không theo mẫu nào: vẫn đúng ý', async () => {
   const apps = { 'xoa-tin': 'muốn gỡ bài vì cho thuê rồi', 'cai-app': 'app có bản cho iphone không', 'chu-to': 'chữ trong app bé tí', 'dang-nhap-nhanh': 'cho mẹ em xài chung tài khoản được không', 'len-ban-do': 'quán em muốn lên bản đồ app', 'goi-thoai': 'nhìn không thấy nút gọi điện đâu', 'gui-anh-chat': 'gửi hình cho người bán coi' };
   assert.deepEqual(Object.values(apps).map((q) => `${q} → ${aboutApp(q)?.id ?? 'AI'}`), Object.entries(apps).map(([id, q]) => `${q} → ${id}`));
 });
+
+test('kể dài, có số liệu riêng: để AI đọc luật rồi tính cho đúng người đó; AI bận thì mới đưa ý soạn sẵn', async () => {
+  for (const [q, id] of [
+    ['em làm được 2 năm rưỡi, chủ cho nghỉ khi hợp đồng còn 5 tháng, lương 9000 thì được đền bao nhiêu', 'den-bu'],
+    ['mùng 2 tết em đi làm, lương tháng 10000 thì được thêm bao nhiêu', 'lam-ngay-le'],
+    ['hợp đồng hai năm em mới làm được có một năm mà bị cho nghỉ thì được đền bao nhiêu', 'den-bu'],
+    ['em làm nhà hàng tháng nào cũng tăng ca mà lương y vậy, chủ nói bao trọn gói rồi thì sao', 'tang-ca'],
+  ]) {
+    const heard = await hear(q); forgetPlace();
+    assert.equal(factAsked(heard), null, q);
+    assert.equal(await dataAnswer(heard), null, q);
+    assert.equal((await dataAnswer(heard, { loose: true }))?.fact, id, q);
+    assert.ok((await documents(heard)).sources.some((s) => s.href === `#/phap-luat/${FACTS.find((f) => f.id === id).law}`), q);
+  }
+  assert.equal(factAsked(await hear('người ta giữ cọc của em nói nhà dơ không trả'))?.id, 'tra-nha-som');
+  for (const [q, id] of [['sen ơi hợp đồng 2 năm mới làm 1 năm bị cho nghỉ được đền bao nhiêu', 'den-bu'], ['mọi người cho em hỏi cuối tháng rồi mà sếp chưa trả lương thì bao lâu là trễ', 'han-tra-luong']]) assert.equal(factAsked(await hear(q))?.id, id, q); // lời chào không tính là kể dài
+  assert.equal(factAsked(await hear('lương 12000 tăng ca một giờ bao nhiêu'))?.id, 'tang-ca'); // hỏi gọn thì vẫn đáp ngay
+});

@@ -35,6 +35,16 @@ export default [
     x.ok(/6 MOP/.test(await bus.innerText()), await bus.innerText());
     if (/^https:/.test(await go.getAttribute('href'))) x.same([await go.getAttribute('target'), await go.getAttribute('rel')], ['_blank', 'noopener'], 'Mở thẻ mới');
   }],
+  ['kể chuyện dài: AI trả lời kèm đúng bài luật; AI bận thì vẫn có ý soạn sẵn', async (x) => {
+    const story = 'em làm được 2 năm rưỡi, chủ cho nghỉ khi hợp đồng còn 5 tháng, lương 9000 thì được đền bao nhiêu';
+    x.s.state.sen = { reply: 'Chủ đền 15 ngày lương, tức 4.500 MOP nha.', topic: '', look: '', offer: '', use: [1] };
+    const page = await talk(x);
+    x.ok((await (await ask(page, story)).innerText()).includes('4.500 MOP'), 'AI phải trả lời');
+    x.ok(/3 ngày lương/.test(x.s.state.senAsked.docs), x.s.state.senAsked.docs);
+    x.s.state.sen = null;
+    const spare = await ask(page, `dạ ${story} vậy`);
+    x.ok((await spare.innerText()).includes('đền 3 ngày lương cơ bản'), await spare.innerText());
+  }],
   ['trang Pháp luật có mục Đời sống: thuê nhà, ồn ào ban đêm, thuốc lá điện tử', async (x) => {
     const page = await x.open('#/phap-luat');
     await page.getByRole('link', { name: x.t('news.tag.life'), exact: true }).or(page.getByRole('button', { name: x.t('news.tag.life'), exact: true })).first().click();

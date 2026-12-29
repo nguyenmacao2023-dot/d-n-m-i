@@ -89,7 +89,7 @@ async function reply(text, { onWait, onText } = {}) {
   let ai;
   try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(heard), ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
-    const spare = sources.length && !how ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(heard, { loose: true });
+    const spare = sources.length && !how && !facts?.factAsked(heard, true) ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(heard, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);

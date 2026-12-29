@@ -13,9 +13,11 @@ const ASK = FACTS.map((f) => ({ f, re: reOf(f.ask), not: f.not && reOf(f.not) })
 // Nhờ dịch, tìm việc, tìm phòng, đăng tin: chữ có trùng cũng là chuyện khác.
 const OTHER = /(?<![a-z0-9])(?:nguoi ban xu|app|ung dung|tieng (?:quang|trung|hoa|anh|viet)|dich (?:gium|giup|cau|ho|sang)|noi (?:sao|the nao)|tim (?:viec|phong|nha|nguoi|cho)|dang (?:tin|bai|ban)|can (?:ban|mua|tuyen|tim)|cho thue(?! (?:nua|tiep|lai))|tuyen (?:nguoi|dung))(?![a-z0-9])/;
 /** Ý soạn sẵn hợp nhất với câu này; không phải chuyện nào trong đó thì null. */
-export function factAsked(text) {
+export function factAsked(text, loose = false) {
   const said = plain(text);
-  if (OTHER.test(said) || said.split(' ').length > 26) return null; // kể dài thì để AI đọc hết chuyện
+  const long = said.replace(/^(?:(?:da|e|alo|chao|be|sen|oi|a) )*(?:(?:moi nguoi|ca nha|cac ban|anh chi|co ai biet) )?(?:(?:cho|xin) (?:(?:em|minh|toi|tui|con|chau) )?hoi )?/, '').split(' ').length;
+  // Kể dài, hay có lương của riêng mình: để AI đọc luật rồi tính cho đúng người đó. `loose`: AI bận, có ý gần đúng cũng hơn không.
+  if (OTHER.test(said) || long > 26 || (!loose && (long > 15 || (long > 10 && /\b\d{4,}\b/.test(said) && /\bluong\b/.test(said))))) return null;
   const typed = text.toLowerCase().normalize('NFC');
   const marked = fold(typed) !== typed;
   return ASK.map(({ f, re, not }) => ({ f, n: (not && said.search(not) >= 0) || (marked && f.mark && !f.mark.test(typed)) ? 0 : Math.max(0, ...[...said.matchAll(re)].map((m) => m[0].trim().length)) }))
