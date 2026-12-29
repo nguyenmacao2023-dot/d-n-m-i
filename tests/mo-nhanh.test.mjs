@@ -35,6 +35,12 @@ test('kho lưu bị chặn thì khung chờ vẫn theo giờ, không lỗi', () 
   assert.ok(dataset.time);
 });
 
+test('lời báo "không tải được ứng dụng" ở js/som.js giống hệt ở js/boot.js', () => {
+  const box = (file) => /innerHTML = '(<section class="state" role="alert">.*?<\/section>)';/.exec(read(file))?.[1];
+  assert.ok(box('js/boot.js'));
+  assert.equal(box('js/som.js'), box('js/boot.js'));
+});
+
 test('css nằm sau khung chờ, đủ tệp, và tệp nào cũng được tải trước theo đúng thứ tự', () => {
   assert.ok(page.indexOf('data-cho') > 0 && page.indexOf('data-cho') < page.indexOf('rel="stylesheet"'));
   assert.deepEqual([...page.matchAll(/<link rel="preload" href="([^"]+)" as="style">/g)].map((m) => m[1]), sheets);
