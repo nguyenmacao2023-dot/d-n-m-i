@@ -1,0 +1,127 @@
+// Bài học rút ra khi hỏi Sen hơn 10.000 câu tự sinh từ mọi dữ liệu trong ứng dụng (tools/sen-10000.mjs): địa điểm, cơ quan, xe buýt, ngày lễ, nghề, đồ cần mua.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+globalThis.window ??= globalThis;
+globalThis.addEventListener ??= () => {};
+globalThis.document ??= { addEventListener() {}, documentElement: {} };
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.location ??= { hostname: 'localhost', hash: '', search: '', pathname: '/' };
+globalThis.fetch = async (url) => { const file = String(url).match(/assets\/.*?\.json/)?.[0]; return file ? new Response(readFileSync(new URL(`../${file}`, import.meta.url))) : Response.json([]); };
+const nhanh = await import('../js/core/sen-nhanh.js');
+const { aboutApp, onlyHow } = await import('../js/core/sen-app.js');
+const { dataAnswer, todayFacts } = await import('../js/services/sen-du-lieu.js');
+const { dayNumber } = await import('../js/core/lunar.js');
+const { eventsFrom } = await import('../js/data/holidays.js');
+
+const ask = async (q) => { const a = await dataAnswer(q); return { text: a?.content ?? '', to: (a?.cards ?? []).map((c) => c.href).join(' '), ai: !a }; };
+const each = async (list) => { for (const [q, text, to] of list) { const a = await ask(q); assert.match(a.text, text, `${q} → ${a.text}`); if (to) assert.ok(a.to.includes(to), `${q} → ${a.to}`); } };
+
+test('gọi đúng tên một nơi thì phải ra đúng nơi đó, dù tên ngắn, tên chữ Hán hay nằm trong tên khác', () => each([
+  ['M8 ở đâu', /M8/, '#/dia-diem/m8-macau'], ['đường tới Medan', /Medan/, 'medan'], ['藥山寺 ở đâu', /藥山寺/], ['luna ở đâu', /LUNA/], ['địa chỉ Red Market', /Red Market/, '#/dia-diem/'],
+  ['Cảnh sát An ninh Công cộng ở đâu', /trụ sở/, '#/co-quan/canh-sat-an-ninh'], ['Trạm y tế Fai Chi Kei nằm ở khu nào', /Trạm y tế Fai Chi Kei/, '#/co-quan/y-te-fai-chi-kei'],
+]));
+
+test('hỏi số điện thoại, giờ mở cửa, làm gì, bán gì thì trả lời đúng điều đó, không chỉ đọc địa chỉ', async () => {
+  await each([
+    ['số điện thoại Cục Hành chính và Công vụ', /2832 3623/, 'tel:28323623'], ['số điện thoại Trạm y tế Fai Chi Kei', /\d{4} \d{4}/, '#/co-quan/y-te-fai-chi-kei'],
+    ['Trung tâm Dịch vụ Cục Dân sự khu Trung tâm mở cửa mấy giờ', /9:00–18:00/, '#/co-quan/'], ['Cục Nhận dạng mở cửa mấy giờ', /chưa có giờ/, 'tel:28370777'], ['thứ bảy Thư viện Patane có mở cửa không', /thứ Bảy|\d:\d\d/i, 'thu-vien-patane'], ['pháo đài và hải đăng guia mấy giờ đóng cửa', /\d+:\d\d/],
+    ['Cục Nhận dạng làm gì', /thẻ|căn cước|hộ chiếu/i], ['Lai Heen là chỗ gì', /nhà hàng/i], ['Barra Station (LRT) là chỗ gì', /ga tàu/i], ['Lai Heen mở cửa mấy giờ', /chưa (ghi|có) giờ|\d:\d\d/],
+  ]);
+  assert.match((await ask('Cục Nhận dạng ở đâu')).text, /Praia Grande/);
+});
+
+test('AI được cho biết nơi người ta nhắc tới là loại gì, ở đâu', async () => {
+  await dataAnswer('002 Mohinga nấu có ngon không');
+  assert.match(todayFacts('002 Mohinga nấu có ngon không'), /002 Mohinga \(.*Myanmar.*Rua das Indústrias/);
+});
+
+test('mọi số tuyến có thật đều nhận ra, và hỏi giờ chạy kiểu nào cũng hiểu', async () => {
+  const { routes } = JSON.parse(readFileSync(new URL('../assets/data/bus.json', import.meta.url)));
+  for (const r of routes) for (const q of [`xe ${r.id} đi đâu`, `xe buýt số ${r.id} chạy tuyến nào`, `tuyến ${r.id}`, `giờ chạy xe ${r.id}`]) assert.equal(nhanh.busAsked(q), r.id.toLowerCase(), q);
+  await each([['giờ chạy xe 5', /\d\d:\d\d/, 'tuyen/5'], ['xe H1 đi đâu', /H1/, 'tuyen/H1']]);
+  for (const q of ['xe 2 bánh cũ', 'mua xe 50cc', 'xe 3 bánh chở hàng', 'phòng 3 người']) assert.equal(nhanh.busAsked(q), null, q);
+});
+
+test('hỏi xe theo tên trạm: tra được mọi trạm trên biển', () => each([
+  ['xe nào tới Ponte 16', /Ponte 16.*\d/, '#/xe-buyt'], ['trạm Công ty Điện lực CEM có xe gì', /Điện lực CEM.*\d/, '#/xe-buyt'], ['xe nao toi truong dua xe kart coloane', /kart Coloane.*\d/i, '#/xe-buyt'],
+  ['trạm trạm y tế Ocean Gardens có xe gì', /Ocean Gardens.*\d/, '#/xe-buyt'], ['từ Khu Cam Lùng tới Đại học Thành phố Macao đi xe gì', /Đại học Thành phố Macao/, '#/xe-buyt'],
+  ['đi từ Làng Coloane và nhà nguyện Thánh Phanxicô Xaviê tới Cửa khẩu', /Cửa khẩu/, '#/xe-buyt'],
+]));
+
+test('ngày lễ: hỏi lễ nào, kiểu nào cũng ra đúng ngày, và nói rõ Macao có nghỉ không', async () => {
+  for (const e of eventsFrom(dayNumber(2027, 1, 2)).filter((x) => x.official)) {
+    const name = e.name.replace(/\s*\(.*?\)/g, '').replace(/ \d+\/\d+$/, '');
+    for (const q of [`${name} là ngày mấy`, `${name} rơi vào thứ mấy`, `bao giờ tới ${name}`, `còn bao nhiêu ngày nữa tới ${name}`]) assert.ok((await ask(q)).text.includes(e.name), `${q} → ${(await ask(q)).text}`);
+  }
+  await each([['Thanh minh có được nghỉ không', /bắt buộc/, '#/lich'], ['Tết Đoan Ngọ có được nghỉ không', /không phải ngày nghỉ bắt buộc/], ['Giỗ Tổ Hùng Vương có được nghỉ không', /không có trong lịch nghỉ/], ['mùng 2 tết là ngày mấy', /Mùng 2 Tết/]]);
+  assert.ok((await ask('trung thu nên tặng gì')).ai);
+});
+
+test('tìm đúng một nghề, đồ cũ, đồ ăn cần mua: tra ngay, không phải chờ AI', async () => {
+  for (const q of ['tìm việc phụ bếp', 'có ai tuyển bồi bàn không', 'mình muốn xin làm bảo vệ', 'co ai tuyen lai xe khong']) assert.ok((await ask(q)).to.includes('viec-lam'), q);
+  for (const [q, item] of [['có nồi cơm điện cũ không', 'nồi cơm điện'], ['có tivi cũ không', 'tivi'], ['tìm mua cà phê việt', 'cà phê việt']]) assert.equal(nhanh.itemWanted(q), item, q);
+  for (const q of ['tìm mua nước mắm', 'tìm mua cà phê việt', 'có laptop cũ không']) assert.ok((await ask(q)).to.includes('kham-pha?q='), `${q} → ${(await ask(q)).to}`);
+  for (const q of ['xin làm quen', 'tìm việc cho chồng em biết sửa điện lạnh mà không biết tiếng', 'có chuyện cũ không muốn nhắc']) assert.ok((await ask(q)).ai, q);
+});
+
+test('loại nơi gần một khu, hay hỏi "ở Macao có … không"', async () => {
+  for (const q of ['phòng khám gần Khu Công Viên Núi', 'chùa gần Khu Cam Lùng', 'ở Phố cổ Taipa có thư viện nào không', 'ga lrt gần Hải Dương', 'tìm chỗ chơi cho con nít ở Trung tâm Taipa', 'ở macao có rạp chiếu phim không', 'ở macao có bệnh viện không', 'ở Khu Cam Lùng có chỗ bán sim nào không', 'tiệm sửa đồ gần Trung tâm Taipa'])
+    assert.ok(!(await ask(q)).ai, q);
+  for (const q of ['nhà em có chùa không', 'có cho nợ không', 'có chợ nên ồn không ngủ được']) assert.ok((await ask(q)).ai, q);
+});
+
+test('hỏi thủ tục: đúng việc đang hỏi', async () => {
+  await each([['đi cấp cứu cần giấy tờ gì', /hộ chiếu.*999|999.*hộ chiếu/s, 'tel:999'], ['đi cấp cứu tốn bao nhiêu tiền', /60 MOP/, 'tel:120'], ['mở tài khoản một cửa làm ở đâu', /Một cửa/, 'viec=mot-cua']]);
+  assert.equal(nhanh.taskAsked('khi nào người Việt phải nộp phiếu lý lịch tư pháp số 2'), null);
+  assert.equal(nhanh.taskAsked('mất hộ chiếu khi đang ở Việt Nam thì sao'), null);
+  assert.equal(nhanh.taskAsked('mất hộ chiếu việt nam'), 'mat-ho-chieu');
+  assert.match((await ask('em bị ngất xỉu, gọi cấp cứu')).text, /^Khẩn cấp/);
+});
+
+test('câu tiếng Quảng: hỏi "nói … với người bản xứ sao", và câu gọi cấp cứu', () => each([
+  ['nói xin chào với người bản xứ sao', /你好/], ['nói cẩn thận với người macao thế nào', /小心/], ['làm ơn gọi xe cấp cứu tiếng quảng nói sao', /唔該叫救護車/, 'tel:999'],
+]));
+
+test('đổi tiền: "100 đồng macao" là pataca, không phải tiền Việt', () => {
+  for (const q of ['100 đồng macao bằng bao nhiêu tiền việt', '500 dong macao bang bao nhieu tien viet']) assert.deepEqual(nhanh.parseMoney(q)?.from, 'MOP', q);
+});
+
+test('đọc lại đúng tên một mục hướng dẫn thì mở mục đó', () => {
+  for (const [q, id] of [['nhắn tin cho người khác', 'nhan-tin'], ['làm sao để dùng bản đồ', 'ban-do'], ['cách chỉ đường tới một nơi', 'chi-duong'], ['đăng tin mình đang cần', 'tin-can'], ['cho cửa hàng nổi trên bản đồ', 'cho-noi'], ['mình muốn xem xe buýt', 'xe-buyt']]) {
+    const d = aboutApp(q); assert.equal(d?.id, id, q); assert.ok(onlyHow(q, d), q);
+  }
+});
+
+test('tên nơi dài, tên trạm, tên khu có gạch nối: không bị một chữ quen trong tên kéo đi chỗ khác', () => each([
+  ['trạm y tế khu a làm gì', /Trạm y tế Khu A/, '#/co-quan/y-te-khu-a'], ['thứ bảy Hải quan Macao có mở cửa không', /Hải quan Macao/, 'hai-quan'], ['紅街市 ở đâu', /Chợ Đỏ/], ['Big Ben, The Londoner Macao ở đâu', /Big Ben/],
+  ['xe nào tới chợ patane', /Chợ Patane.*\d/, '#/xe-buyt'], ['xe nào tới vòng xoay concórdia', /Vòng xoay Concórdia.*\d/, '#/xe-buyt'], ['từ vòng xoay ba ngọn đèn qua vườn camões bằng xe nào', /Ba Ngọn Đèn.*Camões/, '#/xe-buyt'],
+  ['tìm phòng gần Hắc Sa – Trúc Loan', /tin/, 'tim-tro'], ['ở casino tròn có quán bar nào không', /nè/], ['tìm rạp chiếu phim ở khu công viên núi', /nè/], ['o pho co taipa co thu vien nao khong', /nè/],
+  ['số điện thoại công viên hà hiền', /chưa có số/, '#/co-quan/'], ['cục cứu hỏa ở chỗ nào', /Cục Cứu hỏa/, 'tel:119'], ['công viên tống ngọc sinh là chỗ gì', /công viên/],
+]));
+
+test('không có xe hợp thì nói thật, vẫn chỉ các tuyến gần đó', async () => {
+  await each([['xe nào tới Hong Kong–Zhuhai–Macao Bridge', /không có trạm/, '#/xe-buyt']]);
+  assert.match((await ask('chuyến cuối xe 2 mấy giờ')).to, /tuyen\/2/);
+  assert.match((await ask('cháy nhà rồi gọi cục cứu hỏa')).text, /^Khẩn cấp/);
+});
+
+test('nghề nào cũng tìm được, kể cả tên nghề có chữ quen', async () => {
+  for (const w of ['bán hàng', 'đầu bếp', 'phiên dịch', 'làm bánh', 'giúp việc nhà']) for (const q of [`tìm việc ${w}`, `mình muốn xin làm ${w}`]) { assert.equal(nhanh.tradeAsked(q), w, q); assert.ok((await ask(q)).to.includes('viec-lam'), q); }
+});
+
+test('câu tiếng Quảng trùng nghĩa: đúng câu được hỏi, có hai cách nói thì đưa cả hai', () => each([
+  ['cảm ơn tiếng quảng nói sao', /唔該[^]*多謝|多謝[^]*唔該/], ['xin lỗi tiếng quảng nói sao', /唔好意思/], ['làm ơn chỉ cho tôi tiếng quảng nói sao', /唔該教我/],
+]));
+
+test('tài liệu đưa cho AI: gọi đúng tên điểm tham quan thì có bài về nơi đó', async () => {
+  const { searchDocs } = await import('../js/services/sen-tra.js');
+  for (const [q, id] of [['Tháp Macao có gì hay', 'thap-macao'], ['vuon camoes co dang di khong', 'vuon-camoes'], ['khiếu nại công ty đưa đi làm nước ngoài', 'vn-khieu-nai-cong-ty-dua-di']]) { assert.equal(searchDocs(q)[0]?.id, id, q); assert.ok((await ask(q)).ai || !(await ask(q)).to.includes('khieu-nai-lao-dong'), q); }
+  assert.equal(nhanh.isSmallTalk('khu vui choi tre em o dau'), false);
+});
+
+test('tên mục hướng dẫn hai chữ, hay có đuôi "trong ứng dụng"', () => {
+  for (const [q, id] of [['làm sao để gọi thoại trong ứng dụng', 'goi-thoai'], ['lam sao de dang nhap', 'dang-nhap'], ['bình luận ở chỗ nào trong app', 'binh-luan'], ['mình muốn quanh đây', 'quanh-day']]) assert.equal(aboutApp(q)?.id, id, q);
+  for (const q of ['chợ đỏ ở đâu', 'cho do o dau']) assert.equal(aboutApp(q), null, q);
+});

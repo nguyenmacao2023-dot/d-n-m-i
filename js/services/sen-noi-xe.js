@@ -13,7 +13,7 @@ import { knownPlaces, findSpot } from './sen-cho-nao.js';
 const KINDS = {
   grocer: { kinds: ['cho-viet', 'cua-hang', 'rau-thit'] }, viet: { kinds: ['quan-an', 'vietnamese'] }, cafe: { kinds: ['cafe'] },
   temple: { kinds: ['temple'], guide: 'worship', name: /\b(chua|mieu|den) / }, church: { kinds: ['church'], guide: 'worship', name: /\bnha tho\b/ }, museum: { kinds: ['museum'], guide: 'museum', name: /\bbao tang\b/ }, library: { kinds: ['library'], name: /\bthu vien\b/ },
-  market: { kinds: ['cho-viet', 'market', 'mall'] }, hospital: { kinds: ['y-te'] }, park: { kinds: ['cong-vien', 'park'], name: /^(cong vien|vuon)\b/ },
+  market: { kinds: ['cho-viet', 'market', 'mall'] }, mall: { kinds: ['mall'] }, hospital: { kinds: ['y-te'] }, park: { kinds: ['cong-vien', 'park'], name: /^(cong vien|vuon)\b/ },
   cinema: { kinds: [], name: /\b(cinemas?|cinematheque|cineteatro|rap)\b/ }, view: { kinds: ['viewpoint'], guide: 'photo' }, family: { kinds: ['family', 'cong-vien'], guide: 'fun' },
   fun: { kinds: ['tham-quan'], guide: 'photo' }, hotel: { kinds: ['hotel', 'resort'] }, casino: { kinds: ['resort'] }, bar: { kinds: ['bar', 'lounge', 'club'] }, lrt: { kinds: ['lrt'] },
   beauty: { kinds: ['lam-dep'] }, sewing: { kinds: ['sua-do'] }, repair: { kinds: ['sua-chua'] }, ship: { kinds: ['gui-do'] }, sim: { kinds: ['sim'] }, remit: { kinds: ['chuyen-tien'] },
@@ -42,9 +42,27 @@ export async function rideEnd(name) {
     return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1] };
   }
   const said = await findSpot(name).catch(() => null);
-  return said?.spot.lat && !said.rival ? said.spot : null;
+  const whole = said && said.to - said.from === flat(name).split(' ').length;
+  if (whole && said.sure && said.spot.lat) return said.spot;
+  // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
+  return await stopNamed(name, said?.sure) ?? (said?.spot.lat && !said.rival ? said.spot : null);
 }
 const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;
+const flat = (text) => fold(text).replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
+/** Trạm xe gọi theo tên trên biển: "Ponte 16", "Công ty Điện lực CEM". Không có trạm nào tên vậy thì null. `only`: phải đúng cả tên. */
+async function stopNamed(name, only = false) {
+  const { stops } = await loadBus();
+  const wanted = flat(name.replace(/^trạm (?=trạm )/i, ''));
+  if (wanted.length < 4) return null;
+  const partsOf = (stop) => [...stopName(stop).split(' · '), ...signName(stop.zh).split(' / '), stop.zh].map((part) => part.replace(/ \(bến cuối\)$| – \d+$/, '')).filter(Boolean);
+  let near = null;
+  for (const stop of stops) for (const part of partsOf(stop)) {
+    const own = flat(part);
+    if (own === wanted) return { name: part, lat: stop.lat, lng: stop.lng };
+    if (!only && !near && wanted.includes(' ') && ` ${own} `.includes(` ${wanted} `)) near = { name: part, lat: stop.lat, lng: stop.lng };
+  }
+  return near;
+}
 const routeHref = (route) => `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`;
 const bare = (stop) => stopName(stop).split(' · ')[0];
 /** Đi từ đâu tới đâu: đi thẳng trước, không có thì đổi xe một lần. Trả { items } hoặc null. */

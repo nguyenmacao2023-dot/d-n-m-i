@@ -11,10 +11,28 @@ const reOf = (words) => new RegExp(`(?<![a-z0-9])(?:${wholeWords(words)})(?![a-z
 const ASK = openHowTo().map((d) => ({ d, re: reOf(d.deep ? `${d.ask}|${d.deep}` : d.ask), deep: d.deep && reOf(d.deep) }));
 const lengthOf = (said, re) => Math.max(0, ...[...said.matchAll(re)].map((m) => m[0].trim().length));
 
+// Tên mục, tách ở dấu phẩy, bỏ phần sau dấu hai chấm: "Xóa, tạm ẩn, đánh dấu đã bán" → "xoa tam an…" không tính, "danh dau da ban" thì có.
+const AROUND = /^(?:(?:cho (?:em|minh|toi|tui) hoi|sen|oi|em|minh|toi|tui|hoi|muon|can|biet|chi(?! duong)|giup|gium|voi|cach|lam|sao|the|nao|de|o|cho nao|dau|trong|app|ung dung) )*|(?: (?:o|cho nao|dau|trong|app|ung dung|lam|sao|the|nao|kieu|gi|vay|a|nha|nhe|ha|nhi|voi|giup|minh|em|toi|tui))*$/g;
+const bare = (said) => said.replace(AROUND, '');
+const TITLES = new Map(ASK.flatMap(({ d }) => d.title.split(':')[0].split(/[,;]/).map((name) => name.trim().toLowerCase().normalize('NFC')).flatMap((name, i) => {
+  const said = plain(name);
+  const size = bare(said).split(' ').length;
+  return size > 2 ? [[said, { d }], [bare(said), { d }]] : size === 2 && !i ? [[said, { d, name }], [bare(said), { d, name }]] : [];
+})));
+/** Đọc đúng tên một mục hướng dẫn, chỉ thêm chữ hỏi ở hai đầu ("làm sao để dùng bản đồ"). Tên chỉ hai chữ thì phải đúng dấu, hoặc hỏi rõ là làm sao: "chợ đỏ ở đâu" không phải "cho đồ". */
+function titled(text) {
+  const said = plain(text);
+  const hit = TITLES.get(said) ?? TITLES.get(bare(said));
+  if (!hit?.name) return hit?.d;
+  return text.toLowerCase().normalize('NFC').includes(hit.name) || (plain(text) === text.toLowerCase().trim() && /^(.* )?(cach|lam sao)\b/.test(said)) ? hit.d : undefined;
+}
+
 /** Mục hướng dẫn đúng nhất cho câu này; không phải hỏi về ứng dụng thì null. */
 export function aboutApp(text) {
   if (isEmergency(text) || inDespair(text)) return null;
   const said = plain(text);
+  const own = titled(text);
+  if (own) return own;
   return ASK.map(({ d, re }) => ({ d, n: lengthOf(said, re) })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.d ?? null;
 }
 
@@ -26,6 +44,7 @@ const FILL = new Set('a ay ban bam bang bi biet cach cai can cho chi chinh cho c
 /** Câu này chỉ hỏi đúng cách làm việc của mục `d`, không kèm chuyện gì khác: đáp ngay được, khỏi chờ AI. */
 export function onlyHow(text, d) {
   const said = plain(text).replace(POLITE, '$1');
+  if (titled(text) === d) return true;
   const { re, deep } = ASK.find((x) => x.d === d);
   if (DEEPER.test(said) || (deep && said.search(deep) >= 0)) return false;
   return said.replace(re, ' ').split(' ').every((w) => !w || FILL.has(w));
