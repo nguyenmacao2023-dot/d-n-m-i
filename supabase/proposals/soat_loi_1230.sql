@@ -1,4 +1,4 @@
--- Sửa sáu lỗi tìm thấy khi soát ngày 30/12/2026. Đã áp dụng trên STAGING ngày 29/12/2026 (v17_soat_loi_1230). CHƯA áp dụng trên Production. Hoàn tác: soat_loi_1230_rollback.sql. Kiểm thử: soat_loi_1230_test.sql.
+-- Sửa sáu lỗi tìm thấy khi soát ngày 30/12/2026. ĐÃ áp dụng trên STAGING và Production ngày 29/12/2026 (v17_soat_loi_1230). Không chạy lại. Hoàn tác: soat_loi_1230_rollback.sql. Kiểm thử: soat_loi_1230_test.sql.
 -- Chạy sau quick_posts_place.sql, quick_posts_handover.sql, quanh_day.sql (và ban_do_dong.sql), merchant_pages.sql.
 -- Muốn hoàn tác các tệp đó thì hoàn tác tệp này TRƯỚC: trigger ở mục 2 ghi vào private.near_trash của quanh_day.
 begin;

@@ -1,6 +1,6 @@
 # Soát lỗi và nâng cấp, 29–30/12/2026
 
-Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao), hai đợt: `main` ở commit `b1d456b`. `soat_loi_1230.sql` đã chạy trên **staging**, **chưa chạy trên Production**.
+Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao), hai đợt: `main` ở commit `b1d456b`. `soat_loi_1230.sql` đã chạy trên **staging và Production** (29/12).
 
 ## Đã sửa
 
@@ -68,23 +68,15 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 - Rò bộ nhớ: mỗi lần vào ra trang Chợ giữ lại cả trang cũ.
 - Đo trang chủ lần đầu (khách): khoảng 112 yêu cầu, 790 KB. App chưa mở được khi không có mạng.
 
-## Đã viết, chưa áp dụng: `supabase/proposals/soat_loi_1230.sql`
+## Sáu lỗi database (đã áp dụng ngày 29/12): `supabase/proposals/soat_loi_1230.sql`
 1. Tách tin không còn được tính lại số lần trả lời và không vượt trần hàng chờ.
 2. Ảnh của tin được chủ chợ bàn giao bị xóa cùng tin hoặc tài khoản.
 3. Mã băm người xem cửa hàng không giữ quá 2 ngày (đúng như trang quyền riêng tư).
 4. Tin nhắn "Quanh đây" được AI kiểm lại nếu lần gọi trước hỏng.
 5. Quản trị viên bỏ được lời xin ghé xác minh.
-6. **Ảnh địa điểm đã duyệt** (đang có trên web thật): người gửi xóa tệp rồi tải ảnh khác đúng tên đó, ảnh đã duyệt đổi thành ảnh khác.
+6. **Ảnh địa điểm đã duyệt** (đã vá): người gửi xóa tệp rồi tải ảnh khác đúng tên đó, ảnh đã duyệt đổi thành ảnh khác.
 
-Áp dụng: chạy ở staging trước, theo thứ tự
-1. `select to_regclass('private.handed_images'), to_regclass('private.near_trash'), to_regclass('private.store_hits');` không cột nào được rỗng.
-2. Chạy `soat_loi_1230.sql`.
-3. Deploy lại ngay hàm `van-phong` (`verify_jwt` tắt).
-4. Kiểm `cron.job` có `v17-store-hits` và `v17-near-sweep`.
-5. Xóa thử một tin được bàn giao, ảnh phải biến mất sau vài phút.
-6. Đạt thì làm lại ở Production.
-
-Hoàn tác: `soat_loi_1230_rollback.sql`.
+Đã chạy ở staging trước, rồi Production; chi tiết ở hai mục dưới.
 
 ## Đợt soát thứ ba (tối 29/12), đã lên web thật
 - **Tài khoản:** phiên hỏng hay giờ máy sai từng làm app báo "đã xóa tài khoản" khi chưa xóa. Đổi tài khoản ở tab khác thì biểu mẫu cũ xóa hay sửa nhầm người mới. "Xóa dữ liệu trên máy" để nguyên chia sẻ vị trí và không đăng xuất thật.
@@ -102,7 +94,12 @@ Hoàn tác: `soat_loi_1230_rollback.sql`.
 - Đã áp dụng (`v17_soat_loi_1230`). Cả 10 hàm khớp đúng tệp; trigger, lịch `v17-store-hits` và quy tắc khóa ảnh đều có; `v17-near-sweep` chạy không lỗi.
 - Thử trong giao dịch rồi hủy: tải ảnh bình thường được, tải đè tên ảnh địa điểm bị chặn.
 - Chưa thử bằng tay trên bản staging của web. Hàm `van-phong` trên staging **chưa** deploy lại, nên lời nhắn "Quanh đây" ở staging sẽ được AI đọc lại tối đa 3 lần (không hại, chỉ tốn lượt).
-- Để lên Production: chạy cùng tệp đó; `van-phong` ở Production đã là bản mới.
+
+## `soat_loi_1230.sql` trên Production (29/12)
+- Đã áp dụng (`v17_soat_loi_1230`): sáu lỗi database ở trên đã sửa xong trên web thật.
+- Cả 10 hàm khớp đúng tệp; hai lịch tự chạy, trigger và quy tắc khóa ảnh đều có. Thử trong giao dịch rồi hủy: tải ảnh bình thường được, tải đè tên ảnh địa điểm bị chặn.
+- Nút "Bỏ lời hẹn" của quản trị giờ chạy được.
+- Hoàn tác: `supabase/proposals/soat_loi_1230_rollback.sql` (ảnh và dấu băm đã dọn thì không lấy lại).
 
 ## Nhánh `preview-ui`: soát chỉ đọc, chưa sửa (nhánh của phiên khác)
 Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa trước khi đưa lên:
