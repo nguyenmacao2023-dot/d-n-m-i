@@ -126,7 +126,7 @@ const ROWS = [
   { id: 'goi-video', tell: true, title: 'Gọi video, gọi nhóm', href: '#/tai-khoan/tin-nhan', go: 'account.messages', ask: '(goi|call) (co |bang |duoc )?(video|facetime|nhom|co hinh|thay mat)( .*)?|video call|(chat|nhan tin|tro chuyen) nhom|(lap|tao) nhom( chat)?',
     steps: ['Ứng dụng chưa có gọi video, gọi nhóm hay trò chuyện nhóm, chỉ có gọi thoại giữa hai người.', 'Gọi thoại: mở cuộc trò chuyện, bấm hình điện thoại ở góc trên.', 'Cần cho xem phòng hay món đồ thì quay video ngắn rồi gửi trong tin nhắn.'] },
   { id: 'chan-nguoi', title: 'Chặn và bỏ chặn một người', href: '#/tai-khoan/tin-nhan', go: 'account.messages',
-    ask: '(chan|block) (cai )?(nguoi|ho|nick|tai khoan|no|dua|ai|roi)|(bi|lo) chan|bo chan|(quay roi|lam phien|quay ray|nhan (tin )?(bay|hoai|tum lum))|(khong|ko|dung) (cho )?(nguoi (do|nay|ta)|ho) .*nhan|nguoi do khong nhan',
+    ask: '(chan|block) (cai )?(nguoi|ho|nick|tai khoan|no|dua|ai|roi)|(bi|lo) chan|bo chan|(quay roi|lam phien(?! dich)|quay ray|nhan (tin )?(bay|hoai|tum lum))|(khong|ko|dung) (cho )?(nguoi (do|nay|ta)|ho) .*nhan|nguoi do khong nhan',
     deep: '(danh sach|xem|coi) .*(da|bi) (chan|block)( .*)?|(chan|block) (nhung )?ai roi',
     steps: ['Trong cuộc trò chuyện, bấm dấu … ở góc trên, chọn “{chat.block}”.', 'Hoặc mở trang cá nhân của họ rồi bấm “{chat.block}”.', 'Muốn bỏ chặn thì mở lại đúng chỗ đó, bấm “{chat.unblock}”.'],
     more: 'Người bị chặn không nhận được thông báo gì, họ chỉ thấy là không nhắn được cho bạn. Chặn rồi thì hai bên không nhắn tin, không theo dõi, không bình luận bài của nhau được; tin nhắn cũ vẫn còn. Họ đe dọa hay lừa đảo thì bấm thêm “{chat.report}”. Ứng dụng chưa có trang ghi danh sách người đã chặn, phải mở lại trang cá nhân hay cuộc trò chuyện của họ.' },
@@ -165,12 +165,12 @@ const ROWS = [
 
   /* ----- tài khoản ----- */
   { id: 'dang-nhap', title: 'Đăng nhập, tạo tài khoản', href: '#/tai-khoan', go: 'nav.me',
-    ask: '(dang nhap|login)( vao)?( bang (google|facebook|fb|email))?( sao| o dau| the nao| kieu gi| khong duoc| khong vao| bi loi)|(tao|dang ky|mo|lap) (mot |cai )?(tai khoan|nick|acc)( moi)?( .*(app|day|o dau|sao))?$|dang nhap (bang|qua|voi) (google|facebook|fb|email)|(khong|ko) dang nhap duoc|dang ky (sao|o dau|the nao)',
+    ask: '(dang nhap|login)( vao)?( bang (google|facebook|fb|email))?( sao| o dau| the nao| kieu gi| khong duoc| khong vao| bi loi)|(tao|dang ky|mo|lap) (mot |cai )?(tai khoan|nick|acc)(?! (mot cua|ngan hang|bnu|luso|boc|mpay|alipay|wechat|chung khoan))( moi)?( .*(app|day|o dau|sao))?$|dang nhap (bang|qua|voi) (google|facebook|fb|email)|(khong|ko) dang nhap duoc|dang ky (sao|o dau|the nao)',
     deep: '(phai|can|khong|chua|co) (can )?(dang nhap|dang ky|tai khoan) .*(xem|coi|dung|doc) .*(tin|app|duoc)( .*)?|(bam|an|nhan|chon|vo|vao|bang) (nut |vao )?(google|gmail|facebook|fb)(?! map) .*(loi|khong|chua)( .*)?|(vo|vao|dang nhap|dang ky) (bang|qua|voi) (gmail|google|facebook|fb|email|so dien thoai|sdt)|ten dang nhap .*(dau|sao|may|gi|nao|ky tu)( .*)?',
     steps: ['Vào “{nav.me}”. Bấm “{fast.button}” là vào ngay, không cần mật khẩu, nhưng tài khoản chỉ nằm trên máy này.', 'Muốn dùng lâu dài thì bấm “{fast.haveAccount}”: đặt tên đăng nhập và mật khẩu, hoặc dùng Google, Facebook.', 'Nhớ chụp lại mã khôi phục hiện ra lúc đăng ký.'],
     more: 'Tên đăng nhập 3–20 ký tự, chữ không dấu và số, bắt đầu bằng chữ. Google không vào được khi mở trang trong WeChat, Zalo: bấm dấu … rồi chọn mở bằng Chrome hoặc Safari. Không cần số điện thoại hay email để đăng ký. Xem tin thì không cần đăng nhập.' },
   { id: 'dang-nhap-nhanh', tell: true, title: 'Đăng nhập nhanh, đổi máy, dùng hai máy', href: '#/tai-khoan', go: 'nav.me',
-    ask: 'dang nhap nhanh|(doi|thay|mua) (dien thoai|may)( moi)? .*(tai khoan|vao|dang nhap|app)|(2|hai|nhieu) (may|dien thoai)|may khac|dien thoai (khac|moi) .*(vao|dang nhap|tai khoan)|mat tai khoan',
+    ask: 'dang nhap nhanh|(doi|thay|mua) (dien thoai|may)( moi)? .*(tai khoan|vao|dang nhap|app)|(2|hai|nhieu) (may(?! gio)|dien thoai)|may khac|dien thoai (khac|moi) .*(vao|dang nhap|tai khoan)|mat tai khoan',
     steps: ['“{fast.button}” tạo tài khoản gắn với đúng máy này. Đổi máy, xóa dữ liệu trình duyệt là mất, không lấy lại được.', 'Muốn dùng nhiều máy hay giữ lâu dài thì tạo tài khoản có tên đăng nhập và mật khẩu, máy nào cũng vào được.', 'Lỡ bấm đăng xuất thì bấm “{fast.button}” lại trên máy cũ là vào đúng tài khoản đó.'],
     more: 'Ứng dụng chưa chuyển được tài khoản nhanh thành tài khoản có mật khẩu. Tin đã đăng bằng tài khoản nhanh thì vẫn nằm ở tài khoản đó, nên muốn đổi thì đăng lại bằng tài khoản mới.' },
   { id: 'quen-mat-khau', title: 'Quên mật khẩu, mất mã khôi phục, không vào lại được', href: '#/tai-khoan', go: 'nav.me',

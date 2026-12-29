@@ -89,14 +89,17 @@ const wordsIn = (text) => fold(text.normalize('NFC').replace(/thuê/giu, 'muon')
 const pairs = (w) => w.slice(1).map((x, i) => `${w[i]} ${x}`).filter((p) => !/\b(viet|nam)\b/.test(p));
 const index = (d) => {
   const [title, body] = [wordsIn([d.title, ...(d.names ?? [])].join(' ')), wordsIn(d.text)];
-  return { d, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id] ?? d.ask ? new RegExp(`\\b(?:${wholeWords(KEYS[d.id] ?? d.ask)})(?![a-z0-9])`, 'g') : null };
+  // Gọi đúng tên một nơi ("Tháp Macao có gì hay") thì chắc chắn cần bài về nơi đó, dù tên toàn chữ hay gặp.
+  const own = d.spot ? [d.title, ...(d.names ?? [])].map((name) => wordsIn(name.replace(/\(.*?\)/g, ' ')).join(' ')).filter((name) => name.includes(' ')) : [];
+  return { d, own, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id] ?? d.ask ? new RegExp(`\\b(?:${wholeWords(KEYS[d.id] ?? d.ask)})(?![a-z0-9])`, 'g') : null };
 };
 const INDEX = DOCS.map(index);
 const seenIn = new Map();
 for (const { title, body } of INDEX) for (const w of new Set([...title, ...body])) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);
 const rare = (w) => Math.log(1 + INDEX.length / (seenIn.get(w) ?? INDEX.length));
-function rate({ d, title, body, keys }, said) {
+function rate({ d, own, title, body, keys }, said) {
   const plain = said.join(' ');
+  const named = Math.max(0, ...own.filter((name) => ` ${plain} `.includes(` ${name} `)).map((name) => name.split(' ').length));
   const hits = keys ? [...plain.matchAll(keys)].map((m) => m[0].split(' ').length) : [];
   let score = hits.reduce((sum, n) => sum + 6 + 2 * Math.min(n, 4), 0);
   const known = said.filter((w) => !STOP.has(w));
@@ -106,7 +109,7 @@ function rate({ d, title, body, keys }, said) {
     if (p.split(' ').every((w) => STOP.has(w))) continue;
     if (title.has(p)) near += 2 * rare(p); else if (body.has(p)) near += 0.7 * rare(p);
   }
-  return { d, score: score + near, sure: hits.length > 0 || (!d.go && near >= (d.spot ? 9 : 7)) }; // cách dùng ứng dụng: phải đúng cụm chữ, câu nói lạ thì AI chọn trong mục lục
+  return { d, score: score + near + (named && 6 + 2 * named), sure: hits.length > 0 || named > 0 || (!d.go && near >= (d.spot ? 9 : 7)) }; // cách dùng ứng dụng: phải đúng cụm chữ, câu nói lạ thì AI chọn trong mục lục
 }
 // Câu ngắn hỏi tiếp chuyện đang nói: "vậy phạt bao nhiêu", "cần giấy tờ gì".
 const FOLLOWS = /^(vay|the|con|roi|neu|nhung|ma|sao|u|uh|uhm)\b|\b(thi sao|bao nhieu|nhieu tien|bao lau|o dau|giay to gi|giay gi|can gi|may ngay|goi ai|cai do|cho do|vu do)\b/;
