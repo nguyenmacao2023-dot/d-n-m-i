@@ -458,6 +458,7 @@ export async function dataAnswer(text, { loose = false } = {}) {
   }
 }
 
+const RENTING = /\b(chu (nha|tro|phong)|coc (nha|phong|tro)|(tien|tra|giu) coc|thue (nha|phong|tro))\b/; // chuyện thuê nhà, ứng dụng chưa có bài nào
 const EAT = ['viet', 'cafe', 'bar', 'grocer', 'market'];
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
 export async function lookUp(look, text = look, before = '') {
@@ -466,6 +467,8 @@ export async function lookUp(look, text = look, before = '') {
   const steps = topicSteps(look.match(/^cách: ?([a-z-]+)$/)?.[1]);
   if (steps) return steps;
   const page_ = look.match(/^bài: ?([\w:-]+)$/)?.[1];
+  if (/^viec:.*lao-dong$/.test(page_) && RENTING.test(fold(text))) return null;
+  if (page_ === 'viec:dua-gia-dinh' && /\b(choi|tham|du lich)\b/.test(fold(text))) return null; // qua chơi khác với xin ở cùng
   if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
   if (pageToOpen(look) || pickNumber(look)) return null;
   // Số tuyến không ai nhắc tới là AI chép từ mẫu; hỏi công viên mà AI ghi quán ăn thì tin lời người hỏi.

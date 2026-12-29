@@ -146,3 +146,50 @@ test('sổ cơ quan gửi cho AI: đúng tên, đúng số trong ứng dụng, �
 test('điều Sen hay nói sai về ứng dụng có sẵn trong lời dặn', () => {
   for (const fact of [/máy tính/, /không cần đăng nhập/, /AI viết/, /hộp góp ý/]) assert.match(knowledge(), fact);
 });
+
+/* ----- thấy khi hỏi lượt hai, bằng câu chưa dạy bao giờ ----- */
+test('"quán đó", "chỗ này" không phải tên một nơi trên bản đồ', async () => {
+  for (const q of ['số điện thoại quán đó', 'quán đó ở đâu', 'chỗ đó ở đâu', 'quán này ở đâu vậy']) assert.doesNotMatch((await dataAnswer(q))?.content ?? '', /Quan Áp/, q);
+  assert.match((await dataAnswer('cửa khẩu quan áp ở đâu')).content, /Quan Áp/);
+});
+test('hỏi chỗ bán đồ ăn, gia vị Việt: chỉ ra chợ, tiệm, không tìm trong tin rao đồ cũ', () => {
+  for (const q of ['chỗ nào bán rau thơm việt nam', 'chỗ nào bán mắm tôm', 'ở đâu bán gia vị việt', 'chỗ bán rau răm']) { assert.equal(nhanh.itemWanted(q), null, q); assert.equal(nhanh.wantedPlace(q)?.id, 'grocer', q); }
+  assert.equal(nhanh.itemWanted('chỗ nào bán tủ lạnh cũ'), 'tủ lạnh');
+});
+test('xe nào đi một nơi: ra tuyến xe, kể cả gõ sai tên', () => {
+  for (const q of ['xe buyt nao di venisian', 'xe nào đi venetian', 'xe buýt nào tới chợ đỏ', 'xe số mấy ra sân bay', 'còn xe về cửa khẩu giờ này không', 'từ chợ đỏ ra sân bay đi sao', 'đi venetian về cửa khẩu khuya còn xe không']) assert.ok(nhanh.tripAsked(q)?.to, q);
+  assert.deepEqual(nhanh.tripAsked('từ chợ đỏ ra sân bay đi sao'), { from: 'chợ đỏ', to: 'sân bay' });
+  assert.deepEqual(nhanh.tripAsked('còn xe về cửa khẩu giờ này không'), { from: '', to: 'cửa khẩu' });
+  for (const q of ['xe nào đi được', 'xe nào đi làm', 'xe nào đi nhanh nhất']) assert.equal(nhanh.tripAsked(q), null, q);
+});
+test('chuyện nhà trọ, tiền cọc phòng: không hiện bài khiếu nại lao động dù AI chọn nhầm', async () => {
+  for (const q of ['chủ nhà không trả cọc', 'chủ trọ giữ tiền cọc phòng của em', 'chủ trọ tự ý tăng tiền giữa chừng']) assert.equal(await lookUp('bài: viec:khieu-nai-lao-dong', q), null, q);
+  assert.ok(await lookUp('bài: viec:khieu-nai-lao-dong', 'chủ không trả lương hai tháng'));
+});
+
+test('đổi app sang tiếng khác, mua sách tiếng việt, dịch thuật giấy tờ: không phải nhờ dịch câu', () => {
+  for (const q of ['đổi app sang tiếng anh', 'chuyển ứng dụng sang tiếng trung', 'đổi chữ trong app sang tiếng hoa', 'mua sách tiếng việt', 'tìm gia sư tiếng anh', 'dịch thuật bằng cấp sang tiếng hoa', 'có bản tiếng trung cho chủ em coi không']) assert.equal(nhanh.translateAsked(q), null, q);
+  assert.deepEqual(nhanh.translateAsked('mua cái này bao nhiêu tiếng quảng nói sao'), { to: 'yue', what: 'mua cái này bao nhiêu' });
+});
+
+test('hỏi app có tiếng gì, đổi ngôn ngữ: đúng mục ngôn ngữ', () => {
+  for (const q of ['đổi app sang tiếng anh', 'chuyển ứng dụng sang tiếng trung', 'có bản tiếng trung cho chủ em coi không', 'app có tiếng trung không', 'chủ em người hoa có xài app được không']) assert.equal(aboutApp(q)?.id, 'ngon-ngu', q);
+});
+
+test('nhờ báo khi có việc, nhờ Sen đăng tin, báo khách món mới, ai thấy mình ở quán: đúng mục', () => {
+  for (const [q, id] of [['hễ có việc rửa chén là báo cho em nha được không', 'bao-tin-moi'], ['nhờ sen đăng tin giùm luôn được không', 'dang-ho'], ['sen đăng tin hộ mình đi', 'dang-ho'],
+    ['hôm nay quán có món mới muốn báo khách', 'trang-cua-hang'], ['ai thấy em đang ở quán này', 'quanh-day']]) assert.equal(aboutApp(q)?.id, id, q);
+  assert.match(HOW_TO.find((d) => d.id === 'dang-ho').text, /không tự gửi tin/);
+});
+
+test('đưa người nhà qua chơi: không đưa thủ tục xin ở cùng', async () => {
+  const visit = await lookUp('bài: viec:dua-gia-dinh', 'em muốn đưa mẹ qua chơi một tháng');
+  assert.doesNotMatch(visit?.content ?? '', /ở cùng/);
+  assert.match((await lookUp('bài: viec:dua-gia-dinh', 'em muốn đưa vợ qua ở cùng')).content, /ở cùng/);
+});
+
+test('"casino" kèm chữ thường không phải khu Casino Tròn', async () => {
+  const { findSpot } = await import('../js/services/sen-cho-nao.js');
+  for (const q of ['việc làm ở casino cho người việt', 'casino lớn nhất macao', 'casino nào gần đây', 'casino mới mở']) assert.equal(await findSpot(q), null, q);
+  for (const q of ['casino tròn ở đâu', 'phòng trọ ở casino chòn']) assert.equal((await findSpot(q))?.spot.id, 'trung-tam', q);
+});

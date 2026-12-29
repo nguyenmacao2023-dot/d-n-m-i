@@ -48,6 +48,8 @@ export function spotNames(places) {
 /** Chỗ được nhắc trong câu, hoặc null. */
 export function spotSaid(text, names) {
   const found = bestName(text, names, (a, b) => a.spot.id === b.spot.id);
+  // "quán đó", "chỗ này" nghe na ná tên một nơi (Quan Áp), nhưng là nói về chỗ vừa nhắc.
+  if (found && !found.sure && /^(quan|cho|tiem|noi|nha|khu|ben) (do|nay|kia|day|nao)$|^casino (cho|lon|nao|co|con|gan|moi|dong)$/.test(fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(found.from, found.to).join(' '))) return null;
   return found && { spot: found.hit.spot, sure: found.sure, from: found.from, to: found.to, rival: found.rival?.spot ?? null };
 }
 

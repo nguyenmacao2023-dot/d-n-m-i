@@ -146,7 +146,7 @@ const TRANSLATE = [
   new RegExp(`^(?:(?:cau|chu|tu) )?(?<what>.+?),? (?:(?:trong|bang|dich sang|dich ra|sang|ra) )?${TONGUE}${HOW_SAID}$`),
 ];
 // "em không biết tiếng quảng", "chỗ học tiếng hoa", "giới thiệu bản thân bằng tiếng anh": không phải đưa một câu để dịch.
-const NOT_SAYING = /\b(hoc|day|lop|khoa|biet|can|hieu|gioi|kem|kho|noi|nghe|doc|cau|chu|tu|mon|phim|nhac|bai|co|bang|them)$|^(gioi thieu|viet|dat|ke|dem|hoc|day|lam sao|sao|muon|can)\b/;
+const NOT_SAYING = /\b(hoc|day|lop|khoa|biet|can|hieu|gioi|kem|kho|noi|nghe|doc|cau|chu|tu|mon|phim|nhac|bai|co|bang|them)$|^(gioi thieu|viet|dat|ke|dem|hoc|day|lam sao|sao|muon|can|thuat)\b|^(doi|chuyen|chinh|cho) .*\b(app|ung dung|ngon ngu|giao dien|cho viet)\b|^(mua|ban|tim|kiem|thue) (sach|truyen|bao|tu dien|gia su|giao vien|lop|nguoi)\b/;
 /** "đừng bỏ hành tiếng quảng" → { to: 'yue', what: 'đừng bỏ hành' } (giữ dấu); không nhờ dịch câu nào thì null. */
 export function translateAsked(text) {
   const typed = text.normalize('NFC').trim().replace(/^sen (ơi|oi),? */i, '').replace(/[?.!\s]+$/, '');
@@ -161,6 +161,7 @@ export function translateAsked(text) {
   return null;
 }
 
+const GROCERY = /\b(do an|do|hang|rau|gia vi|thuc pham) viet( nam)?\b|\brau (thom|ram|muong|song|ngo|que)( viet( nam)?)?\b|\bmam (tom|nem|ruoc|ca|tep)\b|\bnuoc mam\b|\bbanh (trang|da nem)\b|\bbun kho\b/;
 /** "có ai bán tủ lạnh không" → 'tủ lạnh' (giữ dấu để tìm cho đúng). */
 export function itemWanted(text) {
   const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -170,6 +171,7 @@ export function itemWanted(text) {
   const rest = words.slice(lead.trim().split(' ').length);
   while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen)$/.test(fold(rest.at(-1)))) rest.pop();
   while (rest.length && /^(cai|chiec|mot)$/.test(fold(rest[0]))) rest.shift();
+  if (/\b(cho nao|o dau) /.test(lead) && GROCERY.test(rest.map(fold).join(' '))) return null; // hỏi chỗ bán rau thơm, mắm tôm là hỏi chợ, không phải tin rao đồ cũ
   return rest.length && rest.length <= 5 ? rest.join(' ') : null;
 }
 
@@ -204,7 +206,7 @@ export function officeAsked(text) {
   const ask = /\b(o dau|dia chi|so dien thoai|(mo|dong) cua (luc )?may gio|may gio (mo|dong|lam)( cua| viec)?|gio lam viec)\b/g;
   if (!ask.test(said)) return null;
   let name = said.replace(ask, ' ').replace(/\b(sen oi|cho (minh|toi) (hoi|biet)|cua|thi|la|o|vay|nhi|khong|a|nhe|nha)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  if (/^(cho|cai) (do|nay|kia)$/.test(name)) return null; // "chỗ đó ở đâu" không phải "Thư viện Chợ Đỏ"
+  if (/^(cho|cai|quan|tiem|noi|nha) (do|nay|kia|ay)$/.test(name)) return null; // "chỗ đó ở đâu" không phải "Thư viện Chợ Đỏ"
   name = name.replace(/\bcong an\b/g, 'canh sat').replace(/^so (?=thue|lao dong)/, 'cuc ').replace(/^(so|cuc|phong) (xuat )?nhap canh$|^(so|cuc) di tru$/, 'xuat nhap canh'); // trên sổ cơ quan ghi "Cảnh sát"
   return name.includes(' ') || /^(dsal|dsi|dspa|cpsp|psp|dsat|dsedj)$/.test(name) ? name : null;
 }
@@ -383,7 +385,7 @@ export const ratesAsked = (text) => { const said = plain(text); return /\bt[yi] 
 /* ----- hỏi một loại nơi chốn ----- */
 // [mã, chữ nhận ra]. Loại nào gồm những nơi gì: KINDS trong services/sen-du-lieu.js.
 const PLACE = [
-  ['grocer', /\b(do|hang|rau|gia vi|thuc pham) viet( nam)?\b/],
+  ['grocer', GROCERY],
   ['viet', /\b(quan (an )?viet( nam)?|(mon|do an|com) viet( nam)?|(quan )?pho( bo| ga)?|(quan )?bun( bo( hue)?| cha| rieu| dau)?|banh (mi|cuon|xeo)|com tam|hu tieu|mien ga|goi cuon)\b/],
   ['cafe', /\b(tra sua|ca phe|cafe|coffee)\b/],
   ['temple', /\b(chua|mieu)\b/], ['church', /\bnha tho\b/], ['museum', /\bbao tang\b/], ['library', /\bthu vien\b/],
@@ -405,7 +407,7 @@ export function wantedPlace(text, spot = null) {
   const said = plain(text);
   const typed = text.toLowerCase().normalize('NFC');
   // "ở đâu bán bún" là tìm chỗ mua; "mình bán bún ở Taipa" thì không.
-  const shop = /\b(cho nao|noi nao|dau|tiem nao|quan nao)( co)? ban\b|\bban (o dau|cho nao)\b/.test(said);
+  const shop = /\b(cho nao|noi nao|dau|tiem nao|quan nao)( co)? ban\b|\bban (o dau|cho nao)\b|^(cho|noi|tiem|quan) ban\b/.test(said);
   if (!(WHERE.test(said) || NAMED.test(typed) || ((spot || filtersOf(text).area) && /\bo\b/.test(said))) || (shop ? /(?<!\p{L})đăng(?!\p{L})/u : /(?<!\p{L})(bán|đăng|sang lại)(?!\p{L})/u).test(typed)) return null;
   for (const [id, re] of PLACE) {
     const hit = said.match(re);
@@ -421,7 +423,7 @@ export function wantedPlace(text, spot = null) {
 }
 
 /* ----- đi từ đâu tới đâu bằng xe gì ----- */
-const RIDE = '(?:(?:di )?(?:bang )?(?:xe (?:buyt |bus )?|bus |tuyen )(?:gi|nao|so may)|bang gi)';
+const RIDE = '(?:(?:di )?(?:bang )?(?:xe (?:buyt |bus )?|bus |tuyen )(?:gi|nao|so may)|bang gi|di (?:sao|the nao|kieu gi|lam sao))';
 const LEAD = '(?:sen oi )?(?:cho (?:minh|toi|em) hoi )?(?:(?:muon|can) )?';
 const END = '(?: (?:vay|a|nhi|the|sen|ha|duoc|nhanh nhat|re nhat))*';
 const TRIP = [
@@ -429,7 +431,10 @@ const TRIP = [
   new RegExp(`^${LEAD}(?:xe buyt|xe bus|bus|xe|tuyen) (?:nao|so may|gi) (?:chay |di )?tu (?<from>.+?) (?:toi|den|ra|qua|sang|di|ve|vao|len|xuong) (?<to>.+?)${END}$`),
   new RegExp(`^${LEAD}(?:(?:di|ra|toi|den|qua|ve|vao) )*(?<to>.+?) (?:thi )?${RIDE}${END}$`),
   new RegExp(`^${LEAD}(?:di|chay) tu (?<from>.+?) (?:toi|den|ra|qua|sang|ve|vao|len|xuong) (?<to>.+?)${END}$`), // "đi từ hắc sao bản tới bệnh viện công" 
-  new RegExp(`^${LEAD}(?:xe buyt|xe bus|bus|xe) (?:(?:nao|gi) )?(?:chay |di )?(?:toi|den|ra|ve) (?<to>.+?)${END}$`),
+  new RegExp(`^${LEAD}(?:xe buyt|xe bus|bus|xe) (?:(?:nao|gi|so may) )?(?:chay |di )?(?:toi|den|ra|ve) (?<to>.+?)${END}$`),
+  new RegExp(`^${LEAD}(?:(?:di )?(?:tu |o )?(?<from>.+?) )?(?:con|co) (?:xe buyt|xe bus|bus|xe|chuyen)(?: nao)? (?:ve|ra|toi|den|qua|di) (?<to>.+?)(?: (?:gio nay|khuya|toi nay|luc nay|nua|dem))* khong${END}$`), // "còn xe về cửa khẩu giờ này không"
+  new RegExp(`^${LEAD}(?:di |tu |o )+(?<from>.+?) (?:ve|ra|toi|den|qua) (?<to>.+?) (?:(?:gio nay|khuya|toi|dem) )*(?:con|co) (?:xe|bus|chuyen)(?: buyt| bus)?(?: nao)?(?: khong)?${END}$`),
+  new RegExp(`^${LEAD}(?:xe buyt|xe bus|bus|xe|tuyen) (?:nao|gi|so may) (?:chay|di) (?<to>.+?)${END}$`), // "xe nào đi venetian"
 ];
 /** "đi từ cam lùng tới venetian bằng xe gì" → { from: 'cam lùng', to: 'venetian' }; không nói nơi đi thì from rỗng. */
 export function tripAsked(text) {
@@ -440,7 +445,9 @@ export function tripAsked(text) {
     if (!m) continue;
     const back = (name) => { const at = m.indices.groups[name]; if (!at) return ''; const start = said.slice(0, at[0]).split(' ').length - 1; return typed.slice(start, start + said.slice(...at).split(' ').length).join(' '); };
     const [from, to] = [back('from'), back('to')];
-    if ([from, to].some((x) => x.split(' ').length > 6) || /^(do|day|dau|cho do|lam|hoc|choi|ve|xe|sang|trua|chieu|toi|khuya|dem|gio|het)$/.test(fold(to)) || /^(sang|trua|chieu|toi|khuya|som|hom|viet nam|que)\b/.test(fold(from))) return null;
+    if ([from, to].some((x) => x.split(' ').length > 6) || /^(viet nam|que|som|hom|sang|trua|chieu|toi|khuya)\b/.test(fold(from))) return null;
+    // "xe nào đi làm", "đi từ sáng tới tối" không phải hỏi đường; "chợ đỏ" bỏ dấu thì trùng với "chỗ đó".
+    if (to !== 'chợ đỏ' && (/^(do|day|dau|cho do|hoc|ve|xe|sang|trua|chieu|toi|khuya|dem|gio|het)$/.test(fold(to)) || /^(lam|choi|duoc|nhanh|re|gan|som|ngang|vong)\b/.test(fold(to)))) return null;
     return { from, to };
   }
   return null;
