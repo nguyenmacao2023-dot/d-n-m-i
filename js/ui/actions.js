@@ -164,6 +164,15 @@ async function decide(id, approve, reply) {
   refresh();
 }
 
+/** Rời tài khoản trên máy này: tắt chia sẻ vị trí và thông báo đẩy khi phiên còn dùng được, rồi mới đăng xuất. */
+async function leave() {
+  if (readStore('near-live', null)) await import('../services/near-live.js').then((m) => m.endLive()).catch((error) => console.warn(error));
+  clearSeen(); clearDrafts(); clearOutbox();
+  await Promise.all([disablePush(), closePush()]);
+  await signOut();
+  clearDrafts(); clearOutbox();
+}
+
 const handlers = {
   back: (el) => goBack(el.dataset.fallback),
   retry: () => refresh(),
@@ -220,7 +229,7 @@ const handlers = {
   'enter-demo': () => { writeStore('demo', true); location.hash = '#/'; location.reload(); },
   'exit-demo': () => { writeStore('demo', false); location.hash = '#/'; location.reload(); },
   /* Xóa nháp và tin chưa gửi trước: đăng xuất có thể chờ mạng lâu, đóng tab lúc đó thì chúng không được ở lại máy. */
-  logout: async () => { if (readStore('near-live', null)) await import('../services/near-live.js').then((m) => m.endLive()).catch((error) => console.warn(error)); const device = isDeviceAccount(); clearSeen(); clearDrafts(); clearOutbox(); await Promise.all([disablePush(), closePush()]); await signOut(); clearDrafts(); clearOutbox(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
+  logout: async () => { const device = isDeviceAccount(); await leave(); toast(t(device ? 'fast.out' : 'login.out')); navigate('#/tai-khoan'); refresh(); },
   favorite: async (el) => {
     const l = await toggleFavorite(el.dataset.id, el.dataset.on);
     if (!l) { toast(t('fav.removed')); refresh(); return; } // tin vừa bán hoặc bị ẩn
@@ -397,7 +406,8 @@ const handlers = {
   'ask-reset': () => openSheet(t('settings.resetQ'), html`<p class="sheet-text">${t(isDemo ? 'settings.resetTextDemo' : 'settings.resetText')}</p>
     ${!isDemo && hasDeviceAccount() && html`<p class="notice notice-warn">${icon('circle-alert')}<span>${t('fast.resetWarn')}</span></p>`}
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="reset">${t('settings.resetYes')}</button></div>`),
-  reset: async () => { await Promise.all([disablePush(), closePush()]); clearStore(); location.hash = '#/'; location.reload(); },
+  // "Bạn sẽ đăng xuất": đăng xuất thật trước khi xóa, nếu không thì "Đi theo mình" vẫn để hình trên bản đồ mà máy không còn đường tắt.
+  reset: async () => { await leave(); clearStore(); location.hash = '#/'; location.reload(); },
 };
 
 // Nút đang gửi. Không dùng disabled: trình duyệt bỏ tiêu điểm khỏi nút bị tắt, người dùng bàn phím phải đi lại từ đầu trang.

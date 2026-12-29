@@ -1,4 +1,4 @@
-// Tài khoản: xóa tài khoản không được báo nhầm, không đụng nhầm người.
+// Tài khoản: xóa tài khoản không được báo nhầm, không đụng nhầm người; "Xóa dữ liệu trên máy này" phải tắt chia sẻ vị trí.
 import { WHO } from '../may-chu-gia.mjs';
 
 const PASS = 'mat-khau-lan_banhang';
@@ -69,5 +69,23 @@ export default [
     await page.click('#main form .btn-primary');
     await x.toast(page, x.t('account.switched'));
     x.same(x.s.db.profiles.find((p) => p.id === WHO.minh).display_name, 'Trần Minh', 'Tên của người kia bị đổi');
+  }],
+  ['xóa dữ liệu trên máy khi đang "Đi theo mình": hình phải tắt trên bản đồ', async (x) => {
+    x.allow(/Failed to load resource/);
+    const page = await x.open('#/quanh-day/viet', {
+      user: WHO.lan,
+      before: () => {
+        const fix = { latitude: 22.19723, longitude: 113.54321, accuracy: 10 };
+        Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition(ok) { setTimeout(() => ok({ coords: fix })); }, watchPosition(ok) { setTimeout(() => ok({ coords: fix }), 30); return 1; }, clearWatch() {} } });
+      },
+    });
+    await page.locator('[name=mood][value=dao]').check({ force: true }); await page.fill('[data-near-form] [name=body]', 'Đi dạo');
+    await page.locator('[name=adult]').check({ force: true }); await page.locator('[name=where][value=live]').check({ force: true });
+    await page.click('[data-near-form] [type=submit]'); await page.waitForSelector('.live-bar');
+    await x.go(page, '#/tai-khoan/cai-dat');
+    await page.click('#main [data-action=ask-reset]');
+    await page.click('#sheet [data-action=reset]');
+    await x.until(() => x.s.calls(/rpc\/near_off/).length === 1, 'Hình vẫn còn trên bản đồ');
+    await x.until(() => x.s.calls(/auth\/v1\/logout/).length === 1, 'Chưa đăng xuất trên máy chủ');
   }],
 ];
