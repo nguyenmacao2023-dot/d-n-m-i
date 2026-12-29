@@ -111,6 +111,11 @@ test('tên nơi dài, tên trạm, tên khu có gạch nối: không bị một 
   ['số điện thoại công viên hà hiền', /chưa có số/, '#/co-quan/'], ['cục cứu hỏa ở chỗ nào', /Cục Cứu hỏa/, 'tel:119'], ['công viên tống ngọc sinh là chỗ gì', /công viên/],
 ]));
 
+test('trạm tên có chữ "Cấp cứu": hỏi xe thì kể tuyến, còn kêu cứu vẫn ra số khẩn cấp', async () => {
+  await each([['trạm cấp cứu bệnh viện nhân bá tước có xe gì', /Cấp cứu bệnh viện Nhân Bá Tước.*\d/, '#/xe-buyt'], ['xe nào tới cấp cứu bệnh viện nhân bá tước', /Cấp cứu bệnh viện Nhân Bá Tước.*\d/, '#/xe-buyt']]);
+  for (const q of ['gọi xe cấp cứu', 'đưa đi cấp cứu bệnh viện nhân bá tước', 'bị tai nạn ở trạm cấp cứu bệnh viện nhân bá tước']) assert.match((await ask(q)).text, /^Khẩn cấp/, q);
+});
+
 test('không có xe hợp thì nói thật, vẫn chỉ các tuyến gần đó', async () => {
   await each([['xe nào tới Hong Kong–Zhuhai–Macao Bridge', /không có trạm/, '#/xe-buyt']]);
   assert.match((await ask('chuyến cuối xe 2 mấy giờ')).to, /tuyen\/2/);
