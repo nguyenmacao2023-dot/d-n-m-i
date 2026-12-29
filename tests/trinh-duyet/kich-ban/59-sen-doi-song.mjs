@@ -41,6 +41,7 @@ export default [
     const page = await talk(x);
     x.ok((await (await ask(page, story)).innerText()).includes('4.500 MOP'), 'AI phải trả lời');
     x.ok(/3 ngày lương/.test(x.s.state.senAsked.docs), x.s.state.senAsked.docs);
+    x.allow(/503.*functions\/v1\/sen/); // từ đây giả AI bận
     x.s.state.sen = null;
     const spare = await ask(page, `dạ ${story} vậy`);
     x.ok((await spare.innerText()).includes('đền 3 ngày lương cơ bản'), await spare.innerText());
@@ -49,6 +50,6 @@ export default [
     const page = await x.open('#/phap-luat');
     await page.getByRole('link', { name: x.t('news.tag.life'), exact: true }).or(page.getByRole('button', { name: x.t('news.tag.life'), exact: true })).first().click();
     await x.until(async () => (await page.locator('main a[href="#/phap-luat/thue-nha"]').count()) > 0, 'Chưa thấy bài thuê nhà');
-    x.same(await page.locator('main a[href="#/phap-luat/tang-ca"]').count(), 0, 'Bài đi làm nằm ở mục khác');
+    await x.until(async () => (await page.locator('main a[href="#/phap-luat/tang-ca"]').count()) === 0, 'Bài đi làm nằm ở mục khác');
   }],
 ];
