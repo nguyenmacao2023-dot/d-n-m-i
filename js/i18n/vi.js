@@ -3539,6 +3539,7 @@ export default {
   'near.error.pick': 'Chọn ít nhất một người nhé',
   'near.error.gps': 'Chưa lấy được vị trí. Bật định vị cho trình duyệt rồi thử lại nhé.',
   'near.error.atHome': 'Bạn đang ở gần nhà. Ra khỏi khu nhà rồi hãy bật để không ai biết chỗ ở của bạn.',
+  'near.error.coarse': 'Máy chỉ cho vị trí gần đúng. Bật “Vị trí chính xác” cho trình duyệt rồi thử lại nhé.',
   'live.bar': 'Bạn đang chia sẻ vị trí',
   'live.asks': '{n} người xin tới chỗ bạn',
   'live.offBad': 'Máy đã ngừng gửi, nhưng chưa xóa được trên máy chủ. Mở Quanh đây bấm Tắt ngay lần nữa nhé.',

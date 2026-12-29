@@ -3539,6 +3539,7 @@ export default {
   'near.error.pick': '请至少选一个人',
   'near.error.gps': '无法获取位置。请允许浏览器定位后再试。',
   'near.error.atHome': '你在家附近。离开后再开启，以免暴露住处。',
+  'near.error.coarse': '手机只提供大概位置。请为浏览器开启“精确位置”后再试。',
   'live.bar': '你正在共享位置',
   'live.asks': '{n} 人想来找你',
   'live.offBad': '手机已停止发送，但服务器尚未删除。请打开“附近”再关闭一次。',

@@ -3539,6 +3539,7 @@ export default {
   'near.error.pick': 'Pick at least one person',
   'near.error.gps': 'Could not get your location. Allow location for the browser and try again.',
   'near.error.atHome': 'You are near home. Start after you leave so no one learns where you live.',
+  'near.error.coarse': 'Your phone only shares an approximate location. Turn on “Precise location” for the browser and try again.',
   'live.bar': 'You are sharing your location',
   'live.asks': '{n} people want to come',
   'live.offBad': 'Your phone stopped sending, but the server copy is not deleted yet. Open Nearby and turn it off again.',
