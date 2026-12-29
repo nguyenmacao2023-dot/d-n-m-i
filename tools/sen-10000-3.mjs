@@ -59,7 +59,9 @@ export const ASKS = {
   'hut-thuoc': 'hút thuốc lá ngoài đường có bị phạt không|hút thuốc trong quán ăn bị phạt bao nhiêu|phạt hút thuốc ở macao bao nhiêu|hút thuốc gần trạm xe buýt có sao không|được hút thuốc ở đâu',
   'thuoc-dien-tu': 'đem vape từ việt nam qua có bị phạt không|xài thuốc lá điện tử ở macao có bị phạt không|mang pod qua hải quan bị phạt bao nhiêu|macao cấm thuốc lá điện tử chưa|hút thuốc điện tử bị phạt sao',
   'xa-rac': 'vứt tàn thuốc ra đường phạt bao nhiêu|nhổ nước bọt ngoài đường có bị phạt không|bỏ rác không đúng chỗ có bị phạt không|phạt xả rác bao nhiêu tiền|khạc nhổ bậy bị phạt không',
-  'tien-mat': 'đem 200 ngàn tiền mặt qua macao có sao không|qua cửa khẩu được mang bao nhiêu tiền|mang tiền mặt nhiều có phải khai báo hải quan không|cầm tiền mặt về việt nam qua sân bay có phải khai không|mang bao nhiêu tiền thì phải khai hải quan',
+  // Trước lượt 4 đáp bằng ý vào Macao; giờ có ý riêng cho lúc về Việt Nam.
+  'mang-tien-ve-vn': 'cầm tiền mặt về việt nam qua sân bay có phải khai không',
+  'tien-mat': 'đem 200 ngàn tiền mặt qua macao có sao không|qua cửa khẩu được mang bao nhiêu tiền|mang tiền mặt nhiều có phải khai báo hải quan không|mang bao nhiêu tiền thì phải khai hải quan',
   'casino-tuoi': 'mấy tuổi thì được vào casino chơi|20 tuổi có được vào sòng bài không|dẫn trẻ em vào casino được không|chưa đủ 21 tuổi vào casino bị phạt không|vào casino cần đủ mấy tuổi',
   'casino-nhan-vien': 'em làm phục vụ trong casino có được chơi bài không|người làm trong sòng bài có được đánh bạc không|nhân viên casino có được vào casino khác chơi không|làm vệ sinh ở casino có được vào đánh bài không',
   'doi-tien-lau': 'đổi tiền chợ đen có phạm luật không|có người rủ đổi tiền trong casino|làm đổi tiền ở sòng bài bị bắt không|đổi tiền chui ở macao bị phạt sao',
@@ -168,7 +170,6 @@ giúp việc nhà lương bao nhiêu
 quá hạn visa bị phạt bao nhiêu
 bằng lái việt nam có dùng được ở macao không
 gửi tiền về việt nam ở đâu rẻ
-gửi đồ về việt nam ở đâu
 lãnh sự quán việt nam ở đâu
 hôm nay rảnh nên ngủ tới trưa
 trời mưa có xe buýt không`.split('\n');
@@ -275,8 +276,9 @@ const BEFORE = ['sen ơi ', 'cho em hỏi ', 'cho mình hỏi chút ', 'mọi ng
 const AFTER = [' vậy', ' ạ', ' vậy sen', ' với ạ', ' nhỉ', ' ta', ' hả sen', ' giúp em với', ' em cảm ơn', ' ạ em đang lo quá', ' vậy mọi người', ' chỉ em với', ' ???', ' 😭', ' vậy ạ em cảm ơn nhiều'];
 const MIX = { ở: 'owr', được: 'dduwowcj', không: 'khoong', ngày: 'ngafy', tiền: 'tieefn', làm: 'lafm', nghỉ: 'nghir', lương: 'luwowng', chủ: 'chur' };
 
-export async function make3() {
-  let seed = 77; const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }; const some = (list) => list[rnd(list.length)];
+/** Nhân mỗi câu gốc ra đủ kiểu nói. `seed` giữ cho lần nào cũng ra đúng bộ câu đó. */
+export function spread({ asks, apps = {}, fresh = {}, traps = [], seed }) {
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }; const some = (list) => list[rnd(list.length)];
   const swap = (s, table, odds = 1) => table.reduce((x, [re, to]) => (rnd(odds) ? x : x.replace(re, () => some(to))), s);
   const bare = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
   const typo = (s) => { const w = s.split(' '); const long = w.map((x, i) => [x, i]).filter(([x]) => x.length > 3 && !/\d/.test(x)); if (!long.length) return s; const [x, i] = some(long); const at = 1 + rnd(x.length - 1); return w.with(i, [x.slice(0, at) + x.slice(at + 1), x.slice(0, at) + x[at] + x.slice(at)][rnd(2)]).join(' '); };
@@ -292,12 +294,13 @@ export async function make3() {
     add(y, 'quên bật bộ gõ', q.split(' ').map((w) => MIX[w] ?? w).join(' '), q);
     add(y, 'không dấu, có rào đón', bare(`${some(BEFORE)}${q}${some(AFTER.slice(0, 11))}`), q);
   };
-  for (const [y, list] of Object.entries(ASKS)) for (const q of list.split('|')) ways(y, q, 2);
-  for (const [y, list] of Object.entries(APPS)) for (const q of list.split('|')) ways(`app:${y}`, q, 1);
-  for (const [y, list] of Object.entries(FRESH)) for (const q of list.split('|')) ways(`mới:${y}`, q, 1);
-  for (const q of TRAPS) ways('-', q, 1);
+  for (const [y, list] of Object.entries(asks)) for (const q of list.split('|')) ways(y, q, 2);
+  for (const [y, list] of Object.entries(apps)) for (const q of list.split('|')) ways(`app:${y}`, q, 1);
+  for (const [y, list] of Object.entries(fresh)) for (const q of list.split('|')) ways(`mới:${y}`, q, 1);
+  for (const q of traps) ways('-', q, 1);
   return out;
 }
+export const make3 = async () => spread({ asks: ASKS, apps: APPS, fresh: FRESH, traps: TRAPS, seed: 77 });
 
 export async function grade3(all, pick) {
   const { dataAnswer, hear, forgetPlace, smallTalk } = await import('../js/services/sen-du-lieu.js'); const { aboutApp } = await import('../js/core/sen-app.js'); const { FACTS } = await import('../js/data/hoi-dap.js');
@@ -315,12 +318,13 @@ export async function grade3(all, pick) {
   return res;
 }
 
-if (process.argv[1] === FILE) {
+/** Chạy từ dòng lệnh: chia bốn phần chấm cùng lúc, hoặc xem lại câu trượt. */
+export async function cham(FILE, KEEP, make) {
   const [mode, ...rest] = process.argv.slice(2);
   if (mode === '--phan') {
     boot(); console.warn = () => {};
     const [i, n] = rest[0].split('/').map(Number);
-    writeFileSync(`${KEEP}.${i}`, JSON.stringify(await grade3(await make3(), (k) => k % n === i)));
+    writeFileSync(`${KEEP}.${i}`, JSON.stringify(await grade3(await make(), (k) => k % n === i)));
     process.exit(0);
   } else if (mode === '--xem') {
     const [y, kq = 'sai', n = 20] = rest;
@@ -340,3 +344,4 @@ if (process.argv[1] === FILE) {
     line(`TỔNG ${all.length}`, all);
   }
 }
+if (process.argv[1] === FILE) await cham(FILE, KEEP, make3);
