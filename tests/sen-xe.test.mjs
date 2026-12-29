@@ -1,7 +1,7 @@
 // Sen hiểu câu hỏi về xe buýt, tàu điện: hỏi điều gì, đi từ đâu tới đâu, xe số mấy.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rideAsked, HERE } from '../js/core/sen-xe.js';
+import { rideAsked, guessAgain, HERE } from '../js/core/sen-xe.js';
 
 const place = (x) => (x === HERE ? '*' : x);
 /** "off | xe 25 | cam lùng > venetian | @ga" */
@@ -87,4 +87,24 @@ test('vé tàu điện giữa hai ga', () => { all([['vé tàu điện từ barr
 test('tên chỗ có chữ giống chữ đệm; câu chỉ nhắc tới trạm xe', () => {
   all([['tu phao dai guia ra nha gau truc lon di xe so may', 'which | phao dai guia > nha gau truc lon'], ['từ nhà thờ thánh lôrensô tới nhà cổ trịnh gia đi xe gì', 'which | nhà thờ thánh lôrensô > nhà cổ trịnh gia']]);
   for (const q of ['hút thuốc gần trạm xe buýt có sao không', 'vé xe buýt cho trẻ mình bao nhiêu ạ', 'xem xe buýt ở đâu', 'phòng số 3 có người rồi, phòng số 5 còn, đăng sao', 'nhà số 25 đường nào', 'gần trạm xe có quán nào ngon']) assert.equal(rideAsked(q), null, q);
+});
+test('tên chỗ có chữ giống chữ hỏi: phần tra dữ liệu báo trước các chữ là tên', () => {
+  const kept = (q, ...names) => { const w = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); return { keep: names.map((n) => { const x = n.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); const at = w.findIndex((_, i) => x.every((y, j) => w[i + j] === y)); return [at, at + x.length]; }) }; };
+  for (const [q, want, ...names] of [
+    ['từ Bãi đỗ xe Pak Kong tới Cục Nhận dạng đi xe gì', 'which | bãi đỗ xe pak kong > cục nhận dạng', 'Bãi đỗ xe Pak Kong', 'Cục Nhận dạng'], ['từ Miếu A-Ma tới Trung tâm học và thi lái xe mấy bến', 'count | miếu a ma > trung tâm học và thi lái xe', 'Miếu A-Ma', 'Trung tâm học và thi lái xe'],
+    ['minh o Vong xoay Hoa Sen muon di Triangular da Areia Preta Garden thi bat xe may', 'which | vong xoay hoa sen > triangular da areia preta garden', 'Vong xoay Hoa Sen', 'Triangular da Areia Preta Garden'], ['từ Phố số 2 Iao Hon tới Di tích Thánh Phaolô đi xe số mấy', 'which | phố số 2 iao hon > di tích thánh phaolô', 'Phố số 2 Iao Hon', 'Di tích Thánh Phaolô'],
+  ]) assert.equal(read(q, kept(q, ...names)), want, q);
+});
+test('cách nói khác của cùng một câu', () => all([
+  ['từ chỗ hiện tại tới venetian đi thế nào', 'how | * > venetian'], ['xe 7 có đi từ tân kiều tới cam lùng không', '- | xe 7 | tân kiều > cam lùng'], ['tuyen 10 may tram', 'count | xe 10'], ['xe buyt từ quan áp đến taipa số bn', 'which | quan áp > taipa'],
+  ['trước trạm M7 xe 3x ghé trạm nào', 'next | xe 3x | @m7'], ['xe 1a qua khỏi M29 là qua trạm nào', 'next | xe 1a | @m29'], ['đường almirante sérgio đi xe số mấy', 'which | ? > đường almirante sérgio'],
+]));
+test('"xe mấy" không phải xe máy; số xe đứng trước "giờ này"; đi một chuyến', () => {
+  all([['mình ở cam lùng muốn đi taipa thì bắt xe mấy', 'which | cam lùng > taipa'], ['từ cam lùng tới taipa đi một chuyến xe được không', 'change | cam lùng > taipa'], ['xe 7 giờ này có chạy không', 'now | xe 7'], ['gần venetian có buýt j', 'near | @venetian']]);
+  for (const q of ['mua xe máy ở đâu', 'xe may cu bao nhieu', 'gửi xe máy ở đâu']) assert.equal(rideAsked(q), null, q);
+});
+test('gõ sai một chữ: đoán lại chữ dùng để hỏi, không đụng tên chỗ', () => {
+  const again = (q) => guessAgain(q).map((x) => read(x));
+  for (const [q, want] of [['quanhh đây bắt xe ở đâu', 'near | @*'], ['lộ trnh xe 9', 'stops | xe 9'], ['xe 60 giờ này có chy không', 'now | xe 60'], ['từ cam lùng tới venetian kiu gì', 'how | cam lùng > venetian']]) assert.ok(again(q).includes(want), `${q}: ${again(q)}`);
+  assert.deepEqual(guessAgain('hôm nay trời đẹp quá'), []);
 });

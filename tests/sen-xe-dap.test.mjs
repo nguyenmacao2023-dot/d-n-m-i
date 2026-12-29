@@ -126,3 +126,9 @@ test('chuyến cuối, chuyến đầu giữa hai nơi: giờ lấy đúng từ 
   assert.match(await text('mấy giờ hết xe'), /chuyến cuối.*\d\d:\d\d/);
 });
 test('vé tàu điện giữa hai ga', async () => { assert.match(await text('vé tàu điện từ barra tới sân bay bao nhiêu tiền'), /^Dạ .*12 pataca/); });
+test('gọi đúng tên thì ra đúng chỗ, dù tên có chữ "xe", chữ số hay là tên khu tiếng Bồ', async () => {
+  for (const [q, from, to] of [['từ Bãi đỗ xe Pak Kong tới Cục Nhận dạng đi xe gì', /Pak Kong/, /Nhận dạng/], ['từ ZAPE tới Ká Hó mấy bến', /Cam Lùng/, /Khu Nhà Tù/], ['từ Toi San về phố cổ taipa đi xe gì', /Đài Sơn|Toi San/, /Taipa/], ['từ bai do xe pak koong toi mieu a-ma di xe gi', /Pak Kong/, /A-Ma/]]) {
+    const t = await text(q); assert.ok(step(t) && real(...step(t)), t); const head = t.split('\n')[0]; assert.match(head, from, q); assert.match(head, to, q);
+  }
+});
+test('gõ sai chữ hỏi vẫn chỉ được', async () => { gps = HERE; assert.match(await text('quanhh đây bắt xe ở đâu'), /mã M\d+/); gps = null; assert.match(await text('lộ trnh xe 9'), /ghé/); });

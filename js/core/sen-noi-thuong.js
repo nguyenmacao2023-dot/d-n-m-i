@@ -150,15 +150,15 @@ export function nameWords(names) {
 }
 const NO_NAMES = { has: () => false, pair: () => false, fix: () => null };
 
-/** Câu người ta gõ → câu gọn, chữ đủ. `keep`: [từ, tới) là tên một nơi đã nhận ra, không sửa; `names`: nameWords(...) của mọi nơi. */
-export function tidy(text, keep = null, names = NO_NAMES) {
+/** Câu người ta gõ → câu gọn, chữ đủ. `keep`: các đoạn [từ, tới) là tên một nơi đã nhận ra, không sửa; `names`: nameWords(...) của mọi nơi. */
+export function tidy(text, keep = [], names = NO_NAMES) {
   const clean = String(text ?? '').normalize('NFC').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (isEmergency(clean) || inDespair(clean)) return clean;
   const bare = !marked(clean);
   const parts = clean.split(/([^\p{L}\p{N}]+)/u); // chữ ở vị trí chẵn, dấu cách ở vị trí lẻ
   let order = -1;
   const spots = parts.map((w, i) => (i % 2 || !w ? null : (order += 1)));
-  const locked = (i) => keep && spots[i] !== null && spots[i] >= keep[0] && spots[i] < keep[1];
+  const locked = (i) => spots[i] !== null && keep.some(([from, to]) => spots[i] >= from && spots[i] < to);
   const say = (w) => (bare ? fold(w) : w);
   const raw = parts.map((w) => fold(w));
   const typed = parts.map((w, i) => (i % 2 || !w || locked(i) || names.has(raw[i]) ? null : telex(w)));

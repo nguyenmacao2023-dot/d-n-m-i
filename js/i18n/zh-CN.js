@@ -631,6 +631,7 @@ export default {
   'sen.xe.nearOff': '离{name}最近的车站是{stop}（{id}）。',
   'sen.xe.offAt': '乘{n}路到{name}，在{stop}站（{id}）下车。',
   'sen.xe.askHere': '您在哪里？我可以告诉您乘哪路车、在哪里上车和共几站。',
+  'sen.xe.askTo': '您要去哪里？请说地区、酒店、学校或车站编号。',
   'sen.xe.askHereN': '您在哪里，要去哪里？我告诉您在哪里乘{n}路。',
   'sen.xe.rail': '乘轻轨从{a}站到{b}站约{min}分钟。',
   'sen.xe.railCount': '从{a}站到{b}站计{k}站，约{min}分钟。',
