@@ -79,11 +79,11 @@ const spotCard = (l) => html`<article class="spot">${photo(l.images[0], '', { em
 const dots = (n) => html`<span class="dots" aria-hidden="true">${Array.from({ length: n }, () => html`<i></i>`)}</span>`;
 const spots = (items) => html`<section class="spots" aria-roledescription="carousel" aria-label="${t('home.featured')}"><div class="spot-track" tabindex="0" role="group" aria-label="${t('home.featured')}">${items.map((l) => spotCard(l))}</div>
   ${items.length > 1 && html`<div class="spot-nav"><button type="button" class="icon-btn" data-spot="-1" aria-label="${t('banner.prev')}">${icon('chevron-left')}</button>${dots(items.length)}<button type="button" class="icon-btn" data-spot="1" aria-label="${t('banner.next')}">${icon('chevron-right')}</button></div>`}</section>`;
-function mountSpots(root) {
+function mountSpots(root, signal) {
   const box = root.querySelector('.spots');
   const marks = box ? [...box.querySelectorAll('.dots i')] : [];
   if (!marks.length) return;
-  const view = dragTrack(box.querySelector('.spot-track'), (i) => marks.forEach((m, n) => m.classList.toggle('is-on', n === i)));
+  const view = dragTrack(box.querySelector('.spot-track'), (i) => marks.forEach((m, n) => m.classList.toggle('is-on', n === i)), signal);
   if (marks.length > 2) view.go(1, false); // tin đầu đứng giữa, hai bên thấy tin kế
   view.tell();
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-spot]'); if (b) view.go((view.index() + Number(b.dataset.spot) + marks.length) % marks.length); });
@@ -190,12 +190,12 @@ export async function homePage() {
       ${sampleNotice()}
       <footer class="home-foot"><p>${icon('heart')}${t('home.thanks')}</p><p>© ${new Date().getFullYear()} <b>Chợ Việt Macao</b> · <a href="${PRIVACY_URL}">${t('privacy.title')}</a></p>
         <p class="photo-by">${t('dc.photoBy')} ${bannerCredits().map((p, i) => html`${i ? ' · ' : ''}${p.by}, <a href="${p.page}" target="_blank" rel="noopener">${p.license}</a>`)}</p></footer></div>`,
-    mount(root) {
-      mountDayBanner(root);
+    mount(root, signal) {
+      mountDayBanner(root, signal);
       botAsks().then((note) => { const box = root.querySelector('[data-asks]'); if (note && box) box.innerHTML = String(note); });
       mountTodayLine(root);
-      mountQuickPost(root);
-      mountSpots(root);
+      mountQuickPost(root, signal);
+      mountSpots(root, signal);
       mountLatest(root);
       fillCounts(root);
       mountLater(root);
@@ -203,7 +203,7 @@ export async function homePage() {
       if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);
       if (listings) return;
       const box = root.querySelector('[data-listings]');
-      const fill = (content) => { if (box.isConnected) { box.innerHTML = String(content); mountSpots(root); mountLatest(root); } };
+      const fill = (content) => { if (box.isConnected) { box.innerHTML = String(content); mountSpots(root, signal); mountLatest(root); } };
       pending.then((content) => { opened = true; fill(content); }, (error) => { console.error(error); fill(errorState()); });
     },
   };
