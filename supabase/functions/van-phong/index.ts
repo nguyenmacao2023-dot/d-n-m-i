@@ -209,7 +209,7 @@ Mấy bài gần đây, đừng mở đầu hay đùa giống: ${JSON.stringify(
 
 /* ---------------- Thổ địa ---------------- */
 async function readNear(key: string) {
-  const list: { id: string; text: string }[] | null = await inside("near_brain_next", { p_key: key });
+  const list: { id: string; text: string; mark?: string }[] | null = await inside("near_brain_next", { p_key: key });
   if (!list) return answer(403, { code: "denied" });
   if (!list.length) return answer(200, { read: 0 });
   const said = JSON.parse(await think([
@@ -221,6 +221,9 @@ Trả về đúng một đối tượng JSON: {"items":[{"i":0,"bad":false}]}. �
   ], 400, true));
   const bad = (Array.isArray(said?.items) ? said.items : []).filter((x: { i: number; bad: unknown }) => x?.bad === true && list[x.i]).map((x: { i: number }) => list[x.i].id);
   if (bad.length) await inside("near_brain_save", { p_key: key, p_bad: bad });
+  // Chỉ lời nhắn AI đã trả lời rõ mới báo là đọc xong; còn lại database đưa lại sau. Database cũ không gửi mark, không có hàm này.
+  const done = (Array.isArray(said?.items) ? said.items : []).filter((x: { i: number; bad: unknown }) => typeof x?.bad === "boolean" && list[x.i]?.mark).map((x: { i: number }) => ({ id: list[x.i].id, mark: list[x.i].mark }));
+  if (done.length) await inside("near_brain_done", { p_key: key, p_items: done });
   return answer(200, { read: list.length });
 }
 async function sweep(key: string) {

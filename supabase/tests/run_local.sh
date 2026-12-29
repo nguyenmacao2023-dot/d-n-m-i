@@ -64,7 +64,12 @@ db=near_say_safe; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=no_cu; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=co_merchant; fresh; sql -f "$here/proposals/merchant_pages.sql"; goc=co_merchant; db=boost_4h; echo "--- $db"; try_one
 goc=$goc_bao
-db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one; goc=$goc_cu
+db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one
+# Sửa lỗi soát ngày 30/12/2026: chạy trên bản có đủ mọi phần nó đụng tới.
+goc=co_merchant; db=da_du; fresh; for f in near_say_safe no_cu boost_4h quick_posts_skip quick_posts_split_text quick_posts_place quick_posts_handover; do sql -f "$here/proposals/$f.sql"; done
+goc=da_du; db=soat_loi_1230; echo "--- $db"; try_one
+for f in quanh_day ban_do_dong near_say_safe no_cu boost_4h quick_posts_skip quick_posts_place; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # bản vá không làm hỏng bài thử cũ
+goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
