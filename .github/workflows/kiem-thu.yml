@@ -1,0 +1,54 @@
+# Tự chạy cả ba bộ thử (docs/KIEM-THU.md). Không nối tới Supabase thật, không cần khóa bí mật nào.
+# Chạy khi đẩy mã, khi mở pull request, mỗi ngày 09:00 giờ Macao (chỉ trên nhánh chính), và khi bấm tay ở tab Actions.
+# Bài nào hỏng thì GitHub gửi thư báo; ảnh chụp màn hình nằm ở mục Artifacts của lượt chạy.
+name: Kiểm thử
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiem-thu-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic-va-quyen:
+    name: Logic và quyền database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.mjs
+      - run: bash supabase/tests/run_local.sh
+
+  trinh-duyet:
+    name: Trình duyệt phần ${{ matrix.phan }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        phan: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g playwright@1.63.0
+      - run: playwright install --with-deps chromium
+      - run: NODE_PATH="$(npm root -g)" node tests/trinh-duyet/chay.mjs . --phan=${{ matrix.phan }}/3 --anh=anh-loi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: anh-loi-${{ matrix.phan }}
+          path: anh-loi
+          if-no-files-found: ignore
