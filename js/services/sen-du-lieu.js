@@ -2,7 +2,7 @@
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
-import { tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, passAsked, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
+import { tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -16,7 +16,7 @@ import { lunarText, untilText, say, yearName } from '../ui/lunar-text.js';
 import { allNight, filterNight, stateOf, findNight } from './night.js';
 import { searchListings, countUnread } from './marketplace.js';
 import { countMessages } from './chat.js';
-import { inMacao, metres, loadBus, signName } from './bus.js';
+import { inMacao, metres, loadBus } from './bus.js';
 import { PHRASES } from '../data/phrases.js';
 import { SOS_LINES, officesNamed, getOffice } from '../data/gov-places.js';
 import { TASKS } from '../data/gov-tasks.js';
@@ -25,7 +25,7 @@ import { findSpot, placeAsked, spotNear, zoneAround, loadSpots, detailAsked } fr
 import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
-import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes } from './sen-noi-xe.js';
+import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName } from './sen-noi-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { readPapers } from '../core/mine.js';
@@ -175,8 +175,7 @@ async function bus(number) {
   const route = routes.find((r) => fold(r.id) === number);
   if (!route) return text_(t('sen.data.noBus', { n: number.toUpperCase() }), [{ href: '#/xe-buyt', title: t('sen.data.openBus') }]);
   const { from, to } = route.dirs[0];
-  const name = (zh) => signName(zh) || zh;
-  return text_(t(route.loop ? 'sen.data.busLoop' : 'sen.data.bus', { n: route.id, from: name(from), to: name(to) }), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`, title: t('sen.data.openRoute') }]);
+  return text_(t(route.loop ? 'sen.data.busLoop' : 'sen.data.bus', { n: route.id, from: endName(from), to: endName(to) }), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`, title: t('sen.data.openRoute') }]);
 }
 
 /** Giờ chuyến đầu, chuyến cuối của một tuyến. */
@@ -511,6 +510,8 @@ export async function dataAnswer(text, { loose = false } = {}) {
     const passing = passAsked(text);
     const pass = passing && await busPasses(passing);
     if (pass) return pass;
+    const two = twoBuses(text);
+    if (two) { const [a, b] = await Promise.all(two.map(bus)); return { ...a, content: `${a.content}\n${b.content}`, cards: [...a.cards, ...b.cards].map((c, i) => ({ ...c, title: `${c.title} ${two[i].toUpperCase()}` })) }; }
     const number = busAsked(text);
     if (number) return await (busHoursAsked(text) ? hours(number) : bus(number));
     if (timeInVietnam(text)) return text_(t('sen.data.timeVn', { time: clockIn('Asia/Ho_Chi_Minh', new Date()), here: clockIn('Asia/Macau', new Date()) }));

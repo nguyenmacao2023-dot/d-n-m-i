@@ -190,7 +190,7 @@ export const busAsked = (text) => { const said = plain(spokenNumbers(text)); ret
 /* ----- thủ tục (data/gov-tasks.js) ----- */
 const CARD = '(the xanh|the lao dong|the di lam|blue card)';
 const TASK = [
-  ['khieu-nai-lao-dong', /\b((no|quyt|giam|giu) luong|(khong|chua) (chiu )?tra luong|khieu nai (chu|cong ty(?! (dua|moi gioi|xuat khau))|lao dong))\b/],
+  ['khieu-nai-lao-dong', /\b((no|quyt|giam|giu|khat) luong|(chu|cong ty|hang|sep|boss)( \S+)? (hay |cu |lai )?(tre|cham) luong|(khong|chua) (chiu )?(duoc )?(tra|lanh) luong|khieu nai (chu|cong ty(?! (dua|moi gioi|xuat khau))|lao dong))\b/],
   ['hoi-lao-dong', /\b(bi (duoi|cho nghi|sa thai)( viec)?|quyen loi (lao dong|nguoi lao dong)|luat lao dong)\b/],
   ['the-xanh-gia-han', new RegExp(`\\bgia han (cai )?${CARD}|\\b${CARD}\\b.*\\b(gia han|(sap |bi )?het han)\\b|\\bhet han ${CARD}`)],
   ['the-xanh-mat', new RegExp(`\\b(mat|roi|hong|gay|lam lai|cap lai) (cai )?${CARD}\\b|\\b${CARD}\\b.*\\b(bi (mat|hong|gay|roi)|mat (roi|tieu)|rot)\\b`)],
@@ -479,6 +479,11 @@ const TRIP = [
 /** "đi từ cam lùng tới venetian bằng xe gì" → { from: 'cam lùng', to: 'venetian' }; không nói nơi đi thì from rỗng. */
 // "Mong-Há": chữ "há" cuối tên không phải "hả".
 const JOINS = { ha: ['hả', 'ha'], den: ['đến'], di: ['đi'], qua: ['qua'], ve: ['về'], vao: ['vào'], len: ['lên'], ra: ['ra'], sang: ['sang'], tu: ['từ'] };
+/** "xe 3 với 3x khác gì nhau" → ['3', '3x']; hỏi một tuyến thì null. */
+export function twoBuses(text) {
+  const m = plain(text).match(new RegExp(`\\b(?:xe|tuyen|bus)(?: buyt| so| tuyen)* (${ROUTE}) (?:voi|va|hay|hoac)(?: xe| tuyen| so)* (${ROUTE})\\b.*\\b(khac|giong|cai nao|xe nao)\\b`));
+  return m && m[1] !== m[2] ? [m[1], m[2]] : null;
+}
 /** "xe 26a có qua chợ đỏ không" → { number: '26a', to: 'chợ đỏ' }. */
 export function passAsked(text) {
   const number = busAsked(text);

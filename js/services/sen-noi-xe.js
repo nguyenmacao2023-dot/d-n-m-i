@@ -93,11 +93,12 @@ export async function passes(number, to) {
   const [{ stop, far }] = nearest({ stops: route.dirs.flatMap((d) => d.stops) }, to, 1);
   return { route, stop: far <= 400 ? bare(stop) : '', far };
 }
+/** Tên bến đầu, bến cuối: tên Việt trước, chưa có thì tên trên biển. */
+export const endName = (zh) => (readable(zh) || signName(zh) || zh).replace(/ \(bến cuối\)$/, '');
 /** Các tuyến chạy đêm (số bắt đầu bằng N): ["N1A: … – …, 00:00 – 06:00"]. */
 export async function nightRoutes() {
   const { routes } = await loadBus();
-  const end = (zh) => readable(zh) || signName(zh) || zh;
-  return routes.filter((r) => /^N\d/.test(r.id)).map((r) => { const x = timetable(r).find((y) => y.first); return `${r.id}: ${r.loop ? t('sen.data.nightLoop', { from: end(r.dirs[0].from) }) : `${end(r.dirs[0].from)} – ${end(r.dirs[0].to)}`}${x ? `, ${x.first} – ${x.last}` : ''}`; });
+  return routes.filter((r) => /^N\d/.test(r.id)).map((r) => { const x = timetable(r).find((y) => y.first); return `${r.id}: ${r.loop ? t('sen.data.nightLoop', { from: endName(r.dirs[0].from) }) : `${endName(r.dirs[0].from)} – ${endName(r.dirs[0].to)}`}${x ? `, ${x.first} – ${x.last}` : ''}`; });
 }
 /** Giờ chuyến đầu, chuyến cuối theo lịch: ["Mỗi ngày: 06:00 – 23:45"]. */
 export async function busHours(number) {
