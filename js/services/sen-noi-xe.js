@@ -13,8 +13,8 @@ import { knownPlaces, findSpot } from './sen-cho-nao.js';
 const KINDS = {
   grocer: { kinds: ['cho-viet', 'cua-hang', 'rau-thit'] }, viet: { kinds: ['quan-an', 'vietnamese'] }, cafe: { kinds: ['cafe'] },
   temple: { kinds: ['temple'], guide: 'worship', name: /\b(chua|mieu|den) / }, church: { kinds: ['church'], guide: 'worship', name: /\bnha tho\b/ }, museum: { kinds: ['museum'], guide: 'museum', name: /\bbao tang\b/ }, library: { kinds: ['library'], name: /\bthu vien\b/ },
-  market: { kinds: ['cho-viet', 'market', 'mall'] }, hospital: { kinds: ['y-te'] }, park: { kinds: ['cong-vien', 'park'], name: /^(cong vien|vuon)\b/ },
-  cinema: { kinds: [], name: /\b(cinemas?|cinematheque|cineteatro|rap)\b/ }, view: { kinds: ['viewpoint'], guide: 'photo' }, family: { kinds: ['family', 'cong-vien'], guide: 'fun' },
+  market: { kinds: ['cho-viet', 'market', 'mall'] }, mall: { kinds: ['mall'] }, hospital: { kinds: ['y-te'] }, park: { kinds: ['cong-vien', 'park'], name: /^(cong vien|vuon)\b/ },
+  cinema: { kinds: [], name: /\b(cinemas?|cinematheque|cineteatro|rap)\b/ }, view: { kinds: ['viewpoint'], guide: 'photo' }, sunset: { kinds: [], name: /\btuong .*quan am\b|\b(miradouro|observatory|seawall|waterfront)\b/ }, family: { kinds: ['family', 'cong-vien'], guide: 'fun' },
   fun: { kinds: ['tham-quan'], guide: 'photo' }, hotel: { kinds: ['hotel', 'resort'] }, casino: { kinds: ['resort'] }, bar: { kinds: ['bar', 'lounge', 'club'] }, lrt: { kinds: ['lrt'] },
   beauty: { kinds: ['lam-dep'] }, sewing: { kinds: ['sua-do'] }, repair: { kinds: ['sua-chua'] }, ship: { kinds: ['gui-do'] }, sim: { kinds: ['sim'] }, remit: { kinds: ['chuyen-tien'] },
 };
@@ -35,6 +35,7 @@ export function placesOf(id, { from = null, area = '' } = {}) {
 const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'quan-ap', 'cho do': null };
 /** Chỗ để tính đường: { name, lat, lng }, hoặc null khi không chắc là đâu. */
 export async function rideEnd(name) {
+  if (/^(hong kong|hk|zhuhai|chu hai|chau hai|tham quyen|shenzhen|quang chau|trung quoc)$/.test(fold(name).trim())) return null; // không ở Macao: tên trạm "cầu Hồng Kông – Chu Hải" không phải nơi người ta muốn tới
   const id = HUBS[fold(name).trim()];
   if (id) {
     const office = getOffice(id);
@@ -42,9 +43,30 @@ export async function rideEnd(name) {
     return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1] };
   }
   const said = await findSpot(name).catch(() => null);
-  return said?.spot.lat && !said.rival ? said.spot : null;
+  const whole = said && said.to - said.from === flat(name).split(' ').length;
+  // Tâm "Khu Sân Bay" nằm giữa đường băng: tính từ nhà ga.
+  const gate = said?.spot.kind === 'zone' && getOffice(said.spot.id);
+  if (whole && said.sure && gate?.lat) return { name: gate.name, lat: gate.lat, lng: gate.lng };
+  if (whole && said.sure && said.spot.lat) return said.spot;
+  // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
+  return await stopNamed(name, said?.sure) ?? (said?.spot.lat && !said.rival ? said.spot : null);
 }
 const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;
+const flat = (text) => fold(text).replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
+/** Trạm xe gọi theo tên trên biển: "Ponte 16", "Công ty Điện lực CEM". Không có trạm nào tên vậy thì null. `only`: phải đúng cả tên. */
+async function stopNamed(name, only = false) {
+  const { stops } = await loadBus();
+  const wanted = flat(name.replace(/^trạm (?=trạm )/i, ''));
+  if (wanted.length < 4) return null;
+  const partsOf = (stop) => [...stopName(stop).split(' · '), ...signName(stop.zh).split(' / '), stop.zh].map((part) => part.replace(/ \(bến cuối\)$| – \d+$/, '')).filter(Boolean);
+  let near = null;
+  for (const stop of stops) for (const part of partsOf(stop)) {
+    const own = flat(part);
+    if (own === wanted || flat(part.replace(/[()]/g, ' ')) === wanted) return { name: part, lat: stop.lat, lng: stop.lng };
+    if (!only && !near && wanted.includes(' ') && ` ${own} `.includes(` ${wanted} `)) near = { name: part, lat: stop.lat, lng: stop.lng };
+  }
+  return near;
+}
 const routeHref = (route) => `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`;
 const bare = (stop) => stopName(stop).split(' · ')[0];
 /** Đi từ đâu tới đâu: đi thẳng trước, không có thì đổi xe một lần. Trả { items } hoặc null. */
@@ -63,6 +85,21 @@ export async function routesNear(to) {
   const found = new Map();
   for (const { stop, far } of nearest(bus, to, 12)) if (far <= 400) for (const { route } of routesAt(stop)) if (!found.has(route.id)) found.set(route.id, route);
   return [...found.values()].sort((a, b) => runsAt(b, clock) - runsAt(a, clock)).slice(0, 10).map((r) => r.id);
+}
+/** Tuyến này có trạm nào cách một chỗ không quá 400 m (như routesNear). Trả { route, stop, far }; không có trạm gần thì stop rỗng; không có tuyến đó thì null. */
+export async function passes(number, to) {
+  const { routes } = await loadBus();
+  const route = routes.find((r) => fold(r.id) === number);
+  if (!route) return null;
+  const [{ stop, far }] = nearest({ stops: route.dirs.flatMap((d) => d.stops) }, to, 1);
+  return { route, stop: far <= 400 ? bare(stop) : '', far };
+}
+/** Tên bến đầu, bến cuối: tên Việt trước, chưa có thì tên trên biển. */
+export const endName = (zh) => (readable(zh) || signName(zh) || zh).replace(/ \(bến cuối\)$/, '');
+/** Các tuyến chạy đêm (số bắt đầu bằng N): ["N1A: … – …, 00:00 – 06:00"]. */
+export async function nightRoutes() {
+  const { routes } = await loadBus();
+  return routes.filter((r) => /^N\d/.test(r.id)).map((r) => { const x = timetable(r).find((y) => y.first); return `${r.id}: ${r.loop ? t('sen.data.nightLoop', { from: endName(r.dirs[0].from) }) : `${endName(r.dirs[0].from)} – ${endName(r.dirs[0].to)}`}${x ? `, ${x.first} – ${x.last}` : ''}`; });
 }
 /** Giờ chuyến đầu, chuyến cuối theo lịch: ["Mỗi ngày: 06:00 – 23:45"]. */
 export async function busHours(number) {

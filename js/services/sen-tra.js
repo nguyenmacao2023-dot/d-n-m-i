@@ -6,7 +6,7 @@ import { PLACES } from '../data/places.js';
 import { TASKS } from '../data/gov-tasks.js';
 import { OFFICES, getOffice } from '../data/gov-places.js';
 import { openHowTo } from '../data/cach-dung.js';
-import { aboutApp } from '../core/sen-app.js';
+import { aboutApp, wholeWords } from '../core/sen-app.js';
 import { t } from '../core/i18n.js';
 
 export const FACTS_MAX = 4000; // máy chủ cũng cắt ở mức này (supabase/functions/sen)
@@ -14,25 +14,25 @@ const EACH = 1100;
 
 /* Lời bà con hay hỏi → tài liệu. Viết không dấu; mỗi vế là một cách nói. Bài nào thêm mà chữ trong tựa đã đủ quen thì khỏi ghi. */
 const KEYS = {
-  'luong-toi-thieu': 'luong (toi thieu|thap nhat|can ban|co ban|it nhat)|luong gio|tra luong thap|muc luong',
-  'phep-nam-thai-san': 'thai san|(co|mang) (bau|thai)|bau bi|sinh con duoc nghi|nghi (sinh|de)|phep nam|ngay phep|nghi phep|nghi may ngay|(ngay|duoc) nghi (co luong|bao nhieu)|nghi (le|om|benh)|le co (duoc )?tra luong',
-  'nghi-viec-6-thang': 'cam (6|sau) thang|(6|sau) thang|nghi viec|bi (chu |cho )?(duoi|sa thai|nghi)|duoi viec|sa thai|thoi viec|(doi|chuyen|nhay|sang) (chu|viec|cong ty)|chu (moi|khac)|bo viec|xin nghi',
+  'luong-toi-thieu': 'luong (toi thieu|thap nhat|can ban|co ban|it nhat)|luong gio|tra luong thap|muc luong|(tra|lanh|duoc) .*\\d+ (mot|1|moi) (thang|gio) .*(luat|thap|it)',
+  'phep-nam-thai-san': 'thai san|(co|mang) (bau|thai)|bau bi|sinh con duoc nghi|nghi (sinh|de)|phep nam|ngay phep|nghi phep|nghi may ngay|(ngay|duoc) nghi (co luong|bao nhieu)|nghi (le|om|benh)|le co (duoc )?tra luong|bau( bi)?(?! (cu|chon))|vo (de|sinh)|(lam|luong) .*ngay le|ngay le .*(lam|luong)',
+  'nghi-viec-6-thang': 'cam (6|sau) thang|(6|sau) thang|nghi viec|bi (chu |cho )?(duoi|sa thai|nghi)|duoi viec|sa thai|thoi viec|(doi|chuyen|nhay|sang) (chu|viec|cong ty)|chu (moi|khac)|bo viec|xin nghi|cho nghi (roi|viec)|xin viec (moi|khac)|(chua|khong) het hop dong|het hop dong .*(lam|cho khac|chu)|nghi (ngang|giua chung|som)|that nghiep|mat viec',
   'gia-han-the-lao-dong': '(gia han|het han|sap het han|lam lai|doi) .*(the xanh|the lao dong|visa lao dong|blue card)|(the xanh|the lao dong|blue card) .*(gia han|het han)',
-  'gia-han-luu-tru': '(xin|muon) (them|o them)|o them|gia han (visa|luu tru|o lai)|het han (o lai|luu tru|visa)|o lai them',
-  'qua-han-luu-tru': 'qua han|qua ngay|o lo|het han .*(phat|o lai)|(phat|tru xuat) .*(qua han|visa)|o (chui|lau)',
+  'gia-han-luu-tru': '(xin|muon) (them|o them)|o them|gia han (visa|luu tru|o lai)|het han (o lai|luu tru|visa)|o lai them|(that nghiep|mat viec) .*o lai|o (them|lai) may ngay',
+  'qua-han-luu-tru': 'qua han|qua ngay|o lo|het han .*(phat|o lai)|(phat|tru xuat) .*(qua han|visa)|o (chui|lau)|quen (di )?gia han|tre (han|mot|may|vai|\\d+)( (ngay|tuan|thang))?',
   'vn-o-lai-trai-phep': 'o (lai )?(chui|trai phep)|bo tron|tron (o lai|ra ngoai)|khong ve nuoc|het hop dong .*o lai',
   'ly-lich-tu-phap': 'ly lich( tu phap)?|phieu so 2', 'vn-ly-lich-tu-phap': 'ly lich( tu phap)?|vneid',
   'viec:ly-lich-macao': 'ly lich .*macao?u?|giay (hanh kiem|khong co tien an)|tien an',
   'qua-cua-khau-mong-mat': 'mong mat|quet mat|(qua|di) cua khau|(xep hang|qua) hai quan|cong tu dong',
   'le-phi-bang-lai': '(gia han|doi|phi|le phi|tien) .*bang lai|bang lai .*(gia han|het han|phi|bao nhieu)',
   'lai-xe-bang-nuoc-ngoai': 'bang lai|lai xe|chay xe (may|hoi)?|thi (bang|lai)|giay phep lai|bang quoc te',
-  'canh-giac-lua-dao': 'lua dao|bi lua|lua tien|(cho )?(muon|thue|ban) tai khoan|tin nhan la|viec nhe luong cao|lua (tinh|gat)|goi dien gia',
-  'kiem-tra-lao-dong-trai-phep': 'lam (chui|lau|trai phep|den)|lao dong (chui|trai phep)|canh sat (bat|kiem tra)|lam them (ben ngoai|cho khac|ngoai gio cho)|lam .*bi bat',
+  'canh-giac-lua-dao': 'lua dao|bi lua|lua tien|(cho )?(muon|thue|ban) tai khoan|tin nhan la|viec nhe luong cao|lua (tinh|gat)|goi dien gia|trung thuong|(bam|vo|mo) .*link|(cong an|canh sat|ngan hang) .*(goi|keu|doi) .*(tien|ma|the)|(goi|keu|bat|bao) .*chuyen (tien|khoan)|quen (nhau )?(qua |tren )(mang|facebook|app|zalo|tinder)( .*)?|ma otp|otp',
+  'kiem-tra-lao-dong-trai-phep': 'lam (chui|lau|trai phep|den)|lao dong (chui|trai phep)|canh sat (bat|kiem tra)|lam them (ben ngoai|cho khac|ngoai gio cho)|lam .*bi bat|(visa|di) du lich .*(di )?lam|tham (vo|chong|than nhan|nguoi nha) .*lam|(hai|2) (viec|cho) (mot luc|cung luc)',
   'lam-7-nam-co-the-cu-tru': '(7|bay) nam|nhap (tich|quoc tich)|thuong tru|cu dan|the cu tru|quoc tich macau?o?|dinh cu|o lai luon',
   'thue-luong-2026': 'thue( luong| thu nhap)?( bao nhieu)?|dong thue|hoan thue|khai thue',
   'phi-tuyen-dung-chu-tra': 'phi tuyen( dung)?|tien tuyen dung|200 (mop|pataca|dong)|tru (vao )?luong|chu (bat|doi|thu) .*(tien|phi)',
-  'visa-giay-phep-nhap-canh': 'visa|entry permit|(doi|chuyen|nhay|sang) (chu|viec|cong ty)|chu (moi|khac)|nhap canh|(qua|sang|di) (macau|macao) .*(lam|can|giay)|giay phep nhap canh',
-  'vn-cong-ty-moi-gioi-khong-duoc': 'moi gioi|co (moi|lao dong)|phi moi gioi|thu (tien|phi)( cao| qua)?|tien coc|dat coc di lam|trung gian',
+  'visa-giay-phep-nhap-canh': 'visa|entry permit|(doi|chuyen|nhay|sang) (chu|viec|cong ty)|chu (moi|khac)|nhap canh|(qua|sang|di) (macau|macao) .*(lam|can|giay)|giay phep nhap canh|bao lanh .*(me|cha|ba|bo|em|anh|chi|ban|nguoi nha)|(me|ba|bo|ban|nguoi nha|gia dinh|em|vo|chong) .*(qua|sang) .*choi|(qua|sang|den) (day|macau|macao)? ?(choi|du lich)',
+  'vn-cong-ty-moi-gioi-khong-duoc': 'moi gioi|co (moi|lao dong)|phi moi gioi|thu (tien|phi)( cao| qua)?|tien coc|dat coc di lam|trung gian|mot thang luong( dau)?|luong thang dau|tien cong gioi thieu',
   'vn-khieu-nai-cong-ty-dua-di': 'cong ty (dua|lua|moi gioi|xuat khau)|xuat khau lao dong|(kien|to cao|khieu nai) .*(cong ty|moi gioi)|(cong ty|moi gioi) .*(kien|to cao|khieu nai|lua)',
   'vn-luat-di-lam-nuoc-ngoai-2027': 'luat (moi )?(ve )?di lam (viec )?(o )?nuoc ngoai|luat moi',
   'vn-cap-ho-chieu-trong-nuoc': '(lam|doi|cap|xin) .*(ho chieu|passport)|(ho chieu|passport) .*(viet nam|ve que|trong nuoc|bao lau|bao nhieu|nhieu tien)',
@@ -41,18 +41,21 @@ const KEYS = {
   'vn-bao-mat-ho-chieu': '(mat|rot|lac) .*(ho chieu|passport) .*(viet nam|o que)',
   'vn-can-cuoc-o-nuoc-ngoai': 'can cuoc|cccd|chung minh( nhan dan| thu)?|cmnd', 'vn-hop-dong-tu-ky': 'tu ky|ky hop dong|hop dong (ca nhan|truc tiep)|khong qua moi gioi',
   'vn-bhxh-lam-viec-nuoc-ngoai': 'bao hiem( xa hoi)?|bhxh|luong huu|dong bao hiem',
-  'viec:the-xanh-moi': '(lam|xin) the xanh|the xanh lan dau|the lao dong moi|(qua|sang) (macau|macao) lam', 'viec:the-xanh-gia-han': '(gia han|het han|sap het han|doi) .*(the xanh|the lao dong|blue card)|(the xanh|the lao dong|blue card) .*(gia han|het han)',
-  'viec:the-xanh-mat': '(mat|rot|lac|hu|gay|rach|hong) .*(the xanh|the lao dong|blue card)|(the xanh|blue card) .*(bi mat|bi hu|gay)', 'viec:mat-ho-chieu': '(mat|rot|lac|bi trom|bi giat|hu) .*(ho chieu|passport)|(ho chieu|passport) .*(bi mat|bi trom|that lac)',
+  'viec:the-xanh-moi': '(lam|xin) the xanh|the xanh lan dau|the lao dong moi|(qua|sang) (macau|macao) lam|lan (dau )?tay|lay van tay', 'viec:the-xanh-gia-han': '(gia han|het han|sap het han|doi) .*(the xanh|the lao dong|blue card)|(the xanh|the lao dong|blue card) .*(gia han|het han)',
+  'viec:the-xanh-mat': '(mat|rot|lac|hu|gay|rach|hong) .*(the xanh|the lao dong|blue card)|(the xanh|blue card) .*(bi mat|bi hu|gay)|mat the(?! (ngan hang|atm|tin dung|visa|sim|bao hiem))', 'viec:mat-ho-chieu': '(mat|rot|lac|bi trom|bi giat|hu) .*(ho chieu|passport)|(ho chieu|passport) .*(bi mat|bi trom|that lac)|(ho chieu|passport) .*(uot|rach|nhoe|hu|hong)',
   'viec:xin-o-them': 'xin o them|gia han (visa|luu tru|o lai)|het han (o lai|luu tru|visa)|o lai them|xin them', 'viec:dua-gia-dinh': '(dua|bao lanh|ruoc|don) .*(vo|chong|con|gia dinh)|(vo|chong|con|gia dinh) .*(qua|sang) (day |o |macau|macao)|o cung (vo|chong|con)|doan tu',
   'viec:sinh-con': '(sinh|de) (con|em be)|khai sinh|lam giay to cho (be|con)', 'viec:cong-chung': 'cong chung|chung thuc|sao y', 'viec:apostille': 'apostille|hop phap hoa|dung o (nuoc ngoai|viet nam)',
-  'viec:mot-cua': 'mot cua|tai khoan chinh phu|macao one', 'viec:hoi-lao-dong': '(hoi|thac mac|tu van) .*(luong|hop dong|lao dong)|tang ca|lam them gio|ngay nghi|nghi (le|phep|bu)|hop dong|bi (chu )?(duoi|sa thai)|duoi viec|sa thai|(giu|cam) (ho chieu|passport|giay to)|quyen loi|gap doi',
-  'viec:khieu-nai-lao-dong': '(no|quyt|giam|thieu|cham|khong tra|chua tra|an chan) (tien )?luong|(khieu nai|to cao|kien) .*(chu|luong)|chu .*(khong tra|no|quyt|danh|chui|ep|giu)|boc lot|(giu|cam) (ho chieu|passport|giay to)|xu ep|bi (duoi|sa thai)',
+  'viec:mot-cua': 'mot cua|tai khoan chinh phu|macao one', 'viec:hoi-lao-dong': '(hoi|thac mac|tu van) .*(luong|hop dong|lao dong)|tang ca|lam them gio|ngay nghi|nghi (le|phep|bu)|hop dong|bi (chu )?(duoi|sa thai)|duoi viec|sa thai|(giu|cam) (ho chieu|passport|giay to)|quyen loi|gap doi|(mot|1|moi) tuan .*nghi|nghi (benh|om) .*luong|bao truoc|den bu|boi thuong|(cho|duoi) nghi .*(den|boi|tien)|tru luong|di (lam )?tre|khong luong|thang (13|muoi ba)|thuong (tet|cuoi nam)|tang (ca|luong)|pha san',
+  'viec:khieu-nai-lao-dong': '(no|quyt|giam|thieu|cham|khong tra|chua tra|an chan) (tien )?luong|(khieu nai|to cao|kien) .*(chu|luong)|chu (?!(nha|tro|phong)\\b).*(khong tra|no|quyt|danh|chui|ep|giu)|boc lot|(giu|cam) (ho chieu|passport|giay to)|xu ep|bi (duoi|sa thai)|quyt|khong co hop dong|lam khong cong|tai nan lao dong|pha san|hop dong ghi .*tra|(giu|lay|tich thu) .*(the xanh|ho chieu|passport|giay to)',
   'viec:cap-cuu': 'cap cuu|(dau|sot|chay mau|kho tho|chong mat) .*(qua|du doi|nang|cao|nhieu)|xe cuu thuong|bat tinh|tai nan|gay (tay|chan)|kho tho|ngo doc',
-  'viec:kham-tram-y-te': 'kham (benh|suc khoe)?|bi (benh|om|cam|sot|ho|di ung)|(con|be|em be|chau|nguoi) (bi )?(sot|om|benh|ho|tieu chay)|(dau|nhuc) (bung|dau|rang|lung|hong|nguoi|mat)|tram y te|bac si|uong thuoc|mua thuoc|benh vien (cong|re)',
+  'viec:kham-tram-y-te': 'kham (benh|suc khoe)?|bi (benh|om|cam|sot|ho|di ung)|(con|be|em be|chau|nguoi) (bi )?(sot|om|benh|ho|tieu chay)|(dau|nhuc) (bung|dau|rang|lung|hong|nguoi|mat)|tram y te|bac si|uong thuoc|mua thuoc|benh vien (cong|re)|kham (cam|sot|ho|rang|mat|re)|di kham|chich (ngua|thuoc)|tiem (chung|ngua|phong)|vac ?xin|vaccine',
   'mieu-a-ma': 'a ma|thien hau',
-  'viec:the-vang': 'the vang|the kham benh|kim ca', 'viec:kham-chuyen-khoa': 'chuyen khoa|kham (tim|mat|da|thai|phu khoa)', 'viec:chup-phoi': 'chup phoi|kham phoi|x quang|benh lao|kham lao|ho lao|ho (keo dai|ra mau)',
-  'viec:trinh-bao': 'trinh bao|bao (canh sat|cong an)|(bi )?(mat cap|mat trom|trom|cuop|moc tui|giat do)|bi lua|lua tien|bi mat (dien thoai|vi|tien|bop)|(mat|rot) (dien thoai|vi|bop)', 'viec:the-thu-vien': 'muon sach|doc sach|thu vien',
-  'viec:gop-y-do-thi': '(phan anh|gop y) .*(rac|duong|ve sinh|cay)|rac (ban|do bay)|ong nuoc be ngoai duong', 'viec:gap-kho-khan': '(chong|vo|ban trai|chu) .*(danh|bao hanh|hanh ha)|bao (hanh|luc)|tam lanh|khong co cho o|vo gia cu|bi danh',
+  'giao-duc': '(con|be|chau|em) .*(di hoc|xin hoc|vao truong|hoc truong)|truong (mau giao|tieu hoc|trung hoc|hoc)|mau giao', 'buu-dien': 'buu dien|gui (thu|buu pham|ems)',
+  'canh-sat-an-ninh': 'hang xom .*(on|hat|nhac|karaoke|danh nhau)|on ao|karaoke .*(dem|khuya)', 'xuat-nhap-canh': '(so|cuc|phong|toa nha) (xuat )?nhap canh|di tru',
+  'can-cuoc': 'cuc nhan dang', 'tai-chinh': '(so|cuc) (thue|tai chinh)', 'lao-dong': '(so|cuc) lao dong',
+  'viec:the-vang': 'the vang|the kham benh|kim ca', 'viec:kham-chuyen-khoa': 'chuyen khoa|kham (tim|mat|da|thai|phu khoa)|sieu am|kham thai|noi soi|chup (ct|mri)', 'viec:chup-phoi': 'chup phoi|kham phoi|x quang|benh lao|kham lao|ho lao|ho (keo dai|ra mau)|ho (ca|may|hon) (thang|tuan)|ho (hoai|mai|lau ngay)',
+  'viec:trinh-bao': 'trinh bao|bao (canh sat|cong an)|(bi )?(mat cap|mat trom|trom|cuop|moc tui|giat do)|bi lua|lua tien|bi mat (dien thoai|vi|tien|bop)|(mat|rot) (dien thoai|vi|bop)|theo doi (em|minh|toi|tui)|(co )?nguoi theo (sau|em|minh|toi)|rinh rap|nhat duoc', 'viec:the-thu-vien': 'muon sach|doc sach|thu vien',
+  'viec:gop-y-do-thi': '(phan anh|gop y) .*(rac|duong|ve sinh|cay)|rac (ban|do bay)|ong nuoc be ngoai duong|cong .*(thui|nghet|hoi qua)|mui hoi .*(duong|nha|cong)|den duong', 'viec:gap-kho-khan': '(chong|vo|ban trai|chu) .*(danh|bao hanh|hanh ha)|bao (hanh|luc)|tam lanh|khong co cho o|vo gia cu|bi danh|(khong|chua) co (cho|noi) (nao )?(de )?(o|ngu)|ngu (ngoai duong|bui)|het tien an|khong (con|co) tien an|doi an',
 };
 /* Câu hỏi có những chữ này là hỏi sự kiện, hỏi Báo Mèo: tải thêm hai thứ đó. */
 const LIVE = { events: /\b(su kien|le hoi|phao hoa|trien lam|bieu dien|hoa nhac|concert|dua xe|grand prix|marathon|di choi|cho dem|hoi cho)\b/, news: /\b(bao meo|tin tuc|tin moi|bai bao)\b/ };
@@ -86,14 +89,17 @@ const wordsIn = (text) => fold(text.normalize('NFC').replace(/thuê/giu, 'muon')
 const pairs = (w) => w.slice(1).map((x, i) => `${w[i]} ${x}`).filter((p) => !/\b(viet|nam)\b/.test(p));
 const index = (d) => {
   const [title, body] = [wordsIn([d.title, ...(d.names ?? [])].join(' ')), wordsIn(d.text)];
-  return { d, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id] ?? d.ask ? new RegExp(`\\b(?:${KEYS[d.id] ?? d.ask})(?![a-z0-9])`, 'g') : null };
+  // Gọi đúng tên một nơi ("Tháp Macao có gì hay") thì chắc chắn cần bài về nơi đó, dù tên toàn chữ hay gặp.
+  const own = d.spot ? [d.title, ...(d.names ?? [])].map((name) => wordsIn(name.replace(/\(.*?\)/g, ' ')).join(' ')).filter((name) => name.includes(' ')) : [];
+  return { d, own, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id] ?? d.ask ? new RegExp(`\\b(?:${wholeWords(KEYS[d.id] ?? d.ask)})(?![a-z0-9])`, 'g') : null };
 };
 const INDEX = DOCS.map(index);
 const seenIn = new Map();
 for (const { title, body } of INDEX) for (const w of new Set([...title, ...body])) seenIn.set(w, (seenIn.get(w) ?? 0) + 1);
 const rare = (w) => Math.log(1 + INDEX.length / (seenIn.get(w) ?? INDEX.length));
-function rate({ d, title, body, keys }, said) {
+function rate({ d, own, title, body, keys }, said) {
   const plain = said.join(' ');
+  const named = Math.max(0, ...own.filter((name) => ` ${plain} `.includes(` ${name} `)).map((name) => name.split(' ').length));
   const hits = keys ? [...plain.matchAll(keys)].map((m) => m[0].split(' ').length) : [];
   let score = hits.reduce((sum, n) => sum + 6 + 2 * Math.min(n, 4), 0);
   const known = said.filter((w) => !STOP.has(w));
@@ -103,7 +109,7 @@ function rate({ d, title, body, keys }, said) {
     if (p.split(' ').every((w) => STOP.has(w))) continue;
     if (title.has(p)) near += 2 * rare(p); else if (body.has(p)) near += 0.7 * rare(p);
   }
-  return { d, score: score + near, sure: hits.length > 0 || (!d.go && near >= (d.spot ? 9 : 7)) }; // cách dùng ứng dụng: phải đúng cụm chữ, câu nói lạ thì AI chọn trong mục lục
+  return { d, score: score + near + (named && 6 + 2 * named), sure: hits.length > 0 || named > 0 || (!d.go && near >= (d.spot ? 9 : 7)) }; // cách dùng ứng dụng: phải đúng cụm chữ, câu nói lạ thì AI chọn trong mục lục
 }
 // Câu ngắn hỏi tiếp chuyện đang nói: "vậy phạt bao nhiêu", "cần giấy tờ gì".
 const FOLLOWS = /^(vay|the|con|roi|neu|nhung|ma|sao|u|uh|uhm)\b|\b(thi sao|bao nhieu|nhieu tien|bao lau|o dau|giay to gi|giay gi|can gi|may ngay|goi ai|cai do|cho do|vu do)\b/;

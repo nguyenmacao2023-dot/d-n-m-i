@@ -4,8 +4,9 @@ import { html } from '../core/html.js';
 import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen, wakeSen } from '../services/supabase.js';
-import { TOPICS, LABELS } from '../data/guide.js';
+import { TOPICS, topicSteps } from '../data/guide.js';
 import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
+import { readSounds, emptyPromise, withoutDenial } from '../core/sen-loi.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canPhoneSpeak, setPace } from './speak.js';
 import { wakeVoice } from './giong-sen.js';
@@ -28,17 +29,11 @@ function forUser() {
   if (owner !== (getUser()?.id ?? null)) { history = []; owner = getUser()?.id ?? null; }
 }
 // Câu quen: lấy đúng các bước hướng dẫn của ứng dụng, đáp ngay (chỉ tiếng Việt).
-function quickAnswer(text) {
-  const id = lang === 'vi' && quickTopic(text);
-  const topic = id && TOPICS.find((x) => x.id === id && (!x.feature || hasFeature(x.feature)));
-  if (!topic) return null;
-  const names = Object.fromEntries(Object.entries(LABELS).map(([name, key]) => [name, t(key)]));
-  const steps = Array.from({ length: topic.steps }, (_, i) => `${i + 1}. ${t(`guide.${id}.${i + 1}`, names)}`);
-  return { content: [t('sen.quickIntro'), ...steps].join('\n'), topic: id };
-}
+const quickAnswer = (text) => (lang === 'vi' ? topicSteps(quickTopic(text)) : null);
 // Lời dẫn của AI đứng trước kết quả tra được; bỏ chữ "Dạ" thứ hai cho khỏi lặp.
 function withLead(reply, found) {
   if (!found.content) return { ...found, content: reply };
+  if (!reply) return found;
   const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
@@ -91,21 +86,26 @@ async function reply(text, { onWait, onText } = {}) {
   const lately = history.findLast((m) => m.role === 'user')?.content;
   const { facts: docs = '', sources = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(text, lately)).catch(() => null)) || {};
   let ai;
-  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(), ...(docs && { docs }) }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
+  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(text), ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
     const spare = sources.length && !how ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
   }
-  const { reply: said, topic, offer, use = [] } = ai;
+  const { topic, offer, use = [] } = ai;
+  const said = readSounds(ai.reply);
   const cards = use.map((n) => sources[n - 1]).filter(Boolean);
-  const look = cards.length && ai.look?.startsWith('cách:') ? '' : ai.look; // đã trả lời theo mục cách dùng rồi thì khỏi hiện lại các bước
-  let found = look && facts ? await facts.lookUp(look) : null;
+  const look = cards.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
+  const talk = history.slice(-2).map((m) => m.content).join(' ');
+  let found = look && facts ? await facts.lookUp(look, text, talk) : null;
+  // "Để Sen tìm cho nha" mà không ghi tìm gì: tra luôn theo lời người hỏi, đừng để người ta chờ suông.
+  const promised = !look && !cards.length && !topic && !offer && facts && emptyPromise(said);
+  if (promised) found = await facts.dataAnswer(text, { loose: true });
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
   if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
-  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(said, found) : { content: look && facts && !cards.length ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(found.content && !/^bài:/.test(ai.look) ? withoutDenial(said) : said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);

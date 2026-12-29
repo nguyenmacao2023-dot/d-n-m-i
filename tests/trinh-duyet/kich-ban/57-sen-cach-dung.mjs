@@ -57,4 +57,26 @@ export default [
     const a = await ask(page, 'chặn rồi người đó có biết không');
     x.ok(a.text.includes(`“${x.t('chat.block')}”`), a.text);
   }],
+  ['AI chọn việc có hình dẫn: hiện đủ các bước và nút dẫn, không để câu dẫn trống trơn', async (x) => {
+    x.s.state.sen = { reply: 'Dễ mà, để Sen chỉ cho nha.', topic: '', look: 'cách: bus', offer: '', use: [] };
+    const page = await talk(x);
+    const a = await ask(page, 'tui già rồi hông rành mấy cái xe cộ này');
+    x.ok(a.text.startsWith('Dễ mà') && /\n1\. .*\n2\. /s.test(a.text), a.text);
+    x.same([a.links, a.tour], [['#/xe-buyt'], 1], 'Thiếu nút mở trang hay nút dẫn');
+  }],
+  ['AI hứa tìm mà quên ghi tìm gì: ứng dụng tự tra theo lời người hỏi', async (x) => {
+    x.s.state.sen = { reply: 'Để Sen tìm cho bạn liền nha.', topic: '', look: '', offer: '', use: [] };
+    const page = await talk(x);
+    const a = await ask(page, 'tui với bà xã đang tính dọn đi, có phòng nào rẻ rẻ ở taipa thì hay biết mấy');
+    x.ok(a.text.startsWith('Để Sen tìm') && a.links.some((h) => h.startsWith('#/')), `${a.text} ${a.links}`);
+    const b = await ask(page, 'phòng gym rẻ mà vắng người');
+    x.ok(b.text.includes(x.t('sen.data.lookFail')) || b.links.length, `Để người ta chờ suông: ${b.text}`);
+  }],
+  ['nhờ dịch: AI được nhắc câu cần dịch; phiên âm đổi ra chữ Việt', async (x) => {
+    x.s.state.sen = { reply: 'Tiếng Quảng là 牙痛 (ngaa4 tung3) nha.', topic: '', look: '', offer: '', use: [] };
+    const page = await talk(x);
+    const a = await ask(page, 'tui bị đau răng quá tiếng quảng');
+    x.same(a.text, 'Tiếng Quảng là 牙痛 (ngà thung) nha.', 'Còn phiên âm có số');
+    x.ok(x.s.state.senAsked.now.includes('DỊCH SANG tiếng Quảng Đông: "tui bị đau răng quá"'), x.s.state.senAsked.now);
+  }],
 ];
