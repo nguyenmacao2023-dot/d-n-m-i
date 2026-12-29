@@ -45,7 +45,7 @@ export default [
     x.ok((await card.innerText()).includes(x.t('land.noPhoto')), 'Thổ địa không nhắc thiếu ảnh');
     await card.locator('[data-edit]').click(); await boss.fill('[data-fix] [name=name]', 'Bếp cô Ba Đèn'); await boss.click('[data-fix] .btn');
     await x.until(() => row.status === 'approved' && row.name === 'Bếp cô Ba Đèn' && row.checked_at, 'Duyệt kèm sửa hỏng');
-    await x.go(boss, '#/ban-do'); x.ok((await names(boss)).includes('Bếp cô Ba Đèn'), 'Duyệt rồi mà chưa lên bản đồ');
+    await x.go(boss, '#/ban-do'); await x.until(async () => (await names(boss)).includes('Bếp cô Ba Đèn'), 'Duyệt rồi mà chưa lên bản đồ');
   }],
   ['làm nghề tại nhà: điểm thật và địa chỉ không rời máy, duyệt rồi có hình và nút nhắn tin, tự gỡ được', async (x) => {
     const page = await x.open('#/de-xuat-dia-diem', { user: WHO.lan });
