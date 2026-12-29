@@ -1,5 +1,6 @@
 // Trợ lý Sen: cách dùng ứng dụng, chuyện ở Macao theo tài liệu ứng dụng gửi kèm, và chuyện đời thường. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Trả lời bằng model GLM, dự phòng là DeepSeek, gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz). Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_MODEL (model chính, mặc định glm-5.4),
+// Trả lời bằng GPT khi có khóa gói GPT (SEN_GPT_KEY), hết gói hay lỗi thì GLM rồi DeepSeek trả lời thay; gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz).
+// Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_GPT_KEY, SEN_MODEL (model chính, mặc định gpt-6.1-sol khi có khóa GPT, không thì glm-5.4),
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
@@ -8,17 +9,19 @@ import { HOW_TO, KNOWLEDGE, LAW, OFFICES, TOPIC_IDS } from "./kien-thuc.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
+const GPT_KEY = Deno.env.get("SEN_GPT_KEY");
+const isGpt = (model: string) => model.startsWith("gpt-");
 // Đo 26/12/2026 trên cùng nơi bán: GLM viết nhanh gấp ba DeepSeek, hiểu câu ngang nhau. Hai model khác nhau thì ít khi treo cùng lúc.
 // Theo thứ tự thử. SEN_MODEL mà gói đang mua không có thì còn hai model quen phía sau.
-const MODELS = [...new Set([Deno.env.get("SEN_MODEL") ?? "glm-5.4", "glm-5.4", "deepseek-v4.1-flash"])];
+const MODELS = [...new Set([Deno.env.get("SEN_MODEL") ?? (GPT_KEY ? "gpt-6.1-sol" : "glm-5.4"), "glm-5.4", "deepseek-v4.1-flash"])];
 const refused = new Set<string>(); // nơi bán đã từ chối (sai gói, sai tên): khỏi thử lại tới khi hàm khởi động lại
 const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-max-age": "86400" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
-const line = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 80) : "");
+const line = (v: unknown) => (typeof v === "string" ? v.replace(/[[\]]/g, "").trim().slice(0, 80) : ""); // AI hay chép cả ngoặc vuông của mẫu
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
 
-const HEDGE = 3500; // chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy
+const HEDGE = 3500, HEDGE_GPT = 5000; // chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy
 /** Phần "reply" đã nhận được, dù JSON chưa trọn. */
 function soFar(raw: string) {
   const part = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\[^])*)/)?.[1];
@@ -30,14 +33,15 @@ function soFar(raw: string) {
 type Answer = { raw: () => string; more: () => Promise<boolean> };
 /** Gọi AI, xong khi chữ đầu tiên của câu trả lời đã tới. Trả rỗng hay lỗi thì ném mã lỗi. */
 async function open(model: string, messages: unknown[], temperature: number, signal: AbortSignal, again = true): Promise<Answer> {
+  const gpt = isGpt(model);
   const res = await fetch(`${API}/chat/completions`, {
     method: "POST",
-    headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${gpt ? GPT_KEY ?? KEY : KEY}`, "content-type": "application/json" },
     signal,
     body: JSON.stringify({
-      model, max_tokens: 1500, stream: true,
-      temperature,
-      thinking: { type: "disabled" }, // câu hỏi ngắn: không cần nghĩ lâu, đỡ tốn
+      model, stream: true,
+      // Câu hỏi ngắn: không cần nghĩ lâu, đỡ tốn. GPT không nhận ba ô của GLM và DeepSeek; để nó nghĩ thì chậm gấp đôi (đo 29/12/2026).
+      ...(gpt ? { reasoning_effort: "none" } : { max_tokens: 1500, temperature, thinking: { type: "disabled" } }),
       response_format: { type: "json_object" },
       messages,
     }),
@@ -46,9 +50,10 @@ async function open(model: string, messages: unknown[], temperature: number, sig
   if (!res.ok) {
     const why = (await res.json().catch(() => null))?.error;
     console.error(`ai ${model} ${res.status} ${why?.code ?? why?.type ?? ""}`);
-    if (res.status === 403 || res.status === 404) refused.add(model);
-    // Nơi bán chỉ cho chạy vài lượt cùng lúc: chờ chút rồi gọi lại một lần.
-    if (res.status === 429 && again) { await new Promise((done) => setTimeout(done, 700)); signal.throwIfAborted(); return open(model, messages, temperature, signal, false); }
+    // Gói GPT hết tiền hay hết hạn (401, 402) thì thôi hỏi GPT; hai model kia chung một khóa nên vẫn thử lại.
+    if (res.status === 403 || res.status === 404 || (gpt && (res.status === 401 || res.status === 402))) refused.add(model);
+    // Nơi bán chỉ cho chạy vài lượt cùng lúc: chờ chút rồi gọi lại một lần. GPT thì để model sau trả lời luôn.
+    if (res.status === 429 && again && !gpt) { await new Promise((done) => setTimeout(done, 700)); signal.throwIfAborted(); return open(model, messages, temperature, signal, false); }
     throw new Error("ai_failed");
   }
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -73,7 +78,7 @@ async function quickest(messages: unknown[], temperature: number, quit: AbortSig
   const stops = [new AbortController(), new AbortController()];
   const first = open(model, messages, temperature, AbortSignal.any([stops[0].signal, quit])).then((answer) => ({ i: 0, answer }));
   let timer = 0;
-  const early = await Promise.race([first.catch(() => "failed" as const), new Promise<null>((done) => { timer = setTimeout(() => done(null), HEDGE); })]);
+  const early = await Promise.race([first.catch(() => "failed" as const), new Promise<null>((done) => { timer = setTimeout(() => done(null), isGpt(model) ? HEDGE_GPT : HEDGE); })]);
   clearTimeout(timer);
   if (early && early !== "failed") return early.answer;
   if (!rest.length) return (await first).answer;

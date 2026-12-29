@@ -204,3 +204,53 @@ test('mục lục cách dùng: chỉ gửi khi trò chuyện tiếng Việt, vì
   await ask(undefined, { lang: 'en' });
   assert.doesNotMatch(system(), /\nsua-tin: /);
 });
+
+/* ----- GPT đứng đầu khi có khóa GPT ----- */
+async function withGpt(run, more = {}) {
+  reset();
+  const usual = handler;
+  Object.assign(env, { SEN_GPT_KEY: 'khoa-gpt', ...more });
+  await import(`../supabase/functions/sen/index.ts?gpt${Math.random()}`);
+  try { await run(); } finally { for (const k of ['SEN_GPT_KEY', ...Object.keys(more)]) delete env[k]; handler = usual; }
+}
+const used = () => calls.slice(1).map((c) => [JSON.parse(c.init.body).model, c.init.headers.authorization]);
+const byModel = (gpt) => () => (JSON.parse(calls.at(-1).init.body).model.startsWith('gpt-') ? gpt() : says('{"reply":"GLM trả lời"}')());
+
+test('có khóa GPT: hỏi GPT bằng đúng khóa đó, không gửi tham số GPT không nhận', () => withGpt(async () => {
+  assert.equal((await ask()).reply, 'Bấm Đời sống');
+  assert.deepEqual(used(), [['gpt-6.1-sol', 'Bearer khoa-gpt']]);
+  const body = JSON.parse(calls[1].init.body);
+  for (const k of ['max_tokens', 'temperature', 'thinking']) assert.ok(!(k in body), k);
+  assert.equal(body.reasoning_effort, 'none');
+  assert.equal(body.stream, true);
+}));
+
+test('SEN_MODEL đặt tên GPT khác thì dùng đúng tên đó', () => withGpt(async () => {
+  await ask();
+  assert.deepEqual(used(), [['gpt-6.1-terra', 'Bearer khoa-gpt']]);
+}, { SEN_MODEL: 'gpt-6.1-terra' }));
+
+test('gói GPT hết tiền, hết hạn: GLM trả lời ngay bằng khóa cũ, câu sau khỏi hỏi GPT nữa', async () => {
+  for (const status of [401, 402, 403]) await withGpt(async () => {
+    model = byModel(() => Response.json({ error: { code: 'pack_empty' } }, { status }));
+    assert.equal((await ask()).reply, 'GLM trả lời');
+    assert.deepEqual(used(), [['gpt-6.1-sol', 'Bearer khoa-gpt'], ['glm-5.4', 'Bearer khoa']]);
+    assert.equal((await ask()).reply, 'GLM trả lời');
+    assert.deepEqual(used(), [['glm-5.4', 'Bearer khoa']]);
+  });
+});
+
+test('GPT bận hay hết lượt trong giờ (429): không chờ, GLM trả lời; câu sau vẫn thử GPT', () => withGpt(async () => {
+  model = byModel(() => Response.json({ error: { code: 'rate' } }, { status: 429 }));
+  assert.equal((await ask()).reply, 'GLM trả lời');
+  assert.equal(used().length, 2);
+  model = says('{"reply":"GPT đây"}');
+  assert.equal((await ask()).reply, 'GPT đây');
+}));
+
+test('AI chép luôn dấu ngoặc vuông của mẫu câu tra: bỏ đi', async () => {
+  reset(); model = says('{"reply":"ok","look":"việc làm [bưng bê]","offer":"phòng trọ ở [Taipa] dưới [3000]"}');
+  const got = await ask();
+  assert.equal(got.look, 'việc làm bưng bê');
+  assert.equal(got.offer, 'phòng trọ ở Taipa dưới 3000');
+});
