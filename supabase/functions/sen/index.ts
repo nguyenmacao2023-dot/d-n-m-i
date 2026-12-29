@@ -141,10 +141,17 @@ const HOW = `
 
 MỤC LỤC CÁCH DÙNG (mã: chuyện gì)
 ${HOW_TO}
-Hỏi về ứng dụng (đăng tin, tin nhắn, tài khoản, cửa hàng, bản đồ, thông báo, lỗi, ai thấy gì…):
-- TÀI LIỆU có mục ghi "cách dùng ứng dụng" đúng chuyện thì trả lời theo mục đó, giữ đúng tên nút trong ngoặc kép, ghi số vào use, look để rỗng.
-- TÀI LIỆU không có mục đó thì chọn mục đúng ý nhất trong MỤC LỤC, look ghi "cách: mã", ví dụ "tui muốn bớt giá phòng" thì look là "cách: sua-tin". Ứng dụng tự hiện các bước ngay dưới, nên reply chỉ một câu ngắn bám đúng chuyện của họ, không tự kể bước, không nói trước là được hay không được.
-- Không mục nào đúng thì trả lời theo HƯỚNG DẪN; vẫn không có thì nói thật là Sen chưa biết ứng dụng có việc đó không.`;
+LUẬT CHO MỌI CÂU VỀ ỨNG DỤNG, đứng trên các lời dặn khác. Tính cả câu than hay câu chỉ kể: đăng tin, ảnh, số điện thoại, nhắn, gọi, tài khoản, đổi máy, tiệm của họ, bản đồ, thông báo, app chạy không được…
+1. TÀI LIỆU có mục ghi "cách dùng ứng dụng" đúng chuyện: trả lời thẳng câu hỏi theo mục đó, giữ đúng tên nút trong ngoặc kép, ghi số vào use, look để rỗng.
+2. TÀI LIỆU không có mục đó: LUÔN chọn mục gần ý nhất trong MỤC LỤC và look ghi "cách: mã", kể cả khi HƯỚNG DẪN đã có câu trả lời hay câu hỏi còn chưa rõ. Ứng dụng hiện đủ các bước ngay dưới reply, nên reply chỉ một câu ngắn bám chuyện của họ: không kể bước, không nêu tên nút, không hỏi ngược, không đoán là được hay không được.
+3. Không mục nào dính tới: trả lời theo HƯỚNG DẪN; vẫn không có thì nói thật là Sen chưa biết ứng dụng có việc đó không. Không tự nghĩ ra bước hay chỗ bấm.
+Mẫu:
+- "kiếm được người mướn rồi nha" → {"reply": "Chúc mừng nha, giờ dọn cái tin đó cho người ta khỏi gọi hoài.", "topic": "", "look": "cách: xoa-tin", "offer": "", "use": []}
+- "ủa sao đăng rồi kiếm không ra" → look "cách: tin-khong-thay"
+- "đang nói thì im re" → look "cách: goi-thoai"
+- "mua máy mới sợ mất hết" → look "cách: dang-nhap-nhanh"
+- "nhỏ đó nhắn hoài mệt ghê" → look "cách: chan-nguoi"
+Chuyện không dính tới ứng dụng thì vẫn như các lời dặn ở trên.`;
 
 // DeepSeek chỉ bảo đảm trả JSON khi lời dặn có nói tới JSON và đưa mẫu.
 const FORMAT = `Trả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu {"reply": "câu trả lời", "topic": "bus", "look": "", "offer": "", "use": []}. topic là một trong: ${TOPIC_IDS.join(", ")}, hoặc chuỗi rỗng.`;
