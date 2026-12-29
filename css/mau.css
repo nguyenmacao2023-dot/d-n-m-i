@@ -823,27 +823,40 @@
 .near-bubble .near-chat.is-tucked { visibility: hidden; }
 /* Đăng tin: chọn một trong hai cách (nhờ mèo viết, tự điền). */
 /* Đăng tin cùng Sen: một màn để gõ, một bước xem lại. */
-.compose { display: grid; gap: 12px; max-width: 640px; margin: 4px auto 0; }
-.compose section { display: grid; gap: 12px; }
+.compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin: 4px auto 0; }
+.compose section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.compose .small { font-size: 15px; line-height: 1.5; }
 .compose [hidden] { display: none; }
 body:has([data-compose]) .sen { display: none; } /* đã có Sen ở lời chào; mèo nổi thì che ô điền */
 .sen-say { display: flex; align-items: flex-end; gap: 8px; }
 .sen-say img { flex: none; }
-.sen-say p { padding: 11px 14px; border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; background: var(--surface); font-size: 15px; line-height: 1.5; }
-.sen-say b { font-size: 16.5px; }
+.sen-say p { padding: 11px 14px; border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; background: var(--surface); font-size: 17px; line-height: 1.45; }
+.sen-say b { font-size: 18.5px; }
+@media (max-width: 359px) { .sen-say p { padding: 8px 12px; font-size: 16px; line-height: 1.4; } .sen-say b { font-size: 17px; } .compose { gap: 10px; } .compose-card { padding: 11px 12px; gap: 7px; } .compose-row { flex-wrap: wrap; } .compose-row > .compose-field:first-child { flex-basis: 100%; } }
 .compose-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
-.compose-kinds .chip, .compose-again .chip, .compose-facts .chip { min-height: 40px; padding: 0 14px; border-radius: 20px; font-weight: 600; }
+.compose-kinds .chip, .compose-again .chip, .compose-facts .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; }
 .compose .chip[aria-pressed='true'] { border-color: transparent; background: var(--cta); color: var(--on-cta); }
 .compose-box { display: grid; border: 2px solid var(--accent); border-radius: 20px; background: var(--surface); overflow: hidden; }
-.compose-box > textarea { width: 100%; min-height: 108px; padding: 14px; border: 0; background: none; color: var(--text); font: inherit; font-size: 16.5px; line-height: 1.5; resize: vertical; }
+.compose-box > textarea { width: 100%; min-height: 96px; padding: 12px 14px; border: 0; background: none; color: var(--text); font: inherit; font-size: 18px; line-height: 1.5; resize: vertical; }
 .compose-tool { border-top: 1px solid var(--line); }
 .compose-tool .compose-media { padding: 0 12px; }
 .compose-tool .compose-media:not(:empty) { padding-top: 10px; }
 .compose-tool .pick { display: flex; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; }
 .compose-tool .pick .icon { flex: none; width: 22px; height: 22px; color: var(--accent); }
 .compose-tool .pick span { display: grid; line-height: 1.35; }
-.compose-tool .pick small { color: var(--text-2); font-size: 13.5px; font-weight: 500; }
-.compose-send { min-height: 54px; border-radius: 27px; font-size: 17px; }
+.compose-tool .pick b { font-size: 16.5px; }
+.compose-tool .pick small { color: var(--text-2); font-size: 15px; font-weight: 500; }
+.compose-tool .compose-mic { min-height: 62px; background: var(--accent-soft); cursor: pointer; }
+.compose-tool .compose-mic .icon { box-sizing: content-box; width: 24px; height: 24px; padding: 9px; border-radius: 50%; background: var(--cta); color: var(--on-cta); }
+.compose-tool .compose-mic[aria-pressed='true'] .icon { background: #b3172a; color: #fff; }
+.compose-tool .compose-mic-note { margin: 0; padding: 0 14px 10px; background: var(--accent-soft); }
+/* Nút chính luôn nằm trên thanh dưới, không phải kéo xuống tìm; đang gõ thì nằm ngay trên bàn phím. */
+.compose-dock { position: sticky; z-index: 6; bottom: calc(var(--nav-h) + var(--safe-b)); display: grid; gap: 6px; margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 10px; background: var(--bg); }
+.keyboard-open .compose-dock { bottom: var(--keyboard, 0px); }
+.compose-dock .error:empty { display: none; }
+.compose-dock .error { margin: 0; color: var(--bad); font-size: 16.5px; font-style: normal; font-weight: 600; line-height: 1.4; }
+.compose .compose-dock .compose-send { margin: 0; }
+.compose-send { min-height: 56px; border-radius: 28px; font-size: 18px; }
 .compose-after, .compose-guest { text-align: center; }
 .compose-help { padding: 14px 16px; border-radius: 18px; background: var(--accent-soft); }
 .compose-help h2 { font-size: 15.5px; }
@@ -861,8 +874,11 @@ body:has([data-compose]) .sen { display: none; } /* đã có Sen ở lời chào
 .compose-cover .compose-tool .pick { justify-content: center; min-height: 44px; border: 1px dashed var(--line); border-radius: 13px; }
 .compose-cover .compose-tool .pick small { display: none; }
 .compose-cut { margin: 0; }
-.compose [data-see-wrap][hidden], .compose .compose-send[hidden], .compose .compose-cut[hidden] { display: none; }
-.compose [data-see-wrap] { margin-bottom: 8px; }
+.compose .compose-dock[hidden], .compose .compose-cut[hidden] { display: none; }
+.compose-cover:empty { display: none; }
+.compose-said { padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); }
+.compose-said b { font-size: 15px; color: var(--text-2); }
+.compose-said p { font-size: 17px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .compose-advice { margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 0 12px; }
 .compose-advice > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; cursor: pointer; }
 .compose-advice > summary .icon { flex: none; color: var(--accent); }
@@ -888,22 +904,39 @@ body:has([data-compose]) .sen { display: none; } /* đã có Sen ở lời chào
 .preview-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: sticky; z-index: 6; bottom: 0; padding: 10px 0; background: var(--bg); }
 .sheet.is-preview .gallery-track { max-height: 220px; }
 .compose-field { display: grid; gap: 3px; min-width: 0; }
-.compose-field > span { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
-.compose-field > span .icon { width: 13px; height: 13px; }
-.compose-field :is(input, select, textarea), .compose-cat select { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; line-height: 1.45; }
+.compose-field > span { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 15.5px; font-weight: 600; }
+.compose-field :is(input, select, textarea), .compose [data-contact] input { width: 100%; min-height: 50px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--text); font: inherit; font-size: 18px; line-height: 1.45; }
+.compose :is(input, textarea) { scroll-margin-bottom: 96px; }
 .compose-field textarea { overflow: hidden; resize: none; }
 .compose-field.is-title textarea { font-size: 19px; font-weight: 700; line-height: 1.35; }
-.compose-cat select { width: auto; max-width: 100%; border-style: solid; background: var(--accent-soft); font-weight: 600; }
+.compose [data-contact] .field { gap: 3px; }
+.compose [data-phone-label] { color: var(--text-2); font-size: 15.5px; font-weight: 600; }
+.compose [data-phone-note] { font-size: 15px; }
+.compose [data-missing] input { border: 2px solid var(--accent); }
+.compose [data-missing] [data-phone-label] { color: var(--text); }
 .compose-row { display: flex; gap: 10px; }
 .compose-row > .compose-field { flex: 1; }
 .compose-row > .compose-field.is-small { flex: 0 0 96px; }
 .compose-facts, .compose-again { display: flex; flex-wrap: wrap; gap: 8px; }
 .compose-facts:empty, .compose-again:empty { display: none; }
-.compose-facts .icon { width: 14px; height: 14px; margin-left: 4px; }
+.compose-facts .chip { max-width: 100%; height: auto; padding-block: 6px; white-space: normal; text-align: left; }
+.compose-facts .icon { flex: none; width: 14px; height: 14px; margin-left: 4px; }
 .compose .text-btn { justify-self: center; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; }
 .compose .text-btn .icon { width: 16px; height: 16px; }
 .compose-more { border: 1px dashed var(--line); border-radius: 14px; padding: 0 14px; }
-.compose-more summary { display: flex; align-items: center; min-height: 48px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
-.compose-more[open] { display: grid; gap: 10px; padding-bottom: 14px; }
-.compose-sent { display: grid; gap: 10px; }
+.compose-more summary { display: flex; align-items: center; min-height: 48px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.compose-more[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-bottom: 14px; }
+.compose-rest { border: 1.5px solid var(--line); background: var(--surface); }
+.compose-rest > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .compose-rest > div > .btn { margin: 0; } .compose-rest > div > :empty { display: none; }
+.compose-rest > summary { gap: 9px; min-height: 54px; list-style: none; }
+.compose-rest > summary::-webkit-details-marker { display: none; }
+.compose-rest > summary .icon { flex: none; width: 19px; height: 19px; color: var(--accent); }
+.compose-rest > summary .icon:last-child { margin-left: auto; }
+.compose-rest[open] > summary .icon:last-child { transform: rotate(180deg); }
+/* Gửi xong: một câu to, ở trên cùng. */
+.compose-sent { max-width: 640px; margin: 0 auto; }
+.compose-sent .card { display: grid; justify-items: center; gap: 6px; margin-bottom: 14px; padding: 22px 18px; text-align: center; }
+.compose-sent .icon { box-sizing: content-box; width: 34px; height: 34px; padding: 13px; border-radius: 50%; background: var(--accent); color: var(--surface); }
+.compose-sent h2 { font-size: 28px; line-height: 1.25; }
+.compose-sent p { font-size: 18px; line-height: 1.5; }
 .qk.is-line { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 60px; padding: 6px 12px 6px 8px; } .qk.is-line img { flex: none; width: 48px; height: 48px; } .qk.is-line span { flex: 1; min-width: 0; } .qk.is-line b { display: block; font-size: 15.5px; } .qk.is-line small { display: block; color: var(--text-2); font-size: 14px; line-height: 1.35; } .qk.is-line .icon { flex: none; }

@@ -8,9 +8,8 @@ import { speak, speakText, stopSpeaking, isSpeaking, speakWait, speakEarly } fro
 import { chatOn, chatBox, mountChat, askQuestion, voiceError, openLink, spokenText, warmUp } from './sen-chat.js';
 import { live } from './cat.js';
 import { say, hush, hold, act, showMic } from './buddy.js';
+import { Recognition, MIC_WAIT, recognizer, micProblem, takeMic } from './hear.js';
 
-const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
-const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
 const WAKE = {
   vi: /^\s*(?:này\s+)?(?:sen|xen|sên|xên|sem|xem)\s+(?:ơi|oi)(?![\p{L}])[\s,.!?]*/iu,
   en: /^\s*(?:hey|hi|ok|okay)[\s,]+(?:sen|san|zen)(?![\p{L}])[\s,.!?]*/iu,
@@ -18,7 +17,6 @@ const WAKE = {
 };
 const QUIET_OFF = 120000; // 2 phút không hỏi gì thì tự tắt
 const HUNG = 15000; // đang nghe liên tục mà chừng này không có gì: mở lại micro
-const MIC_WAIT = 12000; // bấm micro mà quá lâu không có gì: trình duyệt trong Zalo, Messenger… hay im luôn, không báo lỗi
 const PAUSE = 1500; // nói xong mà máy chưa chốt câu: chừng này không có thêm chữ thì gửi luôn
 const STOP = { vi: /^(thôi|thôi nhé|tắt đi|tắt mic|dừng lại|tạm biệt( sen)?)$/iu, en: /^(stop|stop listening|goodbye|bye)$/iu, 'zh-CN': /^(停|别听了|再见)$/u };
 // Một tiếng lẻ ("ừ", tiếng ồn) thì không gửi, đỡ tốn lượt hỏi.
@@ -30,13 +28,6 @@ export function afterWake(text, code = lang) {
   return found ? text.slice(found[0].length).trim() : null;
 }
 
-// Mỗi lần nghe một câu (continuous = false): máy chốt câu nhanh hơn, ít bị đơ hơn trên Android.
-function recognizer(interimResults = false) {
-  const rec = new Recognition();
-  Object.assign(rec, { lang: VOICE[lang] ?? 'vi-VN', continuous: false, interimResults, maxAlternatives: 1 });
-  return rec;
-}
-const micProblem = (code) => toast(t(['not-allowed', 'service-not-allowed'].includes(code) ? 'sen.micDenied' : 'sen.micError'), 'error');
 
 /* ----- nghe liên tục ----- */
 let ears = null; // { rec, paused, timer, fails }
@@ -148,6 +139,7 @@ export function startListening() {
   if (!Recognition || !chatOn() || !getUser()) return;
   stopListening();
   stopSpeaking();
+  takeMic(() => stopListening());
   ears = { rec: null, paused: false, timer: 0, watch: 0, fails: 0 };
   warmUp();
   quietTimer();

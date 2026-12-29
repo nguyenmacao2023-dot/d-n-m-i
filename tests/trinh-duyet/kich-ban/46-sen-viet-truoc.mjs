@@ -56,6 +56,7 @@ export default [
     await write(page);
     x.s.state.help = { ...WRITTEN, title: 'Phòng Iao Hon 2800' };
     await page.fill('[data-compose] [name=price]', '2600');
+    await x.rest(page);
     await page.click('[data-style=short]');
     await page.waitForFunction(() => document.querySelector('[data-compose] [name=title]').value === 'Phòng Iao Hon 2800');
     x.same(await value(page, 'price'), '2600', 'Viết gọn mà ghi đè giá người đăng đã sửa');
@@ -138,6 +139,7 @@ export default [
     const page = await x.open('#/dang-tin', { user: WHO.lan });
     await write(page);
     await page.fill('[data-compose] [name=phone]', '66123456');
+    await x.rest(page);
     await page.click('[data-see-shelf]');
     const sheet = page.locator('#sheet');
     await sheet.locator('[data-preview]').waitFor();
@@ -197,6 +199,8 @@ export default [
       await check('gõ');
       await write(page);
       await check('xem lại');
+      await x.rest(page);
+      await check('sửa thêm');
     }
   }],
 ];

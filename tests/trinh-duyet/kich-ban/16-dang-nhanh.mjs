@@ -51,6 +51,7 @@ export default [
   ['tên người bán và link bài gốc: hiện trên tin đã đăng, link lạ bị chặn', async (x) => {
     const guest = await x.open('#/dang-nhanh');
     await x.compose(guest, 'Thanh lý nồi cơm còn mới, lấy tại Taipa', '6612 3456');
+    await x.rest(guest);
     await guest.locator('[data-more] summary').click();
     await guest.fill('[data-quick] [name=seller]', 'Chị Bình');
     await guest.fill('[data-quick] [name=source]', 'https://trang-la.example/x');

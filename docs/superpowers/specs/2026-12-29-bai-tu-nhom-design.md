@@ -30,7 +30,7 @@ Chủ dự án là thành viên (không phải quản trị viên) của một n
 
 ## Hai cửa vào, chung một bot
 
-- **Đợt 1, trang gửi 2 lần bấm:** một trang riêng, ngắn, để dán vào bài mời trong nhóm. Chọn ảnh chụp, bấm Gửi, hết. `#/dang-nhanh` giữ nguyên cho người muốn tự viết. Hiện nay gửi một ảnh chụp ở `#/dang-nhanh` mất 5 lần bấm: chọn loại, chọn ảnh, cho Sen đọc, xem lại rồi gửi, xác nhận số và vị trí rồi gửi. Dùng lại phần Sen đọc ảnh, viết, hỏi lại và báo quản trị viên đã có. Làm thêm sổ ghi.
+- **Đợt 1, trang gửi 2 lần bấm:** một trang riêng, ngắn, để dán vào bài mời trong nhóm. Chọn ảnh chụp, bấm Gửi, hết. `#/dang-nhanh` giữ nguyên cho người muốn tự viết. Gửi một ảnh chụp ở `#/dang-nhanh` còn 4 lần bấm: chọn loại, chọn ảnh, cho Sen đọc, xem lại rồi gửi (trước 29/12/2026 là 5, đã bỏ bảng hỏi lại số và vị trí). Dùng lại phần Sen đọc ảnh, viết, hỏi lại và báo quản trị viên đã có. Làm thêm sổ ghi.
 - **Đợt 2, Messenger:** Trang Facebook Chợ Việt Macao, tin nhắn đến được chuyển tới một Edge Function. Dùng chung phần viết, hỏi, sổ và duyệt của đợt 1. Bot chỉ trả lời người đã nhắn trước, trong 24 giờ kể từ tin cuối của họ. Thử nối Trang ngay đầu đợt, trước khi viết phần còn lại: tài liệu Meta nói bot chỉ phục vụ Trang của chính mình không phải xin duyệt ứng dụng, nhưng chưa thử thật. Khóa của Trang nằm trong secret của Supabase, không nằm trong kho.
 
 ## Quy tắc

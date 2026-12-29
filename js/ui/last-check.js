@@ -1,4 +1,5 @@
-// Hỏi lại ngay trước khi gửi: số điện thoại đã đúng chưa, có muốn gắn vị trí không. Dùng chung cho Đăng nhanh và Đăng tin.
+// Hỏi lại ngay trước khi gửi: số điện thoại đã đúng chưa, có muốn gắn vị trí không (biểu mẫu Đăng tin).
+// Màn đăng cùng Sen chỉ mượn phần bản đồ, khi người đăng tự bấm gắn vị trí (only).
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
@@ -9,20 +10,20 @@ import { zoneOf, zoneName, findZone } from '../services/vn-map.js';
 const bare = (phone) => phone.replace(/[ .()-]/g, '');
 
 /** phone: null thì không hỏi số. optional: được để trống số (ảnh chụp đã có số). found: số lấy từ trong bài, chưa phải người gửi điền vào ô.
-    place: vị trí đã gắn sẵn (hoặc null); undefined thì không hỏi vị trí.
+    place: vị trí đã gắn sẵn (hoặc null); undefined thì không hỏi vị trí. only: chỉ chọn vị trí, mở bản đồ luôn.
     Trả về { phone, place }, hoặc null khi người gửi quay lại sửa. Chọn "Gần đúng" thì điểm thật không rời khỏi bảng này. */
-export function lastCheck({ phone = null, optional = false, found = false, place, send }) {
+export function lastCheck({ phone = null, optional = false, found = false, place, only = false, send }) {
   return new Promise((resolve) => {
     let answer = null;
-    let near = place?.near ?? true;
     let raw = place?.lat !== undefined && !place.near ? { lat: place.lat, lng: place.lng } : null; // điểm vừa chọn, chỉ nằm trên máy
+    let near = !raw; // đã ghim chính xác thì phải hiện đúng là chính xác, đừng ghi gần đúng
     let at = place?.lat !== undefined ? place : null;
     let view = null;
     const asksPlace = place !== undefined;
-    const sheet = openSheet(t('check.title'), html`<form class="form last-check" novalidate data-last-check>
+    const sheet = openSheet(t(only ? 'check.placeOnly' : 'check.title'), html`<form class="form last-check" novalidate data-last-check>
       ${phone !== null && html`<section class="card" data-check-phone><label class="field"><span>${icon('phone')}<b>${t('check.phone')}</b></span><small id="check-phone-note">${t(found ? 'check.phoneFound' : phone ? 'check.phoneRight' : optional ? 'check.phoneShot' : 'check.phoneNone')}</small>
         <input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${phone}" placeholder="+853 6xxx xxxx" aria-describedby="check-phone-note"></label></section>`}
-      ${asksPlace && html`<section class="card" data-check-place><p class="last-check-head">${icon('map-pin')}<b>${t('check.place')}</b></p><small>${t('check.placeWhy')}</small>
+      ${asksPlace && html`<section class="card" data-check-place>${!only && html`<p class="last-check-head">${icon('map-pin')}<b>${t('check.place')}</b></p><small>${t('check.placeWhy')}</small>`}
         <button type="button" class="btn btn-quiet btn-block" data-yes>${icon('map-pin')}${t('check.placeYes')}</button>
         <div data-place-part hidden>
           <div class="place-mode" role="group" aria-label="${t('room.where')}"><div class="chips chips-fit">${['near', 'exact'].map((m) => html`<button type="button" class="chip" data-far="${m}" aria-pressed="false">${t(`room.where.${m}`)}</button>`)}</div><small data-far-note role="status"></small></div>
@@ -82,6 +83,7 @@ export function lastCheck({ phone = null, optional = false, found = false, place
     form.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b?.matches('[data-yes]')) openMap();
+      if (b?.matches('[data-no]') && only) { answer = { phone: '', place: null }; closeSheet(); return; }
       if (b?.matches('[data-no]')) { raw = null; at = null; say(); paint(); $('[data-place-part]').hidden = true; $('[data-yes]').hidden = false; $('[data-yes]').focus(); }
       if (b?.matches('[data-here]')) locate(b);
       if (b?.matches('[data-far]')) {
@@ -103,6 +105,6 @@ export function lastCheck({ phone = null, optional = false, found = false, place
       closeSheet();
     });
     sheet.addEventListener('close', () => resolve(answer), { once: true });
-    if (at) openMap();
+    if (at || only) openMap();
   });
 }

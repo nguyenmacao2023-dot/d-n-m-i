@@ -146,6 +146,8 @@ export function createTest({ browser, app, origin }) {
       await page.locator('[data-review]').waitFor();
       if (phone !== null) await page.fill('[data-compose] [name=phone]', phone);
     },
+    /** Bước xem lại chỉ có ba ô; các ô khác, vị trí, link và nút xem trước nằm trong phần "Xem và sửa thêm". */
+    rest: (page) => page.locator('[data-rest]:not([open]) > summary').click(),
     toast: (page, text) => page.locator('#toast').filter({ hasText: text }).waitFor(),
     async finish(failed, name, folder) {
       if (failed && folder) for (const [i, c] of contexts.entries()) for (const p of c.pages()) { const path = join(folder, `qa-hong-${name.replace(/[^\p{L}\d]+/gu, '-').slice(0, 60)}-${i}.png`); await p.screenshot({ path }).then(() => shots.push(path), () => {}); }
