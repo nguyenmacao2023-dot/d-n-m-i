@@ -52,6 +52,9 @@ test('chuyện đời thường: không lôi bài luật vào', () => {
 
 test('đổi chủ: bài về đổi chủ đứng đầu, không phải bài hộ chiếu', () => {
   assert.equal(top('đổi chủ có phải về việt nam không', 1)[0], 'nghi-viec-6-thang');
+  // Bài này nói rõ lao động phổ thông phải vào từ bên ngoài Macao; thiếu nó thì AI trả lời "không phải về".
+  assert.ok(top('đổi chủ có phải về việt nam không').includes('visa-giay-phep-nhap-canh'));
+  assert.ok(top('muốn chuyển sang chủ khác').includes('visa-giay-phep-nhap-canh'));
 });
 
 test('hỏi nối: câu ngắn thì nhìn lại câu trước', () => {

@@ -149,6 +149,28 @@ test('AI báo đã dựa vào mục nào: chỉ nhận số mục có thật, kh
   assert.deepEqual((await ask()).use, [], 'Không gửi tài liệu thì không có mục nào');
 });
 
+test('AI trả lời theo tài liệu mà quên ghi mục: so chữ để biết đã dựa vào mục nào', async () => {
+  reset();
+  const docs = '[1] Lương tối thiểu 7.280 MOP mỗi tháng từ 1/1/2026 (luật và quy định Macao, kiểm tra ngày 23/12/2026)\nLuật 14/2025 nâng lương tối thiểu lên 7.280 MOP mỗi tháng, 280 MOP mỗi ngày. Thấy thấp hơn thì hỏi DSAL: 2871 7810.\n[2] Khám bệnh thường ở trạm y tế công (thủ tục ở Macao, kiểm tra ngày 24/12/2026)\nNgười có nhu cầu khám bệnh cơ bản. Đăng ký tại quầy, hoặc lấy số qua ứng dụng.';
+  for (const [reply, want] of [
+    ['Từ 1/1/2026 lương tối thiểu là 7.280 MOP mỗi tháng, tính ra 280 MOP mỗi ngày nha.', [1]],
+    ['Bạn đăng ký tại quầy, hoặc lấy số qua ứng dụng cũng được.', [2]],
+    ['Sen chưa có thông tin chắc về chuyện này nha bạn.', []],
+    ['Kho cá thì ướp nước màu trước, để lửa riu riu.', []],
+  ]) {
+    model = says(JSON.stringify({ reply, use: [] }));
+    assert.deepEqual((await ask(undefined, { docs })).use, want, reply);
+  }
+});
+
+test('luật, giấy tờ, sức khỏe: lời dặn cấm suy ra điều tài liệu không nói, cấm mở đầu bằng câu đùa', async () => {
+  reset(); model = says('{"reply":"ok"}');
+  await ask();
+  const said = sent().messages[0].content;
+  assert.match(said, /không tự suy ra/);
+  assert.match(said, /vào thẳng câu trả lời/);
+});
+
 test('model đặt riêng không dùng được: thử model mặc định rồi mới tới dự phòng, lần sau khỏi thử lại', async () => {
   reset();
   const usual = handler;

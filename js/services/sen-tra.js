@@ -28,7 +28,7 @@ const KEYS = {
   'lam-7-nam-co-the-cu-tru': '(7|bay) nam|nhap (tich|quoc tich)|thuong tru|cu dan|the cu tru|quoc tich macau?o?|dinh cu|o lai luon',
   'thue-luong-2026': 'thue( luong| thu nhap)?( bao nhieu)?|dong thue|hoan thue|khai thue',
   'phi-tuyen-dung-chu-tra': 'phi tuyen( dung)?|tien tuyen dung|200 (mop|pataca|dong)|tru (vao )?luong|chu (bat|doi|thu) .*(tien|phi)',
-  'visa-giay-phep-nhap-canh': 'visa|entry permit|nhap canh|(qua|sang|di) (macau|macao) .*(lam|can|giay)|giay phep nhap canh',
+  'visa-giay-phep-nhap-canh': 'visa|entry permit|(doi|chuyen|nhay|sang) (chu|viec|cong ty)|chu (moi|khac)|nhap canh|(qua|sang|di) (macau|macao) .*(lam|can|giay)|giay phep nhap canh',
   'vn-cong-ty-moi-gioi-khong-duoc': 'moi gioi|co (moi|lao dong)|phi moi gioi|thu (tien|phi)( cao| qua)?|tien coc|dat coc di lam|trung gian',
   'vn-khieu-nai-cong-ty-dua-di': 'cong ty (dua|lua|moi gioi|xuat khau)|xuat khau lao dong|(kien|to cao|khieu nai) .*(cong ty|moi gioi)|(cong ty|moi gioi) .*(kien|to cao|khieu nai|lua)',
   'vn-luat-di-lam-nuoc-ngoai-2027': 'luat (moi )?(ve )?di lam (viec )?(o )?nuoc ngoai|luat moi',

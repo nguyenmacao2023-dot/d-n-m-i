@@ -91,6 +91,9 @@ export default [
     x.ok(/Bây giờ \d{2}:\d{2}/.test(now), `Phải cho AI biết mấy giờ: ${now}`);
     x.ok(!JSON.stringify(x.s.state.senAsked).includes('BIMAT'), 'Giấy tờ riêng bị gửi lên máy chủ');
     x.same([a.links, a.names], [['#/phap-luat/qua-han-luu-tru'], ['Ở quá hạn bị phạt bao nhiêu?']], 'Nút mở bài gốc');
+    x.s.state.sen = { reply: 'Sen chưa có thông tin chắc nha.', topic: '', look: 'chuyện gì đó lạ', use: [1] };
+    const odd = await ask(page, 'quá hạn visa mà chủ không hay thì sao');
+    x.ok(!odd.text.includes(x.t('sen.data.lookFail')) && odd.links.length === 1, `Đã có bài gốc thì không báo tra hỏng: ${odd.text}`);
     await ask(page, 'vậy có bị cấm vào lại không');
     x.ok(x.s.state.senAsked.docs.includes('Ở quá hạn bị phạt bao nhiêu?'), 'Câu hỏi nối phải còn bài đang nói');
     await ask(page, 'chỉ mình cách kho cá đi');
