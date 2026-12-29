@@ -7,7 +7,7 @@ import { getOffice, officesNamed } from '../data/gov-places.js';
 import { PLACES } from '../data/places.js';
 import { loadBus, directRoutes, transferRoutes, timetable, runsAt, nearest, routesAt, readable, signName, metres } from './bus.js';
 import { kindName } from './vn-map.js';
-import { knownPlaces, findSpot, fullNames, notToiSan } from './sen-cho-nao.js';
+import { knownPlaces, findSpot, fullNames, offMapNames, notToiSan } from './sen-cho-nao.js';
 
 /* Loại người ta hỏi (wantedPlace trong core/sen-nhanh.js) → các loại nơi trên bản đồ, loại hợp nhất đứng trước; `name`: nhận thêm theo tên; `guide`: loại của nơi có bài giới thiệu trong ứng dụng (đứng trước hết). */
 const KINDS = {
@@ -76,6 +76,7 @@ export async function placeIndex() {
     const middle = list.length < 3 ? list[0] : list.map((x) => ({ ...x, sum: list.reduce((n, y) => n + metres(x.stop, y.stop), 0) })).sort((a, b) => a.sum - b.sum)[0];
     put(key, { name: middle.part, lat: middle.stop.lat, lng: middle.stop.lng, ...(list.some((x) => metres(x.stop, middle.stop) > NEXT_TO) && { street: true }) }, middle.part);
   }
+  for (const [name, spot] of offMapNames()) put(flat(name), spot, name);
   for (const [nick, names] of Object.entries(NICK)) { const own = [names].flat().map((x) => byName.get(x)).find(Boolean); if (own) put(flat(nick), own.spot, nick); }
   index = { full, byName, longest: Math.min(9, Math.max(...[...byName.keys()].map((k) => k.split(' ').length))) };
   return index;

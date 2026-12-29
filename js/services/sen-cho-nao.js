@@ -155,6 +155,9 @@ export function loadSpots() {
 }
 /** Tên đầy đủ (không dấu) → nơi đó, cho phần chỉ đường. Danh sách đổi khi nạp thêm quán, nơi mới. */
 export async function fullNames() { if (names) loadSpots().catch(() => {}); else await loadSpots(); return exact; }
+/** Nơi có thật mà bản đồ đang ẩn vì chưa có ảnh: [tên gọi, nơi]. Chỉ để chỉ đường tới đó, không kể và không dẫn tới trang của nơi đó. */
+export const offMapNames = () => allPlaces([], []).filter((p) => p.lat && !['dong', 'demo'].includes(p.status) && !isShown(p))
+  .flatMap((p) => { const spot = { id: p.id, name: p.name, area: p.area, lat: p.lat, lng: p.lng }; return [p.name, p.name.replace(/\s*\(.*$/, '')].flatMap(aliasesOf).map((name) => [name, spot]); });
 /** "tới sân bay" → "đến sân bay", kẻo nghe thành khu Toi San. Số chữ giữ nguyên. */
 export const notToiSan = (text) => text.replace(TO_YARD, 'đến ');
 export async function findSpot(text) {
