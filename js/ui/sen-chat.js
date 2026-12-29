@@ -103,7 +103,7 @@ async function reply(text, { onWait, onText } = {}) {
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
   if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
-  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(said, found) : { content: look && facts ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(said, found) : { content: look && facts && !cards.length ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
