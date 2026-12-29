@@ -151,3 +151,53 @@ test('hỏi mẫu trong hơn 10.000 câu tự sinh: không câu nào đáp sai, 
   assert.deepEqual(rows.filter((r) => r.kq === 'sai').map((r) => `${r.loai}: ${r.q} → ${r.a}`), []);
   assert.ok(rows.filter((r) => r.kq === 'ai-').length <= rows.length * 0.02, 'nhiều câu AI phải tự đoán');
 });
+
+test('câu nói đời thường: không trả lời lạc điều được hỏi', async () => {
+  assert.ok((await ask('chợ đỏ mấy giờ đông nhất')).ai, 'hỏi giờ đông khách, không phải hỏi ở đâu');
+  assert.ok((await ask('trễ giờ làm muốn ra trạm y tế buổi tối có mở không')).ai, 'hỏi giờ mở, không phải hỏi thủ tục khám');
+  for (const q of ['thuế thu nhập lương 8000 mop đóng bao nhiêu', 'hút thuốc phạt 1500 mop hay bao nhiêu']) assert.equal(nhanh.parseMoney(q), null, q);
+  assert.deepEqual(nhanh.parseMoney('lương 8000 mop bằng bao nhiêu tiền việt')?.from, 'MOP');
+  await each([
+    ['tết này em được nghỉ mấy ngày', /3 ngày.*6\/2.*8\/2/s, '#/lich'], ['tết âm macao nghỉ mấy ngày', /3 ngày/, '#/lich'],
+    ['gửi tiền về việt nam chỗ nào rẻ nhất', /So chỗ gửi tiền|gửi tiền/i], ['mua nước mắm ở đâu', /nước mắm/, 'kham-pha?q='],
+  ]);
+  for (const q of ['gửi tiền về việt nam chỗ nào rẻ nhất', 'tìm chỗ gửi tiền về việt nam ở hắc sao bản']) assert.match((await ask(q)).text, /bản đồ trong ứng dụng chưa có tiệm chuyển tiền.*nhận được nhiều nhất/s, q);
+});
+
+test('hỏi một tuyến có qua một chỗ không thì nói có hay không, kèm trạm', async () => {
+  await each([
+    ['xe 26a có qua chợ đỏ không', /tuyến 26A.*Chợ Đỏ/i, 'tuyen/26A'], ['xe buýt số 3 có tới cửa khẩu không', /Dạ có.*tuyến 3 .*trạm/i, 'tuyen/3'],
+    ['tuyến 26A có đi sân bay không', /tuyến 26A/i, 'tuyen/26A'], ['xe 3 có ra hắc sa không', /tuyến 3 không/i, 'tuyen/3'],
+  ]);
+  assert.equal(nhanh.busAsked('xe 26a có qua chợ đỏ không'), '26a');
+});
+
+test('hỏi xe chạy đêm thì kể các tuyến đêm kèm giờ', async () => {
+  for (const q of ['xe nào chạy cả đêm', 'có xe buýt đêm không', 'xe buýt nào chạy khuya', 'nửa đêm còn xe buýt không', 'tuyến xe đêm']) { const a = await ask(q); assert.match(a.text, /N1A: chạy vòng.*\d\d:\d\d/s, `${q} → ${a.text}`); }
+  for (const q of ['đêm nay trời lạnh không', 'làm ca đêm về bằng xe gì']) assert.doesNotMatch((await ask(q)).text, /N1A/, q);
+});
+
+test('nói theo thói quen mà vẫn ra đúng thứ đang có trong ứng dụng', () => each([
+  ['lễ phục sinh macao nghỉ không', /Thứ Sáu Tuần Thánh.*26\/3/s, '#/lich'], ['phục sinh năm sau ngày nào', /Tuần Thánh/, '#/lich'],
+  ['từ sân bay về hựu hán có mấy cách', /tuyến/i, 'xe-buyt'], ['từ sân bay ra cửa khẩu có mấy cách đi', /tuyến/i, 'xe-buyt'],
+  ['muốn đi bar nhẹ nhàng ở taipa', /Bar/, '#/'], ['chỗ ngắm hoàng hôn đẹp', /Quan Âm/, '#/dia-diem/'], ['có chỗ nào ngắm hoàng hôn đẹp mà không tốn tiền', /chưa rõ chỗ nào.*Quan Âm/s, '#/dia-diem/'],
+  ['trời mưa thì đi đâu chơi trong nhà', /Bảo tàng/, '#/dia-diem/'], ['khu nhà taipa ở đâu', /Dãy nhà Bồ Đào Nha/, 'nha-taipa'],
+]));
+
+test('AI lỡ nói "Sen chưa có danh sách" mà kết quả hiện ngay dưới thì bỏ câu đó đi', async () => {
+  const { withoutDenial } = await import('../js/core/sen-loi.js');
+  assert.equal(withoutDenial('Sen chưa có danh sách quán bún bò ở Macao để biết chỗ nào nấu giống Huế nhất. Bạn muốn Sen tìm quán bún bò gần đây không?'), '');
+  assert.equal(withoutDenial('Sen chưa có lịch sự kiện cuối tuần trong tay, bạn muốn Sen kiếm ý tưởng đi chơi không nè?'), '');
+  assert.equal(withoutDenial('Hình bị mờ hả bạn? Sen chưa rõ phần này, bạn xem mục Trợ giúp nha.'), 'Hình bị mờ hả bạn?');
+  for (const s of ['Thời gian gửi đồ còn tùy hãng, Sen chưa có số chắc. Bạn hỏi thẳng họ nha.', 'Thèm bún bò Huế hả, mấy quán này nè.', 'Ứng dụng chưa có gọi trực tiếp cho người bán.']) assert.equal(withoutDenial(s), s);
+});
+
+test('mẫu tra cứu dặn AI ghi vào look thì ứng dụng phải trả lời được', async () => {
+  const guide = readFileSync(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
+  for (const look of ['chỗ ngắm hoàng hôn ở đâu', 'xe buýt đêm', 'bảo tàng ở đâu', 'quán bar ở đâu']) { assert.ok(guide.includes(`"${look}"`), look); assert.ok(!(await ask(look)).ai, look); }
+  assert.ok(guide.includes('"xe buýt số [26A] có qua [Chợ Đỏ] không"'));
+  assert.ok(!(await ask('xe buýt số 26A có qua Chợ Đỏ không')).ai);
+  assert.match(guide, /Đã ghi look thì reply đừng nói "Sen chưa có"/);
+  assert.match(guide, /không nói tiếng nào.*tiếng Quảng Đông/);
+  assert.match(guide, /chưa có danh sách đó, mời họ hỏi bà con ở mục Cộng đồng/);
+});

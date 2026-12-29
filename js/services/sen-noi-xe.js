@@ -14,7 +14,7 @@ const KINDS = {
   grocer: { kinds: ['cho-viet', 'cua-hang', 'rau-thit'] }, viet: { kinds: ['quan-an', 'vietnamese'] }, cafe: { kinds: ['cafe'] },
   temple: { kinds: ['temple'], guide: 'worship', name: /\b(chua|mieu|den) / }, church: { kinds: ['church'], guide: 'worship', name: /\bnha tho\b/ }, museum: { kinds: ['museum'], guide: 'museum', name: /\bbao tang\b/ }, library: { kinds: ['library'], name: /\bthu vien\b/ },
   market: { kinds: ['cho-viet', 'market', 'mall'] }, mall: { kinds: ['mall'] }, hospital: { kinds: ['y-te'] }, park: { kinds: ['cong-vien', 'park'], name: /^(cong vien|vuon)\b/ },
-  cinema: { kinds: [], name: /\b(cinemas?|cinematheque|cineteatro|rap)\b/ }, view: { kinds: ['viewpoint'], guide: 'photo' }, family: { kinds: ['family', 'cong-vien'], guide: 'fun' },
+  cinema: { kinds: [], name: /\b(cinemas?|cinematheque|cineteatro|rap)\b/ }, view: { kinds: ['viewpoint'], guide: 'photo' }, sunset: { kinds: [], name: /\btuong .*quan am\b|\b(miradouro|observatory|seawall|waterfront)\b/ }, family: { kinds: ['family', 'cong-vien'], guide: 'fun' },
   fun: { kinds: ['tham-quan'], guide: 'photo' }, hotel: { kinds: ['hotel', 'resort'] }, casino: { kinds: ['resort'] }, bar: { kinds: ['bar', 'lounge', 'club'] }, lrt: { kinds: ['lrt'] },
   beauty: { kinds: ['lam-dep'] }, sewing: { kinds: ['sua-do'] }, repair: { kinds: ['sua-chua'] }, ship: { kinds: ['gui-do'] }, sim: { kinds: ['sim'] }, remit: { kinds: ['chuyen-tien'] },
 };
@@ -84,6 +84,20 @@ export async function routesNear(to) {
   const found = new Map();
   for (const { stop, far } of nearest(bus, to, 12)) if (far <= 400) for (const { route } of routesAt(stop)) if (!found.has(route.id)) found.set(route.id, route);
   return [...found.values()].sort((a, b) => runsAt(b, clock) - runsAt(a, clock)).slice(0, 10).map((r) => r.id);
+}
+/** Tuyến này có trạm nào cách một chỗ không quá 400 m (như routesNear). Trả { route, stop, far }; không có trạm gần thì stop rỗng; không có tuyến đó thì null. */
+export async function passes(number, to) {
+  const { routes } = await loadBus();
+  const route = routes.find((r) => fold(r.id) === number);
+  if (!route) return null;
+  const [{ stop, far }] = nearest({ stops: route.dirs.flatMap((d) => d.stops) }, to, 1);
+  return { route, stop: far <= 400 ? bare(stop) : '', far };
+}
+/** Các tuyến chạy đêm (số bắt đầu bằng N): ["N1A: … – …, 00:00 – 06:00"]. */
+export async function nightRoutes() {
+  const { routes } = await loadBus();
+  const end = (zh) => readable(zh) || signName(zh) || zh;
+  return routes.filter((r) => /^N\d/.test(r.id)).map((r) => { const x = timetable(r).find((y) => y.first); return `${r.id}: ${r.loop ? t('sen.data.nightLoop', { from: end(r.dirs[0].from) }) : `${end(r.dirs[0].from)} – ${end(r.dirs[0].to)}`}${x ? `, ${x.first} – ${x.last}` : ''}`; });
 }
 /** Giờ chuyến đầu, chuyến cuối theo lịch: ["Mỗi ngày: 06:00 – 23:45"]. */
 export async function busHours(number) {

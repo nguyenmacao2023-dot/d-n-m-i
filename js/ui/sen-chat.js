@@ -6,7 +6,7 @@ import { getUser } from '../services/session.js';
 import { askSen, wakeSen } from '../services/supabase.js';
 import { TOPICS, topicSteps } from '../data/guide.js';
 import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
-import { readSounds, emptyPromise } from '../core/sen-loi.js';
+import { readSounds, emptyPromise, withoutDenial } from '../core/sen-loi.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canPhoneSpeak, setPace } from './speak.js';
 import { wakeVoice } from './giong-sen.js';
@@ -33,6 +33,7 @@ const quickAnswer = (text) => (lang === 'vi' ? topicSteps(quickTopic(text)) : nu
 // Lời dẫn của AI đứng trước kết quả tra được; bỏ chữ "Dạ" thứ hai cho khỏi lặp.
 function withLead(reply, found) {
   if (!found.content) return { ...found, content: reply };
+  if (!reply) return found;
   const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
@@ -104,7 +105,7 @@ async function reply(text, { onWait, onText } = {}) {
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
   if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
-  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(found.content && !/^bài:/.test(ai.look) ? withoutDenial(said) : said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);

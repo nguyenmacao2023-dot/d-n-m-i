@@ -2,7 +2,7 @@
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
-import { tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
+import { tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, passAsked, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -25,7 +25,7 @@ import { findSpot, placeAsked, spotNear, zoneAround, loadSpots, detailAsked } fr
 import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
-import { placesOf, rideEnd, rides, routesNear, busHours } from './sen-noi-xe.js';
+import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes } from './sen-noi-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { readPapers } from '../core/mine.js';
@@ -185,6 +185,19 @@ async function hours(number) {
   if (!found?.lines.length) return bus(number);
   return text_([t('sen.data.hours', { n: found.route.id }), ...found.lines, t('sen.data.hoursNote')].join('\n'), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(found.route.id)}`, title: t('sen.data.openRoute') }]);
 }
+/** "xe 26a có qua chợ đỏ không". Không rõ chỗ đó là đâu thì null. */
+async function busPasses({ number, to }) {
+  const spot = await rideEnd(to);
+  const found = spot && await passes(number, spot);
+  if (!found) return null;
+  const others = found.stop ? [] : await routesNear(spot);
+  const said = { n: found.route.id, name: spot.name, stop: found.stop, far: Math.max(10, Math.round(found.far / 10) * 10), list: others.join(', ') };
+  return text_(t(found.stop ? 'sen.data.busPasses' : others.length ? 'sen.data.busNotPass' : 'sen.data.busNotNear', said), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(found.route.id)}`, title: t('sen.data.openRoute') }]);
+}
+async function nightBus() {
+  const lines = await nightRoutes();
+  return lines.length ? text_([t('sen.data.nightBus'), ...lines].join('\n'), [{ href: '#/xe-buyt', title: t('sen.data.openBus') }]) : null;
+}
 /** "từ cam lùng tới venetian bằng xe gì". Không rõ một trong hai chỗ là đâu thì null, để AI hỏi lại. */
 async function trip({ from, to }) {
   const [a, b] = await Promise.all([from && rideEnd(from), rideEnd(to)]);
@@ -206,8 +219,9 @@ async function placeList({ id }, text) {
   const from = found && inMacao(found) ? found : null;
   const items = placesOf(id, { from, area: filtersOf(text).area }).map((p) => ({ href: p.href, title: p.title, sub: [p.type, p.area, from && p.far !== null && t('sen.data.metres', { n: Math.round(p.far / 10) * 10 })].filter(Boolean).join(', ') }));
   // Bản đồ chưa có chỗ nào loại đó: món Việt thì còn tin bà con đăng, thứ khác thì nói thật.
+  if (!items.length && id === 'remit') { const how = howTo(byCode('cách: so-gui-tien')); return { ...how, content: [t('sen.data.noRemit'), ...how.content.split('\n').slice(1)].join('\n') }; } // chưa có danh sách tiệm chuyển tiền, nhưng có trang so chỗ nào lợi hơn
   if (!items.length) return id === 'viet' ? listings('am-thuc', 'sen.data.foodPosts', withSpot(text)) : text_(t(/sieu thi/.test(fold(text)) ? 'sen.data.noSupermarket' : 'sen.data.nonePlaces'), [{ href: '#/ban-do', title: t('sen.data.openMap') }]);
-  const intro = from ? (spot ? t('sen.data.placesAt', { name: spot.name }) : t('sen.data.placesNear')) : t(near ? 'sen.data.placesNoSpot' : 'sen.data.places');
+  const intro = id === 'sunset' ? t('sen.data.sunset') : from ? (spot ? t('sen.data.placesAt', { name: spot.name }) : t('sen.data.placesNear')) : t(near ? 'sen.data.placesNoSpot' : 'sen.data.places');
   // Ứng dụng chỉ có chợ, chưa có danh sách siêu thị: nói trước cho khỏi tưởng nhầm.
   return list(/sieu thi/.test(fold(text)) ? `${t('sen.data.noSupermarket')} ${noYes(intro)}` : intro, items, { href: '#/ban-do', title: t('sen.data.openMap') }, Boolean(from && !spot));
 }
@@ -250,9 +264,7 @@ function known(spot) {
 const phoneText = (o) => (o.tel ?? []).map(([n]) => n).join(', ');
 /** Hỏi số điện thoại, giờ mở cửa, "là chỗ gì". Không phải ba điều đó thì null. */
 function detail(place_, want) {
-  // Mốc quen trùng với một điểm có bài giới thiệu (Vòng xoay Ba Ngọn Đèn) thì lấy bài đó.
-  const twin = place_.kind === 'mark' && PLACES.find((p) => fold(p.name) === fold(place_.name));
-  const spot = twin ? { ...place_, id: twin.id, kind: 'place', href: `#/dia-diem/${twin.id}`, type: '' } : place_;
+  const spot = place_.twin ? { ...place_, id: place_.twin, kind: 'place', href: `#/dia-diem/${place_.twin}`, type: '' } : place_;
   if (want === 'where' || spot.kind === 'zone' || spot.kind === 'mark') return null;
   if (spot.kind === 'office' && (want !== 'what' || getOffice(spot.id).does?.length)) return office(getOffice(spot.id), want);
   const { phone, hours, today, about: story } = known(spot);
@@ -301,12 +313,18 @@ async function stormWeather() {
 }
 
 const dayOff = (e) => t(e.must ? 'sen.data.offMust' : e.official ? 'sen.data.offGov' : 'sen.data.offNone');
-function countdown(id, off = false) {
+function countdown(id, off = false, easter = false) {
   const today = todayInMacao();
   const event = eventsFrom(today).find((e) => e.id === id);
   if (!event) return null;
-  const line = t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() });
+  const line = t('sen.data.countdown', { name: easter ? t('sen.data.easter', { name: event.name }) : event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() });
   return text_(off ? `${line} ${dayOff(event)}` : line, [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
+}
+/** "Tết này em được nghỉ mấy ngày": ba ngày mùng 1, 2, 3 trong bảng nghỉ của Macao. */
+const tetOffAsked = (text) => { const said = fold(text); return /\btet\b(?! (tay|duong|trung thu|doan ngo|nguyen tieu|trung duong))/.test(said) && /\bnghi\b/.test(said) && /\b(may ngay|bao nhieu ngay|bao lau|ngay nao|hom nao|tu ngay|den ngay)\b/.test(said) && !/\b(viet nam|phep|ve que|xin)\b/.test(said); };
+function tetOff() {
+  const first = eventsFrom(todayInMacao()).filter((e) => e.must && /^lny-\d$/.test(e.id)).slice(0, 3);
+  return first.length < 3 ? null : text_(t('sen.data.tetOff', { n: first.length, days: first.map((e) => dayText(e.day)).join('; ') }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
 }
 const plainName = (name) => fold(name).replace(/\(.*?\)/g, ' ').replace(/ \d+\/\d+ *$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const DAY_WORDS = new Set('sen oi cho minh em toi hoi da vay nhi a ta nha la ngay may hom nao thu roi vao bao gio khi toi den con nhieu lau nua nam nay sau co duoc nghi khong ko lam le mung tet macao macau o day thi the chu'.split(' '));
@@ -315,9 +333,9 @@ function dayAsked(text) {
   const said = ` ${plainName(text)} `;
   const off = /\bnghi\b/.test(said);
   if (!off && !/\b(ngay (may|nao)|hom nao|thu may|bao gio|khi nao|bao nhieu ngay|may ngay|bao lau)\b/.test(said)) return null;
-  const named = eventsFrom(todayInMacao()).filter((e) => !e.civil).map((e) => ({ e, name: plainName(e.name) })).flatMap(({ e, name }) => [{ e, name }, ...(/ nguyen dan$/.test(name) ? [{ e, name: name.replace(/ nguyen dan$/, '') }] : []), ...(/^(le|ngay|tet) /.test(name) ? [{ e, name: name.replace(/^(le|ngay|tet) /, '') }] : [])])
+  const named = eventsFrom(todayInMacao()).filter((e) => !e.civil).map((e) => ({ e, name: plainName(e.name) })).flatMap(({ e, name }) => [{ e, name }, ...(e.id === 'good-friday' ? [{ e, name: 'phuc sinh', easter: true }] : []), ...(/ nguyen dan$/.test(name) ? [{ e, name: name.replace(/ nguyen dan$/, '') }] : []), ...(/^(le|ngay|tet) /.test(name) ? [{ e, name: name.replace(/^(le|ngay|tet) /, '') }] : [])])
     .filter(({ name }) => said.includes(` ${name} `)).sort((a, b) => b.name.length - a.name.length)[0];
-  return named && said.replace(` ${named.name} `, ' ').split(' ').every((w) => !w || DAY_WORDS.has(w)) ? { id: named.e.id, off } : null;
+  return named && said.replace(` ${named.name} `, ' ').split(' ').every((w) => !w || DAY_WORDS.has(w)) ? { id: named.e.id, off, easter: named.easter } : null;
 }
 
 /** "rằm tháng này hôm nào": ngày dương của rằm hay mùng 1, tháng âm này và tháng âm sau (hoặc đúng tháng người ta hỏi). */
@@ -489,6 +507,10 @@ export async function dataAnswer(text, { loose = false } = {}) {
     if (moon) return lunarDays(moon);
     const wanted = phraseAsked(text);
     if (wanted !== null) return phrase(wanted, loose, text);
+    if (nightBusAsked(text)) return await nightBus();
+    const passing = passAsked(text);
+    const pass = passing && await busPasses(passing);
+    if (pass) return pass;
     const number = busAsked(text);
     if (number) return await (busHoursAsked(text) ? hours(number) : bus(number));
     if (timeInVietnam(text)) return text_(t('sen.data.timeVn', { time: clockIn('Asia/Ho_Chi_Minh', new Date()), here: clockIn('Asia/Macau', new Date()) }));
@@ -513,9 +535,10 @@ export async function dataAnswer(text, { loose = false } = {}) {
     // "tìm mua nước mắm": chưa có tiệm nào trên bản đồ thì tìm trong tin rao; "tìm mua cà phê" không phải tìm quán cà phê.
     if (sort && !(item && /\bmua\b/.test(fold(text)) && (sort.id !== 'grocer' || !placesOf('grocer').length))) return await placeList(sort, text);
     if (item && !['food', 'room', 'job'].includes(dataKind(text))) return await selling(item);
+    if (tetOffAsked(text)) return tetOff();
     const named = dayAsked(text);
     const event = named?.id ?? countdownTo(text);
-    const counted = event && countdown(event, named?.off);
+    const counted = event && countdown(event, named?.off, named?.easter);
     if (counted) return counted;
     const math = sum(text);
     if (math) return text_(t('sen.data.sum', { a: formatNumber(math.a), op: math.op, b: formatNumber(math.b), value: formatNumber(math.value) }));
