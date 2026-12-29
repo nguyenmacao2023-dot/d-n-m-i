@@ -121,9 +121,15 @@ price chỉ là con số. currency là một trong MOP, HKD, CNY, USD, VND. area
 
 type Part = { text: string } | { image: string };
 
-async function askClaude(parts: Part[], slugs: string[]) {
-  const client = new Anthropic({ apiKey: KEY, timeout: 120000, maxRetries: 1 });
-  const reply = await client.beta.messages.create({
+async function askClaude(parts: Part[], slugs: string[], until: number) {
+  // Một hạn chung cho cả lượt gọi lại của SDK: tính riêng từng lượt thì hai lượt vượt quá giờ người duyệt chờ.
+  const wait = until - Date.now();
+  const client = new Anthropic({ apiKey: KEY, timeout: wait, maxRetries: 1 });
+  const stop = new AbortController();
+  let timer;
+  // SDK có thể đang nghỉ chờ gọi lại (tới một phút) nên không chỉ dựa vào signal: hết hạn là trả lời ngay.
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { stop.abort(); reject(new Error("ai timeout")); }, wait); });
+  const request = client.beta.messages.create({
     model: MODEL, max_tokens: 16000, system: SYSTEM,
     // Haiku chưa có chuyển mô hình dự phòng phía máy chủ.
     ...(MODEL.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
@@ -133,7 +139,8 @@ async function askClaude(parts: Part[], slugs: string[]) {
       const [, media_type, data] = /^data:(image\/\w+);base64,(.*)$/.exec(p.image)!;
       return { type: "image", source: { type: "base64", media_type, data } };
     }) }],
-  });
+  }, { signal: stop.signal });
+  const reply = await Promise.race([request, late]).finally(() => clearTimeout(timer));
   const text = reply.content.find((b: { type: string }) => b.type === "text");
   return reply.stop_reason === "end_turn" && text?.type === "text" ? JSON.parse(text.text).posts : null;
 }
@@ -244,7 +251,7 @@ async function write(post: Post, categories: Category[]) {
   const until = started + 130000;
   const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), XAI_MODEL.startsWith("gpt-") ? started + 80000 : until);
   const spare = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), until, "minimax-m4");
-  const posts = KEY ? await askClaude(parts, slugs) : await full(reseller).then((out) => out ?? Promise.reject(new Error("ai empty"))).catch((error) => {
+  const posts = KEY ? await askClaude(parts, slugs, until) : await full(reseller).then((out) => out ?? Promise.reject(new Error("ai empty"))).catch((error) => {
     if (!XAI_MODEL.startsWith("gpt-")) throw error;
     console.error(`viet-tin ${XAI_MODEL}: ${error.message}`);
     return full(spare);
