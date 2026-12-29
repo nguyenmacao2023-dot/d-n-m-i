@@ -23,6 +23,7 @@ export async function storePage({ id }, query) {
   const s = await store;
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
   const mine = s.ownerId === getUser()?.id;
+  const sticker = s.isVerified && !s.isHidden && (mine || getUser()?.role === 'admin'); // tem dán cửa, xem pages/flyer.js
   const { items: all, total, hasMore } = await listings;
   const week = hasShops && mine && !s.isHidden ? await weekStats(s.id).catch(() => null) : null;
   const rents = hasShops && tradeOf(s.storeType) === 'rent';
@@ -43,7 +44,8 @@ export async function storePage({ id }, query) {
         ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
         ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>`}
       ${!isDemo && getUser()?.role === 'admin' && !(s.isHidden && !s.isVerified) && html`<nav class="card menu-list" aria-label="${t('admin.title')}"><button data-action="ask-verify" data-id="${s.id}" data-name="${s.name}" data-to="${s.isVerified ? '' : '1'}">${icon('badge-check')}<span>${t(s.isVerified ? 'admin.unverify' : 'admin.verify')}</span>${icon('chevron-right')}</button></nav>`}
-      ${mine && !s.isHidden && html`<nav class="card menu-list" aria-label="${t('flyer.title')}"><a href="#/to-roi/cua-hang/${s.id}">${icon('qr-code')}<span>${t('flyer.store')}</span>${icon('chevron-right')}</a></nav>`}
+      ${((mine && !s.isHidden) || sticker) && html`<nav class="card menu-list" aria-label="${t('flyer.title')}">${mine && html`<a href="#/to-roi/cua-hang/${s.id}">${icon('qr-code')}<span>${t('flyer.store')}</span>${icon('chevron-right')}</a>`}
+        ${sticker && html`<a href="#/to-roi/tem-cua-hang/${s.id}">${icon('qr-code')}<span>${t('tem.link')}</span>${icon('chevron-right')}</a>`}</nav>`}
       ${!mine && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="store" data-id="${s.id}">${icon('flag')}<span>${t('report.store')}</span>${icon('chevron-right')}</button></nav>`}
       <div class="action-bar">${!s.areaOnly && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}${mine && !s.isHidden ? html`<a class="btn btn-primary" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>` : html`<a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${hasShops ? shopAction(s) : t('contact.title')}</a>`}</div>`,
     mount() { if (hasShops && !mine && !s.isHidden) logHit(s.id, 'view'); },

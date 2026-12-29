@@ -1,4 +1,4 @@
-// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi) và trang mời bạn bè (#/moi-ban-be).
+// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi), tem dán cửa (#/to-roi/tem-cua-hang/:id, #/to-roi/tem-ban-do/:id) và trang mời bạn bè (#/moi-ban-be).
 // Tờ rơi vẽ ngay trên máy, không gửi gì đi đâu. Trong ảnh không có số điện thoại, tên địa điểm hay vị trí ghim của tin.
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
@@ -7,6 +7,8 @@ import { areaName } from '../core/config.js';
 import { getCategory, isWanted } from '../data/categories.js';
 import { getListing, getStore } from '../services/marketplace.js';
 import { installState } from '../services/install.js';
+import { getPlace, canStick } from '../services/places.js';
+import { getUser } from '../services/session.js';
 import { shareUrl } from '../ui/actions.js';
 import { plainPrice } from '../ui/advert.js';
 import { icon } from '../ui/icons.js';
@@ -127,8 +129,45 @@ async function draw(o) {
   return { blob, noPhoto: Boolean(o.photo) && !photo };
 }
 
+/* Tem dán cửa: { url, back } hoặc null khi người này không được in. */
+const STICKERS = {
+  async 'tem-cua-hang'(id) {
+    const s = await getStore(id);
+    const me = getUser();
+    return s && s.isVerified && !s.isHidden && me && (s.ownerId === me.id || me.role === 'admin') ? { url: shareUrl(`#/cua-hang/${id}`), back: `#/cua-hang/${id}` } : null;
+  },
+  async 'tem-ban-do'(id) {
+    const p = await getPlace(id); // database chỉ trả nơi đã duyệt và chưa ẩn
+    return p && await canStick(p) ? { url: shareUrl(`#/ban-do/${id}`), back: `#/ban-do/${id}` } : null;
+  },
+};
+
+/* Chữ trên tem luôn là tiếng Việt và chữ Hán phồn thể, không theo ngôn ngữ đang chọn: người đi ngang cửa là người Việt và người Macao.
+   Vẽ bằng HTML và SVG để in ra vẫn nét. Cỡ in 10 × 10 cm, xem .tem trong css/pages.css. */
+async function stickerPage(find, id) {
+  const o = await find(id);
+  const title = t('tem.title');
+  if (!o) return { title, nav: null, body: html`${topBar({ title })}${notFound(title, t('tem.gone'))}` };
+  const { size, d } = qrPath(o.url);
+  return {
+    title, nav: null,
+    body: html`${topBar({ title, back: o.back })}<div class="flyer tem-trang">
+      <div class="tem"><div class="tem-mat">
+        <div class="tem-dau" lang="vi"><p>Quán đã có mặt trên</p><p class="tem-ten"><img src="assets/brand/icon.svg" alt="">Chợ Việt Macao</p></div>
+        <p class="tem-han" lang="zh-Hant">本店已登上澳門越南人社區網站</p>
+        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${t('tem.qr')}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>
+        <p class="tem-quet"><span lang="vi">Quét để xem quán</span> · <span lang="zh-Hant">掃碼查看本店</span></p>
+      </div></div>
+      <button class="btn btn-primary btn-block" data-print>${icon('download')}${t('tem.print')}</button>
+      <p class="muted small">${t('tem.hint')}</p>
+      <button class="btn btn-quiet btn-block" data-action="copy" data-text="${o.url}">${icon('copy')}${t('share.copy')}</button></div>`,
+    mount(root) { root.querySelector('[data-print]').addEventListener('click', () => window.print()); },
+  };
+}
+
 let last = '';
 export async function flyerPage({ kind, id }) {
+  if (Object.hasOwn(STICKERS, kind)) return stickerPage(STICKERS[kind], id);
   const o = Object.hasOwn(SOURCES, kind) ? await SOURCES[kind](id) : null;
   if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t('flyer.gone'))}` };
   return {

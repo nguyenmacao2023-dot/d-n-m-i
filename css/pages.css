@@ -340,6 +340,23 @@
 .invite .btn-row { width: 100%; }
 .flyer .menu-list { margin-top: 0; }
 .flyer .menu-list small { display: block; color: var(--text-2); font-weight: 400; font-size: 14px; }
+/* Tem dán cửa: mọi cỡ tính bằng cqw, nên khi in ở bề ngang 100mm thì 1cqw đúng bằng 1mm. Màu cố định, không theo giao diện tối. */
+.tem { container-type: inline-size; width: 100%; max-width: 100mm; margin: 0 auto; }
+.tem-mat { display: flex; flex-direction: column; align-items: center; aspect-ratio: 1; overflow: hidden; border: 2cqw solid #08764d; border-radius: 6cqw; background: #fff; color: #13233a; text-align: center; line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tem-mat p { margin: 0; }
+.tem-dau { align-self: stretch; padding: 3cqw 2cqw; border-bottom: 1.4cqw solid #ffc93c; background: #08764d; color: #fff; font-size: 4.6cqw; }
+.tem-dau .tem-ten { display: flex; align-items: center; justify-content: center; gap: 2cqw; font-size: 6.7cqw; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.tem-ten img { width: 8cqw; height: 8cqw; }
+.tem-mat .tem-han { margin: auto 0 1cqw; color: #08764d; font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; font-size: 4.2cqw; font-weight: 700; }
+.tem-mat svg { flex: none; width: 50cqw; height: 50cqw; }
+.tem-mat .tem-quet { margin: 1cqw 0 auto; font-size: 3.4cqw; font-weight: 700; }
+@media print {
+  /* Chỉ in tem, ở góc trên trang giấy. */
+  body:has(.tem) > :not(#main), #main:has(.tem) > :not(.tem-trang), .tem-trang > :not(.tem) { display: none !important; }
+  html:has(.tem), body:has(.tem) { min-height: 0; margin: 0; padding: 0; background: #fff; }
+  #main:has(.tem), .tem-trang { display: block; min-height: 0; max-width: none; margin: 0; padding: 0; }
+  .tem { width: 100mm; margin: 0; break-inside: avoid; }
+}
 /* Trợ lý Sen: chú mèo nhỏ nổi trên màn hình. Ẩn ở nơi sẽ che nút: thanh hành động, ô soạn tin, bản đồ. */
 .sen-pet { position: fixed; z-index: 19; right: max(6px, var(--safe-x)); bottom: calc(var(--nav-h) + var(--safe-b) + 30px); width: 54px; height: 54px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .3s; }
 .has-fab .sen-pet { right: calc(max(14px, var(--safe-x)) + 112px); bottom: calc(var(--nav-h) + var(--safe-b) + 10px); }
