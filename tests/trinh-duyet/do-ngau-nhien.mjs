@@ -1,6 +1,6 @@
 // Đi dạo ngẫu nhiên ("khỉ") trên Supabase giả để tìm lỗi sập. Không thuộc bộ thử, không gọi mạng.
 // NODE_PATH=$(npm root -g) node tests/trinh-duyet/do-ngau-nhien.mjs [--tu=1] [--so=40] [--buoc=60] [--luong=4]
-// Quét mọi route (không ngẫu nhiên): ... do-ngau-nhien.mjs --quet
+// Quét mọi route (không ngẫu nhiên): ... do-ngau-nhien.mjs --quet [--gui]
 // Chạy lại đúng một chuyến, in từng bước: ... do-ngau-nhien.mjs --hat=17 [--buoc=60] [--ke]
 // Hạt quyết định vai, bề rộng, ngôn ngữ và mọi lựa chọn. Máy nhanh chậm khác nhau có thể làm một chuyến lệch đôi chút.
 // Nhóm "may-gia" là bộ giả chưa làm được, không phải lỗi ứng dụng.
@@ -19,6 +19,7 @@ const FIRST = only ?? arg('tu', process.argv.includes('--quet') ? 0 : 1);
 const COUNT = only === null ? (process.argv.includes('--quet') ? 24 : arg('so', 40)) : 1;
 const STEPS = arg('buoc', 60);
 const TELL = process.argv.includes('--ke');
+const SEND = process.argv.includes('--gui'); // cùng với --quet: trang nào có biểu mẫu thì điền hợp lệ và bấm gửi đúp
 const SWEEP = process.argv.includes('--quet'); // đi hết mọi route một lượt: 4 vai x 2 bề rộng x 3 ngôn ngữ = 24 chuyến
 
 const ROLES = [['khach', null], ['thanh-vien', WHO.lan], ['chu-quan', WHO.quan], ['quan-tri', WHO.sep]];
@@ -123,9 +124,9 @@ async function fillOne(page, rand, pick, i, field, valid = false) {
     const kind = pick(['png', 'png', 'nhieu', 'rac', 'chu']);
     const png = { name: 'anh.png', mimeType: 'image/png', buffer: PNG };
     const multiple = await box.evaluate((e) => e.multiple);
-    const files = kind === 'png' ? [png] : kind === 'nhieu' && multiple ? Array.from({ length: 12 }, (_, n) => ({ ...png, name: `a${n}.png` })) : kind === 'rac' ? [{ name: 'hong.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('không phải ảnh') }] : [{ name: 'ghi-chu.txt', mimeType: 'text/plain', buffer: Buffer.from('chữ') }];
+    const files = valid || kind === 'png' ? [png] : kind === 'nhieu' && multiple ? Array.from({ length: 12 }, (_, n) => ({ ...png, name: `a${n}.png` })) : kind === 'rac' ? [{ name: 'hong.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('không phải ảnh') }] : [{ name: 'ghi-chu.txt', mimeType: 'text/plain', buffer: Buffer.from('chữ') }];
     await box.setInputFiles(files, opts);
-    return `tệp ${kind} vào ${field.name}`;
+    return `tệp ${valid ? 'png' : kind} vào ${field.name}`;
   }
   if (valid && !['file', 'range', 'color'].includes(field.type)) { await box.fill(good(field), opts); return `gõ đúng ${field.name}`; }
   let value = pick(AWKWARD);
@@ -223,7 +224,13 @@ async function walk(browser, app, origin, seed) {
   let stuck = '';
   const check = async (what) => {
     await page.waitForFunction(() => !document.querySelector('#main .sk'), null, { timeout: 6000 }).catch(() => {});
-    for (const [kind, detail] of await page.evaluate(inspect)) add(kind, `${detail}  @ ${await page.evaluate(() => location.hash)}`, `${detail.slice(0, 60)}|${(await page.evaluate(() => location.hash)).split(/[/?]/)[1]}`);
+    let seen = await page.evaluate(inspect);
+    if (seen.some(([kind]) => kind === 'trang-trang')) { // đợi thêm: chỉ tính trang trắng đứng yên, kèm những gì đang nằm trong đó
+      await settle(6000); await page.waitForTimeout(1500);
+      const inside = await page.evaluate(() => document.getElementById('main')?.innerHTML.replace(/\s+/g, ' ').slice(0, 200));
+      seen = (await page.evaluate(inspect)).map(([kind, detail]) => [kind, kind === 'trang-trang' ? `${detail}: ${inside}` : detail]);
+    }
+    for (const [kind, detail] of seen) add(kind, `${detail}  @ ${await page.evaluate(() => location.hash)}`, `${detail.slice(0, 60)}|${(await page.evaluate(() => location.hash)).split(/[/?]/)[1]}`);
     let busy = await page.evaluate(spinning);
     if (busy.length) { await settle(6000); await page.waitForTimeout(1200); busy = await page.evaluate(spinning); }
     const hash = await page.evaluate(() => location.hash);
@@ -235,6 +242,35 @@ async function walk(browser, app, origin, seed) {
     if (!inapp) add('ra-khoi-ung-dung', what);
   };
 
+  // Điền cả biểu mẫu (đúng hay khó chịu) rồi bấm gửi hai lần liền; hai lần ghi giống nhau lên máy chủ là gửi trùng.
+  const submit = async (valid) => {
+    const fields = await page.evaluate(markFields);
+    const some = [];
+    for (const [i, f] of fields.entries()) if (rand() < (valid ? 0.95 : 0.75)) some.push(await fillOne(page, rand, pick, i, f, valid && rand() < 0.93).catch(() => ''));
+    const before = s.log.length;
+    const sent = await page.evaluate((n) => {
+      const scope = document.querySelector('#sheet[open]') ?? document.getElementById('main');
+      const list = [...scope.querySelectorAll('form button:not([type=button]):not([type=reset]), form [type=submit], .action-bar button[form], .comment-bar button')].filter((b) => b.checkVisibility() && !b.disabled);
+      if (!list.length) return null;
+      const b = list[Math.floor(n * list.length)];
+      b.scrollIntoView({ block: 'center' }); b.click(); b.click();
+      return b.textContent.trim().slice(0, 30) || b.getAttribute('aria-label') || 'gửi';
+    }, rand());
+    if (sent === null) return '';
+    await settle();
+    if (s.log.slice(before).some((c) => c.method === 'POST' && WRITES.test(c.path.split('?')[0]) && (c.status ?? 200) < 400)) stats.sent += 1;
+    const seen = new Map();
+    for (const c of s.log.slice(before)) {
+      const path = c.path.split('?')[0];
+      if (c.method !== 'POST' || !WRITES.test(path) || (c.status ?? 200) >= 400 || c.fault) continue;
+      // Chỉ bỏ mã mới sinh mỗi lần gửi; đường dẫn ảnh giữ nguyên (mỗi ảnh chọn là một tin riêng).
+      const key = `${path} ${JSON.stringify(c.body, (k, v) => (/^(p_id|p_client|p_client_id|client_id|id)$/.test(k) ? undefined : v))}`;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    for (const [key, n] of seen) if (n > 1) add('gui-trung', `${n} lần: ${key.slice(0, 220)} @ ${await page.evaluate(() => location.hash)}`, key.split(' ')[0]);
+    return `điền ${some.filter(Boolean).length} ô, bấm đúp "${sent}"`;
+  };
+
   const tour = SWEEP ? map.every() : [];
   for (const [i, hash] of tour.entries()) {
     step = i + 1;
@@ -244,6 +280,10 @@ async function walk(browser, app, origin, seed) {
     await page.evaluate((h) => { location.hash = h; }, hash).catch(() => {});
     await settle();
     await check(hash).catch((e) => add('buoc-hong', `${hash}: ${e.message.split('\n')[0]}`));
+    if (SEND && !/xoa-tai-khoan|mat-khau/.test(hash)) {
+      const what = await submit(true).catch(() => '');
+      if (what) { trail.push(what); await check(what).catch(() => {}); await page.keyboard.press('Escape').catch(() => {}); }
+    }
   }
   for (step = 1; !SWEEP && step <= STEPS; step += 1) {
     let what = '';
@@ -264,33 +304,7 @@ async function walk(browser, app, origin, seed) {
         const fields = await page.evaluate(markFields);
         if (fields.length) { const i = Math.floor(rand() * fields.length); what = await fillOne(page, rand, pick, i, fields[i]); }
       } else if (dice < 0.8) {
-        // Điền cả biểu mẫu rồi bấm gửi hai lần liền.
-        const fields = await page.evaluate(markFields);
-        const some = [];
-        const valid = rand() < 0.6;
-        for (const [i, f] of fields.entries()) if (rand() < (valid ? 0.95 : 0.75)) some.push(await fillOne(page, rand, pick, i, f, valid && rand() < 0.93).catch(() => ''));
-        const before = s.log.length;
-        const sent = await page.evaluate((n) => {
-          const scope = document.querySelector('#sheet[open]') ?? document.getElementById('main');
-          const list = [...scope.querySelectorAll('form button:not([type=button]):not([type=reset]), form [type=submit], .action-bar button[form], .comment-bar button')].filter((b) => b.checkVisibility() && !b.disabled);
-          if (!list.length) return null;
-          const b = list[Math.floor(n * list.length)];
-          b.scrollIntoView({ block: 'center' }); b.click(); b.click();
-          return b.textContent.trim().slice(0, 30) || b.getAttribute('aria-label') || 'gửi';
-        }, rand());
-        if (sent !== null) {
-          what = `điền ${some.filter(Boolean).length} ô, bấm đúp "${sent}"`;
-          await settle();
-          if (s.log.slice(before).some((c) => c.method === 'POST' && WRITES.test(c.path.split('?')[0]) && (c.status ?? 200) < 400)) stats.sent += 1;
-          const seen = new Map();
-          for (const c of s.log.slice(before)) {
-            const path = c.path.split('?')[0];
-            if (c.method !== 'POST' || !WRITES.test(path) || (c.status ?? 200) >= 400 || c.fault) continue;
-            const key = `${path} ${JSON.stringify(c.body)?.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '#').replace(/"p_client(_id)?":"[^"]*"/g, '')}`;
-            seen.set(key, (seen.get(key) ?? 0) + 1);
-          }
-          for (const [key, n] of seen) if (n > 1) add('gui-trung', `${n} lần: ${key.slice(0, 220)} @ ${await page.evaluate(() => location.hash)}`, key.split(' ')[0]);
-        }
+        what = await submit(rand() < 0.6);
       } else if (dice < 0.86) {
         const way = rand() < 0.65 ? 'back' : 'forward';
         what = way === 'back' ? 'quay lại' : 'tiến tới';
