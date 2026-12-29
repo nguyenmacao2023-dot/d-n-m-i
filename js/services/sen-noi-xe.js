@@ -7,7 +7,7 @@ import { getOffice, officesNamed } from '../data/gov-places.js';
 import { PLACES } from '../data/places.js';
 import { loadBus, directRoutes, transferRoutes, timetable, runsAt, nearest, routesAt, readable, signName, metres } from './bus.js';
 import { kindName } from './vn-map.js';
-import { knownPlaces, findSpot } from './sen-cho-nao.js';
+import { knownPlaces, findSpot, fullNames, notToiSan } from './sen-cho-nao.js';
 
 /* Loại người ta hỏi (wantedPlace trong core/sen-nhanh.js) → các loại nơi trên bản đồ, loại hợp nhất đứng trước; `name`: nhận thêm theo tên; `guide`: loại của nơi có bài giới thiệu trong ứng dụng (đứng trước hết). */
 const KINDS = {
@@ -32,22 +32,97 @@ export function placesOf(id, { from = null, area = '' } = {}) {
 }
 
 /* Tên quá chung để dò trên bản đồ, nhưng hỏi đường đi thì ai cũng hiểu là đâu. */
-const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'cua-khau-quan-ap', 'cho do': null, pha: 'ben-pha-ngoai-cang', 'pha ngoai cang': 'ben-pha-ngoai-cang', 'pha taipa': 'ben-pha-taipa', 'pha noi cang': 'ben-pha-noi-cang', 'san bay macau': 'san-bay', 'san bay macao': 'san-bay', 'cau hzmb': 'cua-khau-hzmb', hzmb: 'cua-khau-hzmb', 'cau hong kong': 'cua-khau-hzmb', 'cua khau hong kong': 'cua-khau-hzmb', 'cau hong kong chu hai macao': 'cua-khau-hzmb', 'cong bac': 'cua-khau-quan-ap', 'hoanh cam': 'cua-khau-hoanh-cam', hengqin: 'cua-khau-hoanh-cam', 'thanh mau': 'cua-khau-thanh-mau' };
+const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'cua-khau-quan-ap', pha: 'ben-pha-ngoai-cang', 'pha ngoai cang': 'ben-pha-ngoai-cang', 'pha taipa': 'ben-pha-taipa', 'pha noi cang': 'ben-pha-noi-cang', 'san bay macau': 'san-bay', 'san bay macao': 'san-bay', 'cau hzmb': 'cua-khau-hzmb', hzmb: 'cua-khau-hzmb', 'cau hong kong': 'cua-khau-hzmb', 'cua khau hong kong': 'cua-khau-hzmb', 'cau hong kong chu hai macao': 'cua-khau-hzmb', 'cong bac': 'cua-khau-quan-ap', 'hoanh cam': 'cua-khau-hoanh-cam', hengqin: 'cua-khau-hoanh-cam', 'thanh mau': 'cua-khau-thanh-mau' };
+/* ----- mọi tên chỗ có tọa độ ----- */
+const wordsIn = (text) => text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/* Tên nghe như chữ dùng để hỏi hay để nối câu thì không tự nhận giữa câu. */
+const PLAIN_TALK = /^(?:cho (?:do|nay|minh)|tram (?:xe|dung)|ben (?:xe|nay|kia)|xe buyt|di (?:bo|xe)|o dau|khu (?:nay|do|vuc)|gan (?:day|nhat)|duong (?:di|nao)|trung tam|quang truong|cong vien|benh vien|nha tho|khach san|truong hoc|bai do xe|bai bien|thu vien|tram y te|chung cu)$/;
+const GOES = /^(?:toi|den|tu|ve|di|ra|qua|o|gan|sang) /;
+const NEXT_TO = 500; // các trạm cùng tên cách nhau hơn vậy thì là tên một con đường dài
+let index = null;
+/** Tên không dấu → { spot, marked }. Mốc, khu, cơ quan, nơi trên bản đồ trước; rồi tới tên trạm xe. */
+async function placeIndex() {
+  const [{ stops }, full] = await Promise.all([loadBus(), fullNames()]);
+  if (index?.full === full) return index;
+  const byName = new Map();
+  const put = (key, spot, marked) => { if (key.length > 3 && !byName.has(key)) byName.set(key, { spot, marked }); };
+  for (const [key, spot] of full) if (spot.lat) put(key, spot, spot.name);
+  for (const z of ZONES) if (z.id !== 'khu-a') for (const name of [z.vi, z.find, z.khac, z.pt].filter(Boolean).flatMap((x) => x.split(/\s*[/·(),]\s*/))) put(flat(name), { id: z.id, kind: 'zone', name: z.vi, area: z.area, lat: z.at[0], lng: z.at[1] }, name);
+  const same = new Map();
+  // Tên chính của trạm đứng trước tên mốc ở cạnh: "Trường Thánh Tâm" là trạm mang tên đó, không phải trạm "Ouvidor Arriaga, chỗ Trường Thánh Tâm".
+  for (const main of [true, false]) for (const stop of stops) for (const [i, part] of signs(stop).entries()) { const key = flat(part); if ((i === 0) !== main || (!main && same.get(key)?.main)) continue; if (!same.has(key)) same.set(key, Object.assign([], { main })); same.get(key).push({ stop, part }); }
+  for (const [key, list] of same) {
+    // Đường dài có nhiều trạm: lấy trạm nằm giữa.
+    const middle = list.length < 3 ? list[0] : list.map((x) => ({ ...x, sum: list.reduce((n, y) => n + metres(x.stop, y.stop), 0) })).sort((a, b) => a.sum - b.sum)[0];
+    put(key, { name: middle.part, lat: middle.stop.lat, lng: middle.stop.lng, ...(list.some((x) => metres(x.stop, middle.stop) > NEXT_TO) && { street: true }) }, middle.part);
+  }
+  index = { full, byName, longest: Math.min(9, Math.max(...[...byName.keys()].map((k) => k.split(' ').length))) };
+  return index;
+}
+/* Người ta gõ có dấu thì dấu phải khớp: "tới sân" không phải khu Toi San. */
+const marksFit = (typed, marked) => { const own = new Map(wordsIn(marked).map((w) => [fold(w), w])); return typed.every((w) => { const plain = fold(w); if (w === plain) return true; return own.has(plain) ? own.get(plain) === w || own.get(plain) === plain : !/^(?:tới|đến|từ|về|đi|ra|qua|ở|gần|mấy|trạm|chỗ|đâu|nào)$/.test(w); }); };
+/** Vị trí [từ, tới] của những tên chỗ gọi đủ, dài từ hai chữ: các chữ này là tên, không phải chữ hỏi ("Bãi đỗ xe Pak Kong", "Miếu A-Ma"). */
+export async function namesIn(text, loose = false) {
+  const { byName, longest } = await placeIndex();
+  const typed = wordsIn(notToiSan(text));
+  const plain = typed.map(fold);
+  const found = [];
+  // "tới San Kio": tên không mở đầu bằng chữ "tới" được xét trước, kẻo thành khu Toi San.
+  for (let n = Math.min(longest, typed.length); n > 1; n--) for (const first of [false, true]) for (let at = 0; at + n <= typed.length; at++) {
+    if (GOES.test(`${plain[at]} `) !== first || found.some(([a, b]) => at < b && at + n > a)) continue;
+    const key = plain.slice(at, at + n).join(' ');
+    const hit = byName.get(key) ?? (loose && n > 2 && nearly(key, byName) ? { marked: '' } : null);
+    if (hit && !PLAIN_TALK.test(key) && marksFit(typed.slice(at, at + n), hit.marked)) found.push([at, at + n]);
+  }
+  return found;
+}
+/* Sai một hai chữ cái so với đúng một tên dài. */
+function nearly(key, byName) {
+  const most = key.length >= 14 ? 2 : key.length >= 7 ? 1 : 0;
+  if (!most) return null;
+  let best = null;
+  for (const [name, { spot }] of byName) if (Math.abs(name.length - key.length) <= most) {
+    const off = editsBetween(name, key, most);
+    if (off <= most && (!best || off < best.off)) best = { off, spot, twin: false }; else if (best && off === best.off && spot !== best.spot) best.twin = true;
+  }
+  return best && !best.twin ? best.spot : null;
+}
+function editsBetween(a, b, most) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    if (Math.min(...next) > most) return most + 1;
+    row = next;
+  }
+  return row[b.length];
+}
+
+/* Tâm "Khu Sân Bay" nằm giữa đường băng: tính từ nhà ga. */
+function gateOf(spot) {
+  const gate = spot.kind === 'zone' && getOffice(spot.id === 'quan-ap' ? 'cua-khau-quan-ap' : spot.id);
+  return gate?.lat ? { name: gate.name, lat: gate.lat, lng: gate.lng } : spot;
+}
 /** Chỗ để tính đường: { name, lat, lng }, hoặc null khi không chắc là đâu. `whole`: tên người ta nói phải là trọn tên chỗ đó, không nhận một phần. */
 export async function rideEnd(name, { whole: full = false } = {}) {
   if (/^(hong kong|hk|zhuhai|chu hai|chau hai|tham quyen|shenzhen|quang chau|trung quoc)$/.test(fold(name).trim())) return null; // không ở Macao: tên trạm "cầu Hồng Kông – Chu Hải" không phải nơi người ta muốn tới
+  if (/^chỗ đó$/i.test(name.trim())) return null; // không phải Chợ Đỏ
   const id = HUBS[fold(name).trim()];
   if (id) {
     const office = getOffice(id);
     const zone = !office && ZONES.find((z) => z.id === id);
     return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1], zone: true };
   }
+  const { byName } = await placeIndex();
+  const key = flat(name.replace(/^trạm (?=trạm )/i, ''));
+  if (key.length < 4 && !byName.has(key)) return null; // "sán", "đng": gõ sai, đừng đoán thành một nơi
+  const known = byName.get(key);
+  if (known && marksFit(wordsIn(name), known.marked)) return gateOf(known.spot);
+  const typo = known ? null : nearly(key, byName);
+  if (typo) return gateOf(typo);
   const said = await findSpot(name).catch(() => null);
   const whole = said && said.to - said.from === flat(name).split(' ').length;
-  // Tâm "Khu Sân Bay" nằm giữa đường băng: tính từ nhà ga.
-  const gate = said?.spot.kind === 'zone' && getOffice(said.spot.id === 'quan-ap' ? 'cua-khau-quan-ap' : said.spot.id);
-  if (whole && said.sure && gate?.lat) return { name: gate.name, lat: gate.lat, lng: gate.lng };
-  if (whole && said.sure && said.spot.lat) return said.spot;
+  if (whole && said.sure && said.spot.lat) return gateOf(said.spot);
   // "Trạm y tế Hắc Sa Hoàn" là một cơ quan, đừng hiểu thành cả khu Hắc Sao Bản.
   const sign = whole ? null : await stopNamed(name, true);
   if (sign) return sign;
@@ -57,15 +132,16 @@ export async function rideEnd(name, { whole: full = false } = {}) {
   return await stopNamed(name, said?.sure || full) ?? (said?.spot.lat && !said.rival && (!full || whole) ? said.spot : null);
 }
 const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;
+/* Mọi tên ghi trên biển của một trạm. */
+const signs = (stop) => [...stopName(stop).split(' · '), ...signName(stop.zh).split(' / '), stop.zh].map((part) => part.replace(/ \(bến cuối\)$| – \d+$/, '')).filter(Boolean);
 const flat = (text) => fold(text).replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
 /** Trạm xe gọi theo tên trên biển: "Ponte 16", "Công ty Điện lực CEM". Không có trạm nào tên vậy thì null. `only`: phải đúng cả tên. */
 async function stopNamed(name, only = false) {
   const { stops } = await loadBus();
   const wanted = flat(name.replace(/^trạm (?=trạm )/i, ''));
   if (wanted.length < 4) return null;
-  const partsOf = (stop) => [...stopName(stop).split(' · '), ...signName(stop.zh).split(' / '), stop.zh].map((part) => part.replace(/ \(bến cuối\)$| – \d+$/, '')).filter(Boolean);
   let near = null;
-  for (const stop of stops) for (const part of partsOf(stop)) {
+  for (const stop of stops) for (const part of signs(stop)) {
     const own = flat(part);
     if (own === wanted || flat(part.replace(/[()]/g, ' ')) === wanted) return { name: part, lat: stop.lat, lng: stop.lng };
     if (!only && !near && wanted.includes(' ') && ` ${own} `.includes(` ${wanted} `)) near = { name: part, lat: stop.lat, lng: stop.lng };

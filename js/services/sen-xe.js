@@ -269,7 +269,7 @@ export async function rideAnswer(asked, { before = null, locate, quiet }) {
     const found = await settleWay(ways, bus, options, here);
     const lost = [[found.way.to, found.to], [found.way.from, found.from]].find(([word, spot]) => word && !spot && word !== HERE)?.[0];
     if (lost && !(asked.strong && (found.from || found.to || asked.n) && lost.split(' ').length <= 8)) return null; // không chắc là hỏi đường: để phần khác hoặc AI lo
-    if (lost) return { answer: said(t('sen.xe.lost', { name: lost }), [busCard()]), ride: { n: asked.n, wantN: asked.n, from: found.from, to: found.to, need: found.from ? 'to' : 'from', ask } };
+    if (lost) return { lost: true, answer: said(t('sen.xe.lost', { name: lost }), [busCard()]), ride: { n: asked.n, wantN: asked.n, from: found.from, to: found.to, need: found.from ? 'to' : 'from', ask } };
     if (found.way.from) from = found.from;
     if (found.way.to) to = found.to;
     if (!ask.length) ask = old.ask ?? [];
@@ -284,6 +284,7 @@ export async function rideAnswer(asked, { before = null, locate, quiet }) {
   } else if (asked.n && (!to || (ask.length && !OF_TRIP.includes(ask[0])))) { from = null; to = null; } else if (!asked.n && ask[0] === 'back' && from && to) { [from, to] = [to, from]; ask = []; } else if (!asked.n && ask[0] !== 'other') wantN = old.n ?? '';
 
   if (noGps && ask[0] === 'fare') return null; // chưa biết ga đi thì để câu chung về giá vé trả lời
+  if (from && !to && old.need === 'to' && ask[0] && ask[0] !== 'near') return { answer: said(t('sen.xe.askTo'), [busCard()]), ride: { ...old, ask } };
   if (from && !to) return noGps ? tellPlace({ n: wantN, wantN, need: 'from', ask }) : before && from === old.from ? around(bus, from, { ...same, n: wantN, ask }) : null;
   if (to) {
     if (!from && !noGps) from = await here(quiet);

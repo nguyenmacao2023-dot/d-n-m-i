@@ -22,14 +22,14 @@ import { PHRASES } from '../data/phrases.js';
 import { SOS_LINES, officesNamed, getOffice } from '../data/gov-places.js';
 import { TASKS } from '../data/gov-tasks.js';
 import { nearVi } from '../core/jyutping.js';
-import { findSpot, placeAsked, spotNear, zoneAround, loadSpots, detailAsked } from './sen-cho-nao.js';
+import { findSpot, placeAsked, spotNear, zoneAround, loadSpots, detailAsked, typedFor } from './sen-cho-nao.js';
 import { aboutThere } from '../core/sen-noi-thuong.js';
 export { hear } from './sen-cho-nao.js';
 import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
-import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName } from './sen-noi-xe.js';
-import { rideAsked } from '../core/sen-xe.js';
+import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName, namesIn } from './sen-noi-xe.js';
+import { rideAsked, guessAgain, mayRide } from '../core/sen-xe.js';
 import { rideAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
@@ -48,8 +48,21 @@ function position() {
 }
 /* Chỉ lấy vị trí khi người dùng đã cho phép từ trước: không tự làm hiện hộp hỏi quyền. */
 const quietPosition = async () => ((await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state === 'granted' ? position() : null);
+/* Những chữ trong câu là tên một chỗ có thật. */
+const placeWords = async (text, loose = false) => { const own = await namesIn(text, loose).catch(() => []); return about?.sure && !own.some(([a, b]) => about.from < b && about.to > a) ? [...own, [about.from, about.to]] : own; };
 /** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
-const rideFor = async (text, before = null) => { const asked = rideAsked(text, { follow: Boolean(before), keep: about?.sure ? [about.from, about.to] : null }); return asked && rideAnswer(asked, { before, locate: position, quiet: quietPosition }); };
+const rideFor = async (text, before = null) => {
+  if (!before && !mayRide(text)) return null;
+  const read = async (words, keep) => { const asked = rideAsked(words, { follow: Boolean(before), keep }); return asked && rideAnswer(asked, { before, locate: position, quiet: quietPosition }); };
+  const keep = await placeWords(text);
+  const first = await read(text, keep);
+  if (first && !first.lost) return first;
+  // Không hiểu, hoặc có tên lạ: thử lại câu gốc chưa sửa chữ, rồi đoán chữ gõ sai. Cách nào ra đúng chỗ thì lấy.
+  const typed = typedFor(text);
+  const loose = await placeWords(typed, true);
+  for (const words of [typed, ...guessAgain(typed, loose)].slice(0, 9)) { const found = await read(words, loose); if (found && !found.lost) return found; }
+  return first;
+};
 const dayText = (day) => say(day, { weekday: 'long', day: 'numeric', month: 'numeric' });
 const holidayLines = (today, n) => eventsFrom(today).slice(0, n).map((e) => `${e.name}: ${dayText(e.day)} (${untilText(e.day, today).toLowerCase()})`);
 function weatherLines() {

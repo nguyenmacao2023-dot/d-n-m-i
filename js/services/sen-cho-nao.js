@@ -7,6 +7,8 @@ import { allPlaces, zoneOf, findZone } from './vn-map.js';
 import { loadDirectory } from './noi.js';
 import { listStores } from './marketplace.js';
 import { listPlaces } from './places.js';
+import { namesIn } from './sen-noi-xe.js';
+import { mayRide } from '../core/sen-xe.js';
 import { bestName, readyName } from '../core/gan-am.js';
 import { tidy, nameWords } from '../core/sen-noi-thuong.js';
 
@@ -88,7 +90,7 @@ const notRed = (text, { from, to }) => { const own = text.normalize('NFC').toLow
 const TO_YARD = /(?<!\p{L})(?:tới(?= sân)|t[ớơo]i(?= san (?:bay|van dong|bong|truot|choi|banh)(?!\p{L}))) /giu;
 /** Chỗ được nhắc trong câu, hoặc null. */
 export function spotSaid(text, names, exact = new Map()) {
-  text = text.replace(TO_YARD, 'đến ');
+  text = notToiSan(text);
   const found = spotHeard(text, names, exact);
   return found && notRed(text, found) ? null : found;
 }
@@ -149,13 +151,22 @@ export function loadSpots() {
   }).catch((error) => { loading = null; throw error; });
   return loading;
 }
+/** Tên đầy đủ (không dấu) → nơi đó, cho phần chỉ đường. Danh sách đổi khi nạp thêm quán, nơi mới. */
+export async function fullNames() { if (names) loadSpots().catch(() => {}); else await loadSpots(); return exact; }
+/** "tới sân bay" → "đến sân bay", kẻo nghe thành khu Toi San. Số chữ giữ nguyên. */
+export const notToiSan = (text) => text.replace(TO_YARD, 'đến ');
 export async function findSpot(text) {
   if (names) loadSpots().catch(() => {}); else await loadSpots();
   if (lately.text !== text || lately.names !== names) lately = { text, names, found: spotSaid(text, names, exact) }; // một câu hay bị dò hai, ba lần liền
   return lately.found;
 }
+let typedAs = {};
+/** Câu gốc của câu vừa được hear() sửa chữ. */
+export const typedFor = (heard) => (typedAs.heard === heard ? typedAs.typed : heard);
 /** Câu người ta gõ hay nói → câu gọn, chữ đủ để tra (core/sen-noi-thuong.js), không đụng tới tên chỗ. */
 export async function hear(text) {
   const said = await findSpot(text).catch(() => null);
-  return tidy(text, said?.sure ? [said.from, said.to] : null, spelling);
+  const stops = mayRide(text) ? await namesIn(text).catch(() => []) : []; // "Chung cư Chun Leong" là tên trạm, đừng sửa thành "lương"
+  typedAs = { typed: text, heard: tidy(text, said?.sure ? [...stops, [said.from, said.to]] : stops, spelling) };
+  return typedAs.heard;
 }
