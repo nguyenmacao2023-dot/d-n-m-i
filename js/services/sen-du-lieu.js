@@ -29,8 +29,8 @@ import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
 import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName, namesIn } from './sen-noi-xe.js';
-import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
-import { rideAnswer, daysOff, signHelp, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
+import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
+import { rideAnswer, daysOff, signHelp, liveHelp, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
@@ -53,6 +53,8 @@ const quietPosition = async () => ((await navigator.permissions?.query({ name: '
 const placeWords = async (text, loose = false) => { const own = await namesIn(text, loose).catch(() => []); return about?.sure && !own.some(([a, b]) => about.from < b && about.to > a) ? [...own, [about.from, about.to]] : own; };
 /** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
 const rideFor = async (text, before = null) => {
+  const sign = stopNameAsked(text);
+  if (sign !== null) return rideAnswer({ ask: ['near', 'zh'], n: '', ways: [], at: [sign], time: '', rail: false, strong: true, link: true }, { before: null, locate: position, quiet: quietPosition });
   if (phraseAsked(text) !== null) return null; // nhờ dịch câu "xe này có đi Quan Áp không", "tôi bị lạc đường"
   const oops = wrongWay(text);
   if (oops) return wrongWayAnswer(oops, before?.to);
@@ -626,6 +628,7 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (about?.sure) goBy(about.spot);
     if (railAsked(text)) return railLines();
     if (signAsked(text)) return signHelp();
+    if (liveAsked(text)) return liveHelp();
     const off_ = dayOffAsked(text);
     if (off_) return await daysOff(off_);
     const ride = await rideFor(text);

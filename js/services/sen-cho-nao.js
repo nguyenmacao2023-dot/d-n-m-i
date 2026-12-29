@@ -67,13 +67,15 @@ export function exactNames(names, places) {
   }
   return found;
 }
+/* "lần đầu" không phải nhà hàng Lan: tên một chữ thì dấu phải khớp. */
+const sameMarks = (text, at, name) => { const w = text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[at]; return fold(w) === w || fold(w) !== fold(name) || w === name.toLowerCase(); };
 /* Bỏ dần chữ hỏi ở hai đầu ("… ở đâu", "số điện thoại …"); phần còn lại đúng y một tên thì chắc chắn là nơi đó. */
 function spotExact(text, exact) {
   const said = wordsOf(text);
   const easy = (w) => ASK.has(w) || DETAIL.has(w);
   for (let n = said.length; n > 0; n--) for (let from = 0; from + n <= said.length; from++) {
     const spot = said.slice(0, from).every(easy) && said.slice(from + n).every(easy) && exact.get(said.slice(from, from + n).join(' '));
-    if (spot) return { spot, sure: true, from, to: from + n, rival: null };
+    if (spot && (n > 1 || sameMarks(text, from, spot.name))) return { spot, sure: true, from, to: from + n, rival: null };
   }
   return null;
 }
@@ -100,8 +102,7 @@ function spotHeard(text, names, exact) {
   const found = bestName(text, names, (a, b) => a.spot.id === b.spot.id);
   // "quán đó", "chỗ này" nghe na ná tên một nơi (Quan Áp), nhưng là nói về chỗ vừa nhắc.
   if (found && !found.sure && /^(quan|cho|tiem|noi|nha|khu|ben) (do|nay|kia|day|nao)$|^qua cau$|^casino (cho( nao)?|lon|nao|co|con|gan|moi|dong)$|^benh vien (gan|nao|o|dau|day|cho|co|tot|lon|nay|do|con|khong)$/.test(fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(found.from, found.to).join(' '))) return null;
-  // "lần đầu" không phải nhà hàng Lan: tên một chữ thì dấu phải khớp.
-  if (found && found.to - found.from === 1) { const w = text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)[found.from]; if (fold(w) !== w && fold(w) === fold(found.hit.spot.name) && w !== found.hit.spot.name.toLowerCase()) return null; }
+  if (found && found.to - found.from === 1 && !sameMarks(text, found.from, found.hit.spot.name)) return null;
   // "Hắc Sa" mới là một nửa của "Hắc Sa – Trúc Loan": có tên đầy đủ dài hơn trùm lên thì lấy tên đó.
   const longer = found?.sure && longerName(wordsOf(text), found, exact);
   if (longer) return longer;
