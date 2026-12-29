@@ -78,7 +78,8 @@ async function reply(text, { onWait, onText } = {}) {
   const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
   const chatty = Boolean(facts) && isSmallTalk(text);
   if (chatty) facts.forgetOffer();
-  const quick = chatty ? null : (await facts?.dataAnswer(text)) ?? quickAnswer(text);
+  const how = Boolean(facts?.aboutApp(text));
+  const quick = chatty ? null : (await facts?.dataAnswer(text)) ?? (how ? null : quickAnswer(text));
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
@@ -92,7 +93,7 @@ async function reply(text, { onWait, onText } = {}) {
   let ai;
   try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(), ...(docs && { docs }) }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
-    const spare = sources.length ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
+    const spare = sources.length && !how ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);

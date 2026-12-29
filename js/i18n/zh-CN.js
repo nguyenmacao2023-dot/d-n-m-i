@@ -589,6 +589,8 @@ export default {
   'sen.data.none': '目前没有信息。',
   'sen.data.more': '查看更多',
   'sen.quickIntro': '好的～请这样做：',
+  'sen.tellIntro': '是这样的：',
+  'sen.openPage': '打开{name}',
   'sen.yes': '我在，请问吧。',
   'sen.wakeHint': '直接说问题。想停就说“停”。',
   'sen.always': '💬 连续对话',

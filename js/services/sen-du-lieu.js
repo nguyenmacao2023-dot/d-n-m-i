@@ -1,6 +1,7 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
+import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
 import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
@@ -52,6 +53,12 @@ const reply = (intro, items, more) => ({ content: [intro, ...items.map((x, i) =>
 // Danh sách vừa đưa ra, để hỏi tiếp "còn nữa không" hay "cái thứ hai".
 let last = null; // { intro, items, more, from }
 const text_ = (content, cards = []) => ({ content, topic: '', cards });
+export { aboutApp };
+function howTo(d) {
+  const steps = d.steps.map((x, i) => (d.tell || d.steps.length < 2 ? x : `${i + 1}. ${x}`));
+  const answer = text_([t(d.tell ? 'sen.tellIntro' : 'sen.quickIntro'), ...steps].join('\n'));
+  return d.guide ? { ...answer, topic: d.guide } : { ...answer, cards: [{ href: d.href, title: t('sen.openPage', { name: d.go }) }] };
+}
 function list(intro, items, more, onDevice = false) {
   last = { intro, items, more, from: 0, onDevice };
   return page();
@@ -372,6 +379,8 @@ export async function dataAnswer(text, { loose = false } = {}) {
     offer = null;
     about = await findSpot(text).then((said) => said && { ...said, text }, () => null);
     if (offered && saidYes(text)) return await dataAnswer(offered, { loose: true });
+    const how = aboutApp(text); // hỏi cách dùng ứng dụng: đáp bằng các bước soạn sẵn, hoặc để AI đọc mục đó; đừng tra phòng, tra việc
+    if (how) return loose || onlyHow(text, how) ? howTo(how) : null;
     const teased = teaseAsked(text);
     if (teased) return banter(vary(`sen.tease.${teased}`, 3));
     if (suggestAsked(text)) return await suggest();
@@ -422,6 +431,8 @@ export async function dataAnswer(text, { loose = false } = {}) {
 
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. */
 export async function lookUp(look) {
+  const how = byCode(look);
+  if (how) return howTo(how);
   if (pageToOpen(look) || pickNumber(look)) return null;
   // AI hay viết gọn "quán ăn" mà bỏ mất tên khu người ta vừa nói: thêm lại.
   const spot = about && spotNear(about.text, about);
