@@ -20,10 +20,12 @@ export function aboutApp(text) {
 
 // Hỏi cách làm, hỏi chỗ bấm, hay nói gọn "xóa tin": các bước soạn sẵn trả lời trọn. Hỏi "có … không", "là gì", "bao nhiêu" thì để AI đọc mục đó rồi trả lời thẳng câu hỏi.
 const DEEPER = /\b(la (gi|sao)|(duoc|phai|dung) (khong|chua)|co .* (khong|chua)|bao (nhieu|lau|gio)|may|tai sao|vi sao|neu|hay la|khac gi)\b|\bkhong$/;
+// "báo cho em nha được không": nhờ cho lịch sự, không phải hỏi có làm được không.
+const POLITE = /\b((?:bao|nhac|nhan) (?:cho )?(?:em|minh|toi|tui))(?: (?:nha|nhe|voi|a|luon))* duoc (?:khong|hong|hem|ko)$/;
 const FILL = new Set('a ay ban bam bang bi biet cach cai can cho chi chinh cho cua cung da dang dau di do duoc em gi giup gium gio ha hoi huong dan kieu lai lam luon ma minh moi mot muon nao nay nha nhe nhi o oi phai ra roi sao sen the thi toi tui u vao vay ve voi vo xin'.split(' '));
 /** Câu này chỉ hỏi đúng cách làm việc của mục `d`, không kèm chuyện gì khác: đáp ngay được, khỏi chờ AI. */
 export function onlyHow(text, d) {
-  const said = plain(text);
+  const said = plain(text).replace(POLITE, '$1');
   const { re, deep } = ASK.find((x) => x.d === d);
   if (DEEPER.test(said) || (deep && said.search(deep) >= 0)) return false;
   return said.replace(re, ' ').split(' ').every((w) => !w || FILL.has(w));

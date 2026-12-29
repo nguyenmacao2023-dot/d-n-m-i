@@ -39,7 +39,7 @@ test('khẩn cấp thì đưa số gọi ngay, chuyện khác thì không', () =
   assert.deepEqual(wrong(said.filter((x) => !/^(khan|xem:office|luat:viec:trinh-bao)/.test(x.group) && x.by === 'sos')), []);
 });
 test('hỏi về ứng dụng: đáp ngay đúng mục, hoặc để AI', () => {
-  const open = { khac: /^(mo:|dung:|#\/(ty-gia|cau-noi|su-kien|lich|thoi-tiet))/, 'xe-buyt': /^mo:bus/, 'tim-tin': /^mo:rent/, 'ban-do': /^(mo:map|#\/dia-diem|#\/ban-do|#\/macao)/, 'dang-ho': /^mo:post/ };
+  const open = { khac: /^(mo:|dung:|#\/(ty-gia|cau-noi|su-kien|lich|thoi-tiet))/, 'xe-buyt': /^mo:bus/, 'tim-tin': /^mo:rent/, 'ban-do': /^(mo:map|#\/dia-diem|#\/ban-do|#\/macao|#\/danh-muc\/am-thuc)/, 'dang-ho': /^mo:post/ };
   assert.deepEqual(wrong(said.filter((x) => { const id = x.group.match(/^app:(.+)/)?.[1]; return id && x.by !== 'ai' && x.by !== `dung:${id}` && x.by !== `dung:chua-${id}` && !open[id]?.test(x.by); })), []);
 });
 test('luật, đời sống, dịch, tán gẫu: không đem cách dùng ứng dụng hay hạn giấy tờ ra trả lời', () => {
