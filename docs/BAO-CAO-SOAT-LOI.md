@@ -17,6 +17,29 @@ Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước kh
 - Lưu lại đúng dòng "hôm nay" không làm mới giờ, một lúc sau là mất.
 - Chọn "Dịch vụ tại nhà" rồi đổi nghề khác thì địa chỉ vẫn bị giấu và bị xóa khi lưu.
 
+### Đăng tin, giá, tìm kiếm
+- "Đăng bản sao" mở ra biểu mẫu trống khi máy còn nháp rỗng.
+- Khi không có AI, giá viết tắt bị đọc sai: "3k5" thành 3000, "3tr5" thành 3 triệu.
+- Mở hai tab cùng một nháp thì tin đăng sau đè mất tin trước.
+- Hết phiên đăng nhập lúc sửa tin đã ẩn thì báo "tin đã bị xóa".
+- Tìm kiếm đã lưu "mọi khu" bị thu hẹp về khu đang chọn.
+- Số liệu cửa hàng không đếm lượt bấm sao chép số và liên hệ từ trang tin phòng.
+
+### Các bé AI (cần deploy lại hàm mới có tác dụng)
+- Bước soát lại xóa cảnh báo lừa đảo và có thể đổi tin đáng ngờ thành "đăng được".
+- GPT treo hoặc hết hạn khóa thì không chuyển sang model dự phòng được.
+- Mèo phóng viên tự đăng bài có số điện thoại, link hay Telegram lấy từ tin người dùng.
+- Gọi AI hỏng thì cả lô tin không bao giờ được kiểm lại.
+- Sen gửi khoảng cách từ chỗ người dùng đứng cho AI.
+- Số điện thoại viết cách quãng lọt qua bước che trước khi gửi AI.
+- Câu trả lời của Sen bị đứt giữa chừng vẫn hiện như đã xong.
+- Trần số tin AI viết mỗi ngày đặt lại được bằng cách xóa tin. Giờ mỗi người 10 tin, chủ chợ không tính, tổng 50.
+
+Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
+
+### Tính năng mới
+- **Tem dán cửa có mã QR.** Nút "Tem dán cửa" ở trang cửa hàng (quán đã xác minh, chủ quán hoặc chủ chợ) và ở trang địa điểm trên bản đồ (người thêm hoặc chủ chợ). Mã QR ghi địa chỉ web hiện tại, nên chốt tên miền trước khi in nhiều. Chưa thử trên máy in thật.
+
 ## Đã viết, chưa áp dụng: `supabase/proposals/soat_loi_1230.sql`
 1. Tách tin không còn được tính lại số lần trả lời và không vượt trần hàng chờ.
 2. Ảnh của tin được chủ chợ bàn giao bị xóa cùng tin hoặc tài khoản.
@@ -40,7 +63,7 @@ Hoàn tác: `soat_loi_1230_rollback.sql`.
 - **Tỷ giá** đang viết số kiểu Anh (`4,770,000`) trong khi phần còn lại viết kiểu Việt (`3.180đ`).
 
 ## Đang làm
-Lỗi đăng tin và tìm kiếm, lỗi các bé AI, lỗi giao diện trên điện thoại, tem QR dán cửa. Mục này sẽ được cập nhật.
+Lỗi giao diện trên điện thoại; soát thêm công cụ tính toán, chat và quản trị, mở app khi mạng yếu. Mục này sẽ được cập nhật.
 
 ## Bộ thử tự chạy
 `.github/workflows/kiem-thu.yml` chạy cả ba bộ thử mỗi lần đẩy mã; sau khi vào `main` thì thêm mỗi ngày 09:00 giờ Macao. Nó chạy trên GitHub nên không phụ thuộc Claude. Bài hỏng thì GitHub gửi thư; nó không tự sửa.
