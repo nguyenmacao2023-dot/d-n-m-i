@@ -98,8 +98,9 @@ async function reply(text, { onWait, onText } = {}) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
   }
-  const { reply: said, topic, look, offer, use = [] } = ai;
+  const { reply: said, topic, offer, use = [] } = ai;
   const cards = use.map((n) => sources[n - 1]).filter(Boolean);
+  const look = cards.length && ai.look?.startsWith('cách:') ? '' : ai.look; // đã trả lời theo mục cách dùng rồi thì khỏi hiện lại các bước
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);

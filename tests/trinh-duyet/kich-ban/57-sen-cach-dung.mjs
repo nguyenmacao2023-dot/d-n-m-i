@@ -44,6 +44,13 @@ export default [
     x.ok(a.text.startsWith('Bớt chút là có khách liền à.') && a.text.includes(`“${x.t('listing.edit')}”`), a.text);
     x.same(a.links, ['#/tai-khoan/bai-dang'], 'Nút mở đúng trang');
   }],
+  ['AI đã trả lời theo tài liệu mà vẫn ghi mã mục: không lặp lại các bước bên dưới', async (x) => {
+    x.s.state.sen = { reply: 'Họ không được báo gì đâu, chỉ thấy nhắn không được thôi.', topic: '', look: 'cách: chan-nguoi', offer: '', use: [1] };
+    const page = await talk(x);
+    const a = await ask(page, 'chặn rồi người đó có biết không');
+    x.same(a.text, 'Họ không được báo gì đâu, chỉ thấy nhắn không được thôi.', 'Chỉ có câu trả lời');
+    x.same(a.links, ['#/tai-khoan/tin-nhan'], 'Nút mở trang');
+  }],
   ['AI nghỉ: hỏi sâu về ứng dụng vẫn có các bước, không phải bài khác', async (x) => {
     x.allow(/503/);
     const page = await talk(x);
