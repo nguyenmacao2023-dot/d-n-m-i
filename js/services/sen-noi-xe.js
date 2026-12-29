@@ -34,7 +34,7 @@ export function placesOf(id, { from = null, area = '' } = {}) {
 /* Tên quá chung để dò trên bản đồ, nhưng hỏi đường đi thì ai cũng hiểu là đâu. */
 const HUBS = { dao: 'tt-taipa', 'ben dao': 'tt-taipa', 'dat lien': 'trung-tam', 'dat lien macao': 'trung-tam', 'dat lien macau': 'trung-tam', macao: 'trung-tam', macau: 'trung-tam', 'dao macao': 'trung-tam', 'dao macau': 'trung-tam', 'ban dao macao': 'trung-tam', 'ban dao macau': 'trung-tam', 'ben macao': 'trung-tam', 'ben macau': 'trung-tam', taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'cua-khau-quan-ap', pha: 'ben-pha-ngoai-cang', 'pha ngoai cang': 'ben-pha-ngoai-cang', 'pha taipa': 'ben-pha-taipa', 'pha noi cang': 'ben-pha-noi-cang', 'san bay macau': 'san-bay', 'san bay macao': 'san-bay', 'cau hzmb': 'cua-khau-hzmb', hzmb: 'cua-khau-hzmb', 'cau hong kong': 'cua-khau-hzmb', 'cua khau hong kong': 'cua-khau-hzmb', 'cau hong kong chu hai macao': 'cua-khau-hzmb', 'cong bac': 'cua-khau-quan-ap', gongbei: 'cua-khau-quan-ap', 'cung bac': 'cua-khau-quan-ap', 'hoanh cam': 'cua-khau-hoanh-cam', hengqin: 'cua-khau-hoanh-cam', 'thanh mau': 'cua-khau-thanh-mau' };
 /* Tên bà con hay gọi → tên trên bản đồ (không dấu). Có nhiều tên thì lấy tên đầu tiên tìm thấy. */
-const NICK = { MongHa: 'mong ha', 'Wynn Cotai': 'wynn palace', 'Wynn Taipa': 'wynn palace',
+const NICK = { MongHa: 'mong ha', 'Nam Van': 'ho nam van', 'Wynn Cotai': 'wynn palace', 'Wynn Taipa': 'wynn palace',
   'Nhà thờ Lớn': 'cathedral', 'Nhà thờ Chính tòa': 'cathedral', 'Nhà thờ Chánh tòa': 'cathedral', 'Nhà thờ Thánh Dominic': 'nha tho thanh da minh', 'Nhà thờ St Dominic': 'nha tho thanh da minh', 'Nhà thờ Dominic': 'nha tho thanh da minh', 'Nhà thờ Fatima': 'our lady of fatima church', 'Nhà thờ Đức Mẹ Fatima': 'our lady of fatima church', 'Nhà thờ Thánh Antôn': 'st anthony s church', 'Nhà thờ Thánh Anthony': 'st anthony s church', 'Nhà thờ St Anthony': 'st anthony s church', 'Nhà thờ Penha': 'nha nguyen tren doi penha', 'Nhà thờ đồi Penha': 'nha nguyen tren doi penha', 'Đồi Penha': 'nha nguyen tren doi penha', 'Nhà thờ Carmo': 'nha tho duc me camelo', 'Nhà thờ Taipa': 'nha tho duc me camelo', 'Nhà thờ Sao Lourenco': 'nha tho thanh lorenso', 'Nhà thờ Lazarus': 'nha tho thanh ladaro', 'Chùa Na Tra': 'mieu na tra', 'Chùa Đàm Công': 'mieu dam cong', 'Chùa Lin Fung': 'mieu lin fung', 'Chùa Liên Phong': 'mieu lin fung',
   'Máy bay': 'san bay quoc te macao', Ruins: 'di tich thanh phaolo', 'Chợ Hồng Cai Sỉ': 'cho do', 'Chùa A Ma': 'mieu a ma', 'Chùa Bà A Ma': 'mieu a ma', 'Đền A Ma': 'mieu a ma', 'Chùa Ma Các': 'mieu a ma', Senado: 'quang truong senado', 'Nhà thờ đổ': 'di tich thanh phaolo', 'Nhà thờ sập': 'di tich thanh phaolo', 'Nhà thờ cháy': 'di tich thanh phaolo',
   'Cục Di trú': 'toa nha xuat nhap canh', 'Sở Di trú': 'toa nha xuat nhap canh', 'Nha Di dân': 'toa nha xuat nhap canh', 'Sở Di dân': 'toa nha xuat nhap canh', 'Cục Di dân': 'toa nha xuat nhap canh', 'Cục Di trú Pac On': 'toa nha xuat nhap canh', 'Sở Di trú Pac On': 'toa nha xuat nhap canh', 'Cục Xuất nhập cảnh': 'toa nha xuat nhap canh', 'Sở Xuất nhập cảnh': 'toa nha xuat nhap canh', 'Phòng Xuất nhập cảnh': 'toa nha xuat nhap canh', 'Xuất nhập cảnh': 'toa nha xuat nhap canh',
@@ -140,7 +140,7 @@ export async function rideEnd(name, how = {}) {
 }
 async function endOf(name, { whole: full = false } = {}) {
   if (/^(hong kong|hk|zhuhai|chu hai|chau hai|tham quyen|shenzhen|quang chau|trung quoc)$/.test(fold(name).trim())) return null; // không ở Macao: tên trạm "cầu Hồng Kông – Chu Hải" không phải nơi người ta muốn tới
-  if (/^chỗ đó$/i.test(name.trim())) return null; // không phải Chợ Đỏ
+  if (/^chỗ đó$/i.test(name.trim()) || /^(?:khu|noi|ben|quan|tiem|nha|toa nha) (?:do|ay|nay|kia)$/.test(fold(name).trim())) return null; // không phải Chợ Đỏ, Khu đô thị mới
   const id = HUBS[fold(name).trim()];
   if (id) {
     const office = getOffice(id);
@@ -172,6 +172,7 @@ async function endOf(name, { whole: full = false } = {}) {
   if (offices.length === 1) return { name: offices[0].name, lat: offices[0].lat, lng: offices[0].lng, href: offices[0].href };
   // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
   const spot = await stopNamed(name, said?.sure || full) ?? (said?.spot.lat && !said.rival && (!full || whole) ? said.spot : null);
+  if (!spot && !full && short && short !== name) { const inner = await rideEnd(short); return inner && { ...inner, rough: true }; } // "khu Nam Van", "phía Nam Van"
   return spot && !whole ? { ...spot, rough: true } : spot;
 }
 const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;

@@ -149,7 +149,7 @@ test('cách đi xe buýt, xe chữ X, xe đêm, lỡ chuyến cuối', async () 
   forgetPlace(); assert.doesNotMatch((await ask('từ sân bay ra taipa ferry đi bộ được không')).text, /\d\d trạm thôi/);
   forgetPlace(); assert.doesNotMatch((await ask('quán ăn việt gần trạm M105')).text, /có mấy xe này/);
   forgetPlace(); assert.doesNotMatch((await ask('lần đầu tới macao nên đi đâu')).text, /Lan ở/);
-  forgetPlace(); assert.match((await ask('nhà hàng lan ở đâu')).text + (await ask('lan ở đâu')).text, /Lan/);
+  forgetPlace(); assert.match((await ask('khách sạn morpheus ở đâu')).text + (await ask('morpheus ở đâu')).text, /Morpheus/);
 });
 test('nhờ dịch câu có chữ xe, chữ lạc đường: đáp câu tiếng Quảng, không chỉ đường', async () => {
   for (const [q, want] of [['tiếng quảng "xe này có đi cửa khẩu quan áp không?" nói thế nào', /呢架車/], ['dạy mình câu tôi bị lạc đường bằng tiếng quảng', /我蕩失路/], ['nói tôi bị lạc đường với người bản xứ sao', /我蕩失路/]]) { forgetPlace(); assert.match((await ask(q)).text, want, q); }
@@ -212,6 +212,9 @@ test('ngày khác: nói đúng giờ của hôm đó', async () => {
   for (const [q, re] of [['chủ nhật xe 25 có chạy không', /chủ nhật\) xe 25 chạy từ/], ['xe 25 chủ nhật chạy mấy giờ', /chủ nhật\) xe 25 chạy từ/], ['chủ nhật đi từ quan áp tới venetian xe gì', /chủ nhật\) xe \w+ chạy từ/], ['ngày mai từ cam lùng đi quan áp xe nào', /ngày mai\) xe \w+ chạy từ/], ['chủ nhật 4h sáng xe 25 có chạy không', /04:00 chủ nhật xe 25 không chạy/], ['sáng mai 5h ra sân bay từ hắc sao bản có xe không', /05:00 ngày mai/]]) { forgetPlace(); const { text } = await ask(q); if (!re.test(text)) wrong.push(`${q} → ${text.slice(0, 200)}`); }
   forgetPlace(); assert.doesNotMatch((await ask('trạm thứ hai của xe 25 là trạm nào')).text, /thứ hai\)/);
   assert.deepEqual(wrong, []);
+});
+test('"khu đó", "bên kia" không phải tên một nơi', async () => {
+  for (const q of ['từ khu đó về quan áp xe gì', 'từ cam lùng qua khu đó xe nào', 'từ hắc sao bản đi khu do xe gi']) { forgetPlace(); assert.doesNotMatch((await ask(q)).text, /đô thị mới|Đón xe/, q); }
 });
 test('ga gần nhất, đi lễ, qua đảo, đất liền, ca sáng', async () => {
   const wrong = [];
