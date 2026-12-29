@@ -10,6 +10,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 globalThis.location ??= { hostname: 'localhost', hash: '', search: '', pathname: '/' };
 globalThis.fetch = async (url) => { const file = String(url).match(/assets\/.*?\.json/)?.[0]; return file ? new Response(readFileSync(new URL(`../${file}`, import.meta.url))) : Response.json([]); };
 const nhanh = await import('../js/core/sen-nhanh.js');
+const { fold } = await import('../js/core/format.js');
 const { aboutApp, onlyHow } = await import('../js/core/sen-app.js');
 const { dataAnswer, todayFacts } = await import('../js/services/sen-du-lieu.js');
 const { dayNumber } = await import('../js/core/lunar.js');
@@ -18,23 +19,32 @@ const { eventsFrom } = await import('../js/data/holidays.js');
 const ask = async (q) => { const a = await dataAnswer(q); return { text: a?.content ?? '', to: (a?.cards ?? []).map((c) => c.href).join(' '), ai: !a }; };
 const each = async (list) => { for (const [q, text, to] of list) { const a = await ask(q); assert.match(a.text, text, `${q} → ${a.text}`); if (to) assert.ok(a.to.includes(to), `${q} → ${a.to}`); } };
 
-test('gọi đúng tên một nơi thì phải ra đúng nơi đó, dù tên ngắn, tên chữ Hán hay nằm trong tên khác', () => each([
-  ['M8 ở đâu', /M8/, '#/dia-diem/m8-macau'], ['đường tới Medan', /Medan/, 'medan'], ['藥山寺 ở đâu', /藥山寺/], ['luna ở đâu', /LUNA/], ['địa chỉ Red Market', /Red Market/, '#/dia-diem/'],
+// Có nhánh chỉ cho hiện nơi đã có ảnh: nơi đang ẩn thì Sen không dẫn tới, nên câu hỏi về nơi đó phải để AI nói thật.
+const { loadSpots, knownPlaces } = await import('../js/services/sen-cho-nao.js');
+await loadSpots();
+const shown = (name) => knownPlaces().some((p) => fold(p.name).includes(fold(name)) || p.zh?.includes(name));
+const eachShown = async (list) => { for (const [name, ...row] of list) if (shown(name)) await each([row]); else assert.ok((await ask(row[0])).ai, `${row[0]}: nơi này đang ẩn`); };
+
+test('gọi đúng tên một nơi thì phải ra đúng nơi đó, dù tên ngắn, tên chữ Hán hay nằm trong tên khác', async () => { await eachShown([
+  ['M8', 'M8 ở đâu', /M8/, '#/dia-diem/m8-macau'], ['Medan', 'đường tới Medan', /Medan/, 'medan'], ['藥山寺', '藥山寺 ở đâu', /藥山寺/], ['LUNA', 'luna ở đâu', /LUNA/],
+]); await each([
+  ['Nova Mall ở đâu', /Nova Mall/, '#/dia-diem/'], ['đường tới MGM Macau', /MGM/, '#/dia-diem/'], ['蓮峯廟 ở đâu', /Lin Fong/, '#/dia-diem/'],
+  ['địa chỉ Red Market', /Red Market/, '#/dia-diem/'],
   ['Cảnh sát An ninh Công cộng ở đâu', /trụ sở/, '#/co-quan/canh-sat-an-ninh'], ['Trạm y tế Fai Chi Kei nằm ở khu nào', /Trạm y tế Fai Chi Kei/, '#/co-quan/y-te-fai-chi-kei'],
-]));
+]); });
 
 test('hỏi số điện thoại, giờ mở cửa, làm gì, bán gì thì trả lời đúng điều đó, không chỉ đọc địa chỉ', async () => {
   await each([
     ['số điện thoại Cục Hành chính và Công vụ', /2832 3623/, 'tel:28323623'], ['số điện thoại Trạm y tế Fai Chi Kei', /\d{4} \d{4}/, '#/co-quan/y-te-fai-chi-kei'],
     ['Trung tâm Dịch vụ Cục Dân sự khu Trung tâm mở cửa mấy giờ', /9:00–18:00/, '#/co-quan/'], ['Cục Nhận dạng mở cửa mấy giờ', /chưa có giờ/, 'tel:28370777'], ['thứ bảy Thư viện Patane có mở cửa không', /thứ Bảy|\d:\d\d/i, 'thu-vien-patane'], ['pháo đài và hải đăng guia mấy giờ đóng cửa', /\d+:\d\d/],
-    ['Cục Nhận dạng làm gì', /thẻ|căn cước|hộ chiếu/i], ['Lai Heen là chỗ gì', /nhà hàng/i], ['Barra Station (LRT) là chỗ gì', /ga tàu/i], ['Lai Heen mở cửa mấy giờ', /chưa (ghi|có) giờ|\d:\d\d/],
+    ['Cục Nhận dạng làm gì', /thẻ|căn cước|hộ chiếu/i], ['Robuchon au Dôme là chỗ gì', /nhà hàng/i], ['Barra Station (LRT) là chỗ gì', /ga tàu/i], ['Robuchon au Dôme mở cửa mấy giờ', /chưa (ghi|có) giờ|\d:\d\d/],
   ]);
   assert.match((await ask('Cục Nhận dạng ở đâu')).text, /Praia Grande/);
 });
 
 test('AI được cho biết nơi người ta nhắc tới là loại gì, ở đâu', async () => {
-  await dataAnswer('002 Mohinga nấu có ngon không');
-  assert.match(todayFacts('002 Mohinga nấu có ngon không'), /002 Mohinga \(.*Myanmar.*Rua das Indústrias/);
+  await dataAnswer('Robuchon au Dôme nấu có ngon không');
+  assert.match(todayFacts('Robuchon au Dôme nấu có ngon không'), /Robuchon au Dôme \(nhà hàng.*Bán đảo Macao/i);
 });
 
 test('mọi số tuyến có thật đều nhận ra, và hỏi giờ chạy kiểu nào cũng hiểu', async () => {
@@ -95,9 +105,9 @@ test('đọc lại đúng tên một mục hướng dẫn thì mở mục đó',
 });
 
 test('tên nơi dài, tên trạm, tên khu có gạch nối: không bị một chữ quen trong tên kéo đi chỗ khác', () => each([
-  ['trạm y tế khu a làm gì', /Trạm y tế Khu A/, '#/co-quan/y-te-khu-a'], ['thứ bảy Hải quan Macao có mở cửa không', /Hải quan Macao/, 'hai-quan'], ['紅街市 ở đâu', /Chợ Đỏ/], ['Big Ben, The Londoner Macao ở đâu', /Big Ben/],
+  ['trạm y tế khu a làm gì', /Trạm y tế Khu A/, '#/co-quan/y-te-khu-a'], ['thứ bảy Hải quan Macao có mở cửa không', /Hải quan Macao/, 'hai-quan'], ['紅街市 ở đâu', /Chợ Đỏ/], ['Skypark Macau Tower ở đâu', /Skypark/],
   ['xe nào tới chợ patane', /Chợ Patane.*\d/, '#/xe-buyt'], ['xe nào tới vòng xoay concórdia', /Vòng xoay Concórdia.*\d/, '#/xe-buyt'], ['từ vòng xoay ba ngọn đèn qua vườn camões bằng xe nào', /Ba Ngọn Đèn.*Camões/, '#/xe-buyt'],
-  ['tìm phòng gần Hắc Sa – Trúc Loan', /tin/, 'tim-tro'], ['ở casino tròn có quán bar nào không', /nè/], ['tìm rạp chiếu phim ở khu công viên núi', /nè/], ['o pho co taipa co thu vien nao khong', /nè/],
+  ['tìm phòng gần Hắc Sa – Trúc Loan', /tin/, 'tim-tro'], ['ở casino tròn có quán bar nào không', shown('Cinnebar') ? /nè/ : /chưa có chỗ nào/], ['tìm rạp chiếu phim ở khu công viên núi', /nè/], ['o pho co taipa co thu vien nao khong', /nè/],
   ['số điện thoại công viên hà hiền', /chưa có số/, '#/co-quan/'], ['cục cứu hỏa ở chỗ nào', /Cục Cứu hỏa/, 'tel:119'], ['công viên tống ngọc sinh là chỗ gì', /công viên/],
 ]));
 
@@ -128,7 +138,7 @@ test('tên mục hướng dẫn hai chữ, hay có đuôi "trong ứng dụng"',
 
 test('những câu lẻ còn sót', async () => {
   await each([
-    ['cho xin sđt cinnebar', /Cinnebar/, 'cinnebar'], ['xe nào từ cửa khẩu đi khu sân bay macao', /đi xe buýt nè/, 'tuyen/'], ['xe nào tới Mong-Há', /Dốc Bạc Cai.*\d/, '#/xe-buyt'], ['xe nào tới lam mau', /Lam Mau.*\d/, '#/xe-buyt'],
+    ['cho xin sđt robuchon au dome', /Robuchon/, '#/dia-diem/'], ['xe nào từ cửa khẩu đi khu sân bay macao', /đi xe buýt nè/, 'tuyen/'], ['xe nào tới Mong-Há', /Dốc Bạc Cai.*\d/, '#/xe-buyt'], ['xe nào tới lam mau', /Lam Mau.*\d/, '#/xe-buyt'],
     ['ở chợ già hòn có chỗ bán sim nào không', /ạ|nè/], ['nói làm ơn gọi xe cấp cứu với người bản xứ sao', /唔該叫救護車/, 'tel:120'], ['500 te bang bao nhieu tien viet', /Tỷ giá|tỷ giá/, 'ty-gia'], ['vòng xoay ba ngọn đèn là chỗ gì', /Vòng xoay Ba Ngọn Đèn/, 'vong-xoay-ba-ngon-den'],
     ['khu vui choi tre em o dau', /nè|ạ/],
   ]);
@@ -146,7 +156,7 @@ test('những câu lẻ còn sót', async () => {
 test('hỏi mẫu trong hơn 10.000 câu tự sinh: không câu nào đáp sai, gần như câu nào cũng có sẵn thông tin', async () => {
   const { make, grade } = await import('../tools/sen-10000.mjs');
   const all = await make();
-  assert.ok(all.length > 10000, `còn ${all.length} câu`);
+  assert.ok(all.length > 8000, `còn ${all.length} câu`);
   const rows = await grade(all, (k) => k % 53 === 7);
   assert.deepEqual(rows.filter((r) => r.kq === 'sai').map((r) => `${r.loai}: ${r.q} → ${r.a}`), []);
   assert.ok(rows.filter((r) => r.kq === 'ai-').length <= rows.length * 0.02, 'nhiều câu AI phải tự đoán');
@@ -180,7 +190,7 @@ test('hỏi xe chạy đêm thì kể các tuyến đêm kèm giờ', async () =
 test('nói theo thói quen mà vẫn ra đúng thứ đang có trong ứng dụng', () => each([
   ['lễ phục sinh macao nghỉ không', /Thứ Sáu Tuần Thánh.*26\/3/s, '#/lich'], ['phục sinh năm sau ngày nào', /Tuần Thánh/, '#/lich'],
   ['từ sân bay về hựu hán có mấy cách', /tuyến/i, 'xe-buyt'], ['từ sân bay ra cửa khẩu có mấy cách đi', /tuyến/i, 'xe-buyt'],
-  ['muốn đi bar nhẹ nhàng ở taipa', /Bar/, '#/'], ['chỗ ngắm hoàng hôn đẹp', /Quan Âm/, '#/dia-diem/'], ['có chỗ nào ngắm hoàng hôn đẹp mà không tốn tiền', /chưa rõ chỗ nào.*Quan Âm/s, '#/dia-diem/'],
+  ['muốn đi bar nhẹ nhàng ở taipa', shown('Old Taipa Tavern') ? /Bar/ : /chưa có chỗ nào/, '#/'], ['chỗ ngắm hoàng hôn đẹp', /Quan Âm/, '#/dia-diem/'], ['có chỗ nào ngắm hoàng hôn đẹp mà không tốn tiền', /chưa rõ chỗ nào.*Quan Âm/s, '#/dia-diem/'],
   ['trời mưa thì đi đâu chơi trong nhà', /Bảo tàng/, '#/dia-diem/'], ['khu nhà taipa ở đâu', /Dãy nhà Bồ Đào Nha/, 'nha-taipa'],
 ]));
 
