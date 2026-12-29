@@ -29,8 +29,8 @@ import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
 import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName, namesIn } from './sen-noi-xe.js';
-import { rideAsked, guessAgain, mayRide, railAsked, dayOffAsked, stopAgain, wrongWay } from '../core/sen-xe.js';
-import { rideAnswer, daysOff, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
+import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
+import { rideAnswer, daysOff, signHelp, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
@@ -53,31 +53,40 @@ const quietPosition = async () => ((await navigator.permissions?.query({ name: '
 const placeWords = async (text, loose = false) => { const own = await namesIn(text, loose).catch(() => []); return about?.sure && !own.some(([a, b]) => about.from < b && about.to > a) ? [...own, [about.from, about.to]] : own; };
 /** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
 const rideFor = async (text, before = null) => {
+  if (phraseAsked(text) !== null) return null; // nhờ dịch câu "xe này có đi Quan Áp không", "tôi bị lạc đường"
   const oops = wrongWay(text);
   if (oops) return wrongWayAnswer(oops, before?.to);
-  if (!before && !mayRide(text)) return null;
+  const whole = text;
+  text = errandPlace(unwrap(text));
+  const plain = mayRide(text);
+  if (!before && !plain && !dashed(text)) return null;
+  // Có câu trả lời soạn sẵn (giá vé, giờ tàu, luật đi đường): chỉ chỉ đường khi câu nói đủ đi từ đâu tới đâu, hay hỏi đúng chuyện trạm ("mấy bến", "bên nào").
+  const known = factAsked(whole);
+  const yields = (found) => (known && found && !found.whole ? null : found);
   const again = before?.stops && stopAgain(text); // "bến đấy", "trạm thứ hai" trong danh sách vừa kể
   const id = again && before.stops[again.at];
   if (id && again.walk) return walkToStop(before, (await loadBus()).stops.find((s) => s.id === id));
   if (id) text = again.code(id);
   let spot = null; // đọc lại mấy lần cũng chỉ hỏi định vị một lần
   const locate = () => (spot ??= position());
-  const read = async (words, keep) => { const asked = rideAsked(words, { follow: Boolean(before), keep }); return asked && rideAnswer(asked, { before, locate, quiet: quietPosition }); };
+  const read = async (words, keep) => { const asked = rideAsked(words, { follow: Boolean(before), keep }); const found = asked && !(asked.wish && about?.sure) && await rideAnswer(asked, { before, locate, quiet: quietPosition }); if (found && ((asked.ways[0]?.from && asked.ways[0].to) || (asked.ways.length && asked.ask.some((x) => /^(?:count|side|board|off)$/.test(x) || (x === 'which' && !asked.rail))))) found.whole = !found.lost; else if (found && keep.length && asked.at.length && asked.ask.includes('near')) found.whole = clean(found); return found; };
   const clean = (found) => found && !found.lost && !found.rough;
-  const keep = await (id ? namesIn(text).catch(() => []) : placeWords(text));
+  const keep = await (id || text !== whole ? namesIn(text).catch(() => []) : placeWords(text));
   const first = await read(text, keep);
-  if (clean(first)) return first;
+  if (clean(first)) return yields(first);
+  if (known) return yields(first);
+  if (!before && !plain) return null; // "Cam Lùng - Venetian": chỉ nhận khi đúng hai tên chỗ
   // Không hiểu, có tên lạ, hay còn chữ thừa dính vào tên chỗ: thử lại câu gốc chưa sửa chữ, rồi đoán chữ gõ sai. Cách nào ra trọn tên chỗ thì lấy.
-  const typed = typedFor(text);
+  const typed = errandPlace(unwrap(typedFor(id ? text : whole)));
   const loose = await placeWords(typed, true);
   let second = null;
   for (const words of [typed, ...guessAgain(typed, loose)].slice(0, 20)) {
     if (words !== text && busAsked(words) && busHoursAsked(words)) return { answer: await rideInfo(busAsked(words), true) }; // "xe 5 cạy từ mấy giờ tới mấy giờ"
     const found = await read(words, loose);
-    if (clean(found)) return found;
+    if (clean(found)) return yields(found);
     if (found && !found.lost) second ??= found;
   }
-  return first?.rough ? first : second ?? first;
+  return yields(first?.rough ? first : second ?? first);
 };
 const dayText = (day) => say(day, { weekday: 'long', day: 'numeric', month: 'numeric' });
 const holidayLines = (today, n) => eventsFrom(today).slice(0, n).map((e) => `${e.name}: ${dayText(e.day)} (${untilText(e.day, today).toLowerCase()})`);
@@ -600,6 +609,7 @@ const detailWords = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean).some
 
 /** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). `loose`: AI đã hiểu ý hoặc AI đang nghỉ, câu lẫn chữ lạ cũng trả lời. */
 export async function dataAnswer(text, { loose = false, spot = null } = {}) {
+  text = text.replace(/((?:xe|tuyến|tuyen)(?: buýt| buyt| bus)?) (?:khuya|đêm|dem) (?=[nN]\d)/iu, '$1 '); // "xe khuya N1A"
   try {
     if (inDespair(text)) return { ...sos(), content: t('sen.data.despair') };
     if (isEmergency(text)) return emergency(text); // khẩn cấp đi trước mọi thứ
@@ -615,6 +625,7 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (next) return next;
     if (about?.sure) goBy(about.spot);
     if (railAsked(text)) return railLines();
+    if (signAsked(text)) return signHelp();
     const off_ = dayOffAsked(text);
     if (off_) return await daysOff(off_);
     const ride = await rideFor(text);

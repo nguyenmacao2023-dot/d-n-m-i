@@ -531,7 +531,7 @@ export function passAsked(text) {
 export function nightBusAsked(text) {
   const said = plain(text);
   if (said.split(' ').length > 10 || /(?<!\p{L})ca đêm/iu.test(text.normalize('NFC')) || /\b(lam|tan|tang) ca\b|\b(tu|ra|ve|toi|den|di|dap)\b/.test(said)) return false;
-  return /\b(xe buyt|xe bus|bus|tuyen|xe (nao|gi|dem|chay))\b/.test(said) && /\b(ca|suot|qua|nua) dem\b|\b(xe|bus|buyt|chay|tuyen) (ban )?(dem|khuya)\b/.test(said);
+  return /\b(xe buyt|xe bus|bus|tuyen|xe (nao|gi|dem|chay))\b/.test(said) && /\b24 ?(?:gio|h|tieng|24)\b|\b(ca|suot|qua|nua) dem\b|\b(xe|bus|buyt|chay|tuyen) (ban )?(dem|khuya)\b/.test(said);
 }
 export function tripAsked(text) {
   const typed = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);

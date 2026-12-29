@@ -55,7 +55,7 @@ test('chuyện của một tuyến', () => all([
   ['xe 26a mấy phút một chuyến', 'every | xe 26a'], ['xe 33 còn chạy không', 'now | xe 33'], ['bây giờ xe 17 còn không', 'now | xe 17'], ['chờ xe 25 bao lâu có một chuyến', 'every | xe 25'], ['lộ trình xe 101', 'stops | xe 101'],
   ['chừng nào xe 25 tới', 'live | xe 25'], ['xe 25 còn mấy phút nữa tới', 'live | xe 25'], ['xe 25 chạy lúc 5 giờ sáng chưa', 'now | xe 25 | lúc 05:00'], ['12 giờ đêm còn xe 25 không', 'now | xe 25 | lúc 00:00'],
   ['trạm kế tiếp sau trạm venetian của xe 25 là trạm gì', 'next | xe 25 | @venetian'], ['xe 25 qua khỏi venetian là tới trạm nào', 'next | xe 25 | @venetian'], ['23h30 còn xe từ cam lùng về taipa không', 'now | cam lùng > taipa | lúc 23:30'],
-  ['khuya còn xe từ cotai về quan áp không', 'now | cotai > quan áp | lúc 00:30'], ['lên xe 25 ở đâu', 'board | xe 25'], ['xe 25 đón ở đâu', 'board | xe 25'],
+  ['khuya còn xe từ cotai về quan áp không', 'now | cotai > quan áp | lúc 00:30'], ['lên xe 25 ở đâu', 'near | xe 25 | @*'], ['xe 25 đón ở đâu', 'near | xe 25 | @*'],
 ]));
 
 test('tàu điện', () => all([

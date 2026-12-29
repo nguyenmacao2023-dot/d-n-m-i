@@ -13,6 +13,8 @@ const CIVIL = `${BO}99/31/codcivcn/codciv0001.asp`;
 const TOUR = 'https://www.macaotourism.gov.mo/en/travelessential/';
 const BUS = 'https://www.dsat.gov.mo/dsat/subpage.aspx?a_id=1612338099';
 const RIDE = 'https://www.dsat.gov.mo/dsat/subpage.aspx?a_id=1612341788';
+const DSAT = 'https://www.dsat.gov.mo/dsat/subpage.aspx?a_id=1614843881'; // đường dây hỏi đáp, khiếu nại của Cục Giao thông
+const SHUTTLE = 'https://www.dsat.gov.mo/dsat/subpage.aspx?a_id=1614584840';
 const PASS = 'https://www.macaupass.com/';
 const LRT = 'https://www.mlm.com.mo/';
 
@@ -239,6 +241,21 @@ export const FACTS = [
     ask: `${BUSES} .*(thoi|thua|tra lai) (lai |tien)( thua)?|${BUSES} .*thoi lai|(tien le|tien chan|tien giay) .*${BUSES}|${BUSES} .*(tien le|tien chan|tien giay|tien hong kong|hkd)|${BUSES} .*(dua to|to (20|50|100|hai muoi|mot tram)|(duoc|co) thoi)`,
     not: 'thoi tiet|thoi gian',
     a: 'Xe buýt Macao không thối tiền. Trả tiền mặt thì chuẩn bị đúng 6 MOP bỏ vào thùng cạnh tài xế. Quẹt thẻ Macau Pass hay ví điện tử Macao chỉ 3 MOP.' },
+  { id: 'cach-di-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Lần đầu đi xe buýt ở Macao cần biết gì?', src: RIDE,
+    ask: `(lan dau|moi|chua tung|chua bao gio)( \\w+){0,2} di ${BUSES}|(cach|huong dan|chi( minh| em| toi)?( cach)?) di ${BUSES}|di ${BUSES}( o)?( macao| macau| ma cao| o day| ben nay)? (nhu the nao|the nao|ra sao|lam sao|kieu gi|sao)|(len|xuong)( ${BUSES}| xe)? (bang )?cua (truoc|sau|nao)`,
+    not: 'xe nao|xe gi|tuyen|tu .* (toi|den|qua|ra|ve)|(toi|den|ra|qua|sang|ve) \\w+|tien|gia|bao nhieu',
+    a: 'Đứng đúng trạm có ghi số xe của mình, thấy xe tới gần thì vẫy tay, xếp hàng, chờ xe dừng hẳn mới lên. Lên xuống đúng cửa có ghi trên xe. Bỏ đúng 6 MOP vào thùng (không thối tiền), hay quẹt Macau Pass 3 MOP. Lên rồi đi vào giữa xe, nắm chắc tay vịn. Trên xe không ăn uống, không hút thuốc.' },
+  { id: 'xe-chu-x', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Xe buýt có chữ X là xe gì?', src: BUS,
+    ask: `(xe|tuyen|so|${BUSES}) .*chu x|chu x .*(la gi|la sao|nghia)|(xe|tuyen|${BUSES}) (3ax|3x|5x|25ax|30x|701x) .*khac .*|xe nhanh la`,
+    a: 'Số xe có chữ X (3X, 5X, 30X...) là tuyến nhanh, quẹt thẻ 4 MOP, còn xe thường 3 MOP. Trả tiền mặt thì xe nào cũng 6 MOP.' },
+  { id: 'quen-do-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Để quên đồ trên xe buýt, muốn khiếu nại xe buýt thì gọi đâu?', src: DSAT,
+    ask: `(quen|bo quen|de quen|mat|rot|roi|danh roi|lam roi|lam mat)( \\w+){0,5} (tren|o|trong|duoi) (${BUSES}|xe( \\w{1,4})?( gio| roi| sao| lam| thi| phai|$))|(khieu nai|phan anh|to cao|goi dau|bao (o )?dau|bao cho ai|goi ai|noi voi ai) .*(${BUSES}|tai xe (xe )?(buyt|bus))|(${BUSES}|tai xe (xe )?(buyt|bus)|xe \\d+[a-z]{0,2}) .*(khieu nai|phan anh|to cao|bao (o )?dau|goi (o )?dau|bao cho ai)`,
+    not: `${PASSCARD}|macau pass|taxi|xe (may|hoi|dap|om|tai|dien)|tau|may bay|nhat duoc|luom duoc|tai nan|dung xe|sam so|quay roi|moc tui|an trom`,
+    a: 'Gọi đường dây của Cục Giao thông: 8866 6363. Giờ làm việc có người nghe, ngoài giờ thì để lại lời nhắn. Nói số xe, trạm và giờ bạn lên, xuống, rồi chuyện gì xảy ra hay món đồ trông ra sao. Mất giấy tờ, thẻ ngân hàng hay điện thoại thì báo thêm cảnh sát: 2857 3333.' },
+  { id: 'xe-dua-don-song', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Xe đưa đón của sòng bài, khách sạn đón ở đâu?', src: SHUTTLE,
+    ask: `(xe|bus|buyt|xe buyt) (free|mien phi|dua don|shuttle)( .*)?|shuttle( .*)?|(xe|bus|xe buyt) (cua |rieng cua )(may |cac )?(song|casino|khach san|resort)( .*)?|(song|casino|khach san)( \\w+){0,3} (co )?xe (dua don|rieng|free|mien phi|don)( .*)?|phat tai xa( .*)?`,
+    not: `san bay .*khach san nao|cho minh lam|cong ty|truong|hoc sinh|em be|viec|tuyen|luong|tai xe`,
+    a: 'Nhiều sòng và khách sạn lớn có xe đưa đón riêng, có tuyến đi cửa khẩu Quan Áp, cầu Hồng Kông và hai bến phà. Đó không phải xe buýt công cộng, nên Sen không có giờ và chỗ đón của xe đó, bạn hỏi quầy của sòng hay khách sạn cho đúng. Muốn đi xe buýt thì nói Sen nghe bạn đi từ đâu tới đâu.' },
   { id: 'vay-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Làm sao để xe buýt dừng lại đón mình?', src: RIDE,
     ask: `(vay|gio( cai)? tay|ra hieu)( tay)?( cho)? ?${BUSES}|${BUSES} .*(vay tay|gio tay|ra hieu)|(lam sao|the nao|cach nao) .*${BUSES} .*(dung|ngung) (lai )?(don|cho)( .*)?|(lam sao|the nao|cach nao) (de )?${BUSES} (dung|ngung)( lai)?|${BUSES} (khong|ko) (chiu )?(dung|ngung)( lai)?( don)?( .*(sao|the nao|vay))?$|(dung|cho|don) (o|tai) tram .*${BUSES} .*(chay (qua|luon)|bo qua)`,
     not: 'tuyen \\d|xe \\d|o dau|tram nao|cho nao',

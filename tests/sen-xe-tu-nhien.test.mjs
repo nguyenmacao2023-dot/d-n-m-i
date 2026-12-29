@@ -104,3 +104,125 @@ test('đang nói chuyện đường đi mà hỏi về một nơi khác thì kh�
   assert.doesNotMatch((await ask('nha tho thanh lorenso co dang di khong')).text, /Đón xe/);
   forgetPlace(); assert.doesNotMatch((await ask('Cảnh sát An ninh Công cộng ở đâu')).text, /[Đđ]ón xe/);
 });
+test('có chữ xe, trạm, tàu nhưng hỏi giá vé, luật, giờ mở cửa: không chỉ đường', async () => {
+  const wrong = [];
+  const ROAD = /Đón xe|các tuyến dừng gần|trạm gần .* nhất|ga tàu điện gần|chưa biết "/;
+  for (const [q, want] of [
+    ['thứ bảy Trạm y tế Tap Seac có mở cửa không'], ['luật về bão số 8'], ['treo bão số 10 có phải đi làm không'], ['xe nay co di cua khau quan ap khong? tieng quang noi sao'], ['quan an o hac sa – truc loan'],
+    ['lên xe buýt trả mấy đồng ta', /6 MOP/], ['em mới qua macao, cho em hỏi lên xe buýt đưa tờ 20 có được thối không nhỉ', /thối/], ['em mới qua macao, cho em hỏi đi hai chuyến xe buýt có được miễn phí chuyến sau không', /45 phút/],
+    ['em mới qua macao, cho em hỏi tàu điện mấy giờ mở ta', /6:30/], ['tư vấn giúp em vé tàu điện mấy đồng vậy ạ em cảm ơn nhiều', /6, 8, 10/], ['11 giờ đêm còn tàu điện hong', /23:15/], ['đi tàu điện từ bên này qua taipa mấy đồng', /6, 8, 10/],
+    ['chạy xe trượt điện đi làm có bị phạt không'], ['cho nguoi bang xe dap co bi phat khong'], ['đụng chạm người khác trên xe bị tội gì'], ['đèn đỏ mà đi bộ qua có bị phạt không'], ['mua xe đạp điện đi làm ở đây có được không'],
+    ['em mới qua macao, cho em hỏi có người bịa chuyện nói xấu em trên mạng'], ['khuya còn xe qua cầu hồng kông không', /24 giờ/],
+  ]) for (const before of ['', 'từ cam lùng tới venetian đi xe gì']) { forgetPlace(); if (before) await ask(before); const { text } = await ask(q); if (ROAD.test(text) || (want && !want.test(text))) wrong.push(`${before && '(nối) '}${q} → ${text.slice(0, 120)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('câu rào trước đón sau không làm Sen hiểu nhầm chỗ', async () => {
+  const wrong = [];
+  for (const [q, from, to] of [['em mới qua macao, cho em hỏi từ cam lùng tới venetian đi xe gì', 'Cam Lùng', 'Venetian'], ['tư vấn giúp em đi từ hắc sao bản ra sân bay ạ em đang lo quá', 'Hắc Sao Bản', 'Sân bay'], ['mọi người cho em hỏi từ taipa về fai chi kei xe số mấy vậy ạ em cảm ơn nhiều', 'Taipa', 'Fan Chi Kei'], ['làm tạp vụ ở parisian ở trọ gần chợ đỏ đi xe nào về cho nhanh', 'Parisian', 'Chợ Đỏ'], ['con em học trường pui ching đi xe nào từ hắc sao bản', 'Hắc Sao Bản', 'Pui Ching'], ['từ quan áp đi nướng bbq ở hac sa xe nào', 'Quan Áp', 'Sa']]) { forgetPlace(); const { text } = await ask(q); if (!/Đón xe/.test(text) || !head(text).includes(from) || !head(text).includes(to)) wrong.push(`${q} → ${head(text).slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('muốn bắt một xe thì ra trạm nào; chỉ nói "muốn ra sân bay"; "xe đi sai van"', async () => {
+  const wrong = [];
+  for (const [q, want] of [['muốn bắt xe 26A thì ra trạm nào', /trạm có xe 26A gần chỗ bạn đang đứng/], ['đón xe 25 ở trạm nào', /trạm có xe 25 gần chỗ bạn đang đứng/], ['từ chỗ mình ra trạm 25 gần nhất đi sao', /xe 25/], ['trạm nào gần nhất đi được sang cotai', /Đón xe \w+ ở trạm/],
+    ['sen ơi em muốn ra sân bay', /Sân bay[^]*Bạn đang ở đâu/], ['sen chỉ em ra sân bay đi', /Sân bay[^]*Bạn đang ở đâu/], ['xe đi sai van', /các tuyến dừng gần/]]) { forgetPlace(); const { text } = await ask(q); if (!want.test(text)) wrong.push(`${q} → ${text.slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+  forgetPlace(); assert.doesNotMatch((await ask('xe nào chạy qua cầu macau')).text, /Cửa khẩu/);
+});
+test('cách biết đứng đúng bên đường', async () => {
+  for (const q of ['làm sao biết đứng đúng bên', 'sao biết xe chạy hướng nào', 'trạm nào cũng có mã hả', 'mã trạm xem ở đâu']) { forgetPlace(); assert.match((await ask(q)).text, /mã/, q); }
+  forgetPlace(); assert.match((await ask('từ cam lùng về hắc sao bản đứng bên nào')).text, /Đón xe/);
+});
+test('có câu soạn sẵn dính một hai chữ vẫn chỉ đường khi hỏi mấy trạm, bên nào', async () => {
+  forgetPlace(); assert.match((await ask('đi Bệnh viện Hiệp Hòa Macao mấy bến')).text, /các tuyến dừng gần|Đón xe/);
+  forgetPlace(); assert.match((await ask('từ chỗ mình qua Đường Lisboa bao nhiêu trạm')).text, /trạm/); 
+  forgetPlace(); assert.match((await ask('từ đây tới Trại giá dưỡng thiếu niên đi bộ bao xa')).text, /đi bộ từ|km|Đón xe/); // chữ "giá" trong tên chỗ không phải hỏi tiền
+  forgetPlace(); assert.match((await ask('từ quan áp đi cầu hồng kông đón xe ở bến nào')).text, /[Đđ]ón xe/);
+});
+test('tên khu dễ lẫn: Hac Sa Wan, sân bay, Khu A mới, Hồng Cai Sỉ, Ruins', async () => {
+  const wrong = [];
+  for (const [q, from, to] of [['ở patane đi sân bay mấy xe', 'Xaly Thấu', 'Sân bay'], ['từ khách sạn emperor về hac sa wan', 'Emperor', 'Hắc Sao Bản'], ['hac sa wan đi hac sa beach xe gì', 'Hắc Sao Bản', 'Hac Sa'], ['từ khu a mới đi quan áp xe gì', 'Khu A mới', 'Quan Áp'], ['chợ hồng cai sỉ đi new yaohan', 'Chợ Đỏ', 'New Yaohan'], ['xuống trạm M172 rồi đi tiếp sang taipa xe gì', 'M172', 'Taipa'], ['từ ruins đi venetian xe gì', 'Phaolô', 'Venetian']]) { forgetPlace(); const { text } = await ask(q); if (!/Đón xe/.test(text) || !head(text).includes(from) || !head(text).includes(to)) wrong.push(`${q} → ${head(text).slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+  forgetPlace(); assert.match((await ask('đi bãi biển hac sa xe gì')).text, /Bãi biển Hac Sa|Hắc Sa – Trúc Loan|Hac Sa Beach/);
+});
+test('cách đi xe buýt, xe chữ X, xe đêm, lỡ chuyến cuối', async () => {
+  for (const [q, want] of [['lần đầu đi xe buýt cần biết gì', /vẫy tay/], ['đi xe buýt ở macao như thế nào', /vẫy tay/], ['lên xe cửa trước hay cửa sau', /cửa/], ['xe có chữ X là sao', /nhanh/], ['xe 3X khác xe 3 chỗ nào', /nhanh/], ['có xe buýt nào chạy 24 giờ không', /N1A/], ['xe khuya N1A chạy từ đâu tới đâu', /N1A/], ['em bị lỡ chuyến cuối rồi giờ về cam lùng kiểu gì', /tới Khu Cam Lùng/]]) { forgetPlace(); assert.match((await ask(q)).text, want, q); }
+  forgetPlace(); assert.doesNotMatch((await ask('từ sân bay ra taipa ferry đi bộ được không')).text, /\d\d trạm thôi/);
+  forgetPlace(); assert.doesNotMatch((await ask('quán ăn việt gần trạm M105')).text, /có mấy xe này/);
+  forgetPlace(); assert.doesNotMatch((await ask('lần đầu tới macao nên đi đâu')).text, /Lan ở/);
+  forgetPlace(); assert.match((await ask('nhà hàng lan ở đâu')).text + (await ask('lan ở đâu')).text, /Lan/);
+});
+test('nhờ dịch câu có chữ xe, chữ lạc đường: đáp câu tiếng Quảng, không chỉ đường', async () => {
+  for (const [q, want] of [['tiếng quảng "xe này có đi cửa khẩu quan áp không?" nói thế nào', /呢架車/], ['dạy mình câu tôi bị lạc đường bằng tiếng quảng', /我蕩失路/], ['nói tôi bị lạc đường với người bản xứ sao', /我蕩失路/]]) { forgetPlace(); assert.match((await ask(q)).text, want, q); }
+  forgetPlace(); assert.match((await ask('tim ga lrt o cho gia hon')).text, /ga tàu điện gần Chợ Già Hòn/);
+});
+test('nơi nổi tiếng gọi tên ngắn hay tên cũ', async () => {
+  const wrong = [];
+  for (const [name, want] of [['four seasons', 'Four Seasons'], ['sands cotai central', 'Londoner'], ['grand lapa', 'Grand Lapa'], ['trường macau polytechnic', 'Bách khoa'], ['sofitel', 'Sofitel'], ['vườn hoa lou lim ieoc', 'Vườn Lou Lim Ieoc'], ['chợ tam trản đăng', 'Ba Ngọn Đèn'], ['jw marriott', 'JW Marriott'], ['waldo', 'Waldo'], ['pháo đài guia', 'Guia'], ['sở lao động', 'Cục Lao động'], ['cục xã hội', 'Công tác xã hội'], ['taipa village', 'Taipa'], ['fisherman wharf', 'Ngư Phủ'], ['nhà thi đấu đông á', 'Đông Á']])
+    for (const q of [`từ hắc sao bản đi ${name} xe gì`, `${name} về quan áp đi xe số mấy`]) { forgetPlace(); const { text } = await ask(q); if (!/Đón xe|đi bộ từ/.test(text) || !head(text).includes(want)) wrong.push(`${q} → ${head(text).slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('đi làm giấy tờ: nói việc chứ không nói chỗ', async () => {
+  const wrong = [];
+  for (const [q, want] of [['đi lấy thẻ xanh xe gì', /Xuất nhập cảnh/], ['làm vân tay đi xe số mấy', /Xuất nhập cảnh/], ['từ hắc sao bản đi gia hạn thẻ xanh bằng xe nào', /Hắc Sao Bản tới Tòa nhà Xuất nhập cảnh/]]) { forgetPlace(); const { text } = await ask(q); if (!want.test(text) || !/xe/.test(text)) wrong.push(`${q} → ${text.slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+  forgetPlace(); assert.doesNotMatch((await ask('gia hạn thẻ xanh cần giấy tờ gì')).text, /các tuyến dừng/);
+});
+test('"bên này đường" là chỗ đang đứng', async () => {
+  for (const q of ['bên này đường có xe về quan áp không', 'muốn về taipa thì đứng bên này hay bên kia']) { forgetPlace(); assert.match((await ask(q)).text, /chỗ bạn đang đứng|Đón xe/, q); }
+});
+test('gõ lệch, nói vấp ngay giữa tên chỗ', async () => {
+  const wrong = [];
+  for (const [q, from, to] of [['từ Xaly Thuấ ra Hoàng Triều đi xe số mấy', 'Xaly Thấu', 'Hoàng Triều'], ['từ Bến Ngư Phủ ra Cửa khuẩ đi xe số mấy', 'Ngư Phủ', 'Quan Áp'], ['từ Chinh cái Châu tới Miếu Đàm Công đi xe gì', 'Chinh Châu', 'Đàm Công'], ['từ sân cái chẩn tâng qua nhà gấu trúc lớn bằng xe nào', 'Sân Chẩn Tâng', 'gấu trúc'], ['từ miếu ờ na tra ra bảo tàng grand prix macao đi xe số mấy', 'Na Tra', 'Grand Prix'], ['MongHá tới Công viên Seac Pai Van đi xe gì', 'Bạc Cai', 'Seac Pai Van']]) { forgetPlace(); const { text } = await ask(q); if (!/Đón xe/.test(text) || !head(text).includes(from) || !head(text).includes(to)) wrong.push(`${q} → ${head(text).slice(0, 160)}`); }
+  for (const q of ['đờng ra khu cam lùng', 'đờng tới cho do', 'mieu na tra co dang di kong', 'trạm y tế tap sac làm gì']) { forgetPlace(); const { text } = await ask(q); if (/Đón xe|Lao động|ga tàu điện gần/.test(text)) wrong.push(`${q} → ${head(text).slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('để quên đồ, khiếu nại, xe đưa đón của sòng: có câu soạn sẵn', async () => {
+  const wrong = [];
+  for (const q of ['mất đồ trên xe buýt 25', 'để quên điện thoại trên xe buýt', 'em bỏ quên túi trên xe 25 giờ sao', 'rớt ví trên xe bus', 'tài xế xe buýt chửi mình thì báo ở đâu', 'xe buýt không dừng cho mình lên thì khiếu nại ở đâu']) { forgetPlace(); const { text } = await ask(q); if (!/8866 6363/.test(text)) wrong.push(`${q} → ${text.slice(0, 160)}`); }
+  for (const q of ['đi xe free của casino được không', 'xe miễn phí của casino đón ở đâu', 'xe của sòng venetian đón ở đâu', 'xe đưa đón của khách sạn galaxy', 'shuttle bus casino đón chỗ nào']) { forgetPlace(); const { text } = await ask(q); if (!/xe đưa đón/i.test(text)) wrong.push(`${q} → ${text.slice(0, 160)}`); }
+  // Bẫy: không giành câu khác.
+  for (const q of ['mất hộ chiếu thì làm sao', 'mất thẻ macau pass', 'từ casino lisboa về quan áp đi xe gì', 'xe 25 đi ngang sòng nào', 'nhặt được điện thoại']) { forgetPlace(); const { text } = await ask(q); if (/8866 6363|xe đưa đón của/i.test(text)) wrong.push(`${q} → ${text.slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('chủ nhật, ngày lễ một tuyến có chạy không', async () => {
+  const wrong = [];
+  for (const q of ['thứ bảy xe MT2 có chạy không', 'xe 59 chủ nhật chạy không', 'chủ nhật xe 25 có chạy không', 'ngày lễ xe 26A có chạy không', 'xe 3 cuối tuần có chạy không']) { forgetPlace(); const { text } = await ask(q); if (!/chuyến đầu|không chạy|vẫn chạy|có chạy|từ \d/i.test(text)) wrong.push(`${q} → ${text.slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('ghé một chỗ rồi đi tiếp; vừa xuống máy bay; "vô" là vào; ngoài xe 25 còn xe nào', async () => {
+  const wrong = [];
+  const want = async (q, ...res) => { forgetPlace(); const { text } = await ask(q); for (const re of res) if (!re.test(text)) wrong.push(`${q} [${re}] → ${text.slice(0, 200)}`); return text; };
+  await want('đi chợ đỏ mua cá rồi về cotai xe nào', /từ Chợ Đỏ .*tới Khu Sòng Bài Mới/);
+  await want('em vừa xuống máy bay xong muốn về khu iao hon', /từ Sân bay Quốc tế Macao tới/);
+  await want('sáng mai 5h ra sân bay từ hắc sao bản có xe không', /Hắc Sao Bản/, /Sân bay/);
+  await want('xe nào vô bệnh viện công', /Januário|Nhân Bá Tước/);
+  await want('từ hắc sao bản vô bệnh viện công xe gì', /Đón xe/);
+  const other = await want('ngoài xe 25 còn xe nào từ quan áp đi venetian', /Đón xe/);
+  if (/Đón xe 25 /.test(other)) wrong.push(`vẫn chỉ xe 25 → ${other.slice(0, 200)}`);
+  assert.deepEqual(wrong, []);
+});
+test('"khu", "phía", "vùng" đứng trước tên chỗ', async () => {
+  const wrong = [];
+  for (const name of ['cotai', 'taipa', 'coloane', 'wynn', 'senado', 'zape', 'nam van', 'iao hon', 'toi san', 'fai chi kei'])
+    for (const word of ['khu', 'khu vực', 'phía', 'bên']) { forgetPlace(); const { text } = await ask(`từ hắc sao bản đi ${word} ${name} xe gì`); if (!/Đón xe|đi bộ từ/.test(text)) wrong.push(`${word} ${name} → ${text.slice(0, 130)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('ngày khác: nói đúng giờ của hôm đó', async () => {
+  const wrong = [];
+  for (const [q, re] of [['chủ nhật xe 25 có chạy không', /chủ nhật\) xe 25 chạy từ/], ['xe 25 chủ nhật chạy mấy giờ', /chủ nhật\) xe 25 chạy từ/], ['chủ nhật đi từ quan áp tới venetian xe gì', /chủ nhật\) xe \w+ chạy từ/], ['ngày mai từ cam lùng đi quan áp xe nào', /ngày mai\) xe \w+ chạy từ/], ['chủ nhật 4h sáng xe 25 có chạy không', /04:00 chủ nhật xe 25 không chạy/], ['sáng mai 5h ra sân bay từ hắc sao bản có xe không', /05:00 ngày mai/]]) { forgetPlace(); const { text } = await ask(q); if (!re.test(text)) wrong.push(`${q} → ${text.slice(0, 200)}`); }
+  forgetPlace(); assert.doesNotMatch((await ask('trạm thứ hai của xe 25 là trạm nào')).text, /thứ hai\)/);
+  assert.deepEqual(wrong, []);
+});
+test('ga gần nhất, đi lễ, qua đảo, đất liền, ca sáng', async () => {
+  const wrong = [];
+  for (const [q, re, not] of [
+    ['từ cam lùng ra ga tàu điện gần nhất', /ga tàu điện gần Khu Cam Lùng nhất/], ['ga tàu điện nào gần venetian', /ga tàu điện gần The Venetian Macao nhất/],
+    ['sáng chủ nhật đi lễ nhà thờ sao lourenco từ toi san xe gì', /Đài Sơn tới/], ['từ đất liền macau qua taipa đi xe gì', /Đón xe/], ['qua đảo xe nào', /Taipa|đảo/, /chỗ bạn đang đứng/],
+    ['đi casino wynn cotai từ chợ đỏ', /Chợ Đỏ .*tới Wynn Palace/], ['mai em đi làm ca sáng 6h ở mgm cotai từ hắc sao bản xe nào', /Hắc Sao Bản tới MGM Cotai/]]) { forgetPlace(); const { text } = await ask(q); if (!re.test(text) || not?.test(text)) wrong.push(`${q} → ${text.slice(0, 180)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('nhà thờ, chùa gọi theo tên bà con hay nói', async () => {
+  const wrong = [];
+  for (const [name, want] of [['nhà thờ lớn', 'Cathedral'], ['nhà thờ chính tòa', 'Cathedral'], ['nhà thờ thánh dominic', 'Đa Minh'], ['nhà thờ fatima', 'Fátima'], ['nhà thờ thánh antôn', 'Anthony'], ['nhà thờ penha', 'Penha'], ['nhà thờ carmo', 'Camêlô'], ['nhà thờ sao lourenco', 'Lôrensô'], ['chùa na tra', 'Na Tra']]) { forgetPlace(); const { text } = await ask(`${name} đi về quan áp xe gì`); if (!/Đón xe|đi bộ từ/.test(text) || !head(text).includes(want)) wrong.push(`${name} → ${head(text).slice(0, 130)}`); }
+  assert.deepEqual(wrong, []);
+});
