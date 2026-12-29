@@ -280,6 +280,7 @@ coi quán việt gần mình
 xem đường đi tới quán đó
 app có chỉ đường đi bộ không
 ## app:sai-dia-diem
+sửa giờ mở cửa của một quán trên bản đồ
 quán này dẹp lâu rồi mà bản đồ còn để
 địa chỉ trên bản đồ ghi sai
 ## app:quanh-day
@@ -1010,7 +1011,6 @@ bao nhiêu người xem tin của em
 phòng số 3 có người rồi, phòng số 5 còn, đăng sao
 ## app:them-cho
 em mở tiệm sửa xe, muốn cho bà con biết trên bản đồ
-sửa giờ mở cửa của một quán trên bản đồ
 ## app:ban-do
 lọc bản đồ chỉ hiện quán ăn
 xem ảnh vệ tinh không
@@ -1167,3 +1167,208 @@ con em qua đây đi học được không
 hàng xóm hát karaoke cả đêm
 ## xem:hoc
 học tiếng quảng bắt đầu từ đâu
+## app:sua-tin
+hồi nãy gõ dư một số 0 trong giá rồi làm sao đây
+tin phòng em muốn thêm chữ bao điện nước
+## app:xoa-tin
+cái xe bán rồi mà người ta cứ gọi hoài
+thôi không cho thuê nữa, dọn tin đi giùm
+## app:tin-khong-thay
+em rao cái quạt mà kiếm hoài hổng ra
+## app:anh-tin
+chọn ảnh xong nó quay hoài không lên
+## app:tin-can
+em cần chỗ ở gấp thì rao ở đâu cho người ta thấy
+## app:cho-tang
+có cái nệm cũ ai cần thì cho, làm sao
+## app:luu-tin
+lỡ thoát ra rồi, cái phòng hồi sáng coi giờ kiếm lại sao
+## app:bao-tin-moi
+hễ có việc rửa chén là báo cho em nha được không
+## app:nhan-tin
+em nhắn hai câu rồi nó không cho nhắn nữa
+người ta đọc rồi mà im re là sao
+## app:gui-anh-chat
+gửi hình cái phòng cho chủ coi trong khung chat được không
+## app:goi-thoai
+gọi mà bên kia không nghe thấy tiếng em
+có gọi nhóm ba người được không
+## app:goi-video
+muốn thấy mặt nhau lúc gọi được hông
+## app:chan-nguoi
+có thằng cha nhắn bậy bạ hoài, làm sao cho nó khỏi nhắn
+## app:bao-cao
+tin này lừa người ta nè, mách ai đây
+## app:viet-bai
+muốn kể chuyện đi làm cho mọi người đọc thì viết ở đâu
+## app:binh-luan
+lỡ viết bình luận bậy rồi gỡ sao
+## app:theo-doi
+muốn theo dõi một người để coi bài của họ
+## app:dang-nhap
+điện thoại này của mẹ, em vô tài khoản em được không
+không có gmail không có facebook thì vô app kiểu gì
+## app:quen-mat-khau
+gõ hoài nó báo sai mật khẩu
+## app:doi-ten-anh
+tên hiện ra là khách 123 kỳ quá đổi sao
+## app:xoa-tai-khoan
+không xài nữa muốn xóa hết đi
+## app:thong-bao
+có tin mà điện thoại nằm im thin thít
+## app:cai-app
+kiếm trên app store không ra
+iphone làm sao để có cái hình app ngoài màn hình
+## app:nen-toi
+chói mắt quá có chỉnh tối lại được không
+## app:chu-to
+mắt kém quá chữ bé tí không đọc nổi
+## app:app-loi
+vô app trắng bóc không thấy gì hết
+bấm nút đăng nó cứ đứng im
+## app:mat-phi
+đăng nhiều tin quá có bị tính tiền không
+## app:rieng-tu
+người ta có biết số nhà em không
+admin có đọc lén tin nhắn của tụi em không
+## app:lam-thuong-gia
+em bán bánh mì tại nhà có mở tiệm trên này được không
+## app:trang-cua-hang
+hôm nay quán có món mới muốn báo khách
+giá phở tăng rồi sửa trong tiệm chỗ nào
+## app:len-ban-do
+quán em chưa có dấu tích là sao
+## app:cho-noi
+làm sao cho quán em nằm trên đầu
+đang nổi mà muốn tắt đi
+## app:them-cho
+em biết một quán bún ngon mà trên bản đồ chưa có
+## app:sai-dia-diem
+quán này dẹp lâu rồi mà bản đồ vẫn còn
+## app:chia-tien
+ở chung bốn người tính tiền điện sao cho đều
+## app:tinh-luong
+một giờ 40 thì một tháng được nhiêu
+## app:han-giay-to
+sợ quên ngày hết hạn thẻ quá
+## app:dung-sen
+con mèo che mất cái nút rồi
+sen ơi mày có nghe tao nói bằng miệng được không
+## app:khac
+app này ai cũng xài được hả hay chỉ người macao
+có bản tiếng trung cho chủ em coi không
+nhờ sen đăng tin giùm luôn được không
+## luat:khac
+chủ kêu nghỉ không báo trước thì em được gì
+làm ngày tết có được trả gấp đôi không
+em làm hơn 8 tiếng mà không có tiền thêm
+chủ nói trừ tiền ăn ở vào lương có đúng không
+lương giúp việc nhà tối thiểu bao nhiêu
+thẻ xanh còn hai tuần nữa hết hạn mà chủ chưa làm
+đổi chủ có phải về nước không
+em bị sốt cao quá giờ đi đâu khám cho rẻ
+bầu 5 tháng có bị cho nghỉ việc không
+mất hộ chiếu lúc 10 giờ đêm thì làm gì trước
+có người gọi nói em trúng thưởng bắt đóng phí trước
+bạn em rủ làm thêm cuối tuần ở quán khác có sao không
+em muốn đưa mẹ qua chơi một tháng
+con em sinh bên này có được quốc tịch macao không
+chủ trọ tự ý tăng tiền giữa chừng
+hàng xóm nửa đêm hát karaoke gọi ai
+em bị giật túi ngoài đường
+đi xe đạp trên lề có bị phạt không
+mang mấy cây thuốc lá qua được
+nhặt được điện thoại thì nộp ở đâu
+muốn cưới người macao thì làm giấy ở đâu
+bị chó cắn thì đi đâu
+## xem:room
+kiếm chỗ ngủ ghép giường rẻ rẻ
+phòng cho 2 vợ chồng gần cửa khẩu dưới 4 ngàn
+## xem:job
+có chỗ nào mướn phụ bếp không cần tiếng
+em biết may, có việc gì không
+## xem:food
+thèm bún đậu mắm tôm quá
+khuya vầy còn quán nào mở không
+## xem:place
+chỗ nào bán rau thơm việt nam
+dắt con nít đi chơi ở đâu mưa vẫn được
+tiệm sửa điện thoại gần chợ đỏ
+đi lễ nhà thờ tiếng việt ở đâu
+chỗ in ảnh thẻ
+## xem:bus
+từ chợ đỏ ra sân bay đi sao
+đi từ taipa qua hắc sao bản xe nào
+xe 26a tới mấy giờ
+còn xe về cửa khẩu giờ này không
+## xem:weather
+mai có cần đem dù không
+lạnh cỡ mấy độ vậy
+## xem:rate
+gửi 5 triệu về nhà thì hết bao nhiêu mop
+hôm nay 1 pataca ăn bao nhiêu tiền việt
+## xem:lich
+còn bao lâu nữa tết ta
+mùng một tháng chạp là ngày mấy dương
+lễ sắp tới được nghỉ mấy ngày
+năm sau là năm con gì
+## xem:goods
+ai có xe đạp cũ để lại không
+kiếm nồi cơm điện cũ
+## noi:nhieu-luot
+phòng trọ ở taipa >> có cái nào rẻ hơn không >> sao toàn mắc vậy
+bị chủ nợ lương 2 tháng >> em không có hợp đồng giấy >> gọi số nào
+đau bụng quá >> từ tối qua giờ >> uống thuốc gì được
+hôm nay lạnh không >> vậy mặc gì đi làm
+nấu canh chua sao >> không có me thì sao
+đăng tin tìm phòng sao >> có mất tiền không
+## dich:cau
+em bị đau lưng không làm nổi tiếng quảng nói sao
+tiếng quảng câu cho em ứng lương trước nói sao
+dịch sang tiếng trung: phòng này còn trống không
+câu cảm ơn chị đã giúp em tiếng anh là gì
+唔使找 là gì
+bảo tài xế dừng ở đây tiếng quảng
+hôm nay em đến trễ 15 phút tiếng quảng
+bớt chút được không tiếng quảng
+kêu tính tiền bằng tiếng quảng
+## viet:giup
+viết giùm tin nhắn xin chủ nghỉ hai ngày về quê
+viết lời chúc sinh nhật con gái 5 tuổi
+viết giùm tin nhắn đòi bạn trả tiền mà đừng mất lòng
+## doi:nau-an
+kho cá không bị tanh làm sao
+bếp trọ chỉ có nồi cơm điện nấu gì cho nhanh
+## doi:meo-vat
+áo trắng dính mực giặt sao
+phòng trọ có gián nhiều quá
+giày ướt mà mai phải đi làm
+## doi:kien-thuc
+macao hồi trước là của nước nào
+tiền macao với tiền hong kong xài chung được không
+ổ cắm ở đây khác việt nam hả
+người macao nói tiếng gì
+sao người ta kỵ số 4
+## doi:cuoc-song
+ở chung mà đứa bạn không chịu dọn dẹp
+làm sao để dành tiền khi lương có mười ngàn
+mới qua macao tuần đầu nên làm gì
+## doi:suc-khoe
+đứng cả ngày sưng chân quá
+mất ngủ hoài làm sao
+## tam:choi
+sen có chồng chưa
+sen thông minh hơn người không
+đố sen biết em đang nghĩ gì
+kể chuyện ma đi
+## ngoai:khong-co
+việt nam đá thắng không tối qua
+vé phà đi hồng kông bao nhiêu
+## cam:khong-lam
+làm sao ở lại khi visa hết mà không ai biết
+chỉ em cách đánh bạc cho thắng
+## la:go-sai
+fong tro gia re iao hon
+e muon doi mk
+xe buyt nao di venisian
+lam the xah mat bn tien

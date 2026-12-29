@@ -462,6 +462,8 @@ export default {
   'sen.data.foodAt': '{name}附近的餐馆（出发前请确认营业时间）：',
   'sen.data.areaNote': '{name}位于{area}，所以为您搜索整个{area}。',
   'sen.data.countdown': '{name} 在 {day}，{left}。',
+  'sen.data.lunarDay': '农历{lunar}是{day}，{left}。',
+  'sen.data.lunarPast': '已经过了',
   'sen.data.sum': '{a} {op} {b} = {value}',
   'sen.data.despair': '我在听。您不必一个人承受。如有危险请立即拨打 999 或 120，并联系一位信任的人。',
   'sen.data.sad': '抱抱您。给家里打个电话，或到社区聊聊吧。',

@@ -462,6 +462,8 @@ export default {
   'sen.data.foodAt': 'Places to eat near {name} (check opening hours before you go):',
   'sen.data.areaNote': '{name} is in {area}, so this covers all of {area}.',
   'sen.data.countdown': '{name} is on {day}, {left}.',
+  'sen.data.lunarDay': 'Lunar {lunar} is {day}, {left}.',
+  'sen.data.lunarPast': 'already past',
   'sen.data.sum': '{a} {op} {b} = {value}',
   'sen.data.despair': 'I am here. You do not have to carry this alone. If you are in danger, call 999 or 120 now, and please reach out to someone you trust.',
   'sen.data.sad': 'I am sorry you feel this way. Try calling someone at home, or chat in Community.',

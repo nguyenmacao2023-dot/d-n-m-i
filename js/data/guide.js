@@ -1,5 +1,8 @@
 // Những việc trợ lý Sen biết chỉ. Thêm việc mới: thêm một dòng ở đây và các khóa guide.<mã>.* trong cả ba tệp js/i18n.
 // steps: số bước. href: trang mở bằng nút (bỏ trống thì không có nút, 'login' là ô đăng nhập). feature: chỉ hiện khi tính năng đang bật (js/core/config.js).
+import { t } from '../core/i18n.js';
+import { hasFeature } from '../core/config.js';
+
 export const TOPICS = [
   { id: 'post', steps: 6, href: '#/dang-tin' },
   { id: 'quick', steps: 4, href: '#/dang-nhanh', feature: 'dangNhanh' },
@@ -23,3 +26,10 @@ export const LABELS = {
   bus: 'live.bus', map: 'live.map', rates: 'live.rates', remit: 'live.remit', expiry: 'live.expiry', phrases: 'live.phrases',
   night: 'nv.title', language: 'settings.language', login: 'login.title', forgot: 'auth.forgot',
 };
+/** Các bước soạn sẵn của một việc, dạng câu trả lời của Sen: { content, topic }. Không có việc đó hay chưa mở thì null. */
+export function topicSteps(id) {
+  const topic = TOPICS.find((x) => x.id === id && (!x.feature || hasFeature(x.feature)));
+  if (!topic) return null;
+  const names = Object.fromEntries(Object.entries(LABELS).map(([name, key]) => [name, t(key)]));
+  return { content: [t('sen.quickIntro'), ...Array.from({ length: topic.steps }, (_, i) => `${i + 1}. ${t(`guide.${id}.${i + 1}`, names)}`)].join('\n'), topic: id };
+}

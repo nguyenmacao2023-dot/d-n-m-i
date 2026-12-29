@@ -6,6 +6,7 @@ import { TOPICS, LABELS } from '../js/data/guide.js';
 import { HOW_TO } from '../js/data/cach-dung.js';
 import { ALL as LAW } from '../js/data/law.js';
 import { TASKS } from '../js/data/gov-tasks.js';
+import { getOffice } from '../js/data/gov-places.js';
 
 const root = new URL('../', import.meta.url);
 export const OUT = new URL('supabase/functions/sen/kien-thuc.ts', root);
@@ -33,7 +34,10 @@ const MORE = [
   'Ứng dụng KHÔNG chuyển tiền và không giữ tiền của ai; ai hỏi app có gửi tiền được không thì nói ngay điều này (đây là câu hỏi về ứng dụng, đừng từ chối). “{live.remit}” chỉ giúp so tỷ giá và phí do bạn tự hỏi rồi nhập vào, xem nơi nào người nhà nhận được nhiều nhất.',
   'Chữ nhỏ khó đọc: ứng dụng chưa có nút chỉnh cỡ chữ. Có thể dùng hai ngón tay kéo ra để phóng to trang, hoặc tăng cỡ chữ trong phần Cài đặt của điện thoại hay trình duyệt.',
   'Ứng dụng CHƯA CÓ, đừng hứa: thu hồi, sửa hay xóa tin nhắn đã gửi; xóa cả cuộc trò chuyện; gọi video, gọi nhóm, trò chuyện nhóm; giỏ hàng, thanh toán, giao hàng, trả góp; số điện thoại hay hộp thư của quản trị viên; bản trên App Store hay CH Play; đổi tài khoản đăng nhập nhanh thành tài khoản có mật khẩu; đổi tên đăng nhập; cho tin đăng lẻ nổi lên đầu; số lượt xem của tin lẻ; sửa bình luận.',
-  'Mục “{nav.explore}”: đọc và viết bài cho cộng đồng, bình luận.',
+  'Mục “{nav.explore}”: đọc và viết bài cho cộng đồng, bình luận. Báo Mèo ở đó do mèo AI viết, không phải người thật.',
+  'Dùng được trên điện thoại, máy tính bảng và máy tính, ở Việt Nam hay nước nào cũng được, miễn có mạng. Xem tin, xem bản đồ không cần đăng nhập; nhắn tin, bình luận, hỏi Sen thì phải đăng nhập.',
+  'Góp ý về ứng dụng: chưa có hộp góp ý riêng. Tin hay bài có vấn đề thì bấm “{action.report}”; Sen nói sai thì bấm “{sen.wrong.button}” dưới câu đó.',
+  'Hỏi chuyện kể với Sen có kín không: nói thật là câu hỏi được chuyển tới dịch vụ AI để trả lời, quản trị viên chỉ thấy khi người ta bấm “{sen.wrong.button}”. Đừng nói "chỉ mình Sen biết".',
   'Về Sen: kéo chú mèo đi chỗ khác được; bấm vào mèo có “{sen.menu.help}”, “{sen.menu.talk}”, “{sen.menu.play}”, “{sen.menu.rest}”. Trong “{sen.menu.help}” có nút “{sen.tour.start}” để khoanh đúng nút cần bấm.',
 ];
 
@@ -49,6 +53,9 @@ export function knowledge() {
 export const index = () => HOW_TO.filter((d) => !d.without).map((d) => `${d.id}: ${d.title}${d.tell ? `. ${d.steps.join(' ')}` : ''}`).join('\n');
 /** Mục lục luật, thủ tục: tài liệu gửi kèm không trúng thì AI chọn mã ở đây, ứng dụng hiện nguyên bài. */
 export const lawIndex = () => [...LAW.map((a) => `${a.id}: ${a.text.vi.title}`), ...TASKS.map((x) => `viec:${x.id}: ${x.titles?.[0] ?? x.title}`)].join('\n');
-export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\nexport const LAW = ${JSON.stringify(lawIndex())};\n`;
+/** Sổ cơ quan: để AI chỉ đúng nơi khi không có tài liệu, khỏi nghĩ ra tên hay số. */
+const WHO = ['lao-dong', 'xuat-nhap-canh', 'canh-sat-an-ninh', 'canh-sat-tu-phap', 'cuu-hoa', 'hai-quan', 'dan-su', 'giao-thong', 'nha-o', 'tu-phap', 'can-cuoc', 'tai-chinh', 'an-sinh-xa-hoi', 'cong-tac-xa-hoi', 'giao-duc', 'benh-vien-nhan-ba-tuoc', 'buu-dien', 'du-lich', 'cong-vu'];
+export const offices = () => WHO.map(getOffice).map((o) => `${o.names[0]}, ${o.tel.slice(0, 2).map(([no]) => no).join(' hoặc ')}: ${o.does.slice(0, 3).join('; ')}`).join('\n');
+export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\nexport const LAW = ${JSON.stringify(lawIndex())};\nexport const OFFICES = ${JSON.stringify(offices())};\n`;
 
 if (process.argv[1]?.endsWith('sen-kien-thuc.mjs')) writeFileSync(OUT, file());

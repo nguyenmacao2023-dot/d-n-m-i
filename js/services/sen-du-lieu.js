@@ -2,16 +2,17 @@
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
-import { dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
-import { toLunar, todayInMacao } from '../core/lunar.js';
+import { toLunar, fromLunar, todayInMacao, yearCycle } from '../core/lunar.js';
+import { topicSteps } from '../data/guide.js';
 import { eventsFrom } from '../data/holidays.js';
 import { getArticle } from '../data/law.js';
 import { getWeather, refreshWeather, getForecast } from './weather.js';
 import { describe, warningName, degrees, weatherTime, span } from '../ui/today.js';
-import { lunarText, untilText, say } from '../ui/lunar-text.js';
+import { lunarText, untilText, say, yearName } from '../ui/lunar-text.js';
 import { allNight, filterNight, stateOf } from './night.js';
 import { searchListings, countUnread } from './marketplace.js';
 import { countMessages } from './chat.js';
@@ -247,6 +248,15 @@ function countdown(id) {
   return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
 }
 
+/** "rằm tháng này hôm nào": ngày dương của rằm hay mùng 1, tháng âm này và tháng âm sau (hoặc đúng tháng người ta hỏi). */
+export function lunarDays({ day, month }, today = todayInMacao()) {
+  const now = toLunar(today, 'vi');
+  const asked = month && [now.year, now.year + 1].map((y) => fromLunar(y, month, day)).filter((d) => d !== null);
+  const next = today - now.day + 1 + now.length; // mùng 1 tháng âm sau
+  const days = asked ? [asked.find((d) => d >= today) ?? asked.at(-1)] : [today - now.day + day, next + day - 1];
+  return text_(days.map((d) => t('sen.data.lunarDay', { lunar: lunarText(toLunar(d, 'vi')), day: dayText(d), left: d < today ? t('sen.data.lunarPast') : untilText(d, today).toLowerCase() })).join('\n'), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
+}
+
 // Hạn giấy tờ chỉ nằm trên máy này: câu trả lời mang dấu `private` để không bao giờ gửi kèm cho AI.
 const paperLine = (p) => `${paperName(p)}: ${paperLeft(p).toLowerCase()}`;
 function papers({ kind }) {
@@ -400,6 +410,8 @@ export async function dataAnswer(text, { loose = false } = {}) {
     const teased = teaseAsked(text);
     if (teased) return banter(vary(`sen.tease.${teased}`, 3));
     if (suggestAsked(text)) return await suggest();
+    const moon = lunarAsked(text);
+    if (moon) return lunarDays(moon);
     const wanted = phraseAsked(text);
     if (wanted !== null) return phrase(wanted, loose);
     const number = busAsked(text);
@@ -446,23 +458,40 @@ export async function dataAnswer(text, { loose = false } = {}) {
   }
 }
 
-/** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. */
-export async function lookUp(look) {
+const EAT = ['viet', 'cafe', 'bar', 'grocer', 'market'];
+/** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
+export async function lookUp(look, text = look, before = '') {
   const how = byCode(look);
   if (how) return howTo(how);
+  const steps = topicSteps(look.match(/^cách: ?([a-z-]+)$/)?.[1]);
+  if (steps) return steps;
   const page_ = look.match(/^bài: ?([\w:-]+)$/)?.[1];
   if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
   if (pageToOpen(look) || pickNumber(look)) return null;
+  // Số tuyến không ai nhắc tới là AI chép từ mẫu; hỏi công viên mà AI ghi quán ăn thì tin lời người hỏi.
+  const bus_ = busAsked(look);
+  const made = bus_ && !fold(spokenNumbers(`${before} ${text}`)).split(/[^a-z0-9]+/).includes(bus_);
+  const own = wantedPlace(text);
+  if (made || (own && !EAT.includes(own.id) && dataKind(look) === 'food')) return dataAnswer(text, { loose: true });
   // AI hay viết gọn "quán ăn" mà bỏ mất tên khu người ta vừa nói: thêm lại.
   const spot = about && spotNear(about.text, about);
   const lost = spot && ['food', 'room', 'job'].includes(dataKind(look)) && !filtersOf(look).area && !(await findSpot(look).catch(() => null));
   return dataAnswer(lost ? `${look} ở ${spot.name}` : look, { loose: true });
 }
 
+const TONGUE = { yue: 'tiếng Quảng Đông', cmn: 'tiếng Hoa phổ thông (chữ giản thể)', en: 'tiếng Anh', pt: 'tiếng Bồ Đào Nha', vi: 'tiếng Việt' };
+const ANIMALS = 'Chuột,Trâu,Hổ,Mèo,Rồng,Rắn,Ngựa,Dê,Khỉ,Gà,Chó,Heo'.split(',');
+/** Điều máy tính sẵn được thì đưa cho AI, để AI khỏi đoán: đang nhờ dịch câu nào, năm nào là con gì. */
+function hints(text, today) {
+  const say_ = translateAsked(text);
+  const years = /\bcon gi\b|\bcam tinh\b|\btuoi (gi|ty|suu|dan|mao|thin|ngo|mui|than|dau|tuat|hoi)\b|\bnam (nay|sau|toi|\d{4})( la)?( nam)? gi\b/.test(fold(text)) && [...new Set([...(text.match(/\b(19|20)\d\d\b/g) ?? []).map(Number), toLunar(today, 'vi').year, toLunar(today, 'vi').year + 1])];
+  return [say_ && `NGƯỜI HỎI NHỜ DỊCH SANG ${TONGUE[say_.to]}: "${say_.what.slice(0, 200)}".`,
+    years && `NĂM ÂM LỊCH: ${years.map((y) => `${y} ${yearName(y).replace(/^Năm /, '')} (con ${ANIMALS[yearCycle(y).branch]})`).join(', ')}. Sinh trước Tết thì tính năm trước.`];
+}
 /** Vài dòng về hôm nay gửi kèm cho AI, để AI trò chuyện đúng ngày giờ, thời tiết. */
-export function todayFacts() {
+export function todayFacts(text = '') {
   const today = todayInMacao();
   const spot = about && (spotNear(about.text, about) ?? (about.sure ? about.spot : null));
   const where = spot && [spot.kind === 'zone' && `trên bản đồ ghi ${spot.pt}`, spot.area && `ở ${areaName(spot.area)}`].filter(Boolean).join(', ');
-  return [spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
+  return [...hints(text, today), spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
 }
