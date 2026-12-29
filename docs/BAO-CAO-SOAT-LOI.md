@@ -110,6 +110,8 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 5. `link_limit.sql`: đường dẫn viết hoa hoặc có `?` lọt qua giới hạn liên kết.
 6. `video.sql`: mức video mỗi ngày bị đặt lại sau 3 giờ.
 
+**Cập nhật:** đã gộp `main` và sửa cả sáu mục trên nhánh gộp (`anh_noi_khoa.sql`, `video_han_muc.sql`, `link_limit_hoa.sql`, hàm `video` và `account`, `api/giong`). Chưa chạy SQL mới, chưa triển khai hàm.
+
 ## Đã đưa lên ngày 29/12
 - **Web:** `main` đi từ `3e6bfa2` lên `a107489`, Vercel báo `READY`.
 - **Hàm AI:** `sen` v11, `viet-tin` v9, `viet-giup` v7, `van-phong` v4, ghim commit `a107489`, giữ nguyên `verify_jwt`. Cả bốn khởi động được; chưa thử một lượt gọi AI thật.
