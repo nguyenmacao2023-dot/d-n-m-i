@@ -2592,6 +2592,8 @@ export default {
   'bus.nightRoutes': '夜间路线',
   'bus.route': '{id} 路线',
   'bus.stop': '巴士站',
+  'bus.photoAlt': '{name} 站点图片',
+  'bus.photoBy': '图片来自澳门交通事务局（DSAT）网站',
   'bus.stopId': '站点编号 {id}',
   'bus.bay': '站位 {id}',
   'bus.loop': '循环线，途经',

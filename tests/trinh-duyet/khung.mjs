@@ -85,7 +85,7 @@ export function createTest({ browser, app, origin }) {
     async until(check, message, ms = 6000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Failure(`${message} (đợi ${ms} ms)`); await new Promise((r) => { setTimeout(r, 40); }); } },
     // Chỉ còn một giao diện; máy từng chọn Cơ bản có bài riêng ở kich-ban/23-mot-giao-dien.mjs.
     async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null, agent = null, before = null, hoiLai = false } = {}) {
-      const context = await browser.newContext({ viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, ...(agent && { userAgent: agent }), permissions: ['clipboard-read', 'clipboard-write'] });
+      const context = await browser.newContext({  viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, ...(agent && { userAgent: agent }), permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
       // Các bài chạy song song dùng chung một bộ nhớ tạm: mỗi trang đọc lại đúng chữ chính nó vừa chép.
       await context.addInitScript(() => { const c = navigator.clipboard; if (!c) return; const [write, read] = [c.writeText.bind(c), c.readText.bind(c)]; let mine = null; c.writeText = async (text) => { await write(text); mine = text; }; c.readText = async () => mine ?? read(); });
@@ -120,6 +120,7 @@ export function createTest({ browser, app, origin }) {
           else await route.fulfill({ status: 200, headers, contentType: 'application/x-protobuf', body: '' });
           return;
         }
+        if (url.host === 'www.dsat.gov.mo' && url.pathname.startsWith('/bres/bus_stop_img/')) { await route.fulfill({ contentType: 'image/png', body: PNG }); return; } // ảnh trạm xe của Cục Giao thông
         if (url.host === 'tile.openstreetmap.org') { await route.fulfill({ contentType: 'image/png', body: PNG }); return; }
         problems.push(`Gọi ra ngoài: ${route.request().method()} ${url.host}${url.pathname}`);
         await route.abort('blockedbyclient');

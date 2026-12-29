@@ -2592,6 +2592,8 @@ export default {
   'bus.nightRoutes': 'Tuyến đêm',
   'bus.route': 'Tuyến {id}',
   'bus.stop': 'Trạm xe buýt',
+  'bus.photoAlt': 'Ảnh trạm {name}',
+  'bus.photoBy': 'Ảnh từ trang của Cục Giao thông Macao (DSAT)',
   'bus.stopId': 'Mã trạm {id}',
   'bus.bay': 'Chỗ đỗ {id}',
   'bus.loop': 'Tuyến vòng, đi qua',

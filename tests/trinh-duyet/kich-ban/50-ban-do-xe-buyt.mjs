@@ -37,4 +37,22 @@ export default [
     const text = await card.innerText();
     x.ok(text.includes(x.t('vm.busNearest')) && /\d+ m/.test(text), `Không nói trạm gần nhất: ${text}`);
   }],
+  // Ảnh trạm lấy thẳng từ máy chủ Cục Giao thông (bộ khung trả một ảnh giả thay cho họ).
+  ['bản đồ: bấm một trạm thấy ảnh trạm của Cục Giao thông, ghi nguồn; trang trạm cũng có; trạm thiếu ảnh thì không để khung trống', async (x) => {
+    const page = await x.open('#/ban-do');
+    await page.click('[data-bus]');
+    await x.until(async () => await page.locator('.vm-stop').count() > 0, 'Bật Xe buýt mà không thấy trạm');
+    await page.locator('.vm-stop').first().press('Enter');
+    const card = page.locator('[data-chosen]');
+    const id = (await card.locator('[data-stop-code]').innerText()).match(/[MTC]\d+/)[0];
+    await card.locator('.stop-photo img').waitFor();
+    x.same(await card.locator('.stop-photo img').getAttribute('src'), `https://www.dsat.gov.mo/bres/bus_stop_img/${id.toLowerCase()}_1.jpg`, 'Sai địa chỉ ảnh');
+    x.ok((await card.locator('.stop-photo figcaption').innerText()).includes('DSAT'), 'Không ghi nguồn');
+    x.same(await card.locator('.stop-photo figcaption a').getAttribute('href'), 'https://www.dsat.gov.mo', 'Không dẫn về trang của Cục');
+    await x.go(page, `#/xe-buyt/tram/${id}`);
+    await page.locator('.bus-stop .stop-photo img').waitFor();
+    await page.route('**/bres/bus_stop_img/**', (route) => route.fulfill({ contentType: 'image/jpeg', body: 'không phải ảnh' }));
+    await x.go(page, '#/xe-buyt/tram/M109');
+    await x.until(async () => await page.locator('.bus-stop .stop-photo').count() === 1 && !(await page.locator('.bus-stop .stop-photo').isVisible()), 'Ảnh hỏng mà khung vẫn hiện');
+  }],
 ];

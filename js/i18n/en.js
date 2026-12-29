@@ -2592,6 +2592,8 @@ export default {
   'bus.nightRoutes': 'Night routes',
   'bus.route': 'Route {id}',
   'bus.stop': 'Bus stop',
+  'bus.photoAlt': 'Photo of the {name} stop',
+  'bus.photoBy': 'Photo from the Macao Transport Bureau (DSAT) website',
   'bus.stopId': 'Stop code {id}',
   'bus.bay': 'Bay {id}',
   'bus.loop': 'Loop, passes',

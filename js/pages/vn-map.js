@@ -24,6 +24,7 @@ import { mapTabs } from '../ui/map-tabs.js';
 import { mountTips } from '../ui/tips.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
 import { formatPrice } from '../core/format.js';
+import { stopPhoto } from '../ui/stop-photo.js';
 
 const PAGE = 12;
 const RELOAD = 60000; // trang đang mở thì đọc lại mỗi phút, để nơi vừa bị ẩn hoặc xóa không nằm lại trên bản đồ
@@ -63,6 +64,7 @@ const roomFacts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-ki
 /* Trạm xe buýt trên bản đồ: tên, mã trạm, các tuyến đi qua, và đường đi tới trạm. */
 const stopPins = (bus) => bus.stops.map((s) => ({ id: `tram:${s.id}`, code: s.id, source: 'stop', name: s.name || s.zh, zh: s.zh, lat: s.lat, lng: s.lng, routes: [...new Set(s.routes.map((r) => r.route.id))] }));
 const stopFacts = (p, far, isNearest) => html`<div class="vm-pick-main"><span class="vm-nophoto vm-stopface">${icon('bus')}</span><div class="vm-text">${isNearest && html`<span class="vm-status is-checked">${icon('locate-fixed')}${t('vm.busNearest')}</span>`}<b class="vm-name">${p.name}</b><span class="vm-kind" data-stop-code>${t('bus.stopId', { id: p.code })}${far !== null && ` · ${away(far)}`}</span><small lang="zh-Hant">${p.zh}</small></div></div>
+  ${stopPhoto(p.code, p.name)}
   <div class="vm-lines"><span>${t('bus.routesHere')}</span>${p.routes.map((id) => html`<a class="bus-no" href="#/xe-buyt/tuyen/${encodeURIComponent(id)}" aria-label="${t('bus.route', { id })}">${id}</a>`)}</div>
   <div class="vm-actions"><button class="btn btn-small btn-primary" data-stop-go="${p.id}">${icon('navigation')}${t('vm.busGo')}</button><a class="btn btn-small btn-quiet" href="#/xe-buyt/tram/${encodeURIComponent(p.code)}">${t('vm.busDetail')}</a></div>`;
 const roomRow = (p) => html`<button class="all-link vm-room-row" data-rooms="${p.id}"><span class="all-icon">🏠</span><span><b>${p.name}</b><small>${t('land.rooms', { n: p.count })}${p.from && ` · ${t('land.from', { price: formatPrice(p.from) })} MOP`}</small></span>${icon('chevron-right')}</button>`;
