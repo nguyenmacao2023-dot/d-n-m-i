@@ -20,6 +20,7 @@
 .dp { max-width: 640px; margin: 0 auto; }
 .dp.is-wide { max-width: none; }
 .dp h2 { font-size: 17px; line-height: 1.35; }
+.dp h2, .dp p { overflow-wrap: anywhere; } /* tên địa điểm người dùng gõ liền không dấu cách */
 .dp .searchbar { margin-top: 10px; }
 .dc-lead { color: var(--text-2); font-size: 14px; text-align: center; }
 .notice-warn { background: #fff6e5; border-color: #f0d9a8; color: #6b4200; }
