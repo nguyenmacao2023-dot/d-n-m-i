@@ -215,6 +215,7 @@ export const NOI_PHOTOS = {
   'lotus-flower-in-full-bloom': ['LN9267', 'CC BY-SA 4.0', 'File:Golden_Lotus_Square_05-09-2023.jpg'],
   'mong-ha-villas': ['LN9267', 'CC BY-SA 4.0', 'File:Mong-Ha_Villas_26-08-2023.jpg'],
   'statue-of-xian-xinghai': ['No1lovesu', 'CC BY-SA 4.0', 'File:%E5%86%BC%E6%98%9F%E6%B5%B7%E7%B4%80%E5%BF%B5%E9%8A%85%E5%83%8F.jpg'],
+  'san-kio-garden': ['LN9267', 'CC BY-SA 4.0', 'File:San_Kio_Garden_05-04-2024(1).jpg'],
 };
 
 export function noiPhoto(id) {

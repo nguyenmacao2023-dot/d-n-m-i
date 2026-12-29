@@ -133,7 +133,9 @@ const DANGER = new RegExp(`\\b(${['so dien thoai khan cap|so khan cap|cap cuu|cu
 /** Đang bị đánh mà chỉ kêu lên. Hỏi "kêu ai", "đi đâu" thì để AI đọc mục nơi tạm lánh, mục khiếu nại rồi chỉ. */
 const BEATEN = /\b(bi (nguoi ta|chong|vo|chu|ong chu|ba chu|sep|ban trai|nguoi yeu|ban cung phong|no|ai) (danh(?! (gia|dau|thuc|van|may|rang|phan|doi|son))|bop co|hanh hung)|(chong|vo|chu|sep|ban trai|nguoi yeu|nguoi ta) (dang |hay |cu )?danh (em|minh|toi|tui|dap))\b/;
 export const isBeaten = (text) => BEATEN.test(plain(text)) && !/\b(ai|dau|sao|the nao|cho nao|gi)$|\b(keu ai|di dau|lam sao|lam gi|bao ai)\b/.test(plain(text));
-export const isEmergency = (text) => DANGER.test(plain(text)) || isBeaten(text) || (/\bdau tim\b/.test(plain(text)) && !/đâu tìm/i.test(text.normalize('NFC')));
+/** Có trạm xe tên "Cấp cứu bệnh viện Nhân Bá Tước": gọi tên trạm để hỏi xe thì chữ "cấp cứu" trong tên không tính là kêu cứu. */
+const ER_STOP = /\b(tram|xe (buyt )?(nao|gi|so may) (toi|den|qua)) cap cuu benh vien nhan ba tuoc\b/;
+export const isEmergency = (text) => DANGER.test(plain(text).replace(ER_STOP, ' ')) || isBeaten(text) || (/\bdau tim\b/.test(plain(text)) && !/đâu tìm/i.test(text.normalize('NFC')));
 /** Nói không muốn sống: đáp nhẹ nhàng và đưa số gọi ngay. Không bắt "nóng muốn chết". */
 export const inDespair = (text) => /\b(khong (con )?(muon|thiet) song|muon tu (tu|sat)|chan song|muon chet (cho (roi|xong|khoe)|quach)|song (lam gi|khong noi) nua)\b|^(sen oi )?(toi|minh|tui|em) muon chet\b/.test(plain(text));
 
