@@ -198,3 +198,9 @@ test('nhờ vả kèm "được không" cho lịch sự: vẫn chỉ cách làm 
   for (const q of ['hễ có việc rửa chén là báo cho em nha được không', 'có phòng mới thì báo cho mình được không', 'có việc mới nhắc em với được hông']) assert.ok(onlyHow(q, aboutApp(q)), q);
   for (const q of ['tin hết hạn gia hạn được không', 'nhờ sen đăng tin giùm luôn được không', 'người ta có biết mình lưu tin không']) assert.ok(!aboutApp(q) || !onlyHow(q, aboutApp(q)), q);
 });
+
+test('AI lỡ để lại dấu số tài liệu [1] trong câu trả lời: bỏ đi, chữ khác giữ nguyên', () => {
+  assert.equal(readSounds('Bạn gọi 8866 8866 để hỏi nha. [1]'), 'Bạn gọi 8866 8866 để hỏi nha.');
+  assert.equal(readSounds('Thêm 20% mỗi giờ [2], bắt buộc thì 50% [1][2].'), 'Thêm 20% mỗi giờ, bắt buộc thì 50%.');
+  assert.equal(readSounds('Phòng [A1] còn trống'), 'Phòng [A1] còn trống');
+});

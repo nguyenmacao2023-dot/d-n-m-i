@@ -6,7 +6,7 @@ const ONE = `(?<![\\p{L}\\d])${SOUND}(?![\\p{L}\\d])`;
 // Trong ngoặc thì một chữ cũng đổi; ngoài ngoặc phải từ hai chữ liền nhau, kẻo "phòng a2" cũng bị đổi.
 const RUNS = new RegExp(`(?<=\\()${ONE}(?:[ ,]+${ONE})*(?=\\))|${ONE}(?:[ ,]+${ONE})+`, 'gu');
 /** "牙痛 (ngaa4 tung3)" → "牙痛 (ngà thung)". */
-export const readSounds = (text) => text.replace(RUNS, nearVi);
+export const readSounds = (text) => text.replace(/\s*\[\d\]/g, '').replace(RUNS, nearVi); // [1] là số tài liệu gửi kèm, người đọc không cần thấy
 
 const DENIAL = /^(?:dạ,? |tiếc quá,? )?sen (?:chưa|không|hổng|hông) (?:có|rõ|thấy|biết|dám|chắc|nắm|tìm)(?!\p{L})/iu;
 /** Kết quả hiện ngay dưới lời AI: bỏ câu "Sen chưa có danh sách…" (và câu mời "Bạn muốn Sen tìm không?" theo sau) kẻo trái với kết quả. */
