@@ -42,9 +42,9 @@ export const pinNote = (p) => (p.near ? t(p.street ? 'nv.nearStreet' : 'nv.near'
 export const otherName = (p) => [p.zh, p.en, p.pt].filter((n, i, all) => n && n !== p.name && all.indexOf(n) === i).join(' · ');
 /** "Nhà hàng · Món Bồ Đào Nha" */
 export const kindOf = (p) => [t(`noi.cat.${p.cats[0]}`), p.dish && p.cats[0] !== 'vietnamese' && t(`noi.dish.${p.dish}`)].filter(Boolean).join(' · ');
-/** Bản đồ, "Macao theo buổi" và "Macao về đêm" chỉ hiện chỗ đã xác minh và có ảnh; chỗ khác vẫn còn trong dữ liệu, mở bằng liên kết thẳng được.
-    Không đòi ảnh: người làm tại nhà (không có mặt tiền) và cơ quan, bệnh viện (đã đối chiếu nguồn chính quyền, bà con cần tìm được). Địa điểm mẫu (chế độ thử) luôn hiện. */
-export const isShown = (p) => p.status === 'demo' || (['ok', 'checked', 'owner'].includes(p.status) && Boolean(p.photo || p.isHome || p.source === 'office'));
+/* Bản đồ, "Macao theo buổi" và "Macao về đêm" chỉ hiện chỗ có ảnh, kể cả chưa xác minh (trạng thái vẫn ghi trên thẻ). Nơi đã đóng thì không.
+    Không đòi ảnh: người làm tại nhà và cơ quan, bệnh viện đã xác minh. Địa điểm mẫu (chế độ thử) luôn hiện. */
+export const isShown = (p) => p.status === 'demo' || (p.status !== 'dong' && (Boolean(p.photo) || (['ok', 'checked', 'owner'].includes(p.status) && Boolean(p.isHome || p.source === 'office'))));
 /** Dạng dùng chung với Bản đồ Macao. */
 export const toMap = (p) => ({ id: p.id, source: 'dir', kind: p.cats[0], groups: p.groups, name: p.name, type: kindOf(p), about: '', area: p.area, address: p.address, zh: p.zh, also: `${p.en} ${p.pt} ${p.cats.map((c) => t(`noi.cat.${c}`)).join(' ')}`,
   lat: p.lat, lng: p.lng, near: p.near, street: p.street, photo: p.photo?.small ?? null, openingHours: null, isOpen: null, status: p.status, href: p.href });

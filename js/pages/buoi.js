@@ -76,7 +76,7 @@ export async function dayPage({ buoi }) {
       <nav class="chips" aria-label="${t('nv.cats')}" data-chips>${chips()}</nav>
       <div class="nv-filters"><select data-khu aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select><a class="btn btn-quiet" href="#/ban-do?lop=${time.layers}">${icon('map-pin')}${t('nv.map')}</a></div>
       ${failed && html`<p class="notice notice-warn">${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
-      <p class="notice">${icon('info')}<span><b>${t('vm.onlyVerified')}</b> ${t('day.note')}</span></p>
+      <p class="notice">${icon('info')}<span><b>${t('vm.shownRule')}</b> ${t('day.note')}</span></p>
       <div data-results>${results()}</div>
       <a class="all-link" href="#/su-kien"><span class="all-icon">${icon('calendar')}</span><span><b>${t('nv.allEvents')}</b><small>${t('nv.allEventsText')}</small></span>${icon('chevron-right')}</a>`,
     mount(root, signal) {

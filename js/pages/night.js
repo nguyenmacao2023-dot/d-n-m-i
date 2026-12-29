@@ -83,7 +83,7 @@ export async function nightPage() {
       <div class="nv-filters"><select data-khu aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === s.khu ? 'selected' : ''}>${a.name}</option>`)}</select>
         <select data-sort aria-label="${t('nv.sort')}">${[['', 'nv.sort.fit'], ['gan', 'nv.sort.near'], ['mo', 'nv.sort.open'], ['ten', 'nv.sort.name']].map(([v, key]) => html`<option value="${v}" ${v === s.xep ? 'selected' : ''}>${t(key)}</option>`)}</select></div>
       <div class="chips" data-toggles>${toggles()}</div>
-      <p class="notice">${icon('info')}<span><b>${t('vm.onlyVerified')}</b> ${t('nv.disclaimer')}</span></p>
+      <p class="notice">${icon('info')}<span><b>${t('vm.shownRule')}</b> ${t('nv.disclaimer')}</span></p>
       <div data-results>${results()}</div>`,
     mount(root, signal) {
       const $ = (q) => root.querySelector(q);

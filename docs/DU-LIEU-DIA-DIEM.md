@@ -58,7 +58,7 @@ Nơi có nhiều loại được đếm ở loại chính.
 
 ## Chỗ nào được hiện
 
-Bản đồ Macao, "Macao theo buổi" và "Macao về đêm" chỉ hiện nơi **đã xác minh và có ảnh** (`isShown` trong `js/services/noi.js`). Người làm tại nhà và cơ quan, bệnh viện không cần ảnh. Nơi khác **không bị xóa**: dữ liệu còn nguyên, liên kết thẳng vẫn mở được; thêm ảnh và đối chiếu xong thì tự hiện lại.
+Bản đồ Macao, "Macao theo buổi" và "Macao về đêm" chỉ hiện nơi **có ảnh** (`isShown` trong `js/services/noi.js`), kể cả chưa xác minh; thẻ vẫn ghi đúng trạng thái. Nơi đã đóng cửa thì không hiện. Người làm tại nhà và cơ quan, bệnh viện đã xác minh không cần ảnh. Nơi khác **không bị xóa**: dữ liệu còn nguyên, liên kết thẳng vẫn mở được; có ảnh thì tự hiện lại.
 
 ## Nguồn
 

@@ -293,18 +293,18 @@ test('nhóm Về đêm nằm trong bảng đủ loại: Sauna, Quán bar, Club; 
   for (const [chip, kind] of [['bar', 'bar'], ['bar', 'lounge'], ['club', 'club']]) assert.ok(M.inVietChip({ kind, groups: ['giai-tri'] }, chip), `${kind} → ${chip}`);
 });
 
-test('chỉ hiện chỗ đã xác minh và có ảnh; người làm tại nhà thì không đòi ảnh; không xóa dữ liệu', async () => {
+test('có ảnh thì hiện, kể cả chưa xác minh; đã đóng thì không; không xóa dữ liệu', async () => {
   const { loadDirectory, directory, isShown, toMap } = await import('../js/services/noi.js');
   await loadDirectory();
-  assert.ok(isShown({ status: 'ok', photo: 'a.webp' }) && isShown({ status: 'checked', photo: 'a.webp' }) && isShown({ status: 'owner', photo: 'a.webp' }));
-  assert.ok(!isShown({ status: 'ok', photo: null }), 'đã xác minh mà không có ảnh');
-  for (const status of ['ref', 'chua', 'community', 'dong']) assert.ok(!isShown({ status, photo: 'a.webp' }), status);
-  assert.ok(isShown({ status: 'checked', photo: null, isHome: true }) && !isShown({ status: 'community', photo: null, isHome: true }));
+  for (const status of ['ok', 'checked', 'owner', 'ref', 'chua', 'community']) assert.ok(isShown({ status, photo: 'a.webp' }), status);
+  assert.ok(!isShown({ status: 'dong', photo: 'a.webp' }), 'nơi đã đóng');
+  for (const status of ['ok', 'ref']) assert.ok(!isShown({ status, photo: null }), `không có ảnh: ${status}`);
+  assert.ok(isShown({ status: 'checked', photo: null, isHome: true }) && !isShown({ status: 'community', photo: null, isHome: true }), 'làm tại nhà không đòi ảnh nhưng phải xác minh');
   assert.ok(isShown({ status: 'checked', photo: null, source: 'office' }), 'cơ quan, bệnh viện vẫn phải tìm được');
   assert.ok(directory().length > 600, 'dữ liệu vẫn còn nguyên');
   const shown = directory().map(toMap).filter(isShown);
-  assert.ok(shown.some((p) => p.id === 'galaxy-macau'), 'Galaxy đã xác minh và có ảnh');
-  assert.ok(!M.allPlaces([]).filter(isShown).some((p) => p.source === 'sauna' || p.source === 'night'));
+  for (const id of ['galaxy-macau', 'wynn-macau']) assert.ok(shown.some((p) => p.id === id), id);
+  assert.equal(shown.find((p) => p.id === 'wynn-macau').status, 'ref', 'vẫn ghi đúng là chưa xác minh');
 });
 
 test('mỗi ảnh gán cho nơi trong danh mục đều có tệp, tác giả và giấy phép', async () => {

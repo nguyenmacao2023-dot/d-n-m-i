@@ -33,7 +33,7 @@ const sentText = (x) => JSON.stringify(x.s.calls(/./).map((c) => [c.path, c.quer
 export default [
   ['ai được lên bản đồ và ở nhóm nào: xác minh, duyệt, chờ, từ chối, ẩn, dịch vụ tại nhà', async (x) => {
     fill(x);
-    const want = { 'Quán đã xác minh Việt': 'viet,cua-hang', 'Quán đã xác minh thường': 'viet,cua-hang', 'Quán chưa xác minh': '', 'Thợ tới tận nhà': '', 'Quán bị ẩn': '', 'Chợ đã duyệt': '',  // duyệt cho hiện nhưng chưa kiểm tra: chưa lên bản đồ
+    const want = { 'Quán đã xác minh Việt': 'viet,cua-hang', 'Quán đã xác minh thường': 'viet,cua-hang', 'Quán chưa xác minh': '', 'Thợ tới tận nhà': '', 'Quán bị ẩn': '', 'Chợ đã duyệt': 'viet', // có ảnh thì hiện dù chưa kiểm tra
        'Chợ đã kiểm tra': 'viet,cua-hang', 'Chợ chờ duyệt': '', 'Chợ bị từ chối': '', 'Chợ tạm ẩn': '' };
     for (const user of [null, WHO.lan]) { // chủ quán thấy được quán đang ẩn của mình qua API, bản đồ vẫn không hiện
       const page = await x.open(ALL, { user });

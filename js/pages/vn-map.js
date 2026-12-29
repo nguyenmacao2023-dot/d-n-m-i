@@ -149,13 +149,13 @@ export async function mapPage() {
       <section class="vm-side">
         <div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
         ${isVn && community && html`<a class="btn btn-primary btn-block vm-add" href="#/de-xuat-dia-diem">${icon('plus')}${t('sug.titleNew')}</a>`}
-        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')} <b>${t('vm.onlyVerified')}</b></p>
+        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')} <b>${t('vm.shownRule')}</b></p>
         <a class="all-link" href="#/macao-ve-dem/ban-do"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.mapTitle')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>
         <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
         ${demoNote()}
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div class="vm-ads" data-ads></div><div data-list></div></section>
-      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok'].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
+      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok', 'ref', 'chua', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
       ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
       <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div></div>`,
     mount(root) {
