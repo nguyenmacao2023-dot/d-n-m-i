@@ -9,7 +9,7 @@ import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
-import { personPhoto, signPhotos, storeWithPhotos, dropFiles } from './files.js';
+import { personPhoto, signPhotos, storeWithPhotos, dropFiles, toDrop } from './files.js';
 import { searchListings, getListing, listListings, ANON, myAnon, ownedBy, mySet, orNone, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
 import { wordsOf } from '../../core/format.js';
 
@@ -176,11 +176,11 @@ export async function updatePost(id, input) {
 }
 export async function deletePost(id) {
   requireUser();
-  const media = (await api.select('post_media', [['select', 'storage_path'], ['post_id', `eq.${id}`]])).map((m) => m.storage_path);
+  const drop = toDrop(id, (await api.select('post_media', [['select', 'storage_path'], ['post_id', `eq.${id}`]])).map((m) => m.storage_path));
   requireUser(); // phiên hết hạn giữa lúc đọc thì mời đăng nhập lại
   // Không xóa được dòng nào mà bài cũng không còn: lần trước đã xóa xong, chỉ mất câu trả lời.
   if (!await api.remove('posts', [['id', `eq.${id}`]]) && await getPost(id)) throw new Error(t('error.ownPostOnly'));
-  await dropFiles('post-images', media);
+  await drop('post-images');
 }
 export async function toggleLike(id, on) {
   await toggleLink('post_likes', 'post_id', id, on);

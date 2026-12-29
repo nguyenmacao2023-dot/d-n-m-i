@@ -95,3 +95,11 @@ export async function storeWithPhotos(bucket, images, store, folder = null) {
 }
 /** Dọn tệp không còn dùng. Lỗi ở đây không ảnh hưởng tin hay bài đã lưu. */
 export const dropFiles = async (bucket, paths) => { const list = paths.filter(Boolean); if (list.length) await api.removeFiles(bucket, list).catch(() => {}); };
+/* Xóa tin, bài: database bỏ luôn danh sách ảnh cùng dòng đó. Mất câu trả lời rồi bấm xóa lại thì không đọc được nữa,
+   nên nhớ đường dẫn từ lần trước tới khi dọn xong. */
+const doomed = new Map();
+export function toDrop(id, paths) {
+  const all = [...new Set([...(doomed.get(id) ?? []), ...paths])];
+  doomed.set(id, all);
+  return async (bucket) => { await dropFiles(bucket, all); doomed.delete(id); };
+}
