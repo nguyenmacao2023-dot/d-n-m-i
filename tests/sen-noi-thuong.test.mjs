@@ -60,7 +60,7 @@ test('tên chỗ gõ sai một chữ vẫn ra đúng chỗ, tên đúng thì đ�
 test('câu đời thường hỏi kiểu miền Nam: ngày mai, ngày âm, thời tiết, giờ xe, quán còn mở', async () => {
   for (const [q, want] of [
     ['mai mùng mấy', /ngày mai/i], ['mai là thứ mấy', /ngày mai/i], ['mốt ngày mấy âm', /ngày mốt/i], ['hôm qua là ngày mấy', /hôm qua/i], ['bữa nay ngày mấy âm', /âm lịch/], ['nay mùng mấy', /âm lịch/], ['rằm tháng này rớt vô thứ mấy', /15 tháng/],
-    ['cuối tuần này trời sao', /thời tiết|dự báo|Thứ/i], ['nay lạnh cỡ nào', /thời tiết/i], ['26a mấy giờ hết', /giờ chạy của tuyến 26A/], ['25b đi đâu', /tuyến 25B/i],
+    ['cuối tuần này trời sao', /thời tiết|dự báo|Thứ/i], ['nay lạnh cỡ nào', /thời tiết/i], ['26a mấy giờ hết', /giờ chạy của tuyến 26A/], ['25b đi đâu', /(tuyến|xe) 25B/i],
     ['giờ này còn quán nào mở không', /mở/], ['quán nào mở khuya', /mở/], ['chỗ nào bán đồ ăn việt mình', /Quán Việt|chưa có tin nào đang mở/], // bản nào chưa hiện quán Việt trên bản đồ thì xem tin rao
     ['đổi tiếng trung sao', /ngôn ngữ/i], ['chuyển app qua tiếng trung', /ngôn ngữ/i],
   ]) { const a = await ask(q); assert.match(a.text, want, `${q} → ${a.ai ? 'AI' : a.text}`); }

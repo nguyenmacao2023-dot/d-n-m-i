@@ -138,7 +138,7 @@ test('tên mục hướng dẫn hai chữ, hay có đuôi "trong ứng dụng"',
 
 test('những câu lẻ còn sót', async () => {
   await each([
-    ['cho xin sđt robuchon au dome', /Robuchon/, '#/dia-diem/'], ['xe nào từ cửa khẩu đi khu sân bay macao', /đi xe buýt nè/, 'tuyen/'], ['xe nào tới Mong-Há', /Dốc Bạc Cai.*\d/, '#/xe-buyt'], ['xe nào tới lam mau', /Lam Mau.*\d/, '#/xe-buyt'],
+    ['cho xin sđt robuchon au dome', /Robuchon/, '#/dia-diem/'], ['xe nào từ cửa khẩu đi khu sân bay macao', /từ .*Quan Áp.* tới .*bay.*đi xe \w+ nè/, 'tuyen/'], ['xe nào tới Mong-Há', /Dốc Bạc Cai.*\d/, '#/xe-buyt'], ['xe nào tới lam mau', /Lam Mau.*\d/, '#/xe-buyt'],
     ['ở chợ già hòn có chỗ bán sim nào không', /ạ|nè/], ['nói làm ơn gọi xe cấp cứu với người bản xứ sao', /唔該叫救護車/, 'tel:120'], ['500 te bang bao nhieu tien viet', /Tỷ giá|tỷ giá/, 'ty-gia'], ['vòng xoay ba ngọn đèn là chỗ gì', /Vòng xoay Ba Ngọn Đèn/, 'vong-xoay-ba-ngon-den'],
     ['khu vui choi tre em o dau', /nè|ạ/],
   ]);

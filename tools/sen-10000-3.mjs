@@ -309,7 +309,8 @@ export async function grade3(all, pick) {
     if (!pick(k)) continue;
     forgetPlace(); const heard = await hear(x.q);
     const a = smallTalk(x.q, heard) ? { content: 'TÁN GẪU' } : await dataAnswer(heard).catch((e) => ({ content: `LỖI ${e.message}` }));
-    const got = a && FACTS.find((f) => a.content?.includes(f.a))?.id;
+    // Hỏi vé giữa hai ga thì Sen tính đúng số tiền, thay cho câu chung về giá vé.
+    const got = a && (FACTS.find((f) => a.content?.includes(f.a))?.id ?? (/^Dạ từ ga .* vé một lượt người lớn \d+ pataca/.test(a.content ?? '') ? 'gia-tau-dien' : undefined));
     const [group, want] = x.y.includes(':') ? x.y.split(':') : ['ý', x.y]; const how = aboutApp(heard)?.id;
     // Hỏi về ứng dụng: nhận đúng mục là được, đáp các bước ngay hay đưa mục đó cho AI đọc đều đúng.
     const kq = group === 'app' ? (how === want && !got ? 'đúng' : a || how ? 'sai' : 'AI') : x.y === '-' ? (got ? 'sai' : 'đúng') : got && want.split('/').includes(got) ? 'đúng' : a ? 'sai' : 'AI';

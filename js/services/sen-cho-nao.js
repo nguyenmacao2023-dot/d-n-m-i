@@ -32,7 +32,7 @@ const COMMON = new Set(['cua khau', 'san bay', 'trung tam', 'nha hang', 'khach s
 const READ = { 'quan-ap': 'Quan Áp', 'khoai-tu-co': 'Khoái Tử Cơ', 'huu-han': 'Hựu Hán', 'hac-sa-hoan': 'Hắc Sa Hoàn', 'tan-kieu': 'Tân Kiều', 'sa-le-dau': 'Sa Lê Đầu', 'thap-thach': 'Tháp Thạch', 'tan-khau-ngan': 'Tân Khẩu Ngạn', 'lo-hoan': 'Lộ Hoàn' };
 
 /* Tên bà con gọi theo tai nghe hay theo chữ Hán, khác tên ghi trên bản đồ. */
-const CALLED = { 'cua-khau-quan-ap': ['Cửa khẩu Củng Bắc', 'Cửa khẩu Công Bắc', 'Cửa khẩu Gongbei'], 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'benh-vien-nhan-ba-tuoc': ['Bệnh viện công', 'Bệnh viện Nhân Bá Tước', 'Bệnh viện Sơn Đỉnh'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
+const CALLED = { 'cua-khau-quan-ap': ['Cửa khẩu Củng Bắc', 'Cửa khẩu Công Bắc', 'Cửa khẩu Gongbei'], 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'benh-vien-nhan-ba-tuoc': ['Bệnh viện công', 'Bệnh viện Nhân Bá Tước', 'Bệnh viện Sơn Đỉnh', 'Bệnh viện Núi'], 'tan-tich-thanh-phaolo': ['Nhà thờ Thánh Phaolô', 'Nhà thờ St Paul', 'Đại Tam Ba', 'Nhà thờ Đại Tam Ba', 'Ruins of St Paul'], 'quang-truong-senado': ['Tân Mã Lộ', 'San Ma Lou'], 'thap-macao': ['Macau Tower'], 'ben-ngu-phu': ['Fishermans Wharf'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
 
 /** Danh sách tên để so. Khu và mốc đứng trước nơi thường; giống nhau thì khu thắng. */
 export function spotNames(places) {
@@ -84,8 +84,11 @@ function longerName(said, { from, to }, exact) {
 }
 /* "chỗ đó" bỏ dấu ra trùng với "Chợ Đỏ". */
 const notRed = (text, { from, to }) => { const own = text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(from, to).join(' '); return fold(own) === 'cho do' && own !== 'cho do' && own !== 'chợ đỏ'; };
+/* "tới sân bay" bỏ dấu ra trùng với khu Toi San. Đổi sang "đến", vẫn một chữ nên vị trí các chữ khác không lệch. */
+const TO_YARD = /(?<!\p{L})(?:tới(?= sân)|t[ớơo]i(?= san (?:bay|van dong|bong|truot|choi|banh)(?!\p{L}))) /giu;
 /** Chỗ được nhắc trong câu, hoặc null. */
 export function spotSaid(text, names, exact = new Map()) {
+  text = text.replace(TO_YARD, 'đến ');
   const found = spotHeard(text, names, exact);
   return found && notRed(text, found) ? null : found;
 }
