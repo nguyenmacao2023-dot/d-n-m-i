@@ -37,4 +37,15 @@ export function railTrip(fromId, toId) {
 }
 const plain = (text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:(?:nha )?ga|tram)(?: tau(?: dien)?| lrt)? /, '');
 /** "ga cotai tây", "sân bay" → ga đó; không gọi tên ga nào thì null. */
-export const stationNamed = (text) => { const said = plain(text); return STATIONS.find((s) => fold(s.name) === said || s.ways.includes(said)) ?? null; };
+const sameButOne = (a, b) => { // khác nhau một chữ cái: "Lotu", "Stadiu", "MUSST"
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1);
+};
+export const stationNamed = (text) => {
+  const said = plain(text);
+  const called = (s) => [fold(s.name), ...s.ways];
+  const near = () => { const list = STATIONS.filter((s) => called(s).some((name) => sameButOne(name, said))); return list.length === 1 ? list[0] : null; };
+  return STATIONS.find((s) => called(s).includes(said)) ?? near();
+};

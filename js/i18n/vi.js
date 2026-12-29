@@ -631,6 +631,8 @@ export default {
   'sen.xe.nearOff': 'Trạm gần {name} nhất là {stop} (mã {id}).',
   'sen.xe.offAt': 'Dạ đi xe {n} thì xuống ở trạm {stop} (mã {id}) để tới {name}.',
   'sen.xe.askHere': 'Bạn đang ở đâu để Sen chỉ đúng xe, đúng trạm đón và số trạm nha?',
+  'sen.xe.notHere': 'Trạm {id} không có xe đi thẳng tới đó, bạn qua trạm gần bên nha.',
+  'sen.xe.farWalk': 'Chỗ đó không có trạm xe buýt sát bên. Đoạn đi bộ Sen tính theo đường chim bay nên đi thật có thể xa hơn, có thể còn lên dốc.',
   'sen.xe.askTo': 'Dạ bạn muốn đi tới đâu? Nói tên khu, khách sạn, trường học hay mã trạm giúp Sen nha.',
   'sen.xe.askHereN': 'Bạn đang ở đâu, muốn đi đâu? Sen chỉ đúng trạm đón xe {n} cho nha.',
   'sen.xe.rail': 'Dạ đi tàu điện từ ga {a} tới ga {b} khoảng {min} phút.',

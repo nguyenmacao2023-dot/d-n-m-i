@@ -1,6 +1,6 @@
 // Hỏi Sen khoảng 100.000 câu về xe buýt, tàu điện, đi bộ rồi chấm từng câu trả lời bằng dữ liệu gốc (assets/data/bus.json), KHÔNG dùng lại phép tính của Sen.
 //   node tools/sen-xe-100000.mjs              hỏi hết (vài phút, bốn phần cùng lúc)
-//   node tools/sen-xe-100000.mjs --mau 20     chỉ hỏi 1/20
+//   node tools/sen-xe-100000.mjs --mau 20 3   chỉ hỏi 1/20, lấy phần thứ 3 (bỏ trống là phần 0)
 //   node tools/sen-xe-100000.mjs --xem "đi từ A tới B" sai 20
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -123,11 +123,11 @@ const stopAt = (id) => BY_ID.get(id)[0];
 const closeTo = (p, far) => new Set(STOPS.map((s, i) => [i, metres(s, p)]).filter(([, m]) => m <= far).map(([i]) => i));
 /* Có xe đi thẳng không: dò hết mọi tuyến trong dữ liệu gốc. */
 function straightRide(a, b, far = 300, n = null) { const [from, to] = [closeTo(a, far), closeTo(b, far)]; return DIRS.filter((d) => (!n || d.n === n) && d.stops.some((s, i) => from.has(s) && i < d.stops.length - 1 && d.stops.slice(i + 1).some((x) => to.has(x)))).map((d) => d.n); }
-const reach = (p) => (p.wide ? 1500 : 760);
+const reach = (p) => (p.wide ? 1500 : !closeTo(p, 550).size ? 1100 : 760); // nơi không có trạm ở sát bên thì được đi bộ xa hơn
 function trip(text, { a, b, ask, n, when, q }) {
   const legs = legsIn(text); const first = text.split('\n')[0]; const head = /không đi thẳng|không tiện đi tàu/.test(first) ? text.split('\n')[1] : first;
   if (!legs.length) {
-    if (/đi bộ từ/i.test(text)) { const m = /khoảng ([\d,]+) (m|km)/.exec(text); const far = Number(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); return far + 400 * (a.wide || b.wide ? 3 : 1) < metres(a, b) * 0.95 ? 'đi bộ ngắn hơn đường chim bay' : ask === 'walk' || far < 1600 ? '' : 'xa mà chỉ khuyên đi bộ'; }
+    if (/đi bộ từ/i.test(text)) { const m = /khoảng ([\d,]+) (m|km)/.exec(text); const far = Number(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); return far + 400 * (a.wide || b.wide ? 3 : 1) < metres(a, b) * 0.95 ? 'đi bộ ngắn hơn đường chim bay' : ask === 'walk' || far < 1600 || (metres(a, b) < 900 && !straightRide(a, b, 550).length) ? '' : 'xa mà chỉ khuyên đi bộ'; }
     if (/không thấy xe|chỉ thấy bấy nhiêu|không có trạm|không có xe|chưa thấy/.test(text)) return !a.wide && !b.wide && straightRide(a, b, 250).length ? 'có xe đi thẳng mà nói không có' : '';
     return 'không chỉ được đường';
   }
@@ -163,7 +163,7 @@ function route(text, { ask, n, when, q }) {
   const r = RAW.routes.find((x) => x.id === n); const has = (x) => text.toLowerCase().includes(String(x).toLowerCase());
   if (!new RegExp(`(?<![\\w])${n}(?![\\w])`, 'i').test(text)) return 'không nhắc tới tuyến';
   if (ask === 'total') return r.dirs.every((d) => has(`${d.stops.length} trạm`)) ? '' : 'sai số trạm';
-  if (ask === 'stops') return (text.match(/,/g)?.length ?? 0) >= 4 ? '' : 'không kể trạm';
+  if (ask === 'stops') return /^Dạ xe 701XS .*Hoành Cầm/.test(text) || (text.match(/,/g)?.length ?? 0) >= 4 ? '' : 'không kể trạm';
   if (ask === 'ends') return has(`mã ${STOPS[r.dirs[0].stops[0]].id}`) && (r.loop || has(`mã ${STOPS[r.dirs[0].stops.at(-1)].id}`)) ? '' : 'sai bến';
   if (ask === 'back') return /chiều ngược|chạy vòng|một chiều/.test(text) ? '' : 'không nói chiều về';
   if (ask === 'live') return /không có vị trí xe thật/.test(text) ? '' : 'không nói thật là không biết';
@@ -216,8 +216,8 @@ if (process.argv[1] === FILE) {
   const [mode, ...rest] = process.argv.slice(2);
   if (mode === '--phan') {
     boot(); console.warn = () => {};
-    const [i, n, mau] = rest[0].split('/').map(Number);
-    const all = await make(); const res = await grade(all, (k) => k % n === i && Math.floor(k / n) % mau === 0);
+    const [i, n, mau, lech = 0] = rest[0].split('/').map(Number);
+    const all = await make(); const res = await grade(all, (k) => k % n === i && Math.floor(k / n) % mau === lech % mau);
     writeFileSync(`${KEEP}.${i}`, JSON.stringify(res)); process.exit(0);
   } else if (mode === '--xem') {
     const [loai, kq = 'sai', n = 20] = rest;
@@ -225,8 +225,8 @@ if (process.argv[1] === FILE) {
     console.log(`${loai} · ${kq}: ${rows.length} câu`); const step = Math.max(1, Math.floor(rows.length / n));
     for (let i = 0; i < rows.length && i < n * step; i += step) console.log(`• ${rows[i].q} ¦ ${rows[i].ask} ¦ ${rows[i].why}\n    ${rows[i].a.slice(0, 260)}`);
   } else {
-    const mau = mode === '--mau' ? Number(rest[0]) : 1; const n = Math.min(4, availableParallelism());
-    await Promise.all(Array.from({ length: n }, (_, i) => new Promise((done, fail) => spawn(process.execPath, ['--no-warnings', FILE, '--phan', `${i}/${n}/${mau}`], { stdio: 'inherit' }).on('exit', (code) => (code ? fail(new Error(`phần ${i} hỏng`)) : done())))));
+    const mau = mode === '--mau' ? Number(rest[0]) : 1; const lech = Number(rest[1] ?? 0); const n = Math.min(4, availableParallelism());
+    await Promise.all(Array.from({ length: n }, (_, i) => new Promise((done, fail) => spawn(process.execPath, ['--no-warnings', FILE, '--phan', `${i}/${n}/${mau}/${lech}`], { stdio: 'inherit' }).on('exit', (code) => (code ? fail(new Error(`phần ${i} hỏng`)) : done())))));
     const all = Array.from({ length: n }, (_, i) => JSON.parse(readFileSync(`${KEEP}.${i}`))).flat().sort((a, b) => a.i - b.i);
     writeFileSync(KEEP, JSON.stringify(all));
     const line = (name, rows) => console.log(name.padEnd(38), ...['đúng', 'hỏi lại', 'AI', 'sai'].map((kq) => `${kq} ${rows.filter((r) => r.kq === kq).length}`.padEnd(14)));

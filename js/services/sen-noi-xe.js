@@ -72,7 +72,8 @@ export async function namesIn(text, loose = false) {
     if (GOES.test(`${plain[at]} `) !== first || found.some(([a, b]) => at < b && at + n > a)) continue;
     const key = plain.slice(at, at + n).join(' ');
     const hit = byName.get(key) ?? (loose && n > 2 && nearly(key, byName) ? { marked: '' } : null);
-    if (hit && !PLAIN_TALK.test(key) && marksFit(typed.slice(at, at + n), hit.marked)) found.push([at, at + n]);
+    const red = key === 'cho do' && !typed.some((w) => fold(w) !== w) && !/^(?:xe|dau|gi)$/.test(plain[at + n] ?? ''); // cả câu không dấu: "tu cho do di taipa" là Chợ Đỏ
+    if (hit && (red || !PLAIN_TALK.test(key)) && marksFit(typed.slice(at, at + n), hit.marked)) found.push([at, at + n]);
   }
   return found;
 }
@@ -87,6 +88,9 @@ function nearly(key, byName) {
   }
   return best && !best.twin ? best.spot : null;
 }
+/* Khu ai cũng hỏi mà tên ngắn: gõ thừa, thiếu hay lặp một chữ cái vẫn hiểu ("taiipa", "cota", "nappe"). */
+const FAMOUS = ['taipa', 'cotai', 'coloane', 'nape', 'zape', 'barra', 'patane', 'venetian', 'lisboa', 'quan ap', 'nam van', 'san bay', 'cua khau'];
+const close = (key, name) => key.length > 3 && Math.abs(key.length - name.length) <= 1 && editsBetween(name, key, 1) <= 1 && (name.length > 4 || key.length > 4);
 function editsBetween(a, b, most) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -119,7 +123,9 @@ export async function rideEnd(name, { whole: full = false } = {}) {
   const known = byName.get(key);
   if (known && marksFit(wordsIn(name), known.marked)) return gateOf(known.spot);
   const typo = known ? null : nearly(key, byName);
-  if (typo) return gateOf(typo);
+  if (typo) return { ...gateOf(typo), rough: true };
+  const near = known || FAMOUS.includes(key) ? null : FAMOUS.find((x) => close(key, x));
+  if (near) return { ...await rideEnd(near), rough: true };
   const said = await findSpot(name).catch(() => null);
   const whole = said && said.to - said.from === flat(name).split(' ').length;
   if (whole && said.sure && said.spot.lat) return gateOf(said.spot);
@@ -129,7 +135,8 @@ export async function rideEnd(name, { whole: full = false } = {}) {
   const offices = whole ? [] : officesNamed(fold(name)).filter((o) => o.lat);
   if (offices.length === 1) return { name: offices[0].name, lat: offices[0].lat, lng: offices[0].lng, href: offices[0].href };
   // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
-  return await stopNamed(name, said?.sure || full) ?? (said?.spot.lat && !said.rival && (!full || whole) ? said.spot : null);
+  const spot = await stopNamed(name, said?.sure || full) ?? (said?.spot.lat && !said.rival && (!full || whole) ? said.spot : null);
+  return spot && !whole ? { ...spot, rough: true } : spot;
 }
 const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;
 /* Mọi tên ghi trên biển của một trạm. */

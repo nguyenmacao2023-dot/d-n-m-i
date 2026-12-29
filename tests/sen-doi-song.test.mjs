@@ -74,6 +74,10 @@ const ASKED = {
   'gia-xe-buyt': ['đi xe buýt bao nhiêu tiền', 'giá vé xe buýt', 'xe buýt macao mấy đồng một lượt', 'đi bus trả tiền mặt hết bao nhiêu'],
   'chuyen-xe': ['chuyển xe buýt có mất tiền không', 'đổi xe buýt có được miễn phí không', 'đi 2 chuyến xe buýt liền có phải trả thêm tiền không'],
   'thoi-tien-xe': ['đi xe buýt có được thối tiền không', 'tài xế xe buýt có thối tiền không'],
+  'vay-xe-buyt': ['làm sao để xe buýt dừng lại đón mình', 'xe buýt không dừng thì làm sao', 'có phải vẫy tay xe buýt mới dừng không', 'đứng ở trạm mà xe buýt chạy qua luôn', 'bat xe buyt co can vay tay khong'],
+  'vali-xe-buyt': ['đi xe buýt có được mang vali to không', 'vali có lên xe buýt được không', 'xe buýt cho mang hành lý bao nhiêu', 'mang xe đẩy em bé lên xe buýt được không', 'thùng hàng lớn có đem lên xe buýt được không'],
+  'xe-dap-xe-buyt': ['mang xe đạp lên xe buýt được không', 'xe đạp gấp có lên xe buýt được không', 'đem xe điện lên xe buýt được không', 'xe trượt điện mang lên bus được không'],
+  'an-uong-xe-buyt': ['có được ăn trên xe buýt không', 'uống trà sữa trên xe buýt được không', 'trên xe buýt có được hút thuốc không', 'lên xe buýt có được ăn uống không'],
   'tre-em-xe-buyt': ['trẻ em đi xe buýt có mất tiền không', 'con nít đi bus có phải trả tiền không'],
   'mua-macau-pass': ['mua thẻ macau pass ở đâu', 'thẻ macau pass bao nhiêu tiền', 'làm thẻ xe buýt ở đâu'],
   'nap-macau-pass': ['nạp tiền thẻ macau pass ở đâu', 'nạp thẻ xe buýt ở đâu'],
@@ -227,4 +231,8 @@ test('kể dài, có số liệu riêng: để AI đọc luật rồi tính cho 
   assert.equal(factAsked(await hear('người ta giữ cọc của em nói nhà dơ không trả'))?.id, 'tra-nha-som');
   for (const [q, id] of [['sen ơi hợp đồng 2 năm mới làm 1 năm bị cho nghỉ được đền bao nhiêu', 'den-bu'], ['mọi người cho em hỏi cuối tháng rồi mà sếp chưa trả lương thì bao lâu là trễ', 'han-tra-luong']]) assert.equal(factAsked(await hear(q))?.id, id, q); // lời chào không tính là kể dài
   assert.equal(factAsked(await hear('lương 12000 tăng ca một giờ bao nhiêu'))?.id, 'tang-ca'); // hỏi gọn thì vẫn đáp ngay
+});
+
+test('luật đi xe buýt không giành câu hỏi đường, hỏi tuyến, hỏi việc', () => {
+  for (const q of ['quán ăn gần trạm xe buýt', 'xe 25 có dừng ở venetian không', 'đi xe buýt tới chỗ ăn ở taipa', 'mua xe đạp ở đâu', 'xe đạp điện có được đi không', 'mua vali ở đâu', 'gửi vali ở sân bay', 'xe buýt nào ra chỗ uống trà sữa', 'hút thuốc ở trạm xe buýt bị phạt bao nhiêu', 'xe 3 dừng ở trạm nào', 'bán xe đẩy em bé', 'mang bao nhiêu hành lý lên máy bay', 'từ taipa đi ăn phở bắt xe nào']) assert.ok(!['vay-xe-buyt', 'vali-xe-buyt', 'xe-dap-xe-buyt', 'an-uong-xe-buyt'].includes(factAsked(q)?.id), `${q} → ${factAsked(q)?.id}`);
 });

@@ -12,6 +12,7 @@ const PENAL = `${BO}95/46/codpencn/codpen0001.asp`;
 const CIVIL = `${BO}99/31/codcivcn/codciv0001.asp`;
 const TOUR = 'https://www.macaotourism.gov.mo/en/travelessential/';
 const BUS = 'https://www.dsat.gov.mo/dsat/subpage.aspx?a_id=1612338099';
+const RIDE = 'https://www.dsat.gov.mo/dsat/subpage.aspx?a_id=1612341788';
 const PASS = 'https://www.macaupass.com/';
 const LRT = 'https://www.mlm.com.mo/';
 
@@ -238,6 +239,22 @@ export const FACTS = [
     ask: `${BUSES} .*(thoi|thua|tra lai) (lai |tien)( thua)?|${BUSES} .*thoi lai|(tien le|tien chan|tien giay) .*${BUSES}|${BUSES} .*(tien le|tien chan|tien giay|tien hong kong|hkd)|${BUSES} .*(dua to|to (20|50|100|hai muoi|mot tram)|(duoc|co) thoi)`,
     not: 'thoi tiet|thoi gian',
     a: 'Xe buýt Macao không thối tiền. Trả tiền mặt thì chuẩn bị đúng 6 MOP bỏ vào thùng cạnh tài xế. Quẹt thẻ Macau Pass hay ví điện tử Macao chỉ 3 MOP.' },
+  { id: 'vay-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Làm sao để xe buýt dừng lại đón mình?', src: RIDE,
+    ask: `(vay|gio|ra hieu)( cai)?( tay)?( cho)? ?${BUSES}|${BUSES} .*(vay tay|gio tay|ra hieu)|(lam sao|the nao|cach nao) .*${BUSES} .*(dung|ngung) (lai )?(don|cho)( .*)?|(lam sao|the nao|cach nao) (de )?${BUSES} (dung|ngung)( lai)?|${BUSES} (khong|ko) (chiu )?(dung|ngung)( lai)?( don)?( .*(sao|the nao|vay))?$|(dung|cho|don) (o|tai) tram .*${BUSES} .*(chay (qua|luon)|bo qua)`,
+    not: 'tuyen \\d|xe \\d|o dau|tram nao|cho nao',
+    a: 'Thấy xe của mình tới gần thì vẫy tay cho tài xế biết mình muốn lên. Xếp hàng, chờ xe dừng hẳn rồi hãy lên, sau đó đi vào giữa xe, đừng đứng chắn lối đi.' },
+  { id: 'vali-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Mang vali, xe đẩy lên xe buýt được không?', src: RIDE,
+    ask: `(vali|va li|hanh ly|thung (hang|do)|do (cong kenh|to|lon|nang)|xe day|xe lan|dan ghi ta|cay dan) .*${BUSES}|${BUSES} .*(vali|va li|hanh ly|thung (hang|do)|do (cong kenh|to|lon|nang)|xe day|xe lan|cay dan)`,
+    not: `quen|mat|rot|bo quen|de quen|${HK}|qua cau|o dau|xe nao|tuyen|bat xe|may bay|gui|thue|mua|ban`,
+    a: 'Được, nếu dài cộng rộng cộng cao không quá 170 cm và không cạnh nào dài hơn 130 cm. Xe đẩy em bé, xe lăn, nhạc cụ, đồ thể thao thì không tính giới hạn này, nhưng xe đẩy phải gấp lại. Đồ dễ vỡ thì gói kỹ, đừng để đồ chiếm ghế. Đồ không an toàn thì tài xế được từ chối.' },
+  { id: 'xe-dap-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Mang xe đạp, xe điện lên xe buýt được không?', src: RIDE,
+    ask: `xe (dap|dien|truot|dap dien|truot dien|dap gap|scooter)( .*)? (len|vo|vao|di) ?${BUSES}|${BUSES} .*(mang|dem|cho|de|xach|bo) .*xe (dap|dien|truot)|xe (dap|dien|truot).* (mang|dem|xach) (len|vo|vao) ?${BUSES}`,
+    not: `o dau|xe nao|tuyen|mua|ban|thue|bat xe`,
+    a: 'Xe đạp gấp được thì mang lên được, nhưng phải gấp lại. Xe đạp thường thì không. Xe chạy bằng pin như xe đạp điện, xe trượt điện không được mang lên, chỉ trừ xe lăn điện của người khuyết tật đang dùng.' },
+  { id: 'an-uong-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Có được ăn uống, hút thuốc trên xe buýt không?', src: RIDE,
+    ask: `(an|uong|hut thuoc|cam (tra sua|ly|do an|do uong)|nhai keo)( .*)? (tren|trong) ${BUSES}|(tren|trong|len) ${BUSES} .*(an uong|duoc an|an (do|banh|gi)|uong|hut thuoc|an duoc|cam an)`,
+    not: `tram|ben xe|o dau|cho nao|quan|xe nao|tuyen|bat xe`,
+    a: 'Không được ăn, uống hay hút thuốc trên xe buýt. Lên xe nhớ vịn tay cầm, nhường ghế cho người già, người cần, và đừng nói chuyện với tài xế khi xe đang chạy.' },
   { id: 'mat-macau-pass', href: `${PASS}contact`, go: 'Trang Macau Pass', q: 'Mất thẻ Macau Pass thì làm sao?', src: `${PASS}cardfaqs`,
     ask: `(mat|rot|roi|lac|danh roi) (the )?${PASSCARD}|${PASSCARD} .*(bi mat|mat roi|bi hu|bi lac)|(mat|rot|roi|lac|lam roi) .*${PASSCARD}`,
     a: 'Gọi báo mất: 2855 8033. Chỉ thẻ đã đăng ký tên mới khóa được và có thể lấy lại tiền còn trong thẻ; thẻ chưa đăng ký thì coi như mất. Tổng đài Macau Pass 24 giờ: 2872 7688.' },
@@ -251,7 +268,7 @@ export const FACTS = [
     a: 'Mua thẻ Macau Pass ở 7-Eleven, Circle K, siêu thị hay quầy Macau Pass, giá 130 MOP: 100 MOP là tiền dùng được, 30 MOP là tiền thẻ không trả lại. Có thẻ thì xe buýt 3 MOP thay vì 6 MOP, đổi xe không mất thêm. Hỏi: 2872 7688.' },
   { id: 'gia-xe-buyt', href: '#/xe-buyt', go: 'Mở Xe buýt', q: 'Đi xe buýt bao nhiêu tiền?', src: BUS,
     ask: `(gia|gia ve|tien|tien ve|ve|phi)( di)? ${BUSES}|${BUSES}( macao| macau| ma cao| o day)? .*(${MAY} (tien|dong|mop|do|pataca)|gia|tien mat|quet the|bao nhieu$)|di ${BUSES} .*(tien|quet|tra bang)|${BUSES} .*(quet|wechat|alipay|mpay|tra bang)|tra (may|bao nhieu) .*${BUSES}`,
-    not: `tuyen|chuyen .*may gio|doi (xe|tuyen|chuyen)|thoi tien|thoi lai|mat the|nap|mua the|${HELP}|the (di )?xe|tre (em|con|nho)|hoc sinh|nguoi gia|con nit|be \\d|macau pass (o|bao)|${HK}|qua cau`,
+    not: `vali|hanh ly|cong kenh|tuyen|chuyen .*may gio|doi (xe|tuyen|chuyen)|thoi tien|thoi lai|mat the|nap|mua the|${HELP}|the (di )?xe|tre (em|con|nho)|hoc sinh|nguoi gia|con nit|be \\d|macau pass (o|bao)|${HK}|qua cau`,
     a: 'Trả tiền mặt 6 MOP một lượt, không thối tiền. Quẹt thẻ Macau Pass hay ví điện tử Macao: xe thường 3 MOP, xe nhanh (số có chữ X) 4 MOP. Alipay, WeChat, UnionPay của nước ngoài thì vẫn 6 MOP.' },
   { id: 'gio-tau-dien', href: `${LRT}tc/route.html`, go: 'Trang tàu điện', q: 'Tàu điện chạy từ mấy giờ tới mấy giờ?', src: `${LRT}tc/route.html`,
     ask: `${TRAIN} .*(may gio|gio nao|gio chay|den may gio|khi nao|chuyen cuoi|bao lau (mot|1|co))|(may gio|gio|chuyen cuoi) .*${TRAIN}|bao lau .*${TRAIN}`,
@@ -341,7 +358,7 @@ export const FACTS = [
     a: 'Đi bộ qua đường khi đèn đỏ, hoặc không đi trên vạch dù có vạch trong vòng 50 mét, bị phạt 300 MOP. Chờ đèn xanh rồi hãy qua.' },
   { id: 'xe-dien', law: 'phat-giao-thong', q: 'Đi xe trượt điện, xe đạp điện ở Macao được không?', src: `${BO}2007/19/lei03_cn.asp`,
     ask: `(di |chay |dung |xai |mua |co )*(xe (dap )?dien|xe truot( dien)?|scooter|van truot|xe dap dien|xe can bang|xe dien (dung|dung thang)).*(duoc|phat|luat|cam|phap|bang lai|${MAY}|sao|dang ky)`,
-    not: `tau|xe buyt|mua (o dau|cho nao)|ban|cu|gia|tim|thue|sac|o to|xe hoi|tram|xe dien (tu|ngam)|field|may gio`,
+    not: `tau|xe buyt|bus|mua (o dau|cho nao)|ban|cu|gia|tim|thue|sac|o to|xe hoi|tram|xe dien (tu|ngam)|field|may gio`,
     a: 'Xe trượt điện, ván trượt không được chạy trên đường công cộng, vi phạm bị phạt 600 MOP. Xe đạp điện chỉ được loại trợ lực nhỏ (tối đa 0,25 kW, tự ngắt ở 25 km/h) và phải theo quy định riêng, sai cũng phạt 600 MOP. Trước khi mua nên hỏi Cục Giao thông.' },
   { id: 'ruou-lai-xe', law: 'phat-giao-thong', mark: /nhậu|rượu|bia|say|uống|cồn|men/, q: 'Uống rượu lái xe bị phạt sao?', src: `${BO}2007/19/lei03_cn.asp`,
     ask: `(uong|nhau (xong|roi|say|ve)|say|co con|co men|bia|ruou) .*${DRIVE}( .*)?|${DRIVE} .*(uong ruou|say|nhau xong|ruou bia|bia|ruou|nong do con)( .*)?|nong do con( .*)?|thoi (nong do )?con( .*)?`,

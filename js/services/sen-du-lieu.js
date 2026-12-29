@@ -53,15 +53,24 @@ const placeWords = async (text, loose = false) => { const own = await namesIn(te
 /** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
 const rideFor = async (text, before = null) => {
   if (!before && !mayRide(text)) return null;
-  const read = async (words, keep) => { const asked = rideAsked(words, { follow: Boolean(before), keep }); return asked && rideAnswer(asked, { before, locate: position, quiet: quietPosition }); };
+  let spot = null; // đọc lại mấy lần cũng chỉ hỏi định vị một lần
+  const locate = () => (spot ??= position());
+  const read = async (words, keep) => { const asked = rideAsked(words, { follow: Boolean(before), keep }); return asked && rideAnswer(asked, { before, locate, quiet: quietPosition }); };
+  const clean = (found) => found && !found.lost && !found.rough;
   const keep = await placeWords(text);
   const first = await read(text, keep);
-  if (first && !first.lost) return first;
-  // Không hiểu, hoặc có tên lạ: thử lại câu gốc chưa sửa chữ, rồi đoán chữ gõ sai. Cách nào ra đúng chỗ thì lấy.
+  if (clean(first)) return first;
+  // Không hiểu, có tên lạ, hay còn chữ thừa dính vào tên chỗ: thử lại câu gốc chưa sửa chữ, rồi đoán chữ gõ sai. Cách nào ra trọn tên chỗ thì lấy.
   const typed = typedFor(text);
   const loose = await placeWords(typed, true);
-  for (const words of [typed, ...guessAgain(typed, loose)].slice(0, 9)) { const found = await read(words, loose); if (found && !found.lost) return found; }
-  return first;
+  let second = null;
+  for (const words of [typed, ...guessAgain(typed, loose)].slice(0, 20)) {
+    if (words !== text && busAsked(words) && busHoursAsked(words)) return { answer: await rideInfo(busAsked(words), true) }; // "xe 5 cạy từ mấy giờ tới mấy giờ"
+    const found = await read(words, loose);
+    if (clean(found)) return found;
+    if (found && !found.lost) second ??= found;
+  }
+  return first?.rough ? first : second ?? first;
 };
 const dayText = (day) => say(day, { weekday: 'long', day: 'numeric', month: 'numeric' });
 const holidayLines = (today, n) => eventsFrom(today).slice(0, n).map((e) => `${e.name}: ${dayText(e.day)} (${untilText(e.day, today).toLowerCase()})`);
@@ -546,7 +555,7 @@ function taskPart(id, said) {
   if (/^(can|mang|dem|nop|chuan bi)( (mang|dem|nop|chuan bi|theo|nhung|cac))* (giay to gi|giay gi|gi|nhung gi)( theo)?$/.test(said)) return x.docs.length ? text_(`Dạ ${t('sen.data.taskDocs', { docs: x.docs.join('; ') })}`, [{ href: `#/co-quan?viec=${id}`, title: t('sen.data.openTask') }]) : null;
   return null;
 }
-const riding = ({ answer, ride }) => { topic = { ride, bus: ride.n || undefined }; return answer; };
+const riding = ({ answer, ride }) => { if (ride) topic = { ride, bus: ride.n || undefined }; return answer; }; // không có ride: rideInfo đã tự nhớ số xe
 /** Câu nối với chuyện vừa đáp. Không phải thì null. */
 async function goOn(text, before) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^sen oi /, '').replace(/ (vay|a|nhi|ha|sen)$/, '');
