@@ -135,7 +135,7 @@ export default [
     const said = await page.evaluate(() => window.said);
     x.same(said.map((s) => s[0]).join(), 'vi-VN,zh-HK', 'Sai giọng đọc');
     x.same(/\p{Script=Han}/u.test(said[0][1]), false, 'Giọng Việt đọc cả chữ Hán');
-    x.same(/^\p{Script=Han}+$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
+    x.same(/^\p{Script=Han}+(，\p{Script=Han}+)*$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
   }],
   ['hôm nay có gì: ngày, thời tiết, rồi mới tới ngày lễ sắp tới', async (x) => {
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });

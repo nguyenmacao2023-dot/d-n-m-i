@@ -217,3 +217,8 @@ test('nói kiểu khác mà cùng một chuyện: trễ lương, so hai tuyến 
   for (const q of ['lương trễ một ngày thì sao mà lo', 'chậm chân mất việc lương cao']) assert.doesNotMatch((await ask(q)).to, /viec=khieu-nai-lao-dong/, q);
   await each([['xe 3 với 3x khác gì nhau', /tuyến 3 đi từ Cửa khẩu Quan Áp đến.*tuyến 3X chạy vòng/s, 'tuyen/3X'], ['tuyến 26 và 26A khác nhau sao', /tuyến 26 .*tuyến 26A/s, 'tuyen/26A']]);
 });
+
+test('hỏi đi Hồng Kông, Chu Hải: không phải nơi trong Macao nên để AI nói, đừng kể trạm gần cây cầu', async () => {
+  for (const q of ['đi hồng kông bằng gì', 'từ cửa khẩu đi Chu Hải bằng xe gì', 'xe nào tới hong kong']) assert.ok((await ask(q)).ai, `${q} → ${(await ask(q)).text}`);
+  await each([['xe nào tới cửa khẩu cầu hồng kông chu hải macao', /Cửa khẩu cầu Hồng Kông.*101/s, '#/xe-buyt']]);
+});

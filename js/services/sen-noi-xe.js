@@ -35,6 +35,7 @@ export function placesOf(id, { from = null, area = '' } = {}) {
 const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'quan-ap', 'cho do': null };
 /** Chỗ để tính đường: { name, lat, lng }, hoặc null khi không chắc là đâu. */
 export async function rideEnd(name) {
+  if (/^(hong kong|hk|zhuhai|chu hai|chau hai|tham quyen|shenzhen|quang chau|trung quoc)$/.test(fold(name).trim())) return null; // không ở Macao: tên trạm "cầu Hồng Kông – Chu Hải" không phải nơi người ta muốn tới
   const id = HUBS[fold(name).trim()];
   if (id) {
     const office = getOffice(id);
