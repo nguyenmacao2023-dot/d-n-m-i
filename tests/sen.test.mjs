@@ -198,6 +198,9 @@ test('mục lục cách dùng: chỉ gửi khi trò chuyện tiếng Việt, vì
   const system = () => JSON.parse(calls[1].init.body).messages[0].content;
   assert.match(system(), /\nsua-tin: Sửa tin đã đăng/);
   assert.match(system(), /look ghi "cách: mã"/);
+  // Mã trong lời dặn mẫu phải là mã có thật.
+  const codes = new Set([...system().matchAll(/^([a-z-]+): \S/gm)].map((m) => m[1]));
+  for (const [, code] of system().matchAll(/look"?:? "cách: ([a-z-]+)"/g)) assert.ok(codes.has(code), code);
   await ask(undefined, { lang: 'en' });
   assert.doesNotMatch(system(), /\nsua-tin: /);
 });

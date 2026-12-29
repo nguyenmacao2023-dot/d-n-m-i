@@ -122,7 +122,7 @@ const ROWS = [
   { id: 'chan-nguoi', title: 'Chặn và bỏ chặn một người', href: '#/tai-khoan/tin-nhan', go: 'account.messages',
     ask: '(chan|block) (cai )?(nguoi|ho|nick|tai khoan|no|dua|ai|roi)|(bi|lo) chan|bo chan|(quay roi|lam phien|quay ray|nhan (tin )?(bay|hoai|tum lum))|(khong|ko|dung) (cho )?(nguoi (do|nay|ta)|ho) .*nhan|nguoi do khong nhan',
     steps: ['Trong cuộc trò chuyện, bấm dấu … ở góc trên, chọn “{chat.block}”.', 'Hoặc mở trang cá nhân của họ rồi bấm “{chat.block}”.', 'Muốn bỏ chặn thì mở lại đúng chỗ đó, bấm “{chat.unblock}”.'],
-    more: 'Chặn rồi thì hai bên không nhắn tin, không theo dõi, không bình luận bài của nhau được; tin nhắn cũ vẫn còn. Họ đe dọa hay lừa đảo thì bấm thêm “{chat.report}”.' },
+    more: 'Người bị chặn không nhận được thông báo gì, họ chỉ thấy là không nhắn được cho bạn. Chặn rồi thì hai bên không nhắn tin, không theo dõi, không bình luận bài của nhau được; tin nhắn cũ vẫn còn. Họ đe dọa hay lừa đảo thì bấm thêm “{chat.report}”.' },
   { id: 'bao-cao', title: 'Báo cáo tin, bài, người xấu', href: '#/tai-khoan/bao-cao', go: 'report.sent',
     ask: '(bao cao|to cao) (cai )?(tin|bai|nguoi|tai khoan|nick|binh luan)|bao (quan tri|admin) .*(tin|bai|nguoi)|(gap|thay|co) (cai )?(tin|bai) (gia|lua dao|bay|xau)|bao cao (o dau|sao|roi|the nao)|(ket qua )?bao cao .*(chua|ket qua)',
     steps: ['Mở tin đó, bấm “{report.listing}”. Với bài viết, bình luận hay người thì bấm dấu … hoặc “{action.report}”.', 'Chọn lý do, ghi thêm vài chữ rồi bấm “{report.send}”.', `Xem kết quả ở ${SET} → “{report.sent}”.`],
