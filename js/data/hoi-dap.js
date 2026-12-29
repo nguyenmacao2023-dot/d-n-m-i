@@ -166,7 +166,7 @@ export const FACTS = [
   /* ----- nhà ở ----- */
   { id: 'coc-nha', mark: /cọc/, law: 'thue-nha', q: 'Thuê nhà phải cọc mấy tháng?', src: CIVIL,
     ask: `(thue|muon) (nha|phong|tro|can ho) .*(coc|dat coc).*(${MAY}|toi da|thang|luat)|(chu nha|chu tro|chu phong) .*(doi|bat|thu|lay|bao) .*coc|(tien )?coc (nha|phong|tro)( |$).*(${MAY}|toi da|thang|luat)|(coc|dat coc) ${MAY} thang|(dat )?coc (\\d|mot|hai|ba|bon) thang .*(dung|luat|duoc|qua|sao|khong)|coc .*${MAY} thang`,
-    not: 'tim|cho thue|mat coc|lay lai coc|khong tra coc|dang tin',
+    not: '(khong|chua) tra|quyt|do khong|tim|cho thue|mat coc|lay lai coc|khong tra coc|dang tin',
     a: 'Luật cho chủ nhà thu trước tối đa một tháng tiền nhà, và giữ cọc tối đa hai tháng tiền nhà. Đòi cọc ba tháng là quá mức. Chuyển khoản hay lấy giấy biên nhận, và chụp ảnh nhà lúc vào ở.' },
   { id: 'hop-dong-nha', law: 'thue-nha', q: 'Hợp đồng thuê nhà có cần công chứng không?', src: `${BO}2017/34/lei13_cn.asp`,
     ask: `hop dong (thue )?(nha|phong|tro).*(cong chung|giay|ky|can|phai|sao)|(thue|muon) (nha|phong|tro) .*(ky|lam|can|co) .*hop dong|(khong co|chua ky) hop dong (thue )?(nha|phong)|hop dong .*(thue|muon) (nha|phong|tro)|(thue|muon) (nha|phong|tro) .*(noi mieng|khong (co )?giay to)`,
