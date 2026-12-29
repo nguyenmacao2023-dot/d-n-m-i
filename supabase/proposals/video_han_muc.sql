@@ -2,6 +2,7 @@
 -- 1. Mỗi lần thử tải lại giữ thêm 20 MB: hỏng năm lần là khóa 3 giờ. 2. Dọn dòng bỏ dở làm lượt 20 video một ngày đếm lại từ đầu.
 -- Kèm theo: triển khai lại hàm "video" (bỏ tệp của lần tải chưa kịp báo xong trước khi ký đường dẫn mới).
 -- Hoàn tác: video_han_muc_rollback.sql (chạy trước video_rollback.sql). Kiểm thử: video_han_muc_test.sql.
+-- ĐÃ áp dụng trên STAGING ngày 30/12/2026 (v17_video_han_muc). CHƯA áp dụng trên Production.
 begin;
 create or replace function public.video_reserve(p_owner uuid, p_mime text, p_size int, p_seconds int, p_store text default 'sb') returns table (id uuid, key text)
 language plpgsql security definer set search_path = '' as $$

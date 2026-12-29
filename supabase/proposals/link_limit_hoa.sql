@@ -1,6 +1,7 @@
 -- Sửa link_limit.sql: viết hoa tên máy, hay chèn "?…" trước "#/", vẫn hiện thẻ mà không bị đếm nên gắn được quá ba lần.
 -- Chạy sau link_limit.sql; chỉ thay một hàm, không đụng bảng hay dữ liệu. Web chỉ nhận link viết thẳng (js/services/links.js).
 -- Hoàn tác: link_limit_hoa_rollback.sql (chạy trước link_limit_rollback.sql). Kiểm thử: link_limit_hoa_test.sql.
+-- ĐÃ áp dụng trên STAGING ngày 30/12/2026 (v17_link_limit_hoa). CHƯA áp dụng trên Production.
 begin;
 create or replace function private.limit_comment_links() returns trigger
 language plpgsql security definer set search_path = '' as $$

@@ -137,3 +137,8 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 
 ## Bộ thử tự chạy
 `.github/workflows/kiem-thu.yml` chạy cả ba bộ thử mỗi lần đẩy mã; sau khi vào `main` thì thêm mỗi ngày 09:00 giờ Macao. Nó chạy trên GitHub nên không phụ thuộc Claude. Bài hỏng cả hai lần chạy thì GitHub gửi thư; bài chỉ hỏng lần đầu được ghi là "chập chờn" trong trang của lượt chạy. Nó không tự sửa.
+
+## Staging đã cài ngày 30/12 (giờ Macao)
+- SQL: `anh_noi_khoa`, `video_han_muc`, `link_limit_hoa`. Đã thử trong giao dịch rồi hủy: gửi lại video dùng lại chỗ cũ, tải ảnh tin vẫn được.
+- Hàm: `account` v8, `video` v3, `sen` v37, `van-phong` v7, ghim commit `6ca5310`. Cả bốn khởi động được, chưa thử một lượt dùng thật.
+- Production chưa cài phần nào của mục này.

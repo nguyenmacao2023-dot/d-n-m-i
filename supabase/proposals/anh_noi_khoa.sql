@@ -2,6 +2,7 @@
 -- Người gửi xóa được tệp trong thư mục mình rồi tải tệp khác đúng tên đó: ảnh quản trị viên đã duyệt đổi thành ảnh khác.
 -- Chạy sau anh_noi.sql (đã chạy trên staging). Chỉ thêm một hàm và một quy tắc kho, không đụng bảng hay dữ liệu.
 -- Hoàn tác: anh_noi_khoa_rollback.sql (chạy trước anh_noi_rollback.sql). Kiểm thử: anh_noi_khoa_test.sql.
+-- ĐÃ áp dụng trên STAGING ngày 30/12/2026 (v17_anh_noi_khoa). CHƯA áp dụng trên Production.
 begin;
 -- Tệp còn đó thì quy tắc này cho qua, để kho báo "đã có" (gửi lại sau khi mất mạng).
 create function private.is_shot_locked(p_name text) returns boolean
