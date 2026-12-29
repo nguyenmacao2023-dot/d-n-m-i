@@ -10,7 +10,7 @@ const ask = async (q) => { const a = await dataAnswer(await hear(q)); return { t
 
 test('chữ viết tắt đổi ra chữ đủ, số tiền và tên riêng để yên', () => {
   for (const [a, b] of [
-    ['quán đó mở cửa mấy h z', 'quán đó mở cửa mấy giờ'], ['có bán nồi cơm điện ko', 'có bán nồi cơm điện không'], ['đi dc hok', 'đi được không'], ['100 mop bằng bn tiền vn', '100 mop bằng bao nhiêu tiền việt nam'],
+    ['quán đó mở cửa mấy h z', 'quán đó mở cửa mấy giờ'], ['có bán nồi cơm điện ko', 'có bán nồi cơm điện không'], ['có nồi chiên hk dầu cũ hk', 'có nồi chiên không dầu cũ không'], ['đi dc hok', 'đi được không'], ['100 mop bằng bn tiền vn', '100 mop bằng bao nhiêu tiền việt nam'],
     ['sđt cục lao động', 'số điện thoại cục lao động'], ['trạm y tế tap seac làm j', 'trạm y tế tap seac làm gì'], ['mún mua xe đạp', 'muốn mua xe đạp'], ['xe bít 26A đi đâu', 'xe buýt 26A đi đâu'], ['cn có mở cửa k', 'chủ nhật có mở cửa không'],
     ['500k bằng bao nhiêu mop', '500k bằng bao nhiêu mop'], ['5 k tiền việt', '5 k tiền việt'], ['đi hồng kông bằng gì', 'đi hồng kông bằng gì'], ['hong kong có gì vui', 'hong kong có gì vui'], ['không sao đâu', 'không sao đâu'], ['K11 ở đâu', 'K11 ở đâu'],
     ['co ban gao ko', 'co ban gao khong'], ['mấy giờ dậy', 'mấy giờ dậy'], ['thứ 7 có mở cửa kông', 'thứ bảy có mở cửa không'], ['cách xem bus', 'cách xem xe buýt'], ['7 giờ sáng', '7 giờ sáng'],

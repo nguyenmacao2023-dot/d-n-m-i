@@ -216,6 +216,8 @@ export const NOI_PHOTOS = {
   'mong-ha-villas': ['LN9267', 'CC BY-SA 4.0', 'File:Mong-Ha_Villas_26-08-2023.jpg'],
   'statue-of-xian-xinghai': ['No1lovesu', 'CC BY-SA 4.0', 'File:%E5%86%BC%E6%98%9F%E6%B5%B7%E7%B4%80%E5%BF%B5%E9%8A%85%E5%83%8F.jpg'],
   'san-kio-garden': ['LN9267', 'CC BY-SA 4.0', 'File:San_Kio_Garden_05-04-2024(1).jpg'],
+  'margarets-cafe-e-nata': ['Kamfutiam Georgez', 'CC0', 'File:MC_Macau_Peninsula_1302pm_old_zone_%E9%A6%AC%E7%B5%B1%E9%A0%98%E5%9C%8D_P%C3%A1tio_Do_Comandante_Mata_E_Oliveira_%E7%91%AA%E5%98%89%E7%83%88%E8%9B%8B%E6%92%BB%E5%BA%97_Margaret%27s_Cafe_%26_Nata_November_2023_R12S_18.jpg'],
+  'poly-mgm-museum': ['Underbar dk', 'CC BY-SA 4.0', 'File:Silk_Roads_Beyond_Borders_exhibition,_Poly_MGM_Museum,_January_21,_2026_183.jpg'],
 };
 
 export function noiPhoto(id) {

@@ -68,7 +68,7 @@ const SLANG = {
   ko: no, hok: no, khum: no, khg: no, 'hổng': no,
   k: (p, n) => (/^\d+$/.test(p) || /^\d+$/.test(n) || !(p || n) ? null : 'không'), kh: (p) => (p ? 'không' : null),
   'hông': (p, n, before) => (/^(đau|bên|cạnh|xương|vùng)$/.test(before) ? null : 'không'), hong: (p, n) => (p && asks(n) ? 'không' : null), hem: (p, n) => (p && asks(n) ? 'không' : null), 'hôn': (p, n) => (p && !/^(ket|nu|ly|dinh|cau|tan)$/.test(p) && !n ? 'không' : null),
-  hk: (p, n) => (/^(di|qua|sang|toi|tu|ve|o|ra|ben|visa|den)$/.test(p) ? 'hồng kông' : p && (asks(n) || /^(co|duoc|cho|tra|phai|nghi|ky|dua|bao|biet)$/.test(n)) ? 'không' : null),
+  hk: (p, n) => (p === 'chien' && n === 'dau' ? 'không' : /^(di|qua|sang|toi|tu|ve|o|ra|ben|visa|den)$/.test(p) ? 'hồng kông' : p && (asks(n) || /^(co|duoc|cho|tra|phai|nghi|ky|dua|bao|biet)$/.test(n)) ? 'không' : null),
   dc: (p) => (/^(xin|hoi|)$/.test(p) ? 'địa chỉ' : 'được'), 'đượt': () => 'được', 'đk': () => 'đăng ký',
   bn: (p, n) => ((!p && /^(oi|co|nao|biet)$/.test(n)) || /^(cac|chao|on|may)$/.test(p) ? 'bạn' : 'bao nhiêu'), bnhiu: () => 'bao nhiêu', bnhieu: () => 'bao nhiêu', nhiu: (p) => (p === 'bao' || p === 'bi' ? 'nhiêu' : 'bao nhiêu'), 'nhiêu': (p) => (/^(bao|bi|bay|may)$/.test(p) ? null : 'bao nhiêu'), bi: (p, n) => (/^nhi(u|eu)$/.test(n) ? 'bao' : null),
   j: () => 'gì', ji: () => 'gì', 'zì': () => 'gì', 'giề': () => 'gì', 'giè': () => 'gì',
