@@ -162,8 +162,8 @@ test('xe nào đi một nơi: ra tuyến xe, kể cả gõ sai tên', () => {
   assert.deepEqual(nhanh.tripAsked('còn xe về cửa khẩu giờ này không'), { from: '', to: 'cửa khẩu' });
   for (const q of ['xe nào đi được', 'xe nào đi làm', 'xe nào đi nhanh nhất']) assert.equal(nhanh.tripAsked(q), null, q);
 });
-test('chuyện nhà trọ, tiền cọc phòng: không hiện bài khiếu nại lao động dù AI chọn nhầm', async () => {
-  for (const q of ['chủ nhà không trả cọc', 'chủ trọ giữ tiền cọc phòng của em', 'chủ trọ tự ý tăng tiền giữa chừng']) assert.equal(await lookUp('bài: viec:khieu-nai-lao-dong', q), null, q);
+test('chuyện nhà trọ, tiền cọc phòng: AI chọn nhầm bài khiếu nại lao động thì hiện bài thuê nhà', async () => {
+  for (const q of ['chủ nhà không trả cọc', 'chủ trọ giữ tiền cọc phòng của em', 'chủ trọ tự ý tăng tiền giữa chừng']) assert.equal((await lookUp('bài: viec:khieu-nai-lao-dong', q))?.cards[0].href, '#/phap-luat/thue-nha', q);
   assert.ok(await lookUp('bài: viec:khieu-nai-lao-dong', 'chủ không trả lương hai tháng'));
 });
 

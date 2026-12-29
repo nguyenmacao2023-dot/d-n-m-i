@@ -10,7 +10,7 @@ const isSyllable = (w) => SYLLABLE.test(w);
 const marked = (s) => fold(s) !== s.toLowerCase();
 
 /* Chữ hay hỏi: chỉ sửa chữ gõ sai về một trong những chữ này. */
-const WORDS = 'không điện thoại trạm mùng tuyến buýt đường đóng tiếng quảng tháng bằng viện công giấy tiền người muốn nước phòng việc nhiêu nhất được ngày khám bệnh quán chùa hàng khách nhật luật chuyến chạy chuyển thuê nghỉ hướng cảnh trường chứng chiếu thuốc tuyển triệu ngàn nghìn thời tiết trưa chiều sáng khuya trước giúp tuần cuối đăng nhắn thánh lịch biết khu mấy giờ nào chỗ mình trung dịch chiên giặt lương xuất nhập xem nguyên gửi laptop trong dụng khẩu chung tráng'.split(' ');
+const WORDS = 'không điện thoại trạm mùng tuyến buýt đường đóng tiếng quảng tháng bằng viện công giấy tiền người muốn nước phòng việc nhiêu nhất được ngày khám bệnh quán chùa hàng khách nhật luật chuyến chạy chuyển thuê nghỉ hướng cảnh trường chứng chiếu thuốc tuyển triệu ngàn nghìn thời tiết trưa chiều sáng khuya trước giúp tuần cuối đăng nhắn thánh lịch biết khu mấy giờ nào chỗ mình trung dịch chiên giặt lương xuất nhập xem nguyên gửi laptop trong dụng khẩu chung tráng tính kinh doanh thường phạm hợp đồng giới thẻ xanh'.split(' ');
 const SHORT = 'ở đâu mấy giờ nào đi gì có chỗ chợ số thẻ từ tới đến về của với hỏi mình bán mở nằm gần quán đỏ là xe'.split(' ');
 const TELEX_WORDS = new Set([...WORDS, ...SHORT]);
 /* Chữ nước ngoài quen thuộc, đừng sửa. */
@@ -68,14 +68,14 @@ const SLANG = {
   ko: no, hok: no, khum: no, khg: no, 'hổng': no,
   k: (p, n) => (/^\d+$/.test(p) || /^\d+$/.test(n) || !(p || n) ? null : 'không'), kh: (p) => (p ? 'không' : null),
   'hông': (p, n, before) => (/^(đau|bên|cạnh|xương|vùng)$/.test(before) ? null : 'không'), hong: (p, n) => (p && asks(n) ? 'không' : null), hem: (p, n) => (p && asks(n) ? 'không' : null), 'hôn': (p, n) => (p && !/^(ket|nu|ly|dinh|cau|tan)$/.test(p) && !n ? 'không' : null),
-  hk: (p, n) => (/^(di|qua|sang|toi|tu|ve|o|ra|ben|visa|den)$/.test(p) ? 'hồng kông' : p && asks(n) ? 'không' : null),
+  hk: (p, n) => (/^(di|qua|sang|toi|tu|ve|o|ra|ben|visa|den)$/.test(p) ? 'hồng kông' : p && (asks(n) || /^(co|duoc|cho|tra|phai|nghi|ky|dua|bao|biet)$/.test(n)) ? 'không' : null),
   dc: (p) => (/^(xin|hoi|)$/.test(p) ? 'địa chỉ' : 'được'), 'đượt': () => 'được', 'đk': () => 'đăng ký',
   bn: (p, n) => ((!p && /^(oi|co|nao|biet)$/.test(n)) || /^(cac|chao|on|may)$/.test(p) ? 'bạn' : 'bao nhiêu'), bnhiu: () => 'bao nhiêu', bnhieu: () => 'bao nhiêu', nhiu: (p) => (p === 'bao' || p === 'bi' ? 'nhiêu' : 'bao nhiêu'), 'nhiêu': (p) => (/^(bao|bi|bay|may)$/.test(p) ? null : 'bao nhiêu'), bi: (p, n) => (/^nhi(u|eu)$/.test(n) ? 'bao' : null),
   j: () => 'gì', ji: () => 'gì', 'zì': () => 'gì', 'giề': () => 'gì', 'giè': () => 'gì',
   'đy': () => 'đi', 'nóa': () => 'nói', 'mìn': (p) => (/^(bom|no|do)$/.test(p) ? null : 'mình'), 'qđ': (p) => (p === 'tieng' ? 'quảng đông' : null), 'khôn': (p, n) => (n || !p || /^(sen|kho|rat|hoi|cung|la|ngoan)$/.test(p) ? null : 'không'),
   z: () => 'vậy', 'zậy': () => 'vậy', 'dzậy': () => 'vậy', 'zị': () => 'vậy', 'dzị': () => 'vậy', zay: () => 'vậy', dzay: () => 'vậy', 'vại': () => 'vậy', 'rứa': () => 'vậy', 'dị': (p, n) => (p && asks(n) ? 'vậy' : null), 'dậy': (p, n) => (/^(sao|gi|dau|nao|the|chua|khong|nhieu)$/.test(p) && asks(n) ? 'vậy' : null),
   'sđt': (p) => (p === 'so' ? 'điện thoại' : 'số điện thoại'), sdt: (p) => (p === 'so' ? 'điện thoại' : 'số điện thoại'), 'đt': () => 'điện thoại', phone: (p) => (p === 'so' ? 'điện thoại' : null),
-  h: (p) => (p ? 'giờ' : null), bjo: () => 'bây giờ', bh: () => 'bây giờ', hnay: () => 'hôm nay', hqua: () => 'hôm qua', trc: () => 'trước', th: (p, n) => (/^\d+$/.test(n) ? 'tháng' : null),
+  h: (p) => (p ? 'giờ' : null), bjo: () => 'bây giờ', bh: () => 'bây giờ', hnay: () => 'hôm nay', hqua: () => 'hôm qua', trc: () => 'trước', th: (p, n) => (/^\d+$/.test(n) || /^(\d+|mot|may|nguyen|ca|moi|hai|ba)$/.test(p) ? 'tháng' : null),
   cn: (p) => (/^(lam|viec|tuyen|tho|can)$/.test(p) ? 'công nhân' : 'chủ nhật'), 'nhựt': (p) => (p === 'chu' ? 'nhật' : null), t2: () => 'thứ hai', t3: () => 'thứ ba', t4: () => 'thứ tư', t5: () => 'thứ năm', t6: () => 'thứ sáu', t7: () => 'thứ bảy',
   7: (p) => (p === 'thu' ? 'bảy' : null), 'kông': (p) => (p === 'hong' ? null : 'không'), 'đờng': () => 'đường', 'đuờng': () => 'đường',
   buyt: (p) => (p === 'xe' ? 'buýt' : null), 'bít': (p) => (p === 'xe' ? 'buýt' : 'biết'), bit: (p) => (p === 'xe' ? 'buýt' : null), bus: (p) => (p === 'xe' ? 'buýt' : /^(xem|di|tuyen|chuyen|tram|cach|bang|bat|don)$/.test(p) ? 'xe buýt' : null), bik: () => 'biết', bic: () => 'biết',
@@ -92,12 +92,15 @@ const WH = /\b(o dau|cho nao|dau|may (?:gio|ngay|tien|tuoi|cach|tuyen|chuyen)|(?
 const HEADS = [
   new RegExp(`^(?:da[ ,]+)?(?:${ME} )?(?:xin )?chao (?:be )?(?:sen|moi nguoi|ca nha|ad|admin|anh chi|cac ban|ban|bac|ba con)(?: a| nha| oi)*[ ,.!]+`),
   /^(?:moi nguoi|ca nha|anh chi em|anh chi|cac ban|may ban|ba con|be sen|sen|ad|admin|be|co chu|bac|chi|anh|ban|em) oi[ ,.!]+/,
-  /^(?:troi (?:dat )?oi|ne sen|ne|e|alo(?: alo)*|hello(?: sen)?|hi(?: sen)?|hey(?: sen)?|ua|nay(?=,)|sen(?=,)|da)[ ,.!]+/,
+  /^(?:troi (?:dat )?oi|ne sen|ne|e|alo(?: alo)*|hello(?: sen)?|hi(?: sen)?|hey(?: sen)?|ua|nay(?=,)|(?:be )?sen(?=,)|help(?=,)|da)[ ,.!]+/,
   new RegExp(`^(?:da[ ,]+)?(?:sen )?(?:cho|xin|xin phep)(?: ${ME})? hoi(?: (?:xiu|chut|ti|teo|cai nay|mot (?:chut|ti|xiu|cau)|cai|tham|voi|nhanh|(?:nha|nhe|ne|la)(?=[,:])))*[ ,:.]+`),
   new RegExp(`^(?:lam on )?(?:sen )?(?:chi|giup|noi|bao) (?:giup|gium|dum|ho)(?: (?:${ME}|voi|(?:cai|nha)(?=[,:])))*[ ,:]+`),
   new RegExp(`^(?:sen )?giup ${ME}(?: (?:voi|chut|xiu|(?:cai|nha)(?=[,:])))+[ ,:]+`),
   new RegExp(`^(?:${ME} )?(?:muon|can) (?:biet|hoi)(?: (?:la|xem|ve))?[ ,:]+`),
   new RegExp(`^cho ${ME} biet(?: la)?[ ,:]+`),
+  new RegExp(`^(?:co )?(?:ai|anh chi|moi nguoi|ba con|ban)(?: nao)? ranh(?: (?!cho)[a-z]+){0,3} cho (?:${ME} )?(?:hoi|biet)[ ,:]+`),
+  new RegExp(`^(?:xin )?tu van (?:giup|gium|cho|dum)(?: ${ME})?(?: voi)?[ ,:]+`),
+  new RegExp(`^${ME} moi (?:qua|sang)(?: macao| macau| ma cao| day)?[ ,]+(?=cho )`),
 ];
 const TAILS = [
   new RegExp(`[ ,]+(?:(?:chi|giup|noi|bao)(?: ${ME})? voi(?: a| nha)?|voi (?:a|sen|nha))$`),

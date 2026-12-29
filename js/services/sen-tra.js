@@ -6,6 +6,7 @@ import { PLACES } from '../data/places.js';
 import { TASKS } from '../data/gov-tasks.js';
 import { OFFICES, getOffice } from '../data/gov-places.js';
 import { openHowTo } from '../data/cach-dung.js';
+import { FACTS } from '../data/hoi-dap.js';
 import { aboutApp, wholeWords } from '../core/sen-app.js';
 import { t } from '../core/i18n.js';
 
@@ -79,7 +80,20 @@ const places = PLACES.map((p) => ({ id: p.id, href: `#/dia-diem/${p.id}`, title:
   text: [p.about, p.story, p.tips, p.price && `Giá vé: ${p.price}`, p.address?.[1] && `Địa chỉ: ${p.address[1]} (${p.address[0]}).`, p.hours && `Giờ mở cửa: ${p.hours}`, other(Object.values(p.names))].filter(Boolean).join(' ') }));
 // Cách dùng ứng dụng: nút mở ghi tên trang ("Mở Cài đặt"), không ghi lại câu hỏi.
 const howTo = openHowTo().map((d) => ({ id: `dung:${d.id}`, href: d.href, title: d.title, go: t('sen.openPage', { name: d.go }), ask: d.ask, note: 'cách dùng ứng dụng', text: d.text }));
-export const DOCS = [...law, ...tasks, ...offices, ...places, ...howTo];
+// Chuyện hay hỏi (js/data/hoi-dap.js): ý có bài pháp luật thì chữ hỏi của nó dẫn tới bài đó; ý không có bài thì tự nó là một mục.
+// Câu lạ, máy không nhận ra ý thì vẫn gửi đúng bài cho AI đọc: chỉ cần chạm tới chuyện đó.
+const NEAR = {
+  'tang-ca': 'tang ca|lam (lo|qua|them|du|lien) gio|gio lam|gio nghi|giua ca|(lam|ca) (dem|khuya)|\\d+ (tieng|gio) .*(ngay|lam)|nghi trua', 'ngay-nghi-ngay-le': '(nghi|off) .*(ngay|tuan|thang|le|tet)|(ngay|bua) .*(nghi|off)|ngay le|gap doi|nghi bu|nguyen thang|ca thang',
+  'nghi-truoc-han': 'nghi (viec|lam|ngang)|(bi|chu|cong ty|sep) .*duoi|duoi (viec|em|minh|toi|tui)|sa thai|cho nghi|thoi viec|thu viec|bao truoc|den (bu|tien)|boi thuong|truoc han|(co|mang) (bau|thai)', 'tra-luong-tru-luong': '(tra|lanh|nhan|dua|phat|tru|cat|hen) .*luong|luong .*(tre|cham|thieu|tru|tien mat|ngan hang|chua|hen)|phieu luong',
+  'cho-o-giay-to': 'hop dong|(giu|cat|nop|doi|cam|thu) .*(ho chieu|passport|giay to|the xanh)|cho o|tien nha|ky tuc xa|ktx|(chu|cong ty|hop dong|het han|nghi viec) .*ve (may bay|nuoc)', 'giup-viec-nha': 'giup viec|osin|(keu|bat|sai) .*(nha|quan|trong con|don dep)|nha (con|em|chi|me|ba|ban) .*chu',
+  'the-xanh-chi-lam-dung-viec': 'lam them|kiem them|phu quan|(cho|quan|tiem|viec) khac|xach (hang|do|my pham|thuoc)|tien cong|(ban|buon) (hang|banh|com|do (an|cu|online|tren|o))|kinh doanh|mo tiem|(mang|cam|dem|quen|de) .*(the xanh|quen the|the o nha)', 'tai-nan-lao-dong': '(te|truot|nga|dut|cat|phong|bong|gay|thuong) .*(lam|bep|chu|tay|chan)|vien phi|tien thuoc|tai nan',
+  'nghi-om': 'nghi .*(benh|om|sot|dau|phep)|(om|sot|benh|dau|cam) .*nghi|giay bac si|bo lam', 'bao-so-8-di-lam': '(bao|gio) so|(treo|troi|co) bao|bao .*(di lam|nghi|luong)', 'moi-gioi-macao': 'moi gioi|co viec lam lay', 'mua-the-xanh-gia': '(mua|ban|thue) .*(the xanh|suat)|hop dong gia|dung ten|lo (gium |ho |cho )?the xanh', 'doi-tien-casino': 'doi tien .*(casino|song bai|lau|chui)',
+  'thue-nha': 'chu (nha|tro|phong)|(?<!cho )(thue|muon) (nha|phong|tro)|coc|(thue|tro|phong|nha) .*(hu|hong|khong sua)|doi (lai )?(phong|nha)|don (di|nha|ra)|tang tien (nha|phong)', 'on-ao-ban-dem': 'on ao|am i|(hat|mo loa|mo nhac|karaoke|nhay nhot|tiec) .*(dem|khuya|gio)|(dem|khuya) .*(hat|loa|nhac|on)|(?<!tai )khoan|sua nha', 'thuoc-la-dien-tu': 'thuoc( la)?|vape|pod|hut thuoc', 'tien-mat-qua-hai-quan': 'tien mat|hai quan|khai bao', 'vao-casino': '(casino|song bai) .*(tuoi|vao|vo|choi|lam)|(tuoi|lam|nhan vien) .*(casino|song bai)',
+  'y:gia-xe-buyt': '(xe buyt|bus) .*(tien|tra|quet|dong|gia)|(tien|gia|ve) .*(xe buyt|bus)', 'y:chuyen-xe': '(xe buyt|bus) .*(khac|tru|chuyen|doi|tiep)', 'y:gia-taxi': 'taxi|tac xi', 'y:goi-taxi': 'taxi|tac xi', 'y:o-dien': 'o cam|phich cam|cuc chuyen|o dien|\\bvon\\b', 'y:mop-hkd': 'tien hong kong|hkd', 'y:wifi': 'wifi|mang mien phi', 'y:gia-tau-dien': 'tau dien|lrt', 'y:gio-tau-dien': 'tau dien|lrt', 'y:mua-macau-pass': 'macau pass|the xe', 'y:nap-macau-pass': 'nap .*(the|pass)', 'y:tre-em-xe-buyt': '(tre|be|con nit|hoc sinh|gia) .*(xe buyt|bus)', 'y:thoi-tien-xe': '(xe buyt|bus) .*(thoi|tien (giay|le|chan))',
+};
+const askOf = (id) => [KEYS[id], NEAR[id], ...FACTS.filter((f) => f.law === id).map((f) => f.ask)].filter(Boolean).join('|');
+const facts = FACTS.filter((f) => !f.law).map((f) => ({ id: `y:${f.id}`, href: f.href, title: f.q, go: f.go, ask: f.ask, note: `chuyện hay hỏi, ${day(f.checked)}`, text: f.a }));
+export const DOCS = [...law, ...tasks, ...offices, ...places, ...facts, ...howTo];
 
 /* ----- tìm ----- */
 const STOP = new Set('a ai anh ba bac ban bang bao bi bo ca cac cach cai can chi cho chu chua co con cua da dang dau day de den di do duoc em gi gio hay hoi hom khi khong la lai lam luc may minh moi mot muon nay nen neu nha nhe nhieu nhu no noi o oi phai qua ra roi sao sen se tai the thi toi tren trong tu va vao vay ve vi viec voi xin xong'.split(' '));
@@ -87,11 +101,12 @@ const STOP = new Set('a ai anh ba bac ban bang bao bi bo ca cac cach cai can chi
 const wordsIn = (text) => fold(text.normalize('NFC').replace(/thuê/giu, 'muon').replace(/nhà vệ sinh/giu, 'toilet')).split(/[^a-z0-9]+/).filter(Boolean);
 // "Việt Nam" có ở khắp nơi, trùng hai chữ đó không nói lên điều gì.
 const pairs = (w) => w.slice(1).map((x, i) => `${w[i]} ${x}`).filter((p) => !/\b(viet|nam)\b/.test(p));
+const keysOf = (d) => [askOf(d.id), d.ask].filter(Boolean).join('|');
 const index = (d) => {
   const [title, body] = [wordsIn([d.title, ...(d.names ?? [])].join(' ')), wordsIn(d.text)];
   // Gọi đúng tên một nơi ("Tháp Macao có gì hay") thì chắc chắn cần bài về nơi đó, dù tên toàn chữ hay gặp.
   const own = d.spot ? [d.title, ...(d.names ?? [])].map((name) => wordsIn(name.replace(/\(.*?\)/g, ' ')).join(' ')).filter((name) => name.includes(' ')) : [];
-  return { d, own, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: KEYS[d.id] ?? d.ask ? new RegExp(`\\b(?:${wholeWords(KEYS[d.id] ?? d.ask)})(?![a-z0-9])`, 'g') : null };
+  return { d, own, title: new Set([...title, ...pairs(title)]), body: new Set([...body, ...pairs(body)]), keys: keysOf(d) ? new RegExp(`\\b(?:${wholeWords(keysOf(d))})(?![a-z0-9])`, 'g') : null };
 };
 const INDEX = DOCS.map(index);
 const seenIn = new Map();

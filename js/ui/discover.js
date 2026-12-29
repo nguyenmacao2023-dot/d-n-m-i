@@ -40,7 +40,7 @@ export function mountDiscover(root) {
 }
 
 /* ---- Khung tin tự đọc: gov.mo và cơ quan Việt Nam ---- */
-const AGENCIES = ['CPSP', 'DSAL', 'DSI', 'PJ', 'DSAT', 'FSS', 'DSF', 'VN-CP', 'VN-BCA', 'VN-BNV', 'VN-BTC', 'VN-BHXH', 'VN-QH', 'VN-BNG', 'VN-BTP', 'VB', 'XD', 'BCP', 'BCA'];
+const AGENCIES = ['CPSP', 'DSAL', 'DSI', 'PJ', 'DSAT', 'FSS', 'DSF', 'DSAJ', 'SSM', 'SA', 'DICJ', 'VN-CP', 'VN-BCA', 'VN-BNV', 'VN-BTC', 'VN-BHXH', 'VN-QH', 'VN-BNG', 'VN-BTP', 'VB', 'XD', 'BCP', 'BCA'];
 export const agencyName = (id) => (AGENCIES.includes(id) ? t(`agency.${id}`) : id);
 export const translated = (url, from = 'zh-TW') => `https://translate.google.com/translate?sl=${from}&tl=${lang === 'en' ? 'en' : 'vi'}&u=${encodeURIComponent(url)}`;
 /** Tiêu đề giữ nguyên tiếng Trung của nguồn. extra(n): phần thêm, ví dụ liên kết tới bài tóm tắt. place: nhãn nơi áp dụng. */

@@ -12,7 +12,7 @@ import { agencyName, newsBox, mountNews, sources, translated } from '../ui/disco
 
 const PATH = '/phap-luat';
 const COUNTRIES = { mo: '', vn: 'vn', all: 'tat-ca' }; // giá trị trên đường dẫn; Macao là mặc định
-const TOPICS = { mo: ['work', 'entry', 'papers', 'tax', 'traffic', 'scam'], vn: ['papers', 'entry', 'work', 'policy', 'tax', 'scam'] };
+const TOPICS = { mo: ['work', 'life', 'entry', 'papers', 'tax', 'traffic', 'scam'], vn: ['papers', 'entry', 'work', 'policy', 'tax', 'scam'] };
 TOPICS.all = ['work', 'entry', 'papers', 'policy', 'tax', 'traffic', 'scam'];
 const NEW_DAYS = 7;
 const FEED = ['work', 'entry', 'papers', 'scam']; // chủ đề mà /api/news?topic=law có gắn nhãn

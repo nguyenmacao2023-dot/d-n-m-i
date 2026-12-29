@@ -5,7 +5,7 @@ import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen, wakeSen } from '../services/supabase.js';
 import { TOPICS, topicSteps } from '../data/guide.js';
-import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
+import { quickTopic, sayAgain } from '../core/sen-nhanh.js';
 import { readSounds, emptyPromise, withoutDenial } from '../core/sen-loi.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canPhoneSpeak, setPace } from './speak.js';
@@ -72,7 +72,7 @@ async function reply(text, { onWait, onText } = {}) {
   // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
   const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
   const heard = facts ? await facts.hear(text) : text; // chữ tắt, chữ gõ sai, lời chào dài: tra theo câu đã gọn; AI vẫn đọc đúng câu người ta gõ
-  const chatty = Boolean(facts) && (isSmallTalk(text) || isSmallTalk(heard));
+  const chatty = Boolean(facts?.smallTalk(text, heard));
   if (chatty) facts.forgetOffer();
   const how = Boolean(facts?.aboutApp(heard));
   const quick = chatty ? null : (await facts?.dataAnswer(heard)) ?? (how ? null : quickAnswer(heard));
@@ -109,7 +109,8 @@ async function reply(text, { onWait, onText } = {}) {
   history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(found.content && !/^bài:/.test(ai.look) ? withoutDenial(said) : said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
-const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
+// Trang chính thức bên ngoài thì mở thẻ mới, kẻo mất cuộc trò chuyện.
+const cardLinks = (cards) => cards?.map((c) => (c.href.startsWith('https:') ? html`<a class="btn btn-quiet sen-go" href="${c.href}" target="_blank" rel="noopener">${c.title}</a>` : html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`));
 const cantonese = (zh) => zh && canPhoneSpeak() && html`<button type="button" class="btn btn-quiet sen-go" data-yue="${zh}">🔊 ${t('sen.data.hearYue')}</button>`;
 export const openLink = (answer) => [cantonese(answer.yue), cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
 /** Chữ để đọc của một ô trả lời. */

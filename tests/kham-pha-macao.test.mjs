@@ -231,7 +231,7 @@ test('bài có ngày áp dụng viết bằng ngày cụ thể: tới ngày thì
   const { VN_LAWS } = await import('../js/data/law-vn.js').then((m) => ({ VN_LAWS: Object.values(m).find(Array.isArray) }));
   const { readFileSync } = await import('node:fs');
   assert.ok(VN_LAWS.length > 5);
-  const dated = ['law.js', 'law-vn.js'].flatMap((f) => readFileSync(new URL(`../js/data/${f}`, import.meta.url), 'utf8').split(/\n  \{ /).slice(1)).filter((item) => /from: \[\[/.test(item));
+  const dated = ['law.js', 'law-vn.js', 'law-doi-song.js'].flatMap((f) => readFileSync(new URL(`../js/data/${f}`, import.meta.url), 'utf8').split(/\n  \{ /).slice(1)).filter((item) => /from: \[\[/.test(item));
   assert.ok(dated.length > 8);
   for (const item of dated) assert.doesNotMatch(item, /hiện chưa|năm nay|目前尚未|今年|not yet in force|this year/i, item.slice(0, 60));
 });

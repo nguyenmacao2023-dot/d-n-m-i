@@ -64,7 +64,7 @@ test('câu đời thường hỏi kiểu miền Nam: ngày mai, ngày âm, thờ
     ['giờ này còn quán nào mở không', /mở/], ['quán nào mở khuya', /mở/], ['chỗ nào bán đồ ăn việt mình', /Quán Việt|chưa có tin nào đang mở/], // bản nào chưa hiện quán Việt trên bản đồ thì xem tin rao
     ['đổi tiếng trung sao', /ngôn ngữ/i], ['chuyển app qua tiếng trung', /ngôn ngữ/i],
   ]) { const a = await ask(q); assert.match(a.text, want, `${q} → ${a.ai ? 'AI' : a.text}`); }
-  assert.ok((await ask('mang bầu bị đuổi việc được không')).ai, 'để AI đọc luật rồi trả lời thẳng');
+  assert.match((await ask('mang bầu bị đuổi việc được không')).text, /90 ngày/, 'đáp thẳng điều luật, không đưa bài khám thai');
   for (const q of ['mai em đi làm', 'hôm qua em mệt quá', '100 mấy giờ hết', '18 đi đâu']) assert.ok(!/Dạ (ngày mai|hôm qua)|giờ chạy/.test((await ask(q)).text), q);
 });
 

@@ -24,7 +24,7 @@ test('hỏi bằng lời thường: bài đúng nằm trong ba bài đầu', () 
     ['lương tối thiểu bao nhiêu', 'luong-toi-thieu'], ['luong thap nhat o macau la bao nhieu', 'luong-toi-thieu'],
     ['một năm được nghỉ mấy ngày phép', 'phep-nam-thai-san'], ['sinh con được nghỉ bao lâu', 'phep-nam-thai-san'], ['có bầu có bị đuổi việc không', 'phep-nam-thai-san', 'viec:hoi-lao-dong'],
     ['bị đuổi việc thì sao', 'nghi-viec-6-thang', 'viec:hoi-lao-dong', 'viec:khieu-nai-lao-dong'], ['nghỉ việc có bị cấm 6 tháng không', 'nghi-viec-6-thang'], ['đổi chủ có phải về việt nam không', 'nghi-viec-6-thang'], ['muốn nhảy việc sang chủ khác', 'nghi-viec-6-thang'],
-    ['chủ không trả lương thì làm sao', 'viec:khieu-nai-lao-dong'], ['bị quỵt lương', 'viec:khieu-nai-lao-dong'], ['chủ giữ hộ chiếu của mình', 'viec:khieu-nai-lao-dong', 'viec:hoi-lao-dong'],
+    ['chủ không trả lương thì làm sao', 'viec:khieu-nai-lao-dong'], ['bị quỵt lương', 'viec:khieu-nai-lao-dong'], ['chủ giữ hộ chiếu của mình', 'cho-o-giay-to', 'viec:khieu-nai-lao-dong', 'viec:hoi-lao-dong'],
     ['bằng lái việt nam có chạy xe ở macau được không', 'lai-xe-bang-nuoc-ngoai'], ['thi bằng lái ở đây sao', 'lai-xe-bang-nuoc-ngoai'], ['gia hạn bằng lái tốn bao nhiêu', 'le-phi-bang-lai'],
     ['làm bao nhiêu thì phải đóng thuế', 'thue-luong-2026'], ['thuế thu nhập tính sao', 'thue-luong-2026'],
     ['ở quá hạn visa bị phạt bao nhiêu', 'qua-han-luu-tru'], ['lỡ quá hạn 3 ngày có sao không', 'qua-han-luu-tru'], ['sắp hết hạn ở lại muốn xin thêm', 'gia-han-luu-tru', 'viec:xin-o-them'],

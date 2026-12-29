@@ -54,7 +54,6 @@ em bị cảm mấy hôm nay
 trời lạnh không muốn ra khỏi giường
 em mới cắt tóc ngắn
 em mơ thấy bà ngoại
-nhà bên cạnh sửa nhà ồn quá
 em không biết nấu ăn
 em nói tiếng quảng dở lắm
 ông chủ nói gì em không hiểu nên cười trừ
@@ -123,10 +122,10 @@ export async function make2() {
 }
 
 export async function grade2(all, pick) {
-  const { dataAnswer } = await import('../js/services/sen-du-lieu.js'); const { isSmallTalk } = await import('../js/core/sen-nhanh.js'); const { aboutApp } = await import('../js/core/sen-app.js');
+  const { dataAnswer, smallTalk } = await import('../js/services/sen-du-lieu.js'); const { aboutApp } = await import('../js/core/sen-app.js');
   const { hear, forgetPlace } = await import('../js/services/sen-du-lieu.js');
   // Đi đúng đường của khung trò chuyện (js/ui/sen-chat.js): gọn câu, tán gẫu, rồi tra trên máy.
-  const ask = async (q) => { const heard = await hear(q); return isSmallTalk(q) || isSmallTalk(heard) ? { content: 'TÁN GẪU', cards: [] } : dataAnswer(heard).catch((e) => ({ content: `LỖI ${e.message}` })); };
+  const ask = async (q) => { const heard = await hear(q); return smallTalk(q, heard) ? { content: 'TÁN GẪU', cards: [] } : dataAnswer(heard).catch((e) => ({ content: `LỖI ${e.message}` })); };
   const key = (a) => (a ? `${(a.cards ?? []).map((c) => c.href).join(' ')}|${(a.content ?? a.topic ?? '').slice(0, 60)}` : 'AI');
   const show = (a) => (a ? `${(a.content ?? a.topic ?? '').replace(/\n/g, ' / ').slice(0, 130)} | ${(a.cards ?? []).map((c) => c.href).join(' ').slice(0, 60)}` : 'AI');
   const memo = new Map(); const res = [];
