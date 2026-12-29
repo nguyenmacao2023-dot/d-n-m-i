@@ -65,7 +65,7 @@
 .open-state { font-weight: 600; white-space: nowrap; }
 /* Dấu chấm nằm trong phần đệm trái; khi xuống dòng nó bị cắt nên không có dấu thừa đầu dòng. */
 .status-line { display: flex; flex-wrap: wrap; margin-left: -11px; clip-path: inset(0 0 0 11px); font-size: 14px; font-weight: 500; line-height: 1.5; }
-.status-line > span { position: relative; padding-left: 11px; white-space: nowrap; }
+.status-line > span { position: relative; min-width: 0; padding-left: 11px; } /* cả cụm không vừa dòng thì xuống dòng mới; vẫn dài hơn thẻ thì mới bẻ giữa các chữ */
 .status-line > span::before { content: '·'; position: absolute; left: 4px; color: var(--text-2); }
 .is-open { color: var(--ok); }
 .is-closed { color: var(--bad); }
@@ -105,6 +105,9 @@
 .state > .icon { width: 44px; height: 44px; color: var(--accent); stroke-width: 1.5; margin-bottom: 4px; }
 .state h2 { font-size: 18px; }
 .state p { color: var(--text-2); max-width: 36ch; }
+/* Từ khóa hay tên dài không có dấu cách phải tự xuống dòng, không đẩy rộng cả trang hay cả bảng. */
+.state h2, .state p, .chat-none, .bus-none, .sheet-head h2 { min-width: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+.state p { max-width: min(36ch, 100%); }
 .state > .btn, .state > .btn-row { margin-top: 10px; }
 .state > .btn-row { flex-wrap: wrap; justify-content: center; }
 .state > .btn-row > .btn { flex: 1 1 auto; white-space: nowrap; }
