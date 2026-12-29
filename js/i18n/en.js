@@ -631,6 +631,8 @@ export default {
   'sen.xe.nearOff': 'The nearest stop to {name} is {stop} (code {id}).',
   'sen.xe.offAt': 'For {name} on bus {n}, get off at {stop} (code {id}).',
   'sen.xe.askHere': 'Where are you? Then I can tell you which bus, where to catch it and how many stops.',
+  'sen.xe.notHere': 'No direct bus from stop {id}; use the stop nearby.',
+  'sen.xe.farWalk': 'There is no bus stop right beside it. The walking distance is a straight line, so the real walk may be longer and uphill.',
   'sen.xe.askTo': 'Where do you want to go? Tell me the area, hotel, school or stop code.',
   'sen.xe.askHereN': 'Where are you and where are you going? I will find the right stop for bus {n}.',
   'sen.xe.rail': 'The LRT from {a} to {b} takes about {min} minutes.',

@@ -39,7 +39,7 @@ test('hỏi điều gì thì câu đầu đáp đúng điều đó', async () =>
     ['từ cam lùng đi venetian mất bao lâu', /^Dạ .*\d+ trạm.*km/], ['từ cam lùng đi venetian mấy phút một chuyến', /^Dạ giờ này xe \w+ .*\d+ tới \d+ phút/], ['giờ này còn xe từ cam lùng đi venetian không', /^Dạ còn, /]]) { forgetPlace(); assert.match(await text(q), want, q); }
 });
 test('đứng bên nào: nhắc trạm chiều ngược lại và mẹo nhìn hướng xe', async () => {
-  const t = await text('từ chợ đỏ đi venetian bắt xe bên nào đường');
+  const t = await text('từ chợ đỏ đi bến phà ngoại cảng bắt xe bên nào đường');
   assert.match(t, /tay trái/);
   assert.match(t, /Đừng đứng nhầm trạm .* \(mã \w+\)/);
 });
@@ -132,3 +132,36 @@ test('gọi đúng tên thì ra đúng chỗ, dù tên có chữ "xe", chữ s�
   }
 });
 test('gõ sai chữ hỏi vẫn chỉ được', async () => { gps = HERE; assert.match(await text('quanhh đây bắt xe ở đâu'), /mã M\d+/); gps = null; assert.match(await text('lộ trnh xe 9'), /ghé/); });
+test('"chạy nha" không phải cháy nhà', async () => {
+  for (const q of ['xe 25BS mấy giờ bắt đầu chạy nha', 'xe 25 mấy giờ chạy nha sen', 'xe 3 con chay nha']) assert.doesNotMatch(await text(q), /999/, q);
+  for (const q of ['cháy nhà rồi', 'chay nha roi', 'nhà em đang cháy']) assert.match(await text(q), /119|999/, q);
+});
+test('tên khu ngắn gõ thừa hay thiếu một chữ, Chợ Đỏ không dấu, bãi đỗ xe gõ sai', async () => {
+  for (const [q, from, to] of [['từ taiipa tới NAPEE đi xe gì', /Taipa/, /Hoàng Triều|NAPE/], ['tu Cho Do di cottai di xe gi', /Chợ Đỏ/, /Sòng Bài Mới/], ['từ tapa về colone mấy bến', /Taipa/, /Coloane/]]) { const t = await text(q); assert.ok(step(t) && real(...step(t)), `${q}: ${t}`); const head = t.split('\n')[0]; assert.match(head, from, q); assert.match(head, to, q); }
+  for (const q of ['từ Bãi đỗ xe đườn Hoa Sen đến Nhà hát Dom Pedro V đi thế nào', 'từ venetian về Bãi đỗ xe Pak Kng đi xe gì']) assert.doesNotMatch(await text(q), /phố Malaca/, q);
+});
+test('nơi không có trạm trong 550 m thì chỉ trạm xa hơn và nói rõ phải đi bộ bao nhiêu', async () => {
+  const t = await text('từ cam lùng tới làng văn hóa A-Ma đi xe gì');
+  assert.ok(step(t) && real(...step(t)), t); assert.match(t, /đi bộ khoảng [\d.,]+ k?m[^]*không có trạm xe buýt sát bên/i);
+});
+test('tuyến ngắn thì kể đủ trạm; xe sắp qua chưa', async () => {
+  assert.match(await text('lộ trình xe 701XS'), /Hoành Cầm.*,|,.*Hoành Cầm/);
+  assert.match(await text('xe mt5 sap qua chua'), /không (?:xem|biết|có)|theo giờ/i);
+});
+test('còn chữ thừa dính vào tên chỗ thì đọc lại cho hết chữ gõ sai rồi mới đáp', async () => {
+  for (const [q, want] of [['xe 2a từ Đại lộ 1 tháng 5 tới Đại lộ Tai On mấy tạm', /Đại lộ Tai On .*\d+ trạm/], ['từ taipa đi Trạm y tế Fai Chi Kei xuốn trạm nào', /^Dạ xuống ở/], ['từ taipa đi bến phà xống trạm nào', /^Dạ xuống ở/], ['xe 5 cạy từ mấy giờ tới mấy giờ', /\d\d:\d\d/], ['tàu điện từ ga Lotu tới ga Barra mấy phút', /Lotus.*phút/]]) { forgetPlace(); assert.match((await text(q)).split('\n').slice(0, 2).join(' '), want, q); }
+});
+test('chỉ đầu nào không có trạm ở gần mới phải đi bộ xa', async () => {
+  const t = await text('từ Làng văn hóa A-Ma qua Tượng Quan Âm bằng xe nào');
+  const off = [...t.matchAll(/^\d\. Đi bộ khoảng ([\d.,]+) (k?m) nữa/gm)][0];
+  assert.ok(step(t) && real(...step(t)), t); assert.ok(!off || (off[2] === 'm' && Number(off[1]) <= 560), t);
+});
+
+test('đứng ở trạm nào thì chỉ xe ở trạm đó trước; "nhà ở Toi San" là Toi San; "xe đêm" là hỏi ban đêm', async () => {
+  assert.match(await text('đứng ở trạm M8 đi taipa bắt xe nào'), /Trạm M8 không có xe đi thẳng/);
+  assert.match(await text('đứng ở trạm M16 đi bến phà ngoại cảng bắt xe nào'), /^1\. Đón xe \w+ ở trạm .*\(mã M16\)/m);
+  assert.match(await text('đứng ở trạm M109 đi bến phà ngoại cảng bắt xe nào'), /\(mã M109\)|Trạm M109 không có xe đi thẳng/);
+  const home = await text('tôi đang ở lisboa làm sao về nhà ở toi san'); assert.ok(step(home) && real(...step(home)), home); assert.match(home, /Đài Sơn|Toi San/);
+  const night = await text('xe đêm đi từ taipa về cam lùng'); assert.match(night, /00:30/, night);
+  for (const q of ['tìm phòng trọ ở toi san', 'thuê nhà gần trạm xe buýt', 'gần đây có xe nào ra casino không']) assert.doesNotMatch(await text(q), /Đón xe|chưa biết/, q);
+});

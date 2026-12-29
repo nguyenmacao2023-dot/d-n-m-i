@@ -108,3 +108,6 @@ test('gõ sai một chữ: đoán lại chữ dùng để hỏi, không đụng 
   for (const [q, want] of [['quanhh đây bắt xe ở đâu', 'near | @*'], ['lộ trnh xe 9', 'stops | xe 9'], ['xe 60 giờ này có chy không', 'now | xe 60'], ['từ cam lùng tới venetian kiu gì', 'how | cam lùng > venetian']]) assert.ok(again(q).includes(want), `${q}: ${again(q)}`);
   assert.deepEqual(guessAgain('hôm nay trời đẹp quá'), []);
 });
+test('gõ không dấu: "ben nao gan", "ben ke tiep", "co ben nao"', () => all([['ben nao gan venetian', 'near | @venetian'], ['ben ke tiep sau M88 cua xe 9 la gi', 'next | xe 9 | @m88'], ['gan cho hien tai co ben nao', 'near | @*'], ['xe mt5 sap qua chua', 'live | xe mt5']]));
+test('"tạm", "trạ" nào gần: đoán là trạm', () => { for (const q of ['tạm nào gần venetian', 'trạ nào gần venetian']) assert.ok(guessAgain(q).map((x) => read(x)).includes('near | @venetian'), `${q}: ${guessAgain(q)}`); });
+test('"Nhà ở xã hội Toi San" là tên chỗ, không phải "nhà ở Toi San"; bao giờ xe tới', () => all([['từ nhà ở xã hội seac pai van tới taipa đi xe gì', 'which | nhà ở xã hội seac pai van > taipa'], ['từ taipa về nhà em ở seac pai van đi xe gì', 'which | taipa > seac pai van'], ['khi nào xe N1B tới', 'live | xe n1b'], ['khi nào xe 25 tới', 'live | xe 25'], ['xe 33 sắp sang chưa', 'live | xe 33']]));
