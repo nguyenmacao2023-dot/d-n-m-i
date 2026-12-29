@@ -32,7 +32,7 @@ export default [
     x.same([phone.text, phone.links], [x.t('sen.data.nonePlaces'), ['#/ban-do']], 'Chưa có tiệm nào thì nói thật');
     x.ok((await ask(page, 'quán phở ở coloane')).links.includes('#/danh-muc/am-thuc'), 'Không có quán Việt ở khu đó thì đưa món bà con đang đăng');
     const ride = await ask(page, 'đi từ cam lùng tới venetian bằng xe gì');
-    x.ok(/^Tuyến \w+/m.test(ride.text.replace(/^\d\. /gm, '')) && ride.links[0].startsWith('#/xe-buyt/tuyen/') && ride.text.includes('The Venetian Macao'), `Đường đi: ${ride.text}`);
+    x.ok(/^1\. Đón xe \w+ ở trạm .*\(mã \w+\)/m.test(ride.text) && ride.links[0].startsWith('#/xe-buyt/tuyen/') && ride.text.includes('The Venetian Macao'), `Đường đi: ${ride.text}`);
     const taipa = await ask(page, 'bus nào đi từ cửa khẩu ra taipa');
     x.ok(taipa.links[0].startsWith('#/xe-buyt/tuyen/'), `Ra Taipa: ${taipa.text}`);
     const airport = await ask(page, 'sân bay đi xe gì');

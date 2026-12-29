@@ -32,7 +32,13 @@ export function placesOf(id, { from = null, area = '' } = {}) {
 }
 
 /* Tên quá chung để dò trên bản đồ, nhưng hỏi đường đi thì ai cũng hiểu là đâu. */
-const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'cua-khau-quan-ap', pha: 'ben-pha-ngoai-cang', 'pha ngoai cang': 'ben-pha-ngoai-cang', 'pha taipa': 'ben-pha-taipa', 'pha noi cang': 'ben-pha-noi-cang', 'san bay macau': 'san-bay', 'san bay macao': 'san-bay', 'cau hzmb': 'cua-khau-hzmb', hzmb: 'cua-khau-hzmb', 'cau hong kong': 'cua-khau-hzmb', 'cua khau hong kong': 'cua-khau-hzmb', 'cau hong kong chu hai macao': 'cua-khau-hzmb', 'cong bac': 'cua-khau-quan-ap', 'hoanh cam': 'cua-khau-hoanh-cam', hengqin: 'cua-khau-hoanh-cam', 'thanh mau': 'cua-khau-thanh-mau' };
+const HUBS = { macao: 'trung-tam', macau: 'trung-tam', 'dao macao': 'trung-tam', 'dao macau': 'trung-tam', 'ban dao macao': 'trung-tam', 'ban dao macau': 'trung-tam', 'ben macao': 'trung-tam', 'ben macau': 'trung-tam', taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'cua-khau-quan-ap', pha: 'ben-pha-ngoai-cang', 'pha ngoai cang': 'ben-pha-ngoai-cang', 'pha taipa': 'ben-pha-taipa', 'pha noi cang': 'ben-pha-noi-cang', 'san bay macau': 'san-bay', 'san bay macao': 'san-bay', 'cau hzmb': 'cua-khau-hzmb', hzmb: 'cua-khau-hzmb', 'cau hong kong': 'cua-khau-hzmb', 'cua khau hong kong': 'cua-khau-hzmb', 'cau hong kong chu hai macao': 'cua-khau-hzmb', 'cong bac': 'cua-khau-quan-ap', gongbei: 'cua-khau-quan-ap', 'cung bac': 'cua-khau-quan-ap', 'hoanh cam': 'cua-khau-hoanh-cam', hengqin: 'cua-khau-hoanh-cam', 'thanh mau': 'cua-khau-thanh-mau' };
+/* Tên bà con hay gọi → tên trên bản đồ (không dấu). Có nhiều tên thì lấy tên đầu tiên tìm thấy. */
+const NICK = { 'Chùa A Ma': 'mieu a ma', 'Chùa Bà A Ma': 'mieu a ma', 'Đền A Ma': 'mieu a ma', 'Chùa Ma Các': 'mieu a ma', Senado: 'quang truong senado', 'Nhà thờ đổ': 'di tich thanh phaolo', 'Nhà thờ sập': 'di tich thanh phaolo', 'Nhà thờ cháy': 'di tich thanh phaolo',
+  'Cục Di trú': 'toa nha xuat nhap canh', 'Sở Di trú': 'toa nha xuat nhap canh', 'Nha Di dân': 'toa nha xuat nhap canh', 'Sở Di dân': 'toa nha xuat nhap canh', 'Cục Di dân': 'toa nha xuat nhap canh', 'Cục Di trú Pac On': 'toa nha xuat nhap canh', 'Sở Di trú Pac On': 'toa nha xuat nhap canh', 'Cục Xuất nhập cảnh': 'toa nha xuat nhap canh', 'Sở Xuất nhập cảnh': 'toa nha xuat nhap canh', 'Phòng Xuất nhập cảnh': 'toa nha xuat nhap canh', 'Xuất nhập cảnh': 'toa nha xuat nhap canh',
+  'Bảo tàng Khoa học': 'trung tam khoa hoc macao', 'Gấu trúc': 'nha gau truc lon', 'Nhà gấu trúc': 'nha gau truc lon', 'Vườn gấu trúc': 'nha gau truc lon', 'Khu gấu trúc': 'nha gau truc lon', 'Công viên gấu trúc': 'nha gau truc lon', MGM: ['mgm macau', 'mgm'], COD: ['city of dreams macau', 'city of dreams'], 'Trường Đại học Macao': 'dai hoc macao', 'Trường Đại học Macau': 'dai hoc macao', 'Đại học Macau': 'dai hoc macao', 'Bến xe Barra': 'tram trung chuyen barra', 'Tòa án': 'toa an so cap', 'Khu tòa án': 'toa an so cap', 'Bệnh viện đảo': ['benh vien hiep hoa macao', 'benh vien cac dao'], 'Bệnh viện Các đảo': ['benh vien hiep hoa macao', 'benh vien cac dao'], 'Bến phà Hồng Kông': 'ben pha ngoai cang', 'Bến phà đi Hồng Kông': 'ben pha ngoai cang', 'Phà đi Hồng Kông': 'ben pha ngoai cang', 'Biển Đen': 'bai bien hac sa' };
+/* "macao" nói trống không là phía bán đảo Macao; chỉ có nghĩa khi đi từ hay tới một chỗ khác ("từ Hoành Cầm về Macao"). */
+const VAGUE = /^(?:(?:dao|ben|ban dao) )?maca[ou]$/;
 /* ----- mọi tên chỗ có tọa độ ----- */
 const wordsIn = (text) => text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /* Tên nghe như chữ dùng để hỏi hay để nối câu thì không tự nhận giữa câu. */
@@ -45,7 +51,7 @@ async function placeIndex() {
   const [{ stops }, full] = await Promise.all([loadBus(), fullNames()]);
   if (index?.full === full) return index;
   const byName = new Map();
-  const put = (key, spot, marked) => { if (key.length > 3 && !byName.has(key)) byName.set(key, { spot, marked }); };
+  const put = (key, spot, marked) => { if ((key.length > 3 || (marked === 'MGM' || marked === 'COD')) && !byName.has(key)) byName.set(key, { spot, marked }); };
   for (const [key, spot] of full) if (spot.lat) put(key, spot, spot.name);
   for (const z of ZONES) if (z.id !== 'khu-a') for (const name of [z.vi, z.find, z.khac, z.pt].filter(Boolean).flatMap((x) => x.split(/\s*[/·(),]\s*/))) put(flat(name), { id: z.id, kind: 'zone', name: z.vi, area: z.area, lat: z.at[0], lng: z.at[1] }, name);
   const same = new Map();
@@ -56,6 +62,7 @@ async function placeIndex() {
     const middle = list.length < 3 ? list[0] : list.map((x) => ({ ...x, sum: list.reduce((n, y) => n + metres(x.stop, y.stop), 0) })).sort((a, b) => a.sum - b.sum)[0];
     put(key, { name: middle.part, lat: middle.stop.lat, lng: middle.stop.lng, ...(list.some((x) => metres(x.stop, middle.stop) > NEXT_TO) && { street: true }) }, middle.part);
   }
+  for (const [nick, names] of Object.entries(NICK)) { const own = [names].flat().map((x) => byName.get(x)).find(Boolean); if (own) put(flat(nick), own.spot, nick); }
   index = { full, byName, longest: Math.min(9, Math.max(...[...byName.keys()].map((k) => k.split(' ').length))) };
   return index;
 }
@@ -115,24 +122,30 @@ export async function rideEnd(name, { whole: full = false } = {}) {
   if (id) {
     const office = getOffice(id);
     const zone = !office && ZONES.find((z) => z.id === id);
-    return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1], zone: true };
+    return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1], zone: true, ...(VAGUE.test(fold(name).trim()) && { vague: true, name: areaName('peninsula') }) };
   }
   const { byName } = await placeIndex();
   const key = flat(name.replace(/^trạm (?=trạm )/i, ''));
   if (key.length < 4 && !byName.has(key)) return null; // "sán", "đng": gõ sai, đừng đoán thành một nơi
   const known = byName.get(key);
-  if (known && marksFit(wordsIn(name), known.marked)) return gateOf(known.spot);
+  const fits = known && marksFit(wordsIn(name), known.marked);
+  if (fits && known.spot.id) return gateOf(known.spot);
   const typo = known ? null : nearly(key, byName);
   if (typo) return { ...gateOf(typo), rough: true };
   const near = known || FAMOUS.includes(key) ? null : FAMOUS.find((x) => close(key, x));
   if (near) return { ...await rideEnd(near), rough: true };
   const said = await findSpot(name).catch(() => null);
   const whole = said && said.to - said.from === flat(name).split(' ').length;
-  if (whole && said.sure && said.spot.lat) return gateOf(said.spot);
+  if (whole && said.sure && said.spot.lat) return gateOf(said.spot); // "Venetian" là khách sạn, không phải cái trạm ghi chữ Venetian
+  if (fits) return known.spot;
+  // "khách sạn Grand Lisboa", "sòng Wynn": bỏ chữ chỉ loại ở đầu mà ra trọn một tên thì chắc.
+  const short = whole ? '' : name.normalize('NFC').replace(/^(?:khách sạn|khach san|ks|sòng(?: bài)?|song bai|casino|siêu thị|sieu thi|nhà hàng|nha hang|tòa nhà|toa nha|chỗ|bên|đảo|biển|bảo tàng) /iu, '');
+  const plainly = short && short !== name && await rideEnd(short, { whole: true });
+  if (plainly && !plainly.rough) return plainly;
   // "Trạm y tế Hắc Sa Hoàn" là một cơ quan, đừng hiểu thành cả khu Hắc Sao Bản.
   const sign = whole ? null : await stopNamed(name, true);
   if (sign) return sign;
-  const offices = whole ? [] : officesNamed(fold(name)).filter((o) => o.lat);
+  const offices = whole ? [] : officesNamed(fold(name)).filter((o) => o.lat && ` ${flat(o.name)}`.includes(` ${key}`)); // "tòa án" không phải "Tòa nhà … An ninh"
   if (offices.length === 1) return { name: offices[0].name, lat: offices[0].lat, lng: offices[0].lng, href: offices[0].href };
   // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
   const spot = await stopNamed(name, said?.sure || full) ?? (said?.spot.lat && !said.rival && (!full || whole) ? said.spot : null);

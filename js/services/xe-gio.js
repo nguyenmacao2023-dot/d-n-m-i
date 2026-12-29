@@ -14,6 +14,12 @@ function kindOf(day) {
   const rest = MACAO[y]?.days.find(([iso]) => iso === isoOf(day));
   return { weekday: weekday || 7, holiday: Boolean(rest), mandatory: Boolean(rest?.[2]) };
 }
+/** Ngày gần nhất tính từ hôm nay: Chủ nhật ('cn') hay ngày lễ công cộng ('le'). */
+export function nextDayOff(kind) {
+  const today = todayInMacao();
+  const found = Array.from({ length: 366 }, (_, i) => today + i).find((day) => { const x = kindOf(day); return kind === 'cn' ? x.weekday === 7 : x.holiday; });
+  return found ?? today;
+}
 /* Kỳ ghi bằng chữ Hán trong nguồn ("星期一至六（公眾假期除外）") có gồm ngày này không. */
 function covers(period, { weekday, holiday, mandatory }) {
   if (period === '每日') return true;

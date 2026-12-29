@@ -5,7 +5,7 @@ import { fold } from '../core/format.js';
 import { HERE } from '../core/sen-xe.js';
 import { loadBus, directRoutes, transferRoutes, WALK, nearest, routesAt, metres, inMacao, readable, signName } from './bus.js';
 import { rideEnd, endName, busHours } from './sen-noi-xe.js';
-import { runsWhen, macaoNow } from './xe-gio.js';
+import { runsWhen, macaoNow, nextDayOff } from './xe-gio.js';
 import { STATIONS, RAIL_PAGE, railTrip, stationNamed } from './tau-dien.js';
 import { loadRoads, findRoute, busLine } from './duong-di.js';
 
@@ -35,6 +35,8 @@ async function endOf(name, bus, { whole, rail }) {
   const code = codeOf(name);
   if (code) { const stop = bus.stops.find((s) => s.id === code); return stop ? { name: t('sen.xe.stopName', { stop: named(stop), id: stop.id }), lat: stop.lat, lng: stop.lng, stop } : null; }
   if (rail) { const station = stationNamed(name); if (station) return { name: t('sen.xe.station', { name: station.name }), lat: station.lat, lng: station.lng, station }; }
+  const station = /^ga (?!hàng|hang)/i.test(name) && stationNamed(name); // "từ ga Barra đi Quan Áp"
+  if (station) return { name: t('sen.xe.station', { name: station.name }), lat: station.lat, lng: station.lng, station };
   return rideEnd(name, { whole });
 }
 /* Thử từng cách tách "từ … tới …": cách nào cả hai chỗ đều có thật thì lấy. */
@@ -61,8 +63,9 @@ const isOn = (route, now) => { const x = runsWhen(route, now); return !x || Bool
 function tripsOf(bus, from, to, now, n = '', { change = false, walk } = {}) {
   const order = (list) => list.map((x) => ({ ...x, idle: ![x.route, x.next?.route].filter(Boolean).every((r) => isOn(r, now)) })).sort((a, b) => a.idle - b.idle || (to.stop && (b.off === to.stop) - (a.off === to.stop)) || (from.stop && (b.on === from.stop) - (a.on === from.stop)) || a.cost - b.cost); // đang đứng ở trạm nào thì xe của trạm đó trước
   const straight = order(directRoutes(bus, from, to, 40, '', walk)).filter((x) => !n || fold(x.route.id) === n);
-  if ((straight.length && !change) || n) return straight;
-  return [...straight, ...order(transferRoutes(bus, from, to, 12, now.clock, walk)).slice(0, 4)];
+  if ((straight.length && !change && straight.some((x) => !x.idle)) || n) return straight; // mọi xe đi thẳng đều nghỉ (khuya) thì tìm thêm cách đổi xe đang chạy
+  const two = order(transferRoutes(bus, from, to, 12, now.clock, walk)).slice(0, 4);
+  return straight.length && !change ? (two[0] && !two[0].idle ? [...two.filter((x) => !x.idle), ...straight] : straight) : [...straight, ...two];
 }
 const nextOf = (route, dir, seq) => route.dirs[dir].stops[seq + 1];
 /* Xe chạy hướng về đâu: trạm kế tiếp mang tên khác trạm đang đứng. */
@@ -113,7 +116,7 @@ function tripAnswer({ ask, from, to, n, trips, at = 0, now, time, others }) {
     board: () => t('sen.xe.board', { n: a, stop: named(trip.on), id: trip.on.id }),
     side: () => t('sen.xe.side', { n: a, stop: named(trip.on), id: trip.on.id, next: ahead(trip.route, trip.dir, trip.seq) }),
     off: () => t(trip.next ? 'sen.xe.offTwo' : 'sen.xe.off', { stop: named(last.off), id: last.off.id, k: last.stops, mid: brief(trip.off), b: trip.next?.route.id }),
-    change: () => (trip.next ? t('sen.xe.change', { stop: named(trip.off), id: trip.off.id, b: trip.next.route.id }) : t('sen.xe.noChange', { n: a })),
+    change: () => (trip.next ? t('sen.xe.change', { stop: named(trip.off), id: trip.off.id, b: trip.next.route.id }) : t('sen.xe.noChange', { ...names, n: a })),
     every: () => (trip.idle ? hourLine(trip.route, now) : t('sen.xe.everyLead', { n: a, f: span(runsWhen(trip.route, now)?.on ?? { min: 0, max: 0 }) })),
     now: () => (trip.idle ? t('sen.xe.nowNone', { ...names, time: time || now.clock }) : t(time ? 'sen.xe.nowYesAt' : 'sen.xe.nowYes', { ...names, n: a, time })),
     long: () => t('sen.xe.long', { ...names, n: trip.next ? `${a}, ${trip.next.route.id}` : a, k: total(trip), km: long(trip.km) }),
@@ -177,7 +180,7 @@ function stopsAnswer(bus, spot, { n, ask, now, rail }) {
   // Gọi đúng tên một trạm: kể trạm đó và trạm cùng tên bên kia đường.
   const own = spot.stop ? [spot.stop] : [];
   const serves = (s) => routesAt(s).some((r) => !n || fold(r.route.id) === n);
-  const all = nearest(bus, spot, 40).filter((x) => serves(x.stop));
+  const all = nearest(bus, spot, n ? bus.stops.length : 40).filter((x) => serves(x.stop));
   const twin = own.length ? all.filter((x) => x.stop !== own[0] && x.far <= 150 && partsOf(x.stop).parts[0] === partsOf(own[0]).parts[0]) : [];
   const list = own.length ? [{ stop: own[0], far: 0 }, ...twin].slice(0, 3) : all.filter((x) => x.far <= NEAR_STOP).slice(0, 3);
   const far = !list.length && all[0] ? [all[0]] : [];
@@ -274,22 +277,25 @@ export async function rideAnswer(asked, { before = null, locate, quiet }) {
     if (found.way.from) from = found.from;
     if (found.way.to) to = found.to;
     if (!ask.length) ask = old.ask ?? [];
+    if ((from?.vague && !to) || (to?.vague && !from)) return null; // "tới Macao" mà không nói từ đâu
+    if (to && !from && asked.rail && !noGps) return around(bus, to, { ...same, n: '', ask });
   } else if (at.length) {
     const sure = asked.link || asked.strong || old.need;
     const spot = at[0] === HERE ? await here() : sure && await stopSpot(at[0], bus, options);
+    if (spot?.vague && !to) return null;
     if (!spot) return noGps ? tellPlace({ ...old, wantN: wantN || old.wantN, need: 'from' }) : null;
     if (old.need === 'to' && !asked.link) { to = spot; ask = ask.length ? ask : old.ask ?? []; } else if (to && ask[0] !== 'near') { from = spot; ask = ask.length ? ask : old.ask ?? []; wantN ||= old.wantN ?? ''; } else return around(bus, spot, { ...same, n: wantN || old.wantN || '', ask: ask.length ? ask : old.ask ?? [] });
   } else if (ask[0] === 'near' || (!before && ask[0] === 'board' && !asked.n)) {
     const spot = await here();
     return spot ? around(bus, spot, { ...same, n: asked.n, ask }) : tellPlace({ n: asked.n, wantN: asked.n, need: 'from', ask });
-  } else if (asked.n && (!to || (ask.length && !OF_TRIP.includes(ask[0])))) { from = null; to = null; } else if (!asked.n && ask[0] === 'back' && from && to) { [from, to] = [to, from]; ask = []; } else if (!asked.n && ask[0] !== 'other') wantN = old.n ?? '';
+  } else if (asked.n && (!to || (ask.length && !OF_TRIP.includes(ask[0])))) { from = null; to = null; } else if (!asked.n && ask[0] === 'back' && from && to) { [from, to] = [to, from]; ask = []; } else if (!asked.n && !asked.rail && ask[0] !== 'other') wantN = old.n ?? '';
 
   if (noGps && ask[0] === 'fare') return null; // chưa biết ga đi thì để câu chung về giá vé trả lời
   if (from && !to && old.need === 'to' && ask[0] && ask[0] !== 'near') return { answer: said(t('sen.xe.askTo'), [busCard()]), ride: { ...old, ask } };
   if (from && !to) return noGps ? tellPlace({ n: wantN, wantN, need: 'from', ask }) : before && from === old.from ? around(bus, from, { ...same, n: wantN, ask }) : null;
   if (to) {
     if (!from && !noGps) from = await here(quiet);
-    if (!from) return { ...needFrom(bus, { to, ask, n: wantN, noGps, now }), ...(to.rough && { rough: true }) };
+    if (!from) return { ...needFrom(bus, { to, ask, n: wantN, noGps, now, time: asked.time }), ...(to.rough && { rough: true }) };
     const again = !ways.length && !at.length && !asked.n && from === old.from && to === old.to;
     return between(bus, { from, to, ask, n: wantN, ...same, start: again ? old.at ?? 0 : 0, wantN: again ? old.wantN ?? '' : wantN });
   }
@@ -306,16 +312,43 @@ async function stopSpot(name, bus, options) {
   const same = own && own.far < 3 && fold(partsOf(own.stop).parts.join(' ')).includes(fold(spot.name));
   return same ? { ...spot, stop: own.stop } : spot;
 }
+/* Phía nào: 0 là bắc, đi theo chiều kim đồng hồ, mỗi nấc 45 độ. */
+const facing = (a, b) => Math.round(((Math.atan2((b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI + 360) / 45) % 8;
+/** Đi bộ ra một trạm vừa nhắc: "bến đấy đi kiểu gì". */
+export function walkToStop(ride, stop) {
+  const { from } = ride;
+  return { answer: said([t('sen.xe.toStop', { from: from.name, stop: named(stop), id: stop.id, m: Math.max(10, ROUND(metres(from, stop))), way: t(`sen.xe.way.${facing(from, stop)}`) }), t('sen.xe.toStopHow', { id: stop.id, button: t('bus.walk') })], [stopCard(stop), busCard()], from.here ? { private: true } : {}), ride };
+}
+/** Chủ nhật hay ngày lễ sắp tới: xe nào nghỉ cả ngày. */
+export async function daysOff(kind) {
+  const { routes } = await loadBus();
+  const day = nextDayOff(kind);
+  const list = routes.filter((r) => runsWhen(r, { day, clock: '12:00' })?.rest).map((r) => r.id);
+  return said(t('sen.xe.daysOff', { list: list.join(', ') }), [busCard()]);
+}
+/** Các tuyến, các ga tàu điện. */
+export function railLines() {
+  const names = (list) => list.map((s) => s.name).join(', ');
+  const branch = (id) => { const s = STATIONS.find((x) => x.id === id); return `${STATIONS.find((x) => x.id === s.off).name}, ${s.name}`; };
+  return said(t('sen.xe.railLines', { main: names(STATIONS.filter((s) => !s.off)), hq: branch('hengqin'), spv: branch('seac-pai-van') }), [{ href: RAIL_PAGE, title: t('sen.xe.openRail') }]);
+}
+/** Đi nhầm hướng, xuống nhầm trạm, đi lạc: việc cần làm ngay, rồi hỏi đang ở đâu để chỉ lại đường. */
+export function wrongWayAnswer(kind, to) {
+  return { answer: said([t(`sen.xe.oops.${kind}`), to ? t('sen.xe.oopsTo', { to: to.name }) : t('sen.xe.oopsAsk')], [busCard()]), ride: { n: '', wantN: '', ask: [], need: 'from', ...(to && { to }) } };
+}
 function around(bus, spot, options) {
-  return { ...(spot.rough && { rough: true }), answer: { ...stopsAnswer(bus, spot, options), ...(spot.here && { private: true }) }, ride: { n: options.n, wantN: options.n, from: spot, ask: options.ask.filter((x) => x === 'side') } };
+  const answer = stopsAnswer(bus, spot, options);
+  const stops = answer.cards.map((c) => /\/tram\/(\w+)$/.exec(c.href)?.[1]).filter(Boolean); // để hỏi tiếp "bến đấy", "trạm thứ hai"
+  return { ...(spot.rough && { rough: true }), answer: { ...answer, ...(spot.here && { private: true }) }, ride: { n: options.n, wantN: options.n, from: spot, stops, ask: options.ask.filter((x) => x === 'side') } };
 }
 const FAR_WALK = 1000;
+const NIGHT_WALK = FAR_WALK;
 const GENERIC = /^(?:cai |mot |cac |may )?(?:casino|song bai|cho|sieu thi|nha tho|chua|mieu|benh vien|cong vien|ngan hang|truong hoc|buu dien|nha thuoc|khach san|quan an|quan|tiem|nha hang|cang|bien|bai bien|trung tam|mall|cho lam|cong ty|nha)(?: (?:gan nhat|nao|lon|viet|viet nam))?$/;
 const isZone = (spot) => Boolean(spot.zone || spot.kind === 'zone');
 const ZONE_REACH = 1200;
 const inZone = (bus, spot, n) => nearest(bus, spot, 60).find((x) => x.far <= ZONE_REACH && routesAt(x.stop).some((r) => fold(r.route.id) === n))?.stop ?? null;
 /** Biết nơi tới mà chưa biết đang ở đâu. */
-function needFrom(bus, { to, ask, n, noGps, now }) {
+function needFrom(bus, { to, ask, n, noGps, now, time }) {
   const ride = { n, wantN: n, to, need: 'from', ask };
   const near = new Map();
   const reach = isZone(to) ? (n ? ZONE_REACH : 600) : 400;
@@ -327,14 +360,17 @@ function needFrom(bus, { to, ask, n, noGps, now }) {
     return { answer: said(t('sen.data.noStop', { name: to.name }), [busCard()]), ride };
   }
   const best = [...list].sort((a, b) => a.far - b.far)[0];
-  const lines = [n ? t('sen.xe.offAt', { n: best.route.id, stop: named(best.stop), id: best.stop.id, name: to.name }) : t('sen.xe.toward2', { name: to.name, list: list.slice(0, 10).map((x) => x.route.id).join(', ') }),
+  const on = list.filter((x) => isOn(x.route, now));
+  const early = on.length ? '' : list.map((x) => runsWhen(x.route, now)?.first).filter(Boolean).sort((a, b) => (a < '04:00') - (b < '04:00') || (a < b ? -1 : 1))[0];
+  const lines = [n ? t('sen.xe.offAt', { n: best.route.id, stop: named(best.stop), id: best.stop.id, name: to.name }) : t('sen.xe.toward2', { name: to.name, list: (on.length ? on : list).slice(0, 10).map((x) => x.route.id).join(', ') }),
+    !n && time && on.length ? t('sen.xe.someAt', { time }) : '', !n && early ? t('sen.xe.noneAt', { time: time || now.clock, first: early }) : '',
     !n && ask.includes('off') ? t('sen.xe.nearOff', { stop: named(best.stop), id: best.stop.id, name: to.name }) : '', t(noGps ? 'sen.xe.noGps2' : 'sen.xe.askHere')];
   return { answer: said(lines, [busCard(), stopCard(best.stop)]), ride };
 }
 async function between(bus, { from, to, ask, n, wantN, now, time, rail, start }) {
   const secret = from.here || to.here ? { private: true } : {};
   const rough = from.rough || to.rough ? { rough: true } : {}; // tên chỗ mới khớp một phần, có thể còn chữ gõ sai
-  const ride = { from, to, n, wantN, ask: ask.filter((x) => x !== 'other') };
+  const ride = { from, to, n, wantN, rail, ask: ask.filter((x) => x !== 'other') };
   const done = (answer, more = {}) => answer && { ...rough, answer: { ...answer, ...secret }, ride: { ...ride, ...more } };
   const straight = metres(from, to);
   if (rail) {
@@ -348,6 +384,8 @@ async function between(bus, { from, to, ask, n, wantN, now, time, rail, start })
   let all = tripsOf(bus, from, to, now);
   const lonely = !all.length && straight > 900 && tripsOf(bus, from, to, now, '', { walk: [from, to].map((p) => (nearest(bus, p, 1)[0].far > WALK ? FAR_WALK : WALK)) }); // làng A-Ma không có trạm nào ở sát bên
   if (lonely) all = lonely;
+  // Khuya, mọi xe gần đó đều nghỉ: đi bộ xa hơn một chút mà có xe đêm thì vẫn hơn.
+  if (all.length && !n && all.every((x) => x.idle)) all = [...tripsOf(bus, from, to, now, '', { walk: [NIGHT_WALK, NIGHT_WALK] }).filter((x) => !x.idle), ...all];
   if (ask[0] === 'walk') { const walk = await walkAnswer(from, to, all); if (walk) return done(walk); }
   let trips = n ? tripsOf(bus, from, to, now, n) : ask[0] === 'other' || start >= all.length ? tripsOf(bus, from, to, now, '', { change: true }) : all; // hết xe đi thẳng thì kể tiếp cách đổi xe
   // "xe 25 đi Cotai": tâm khu rộng có thể xa trạm của xe đó, thì tính tới trạm của xe nằm trong khu.
@@ -373,5 +411,5 @@ async function between(bus, { from, to, ask, n, wantN, now, time, rail, start })
   const answer = tripAnswer({ ask, from, to, n, trips, at: pick, now, time, others: all });
   if (from.stop && !trips[pick].next && trips[pick].on !== from.stop) answer.content += `\n${t('sen.xe.notHere', { id: from.stop.id })}`;
   if (lonely) answer.content += `\n${t('sen.xe.farWalk')}`;
-  return done(note ? { ...answer, content: `${note}\n${goOnWith(answer.content)}` } : answer, { at: all.indexOf(trips[pick]) < 0 ? pick : all.indexOf(trips[pick]), n: trips[pick].next ? '' : fold(trips[pick].route.id) });
+  return done(note ? { ...answer, content: `${note}\n${goOnWith(answer.content)}` } : answer, { stops: [trips[pick].on.id], at: all.indexOf(trips[pick]) < 0 ? pick : all.indexOf(trips[pick]), n: trips[pick].next ? '' : fold(trips[pick].route.id) });
 }

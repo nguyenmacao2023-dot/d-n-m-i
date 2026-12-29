@@ -165,3 +165,7 @@ test('đứng ở trạm nào thì chỉ xe ở trạm đó trước; "nhà ở 
   const night = await text('xe đêm đi từ taipa về cam lùng'); assert.match(night, /00:30/, night);
   for (const q of ['tìm phòng trọ ở toi san', 'thuê nhà gần trạm xe buýt', 'gần đây có xe nào ra casino không']) assert.doesNotMatch(await text(q), /Đón xe|chưa biết/, q);
 });
+test('"di Di tich", "toi Toi San": không bỏ mất chữ đầu của tên; nói Venetian là chỗ Venetian, không phải cái trạm', async () => {
+  const { hear } = await import('../js/services/sen-du-lieu.js');
+  for (const [q, name] of [['di Di tich Thanh Phaolo xuong o dau', /Phaolô/], ['muon toi Toi San phai bat xe ben nao', /Đài Sơn|Toi San/], ['từ cam lùng đi venetian xe gì', /tới The Venetian Macao/]]) { forgetPlace(); assert.match(await text(await hear(q)), name, q); }
+});
