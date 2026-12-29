@@ -45,7 +45,7 @@ const goButton = (p, cls = 'btn-small btn-primary') => (p.lat !== null ? html`<b
   : p.address ? html`<a class="btn ${cls}" href="${directionsUrl({ address: p.address, hasMap: false })}" target="_blank" rel="noopener noreferrer">${icon('navigation')}${t('contact.directions')}</a>` : '');
 const moreLink = (p) => html`<a class="btn btn-small btn-quiet" href="${p.href}">${t('vm.details')}</a>`;
 const freeRooms = (v) => `${t('shop.map.free', { n: v.n })}${v.from ? ` · ${t('land.from', { price: formatPrice(v.from) })} MOP` : ''}`;
-const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy ? html`<small class="vm-price">${freeRooms(p.vacancy)}</small>` : hasShops && p.source === 'store' && p.kind === 'nha-tro' && html`<small class="muted">${t('shop.map.full')}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
+const facts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${kindLine(p)}${p.isOpen !== null && html` · ${openTag(p)}`}</span>${where(p)}${p.price && html`<small class="vm-price">${p.price}</small>`}${p.vacancy ? html`<small class="vm-price">${freeRooms(p.vacancy)}</small>` : hasShops && p.vacancy === null && p.source === 'store' && p.kind === 'nha-tro' && html`<small class="muted">${t('shop.map.full')}</small>`}${p.near && html`<small>${pinNote(p)}</small>`}${p.isHome ? html`<small>${t('land.homeShort')}</small>` : statusTag(p)}`;
 
 const card = (p) => html`<article class="card vm-card" data-card="${p.id}">
   ${p.lat !== null ? html`<button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${picture(p)}</span><span class="vm-text">${facts(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>`
@@ -89,8 +89,8 @@ export async function mapPage() {
   let isNamed = parseHash().query.lop !== undefined; // địa chỉ có ghi nhóm hay không
   const wantsAds = () => Object.keys(AD_GROUPS).some((g) => on.has(g));
   let rooms = null; // phòng trọ theo khu, chỉ ở bản đồ người Việt; null: chưa đọc được, khi đó dùng con số theo khu vực lớn
-  let free = new Map(); // phòng còn trống của từng chủ trọ
-  const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn ? listRooms().catch(quiet) : null]); if (list) { rooms = roomSpots(list); free = vacancies(list); } return n; };
+  let free = null; // phòng còn trống của từng chủ trọ; null: chưa đọc được, khi đó không nói là còn hay hết
+  const readAds = async () => { const [n, list] = await Promise.all([countAdsByArea(Object.values(AD_GROUPS)).catch(quiet), isVn || hasShops ? listRooms().catch(quiet) : null]); if (list) { if (isVn) rooms = roomSpots(list); free = vacancies(list); } return n; };
   const allAds = (muc = '') => [...(isVn && rooms ? rooms : []), ...areaAds(counts).filter((p) => (muc ? p.kind === muc && !rooms : !(isVn && rooms && p.kind === 'nha-tro')))];
   const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   let counts = firstCounts; // null: chưa cần đọc, undefined: đọc hỏng
@@ -244,7 +244,7 @@ export async function mapPage() {
       };
       const update = () => {
         const { q, khu, vung, muc } = state();
-        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free.get(p.id) })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free ? free.get(p.id) ?? null : undefined })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
         paintChips(muc);
         ads = muc && muc !== 'nha-tro' ? [] : findOnMap(allAds(muc), { q, khu, vung, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
@@ -258,7 +258,7 @@ export async function mapPage() {
       const reload = async () => {
         if (reading || document.visibilityState !== 'visible') return;
         reading = true;
-        const before = JSON.stringify([...free]); // chủ trọ gạt hết phòng thì số tin theo khu không đổi, phải so cả số chỗ trống
+        const before = JSON.stringify([...(free ?? [])]); // chủ trọ gạt hết phòng thì số tin theo khu không đổi, phải so cả số chỗ trống
         const [newStores, newCommunity, newCounts] = await Promise.all([listStores({ isFresh: true }).catch(quiet), listPlaces({ isFresh: true }).catch(quiet), wantsAds() ? readAds() : counts]);
         reading = false;
         if (!mapBox.isConnected) return;
@@ -266,7 +266,7 @@ export async function mapPage() {
         if (newCommunity !== undefined) last[1] = newCommunity;
         if (newStores && newCommunity !== undefined) $('[data-stores-bad]')?.remove();
         const next = allPlaces(last[0] ?? [], last[1] ?? []);
-        const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...free]) === before;
+        const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...(free ?? [])]) === before;
         if (isSameAds && JSON.stringify(next) === JSON.stringify(places)) return;
         if (newCounts) counts = newCounts;
         const had = chosen;

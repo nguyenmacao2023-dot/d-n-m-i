@@ -141,7 +141,15 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
       const fitHome = () => { form.querySelector('[data-field=address]').hidden = form.querySelector('[data-pin-box]').hidden = Boolean(home?.checked); };
       home?.addEventListener('change', fitHome);
       // "Dịch vụ tại nhà" thì tích sẵn: người làm tại nhà không phải tự nhớ giấu địa chỉ.
-      form.elements.storeType.addEventListener('change', (e) => { if (home && e.target.value === 'Dịch vụ tại nhà') { home.checked = true; fitHome(); } });
+      // Đổi sang nghề khác thì bỏ lại dấu đã tích giúp, không thì địa chỉ và ghim bị xóa khi lưu.
+      let autoHome = false;
+      home?.addEventListener('change', () => { autoHome = false; });
+      form.elements.storeType.addEventListener('change', (e) => {
+        if (!home) return;
+        const atHome = e.target.value === 'Dịch vụ tại nhà';
+        if (atHome && !home.checked) { home.checked = true; autoHome = true; } else if (!atHome && autoHome) { home.checked = false; autoHome = false; }
+        fitHome();
+      });
       fitHome();
 
       form.addEventListener('submit', async (e) => {
