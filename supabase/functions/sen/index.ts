@@ -48,15 +48,22 @@ async function open(model: string, messages: unknown[], signal: AbortSignal): Pr
     throw new Error("ai_failed");
   }
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let raw = "", left = "";
+  let raw = "", left = "", ended = false;
   const more = async () => {
     const { value, done } = await reader.read();
     const lines = (left + (value ?? "") + (done ? "\n" : "")).split("\n");
     left = lines.pop() ?? "";
     for (const row of lines) {
+      if (/^data:\s*\[DONE\]/.test(row)) ended = true;
       const data = row.match(/^data:\s*(\{.*)/)?.[1];
-      try { if (data) raw += JSON.parse(data).choices?.[0]?.delta?.content ?? ""; } catch { /* dòng hỏng: bỏ qua */ }
+      try {
+        const choice = data ? JSON.parse(data).choices?.[0] : null;
+        raw += choice?.delta?.content ?? "";
+        if (choice?.finish_reason === "stop") ended = true;
+      } catch { /* dòng hỏng: bỏ qua */ }
     }
+    // Đường truyền đứt giữa chừng (chưa có "stop" hay [DONE]): câu cụt có thể nói ngược ý, coi là lỗi.
+    if (done && !ended && soFar(raw).trim()) throw new Error("cut");
     return !done;
   };
   while (!soFar(raw).trim()) if (!(await more())) break;

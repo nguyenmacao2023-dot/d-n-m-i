@@ -48,8 +48,8 @@ const reply = (intro, items, more) => ({ content: [intro, ...items.map((x, i) =>
 // Danh sách vừa đưa ra, để hỏi tiếp "còn nữa không" hay "cái thứ hai".
 let last = null; // { intro, items, more, from }
 const text_ = (content, cards = []) => ({ content, topic: '', cards });
-function list(intro, items, more) {
-  last = { intro, items, more, from: 0 };
+function list(intro, items, more, secret = false) {
+  last = { intro, items, more, from: 0, secret };
   return page();
 }
 // Gợi ý câu hỏi nối: chỉ đưa câu mà lúc này Sen làm được.
@@ -57,7 +57,7 @@ const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${na
 function page() {
   const found = last.items.length > last.from;
   const listing = /#\/danh-muc\//.test(last.more.href);
-  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more),
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more), ...(last.secret && { private: true }),
     next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
 }
 
@@ -147,7 +147,7 @@ function countdown(id) {
   return text_(t('sen.data.countdown', { name: event.name, day: dayText(event.day), left: untilText(event.day, today).toLowerCase() }), [{ href: '#/lich', title: t('sen.data.openCalendar') }]);
 }
 
-// Hạn giấy tờ chỉ nằm trên máy này: câu trả lời mang dấu `private` để không bao giờ gửi kèm cho AI.
+// Hạn giấy tờ chỉ nằm trên máy này (khoảng cách tới quán cũng vậy): câu trả lời mang dấu `private` để không bao giờ gửi kèm cho AI.
 const paperLine = (p) => `${paperName(p)}: ${paperLeft(p).toLowerCase()}`;
 function papers({ kind }) {
   const mine = readPapers().filter((p) => !kind || p.kind === kind);
@@ -249,7 +249,8 @@ const ANSWERS = {
     const here = found && inMacao(found) ? found : null;
     const places = filterNight(allNight(), { nhom: 'an', xep: here ? 'gan' : '' }, here).slice(0, 12)
       .map((v) => ({ href: v.href, title: v.title, sub: [areaName(v.area), here && v.lat ? t('sen.data.metres', { n: Math.round(metres(here, v) / 10) * 10 }) : ''].filter(Boolean).join(', ') }));
-    return list(t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') });
+    // "Cách bạn … m" là vị trí của người dùng: đã tính theo vị trí thì câu trả lời không gửi cho AI.
+    return list(t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') }, Boolean(here));
   },
   room: (text) => listings('tim-tro', 'sen.data.room', filtersOf(text)),
   job: (text) => listings('viec-lam', 'sen.data.job', filtersOf(text)),

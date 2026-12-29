@@ -46,13 +46,16 @@ export function applyEdit(draft, reply, { slugs, shotCount, sentAt, hasPhone, bo
   const fresh = list(done.items).filter((i) => i && text(i.name));
   // Số ảnh của từng món chỉ bản nháp biết: giữ theo tên món, rồi theo thứ tự khi số món không đổi. Bản soát thiếu món thì giữ bảng cũ.
   const items = fresh.length < old.length ? old : fresh.map((i, n) => ({ ...i, photo: old.find((o) => text(o.name).toLowerCase() === text(i.name).toLowerCase())?.photo ?? (fresh.length === old.length ? old[n].photo : 0) }));
+  // Lượt soát không được gỡ cảnh báo của bản nháp: nháp đã ngờ (đòi cọc, nghi giả…) thì giữ, và không tự nâng "ask" thành "ready".
+  const warned = list(draft.warnings);
+  const held = draft.verdict === 'ask' && warned.length > 0;
   const merged = { ...draft, title: done.title, description: done.description, price: text(done.price), currency: text(done.currency) || draft.currency, area: done.area ?? draft.area, items,
-    attributes: list(done.attributes).length ? done.attributes : draft.attributes, verdict: ['ready', 'ask'].includes(done.verdict) ? done.verdict : draft.verdict, ask_message: text(done.ask_message), warnings: list(done.warnings) };
+    attributes: list(done.attributes).length ? done.attributes : draft.attributes, verdict: !held && ['ready', 'ask'].includes(done.verdict) ? done.verdict : draft.verdict, ask_message: text(done.ask_message) || (held ? text(draft.ask_message) : ''), warnings: [...warned, ...list(done.warnings)] };
   const [clean] = readPosts(JSON.stringify({ posts: [merged] }), slugs, shotCount, sentAt, hasPhone) ?? [];
   if (!clean) return unchecked;
   const odd = strayNumbers(`${clean.title}\n${clean.description}\n${clean.price}\n${clean.items.map((i) => i.price).join('\n')}`, `${facts.join('\n')}\n${body}`);
   const { count: _, ...rest } = clean;
-  return { ...rest, ...(draft.more && { more: true }), ...(draft.stray && { stray: draft.stray }), checked: true, warnings: [...(odd.length ? [`Kiểm lại số ${odd.slice(0, 4).join(', ')}: không thấy trong phần chép từ bài gốc.`] : []), ...rest.warnings] };
+  return { ...rest, ...(draft.more && { more: true }), ...(draft.stray && { stray: draft.stray }), checked: true, warnings: [...new Set([...(odd.length ? [`Kiểm lại số ${odd.slice(0, 4).join(', ')}: không thấy trong phần chép từ bài gốc.`] : []), ...rest.warnings])] };
 }
 
 const parse = (reply) => { try { return JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch { return {}; } };

@@ -21,10 +21,18 @@ await import('../supabase/functions/viet-tin/index.ts');
 
 const shot = 'data:image/png;base64,AAAA';
 let db; let split; const reseller = [];
+let hits = {}; // bộ đếm account_throttle trong database
 globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
   const u = new URL(url);
   if (u.pathname === '/rest/v1/quick_lessons') return new Response('[]');
   if (u.pathname === '/rest/v1/rpc/use_ai_help') return new Response(null, { status: 204 });
+  if (u.pathname === '/rest/v1/rpc/account_throttle') {
+    assert.equal(headers.authorization, 'Bearer service'); // chỉ khóa máy chủ được gọi (v17_accounts.sql)
+    const { p_key, p_max, p_seconds } = JSON.parse(body);
+    assert.equal(p_seconds, 86400);
+    hits[p_key] = (hits[p_key] ?? 0) + 1;
+    return new Response(JSON.stringify(hits[p_key] <= p_max));
+  }
   if (u.hostname === 'xai247.xyz') { reseller.push(JSON.parse(body)); return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '```json\n' + JSON.stringify({ posts: ai.posts }) + '\n```' } }] })); }
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status });
   if (u.pathname === '/auth/v1/user') return headers.authorization === 'Bearer u1' ? json({ id: 'u1' }) : json({}, 401);
@@ -34,7 +42,7 @@ globalThis.fetch = async (url, { method = 'GET', headers, body } = {}) => {
     const rows = db.filter((r) => (!q.get('user_id') || q.get('user_id') === `eq.${r.user_id}`) && (!q.get('id') || q.get('id') === `eq.${r.id}`)
       && (q.get('draft') !== 'is.null' || !r.draft) && (q.get('ai_tried_at') !== 'is.null' || !r.ai_tried_at) && (!q.get('ai_tried_at')?.startsWith('gt.') || r.ai_tried_at));
     if (method === 'PATCH') rows.forEach((r) => Object.assign(r, JSON.parse(body)));
-    return json(rows);
+    return json(rows.slice(0, Number(q.get('limit') ?? rows.length)));
   }
   throw new Error(`Lệnh lạ ${u.pathname}`);
 };
@@ -60,10 +68,26 @@ test('nhiều bài thì tách, khung cắt đánh số lại theo ảnh của t�
 });
 
 test('người lạ bị từ chối, hết lượt trong ngày thì không gọi AI', async () => {
-  db = [row('a', { ai_tried_at: 'x' }), row('b', { ai_tried_at: 'x' }), row('c')]; ai.calls = 0;
+  db = [row('c')]; ai.calls = 0; hits = { 'viet-tin:mine': 2 };
   assert.equal(await call({ mine: true }, 'khac'), 403);
   assert.equal(await call({ mine: true }), 429);
-  assert.equal(ai.calls, 0);
+  assert.deepEqual([ai.calls, db[0].ai_tried_at], [0, null]); // chưa viết thì không đánh dấu là đã thử
+});
+
+test('xóa tin chờ hay gọi cùng lúc cũng không mở lại được lượt trong ngày', async () => {
+  hits = {}; ai.calls = 0; ai.posts = [{ title: 'Một', shots: [0], crops: [] }];
+  db = [row('a'), row('b')];
+  await Promise.all([call({ mine: true }), call({ mine: true })]);
+  assert.deepEqual([ai.calls, hits['viet-tin:mine'], hits['viet-tin:mine:u1']], [2, 2, 2]);
+  db = [row('c')]; // tin cũ đã bị đăng hoặc xóa
+  assert.equal(await call({ mine: true }), 429);
+  assert.equal(ai.calls, 2);
+});
+
+test('chỉ đánh dấu đã thử những tin thật sự được viết', async () => {
+  hits = {}; ai.calls = 0; db = [row('a'), row('b'), row('c')];
+  await call({ mine: true });
+  assert.deepEqual([db.map((r) => Boolean(r.ai_tried_at)), ai.calls], [[true, true, false], 2]);
 });
 
 test('bài không chỉ ra ảnh thì không tách, nhắc người duyệt', () => {
@@ -89,6 +113,15 @@ test('chưa có khóa Claude thì gọi qua nơi bán lại, chỉ giữ trườ
   assert.deepEqual([d.title, d.verdict, d.category, d.area, d.price, d.items, d.warnings, d.crops, ai.calls], ['Ghế', 'ask', '', '', '80', [], [NOT_CHECKED, 'xem lại'], [{ shot: 0, x1: 1, y1: 2, x2: 30, y2: 40 }], 0]);
   assert.equal(reseller[0].model, 'minimax-m4');
   assert.equal(reseller[0].messages[1].content.filter((c) => c.type === 'image_url').length, 2);
+});
+
+test('mỗi người chỉ được viết sẵn 10 tin một ngày, người khác vẫn còn phần', async () => {
+  hits = { 'viet-tin:mine:u1': 10 }; reseller.length = 0; db = [row('a')];
+  assert.equal(await call({ mine: true }), 429);
+  assert.deepEqual([reseller.length, hits['viet-tin:mine'], db[0].ai_tried_at], [0, undefined, null]);
+  hits = { 'viet-tin:mine:u1': 9 };
+  assert.equal(await call({ mine: true }), 202);
+  assert.deepEqual([reseller.length > 0, hits['viet-tin:mine']], [true, 1]);
 });
 
 test('ngày không ghi năm bị điền năm cũ thì đẩy sang năm sau', () => {

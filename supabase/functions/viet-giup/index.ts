@@ -52,8 +52,7 @@ Không phải tin rao thì chỉ trả {"tu_choi":true}.`;
 const rpc = (name: string, token: string, key = ANON, args = {}) => fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(args) });
 
 type Part = { type: string; text?: string; image_url?: { url: string } };
-async function ask(user: string, photos: string[], slugs: string[], wait: number) {
-  const model = photos.length ? EYES : MODEL;
+async function ask(user: string, photos: string[], slugs: string[], wait: number, model = photos.length ? EYES : MODEL) {
   const gpt = model.startsWith("gpt-");
   const content: string | Part[] = photos.length ? [...photos.map((url) => ({ type: "image_url", image_url: { url } })), { type: "text", text: user }] : user;
   const res = await fetch(`${API}/chat/completions`, {
@@ -118,23 +117,38 @@ Deno.serve(async (req) => {
     ...(noAccent(d.title) || noAccent(d.description) ? [{ n: "", say: "Bài viết chưa có dấu tiếng Việt." }] : []),
   ];
   const started = Date.now();
-  let usedPhotos = photos;
+  let usedPhotos = photos, eyes = EYES, blind = false;
+  // GPT đọc ảnh hỏng, treo, hết hạn khóa hay trả lời bị cắt thì minimax đọc thay. Ba lượt cộng lại dưới 90 giây web chờ.
+  const spare = photos.length > 0 && EYES.startsWith("gpt-");
+  const look = async () => {
+    try {
+      const out = await ask(user, photos, slugs, spare ? 35000 : 40000);
+      if (out || !spare) return out;
+      throw new Error("ai cut");
+    } catch (error) {
+      if (!spare) throw error;
+      console.error(`viet-giup ${EYES}: ${(error as Error).message.slice(0, 60)}`);
+      eyes = "minimax-m4";
+      return await ask(user, photos, slugs, 25000, eyes);
+    }
+  };
   try {
-    let done = await ask(user, photos, slugs, 40000).catch((error) => {
+    let done = await look().catch((error) => {
       if (screens || !photos.length || (text.length < 5 && !facts.length)) throw error;
-      console.error(`viet-giup ${EYES}: ${error.message}`);
+      console.error(`viet-giup ${eyes}: ${error.message}`);
       usedPhotos = [];
-      return ask(user, [], slugs, 30000);
+      blind = true;
+      return ask(user, [], slugs, spare ? 20000 : 30000);
     });
     if (!done) return answer(502, { code: "no_answer" });
     if ("refused" in done) return answer(422, { code: "not_listing" });
     let wrong = faults(done);
     if (wrong.length && Date.now() - started < 25000) {
-      const again = await ask(`${user}\n\nBản nháp của bạn:\n${JSON.stringify({ title: done.title, description: done.description, price: done.price })}\nNgười soát thấy: ${wrong.map((w) => w.say).join(" ")}${usedPhotos.length ? " Số nào đọc thấy rõ trong ảnh thì được giữ." : ""} Hãy sửa rồi trả lại cả đối tượng JSON.`, usedPhotos, slugs, 30000).catch(() => null);
+      const again = await ask(`${user}\n\nBản nháp của bạn:\n${JSON.stringify({ title: done.title, description: done.description, price: done.price })}\nNgười soát thấy: ${wrong.map((w) => w.say).join(" ")}${usedPhotos.length ? " Số nào đọc thấy rõ trong ảnh thì được giữ." : ""} Hãy sửa rồi trả lại cả đối tượng JSON.`, usedPhotos, slugs, 30000, usedPhotos.length ? eyes : MODEL).catch(() => null);
       if (again && !("refused" in again) && faults(again).length <= wrong.length) { done = again; wrong = faults(again); }
     }
     const numbers = wrong.filter((w) => w.n).map((w) => w.n);
-    const warnings = [...(sideOf(done) ? [SIDE_NOTE] : []), ...(numbers.length ? [`Kiểm lại số ${numbers.join(", ")}: bạn chưa nói tới số này.`] : []), ...done.warnings].slice(0, 3);
+    const warnings = [...(blind ? ["Chưa đọc được ảnh, bài này chỉ viết từ phần chữ: xem lại cho đúng món."] : []), ...(sideOf(done) ? [SIDE_NOTE] : []), ...(numbers.length ? [`Kiểm lại số ${numbers.join(", ")}: bạn chưa nói tới số này.`] : []), ...done.warnings].slice(0, 3);
     return answer(200, { ...done, ...(chosen && { category: chosen }), warnings });
   } catch (error) {
     console.error("viet-giup", (error as Error).message.slice(0, 60));
