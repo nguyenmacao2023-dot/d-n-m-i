@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TOPICS, LABELS } from '../js/data/guide.js';
 import { TOURS } from '../js/data/tours.js';
-import { file, OUT } from '../tools/sen-kien-thuc.mjs';
+import { file, OUT, index } from '../tools/sen-kien-thuc.mjs';
+import { HOW_TO } from '../js/data/cach-dung.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const routes = [...read('js/main.js').matchAll(/^route\('([^']+)'/gm)].map((m) => new RegExp(`^${m[1].replace(/:\w+/g, '[^/]+')}$`));
@@ -27,6 +28,12 @@ test('các bước và tên nút có đủ trong ba ngôn ngữ', () => {
 
 test('kiến thức trên máy chủ khớp với hướng dẫn trong ứng dụng', () => {
   assert.equal(readFileSync(OUT, 'utf8'), file(), 'chạy: node tools/sen-kien-thuc.mjs');
+});
+
+test('mục lục cách dùng cho AI: có đủ mọi mục, mỗi mã một lần, và ngắn', () => {
+  const codes = index().split('\n').map((line) => line.match(/^([\w-]+): \S/)?.[1]);
+  assert.deepEqual([...codes].sort(), [...new Set(HOW_TO.map((d) => d.id.replace(/^chua-/, '')))].sort());
+  assert.ok(index().length < 4500, `${index().length} chữ`);
 });
 
 test('mỗi bước dẫn đường có câu hướng dẫn tương ứng', () => {

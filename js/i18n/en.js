@@ -589,6 +589,8 @@ export default {
   'sen.data.none': 'No open listings right now.',
   'sen.data.more': 'See more',
   'sen.quickIntro': 'Sure! Do it like this:',
+  'sen.tellIntro': 'Here is how it works:',
+  'sen.openPage': 'Open {name}',
   'sen.yes': 'Yes? Ask me.',
   'sen.wakeHint': 'Just ask. Say “stop” when you are done.',
   'sen.always': '💬 Keep talking',

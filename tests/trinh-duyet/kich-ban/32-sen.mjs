@@ -41,7 +41,7 @@ export default [
     await page.locator('#main .action-bar').waitFor();
     x.same(await page.locator('.sen-pet:visible').count(), 0, 'Trang chi tiết tin');
     await x.go(page, '#/ban-do');
-    x.same(await page.locator('.sen-pet:visible').count(), 0, 'Bản đồ');
+    await x.until(async () => await page.locator('.sen-pet:visible').count() === 0, 'Bản đồ'); // máy bận thì mèo ẩn chậm một nhịp
   }],
   ['bấm mèo hiện bốn lựa chọn, Escape đóng; kéo đi thì nhớ chỗ, không bật bảng', async (x) => {
     const page = await x.open('#/', { user: WHO.sep });
