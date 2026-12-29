@@ -291,6 +291,7 @@ export async function saveListing(input, id = null) {
   const me = requireUser();
   // Sửa tin đã xóa ở máy khác: hàm của database sẽ tạo lại tin, nên phải hỏi trước.
   const [old] = id ? await api.select('listings', [['select', 'owner_id,category_data,listing_images(storage_path)'], ['id', `eq.${id}`], ['or', ownedBy('owner_id', me.id, await myAnon())]]) : [];
+  requireUser(); // phiên hết hạn giữa lúc đọc thì tin tạm ẩn hay đã bán không còn thấy được: mời đăng nhập lại, đừng báo đã xóa
   if (id && !old) throw new Error(t('error.listingGone'));
   assertValid(validateListing(input, { isNew: !id, old: old?.category_data }));
   const { category, attributes, place, seller, proxy, source, ...fields } = listingFields(input);

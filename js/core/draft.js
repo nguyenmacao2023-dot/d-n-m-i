@@ -16,6 +16,14 @@ export function writeDraft(key, userId, values) {
 }
 export const clearDraft = (key) => writeStore(`draft:${key}`, null);
 export function clearDrafts() { ['listing', 'listing-edit', 'post', 'store'].forEach(clearDraft); clearGuestDraft('quick'); writeStore(LEFT, true); }
+/* Mã tin đã đăng xong: hai tab có thể cùng giữ một nháp, tab gửi sau phải dùng mã mới để không ghi đè tin vừa đăng.
+   Tin duyệt hộ (keep = false) chỉ nhớ trong tab: hai tab cùng duyệt một tin chờ thì vẫn chỉ ra một tin. */
+const posted = new Set();
+export const wasPosted = (id) => posted.has(id) || readStore('posted', []).includes(id);
+export function markPosted(id, keep = true) {
+  posted.add(id);
+  if (keep) writeStore('posted', [...readStore('posted', []), id].slice(-20));
+}
 /* Khách viết trước, đăng nhập sau: giữ trong phiên của thẻ này (sessionStorage), đóng thẻ là hết, nên máy dùng chung không để lại số điện thoại. */
 const GUEST = 'ctm17:guest-draft:';
 export function writeGuestDraft(key, values) {

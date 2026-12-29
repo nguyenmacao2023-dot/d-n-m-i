@@ -23,8 +23,13 @@ import { topBar, menuButton, searchBar, chipLink, listingRow, emptyState, errorS
 const SORTS = [['', t('sort.new')], ['gia_tang', t('sort.priceUp')], ['gia_giam', t('sort.priceDown')], ['yeu_thich', t('sort.liked')]];
 const FIXED = ['q', 'open', 'available', 'map', 'min', 'max', 'currency', 'sort', 'page', 'category', 'searching', 'free', 'can'];
 
-/** Khu vực đang xem: ?khu= trên địa chỉ (mở từ bản đồ) thắng khu vực người dùng đã chọn cho cả ứng dụng. */
-const areaOf = (query) => (AREAS.some((a) => a.id === query.khu) ? query.khu : getArea());
+/** Khu vực đang xem: ?khu= trên địa chỉ (mở từ bản đồ) thắng khu vực người dùng đã chọn cho cả ứng dụng. khu=all: mọi khu vực. */
+export const areaOf = (query) => (query.khu === 'all' ? '' : AREAS.some((a) => a.id === query.khu) ? query.khu : getArea());
+/** Địa chỉ để mở một tìm kiếm đã lưu: tìm kiếm không ghi khu vực là tìm mọi khu, không để khu đang chọn thu hẹp. */
+export function openHash(hash) {
+  const { path, query } = parseHash(hash);
+  return query.khu ? hash : buildHash(path, { ...query, khu: 'all' });
+}
 
 export function toSearch(category, query) {
   const attributes = {};
@@ -90,7 +95,7 @@ export async function searchRule(hash) {
 }
 /** Số tin đăng từ lần cuối mở tìm kiếm này. */
 export async function countNew({ hash, at }) {
-  const { query, category } = readSearch(hash);
+  const { query, category } = readSearch(openHash(hash));
   return (await searchListings({ ...toSearch(category, query), page: 1, pageSize: 1, since: at })).total;
 }
 

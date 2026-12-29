@@ -21,7 +21,7 @@ import { senCard, quickPost, mountQuickPost, botAsks } from '../ui/post-types.js
 import { installBar } from '../ui/install-bar.js';
 import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, laterBox, fillLater, priceText, favoriteButton, storeName } from '../ui/components.js';
 import { shopCard } from './functions.js';
-import { searchName, countNew } from './browse.js';
+import { searchName, countNew, openHash } from './browse.js';
 import { savedSearches, seenIds } from '../core/mine.js';
 import { paperNotice } from '../ui/papers.js';
 import { searchText, fillNew } from '../ui/mine.js';
@@ -70,7 +70,7 @@ const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]
 
 /* Tìm kiếm đã lưu: tên có sẵn trên máy nên hiện ngay, số tin mới điền sau. */
 const HOME_SEARCHES = 4;
-const searchBlock = (all) => all.length > 0 && html`<section class="block" data-searches>${secHead(t('saved.title'), '#/tim-kiem-da-luu', t('list.viewAll'))}<div class="search-strip">${all.map((s) => html`<a class="card" href="${s.hash}">${searchText(searchName(s.hash))}<i class="badge" data-new hidden></i></a>`)}</div></section>`;
+const searchBlock = (all) => all.length > 0 && html`<section class="block" data-searches>${secHead(t('saved.title'), '#/tim-kiem-da-luu', t('list.viewAll'))}<div class="search-strip">${all.map((s) => html`<a class="card" href="${openHash(s.hash)}">${searchText(searchName(s.hash))}<i class="badge" data-new hidden></i></a>`)}</div></section>`;
 
 /* Thẻ tin của trang Chợ. */
 const stateOf = (l) => { const labels = availabilityOf(l); return l.available && isOverdue(l) ? t('job.overdue') : labels ? labels[l.available ? 0 : 1] : ''; };

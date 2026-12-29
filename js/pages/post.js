@@ -5,7 +5,7 @@ import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatPrice } from '../core/format.js';
-import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft } from '../core/draft.js';
+import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft, markPosted, wasPosted } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
 import { CATEGORIES, getCategory, isAsked, wantedOf } from '../data/categories.js';
 import { macaoToday } from '../core/format.js';
@@ -14,7 +14,7 @@ import { getUser, AuthRequiredError } from '../services/session.js';
 import { openGate, openLogin } from '../ui/auth.js';
 import { quickCard, typePicker, justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { listCategories, getListing, getListingContacts, listMyStores, saveListing } from '../services/marketplace.js';
-import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt } from '../services/rules.js';
+import { validateListing, LIMITS, splitPlace, withoutLinkName, cleanPlace, nearby, readPin, areaAt, hasListingText } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { mountAmounts } from '../ui/amount-input.js';
@@ -74,7 +74,6 @@ function valuesOf(l, contacts) {
 /** Hai danh mục liên quan tới tiền và việc làm phải đứng tên thật, để người khác đỡ bị lừa. */
 const NO_ANON = ['gui-tien', 'viec-lam'];
 const GUEST = { id: 'khach', displayName: '' }; // khách viết trước, bấm Đăng tin mới cần tài khoản
-const posted = new Set(); // mã những tin đã đăng xong trong lần mở trang này
 async function listingForm({ title, user: author, listing = null, values: v, restored = false, wasSent = false, quick = null, copied = '', base = '' }) {
   let user = author ?? GUEST;
   const selected = getCategory(v.category);
@@ -491,7 +490,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         e.preventDefault();
         if (button.disabled) return;
         readPlaceText();
-        if (posted.has(draftId)) draftId = crypto.randomUUID(); // tin mang mã này vừa đăng xong từ lần gửi trước: đây là tin mới, không ghi đè tin đó
+        if (wasPosted(draftId)) draftId = crypto.randomUUID(); // tin mang mã này đã đăng xong (ở lần gửi trước hay ở tab khác): đây là tin mới, không ghi đè tin đó
         const input = { ...read(), images: [...images], draftId };
         if (storeOf()?.contacts.phone) input.phone = storeOf().contacts.phone;
         const errors = validateListing(input, { isNew: !listing, old: listing?.attributes });
@@ -511,7 +510,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
           const id = await saveListing(input, listing?.id);
           saved = true;
           clearTimeout(timer);
-          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { posted.add(id); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick) { leftToReview.set(id, quick.left); if (quick.draft && !approvedText(quick.body)) await learn(quick.prepared, input); for (const message of await afterPublish(id, quick, form.elements.handover?.checked)) toast(message, 'error'); } else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
+          if (listing) { clearEdit(); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/tin/${id}`); } else { markPosted(id, !quick); if (quick?.user_id && quick.user_id !== getUser().id) toTell.set(id, quick.user_id); if (quick) { leftToReview.set(id, quick.left); if (quick.draft && !approvedText(quick.body)) await learn(quick.prepared, input); for (const message of await afterPublish(id, quick, form.elements.handover?.checked)) toast(message, 'error'); } else { clearDraft('listing'); clearGuestDraft('listing'); justPosted.add(id); } toast(t('listing.published')); if (form.isConnected) navigate(`#/tin/${id}`); } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) {
           if (error instanceof AuthRequiredError && form.isConnected) { keepDraft(); openLogin(t('post.gate'), send); } else toast(error.message, 'error');
           button.disabled = false;
@@ -546,11 +545,10 @@ export async function postPage(_, query) {
   const title = t('nav.post');
   const user = getUser();
   const start = { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) };
-  const hasText = (d) => Boolean(d && (d.title || d.description || d.price || d.phone || cleanPlace(d.place)));
   const guest = readGuestDraft('listing');
   // Mở trống và không có bài viết dở: vào màn đăng tin cùng Sen.
-  if (hasFeature('dangNhanh') && !Object.keys(query).length && !hasText(guest) && !(user && hasText(readDraft('listing', user.id)))) return composePage(null, query);
-  if (!user) return listingForm({ title, user: null, values: hasText(guest) ? { ...guest, ...(query.category && { category: query.category }) } : start, restored: hasText(guest) });
+  if (hasFeature('dangNhanh') && !Object.keys(query).length && !hasListingText(guest) && !(user && hasListingText(readDraft('listing', user.id)))) return composePage(null, query);
+  if (!user) return listingForm({ title, user: null, values: hasListingText(guest) ? { ...guest, ...(query.category && { category: query.category }) } : start, restored: hasListingText(guest) });
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.
   if (query.nhanh) {
     const rows = await listQuick();
@@ -571,16 +569,16 @@ export async function postPage(_, query) {
     }
   }
   // Vừa viết lúc chưa đăng nhập (đăng nhập bằng Google thì trang đã tải lại): mở đúng phần vừa viết, kể cả ảnh.
-  if (hasText(guest) && !query.tu) {
+  if (hasListingText(guest) && !query.tu) {
     clearGuestDraft('listing');
     const { images, ...text } = guest;
     writeDraft('listing', user.id, text);
     return listingForm({ title, user, values: guest, restored: true });
   }
-  const source = query.tu && !readDraft('listing', user.id) ? await copyOf(query.tu, user) : null;
+  const source = query.tu && !hasListingText(readDraft('listing', user.id)) ? await copyOf(query.tu, user) : null;
   if (source) return listingForm({ title, user, ...source });
   const { draft, wasSent } = await recallDraft('listing', user.id, getListing, (sent, d) => sent.title === d.title.trim() && sent.description === d.description.trim());
-  const typed = hasText(draft);
+  const typed = hasListingText(draft);
   // Bấm vào một loại tin mà nháp cũ thuộc loại khác: giữ chữ, đổi sang loại vừa chọn.
   return listingForm({ title, user, values: { ...(typed ? { ...draft, ...(query.category && { category: query.category }) } : start), ...(query.store && { storeId: query.store }) }, restored: typed, wasSent });
 }

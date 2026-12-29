@@ -39,11 +39,36 @@ const RISKS = [
   [false, /mẫu thử|hàng mẫu|sample|minisize/iu, 'Có vẻ là hàng mẫu, hàng dùng thử.'],
 ];
 
-/** Giá và loại tiền, chỉ khi bài ghi rõ. "1.500 mop", "$200", "giá 3k", "5 triệu vnd". */
+const UNIT = 'mop|móp|mốp|patacas?|hkd|hk\\$|tệ|cny|usd|vnd|vnđ|đồng';
+/* Giá ghi tắt: "3k5" là 3.5k, "1 triệu 200" và "3tr5" là 1.2 và 3.5 triệu, "rưỡi" là thêm một nửa. Viết lại về một dạng rồi mới đọc.
+   Không chắc nghĩa thì thay cả con số bằng "?": để trống còn hơn đoán sai. */
+const SHORT = new RegExp(`(?<![\\d.,])((\\d+(?:[.,]\\d+)?)[ \\t]*(k|tr|triệu|nghìn|ngàn)(?=(?:${UNIT})|(?!\\p{L})))(?:[ \\t]*(rưỡi)(?!\\p{L})|(\\d{1,3})(?![.,]?\\d)|[ \\t]+(\\d{1,3})(?![.,]?\\d)([ \\t]*(?:nghìn|ngàn|k)(?!\\p{L}))?)?`, 'giu');
+const COUNTED = /^[ \t]*(?:tháng|thang|cái|cai|chiếc|người|nguoi|phòng|phong|giường|giuong|giờ|gio|h|ngày|ngay|suất|suat|đôi|bộ|con|chục|hộp|kg|cân|phút|m2|m|mét|km|tầng|năm|tuần|lần|căn|chỗ|phần)(?!\p{L})/iu; // số đứng trước các chữ này là số lượng
+const ENDS = new RegExp(`^[ \\t]*(?:$|[.,;:!?()\\n/+$-]|(?:${UNIT}|một|mot|mỗi|moi)(?!\\p{L}))`, 'iu');
+const SLANG = /(?<![\d.,])\d[\d.,]*[ \t]*(?:rưỡi|trăm|vạn|tỷ|tỉ|xị|củ)(?!\p{L})/giu;
+const shorthand = (text) => String(text).replace(SHORT, (all, head, n, scale, half, stuck, spaced, thousand, at, whole) => {
+  const s = scale.toLowerCase();
+  const word = s.startsWith('tr') ? ' triệu' : 'k';
+  const plain = `${n}${word}${all.slice(head.length)}`;
+  const join = (part) => (/[.,]/.test(n) ? '?' : `${n}.${part}${word}`);
+  // "500 nghìn" không ghi loại tiền: nhiều khả năng là tiền Việt, không tự coi là pataca.
+  if (s.startsWith('ng') && Number(n) >= 100 && !new RegExp(`^\\s*(?:${UNIT})`, 'iu').test(whole.slice(at + all.length))) return '?';
+  if (half) return join('5');
+  if (stuck) return join(stuck);
+  if (!spaced || s === 'k') return plain;
+  const rest = whole.slice(at + all.length);
+  if (thousand) return word === 'k' ? '?' : join(spaced.padStart(3, '0'));
+  if (COUNTED.test(rest)) return plain;
+  return spaced.length === 3 || (spaced.length === 1 && ENDS.test(rest)) ? join(spaced) : '?';
+}).replace(SLANG, '?');
+
+/** Giá và loại tiền, chỉ khi bài ghi rõ. "1.500 mop", "$200", "giá 3k", "5 triệu vnd", "1 triệu 200". */
 export function readPriceFrom(text) {
-  const unit = 'mop|móp|mốp|patacas?|hkd|hk\\$|tệ|cny|usd|vnd|vnđ|đồng';
-  const m = new RegExp(`(?:giá\\s*:?\\s*|\\$\\s*)(\\d[\\d.,]*)\\s*(k|tr|triệu)?\\s*(${unit})?`, 'iu').exec(text)
-    ?? new RegExp(`(?<![\\d.,])(\\d[\\d.,]*)\\s*(k|tr|triệu)?\\s*(${unit}|\\$)`, 'iu').exec(text);
+  const clean = shorthand(text);
+  const millions = [...clean.matchAll(/(?<![\d.,])(\d[\d.,]*)\s*(triệu)(?!\p{L})/giu)];
+  const m = new RegExp(`(?:giá\\s*:?\\s*|\\$\\s*)(\\d[\\d.,]*)\\s*(k|tr|triệu)?\\s*(${UNIT})?`, 'iu').exec(clean)
+    ?? new RegExp(`(?<![\\d.,])(\\d[\\d.,]*)\\s*(k|tr|triệu)?\\s*(${UNIT}|\\$)`, 'iu').exec(clean)
+    ?? (new Set(millions.map((x) => x[1])).size === 1 ? millions[0] : null); // "triệu" tự nó đã là tiền; nhiều mức thì không chọn
   if (!m) return { price: '', currency: 'MOP' };
   const [, raw, scale = '', u = ''] = m;
   const n = scale
@@ -90,7 +115,7 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   const buying = /(?:muốn|cần) mua(?![\p{L}])/iu.test(clean) && direction(clean, 'thanh-ly') !== 'co'; // "ai cần mua alo em" là người bán
   const question = sharing || ASK.test(clean) && !(words('giá|bán|cho thuê|tuyển|thanh lý|inbox|ib|alo|alô|combo|order').test(clean));
   const category = question ? '' : buying ? (getCategory(scored[0][1] ? scored[0][0] : '')?.need === 'goods' ? scored[0][0] : 'rao-vat') : scored[0][1] ? scored[0][0] : '';
-  const many = priceCount(clean) > 1;
+  const many = priceCount(shorthand(clean)) > 1;
   const { price, currency } = many ? { price: '', currency: 'MOP' } : readPriceFrom(clean);
   const area = AREA.find(([, list]) => words(list).test(clean))?.[0] ?? '';
   const title = (clean.split('\n').map((l) => l.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim()).find((l) => l.length >= 5) ?? '').slice(0, 120);
@@ -165,7 +190,7 @@ const PLAIN = [ // chỉ những cụm bỏ dấu rồi vẫn khó hiểu nhầm
   ['cong-nghe', 'iphone|ipad|laptop|samsung|oppo|xiaomi|tai nghe|tivi'],
   ['thanh-ly', 'thanh ly|pass lai|nhuong lai|do cu|tu lanh|ban hoc|may giat|vali|noi com|quat|ghe|xe day'],
 ];
-const SPOKEN = /(?<![\d.,])(\d[\d.,]*)\s*(?:k\s+)?(?:\/|một|mot|mỗi|moi|1)?\s*(?:tháng|thang|giờ|gio|h|cái|cai|suất|suat|ngày|ngay|chục|chuc|kg|cân|can)(?![\p{L}])/iu;
+const SPOKEN = /(?<![\d.,])(\d[\d.,]*)\s*(?:(k)(?!\p{L})\s*)?(?:\/|một|mot|mỗi|moi|1)?\s*(?:tháng|thang|giờ|gio|h|cái|cai|suất|suat|ngày|ngay|chục|chuc|kg|cân|can)(?![\p{L}])/iu;
 export function guessTyped(text) {
   const { values } = guessQuick(text);
   const clean = String(text ?? '').normalize('NFC').replace(PHONE, ' ');
@@ -177,9 +202,10 @@ export function guessTyped(text) {
   if (!values.price) {
     const found = readPriceFrom(clean);
     // Số đứng trước "tháng", "giờ", "cái"... Số nhỏ là số lượng ("3 suất"), không phải giá.
-    const spoken = [...clean.matchAll(new RegExp(SPOKEN.source, 'giu'))].map((m) => m[1].replace(/[.,]/g, '')).filter((n) => Number(n) >= 10);
+    const said = shorthand(clean);
+    const spoken = [...said.matchAll(new RegExp(SPOKEN.source, 'giu'))].map((m) => String(m[2] ? Math.round(Number(m[1].replace(',', '.')) * 1000) : m[1].replace(/[.,]/g, ''))).filter((n) => Number(n) >= 10);
     // Đồ thanh lý chỉ ghi một con số thì đó là giá.
-    const bare = values.category === 'thanh-ly' ? clean.match(/(?<![\p{L}\d.,/])\d{2,6}(?![\p{L}\d.,/])/gu) ?? [] : [];
+    const bare = values.category === 'thanh-ly' ? said.match(/(?<![\p{L}\d.,/])\d{2,6}(?![\p{L}\d.,/])(?![ \t]*(?:k|triệu)(?!\p{L}))/gu) ?? [] : [];
     const price = found.price || (spoken.length === 1 ? spoken[0] : bare.length === 1 ? bare[0] : '');
     if (price) Object.assign(values, { price, currency: found.price ? found.currency : 'MOP' });
   }

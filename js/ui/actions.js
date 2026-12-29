@@ -24,7 +24,7 @@ import { availabilityOf, isFree } from '../data/categories.js';
 import { clearStore, readStore, writeStore } from '../core/storage.js';
 import { signInDemo, signOut, requireUser, AuthRequiredError, isDeviceAccount, hasDeviceAccount } from '../services/session.js';
 import { deletePost, deleteComment, toggleLike, toggleFollowUser, setBlocked, setProfilePublic, reportContent, getPerson, getPost } from '../services/social.js';
-import { REPORT_REASONS, LIMITS } from '../services/rules.js';
+import { REPORT_REASONS, LIMITS, hasListingText } from '../services/rules.js';
 import { toggleFavorite, dropFavorites, toggleFollow, getStore, getListing, setListingStatus, renewListing, setListingAvailable, deleteListing, deleteStore, markNotificationsRead } from '../services/marketplace.js';
 
 /** Địa chỉ để gửi cho người khác. Trên Vercel, các trang dưới đây có địa chỉ riêng kèm tên và ảnh (api/page.mjs); nơi khác, hoặc trang khác, dùng địa chỉ có dấu #.
@@ -293,7 +293,7 @@ const handlers = {
   /* Đăng tin mới giống tin cũ. Đang có nháp khác thì hỏi trước, vì mỗi người chỉ có một nháp. */
   'copy-listing': ({ dataset: d }) => {
     const draft = readDraft('listing', requireUser().id);
-    if (!draft || !(draft.title || draft.description)) { closeSheet(); navigate(`#/dang-tin?tu=${d.id}`); return; }
+    if (!hasListingText(draft)) { closeSheet(); navigate(`#/dang-tin?tu=${d.id}`); return; }
     openSheet(t('copyAd.draftQ'), html`<p class="sheet-text">${t('copyAd.draftText', { title: draft.title || t('copyAd.untitled') })}</p>
       <div class="btn-row"><a class="btn btn-quiet" href="#/dang-tin" data-action="close-sheet">${t('copyAd.openDraft')}</a><button class="btn btn-primary" data-action="copy-listing-now" data-id="${d.id}">${t('copyAd.drop')}</button></div>`);
   },

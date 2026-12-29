@@ -10,7 +10,7 @@ import { listListings } from '../services/marketplace.js';
 import { icon } from '../ui/icons.js';
 import { fillNew, searchText, noteBox } from '../ui/mine.js';
 import { topBar, emptyState, listingRow, pushInvite } from '../ui/components.js';
-import { searchName, countNew } from './browse.js';
+import { searchName, countNew, openHash } from './browse.js';
 
 const note = (text) => html`<p class="muted small only-here">${icon('lock')} ${text}</p>`;
 const explore = (label) => html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${label}</a>`;
@@ -25,7 +25,7 @@ export async function searchesPage() {
   return {
     title: t('saved.title'), nav: 'home',
     body: html`${topBar({ title: t('saved.title') })}${pushInvite(invite, t('saved.inviteTitle'))}${!all.length ? emptyState({ iconName: 'bookmark', title: t('saved.none'), text: t('saved.noneText'), action: explore(t('account.exploreListings')) })
-      : html`<ul class="saved-list">${all.map((s) => { const name = searchName(s.hash); return html`<li class="card"><a href="${s.hash}"><span>${searchText(name)}</span><i class="badge" data-new hidden></i>${icon('chevron-right')}</a>
+      : html`<ul class="saved-list">${all.map((s) => { const name = searchName(s.hash); return html`<li class="card"><a href="${openHash(s.hash)}"><span>${searchText(name)}</span><i class="badge" data-new hidden></i>${icon('chevron-right')}</a>
           <button class="icon-btn" data-action="drop-search" data-id="${s.hash}" aria-label="${t('saved.dropName', { name: name.join(', ') })}">${icon('trash-2')}</button>${told && bell(s.hash, name.join(', '), told.has(s.hash))}</li>`; })}</ul>${note(foot)}
         ${!isDemo && !getUser() && html`<p class="tell-guest">${icon('bell')}<span>${t('saved.guestTell')}</span><button class="btn btn-small btn-quiet" data-action="login">${t('login.title')}</button></p>`}`}`,
     mount: (root) => fillNew(root, all, countNew),

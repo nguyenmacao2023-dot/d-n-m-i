@@ -73,6 +73,11 @@ const channelRows = (contacts) => CHANNELS.map((c) => {
   return href && contactRow({ kind: c.key, iconName: c.icon, label: c.label, value: pretty(contacts[c.key]), copy: c.copy, href, action: c.action });
 });
 
+// Đếm lúc bấm gọi, mở Zalo, chép số… hoặc chỉ đường.
+function countTaps(root, storeId) {
+  for (const el of root.querySelectorAll('.contact-row a[href], .contact-row [data-action=copy]')) el.addEventListener('click', () => logHit(storeId, el.closest('.contact-row').querySelector('.c-address') ? 'direction' : 'contact'));
+}
+
 export async function storeContactPage({ id }) {
   const s = await getStore(id);
   if (!s) return { title: t('contact.title'), nav: null, body: html`${topBar({ title: t('contact.title'), closeIcon: true })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };
@@ -87,11 +92,7 @@ export async function storeContactPage({ id }) {
           ${s.openingHours && groupedHours(s.openingHours).map((g) => html`<div><dt>${g.label}</dt><dd>${g.hours}</dd></div>`)}
           <div><dt>${t('hours.dayOff')}</dt><dd>${closedDays(s.openingHours)}</dd></div></dl></section>
       ${sampleNotice()}`,
-    // Đếm lúc bấm gọi, mở Zalo… hoặc chỉ đường.
-    mount(root) {
-      if (!hasShops) return;
-      for (const link of root.querySelectorAll('.contact-row a[href]')) link.addEventListener('click', () => logHit(s.id, link.closest('.contact-row').querySelector('.c-address') ? 'direction' : 'contact'));
-    },
+    mount(root) { if (hasShops) countTaps(root, s.id); },
   };
 }
 
@@ -108,5 +109,7 @@ export async function listingContactPage({ id }) {
       <section class="card contact-hero"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div><h2>${l.sellerName}</h2><p>${l.title}</p></div></section>
       ${guest ? guestState(t('contact.guest')) : Object.keys(contacts).length ? html`<ul class="contact-list">${channelRows(contacts)}</ul>` : limit ? emptyState({ iconName: 'clock', title: t('contact.limit'), text: limit }) : emptyState({ iconName: 'phone', title: t('contact.none'), text: t('contact.noneText') })}
       ${notice(t('contact.safety'))}`,
+    // Phòng, món của cửa hàng: liên hệ từ tin cũng tính cho cửa hàng.
+    mount(root) { if (hasShops && l.storeId && l.ownerId !== getUser()?.id) countTaps(root, l.storeId); },
   };
 }
