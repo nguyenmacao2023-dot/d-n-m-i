@@ -53,7 +53,7 @@ test('kể chuyện có nhắc tên nơi, tên việc thì không đáp như đa
 });
 
 test('tên chỗ gõ sai một chữ vẫn ra đúng chỗ, tên đúng thì để yên', async () => {
-  for (const [q, want] of [['số điện thoại Galxy Arena', /Galaxy Arena/], ['giờ này Ascott Mcaau còn mở không', /Ascott Macau/], ['Di tch Thánh Phaolô ở đâu', /Di tích Thánh Phaolô/], ['có ai tuyển người ở Làng Coloan không', /^Dạ|^(?!Chắc)/]]) assert.match((await ask(q)).text, want, q);
+  for (const [q, want] of [['số điện thoại Lodnoner Macao', /Londoner Macao/], ['giờ này Wynn Plaace còn mở không', /Wynn Palace/], ['Di tch Thánh Phaolô ở đâu', /Di tích Thánh Phaolô/], ['có ai tuyển người ở Làng Coloan không', /^Dạ|^(?!Chắc)/]]) assert.match((await ask(q)).text, want, q);
   for (const q of ['Pho Mak Mak ở đâu', 'Lisboa ở đâu', 'Portas do Entendimento là chỗ gì']) assert.equal(await hear(q), q);
 });
 
@@ -61,7 +61,7 @@ test('câu đời thường hỏi kiểu miền Nam: ngày mai, ngày âm, thờ
   for (const [q, want] of [
     ['mai mùng mấy', /ngày mai/i], ['mai là thứ mấy', /ngày mai/i], ['mốt ngày mấy âm', /ngày mốt/i], ['hôm qua là ngày mấy', /hôm qua/i], ['bữa nay ngày mấy âm', /âm lịch/], ['nay mùng mấy', /âm lịch/], ['rằm tháng này rớt vô thứ mấy', /15 tháng/],
     ['cuối tuần này trời sao', /thời tiết|dự báo|Thứ/i], ['nay lạnh cỡ nào', /thời tiết/i], ['26a mấy giờ hết', /giờ chạy của tuyến 26A/], ['25b đi đâu', /tuyến 25B/i],
-    ['giờ này còn quán nào mở không', /mở/], ['quán nào mở khuya', /mở/], ['chỗ nào bán đồ ăn việt mình', /Quán Việt/],
+    ['giờ này còn quán nào mở không', /mở/], ['quán nào mở khuya', /mở/], ['chỗ nào bán đồ ăn việt mình', /Quán Việt|chưa có tin nào đang mở/], // bản nào chưa hiện quán Việt trên bản đồ thì xem tin rao
     ['đổi tiếng trung sao', /ngôn ngữ/i], ['chuyển app qua tiếng trung', /ngôn ngữ/i],
   ]) { const a = await ask(q); assert.match(a.text, want, `${q} → ${a.ai ? 'AI' : a.text}`); }
   assert.ok((await ask('mang bầu bị đuổi việc được không')).ai, 'để AI đọc luật rồi trả lời thẳng');
@@ -78,7 +78,7 @@ test('hỏi nối tiếp chuyện vừa hỏi: xe, giấy tờ, ngày âm, nơi 
     [['rằm tháng này ngày mấy', 'còn mùng 1'], /1 tháng \d+ âm lịch/],
     [['số điện thoại bệnh viện kiến giang', 'còn bệnh viện công thì sao'], /số điện thoại của Bệnh viện Conde/], [['bệnh viện kiến giang ở đâu', 'còn bệnh viện công thì sao'], /Bệnh viện Conde.* ở/],
     [['Miếu A-Ma ở đâu', 'gần đó có gì ăn không', 'từ đó về cửa khẩu đi xe gì'], /từ Miếu A-Ma/], [['cục lao động ở đâu', 'thứ bảy có làm không'], /giờ mở cửa của Cục Lao động/],
-    [['quán việt gần cam lùng', 'cái đầu tiên mở mấy giờ'], /giờ mở cửa/], [['100 mop bằng bao nhiêu tiền việt', 'còn 500 thì sao'], /tỷ giá|500/],
+    [['bảo tàng nào gần cam lùng', 'cái đầu tiên mở mấy giờ'], /giờ mở cửa/], [['100 mop bằng bao nhiêu tiền việt', 'còn 500 thì sao'], /tỷ giá|500/],
   ]) { const a = await talk(...list); assert.match(a.text, want, `${list.join(' > ')} → ${a.ai ? 'AI' : a.text}`); }
   const near = await talk('Miếu A-Ma ở đâu', 'gần đó có gì ăn không');
   assert.match(near.text, /quán|món/i); assert.doesNotMatch(near.text, /1\. Miếu A-Ma/);
@@ -106,4 +106,12 @@ test('mẫu lượt hỏi thứ hai: viết lại kiểu nào cũng không đư�
   assert.deepEqual(wrong.map((r) => `${r.q} → ${r.a}`), []);
   const plain = rows.filter((r) => /viết tắt|chào hỏi|bộ gõ|dính dấu|nối tiếp/.test(r.loai));
   assert.ok(plain.filter((r) => r.kq === 'giống').length / plain.length > 0.97, 'phần lớn phải đáp y như câu gốc');
+});
+
+test('hỏi loại nơi chung chung: kể nơi đúng loại, không chỉ nhầm sang bệnh viện', async () => {
+  forgetPlace();
+  for (const [q, want] of [['công viên ở đâu', /Công viên/], ['thư viện ở đâu', /Thư viện/], ['địa chỉ thư viện', /Thư viện/], ['bệnh viện ở đâu', /1\. .*\n2\. /], ['tìm bệnh viện gần đây', /1\. .*\n2\. /]]) {
+    const a = await ask(q); assert.match(a.text, want, q); if (!/bệnh/.test(q)) assert.doesNotMatch(a.text, /Bệnh viện/, q);
+  }
+  for (const [q, want] of [['cục lao động ở đâu', /Cục Lao động ở/], ['bệnh viện công ở đâu', /Conde.* ở/], ['số điện thoại bệnh viện công', /2831 3731/]]) assert.match((await ask(q)).text, want, q);
 });

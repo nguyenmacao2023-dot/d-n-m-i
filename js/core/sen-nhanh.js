@@ -452,10 +452,10 @@ const PLACE = [
   ['repair', /\b(sua (dien thoai|may lanh|may giat|xe( may| dap| dien| hoi)?|dien nuoc|nha|dien|may tinh)|tho (dien|nuoc))\b/],
   ['ship', /\bgui (hang|do)( ve)?( viet nam| nha)?\b/], ['sim', /\bsim( dien thoai)?\b/], ['remit', /\b(gui|chuyen) tien( ve)?( viet nam| nha)?\b/],
 ];
-const WHERE = /\b(o dau|cho nao|dau|nao|gan day|gan nhat|gan (minh|toi)|quanh day|tim|kiem)\b/;
+const WHERE = /\b(o dau|dia chi|cho nao|dau|nao|gan day|gan nhat|gan (minh|toi)|quanh day|tim|kiem)\b/;
 // "ở macao có rạp chiếu phim không".
 const IS_THERE = /^(?:sen oi )?(?:o )?(?:macau|macao|ma cao|ben nay) co .+ (?:khong|ko|hong)\b/;
-const PLACE_WORDS = words('khong ton tien mien phi ma troi mua dan con be trong thu bay chu nhat bua nhe nhang yen tinh viet vui cuoi tuan hom macau macao taipa cotai coloane dao ngon re dep hay tot quan tiem mua an uong nam nu tieng noi nhat choi cho nguoi');
+const PLACE_WORDS = words('dia chi khong ton tien mien phi ma troi mua dan con be trong thu bay chu nhat bua nhe nhang yen tinh viet vui cuoi tuan hom macau macao taipa cotai coloane dao ngon re dep hay tot quan tiem mua an uong nam nu tieng noi nhat choi cho nguoi');
 // "tiệm cắt tóc nam", "chỗ chụp hình đẹp": nói gọn mỗi tên loại chỗ cũng là hỏi ở đâu.
 const NAMED = /^(?:sen ơi,? )?(?:chỗ|nơi|tiệm|quán|rạp)(?! (?:làm|này|đó|đây|em|mình|tui|tôi|nào))(?!\p{L})(?!.* ở$)/u;
 /** "bún bò huế ở đâu" → { id: 'viet' }. Kể chuyện, hỏi cách làm, hỏi giờ mở cửa thì null. */
