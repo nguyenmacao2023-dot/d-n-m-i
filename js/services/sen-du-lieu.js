@@ -1,14 +1,14 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { toLunar, todayInMacao } from '../core/lunar.js';
 import { eventsFrom } from '../data/holidays.js';
 import { getWeather, refreshWeather, getForecast } from './weather.js';
-import { describe, warningName, degrees, weatherTime } from '../ui/today.js';
+import { describe, warningName, degrees, weatherTime, span } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
 import { allNight, filterNight, stateOf } from './night.js';
 import { searchListings, countUnread } from './marketplace.js';
@@ -20,6 +20,8 @@ import { TASKS } from '../data/gov-tasks.js';
 import { nearVi } from '../core/jyutping.js';
 import { findSpot, placeAsked, spotNear, zoneAround, loadSpots } from './sen-cho-nao.js';
 import { zoneName } from './vn-map.js';
+import { placesOf, rideEnd, rides, routesNear, busHours } from './sen-noi-xe.js';
+import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { readPapers } from '../core/mine.js';
 import { paperState } from '../core/papers.js';
@@ -81,7 +83,7 @@ function goTo(href) {
 const sos = () => text_(t('sen.data.sos'), SOS_LINES.slice(0, 3).map(([number]) => ({ href: `tel:${number}`, title: t('sen.data.call', { n: number }) })));
 
 // Chọn câu có nghĩa gần nhất với lời hỏi: chung nhiều chữ nhất, câu ngắn hơn thắng.
-function phrase(wanted) {
+function phrase(wanted, loose) {
   const words = wanted.split(' ').filter(Boolean);
   const all = [{ href: '#/cau-noi', title: t('sen.data.openPhrases') }];
   if (!words.length) return text_(t('sen.data.phraseAsk'), all);
@@ -90,7 +92,7 @@ function phrase(wanted) {
     const hit = words.filter((w) => meaning.includes(w)).length;
     return { p, hit, score: hit / words.length + hit / meaning.length };
   }).sort((a, b) => b.score - a.score)[0];
-  if (best.hit / words.length < 0.6) return text_(t('sen.data.noPhrase'), all);
+  if (best.hit / words.length < 0.6) return loose ? text_(t('sen.data.noPhrase'), all) : null; // chưa có câu này: để AI dịch thử
   const [zh, sound, vi] = best.p;
   // `say`: bản đọc bằng giọng tiếng Việt, bỏ chữ Hán. `yue`: phần đọc bằng giọng Quảng Đông.
   const near = nearVi(sound);
@@ -126,11 +128,47 @@ async function bus(number) {
   return text_(t(route.loop ? 'sen.data.busLoop' : 'sen.data.bus', { n: route.id, from: name(from), to: name(to) }), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`, title: t('sen.data.openRoute') }]);
 }
 
+/** Giờ chuyến đầu, chuyến cuối của một tuyến. */
+async function hours(number) {
+  const found = await busHours(number);
+  if (!found?.lines.length) return bus(number);
+  return text_([t('sen.data.hours', { n: found.route.id }), ...found.lines, t('sen.data.hoursNote')].join('\n'), [{ href: `#/xe-buyt/tuyen/${encodeURIComponent(found.route.id)}`, title: t('sen.data.openRoute') }]);
+}
+/** "từ cam lùng tới venetian bằng xe gì". Không rõ một trong hai chỗ là đâu thì null, để AI hỏi lại. */
+async function trip({ from, to }) {
+  const [a, b] = await Promise.all([from && rideEnd(from), rideEnd(to)]);
+  if (!b || (from && !a)) return null;
+  const more = { href: '#/xe-buyt', title: t('sen.data.openBus') };
+  if (!a) { const near = await routesNear(b); return near.length ? text_(t('sen.data.routesNear', { name: b.name, list: near.join(', ') }), [more]) : null; }
+  const found = await rides(a, b);
+  return found.length ? list(t('sen.data.rides', { from: a.name, to: b.name }), found, more) : null;
+}
+/** Quán phở, chùa, rạp phim…: đúng loại người ta hỏi. App chưa có nơi nào loại đó thì null, để AI nói thật. */
+async function placeList({ id }, text) {
+  await loadSpots();
+  const spot = spotNear(text, about);
+  const near = !spot && /\b(gan|quanh day)\b/.test(fold(text));
+  const found = spot?.lat ? spot : near ? await position() : null;
+  const from = found && inMacao(found) ? found : null;
+  const items = placesOf(id, { from, area: filtersOf(text).area }).map((p) => ({ href: p.href, title: p.title, sub: [p.type, p.area, from && p.far !== null && t('sen.data.metres', { n: Math.round(p.far / 10) * 10 })].filter(Boolean).join(', ') }));
+  // Bản đồ chưa có chỗ nào loại đó: món Việt thì còn tin bà con đăng, thứ khác thì nói thật.
+  if (!items.length) return id === 'viet' ? listings('am-thuc', 'sen.data.foodPosts', withSpot(text)) : text_(t(/sieu thi/.test(fold(text)) ? 'sen.data.noSupermarket' : 'sen.data.nonePlaces'), [{ href: '#/ban-do', title: t('sen.data.openMap') }]);
+  const intro = from ? (spot ? t('sen.data.placesAt', { name: spot.name }) : t('sen.data.placesNear')) : t(near ? 'sen.data.placesNoSpot' : 'sen.data.places');
+  // Ứng dụng chỉ có chợ, chưa có danh sách siêu thị: nói trước cho khỏi tưởng nhầm.
+  return list(/sieu thi/.test(fold(text)) ? `${t('sen.data.noSupermarket')} ${noYes(intro)}` : intro, items, { href: '#/ban-do', title: t('sen.data.openMap') }, Boolean(from && !spot));
+}
+const eventList = async () => { const items = await eventItems(); return items.length ? list(t('sen.data.events'), items, { href: '#/su-kien', title: t('sen.data.openEvents') }) : null; };
+const newsList = async () => { const items = await newsItems(); return items.length ? list(t('sen.data.news'), items, { href: '#/kham-pha?tab=cong-dong&loai=bao-meo', title: t('sen.data.openNews') }) : null; };
+
 function office(first) {
   if (!first) return null;
   const phone = first.tel?.[0]?.[0];
   const cards = [{ href: first.href, title: t('sen.data.openOffice') }, ...(phone ? [{ href: `tel:${phone.replace(/[^\d+]/g, '')}`, title: t('sen.data.call', { n: phone }) }] : [])];
-  return text_(t('sen.data.office', { name: first.name, address: [first.addr?.[0]].flat()[0] ?? '' }), cards);
+  // Tên đường tiếng Bồ thì bà con đọc được, chữ Hán để đưa tài xế xem. Chưa có địa chỉ thì nói khu.
+  const [zh, pt] = first.addr ?? [];
+  const zone = zoneAround(first);
+  const line = zh || pt ? t('sen.data.office', { name: first.name, address: pt && zh ? `${pt} (${zh})` : pt || zh }) : t('sen.data.spot', { name: first.name, where: [zone && zoneName(zone), first.area && areaName(first.area)].filter(Boolean).join(', ') || 'Macao' });
+  return { ...text_(line, cards), say: unread(line) };
 }
 
 /* Chỗ được nhắc trong câu đang trả lời (kết quả của findSpot), để tìm quán, tìm phòng quanh đó và để AI hiểu đúng tên. */
@@ -145,7 +183,7 @@ function place({ spot, sure, rival }) {
   if (rival) return text_(t('sen.data.guessTwo', { a: spot.name, b: rival.name }), [mapCard(spot), mapCard(rival)]);
   // Đã mở đầu bằng câu đoán hay lời báo thì bỏ chữ "Dạ" của câu sau cho khỏi lặp.
   const after = (line) => (sure ? line : `${t('sen.data.guess', { name: spot.name })} ${noYes(line)}`);
-  if (spot.kind === 'office') { const found = office(getOffice(spot.id)); if (found) return { ...found, content: after(found.content) }; }
+  if (spot.kind === 'office') { const found = office(getOffice(spot.id)); if (found) return { ...found, content: after(found.content), say: unread(after(found.content)) }; }
   const zone = zoneAround(spot);
   const line = spot.kind === 'zone' ? t('sen.data.zone', { name: spot.name, area: areaName(spot.area), real: `${spot.pt} (${spot.zh})` })
     : t('sen.data.spot', { name: spot.name, where: [spot.address, zone && zoneName(zone), spot.area && areaName(spot.area)].filter(Boolean).join(', ') || 'Macao' });
@@ -158,6 +196,25 @@ async function tomorrowWeather() {
   const card = [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }];
   if (!tomorrow) return text_(t('sen.data.noWeather'), card);
   return text_(t('sen.data.tomorrow', { low: degrees(tomorrow.temp.low), high: degrees(tomorrow.temp.high) }), card);
+}
+
+const weekday = (iso) => new Date(iso).getUTCDay();
+const rainy = (d) => /rain|shower|thunder|drizzle/i.test(d.en);
+/** Cuối tuần, mấy ngày tới: dự báo từng ngày của Cục Khí tượng. Chưa có dự báo tới ngày đó thì null. */
+async function daysWeather(when) {
+  if (!getForecast().days.length) await refreshWeather().catch(() => {});
+  const { days, today } = getForecast();
+  const asked = when === 'weekend' ? days.filter((d) => [0, 6].includes(weekday(d.date))) : days.filter((d) => d.date > today).slice(0, 5);
+  if (!asked.length) return null;
+  const line = (d) => `${dayText(Date.parse(d.date) / 86400000)}: ${span(d.temp).replace(/(\d+)–(\d+)°C/, '$1°C – $2°C')}${rainy(d) ? `, ${t('sen.data.rainy')}` : ''}`;
+  return text_([t('sen.data.forecast'), ...asked.map(line)].join('\n'), [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }]);
+}
+async function stormWeather() {
+  await refreshWeather().catch(() => {});
+  const { alerts } = getWeather();
+  const known = alerts && !alerts.old && !alerts.unread.length;
+  const first = !known ? t('weather.noAlerts') : alerts.warnings.length ? `${t('weather.warning')}: ${alerts.warnings.map(warningName).join('; ')}` : t('sen.data.noStorm');
+  return text_([first, ...(known && !alerts.warnings.length ? weatherLines().slice(0, 1) : [])].join('\n'), [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }]);
 }
 
 function countdown(id) {
@@ -237,7 +294,11 @@ async function suggest() {
 
 const ANSWERS = {
   async weather(text) {
-    if (/\b(ngày mai|mai)\b/i.test(text)) return tomorrowWeather();
+    const when = weatherWhen(text);
+    if (when === 'storm') return stormWeather();
+    if (when === 'tomorrow') return tomorrowWeather();
+    const later = when !== 'now' && await daysWeather(when);
+    if (later) return later;
     if (!getWeather().data) await refreshWeather().catch(() => {});
     const lines = weatherLines();
     return { content: lines.length ? [t('sen.data.weather'), ...lines].join('\n') : t('sen.data.noWeather'), topic: '', cards: [{ href: '#/thoi-tiet', title: t('sen.data.openWeather') }], next: chips('tomorrow') };
@@ -273,7 +334,17 @@ const ANSWERS = {
     return list(here && spot ? t('sen.data.foodAt', { name: spot.name }) : t(here ? 'sen.data.foodNear' : near ? 'sen.data.foodNoPlace' : 'sen.data.food'), places, { href: '#/macao-ve-dem?nhom=an', title: t('sen.data.more') }, Boolean(here && !spot)); // khoảng cách tính từ chỗ đang đứng: đừng gửi đi tạo tiếng
   },
   room: (text) => listings('tim-tro', 'sen.data.room', withSpot(text)),
-  job: (text) => listings('viec-lam', 'sen.data.job', withSpot(text)),
+  async job(text) {
+    // Nói rõ nghề ("phụ bếp") thì tìm đúng nghề đó trước; không có thì nói thật rồi mới đưa tin khác.
+    const q = about ? '' : jobWanted(text);
+    if (!q) return listings('viec-lam', 'sen.data.job', withSpot(text));
+    const { items } = await searchListings({ category: 'viec-lam', available: true, pageSize: 1, q });
+    const found = await listings('viec-lam', 'sen.data.job', { ...withSpot(text), ...(items.length && { q }) });
+    if (items.length) return found;
+    const note = t('sen.data.noneJob', { q });
+    last.intro = `${note} ${noYes(last.intro)}`;
+    return { ...page(), note };
+  },
 };
 // Nhớ lần tìm gần nhất để hỏi nối: "còn ở Taipa thì sao", "rẻ hơn không".
 let search = null; // { category, key, filters }
@@ -292,22 +363,27 @@ async function listings(category, key, { spot, ...filters }) {
   return list(spot && spot.name !== areaName(spot.area) ? `${t('sen.data.areaNote', { name: spot.name, area: areaName(spot.area) })} ${noYes(intro)}` : intro, found, { href: `#/danh-muc/${category}`, title: t('sen.data.more') });
 }
 
-/** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). */
-export async function dataAnswer(text) {
+/** Trả lời từ dữ liệu, hoặc null để AI lo (cũng null khi tải dữ liệu hỏng). `loose`: AI đã hiểu ý hoặc AI đang nghỉ, câu lẫn chữ lạ cũng trả lời. */
+export async function dataAnswer(text, { loose = false } = {}) {
   try {
     if (inDespair(text)) return { ...sos(), content: t('sen.data.despair') };
     if (isEmergency(text)) return sos(); // khẩn cấp đi trước mọi thứ
     const offered = offer;
     offer = null;
     about = await findSpot(text).then((said) => said && { ...said, text }, () => null);
-    if (offered && saidYes(text)) return await dataAnswer(offered);
+    if (offered && saidYes(text)) return await dataAnswer(offered, { loose: true });
     const teased = teaseAsked(text);
     if (teased) return banter(vary(`sen.tease.${teased}`, 3));
     if (suggestAsked(text)) return await suggest();
     const wanted = phraseAsked(text);
-    if (wanted !== null) return phrase(wanted);
+    if (wanted !== null) return phrase(wanted, loose);
     const number = busAsked(text);
-    if (number) return await bus(number);
+    if (number) return await (busHoursAsked(text) ? hours(number) : bus(number));
+    if (timeInVietnam(text)) return text_(t('sen.data.timeVn', { time: clockIn('Asia/Ho_Chi_Minh', new Date()), here: clockIn('Asia/Macau', new Date()) }));
+    const going = tripAsked(text);
+    if (going) return await trip(going);
+    if (eventsAsked(text)) return await eventList();
+    if (newsAsked(text)) return await newsList();
     if (inboxAsked(text)) return await inbox();
     if (briefAsked(text)) return await brief();
     const job = taskAsked(text);
@@ -320,6 +396,8 @@ export async function dataAnswer(text) {
     const moved = search && about && /\bthi sao\b|^(sen oi )?(con|the|vay) /.test(fold(text)) && withSpot(text); // đang xem phòng: "còn ở cam lùng thì sao"
     if (moved?.spot) return await listings(search.category, search.key, { ...search.filters, ...moved });
     if (placeAsked(text, about)) return place(about);
+    const sort = wantedPlace(text, about);
+    if (sort) return await placeList(sort, text);
     const item = itemWanted(text);
     if (item && !['food', 'room', 'job'].includes(dataKind(text))) return await selling(item);
     const event = countdownTo(text);
@@ -336,7 +414,7 @@ export async function dataAnswer(text) {
     const exchange = parseMoney(text);
     if (exchange) return await money(exchange);
     const kind = dataKind(text);
-    return kind ? await ANSWERS[kind](text) : null;
+    return kind && (loose || isSure(text, kind, about)) ? await ANSWERS[kind](text) : null;
   } catch {
     return null;
   }
@@ -348,7 +426,7 @@ export async function lookUp(look) {
   // AI hay viết gọn "quán ăn" mà bỏ mất tên khu người ta vừa nói: thêm lại.
   const spot = about && spotNear(about.text, about);
   const lost = spot && ['food', 'room', 'job'].includes(dataKind(look)) && !filtersOf(look).area && !(await findSpot(look).catch(() => null));
-  return dataAnswer(lost ? `${look} ở ${spot.name}` : look);
+  return dataAnswer(lost ? `${look} ở ${spot.name}` : look, { loose: true });
 }
 
 /** Vài dòng về hôm nay gửi kèm cho AI, để AI trò chuyện đúng ngày giờ, thời tiết. */
@@ -356,5 +434,5 @@ export function todayFacts() {
   const today = todayInMacao();
   const spot = about && (spotNear(about.text, about) ?? (about.sure ? about.spot : null));
   const where = spot && [spot.kind === 'zone' && `trên bản đồ ghi ${spot.pt}`, spot.area && `ở ${areaName(spot.area)}`].filter(Boolean).join(', ');
-  return [spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 600);
+  return [spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
 }

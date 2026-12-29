@@ -1,0 +1,72 @@
+// Sen tìm một loại nơi chốn (quán phở, chùa, rạp phim…) và đường đi xe buýt, từ dữ liệu có sẵn trong ứng dụng.
+import { t } from '../core/i18n.js';
+import { fold, clockIn } from '../core/format.js';
+import { areaName } from '../core/config.js';
+import { ZONES } from '../data/khu-vuc.js';
+import { getOffice } from '../data/gov-places.js';
+import { PLACES } from '../data/places.js';
+import { loadBus, directRoutes, transferRoutes, timetable, runsAt, nearest, routesAt, readable, signName, metres } from './bus.js';
+import { kindName } from './vn-map.js';
+import { knownPlaces, findSpot } from './sen-cho-nao.js';
+
+/* Loại người ta hỏi (wantedPlace trong core/sen-nhanh.js) → các loại nơi trên bản đồ, loại hợp nhất đứng trước; `name`: nhận thêm theo tên; `guide`: loại của nơi có bài giới thiệu trong ứng dụng (đứng trước hết). */
+const KINDS = {
+  grocer: { kinds: ['cho-viet', 'cua-hang', 'rau-thit'] }, viet: { kinds: ['quan-an', 'vietnamese'] }, cafe: { kinds: ['cafe'] },
+  temple: { kinds: ['temple'], guide: 'worship', name: /\b(chua|mieu|den) / }, church: { kinds: ['church'], guide: 'worship', name: /\bnha tho\b/ }, museum: { kinds: ['museum'], guide: 'museum', name: /\bbao tang\b/ }, library: { kinds: ['library'], name: /\bthu vien\b/ },
+  market: { kinds: ['cho-viet', 'market', 'mall'] }, hospital: { kinds: ['y-te'] }, park: { kinds: ['cong-vien', 'park'], name: /^(cong vien|vuon)\b/ },
+  cinema: { kinds: [], name: /\b(cinemas?|cinematheque|cineteatro|rap)\b/ }, view: { kinds: ['viewpoint'], guide: 'photo' }, family: { kinds: ['family', 'cong-vien'], guide: 'fun' },
+  fun: { kinds: ['tham-quan'], guide: 'photo' }, hotel: { kinds: ['hotel', 'resort'] }, casino: { kinds: ['resort'] }, bar: { kinds: ['bar', 'lounge', 'club'] }, lrt: { kinds: ['lrt'] },
+  beauty: { kinds: ['lam-dep'] }, sewing: { kinds: ['sua-do'] }, repair: { kinds: ['sua-chua'] }, ship: { kinds: ['gui-do'] }, sim: { kinds: ['sim'] }, remit: { kinds: ['chuyen-tien'] },
+};
+/** Các nơi thuộc loại đó; có `from` thì xếp gần trước. */
+export function placesOf(id, { from = null, area = '' } = {}) {
+  const { kinds, name, guide } = KINDS[id];
+  const rank = (p) => {
+    const named = !name || name.test(`${fold(p.name)} `);
+    if (guide && named && p.source === 'tour' && PLACES.find((x) => x.id === p.id)?.types?.includes(guide)) return 0;
+    const i = kinds.indexOf(p.kind);
+    return i >= 0 ? i + 1 : name && named ? kinds.length + 1 : -1;
+  };
+  const found = knownPlaces().filter((p) => !['dong', 'demo'].includes(p.status) && (!area || p.area === area)).map((p) => ({ p, rank: rank(p), far: from && p.lat ? metres(from, p) : Infinity })).filter((x) => x.rank >= 0);
+  return found.sort((a, b) => (from ? a.far - b.far : 0) || a.rank - b.rank).slice(0, 12).map(({ p, far }) => ({ href: p.href, title: p.name, type: kindName(p), area: p.area && areaName(p.area), far: Number.isFinite(far) ? far : null }));
+}
+
+/* Tên quá chung để dò trên bản đồ, nhưng hỏi đường đi thì ai cũng hiểu là đâu. */
+const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'quan-ap', 'cho do': null };
+/** Chỗ để tính đường: { name, lat, lng }, hoặc null khi không chắc là đâu. */
+export async function rideEnd(name) {
+  const id = HUBS[fold(name).trim()];
+  if (id) {
+    const office = getOffice(id);
+    const zone = !office && ZONES.find((z) => z.id === id);
+    return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1] };
+  }
+  const said = await findSpot(name).catch(() => null);
+  return said?.spot.lat && !said.rival ? said.spot : null;
+}
+const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;
+const routeHref = (route) => `#/xe-buyt/tuyen/${encodeURIComponent(route.id)}`;
+const bare = (stop) => stopName(stop).split(' · ')[0];
+/** Đi từ đâu tới đâu: đi thẳng trước, không có thì đổi xe một lần. Trả { items } hoặc null. */
+export async function rides(from, to) {
+  const bus = await loadBus();
+  const clock = clockIn('Asia/Macau', new Date());
+  const straight = directRoutes(bus, from, to, 5, clock);
+  const trips = straight.length ? straight : transferRoutes(bus, from, to, 3, clock);
+  return trips.map((x) => ({ href: routeHref(x.route), title: x.next ? t('sen.data.rideTwo', { a: x.route.id, b: x.next.route.id }) : t('sen.data.rideOne', { n: x.route.id }),
+    sub: [t('sen.data.rideOn', { stop: bare(x.on) }), x.next && t('sen.data.rideChange', { stop: bare(x.next.on) }), t('sen.data.rideOff', { stop: bare(x.next ? x.next.off : x.off), n: x.stops + (x.next?.stops ?? 0) }), x.idle && t('sen.data.rideIdle')].filter(Boolean).join(', ') }));
+}
+/** Các tuyến dừng gần một chỗ (đi bộ tới 400 m), tuyến đang chạy trước. */
+export async function routesNear(to) {
+  const bus = await loadBus();
+  const clock = clockIn('Asia/Macau', new Date());
+  const found = new Map();
+  for (const { stop, far } of nearest(bus, to, 12)) if (far <= 400) for (const { route } of routesAt(stop)) if (!found.has(route.id)) found.set(route.id, route);
+  return [...found.values()].sort((a, b) => runsAt(b, clock) - runsAt(a, clock)).slice(0, 10).map((r) => r.id);
+}
+/** Giờ chuyến đầu, chuyến cuối theo lịch: ["Mỗi ngày: 06:00 – 23:45"]. */
+export async function busHours(number) {
+  const { routes } = await loadBus();
+  const route = routes.find((r) => fold(r.id) === number);
+  return route && { route, lines: timetable(route).filter((x) => x.first).map((x) => t('sen.data.hoursLine', { period: x.period, first: x.first, last: x.last })) };
+}

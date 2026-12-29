@@ -425,6 +425,12 @@ body:not(.bare, .has-action-bar) #main { padding-bottom: calc(var(--nav-h) + var
 .sen-me { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent-line); }
 .sen-bot { align-self: flex-start; background: var(--surface); }
 .sen-bot .btn { display: flex; width: 100%; margin-top: 10px; min-height: 48px; white-space: normal; }
+.sen-bot .sen-wrong { display: block; min-height: 44px; margin: 6px 0 -8px auto; padding: 0 4px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sen-bot .sen-wrong[hidden] { display: none; }
+.sen-wrong-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); white-space: normal; }
+.sen-wrong-form p { margin: 0 0 8px; }
+.sen-wrong-form input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; }
+.sen-wrong-sent { margin: 10px 0 0; }
 .sen-form { display: flex; gap: 8px; margin-top: 10px; }
 .sen-form input { flex: 1; min-width: 0; min-height: 54px; padding: 0 16px; border: 2px solid var(--accent-line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
 .sen-form .btn { min-height: 54px; }

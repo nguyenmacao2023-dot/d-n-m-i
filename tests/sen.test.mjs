@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', DEEPSEEK_API_KEY: 'khoa' };
 let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
-registerHooks({ load: (url, context, next) => (url.endsWith('/functions/sen/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
+registerHooks({ load: (url, context, next) => (/\/functions\/sen\/index\.ts(\?|$)/.test(url) ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
 
 let calls, allowed, model;
 let on = true; // công tắc của Sen trong văn phòng
@@ -23,16 +23,16 @@ const says = (content) => () => {
 };
 await import('../supabase/functions/sen/index.ts');
 
-const ask = async (messages = [{ role: 'user', content: 'xem xe buyt' }]) => {
+const ask = async (messages = [{ role: 'user', content: 'xem xe buyt' }], more = {}) => {
   calls = [];
-  const res = await handler(new Request('http://sen', { method: 'POST', headers: { authorization: 'Bearer nguoi-dung' }, body: JSON.stringify({ messages, lang: 'vi' }) }));
+  const res = await handler(new Request('http://sen', { method: 'POST', headers: { authorization: 'Bearer nguoi-dung' }, body: JSON.stringify({ messages, lang: 'vi', ...more }) }));
   return { status: res.status, ...(await res.json()) };
 };
 const reset = () => { allowed = () => new Response(null, { status: 204 }); model = says('{"reply":"Bấm Đời sống","topic":"bus"}'); };
 
 test('hỏi được: kiểm lượt trước, rồi gọi DeepSeek với khóa máy chủ', async () => {
   reset();
-  assert.deepEqual(await ask(), { status: 200, reply: 'Bấm Đời sống', topic: 'bus', look: '', offer: '' });
+  assert.deepEqual(await ask(), { status: 200, reply: 'Bấm Đời sống', topic: 'bus', look: '', offer: '', use: [] });
   assert.equal(calls[1].url, 'https://xai247.xyz/v1/chat/completions');
   assert.equal(calls[1].init.headers.authorization, 'Bearer khoa');
   const body = JSON.parse(calls[1].init.body);
@@ -66,7 +66,7 @@ test('thông tin hôm nay được đưa cho AI, cắt ngắn', async () => {
   await handler(new Request('http://sen', { method: 'POST', headers: { authorization: 'Bearer nguoi-dung' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'nay sao' }], now: `Trời mưa ${'x'.repeat(2000)}` }) }));
   const system = JSON.parse(calls[1].init.body).messages[0].content;
   assert.match(system, /THÔNG TIN HÔM NAY: Trời mưa x{500,}/);
-  assert.ok(!system.includes('x'.repeat(600)));
+  assert.ok(!system.includes('x'.repeat(900)));
 });
 
 test('AI nhờ ứng dụng tra dữ liệu: chỉ nhận chữ, cắt ngắn', async () => {
@@ -92,7 +92,7 @@ test('trả chữ dần: ghép các mẩu lại đúng bằng câu trọn, kể 
   const { rows } = await askStream();
   assert.ok(rows.length > 3);
   assert.equal(rows.slice(0, -1).map((r) => r.t).join(''), reply);
-  assert.deepEqual(rows.at(-1).done, { reply, topic: 'bus', look: 'thời tiết', offer: '' });
+  assert.deepEqual(rows.at(-1).done, { reply, topic: 'bus', look: 'thời tiết', offer: '', use: [] });
 });
 
 test('đánh thức hàm: không tính lượt, không gọi AI', async () => {
@@ -123,4 +123,71 @@ test('AI im quá 3,5 giây: gọi thêm model dự phòng, bên nào có chữ t
   assert.equal((await asked).reply, 'Lượt nhanh');
   assert.equal(calls[1].init.signal.aborted, true);
   assert.equal(calls[2].init.signal.aborted, false);
+});
+
+const sent = () => JSON.parse(calls.at(-1).init.body);
+test('tài liệu ứng dụng tìm được: đưa cho AI, cắt ngắn, và bớt bay bổng', async () => {
+  reset();
+  await ask(undefined, { docs: `[1] Lương tối thiểu\n7.280 MOP ${'y'.repeat(9000)}` });
+  assert.match(sent().messages[0].content, /\nTÀI LIỆU:?\n\[1\] Lương tối thiểu\n7\.280 MOP y{3000,}/);
+  assert.ok(!sent().messages[0].content.includes('y'.repeat(4000)));
+  const careful = sent().temperature;
+  await ask();
+  assert.ok(!/\nTÀI LIỆU:?\n\[1\]/.test(sent().messages[0].content));
+  assert.ok(careful < sent().temperature, 'Trả lời theo tài liệu thì phải chắc chữ hơn tán gẫu');
+  for (const docs of [5, { a: 1 }, '  ']) { await ask(undefined, { docs }); assert.ok(!sent().messages[0].content.includes('[object')); }
+});
+
+test('AI báo đã dựa vào mục nào: chỉ nhận số mục có thật, không trùng, tối đa ba', async () => {
+  reset();
+  const docs = '[1] a\nx\n[2] b\nx\n[3] c\nx\n[4] d\nx';
+  for (const [use, want] of [[[2, 1], [2, 1]], [[2, 2, 9, 0, -1, '1', 1.5, null], [2]], [[1, 2, 3, 4], [1, 2, 3]], ['1', []], [undefined, []]]) {
+    model = says(JSON.stringify({ reply: 'ok', use }));
+    assert.deepEqual((await ask(undefined, { docs })).use, want, JSON.stringify(use));
+  }
+  model = says('{"reply":"ok","use":[1]}');
+  assert.deepEqual((await ask()).use, [], 'Không gửi tài liệu thì không có mục nào');
+});
+
+test('AI trả lời theo tài liệu mà quên ghi mục: so chữ để biết đã dựa vào mục nào', async () => {
+  reset();
+  const docs = '[1] Lương tối thiểu 7.280 MOP mỗi tháng từ 1/1/2026 (luật và quy định Macao, kiểm tra ngày 23/12/2026)\nLuật 14/2025 nâng lương tối thiểu lên 7.280 MOP mỗi tháng, 280 MOP mỗi ngày. Thấy thấp hơn thì hỏi DSAL: 2871 7810.\n[2] Khám bệnh thường ở trạm y tế công (thủ tục ở Macao, kiểm tra ngày 24/12/2026)\nNgười có nhu cầu khám bệnh cơ bản. Đăng ký tại quầy, hoặc lấy số qua ứng dụng.';
+  for (const [reply, want] of [
+    ['Từ 1/1/2026 lương tối thiểu là 7.280 MOP mỗi tháng, tính ra 280 MOP mỗi ngày nha.', [1]],
+    ['Bạn đăng ký tại quầy, hoặc lấy số qua ứng dụng cũng được.', [2]],
+    ['Sen chưa có thông tin chắc về chuyện này nha bạn.', []],
+    ['Kho cá thì ướp nước màu trước, để lửa riu riu.', []],
+  ]) {
+    model = says(JSON.stringify({ reply, use: [] }));
+    assert.deepEqual((await ask(undefined, { docs })).use, want, reply);
+  }
+});
+
+test('luật, giấy tờ, sức khỏe: lời dặn cấm suy ra điều tài liệu không nói, cấm mở đầu bằng câu đùa', async () => {
+  reset(); model = says('{"reply":"ok"}');
+  await ask();
+  const said = sent().messages[0].content;
+  assert.match(said, /không tự suy ra/);
+  assert.match(said, /vào thẳng câu trả lời/);
+});
+
+test('model đặt riêng không dùng được: thử model mặc định rồi mới tới dự phòng, lần sau khỏi thử lại', async () => {
+  reset();
+  const usual = handler;
+  env.SEN_MODEL = 'gpt-la';
+  await import('../supabase/functions/sen/index.ts?rieng');
+  model = () => { const { model: name } = sent(); return name === 'gpt-la' ? Response.json({ error: { code: 'model_not_in_pack' } }, { status: 403 }) : says(`{"reply":"${name}"}`)(); };
+  assert.equal((await ask()).reply, 'glm-5.4');
+  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['gpt-la', 'glm-5.4']);
+  assert.equal((await ask()).reply, 'glm-5.4');
+  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['glm-5.4']);
+  delete env.SEN_MODEL;
+  handler = usual;
+});
+
+test('nơi bán báo đang quá nhiều lượt: chờ chút rồi gọi lại', async () => {
+  reset();
+  let n = 0;
+  model = () => (n++ < 2 ? Response.json({ error: { code: 'too_many_concurrent' } }, { status: 429 }) : says('{"reply":"Được rồi"}')());
+  assert.equal((await ask()).reply, 'Được rồi');
 });

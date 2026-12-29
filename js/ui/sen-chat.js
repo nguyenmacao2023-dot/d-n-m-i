@@ -9,6 +9,7 @@ import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canPhoneSpeak, setPace } from './speak.js';
 import { wakeVoice } from './giong-sen.js';
+import { wrongButton, mountWrong } from './sen-sai.js';
 
 export const chatOn = () => !isDemo && hasFeature('sen');
 let history = []; // { role, content, topic }
@@ -58,7 +59,12 @@ export function warmUp() {
   wakeVoice();
 }
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
-export async function askQuestion(text, { onWait, onText } = {}) {
+export async function askQuestion(text, options) {
+  const answer = await reply(text, options);
+  answer.asked ??= text; // để nút "Sen nói sai rồi" biết đang nói câu nào
+  return answer;
+}
+async function reply(text, { onWait, onText } = {}) {
   forUser();
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
   const asked = lang === 'vi' ? sayAgain(text) : null;
@@ -80,20 +86,24 @@ export async function askQuestion(text, { onWait, onText } = {}) {
   // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
   const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
   onWait?.();
+  // Bài pháp luật, thủ tục, địa điểm… đúng chuyện đang hỏi thì gửi kèm, để AI trả lời theo đó.
+  const lately = history.findLast((m) => m.role === 'user')?.content;
+  const { facts: docs = '', sources = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(text, lately)).catch(() => null)) || {};
   let ai;
-  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts() }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
-    // Tán gẫu mà AI bận hay hết lượt thì vẫn có câu soạn sẵn để đáp.
-    const spare = chatty && await facts.dataAnswer(text);
+  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(), ...(docs && { docs }) }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
+    // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
+    const spare = sources.length ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(text, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
   }
-  const { reply, topic, look, offer } = ai;
+  const { reply: said, topic, look, offer, use = [] } = ai;
+  const cards = use.map((n) => sources[n - 1]).filter(Boolean);
   let found = look && facts ? await facts.lookUp(look) : null;
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
-  if (again) found = { ...found, content: '', say: '' };
-  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(reply, found) : { content: look && facts ? `${reply}\n${t('sen.data.lookFail')}` : reply, topic, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
+  if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(said, found) : { content: look && facts && !cards.length ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 const cardLinks = (cards) => cards?.map((c) => html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`);
@@ -104,7 +114,7 @@ export const spokenText = (bubble) => { const p = bubble.querySelector('[data-sa
 /** Câu có hạn giấy tờ hay vị trí của người dùng: đọc bằng giọng của máy, không gửi đi tạo tiếng. */
 export const staysHere = (m) => Boolean(m.private || m.onDevice);
 export const bubbleStays = (bubble) => bubble.querySelector('[data-said]').hasAttribute('data-stay');
-const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said ${staysHere(m) && html`data-stay`} data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}</div>`);
+const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said ${staysHere(m) && html`data-stay`} data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}${!staysHere(m) && wrongButton(m.asked)}</div>`);
 
 // Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
 const STARTERS = ['brief', 'weather', 'room', 'money', 'papers', 'sos', 'who'];
@@ -137,6 +147,7 @@ export function mountChat(root, { onState, onWait, onText, onReply, onFail } = {
     const yue = e.target.closest('[data-yue]');
     if (yue) speakText(yue.dataset.yue, { code: 'zh-HK' });
   });
+  mountWrong(log);
   let busy = false;
   const tries = root.querySelector('.sen-try');
   tries.addEventListener('click', (e) => {
