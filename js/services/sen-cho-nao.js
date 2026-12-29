@@ -8,6 +8,7 @@ import { loadDirectory, isShown } from './noi.js';
 import { listStores } from './marketplace.js';
 import { listPlaces } from './places.js';
 import { bestName, readyName } from '../core/gan-am.js';
+import { tidy, nameWords } from '../core/sen-noi-thuong.js';
 
 /* Chữ chỉ loại đứng đầu hay cuối tên, người nói hay bỏ: "Khu Cam Lùng" → "Cam Lùng", "Grand Lisboa Hotel" → "Grand Lisboa". */
 const HEAD = /^(khu|khach san|nha hang|quan|tiem|casino|vong xoay|the|di tich|hotel) /;
@@ -31,7 +32,7 @@ const COMMON = new Set(['cua khau', 'san bay', 'trung tam', 'nha hang', 'khach s
 const READ = { 'quan-ap': 'Quan Áp', 'khoai-tu-co': 'Khoái Tử Cơ', 'huu-han': 'Hựu Hán', 'hac-sa-hoan': 'Hắc Sa Hoàn', 'tan-kieu': 'Tân Kiều', 'sa-le-dau': 'Sa Lê Đầu', 'thap-thach': 'Tháp Thạch', 'tan-khau-ngan': 'Tân Khẩu Ngạn', 'lo-hoan': 'Lộ Hoàn' };
 
 /* Tên bà con gọi theo tai nghe hay theo chữ Hán, khác tên ghi trên bản đồ. */
-const CALLED = { 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
+const CALLED = { 'benh-vien-kinh-ho': ['Bệnh viện Kiến Giang', 'Bệnh viện Kính Hồ', 'Kiến Giang'], 'benh-vien-nhan-ba-tuoc': ['Bệnh viện công', 'Bệnh viện Nhân Bá Tước', 'Bệnh viện Sơn Đỉnh'], 'nha-taipa': ['Khu nhà Taipa', 'Dãy nhà Taipa', 'Taipa Houses'] };
 
 /** Danh sách tên để so. Khu và mốc đứng trước nơi thường; giống nhau thì khu thắng. */
 export function spotNames(places) {
@@ -81,13 +82,19 @@ function longerName(said, { from, to }, exact) {
   }
   return null;
 }
+/* "chỗ đó" bỏ dấu ra trùng với "Chợ Đỏ". */
+const notRed = (text, { from, to }) => { const own = text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(from, to).join(' '); return fold(own) === 'cho do' && own !== 'cho do' && own !== 'chợ đỏ'; };
 /** Chỗ được nhắc trong câu, hoặc null. */
 export function spotSaid(text, names, exact = new Map()) {
+  const found = spotHeard(text, names, exact);
+  return found && notRed(text, found) ? null : found;
+}
+function spotHeard(text, names, exact) {
   const same = spotExact(text, exact);
   if (same) return same;
   const found = bestName(text, names, (a, b) => a.spot.id === b.spot.id);
   // "quán đó", "chỗ này" nghe na ná tên một nơi (Quan Áp), nhưng là nói về chỗ vừa nhắc.
-  if (found && !found.sure && /^(quan|cho|tiem|noi|nha|khu|ben) (do|nay|kia|day|nao)$|^casino (cho|lon|nao|co|con|gan|moi|dong)$/.test(fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(found.from, found.to).join(' '))) return null;
+  if (found && !found.sure && /^(quan|cho|tiem|noi|nha|khu|ben) (do|nay|kia|day|nao)$|^casino (cho( nao)?|lon|nao|co|con|gan|moi|dong)$|^benh vien (gan|nao|o|dau|day|cho|co|tot|lon|nay|do|con|khong)$/.test(fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(found.from, found.to).join(' '))) return null;
   // "Hắc Sa" mới là một nửa của "Hắc Sa – Trúc Loan": có tên đầy đủ dài hơn trùm lên thì lấy tên đó.
   const longer = found?.sure && longerName(wordsOf(text), found, exact);
   if (longer) return longer;
@@ -123,11 +130,13 @@ export const zoneAround = (spot) => (spot.kind === 'zone' || !spot.lat ? null : 
 
 let names = null;
 let exact = null;
+let spelling; // mọi chữ có trong tên một nơi, để sửa tên gõ sai
 let places = [];
+let lately = {};
 let loading = null;
 /** Mọi nơi đã nạp để dò tên, dùng lại khi tìm theo loại. */
 export const knownPlaces = () => places;
-const keep = (list) => { places = list; names = spotNames(list); exact = exactNames(names, list); };
+const keep = (list) => { places = list; names = spotNames(list); exact = exactNames(names, list); spelling = nameWords([...list.map((p) => p.name), ...ZONES.flatMap((z) => [z.vi, z.pt]), ...LANDMARKS.map(([name]) => name)]); };
 /** Nạp tên mọi chỗ trên bản đồ: phần có sẵn trong app trước, cửa hàng và nơi bà con đề xuất (phải hỏi máy chủ) thêm vào sau. */
 export function loadSpots() {
   loading ??= loadDirectory().then(() => {
@@ -139,5 +148,11 @@ export function loadSpots() {
 }
 export async function findSpot(text) {
   if (names) loadSpots().catch(() => {}); else await loadSpots();
-  return spotSaid(text, names, exact);
+  if (lately.text !== text || lately.names !== names) lately = { text, names, found: spotSaid(text, names, exact) }; // một câu hay bị dò hai, ba lần liền
+  return lately.found;
+}
+/** Câu người ta gõ hay nói → câu gọn, chữ đủ để tra (core/sen-noi-thuong.js), không đụng tới tên chỗ. */
+export async function hear(text) {
+  const said = await findSpot(text).catch(() => null);
+  return tidy(text, said?.sure ? [said.from, said.to] : null, spelling);
 }
