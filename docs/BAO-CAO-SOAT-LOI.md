@@ -1,8 +1,8 @@
 # Soát lỗi và nâng cấp, 29–30/12/2026
 
-Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. Mọi bản sửa nằm ở nhánh `claude/eager-cori-98qta7`, **chưa lên web chính**.
+Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao): `main` ở commit `a107489`, bốn hàm AI đã deploy lại. Riêng `soat_loi_1230.sql` **chưa áp dụng**.
 
-## Đã sửa trên nhánh
+## Đã sửa
 
 ### Quanh đây ("Đi theo mình"), liên quan riêng tư
 - Tắt quyền định vị giữa chừng mà máy vẫn báo lại điểm cũ như đang đứng đó.
@@ -85,13 +85,12 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 
 Hoàn tác: `soat_loi_1230_rollback.sql`.
 
-## Đưa lên web thật
-Phải có chủ dự án đồng ý, theo thứ tự:
-1. **Web:** gộp `claude/eager-cori-98qta7` vào `main`. Lúc soát, `main` chưa đổi nên gộp thẳng được, không xung đột; Vercel tự đưa lên.
-2. **Hàm AI:** deploy lại `viet-tin`, `viet-giup` (giữ `verify_jwt` bật), `van-phong`, `sen` (giữ `verify_jwt` tắt). Đã kiểm ngày 29/12: bản đang chạy trên Production khớp `main`, nên deploy từ nhánh này không làm mất gì. Hàm trên Production đang nạp mã theo mã commit, nên trỏ sang commit sau khi gộp.
-3. **Database:** `soat_loi_1230.sql`, xem mục trên.
+## Đã đưa lên ngày 29/12
+- **Web:** `main` đi từ `3e6bfa2` lên `a107489`, Vercel báo `READY`.
+- **Hàm AI:** `sen` v11, `viet-tin` v9, `viet-giup` v7, `van-phong` v4, ghim commit `a107489`, giữ nguyên `verify_jwt`. Cả bốn khởi động được; chưa thử một lượt gọi AI thật.
+- **Quay lại nếu cần:** web thì chọn bản triển khai trước trên Vercel; hàm thì deploy lại với commit cũ `78575ae74f66c49e127f9cd1ba4454772c967568`.
 
-`preview-ui` đang được phiên khác sửa tiếp (đi trước hàng chục commit, chưa lên web thật). Gộp hai bên sẽ xung đột ở `config.js`, `post-view.js`, `vn-map.js`, `sen-du-lieu.js`, `shop.js`, `run_local.sh`, `ban-do.test.mjs`, `sen-nhanh.test.mjs`. Trước khi đưa `preview-ui` lên, phải gộp `main` vào nó và chạy lại bộ thử.
+`preview-ui` đang được phiên khác sửa tiếp và chưa có các bản sửa này. Trước khi đưa `preview-ui` lên, phải gộp `main` vào nó (sẽ xung đột ở `config.js`, `post-view.js`, `vn-map.js`, `sen-du-lieu.js`, `shop.js`, `run_local.sh`, `ban-do.test.mjs`, `sen-nhanh.test.mjs`) rồi chạy lại bộ thử.
 
 ## Việc chủ chợ tự quyết
 - **Trang quyền riêng tư và tên thành viên:** khách chưa đăng nhập đọc được tên hiển thị và vai trò của mọi thành viên, kể cả hồ sơ riêng tư (view `public_authors`). Tên đăng nhập bằng Google/Facebook thường là tên thật.
