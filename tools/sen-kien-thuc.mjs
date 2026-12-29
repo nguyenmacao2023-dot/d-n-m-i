@@ -43,8 +43,8 @@ export function knowledge() {
   const more = MORE.map((line) => `- ${line.replace(/\{([\w.]+)\}/g, (all, key) => text(key))}`);
   return [`Thanh dưới cùng có: ${[names.market, names.living, text('nav.explore'), text('account.messages'), names.me].join(', ')}. Nút "${names.post}" nổi ở góc dưới bên phải để đăng tin.`, ...topics, '## Câu hỏi thường gặp', ...faq, '## Những thứ khác trong ứng dụng', ...more].join('\n\n');
 }
-/** Mục lục cách dùng: AI chỉ chọn mã, các bước do ứng dụng hiện (js/data/cach-dung.js). Mục "chua-…" dùng chung mã với tính năng. */
-export const index = () => HOW_TO.filter((d) => !d.without).map((d) => `${d.id}: ${d.title}`).join('\n');
+/** Mục lục cách dùng: AI chỉ chọn mã, các bước do ứng dụng hiện (js/data/cach-dung.js). Mục "chua-…" dùng chung mã với tính năng. Mục giải thích (`tell`) gửi kèm nội dung, vì người ta hay hỏi "có được không". */
+export const index = () => HOW_TO.filter((d) => !d.without).map((d) => `${d.id}: ${d.title}${d.tell ? `. ${d.steps.join(' ')}` : ''}`).join('\n');
 export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\n`;
 
 if (process.argv[1]?.endsWith('sen-kien-thuc.mjs')) writeFileSync(OUT, file());
