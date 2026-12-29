@@ -3780,6 +3780,7 @@ export default {
   'shop.boost.needHome': '上门服务只按区域显示在地图上：请在“修改”中勾选“我在家工作，只显示区域”。',
   'shop.rent.approx': '地图上的数字是大概位置，可能相差几百米。请联系房东获取地址。',
   'shop.rent.empty': '还没有发布房间。关注后有房时会知道。',
+  'shop.rent.none': '暂无房间',
   'shop.map.full': '目前没有空位',
   'shop.cancelVisit': '取消预约',
   'shop.map.lead': '店铺、服务、同胞手艺人和好去处。出租房按区域显示房间数；已认证房东有单独标记。',

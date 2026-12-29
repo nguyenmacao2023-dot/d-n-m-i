@@ -365,10 +365,11 @@
 .bare .sen, .has-action-bar .sen, body:has(.comment-bar, .vm-stage) .sen { display: none; }
 .sen.is-stroll .sen-pet { transform: translateX(-26px); transition-duration: 1.1s; }
 /* Nghỉ hoặc đang gõ: nép nửa người ra mép. */
-.sen.is-resting .sen-pet, .sen.is-tucked .sen-pet { transform: translateX(calc(48% - min(48%, var(--safe-x)))); }
-.sen.is-resting .sen-pet.is-left, .sen.is-tucked .sen-pet.is-left { transform: translateX(calc(min(48%, var(--safe-x)) - 48%)); }
+.sen.is-resting .sen-pet, .sen.is-tucked .sen-pet, body:has(#main form.form) .sen:not(.is-carried) .sen-pet { transform: translateX(calc(48% - min(48%, var(--safe-x)))); }
+.sen.is-resting .sen-pet.is-left, .sen.is-tucked .sen-pet.is-left, body:has(#main form.form) .sen:not(.is-carried) .sen-pet.is-left { transform: translateX(calc(min(48%, var(--safe-x)) - 48%)); }
 .sen.is-stroll .sen-pet.is-left { transform: translateX(26px); }
-.sen.is-tucked .sen-pet { top: 76px !important; bottom: auto !important; width: 56px; height: 56px; }
+/* Trang có biểu mẫu: mèo nép như lúc đang gõ, để không che nút Lưu. Đang được kéo đi (is-carried) thì theo ngón tay. */
+.sen.is-tucked .sen-pet, body:has(#main form.form) .sen:not(.is-carried) .sen-pet { top: 76px !important; bottom: auto !important; width: 56px; height: 56px; }
 .sen-mic { position: fixed; z-index: 20; right: calc(var(--safe-x) + 58px); bottom: calc(var(--nav-h) + var(--safe-b) + 80px); width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; background: #d92d36; font-size: 19px; cursor: pointer; box-shadow: 0 0 0 4px rgb(229 72 77 / .3); }
 .sen-mic[hidden], .sen-bubble[hidden], .sen-shade[hidden], .sen-menu[hidden] { display: none; }
 .sen-bubble { position: fixed; z-index: 21; max-width: min(290px, calc(100vw - 20px)); max-height: 45dvh; overflow-y: auto; padding: 10px 14px; border: 2px solid #f8a94a; border-radius: 18px; background: var(--surface); color: var(--text); font-size: 16px; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .2); }
@@ -474,7 +475,8 @@ body.is-touring .sen { display: none; }
 .office-art { position: relative; display: block; width: min(60%, 120px); aspect-ratio: 1; }
 .office-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .office-prop { position: absolute; inset: 0; }
-.office-room b { margin-top: 4px; font-size: 14.5px; line-height: 1.3; }
+.office-room :is(b, small) { align-self: stretch; margin-inline: -3px; background: #8a4f26; } /* nền sàn đi theo chữ: tường nhạt thì chữ trắng không đọc được */
+.office-room b { margin-top: 4px; padding-top: 2px; font-size: 14.5px; line-height: 1.3; }
 .office-room small { min-height: 2.6em; font-size: 14px; line-height: 1.3; text-wrap: balance; }
 .office > .small { margin-top: 10px; }
 body:has(.office) .sen { display: none; } /* đã có cả đội mèo; mèo nổi thì che bàn */

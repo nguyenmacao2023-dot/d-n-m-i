@@ -3780,6 +3780,7 @@ export default {
   'shop.boost.needHome': 'Dịch vụ tại nhà chỉ lên bản đồ theo khu: vào phần Sửa, tích “Tôi làm tại nhà, chỉ hiện theo khu”.',
   'shop.rent.approx': 'Số trên bản đồ là vị trí gần đúng, có thể lệch vài trăm mét. Nhắn chủ trọ để có địa chỉ.',
   'shop.rent.empty': 'Chưa đăng phòng nào. Theo dõi để biết khi có phòng.',
+  'shop.rent.none': 'Chưa có phòng nào',
   'shop.map.full': 'hiện chưa có chỗ trống',
   'shop.cancelVisit': 'Hủy hẹn',
   'shop.map.lead': 'Quán xá, dịch vụ, bà con làm nghề và chỗ đi chơi. Nhà trọ hiện số phòng theo khu; chủ trọ đã xác minh có ghim riêng.',

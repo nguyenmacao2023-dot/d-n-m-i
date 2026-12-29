@@ -66,9 +66,6 @@ export async function composePage(_, query) {
           <div class="compose-tool" data-shots>${pick('shots', 'compose.shots', 'compose.shotsHint')}</div>
         </div>
         <p class="notice" data-shot-note hidden>${icon('info')}<span>${t('compose.shotsNote')}</span></p>
-        <details class="compose-advice" data-advice><summary>${icon('info')}${t('compose.advice')}</summary>
-          <div data-examples></div><p class="muted small">${t('compose.adviceText')}</p>
-          <button type="button" class="btn btn-quiet btn-block" data-write-self>${icon('pencil')}${t('compose.writeSelf')}</button></details>
       </section>
       <section data-step="reading" hidden><div class="compose-reading"><img data-reading-shot alt="">
         <ul><li data-cut-step>${icon('check')}${t('compose.stepCut')}</li><li>${icon('sparkles')}${t('compose.stepWrite')}</li></ul></div></section>
@@ -103,6 +100,9 @@ export async function composePage(_, query) {
       ${guest && html`<div class="compose-guest" data-guest><p class="muted small quick-note">${t('fast.note')}</p><button type="button" class="text-btn" data-action="login">${t('fast.haveAccount')}</button></div>`}
       <p class="muted small compose-after" data-after></p>
       <section data-step="write">
+        <details class="compose-advice" data-advice><summary>${icon('info')}${t('compose.advice')}</summary>
+          <div data-examples></div><p class="muted small">${t('compose.adviceText')}</p>
+          <button type="button" class="btn btn-quiet btn-block" data-write-self>${icon('pencil')}${t('compose.writeSelf')}</button></details>
         <a class="btn btn-quiet btn-block" data-self href="#/dang-tin?cach=tu-dien">${icon('pencil')}${t('compose.self')}</a>
         <div class="compose-help"><h2>${t('compose.help')}</h2><ol><li>${t('compose.help1')}</li><li>${t('compose.help2')}</li><li>${t('compose.help3')}</li></ol></div>
         <details class="compose-need"><summary>${t('pw.need')}</summary>${needRow()}</details>
