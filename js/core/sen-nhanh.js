@@ -194,7 +194,7 @@ export function itemWanted(text) {
 }
 
 // Số tuyến có thật: 5, 26a, 3ax, 25bs, 701xs, mt4, n1a, h1, ap1.
-const ROUTE = '(?:mt|ap|h)\\d|n\\d[a-z]?|\\d{1,3}(?:ax|as|bs|xs|[a-z])?';
+export const ROUTE = '(?:mt|ap|h)\\d|n\\d[a-z]?|\\d{1,3}(?:ax|as|bs|xs|[a-z])?';
 const ROUTES = [new RegExp(`\\b(?:xe buyt|xe bus|bus|tuyen|xe so)(?: so| tuyen)? (${ROUTE})\\b`), new RegExp(`\\bxe ?(${ROUTE}) (?:co )?(?:di|chay(?! duoc)|qua|toi|den|ra|ve|ghe|dung|may gio|con|het)\\b`), new RegExp(`\\bgio (?:chay )?(?:cua )?xe (${ROUTE})$`), /^(?:sen oi )?(\d{1,3}(?:ax|as|bs|xs|[abcsx])) (?:di dau|(?:may gio|luc nao) (?:het|co|chay)|het (?:luc )?may gio|con (?:xe |chuyen )?khong|chay (?:may gio|tu|di|qua))/];
 /** "xe buýt 26A đi đâu", "tuyến số 3", "xe 3 chạy qua đâu" → '26a', '3', '3'. */
 export const busAsked = (text) => { const said = plain(spokenNumbers(text)); return ROUTES.map((re) => said.match(re)?.[1]).find(Boolean) ?? null; };

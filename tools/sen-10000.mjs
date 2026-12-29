@@ -96,7 +96,7 @@ const JOBS = 'phụ bếp,rửa chén,bồi bàn,phục vụ,bảo vệ,dọn ph
 /** Chấm các câu thứ k ≡ i (mod n), hoặc đúng những câu `pick(k)` chọn. */
 export async function grade(all, pick) {
   const { fold } = await import('../js/core/format.js');
-  const { dataAnswer, todayFacts } = await import('../js/services/sen-du-lieu.js');
+  const { dataAnswer, todayFacts, forgetPlace } = await import('../js/services/sen-du-lieu.js');
   const { aboutApp } = await import('../js/core/sen-app.js');
   const { isSmallTalk } = await import('../js/core/sen-nhanh.js');
   const { searchDocs, DOCS } = await import('../js/services/sen-tra.js');
@@ -114,12 +114,13 @@ export async function grade(all, pick) {
     lam: (a, w) => here(a, w) && (!w.does || has(a, w.does)),
     tin: (a, w) => links(a).includes(`danh-muc/${w.cat}`), an: (a) => /ve-dem|dia-diem|am-thuc|tin\//.test(links(a)), loai: (a, w) => (w.kind === 'remit' ? /so-gui-tien/ : /ban-do|dia-diem|ve-dem|tin\/|am-thuc|co-quan/).test(links(a)),
     bus: (a, w) => links(a).includes(`tuyen/${w.id}`), gio: (a, w) => links(a).includes(`tuyen/${w.id}`) && /\d:\d\d/.test(a.content), tram: (a, w) => /xe-buyt/.test(links(a)) && (has(a, w.name.split(/\s*[/(]/)[0]) || w.same.some((name) => has(a, name)) || (/sân bay/i.test(w.name) && has(a, 'Sân bay'))),
-    chuyen: (a, w) => /xe-buyt/.test(links(a)) && (/không có trạm/.test(a.content) ? [w.to] : [w.from, w.to]).every((x) => has(a, x.split(/\s*\/\s*/)[0]) || (/sân bay/i.test(x) && has(a, 'Sân bay'))), cau: (a, w) => w.zh.some((zh) => a.content.includes(zh)), le: (a, w) => has(a, w.name),
+    chuyen: (a, w) => (/xe-buyt/.test(links(a)) || /đi bộ từ/.test(a.content)) && (/không có trạm/.test(a.content) ? [w.to] : [w.from, w.to]).every((x) => has(a, x.split(/\s*\/\s*/)[0]) || (/sân bay/i.test(x) && has(a, 'Sân bay'))), cau: (a, w) => w.zh.some((zh) => a.content.includes(zh)), le: (a, w) => has(a, w.name),
     am: (a) => /\d/.test(a.content) && /lich/.test(links(a)), tien: (a) => /ty-gia/.test(links(a)), mua: (a) => /kham-pha\?q=|danh-muc/.test(links(a)),
   };
   const res = [];
   for (const [k, { q, loai, want: w }] of all.entries()) {
     if (!pick(k)) continue;
+    forgetPlace(); // mỗi câu là một người khác hỏi
     const a = isSmallTalk(q) ? { content: 'tán gẫu', cards: [] } : await dataAnswer(q).catch((e) => ({ content: `LỖI ${e.message}` }));
     const how = aboutApp(q)?.id ?? null;
     const docs = searchDocs(q).map((d) => d.id);

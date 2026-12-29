@@ -29,6 +29,8 @@ import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
 import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName } from './sen-noi-xe.js';
+import { rideAsked } from '../core/sen-xe.js';
+import { rideAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { readPapers } from '../core/mine.js';
@@ -44,6 +46,10 @@ function position() {
     navigator.geolocation.getCurrentPosition(({ coords }) => done({ lat: coords.latitude, lng: coords.longitude }), () => done(null), { timeout: 6000, maximumAge: 120000 });
   });
 }
+/* Chỉ lấy vị trí khi người dùng đã cho phép từ trước: không tự làm hiện hộp hỏi quyền. */
+const quietPosition = async () => ((await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state === 'granted' ? position() : null);
+/** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
+const rideFor = async (text, before = null) => { const asked = rideAsked(text, { follow: Boolean(before), keep: about?.sure ? [about.from, about.to] : null }); return asked && rideAnswer(asked, { before, locate: position, quiet: quietPosition }); };
 const dayText = (day) => say(day, { weekday: 'long', day: 'numeric', month: 'numeric' });
 const holidayLines = (today, n) => eventsFrom(today).slice(0, n).map((e) => `${e.name}: ${dayText(e.day)} (${untilText(e.day, today).toLowerCase()})`);
 function weatherLines() {
@@ -527,15 +533,18 @@ function taskPart(id, said) {
   if (/^(can|mang|dem|nop|chuan bi)( (mang|dem|nop|chuan bi|theo|nhung|cac))* (giay to gi|giay gi|gi|nhung gi)( theo)?$/.test(said)) return x.docs.length ? text_(`Dạ ${t('sen.data.taskDocs', { docs: x.docs.join('; ') })}`, [{ href: `#/co-quan?viec=${id}`, title: t('sen.data.openTask') }]) : null;
   return null;
 }
+const riding = ({ answer, ride }) => { topic = { ride, bus: ride.n || undefined }; return answer; };
 /** Câu nối với chuyện vừa đáp. Không phải thì null. */
 async function goOn(text, before) {
   const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^sen oi /, '').replace(/ (vay|a|nhi|ha|sen)$/, '');
   const keep = (answer) => { if (answer) topic ??= before; return answer; };
+  if (before.ride?.to) { const found = await rideFor(text, before.ride); if (found) return riding(found); } // đang nói chuyện đi từ đâu tới đâu thì "mấy giờ hết xe" là hỏi chuyến đó
   if (before.bus) {
     if (/^(the |vay |no )?(may gio|luc nao|khi nao) (thi )?(het|co|chay)( (xe|chuyen))?$|^(chuyen|xe) (cuoi|dau)( cung| tien)?( (la )?(may gio|luc nao))?$|^gio chay( (sao|the nao))?$|^(con|het) (xe|chuyen) (khong|chua)$|^chay (tu|toi|den) may gio$/.test(said)) return rideInfo(before.bus, true);
     const other = said.match(/^(?:con |the |vay )+(?:xe |tuyen |so |buyt )*(\d{1,3}(?:ax|as|bs|xs|[a-z])?|mt\d|n\d[a-z]?|ap1|h\d)(?: thi)?(?: sao| the nao)?$/)?.[1];
     if (other) return rideInfo(other, before.timed);
   }
+  if (before.ride && !before.ride.to) { const found = await rideFor(text, before.ride); if (found) return riding(found); }
   if (before.moon) { const day = said.match(/^(?:con |the |vay )+(?:ngay )?(?:(ram)|m[uo]ng (?:1|mot))(?: thi sao| thang nay)?$/); if (day) return keep(lunarDays({ ...before.moon, day: day[1] ? 15 : 1 })); }
   if (before.money) {
     const next = said.match(/^(?:con |the |vay )+(\d[\d ]*(?: ?(?:k|nghin|ngan|trieu|tr))?)(?: mop| dong)?(?: thi)?(?: sao| bao nhieu| duoc bao nhieu| la bao nhieu)?$/)?.[1];
@@ -565,6 +574,8 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     const next = !spot && before && await goOn(text, before);
     if (next) return next;
     if (about?.sure) goBy(about.spot);
+    const ride = await rideFor(text);
+    if (ride) return riding(ride);
     const known = factAsked(text, loose);
     if (known) return fact(known);
     if (!loose && factAsked(text, true)) return null; // chuyện dài, có số liệu riêng: đừng đưa thủ tục chung chung, để AI đọc luật

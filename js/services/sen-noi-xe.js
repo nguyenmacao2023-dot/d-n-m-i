@@ -3,7 +3,7 @@ import { t } from '../core/i18n.js';
 import { fold, clockIn } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { ZONES } from '../data/khu-vuc.js';
-import { getOffice } from '../data/gov-places.js';
+import { getOffice, officesNamed } from '../data/gov-places.js';
 import { PLACES } from '../data/places.js';
 import { loadBus, directRoutes, transferRoutes, timetable, runsAt, nearest, routesAt, readable, signName, metres } from './bus.js';
 import { kindName } from './vn-map.js';
@@ -32,24 +32,29 @@ export function placesOf(id, { from = null, area = '' } = {}) {
 }
 
 /* Tên quá chung để dò trên bản đồ, nhưng hỏi đường đi thì ai cũng hiểu là đâu. */
-const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'quan-ap', 'cho do': null };
-/** Chỗ để tính đường: { name, lat, lng }, hoặc null khi không chắc là đâu. */
-export async function rideEnd(name) {
+const HUBS = { taipa: 'tt-taipa', 'dao taipa': 'tt-taipa', cotai: 'cotai', coloane: 'lo-hoan', 'san bay': 'san-bay', 'ben pha': 'ben-pha-ngoai-cang', 'cua khau': 'cua-khau-quan-ap', 'cho do': null, pha: 'ben-pha-ngoai-cang', 'pha ngoai cang': 'ben-pha-ngoai-cang', 'pha taipa': 'ben-pha-taipa', 'pha noi cang': 'ben-pha-noi-cang', 'san bay macau': 'san-bay', 'san bay macao': 'san-bay', 'cau hzmb': 'cua-khau-hzmb', hzmb: 'cua-khau-hzmb', 'cau hong kong': 'cua-khau-hzmb', 'cua khau hong kong': 'cua-khau-hzmb', 'cau hong kong chu hai macao': 'cua-khau-hzmb', 'cong bac': 'cua-khau-quan-ap', 'hoanh cam': 'cua-khau-hoanh-cam', hengqin: 'cua-khau-hoanh-cam', 'thanh mau': 'cua-khau-thanh-mau' };
+/** Chỗ để tính đường: { name, lat, lng }, hoặc null khi không chắc là đâu. `whole`: tên người ta nói phải là trọn tên chỗ đó, không nhận một phần. */
+export async function rideEnd(name, { whole: full = false } = {}) {
   if (/^(hong kong|hk|zhuhai|chu hai|chau hai|tham quyen|shenzhen|quang chau|trung quoc)$/.test(fold(name).trim())) return null; // không ở Macao: tên trạm "cầu Hồng Kông – Chu Hải" không phải nơi người ta muốn tới
   const id = HUBS[fold(name).trim()];
   if (id) {
     const office = getOffice(id);
     const zone = !office && ZONES.find((z) => z.id === id);
-    return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1] };
+    return office ? { name: office.name, lat: office.lat, lng: office.lng } : { name: zone.vi, lat: zone.at[0], lng: zone.at[1], zone: true };
   }
   const said = await findSpot(name).catch(() => null);
   const whole = said && said.to - said.from === flat(name).split(' ').length;
   // Tâm "Khu Sân Bay" nằm giữa đường băng: tính từ nhà ga.
-  const gate = said?.spot.kind === 'zone' && getOffice(said.spot.id);
+  const gate = said?.spot.kind === 'zone' && getOffice(said.spot.id === 'quan-ap' ? 'cua-khau-quan-ap' : said.spot.id);
   if (whole && said.sure && gate?.lat) return { name: gate.name, lat: gate.lat, lng: gate.lng };
   if (whole && said.sure && said.spot.lat) return said.spot;
+  // "Trạm y tế Hắc Sa Hoàn" là một cơ quan, đừng hiểu thành cả khu Hắc Sao Bản.
+  const sign = whole ? null : await stopNamed(name, true);
+  if (sign) return sign;
+  const offices = whole ? [] : officesNamed(fold(name)).filter((o) => o.lat);
+  if (offices.length === 1) return { name: offices[0].name, lat: offices[0].lat, lng: offices[0].lng, href: offices[0].href };
   // "Chợ Patane" là tên trạm, đừng hiểu thành cả khu Patane.
-  return await stopNamed(name, said?.sure) ?? (said?.spot.lat && !said.rival ? said.spot : null);
+  return await stopNamed(name, said?.sure || full) ?? (said?.spot.lat && !said.rival && (!full || whole) ? said.spot : null);
 }
 const stopName = (stop) => readable(stop.zh) || signName(stop.zh) || stop.zh;
 const flat = (text) => fold(text).replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
