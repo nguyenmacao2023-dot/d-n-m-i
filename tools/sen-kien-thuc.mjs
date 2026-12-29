@@ -4,6 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TOPICS, LABELS } from '../js/data/guide.js';
 import { HOW_TO } from '../js/data/cach-dung.js';
+import { ALL as LAW } from '../js/data/law.js';
+import { TASKS } from '../js/data/gov-tasks.js';
 
 const root = new URL('../', import.meta.url);
 export const OUT = new URL('supabase/functions/sen/kien-thuc.ts', root);
@@ -45,6 +47,8 @@ export function knowledge() {
 }
 /** Mục lục cách dùng: AI chỉ chọn mã, các bước do ứng dụng hiện (js/data/cach-dung.js). Mục "chua-…" dùng chung mã với tính năng. Mục giải thích (`tell`) gửi kèm nội dung, vì người ta hay hỏi "có được không". */
 export const index = () => HOW_TO.filter((d) => !d.without).map((d) => `${d.id}: ${d.title}${d.tell ? `. ${d.steps.join(' ')}` : ''}`).join('\n');
-export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\n`;
+/** Mục lục luật, thủ tục: tài liệu gửi kèm không trúng thì AI chọn mã ở đây, ứng dụng hiện nguyên bài. */
+export const lawIndex = () => [...LAW.map((a) => `${a.id}: ${a.text.vi.title}`), ...TASKS.map((x) => `viec:${x.id}: ${x.titles?.[0] ?? x.title}`)].join('\n');
+export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\nexport const LAW = ${JSON.stringify(lawIndex())};\n`;
 
 if (process.argv[1]?.endsWith('sen-kien-thuc.mjs')) writeFileSync(OUT, file());

@@ -237,3 +237,11 @@ test('loại chỗ kèm tên khu, không có chữ "đâu": vẫn là hỏi ch�
   for (const q of ['mẹ mình mở quán phở ở coloane', 'mình ở coloane', 'hôm qua đi nhà thờ ở coloane về mệt quá', 'bán quán phở ở coloane']) assert.equal(wantedPlace(q), null, q);
   assert.equal(wantedPlace('quán phở ở'), null);
 });
+
+test('tỷ giá hôm nay, chỗ bán món gì', async () => {
+  const { ratesAsked } = await import('../js/core/sen-nhanh.js');
+  for (const q of ['tỷ giá hôm nay', 'ty gia hnay', 'tỷ giá tiền việt', 'tỉ giá mop bữa nay sao']) assert.ok(ratesAsked(q), q);
+  for (const q of ['xem tỷ giá ở đâu', 'tỷ giá là gì', 'tỷ giá có lên nữa không', 'app có tỷ giá không']) assert.ok(!ratesAsked(q), q);
+  for (const [q, id] of [['bánh mì việt nam bán ở đâu', 'viet'], ['chỗ nào bán rau việt nam', 'grocer'], ['ở đâu có bán bún', 'viet']]) assert.equal(wantedPlace(q)?.id, id, q);
+  for (const q of ['mình bán phở ở taipa', 'bán xe ở đâu cho lẹ', 'muốn bán bún thì đăng chỗ nào']) assert.equal(wantedPlace(q), null, q);
+});

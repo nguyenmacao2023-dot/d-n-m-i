@@ -2,12 +2,13 @@
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
-import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
+import { dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { toLunar, todayInMacao } from '../core/lunar.js';
 import { eventsFrom } from '../data/holidays.js';
+import { getArticle } from '../data/law.js';
 import { getWeather, refreshWeather, getForecast } from './weather.js';
 import { describe, warningName, degrees, weatherTime, span } from '../ui/today.js';
 import { lunarText, untilText, say } from '../ui/lunar-text.js';
@@ -81,6 +82,21 @@ async function money({ amount, from, to }) {
   const value = (amount * per(from)) / per(to);
   const show = (n, code) => `${formatNumber(code === 'VND' ? Math.round(n / 1000) * 1000 : Math.round(n * 100) / 100)} ${code}`;
   return text_(t('sen.data.money', { from: show(amount, from), to: show(value, to) }), [card]);
+}
+/** "tỷ giá hôm nay": một đồng của từng loại tiền ra tiền Việt. */
+async function rates() {
+  if (!getRates().data) await refreshRates().catch(() => {});
+  const { data } = getRates();
+  const card = [{ href: '#/ty-gia', title: t('sen.data.openRates') }];
+  if (!data) return text_(t('sen.data.noRates'), card);
+  return text_([t('sen.data.ratesToday'), ...['MOP', 'HKD', 'CNY', 'USD'].map((code) => `1 ${code} = ${formatNumber(Math.round(vndPer(data, code)))} VND`), t('sen.data.ratesNote')].join('\n'), card);
+}
+/** Bài pháp luật do AI chọn trong mục lục (tools/sen-kien-thuc.mjs): hiện đúng chữ đã viết trong ứng dụng. */
+function law(id) {
+  const a = getArticle(id, isoToday());
+  if (!a) return null;
+  const head = [t('sen.data.task', { title: a.title }), a.change];
+  return { ...text_([...head, ...a.todo.map((x, i) => (a.todo.length > 1 ? `${i + 1}. ${x}` : x)), t('sen.data.lawSource', { date: a.checked.split('-').reverse().join('/') })].join('\n'), [{ href: `#/phap-luat/${id}`, title: t('sen.data.openTask') }]), say: [...head, t('sen.data.taskSay')].join(' \n') };
 }
 function goTo(href) {
   setTimeout(() => { location.hash = href; }, 900); // để kịp đọc câu Sen nói
@@ -420,6 +436,7 @@ export async function dataAnswer(text, { loose = false } = {}) {
     if (pick) { const chosen = last.items[last.from + pick - 1]; if (chosen) return goTo(chosen.href); }
     const href = pageToOpen(text);
     if (href) return goTo(href);
+    if (ratesAsked(text)) return await rates();
     const exchange = parseMoney(text);
     if (exchange) return await money(exchange);
     const kind = dataKind(text);
@@ -433,6 +450,8 @@ export async function dataAnswer(text, { loose = false } = {}) {
 export async function lookUp(look) {
   const how = byCode(look);
   if (how) return howTo(how);
+  const page_ = look.match(/^bài: ?([\w:-]+)$/)?.[1];
+  if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
   if (pageToOpen(look) || pickNumber(look)) return null;
   // AI hay viết gọn "quán ăn" mà bỏ mất tên khu người ta vừa nói: thêm lại.
   const spot = about && spotNear(about.text, about);

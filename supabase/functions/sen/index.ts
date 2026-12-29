@@ -3,7 +3,7 @@
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
-import { HOW_TO, KNOWLEDGE, TOPIC_IDS } from "./kien-thuc.ts";
+import { HOW_TO, KNOWLEDGE, LAW, TOPIC_IDS } from "./kien-thuc.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -151,7 +151,14 @@ Mẫu:
 - "đang nói thì im re" → look "cách: goi-thoai"
 - "mua máy mới sợ mất hết" → look "cách: dang-nhap-nhanh"
 - "nhỏ đó nhắn hoài mệt ghê" → look "cách: chan-nguoi"
-Chuyện không dính tới ứng dụng thì vẫn như các lời dặn ở trên.`;
+Chuyện không dính tới ứng dụng thì vẫn như các lời dặn ở trên.
+
+MỤC LỤC LUẬT VÀ THỦ TỤC (mã: chuyện gì)
+${LAW}
+Hỏi luật, lương, chủ thuê, thẻ xanh, hộ chiếu, visa, khám bệnh, bị lừa, gặp nạn:
+- TÀI LIỆU có mục đúng chuyện: trả lời thẳng theo mục đó, look để rỗng.
+- TÀI LIỆU không có mà MỤC LỤC này có mục nói đúng chuyện: look ghi "bài: mã", ví dụ "bài: viec:mat-ho-chieu". Ứng dụng hiện nguyên bài ngay dưới, nên reply chỉ một câu ngắn hỏi thăm hay dẫn vào, không tự nói luật, không nêu con số.
+- Không mục nào nói đúng chuyện: nói thật là Sen chưa có thông tin chắc rồi chỉ nơi hỏi như đã dặn; đừng ghi bài gần giống.`;
 
 // DeepSeek chỉ bảo đảm trả JSON khi lời dặn có nói tới JSON và đưa mẫu.
 const FORMAT = `Trả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu {"reply": "câu trả lời", "topic": "bus", "look": "", "offer": "", "use": []}. topic là một trong: ${TOPIC_IDS.join(", ")}, hoặc chuỗi rỗng.`;
