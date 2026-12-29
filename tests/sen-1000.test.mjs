@@ -25,6 +25,7 @@ async function instant(q) {
   if (isSmallTalk(q)) return 'ai';
   const a = await dataAnswer(q);
   if (!a) return aboutApp(q) || !quickTopic(q) ? 'ai' : `mo:${quickTopic(q)}`;
+  if (a.fact) return `y:${a.fact}`; // ý ngắn đã đọc ở trang chính thức (js/data/hoi-dap.js)
   const href = a.cards?.[0]?.href ?? '';
   if (href.startsWith('tel:999')) return 'sos';
   if (href.includes('?viec=')) return `viec:${href.split('=')[1]}`;

@@ -2,7 +2,8 @@
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
-import { relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
+import { factAsked } from '../core/sen-doi-song.js';
+import { isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -59,7 +60,9 @@ const reply = (intro, items, more) => ({ content: [intro, ...items.map((x, i) =>
 // Danh sách vừa đưa ra, để hỏi tiếp "còn nữa không" hay "cái thứ hai".
 let last = null; // { intro, items, more, from }
 const text_ = (content, cards = []) => ({ content, topic: '', cards });
-export { aboutApp };
+export { aboutApp, factAsked };
+/** Câu tán gẫu thì để AI tự nói. "ê sen mấy tuổi được vào casino" là hỏi thật, không phải hỏi tuổi Sen. `heard` là câu đã qua hear(). */
+export const smallTalk = (text, heard) => !factAsked(heard) && (isSmallTalk(text) || isSmallTalk(heard));
 function howTo(d) {
   const steps = d.steps.map((x, i) => (d.tell || d.steps.length < 2 ? x : `${i + 1}. ${x}`));
   const answer = text_([t(d.tell ? 'sen.tellIntro' : 'sen.quickIntro'), ...steps].join('\n'));
@@ -104,6 +107,10 @@ function law(id) {
   const head = [t('sen.data.task', { title: a.title }), a.change];
   return { ...text_([...head, ...a.todo.map((x, i) => (a.todo.length > 1 ? `${i + 1}. ${x}` : x)), t('sen.data.lawSource', { date: a.checked.split('-').reverse().join('/') })].join('\n'), [{ href: `#/phap-luat/${id}`, title: t('sen.data.openTask') }]), say: [...head, t('sen.data.taskSay')].join(' \n') };
 }
+/** Chuyện bà con hay hỏi (js/data/hoi-dap.js): đáp ngay bằng một hai câu, kèm nút đọc đủ. */
+function fact(f) {
+  return { ...text_(`${f.a}\n${t('sen.data.factFrom', { date: f.checked.split('-').reverse().join('/') })}`, [{ href: f.law ? `#/phap-luat/${f.law}` : f.href, title: f.go ?? t('sen.data.readMore') }]), say: f.a, fact: f.id };
+}
 function goTo(href) {
   setTimeout(() => { location.hash = href; }, 900); // để kịp đọc câu Sen nói
   return text_(t('sen.data.opening'), [{ href, title: t('sen.data.openNow') }]);
@@ -116,12 +123,13 @@ function emergency(text) {
   const fire = /\bcuc cuu hoa\b/.test(said) && !/\b(chay|goi|keu)\b/.test(said) && office(getOffice('cuu-hoa'), detailAsked(text));
   if (fire) return { ...sos(), content: `${t('sen.data.sos')}\n${fire.content}`, cards: [...sos().cards, ...fire.cards] };
   const more = /\btieng (quang|hoa|macao)\b|\bvoi nguoi (ban xu|macao|macau|quang|hoa)\b/.test(said) ? phrase(phraseAsked(text) ?? '', false, text)
-    : /\bcap cuu\b/.test(said) && /\b(giay to|thu tuc|(ton|mat|het|bao) (bao )?(nhieu|lau)|o dau|cach|huong dan|can gi)\b/.test(said) ? task('cap-cuu') : null;
+    : /\bcap cuu\b/.test(said) && /\b(giay to|thu tuc|(ton|mat|het|bao) (bao )?(nhieu|lau)|o dau|cach|huong dan|can gi)\b/.test(said) ? task('cap-cuu')
+    : factAsked(text)?.id === 'tai-nan-lao-dong' ? fact(factAsked(text)) : null; // bị thương khi làm việc: số gọi ngay, rồi mới tới chuyện báo chủ, tiền thuốc
   if (isBeaten(text)) { // đưa số gọi ngay, kèm trang chỉ nơi giúp và chỗ tạm lánh
     const help = TASKS.find((x) => x.id === 'gap-kho-khan');
     return help ? { ...sos(), cards: [...sos().cards, { href: `#/co-quan?viec=${help.id}`, title: help.title }] } : sos();
   }
-  return more ? { ...sos(), content: `${t('sen.data.sos')}\n${more.content}`, ...(more.yue && { yue: more.yue }) } : sos();
+  return more ? { ...sos(), content: `${t('sen.data.sos')}\n${more.content}`, cards: [...sos().cards, ...(more.fact ? more.cards : [])], ...(more.yue && { yue: more.yue }) } : sos();
 }
 const sos = () => text_(t('sen.data.sos'), SOS_LINES.slice(0, 3).map(([number]) => ({ href: `tel:${number}`, title: t('sen.data.call', { n: number }) })));
 
@@ -557,6 +565,8 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     const next = !spot && before && await goOn(text, before);
     if (next) return next;
     if (about?.sure) goBy(about.spot);
+    const known = factAsked(text);
+    if (known) return fact(known);
     // Gọi đúng tên một nơi: "trạm y tế Fai Chi Kei" không phải hỏi chung chuyện khám bệnh, "số điện thoại Công viên Hà Hiền" không phải hỏi số trong tin.
     const exact = about?.sure && about.spot.kind !== 'zone' && !tripAsked(text) && placeAsked(text, about);
     if (exact) { topic = { want: detailAsked(text) }; return detail(about.spot, topic.want) ?? place(about); }
@@ -638,7 +648,7 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
   }
 }
 
-const RENTING = /\b(chu (nha|tro|phong)|coc (nha|phong|tro)|(tien|tra|giu) coc|thue (nha|phong|tro))\b/; // chuyện thuê nhà, ứng dụng chưa có bài nào
+const RENTING = /\b(chu (nha|tro|phong)|coc (nha|phong|tro)|(tien|tra|giu) coc|thue (nha|phong|tro))\b/; // chuyện thuê nhà: AI hay chọn nhầm bài khiếu nại lao động
 const EAT = ['viet', 'cafe', 'bar', 'grocer', 'market'];
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
 export async function lookUp(look, text = look, before = '') {
@@ -647,7 +657,7 @@ export async function lookUp(look, text = look, before = '') {
   const steps = topicSteps(look.match(/^cách: ?([a-z-]+)$/)?.[1]);
   if (steps) return steps;
   const page_ = look.match(/^bài: ?([\w:-]+)$/)?.[1];
-  if (/^viec:.*lao-dong$/.test(page_) && RENTING.test(fold(text))) return null;
+  if (/^viec:.*lao-dong$/.test(page_) && RENTING.test(fold(text))) return law('thue-nha');
   if (page_ === 'viec:dua-gia-dinh' && /\b(choi|tham|du lich)\b/.test(fold(text))) return null; // qua chơi khác với xin ở cùng
   if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
   if (pageToOpen(look) || pickNumber(look)) return null;

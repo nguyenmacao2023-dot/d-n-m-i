@@ -345,6 +345,232 @@
     "Đối chiếu với trang chính thức ngày 23/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
    ]
   ],
+  "tang-ca": [
+   "Làm thêm giờ, làm đêm: được trả thêm bao nhiêu",
+   "Bình thường mỗi ngày không quá 8 giờ, mỗi tuần không quá 48 giờ. Làm thêm giờ do hai bên thỏa thuận trước: mỗi giờ được cộng 20%. Chủ bắt buộc làm thêm trong ba trường hợp luật cho phép (việc bất khả kháng, chủ sắp bị thiệt hại lớn, việc tăng đột ngột không lường trước được): mỗi giờ cộng 50% và được nghỉ bù có lương. Làm từ 0 giờ đến 6 giờ sáng được cộng 20% nếu chỉ tạm thời bị xếp làm đêm; người được thuê để làm ca đêm ngay từ đầu thì không có khoản này.",
+   null,
+   [
+    "Ai cần biết: Cả người địa phương và người giữ thẻ xanh.",
+    "Cách tính một giờ: lương cơ bản tháng chia 30 rồi chia 8. Lương 12.000 MOP thì một giờ là 50 MOP; làm thêm tự nguyện được 60 MOP, bị bắt buộc được 75 MOP.",
+    "Làm thêm tự nguyện phải có giấy hay tin nhắn chứng minh hai bên đồng ý. Giữ lại những thứ đó.",
+    "Giữa ca phải được nghỉ liền ít nhất 30 phút để không làm quá 5 giờ liên tục. Mỗi ngày phải có ít nhất 10 giờ nghỉ liền, cộng lại không dưới 12 giờ.",
+    "Hỏi Cục Lao động (DSAL): 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "ngay-nghi-ngay-le": [
+   "Ngày nghỉ tuần và 10 ngày lễ bắt buộc: đi làm thì được bù gì",
+   "Mỗi tuần được nghỉ một ngày. Có 10 ngày lễ bắt buộc được nghỉ có lương: 1/1, mùng 1, mùng 2, mùng 3 Tết, Thanh minh, 1/5, ngày sau Trung thu, 1/10, Trùng cửu và 20/12. Người lãnh lương tháng đi làm ngày lễ thì ngoài lương tháng còn được một trong ba cách: thêm 1 ngày lương và 1 ngày nghỉ bù, hoặc thêm 2 ngày lương, hoặc 2 ngày nghỉ bù. Làm ngày nghỉ tuần: tự nguyện thì được thêm 1 ngày lương hoặc 1 ngày nghỉ bù; chủ bắt làm thì được thêm 1 ngày lương và 1 ngày nghỉ bù, hoặc 2 ngày nghỉ bù.",
+   null,
+   [
+    "Ai cần biết: Cả người địa phương và người giữ thẻ xanh, kể cả người giúp việc nhà.",
+    "Lễ trùng ngày nghỉ tuần thì trong 30 ngày sau đó chủ phải cho nghỉ bù ngày nghỉ tuần.",
+    "Nghỉ bù của ngày nghỉ tuần nằm trong 30 ngày, của ngày lễ nằm trong 3 tháng. Chủ phải báo ngày nghỉ bù trước 3 ngày.",
+    "Lương tháng đã gồm tiền của ngày nghỉ tuần, ngày lễ, phép năm và 6 ngày ốm, nên nghỉ những ngày đó không bị trừ lương.",
+    "Hỏi Cục Lao động (DSAL): 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "nghi-truoc-han": [
+   "Nghỉ hoặc bị cho nghỉ trước khi hết hợp đồng: báo trước mấy ngày, được đền bao nhiêu",
+   "Người giữ thẻ xanh thử việc 30 ngày; trong thời gian đó hai bên đều được dừng, không cần lý do, không phải đền, không phải báo trước (trừ khi đã ký thỏa thuận khác). Hết thử việc, hợp đồng không ghi gì khác thì chủ phải báo trước 15 ngày, người làm báo trước 7 ngày; thiếu ngày nào đền lương ngày đó. Chủ cho nghỉ không có lý do chính đáng khi hợp đồng còn hạn thì phải đền 3 ngày lương cơ bản cho mỗi tháng còn lại, chưa đủ tháng vẫn tính một tháng.",
+   null,
+   [
+    "Ai cần biết: Người lao động nước ngoài (thẻ xanh) và chủ.",
+    "Ví dụ hợp đồng còn 7 tháng: 7 nhân 3 là 21 ngày lương. Chủ không báo trước thì cộng thêm 15 ngày lương.",
+    "Nghỉ kiểu nào thì chủ cũng phải trả tiền đi lại để về nơi thường trú, tiền phép năm chưa nghỉ và lương còn thiếu, trong 9 ngày làm việc.",
+    "Người làm được nghỉ ngay và vẫn được đền nếu có lý do chính đáng: hai kỳ liền bị trả lương trễ hoặc thiếu, bị đánh, bị xúc phạm, bị đổi điều kiện làm việc lớn. Phải báo bằng giấy trong 30 ngày.",
+    "Chủ được đuổi mà không đền nếu người làm nghỉ không phép quá 3 ngày liền hoặc 5 ngày rời trong một năm, đánh hay chửi người khác, thường xuyên đi trễ về sớm.",
+    "Hỏi Cục Lao động (DSAL): 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "tra-luong-tru-luong": [
+   "Lương phải vào tài khoản ngân hàng Macao, trả trong 9 ngày làm việc, không được trừ tùy ý",
+   "Lương của người giữ thẻ xanh chỉ được trả bằng cách chuyển vào tài khoản ngân hàng Macao đứng tên người đó, bằng tiền MOP. Trả tiền mặt hay séc là vi phạm, chủ bị phạt 5.000 đến 10.000 MOP cho mỗi người. Lương phải trả trong 9 ngày làm việc kể từ ngày cuối của kỳ lương. Chủ không được tự trừ lương, trừ những khoản luật cho: tiền an sinh xã hội, ngày nghỉ không lương, khoản tòa án quyết định, tiền ứng trước, và đồ đạc của chủ bị hư do lỗi của người làm.",
+   null,
+   [
+    "Ai cần biết: Người giữ thẻ xanh và chủ.",
+    "Tiền ứng trước và tiền đền đồ hư cộng lại mỗi kỳ không được trừ quá một phần sáu lương cơ bản.",
+    "Mỗi lần trả lương phải có phiếu lương ghi rõ từng khoản. Giữ lại phiếu và sao kê ngân hàng.",
+    "Bị trả thiếu, trả trễ hay trừ sai thì tới Cục Lao động khiếu nại, tầng 1, thứ hai đến thứ sáu, 9:00-13:00 và 14:30-19:30, hoặc gọi 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "cho-o-giay-to": [
+   "Quyền của người giữ thẻ xanh: chỗ ở, hợp đồng giấy, tự giữ hộ chiếu, tiền về nước",
+   "Chủ phải cho chỗ ở phù hợp, hoặc trả ít nhất 500 MOP tiền nhà mỗi tháng. Khoản tiền nhà này không tính vào lương cơ bản. Hợp đồng phải làm bằng giấy, hai bản, mỗi bên giữ một bản. Giấy tờ tùy thân và đồ đạc của mình thì mình tự giữ, không ai được thu giữ. Khi hết quan hệ lao động, chủ phải trả tiền đi lại để về nơi thường trú.",
+   null,
+   [
+    "Ai cần biết: Mọi người lao động nước ngoài, gồm cả người giúp việc nhà.",
+    "Chỗ ở chủ lo phải có giường, tủ quần áo, chỗ vệ sinh và giữ được riêng tư.",
+    "Chưa có bản hợp đồng của mình thì yêu cầu chủ đưa.",
+    "Ai giữ hộ chiếu hay thẻ của bạn mà không trả thì gọi Cục Lao động 2871 7810, đường dây chống cưỡng bức lao động 2871 7790, hoặc cảnh sát 999.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "giup-viec-nha": [
+   "Người giúp việc nhà: giờ làm, ngày nghỉ, chỗ được làm, lương",
+   "Mỗi tuần được nghỉ một ngày (hoặc 4 ngày trong 4 tuần), 10 ngày lễ bắt buộc, và ít nhất 6 ngày phép có lương sau một năm. Bình thường không làm quá 8 giờ một ngày; hai bên có thể ký thỏa thuận không theo giờ cố định, nhưng vẫn phải đủ giờ nghỉ mỗi ngày và đủ ngày nghỉ. Lương tối thiểu chung không áp dụng cho nghề này; lương không được thấp hơn mức ghi trong giấy phép thuê của chủ. Chỉ được làm ở địa chỉ chủ đã khai và được Cục Lao động duyệt, không làm cho người thân hay bạn của chủ.",
+   null,
+   [
+    "Ai cần biết: Người giúp việc nhà giữ thẻ xanh và chủ nhà.",
+    "Làm thêm nhà khác bị phạt tối đa 10.000 MOP. Đi bán hàng bị phạt tối đa 50.000 MOP. Chủ bắt làm chỗ khác cũng bị phạt.",
+    "Chưa có giấy phép mà đi \"thử việc\" là lao động trái phép, cả hai bên bị phạt.",
+    "Bị ép làm ở nhà khác, không cho ngày nghỉ hay trả thiếu lương thì gọi Cục Lao động 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "the-xanh-chi-lam-dung-viec": [
+   "Thẻ xanh chỉ làm đúng chủ, đúng việc: tự buôn bán bị phạt tới 50.000 MOP",
+   "Người giữ thẻ xanh chỉ được làm cho chủ ghi trên thẻ, đúng công việc ghi trên thẻ; thẻ có ghi nơi làm thì không làm ở nơi khác. Làm sai việc hoặc sai chủ bị phạt tối đa 10.000 MOP. Không được tự làm ăn kiếm lời như buôn bán, xách hàng thuê, nhận việc riêng hay tự mở tiệm: bị phạt tối đa 50.000 MOP và có thể bị cấm làm việc ở Macao 2 năm.",
+   null,
+   [
+    "Ai cần biết: Mọi người giữ thẻ xanh, và chủ thuê họ.",
+    "Luôn mang thẻ xanh bên mình.",
+    "Chủ bảo làm việc khác với việc ghi trên thẻ thì hỏi lại trước khi nhận: cả chủ cũng bị phạt.",
+    "Không chắc việc mình định làm có được phép không thì hỏi Cục Lao động 2871 7810 trước.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "tai-nan-lao-dong": [
+   "Tai nạn khi đang làm việc: báo chủ trong 24 giờ, được trả tiền thuốc và hai phần ba lương",
+   "Bị thương khi làm việc, nặng hay nhẹ, người bị thương hoặc người nhà phải báo cho chủ trong vòng 24 giờ, bằng lời hoặc bằng giấy. Trong thời gian nghỉ vì tai nạn được trả hai phần ba lương, được trả tiền chữa trị (tối đa 3,15 triệu MOP), và được bồi thường theo luật nếu bị thương tật.",
+   null,
+   [
+    "Ai cần biết: Cả người địa phương và người giữ thẻ xanh.",
+    "Bị nặng thì gọi 999 hoặc tới cấp cứu trước, báo chủ sau.",
+    "Chữa ở nơi khác ngoài bệnh viện, trạm y tế ở Macao thì mỗi ngày chỉ được trả tối đa 300 MOP.",
+    "Khám ở bệnh viện công hay trạm y tế có thể xin ghi nợ tiền chữa trong lúc chờ bồi thường, hỏi 8390 5000.",
+    "Đang nghỉ vì tai nạn lao động thì chủ không được cho nghỉ việc nếu không có lý do chính đáng.",
+    "Chủ không chịu báo hay không trả: gọi Cục Lao động 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "nghi-om": [
+   "Nghỉ ốm và nghỉ không phép: 6 ngày ốm có lương, cần giấy bác sĩ",
+   "Hết thử việc, mỗi năm được 6 ngày nghỉ ốm có lương nếu có giấy bác sĩ. Bệnh lâu hơn vẫn được nghỉ, tối đa 30 ngày liền hoặc 45 ngày rời trong một năm, nhưng những ngày sau 6 ngày đó không có lương. Nghỉ không có lý do được chấp nhận quá 3 ngày liền hoặc 5 ngày rời trong một năm thì chủ được đuổi mà không phải đền.",
+   null,
+   [
+    "Ai cần biết: Cả người địa phương và người giữ thẻ xanh.",
+    "Báo cho chủ càng sớm càng tốt và lấy giấy của bác sĩ có giấy phép hành nghề ở Macao, hoặc bác sĩ mà chủ chấp nhận.",
+    "Không báo hoặc không có giấy thì chủ được lấy lại tiền lương của ngày đó.",
+    "Bị đuổi vì nghỉ không phép còn có thể bị cấm làm việc ở Macao 6 tháng.",
+    "Nghỉ khi người thân qua đời được 3 ngày làm việc, cưới được 6 ngày làm việc: tính là nghỉ có lý do.",
+    "Hỏi Cục Lao động (DSAL): 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "bao-so-8-di-lam": [
+   "Bão số 8: có phải đi làm không, lương tính sao",
+   "Luật lao động không quy định riêng chuyện đi làm khi có bão. Cục Lao động khuyên hai bên thỏa thuận trước bằng giấy: có phải đi làm không, lương, xe đưa đón, khi nào đi làm lại. Chủ cần người làm khi treo bão số 8 trở lên thì nên lo xe đưa đón, không có xe thì trả tiền đi lại hợp lý, và có thể trả thêm trợ cấp. Không đi làm được vì khó khăn thật thì tính là nghỉ có lý do: ngày đó có thể không có lương, nhưng chủ được khuyên xem xét không trừ, và không được trừ các khoản trợ cấp thường ngày.",
+   null,
+   [
+    "Ai cần biết: Mọi người đi làm ở Macao. Đây là hướng dẫn, không phải điều luật bắt buộc.",
+    "Hỏi chủ trước mùa bão xem số 8 thì làm hay nghỉ, và giữ tin nhắn trả lời.",
+    "Đang làm mà treo số 8, trời quá xấu không về được thì chủ phải sắp chỗ an toàn cho nghỉ.",
+    "Làm quá giờ trong ngày bão vẫn được tính tiền tăng ca.",
+    "Hỏi Cục Lao động (DSAL): 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "moi-gioi-macao": [
+   "Công ty môi giới ở Macao: thu của người làm tối đa nửa tháng lương đầu, sau 60 ngày",
+   "Công ty môi giới có giấy phép ở Macao chỉ được thu của người làm tổng cộng không quá 50% lương cơ bản tháng đầu ghi trong hợp đồng, thu một lần, sau khi đã làm đủ 60 ngày. Làm chưa đủ 60 ngày mà nghỉ thì thu vào ngày nghỉ. Gia hạn thẻ xanh cho cùng một chủ thì không được thu tiền của người làm. Công ty môi giới không được giữ giấy tờ hay tài sản của người tìm việc.",
+   null,
+   [
+    "Ai cần biết: Người tìm việc qua môi giới ở Macao.",
+    "Đòi biên nhận ghi rõ tên công ty, số giấy phép và từng khoản tiền. Mỗi bên giữ một bản.",
+    "Đang thử việc mà bị chủ cho nghỉ thì được trả lại 50% phí, trong 3 ngày từ khi gửi yêu cầu bằng giấy.",
+    "Bị thu quá mức hay bị giữ giấy tờ: gọi Cục Lao động 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "mua-the-xanh-gia": [
+   "Mua thẻ xanh, làm hợp đồng giả: cả người mua lẫn người bán đều bị bắt",
+   "Tháng 9/2026 Cảnh sát Tư pháp bắt 11 người trong một vụ bán suất lao động nước ngoài: chủ và quản lý công ty, người dắt mối, và 7 người giữ thẻ xanh có tên trong công ty nhưng không làm việc ở đó. Mỗi người mua đã trả 45.000 nhân dân tệ lần đầu và 36.000 nhân dân tệ mỗi năm. Tất cả bị chuyển sang Viện Kiểm sát vì khai gian để lấy giấy phép.",
+   null,
+   [
+    "Ai cần biết: Người được mời \"mua thẻ xanh\", \"đứng tên giùm\", hoặc có thẻ mà không làm đúng nơi ghi trên thẻ.",
+    "Không trả tiền để có tên trong một công ty mà mình không làm.",
+    "Không nhận tiền để dắt mối hay đứng tên giùm.",
+    "Báo tin: Cảnh sát Tư pháp 993, Cục Lao động 2871 7810.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "doi-tien-casino": [
+   "Đổi tiền lậu quanh sòng bài là phạm tội",
+   "Tháng 6/2026 Cảnh sát Tư pháp bắt hai người đổi nhân dân tệ lấy tiền mặt, phỉnh đô la Hồng Kông cho khách chơi trong sòng bài. Họ lời khoảng 120 đô la Hồng Kông cho mỗi 10.000 đô la, và bị chuyển sang Viện Kiểm sát về tội kinh doanh đổi tiền trái phép để đánh bạc. Tiền mặt, phỉnh và điện thoại mang theo đều bị thu.",
+   null,
+   [
+    "Ai cần biết: Người được rủ làm thêm nghề đổi tiền, giữ tiền hay chuyển khoản giùm ở sòng bài.",
+    "Đổi tiền ở ngân hàng hoặc quầy đổi tiền có giấy phép, lấy biên nhận.",
+    "Không cho mượn tài khoản hay mã QR để người khác nhận tiền đổi.",
+    "Báo tin: Cảnh sát Tư pháp 993.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "thue-nha": [
+   "Thuê nhà ở Macao: cọc tối đa 2 tháng, chữ ký phải công chứng, ở chưa đủ 3 năm chủ không được đòi nhà",
+   "Bộ luật Dân sự (sửa bởi Luật 13/2017): hợp đồng thuê nhà phải làm bằng giấy và chữ ký của hai bên phải được công chứng nhận. Chủ nhà chỉ được thu trước một tháng tiền nhà và giữ cọc bằng hai tháng tiền nhà. Hết hợp đồng mà tính từ ngày bắt đầu thuê chưa đủ 3 năm thì chủ nhà không được tự ý chấm dứt.",
+   null,
+   [
+    "Ai cần biết: Người thuê nhà để ở và chủ nhà, với hợp đồng ký từ ngày 18/2/2018.",
+    "Đủ 3 năm rồi, chủ muốn lấy lại nhà khi hết hạn phải báo bằng giấy: trước 30 ngày nếu hợp đồng từ 3 tháng đến dưới 1 năm, trước 90 ngày nếu từ 1 đến dưới 6 năm.",
+    "Người thuê muốn trả nhà sớm: báo bằng giấy trước 90 ngày (hợp đồng có thể ghi ngắn hơn) và đền một tháng tiền nhà nếu hợp đồng không ghi khác, nhiều nhất hai tháng.",
+    "Giữ hợp đồng, giấy chuyển tiền cọc, và chụp ảnh nhà lúc nhận.",
+    "Đang tranh chấp thì hỏi luật sư hoặc Cục Pháp vụ (DSAJ); bài này chỉ tóm tắt.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "on-ao-ban-dem": [
+   "Ồn ào trong nhà từ 22 giờ đến 9 giờ sáng: phạt 1.000 đến 2.000 MOP",
+   "Luật 8/2014: từ 22 giờ đến 9 giờ sáng hôm sau, trong tòa nhà có người ở không được gây ồn làm phiền người khác, như hát karaoke, mở nhạc to, chơi nhạc cụ, tụ tập. Cũng không được để thú nuôi kêu ồn. Vi phạm bị phạt 1.000 đến 2.000 MOP. Khoan đục, sửa nhà gây ồn bị cấm cả ngày chủ nhật và ngày lễ, và từ 19 giờ đến 9 giờ sáng ngày thường; phạt 5.000 đến 10.000 MOP.",
+   null,
+   [
+    "Ai cần biết: Mọi người ở nhà thuê, phòng trọ, chung cư.",
+    "Hàng xóm ồn quá thì gọi Cảnh sát An ninh Công cộng: 2857 3333.",
+    "Có tiệc hay hát hò thì dừng trước 22 giờ.",
+    "Muốn khoan tường, đóng đồ: làm từ 9 giờ đến 19 giờ các ngày thường.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "thuoc-la-dien-tu": [
+   "Thuốc lá điện tử: từ 1/1/2027 mang qua cửa khẩu phạt 10.000 MOP",
+   "Luật 10/2026: từ ngày 1/1/2027, mang thuốc lá điện tử vào hoặc ra khỏi Macao bị phạt 10.000 MOP, trước đó là 4.000 MOP. Từ ngày 1/7/2027, ai cầm hoặc hút thuốc lá điện tử ở ngoài nhà ở đều bị phạt 1.500 MOP, kể cả khách du lịch. Hút thuốc lá thường ở nơi cấm bị phạt 1.500 MOP: hầu hết nơi trong nhà mở cho công chúng, trạm xe buýt, trạm taxi và trong vòng 10 mét quanh trạm.",
+   null,
+   [
+    "Ai cần biết: Mọi người, cả người ở Macao lẫn khách.",
+    "Về Việt Nam sang lại thì đừng để vape, pod trong hành lý.",
+    "Muốn bỏ: có thùng thu ở 13 nơi, gồm các trạm y tế và Bệnh viện Nhân Bá Tước, đến ngày 30/6/2027.",
+    "Hỏi Cục Y tế: 2855 6789.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "tien-mat-qua-hai-quan": [
+   "Mang từ 120.000 MOP tiền mặt vào Macao phải khai hải quan",
+   "Vào Macao mà mang tiền mặt hay séc, ngân phiếu trị giá từ 120.000 MOP trở lên (tính cả ngoại tệ đổi ra) thì phải đi lối đỏ và khai với hải quan. Lúc rời Macao, hải quan hỏi thì phải khai thật. Không khai hoặc khai sai bị phạt 1% đến 5% của phần vượt mức, ít nhất 1.000 MOP và nhiều nhất 500.000 MOP.",
+   null,
+   [
+    "Ai cần biết: Mọi người qua cửa khẩu Macao.",
+    "Khai thì không mất tiền và không bị cấm mang; luật chỉ yêu cầu báo.",
+    "Xin một bản tờ khai có dấu hải quan để giữ.",
+    "Nơi đến còn có quy định riêng: hỏi hải quan nước đó trước khi mang nhiều tiền.",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
+  "vao-casino": [
+   "Vào sòng bài: đủ 21 tuổi; người làm trong sòng bài hết ca không được vào",
+   "Chưa đủ 21 tuổi không được vào sòng bài và không được làm việc trong đó. Nhân viên làm trong sòng bài (bàn chơi, máy, quầy thu ngân, tiếp khách, ăn uống, vệ sinh, bảo vệ, giám sát) cũng không được vào sòng bài khi không làm việc, trừ ba ngày đầu Tết Nguyên đán. Vi phạm bị phạt 1.000 đến 10.000 MOP.",
+   null,
+   [
+    "Ai cần biết: Khách, và người đang làm việc trong các sòng bài.",
+    "Bên trong có thể bị hỏi giấy tờ; không đưa cũng bị phạt.",
+    "Nhân viên không bao giờ được chơi ở sòng bài của chính chủ mình, kể cả nhờ người khác chơi giùm.",
+    "Muốn tự cấm mình hoặc xin cấm người nhà vào sòng bài: nộp đơn ở Cục Thanh tra Cờ bạc (DICJ).",
+    "Đối chiếu với trang chính thức ngày 29/12/2026. Bản tóm tắt, không phải tư vấn pháp lý."
+   ]
+  ],
   "vn-khieu-nai-cong-ty-dua-di": [
    "Khiếu nại công ty đưa đi làm nước ngoài: thời hạn và nơi nhận đơn",
    "Người đi làm ở nước ngoài theo hợp đồng được khiếu nại quyết định, việc làm của công ty Việt Nam đưa mình đi. Lần đầu: gửi người đại diện theo pháp luật của công ty trong 90 ngày kể từ khi biết sự việc; công ty phải báo thụ lý trong 7 ngày làm việc và giải quyết trong 30 ngày (việc phức tạp 45 ngày). Không đồng ý hoặc quá hạn không được giải quyết: trong 30 ngày, khiếu nại lần hai tới Cục trưởng Cục Quản lý lao động ngoài nước (Bộ Nội vụ), hoặc khởi kiện ra tòa.",
