@@ -443,3 +443,4 @@ Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
 - `lotus-flower-in-full-bloom.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Golden_Lotus_Square_05-09-2023.jpg
 - `mong-ha-villas.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mong-Ha_Villas_26-08-2023.jpg
 - `statue-of-xian-xinghai.webp`: No1lovesu, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E5%86%BC%E6%98%9F%E6%B5%B7%E7%B4%80%E5%BF%B5%E9%8A%85%E5%83%8F.jpg
+- `san-kio-garden.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:San_Kio_Garden_05-04-2024(1).jpg
