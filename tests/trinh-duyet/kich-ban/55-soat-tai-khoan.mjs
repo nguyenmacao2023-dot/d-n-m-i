@@ -88,4 +88,19 @@ export default [
     await x.until(() => x.s.calls(/rpc\/near_off/).length === 1, 'Hình vẫn còn trên bản đồ');
     await x.until(() => x.s.calls(/auth\/v1\/logout/).length === 1, 'Chưa đăng xuất trên máy chủ');
   }],
+  ['dịch qua máy chủ khi đã hết lượt: nói phải đợi, không chỉ "chưa dịch được"', async (x) => {
+    x.allow(/Failed to load resource|Không dịch được/);
+    const c = x.s.rpc('start_direct_conversation', { p_user: WHO.minh }, WHO.lan);
+    x.s.rpc('send_message', { p_conversation: c, p_body: '請問還有房間嗎', p_client_id: 'h1' }, WHO.lan);
+    const page = await x.open('#/', { user: WHO.minh, store: { 'dich-dong-y-ai': WHO.minh } });
+    await page.route('**/functions/v1/dich', async (route) => {
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+      if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; }
+      await route.fulfill({ status: 429, headers, json: { error_code: 'too_many' } });
+    });
+    await page.evaluate(() => { delete window.Translator; });
+    await x.go(page, `#/tro-chuyen/${c}`);
+    await page.locator('[data-chat] [data-tr]').first().click();
+    await page.locator('[data-chat] [data-tr-out]').getByText(x.t('chat.trLimit')).waitFor();
+  }],
 ];

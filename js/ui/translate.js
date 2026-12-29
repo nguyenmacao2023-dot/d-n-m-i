@@ -31,7 +31,7 @@ const PANEL = {
   tap: (s) => html`<p class="tr-note">${t('chat.trTap', { from: nameOf(s.from) })}</p>${button('from', t('chat.trTapDo'), s.from)}`,
   pair: (s, text) => html`<p class="tr-note">${t('chat.trPair', { from: nameOf(s.from), to: nameOf(targetOf(lang)) })}</p><div class="btn-row">${copyButton(text)}${other()}</div>`,
   none: (s, text) => html`<p class="tr-note">${t('chat.trNone')}</p>${copyButton(text)}`,
-  error: () => html`<p class="tr-note">${t('chat.trError')}</p>${button('again', t('action.retry'))}`,
+  error: (s) => html`<p class="tr-note">${t(s.isBusy ? 'chat.trLimit' : 'chat.trError')}</p>${button('again', t('action.retry'))}`,
   ask: () => html`<p class="tr-note">${t('chat.trAsk')}</p>${button('agree', t('chat.trAgree'))}`, // chỉ khi serverOn()
 };
 
@@ -88,7 +88,7 @@ export function mountTranslate(list, { textOf, around }) {
       }
     } catch (error) {
       if (!job.signal.aborted) console.warn('Không dịch được', error.name); // không ghi nội dung tin
-      next = job.signal.aborted ? null : { status: 'error', from };
+      next = job.signal.aborted ? null : { status: 'error', from, isBusy: error.status === 429 };
     }
     if (mine()) set(id, next);
   }

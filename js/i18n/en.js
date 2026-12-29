@@ -1828,6 +1828,7 @@ export default {
   'chat.trPair': 'This device cannot translate from {from} to {to} yet. You can copy the message and translate it elsewhere.',
   'chat.trNone': 'The browser on this device cannot translate here. You can copy the message and translate it elsewhere.',
   'chat.trError': 'This message could not be translated.',
+  'chat.trLimit': 'Too many translations. Wait a while and try again.',
   'chat.trAsk': 'This device cannot translate by itself. If you agree, the messages you tap Translate on will be sent through the reseller XAI247 to the DeepSeek AI for translation. Do not translate messages with passwords or document numbers. You can withdraw at any time.',
   'chat.trAgree': 'Agree and translate',
   'chat.trRevoke': 'Stop sending messages for translation',

@@ -1828,6 +1828,7 @@ export default {
   'chat.trPair': 'Máy này chưa dịch được từ {from} sang {to}. Bạn có thể sao chép tin để dịch ở nơi khác.',
   'chat.trNone': 'Trình duyệt trên máy này chưa dịch được tại chỗ. Bạn có thể sao chép tin để dịch ở nơi khác.',
   'chat.trError': 'Chưa dịch được tin này.',
+  'chat.trLimit': 'Bạn dịch nhiều quá. Đợi một lúc rồi thử lại.',
   'chat.trAsk': 'Máy này không tự dịch được. Nếu đồng ý, nội dung những tin bạn bấm Dịch sẽ được gửi qua dịch vụ trung gian XAI247 tới AI DeepSeek để dịch. Đừng dịch tin có mật khẩu hay số giấy tờ. Bạn có thể rút lại bất cứ lúc nào.',
   'chat.trAgree': 'Đồng ý và dịch',
   'chat.trRevoke': 'Không gửi tin đi dịch nữa',

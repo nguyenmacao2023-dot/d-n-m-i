@@ -137,7 +137,7 @@ export async function translateOnServer(messageId, lang, { userId, signal } = {}
   const [{ accessToken }, { SUPABASE_URL, SUPABASE_KEY }] = await Promise.all([import('./supabase.js'), import('../core/config.js')]);
   const response = await wait(accessToken().then((token) => fetch(`${SUPABASE_URL}/functions/v1/dich`, { method: 'POST', signal, headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ message_id: messageId, to: lang }) })), signal, TIMEOUT);
   const data = await response.json().catch(() => null);
-  if (!response.ok || typeof data?.text !== 'string') throw new Error(`dich ${response.status}`);
+  if (!response.ok || typeof data?.text !== 'string') throw Object.assign(new Error(`dich ${response.status}`), { status: response.status });
   const from = codeOf(data.from);
   return from === targetOf(lang) ? { status: 'same', from } : { status: 'done', from, text: data.text, isRemote: true };
 }
