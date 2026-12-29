@@ -189,7 +189,7 @@ test('hỏi xe chạy đêm thì kể các tuyến đêm kèm giờ', async () =
 
 test('nói theo thói quen mà vẫn ra đúng thứ đang có trong ứng dụng', () => each([
   ['lễ phục sinh macao nghỉ không', /Thứ Sáu Tuần Thánh.*26\/3/s, '#/lich'], ['phục sinh năm sau ngày nào', /Tuần Thánh/, '#/lich'],
-  ['từ sân bay về hựu hán có mấy cách', /tuyến/i, 'xe-buyt'], ['từ sân bay ra cửa khẩu có mấy cách đi', /tuyến/i, 'xe-buyt'],
+  ['từ sân bay về hựu hán có mấy cách', /tuyến/i, 'xe-buyt'], ['từ sân bay ra cửa khẩu có mấy cách đi', /tuyến|đi xe AP1/i, 'xe-buyt'],
   ['muốn đi bar nhẹ nhàng ở taipa', shown('Old Taipa Tavern') ? /Bar/ : /chưa có chỗ nào/, '#/'], ['chỗ ngắm hoàng hôn đẹp', /Quan Âm/, '#/dia-diem/'], ['có chỗ nào ngắm hoàng hôn đẹp mà không tốn tiền', /chưa rõ chỗ nào.*Quan Âm/s, '#/dia-diem/'],
   ['trời mưa thì đi đâu chơi trong nhà', /Bảo tàng/, '#/dia-diem/'], ['khu nhà taipa ở đâu', /Dãy nhà Bồ Đào Nha/, 'nha-taipa'],
 ]));

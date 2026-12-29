@@ -10,7 +10,7 @@ export const HERE = 'đây';
 const RIGHT = Object.entries({ toi: 'tới', den: 'đến', di: 'đi', ve: 'về', ra: 'ra', qua: 'qua', vao: 'vào', len: 'lên', xuong: 'xuống', sang: 'sang', tu: 'từ', o: 'ở', gan: 'gần', may: 'mấy', tram: 'trạm', bat: 'bắt', don: 'đón', doi: 'đổi',
   cho: 'chỗ cho', nao: 'nào', dau: 'đâu đầu', sao: 'sao', sau: 'sau', duong: 'đường', chieu: 'chiều', ben: 'bên', phia: 'phía', huong: 'hướng', con: 'còn', chay: 'chạy', dung: 'đứng dừng', ghe: 'ghé', bo: 'bộ', cuoi: 'cuối', ga: 'ga', day: 'đây', lau: 'lâu', xa: 'xa', bao: 'bao', muon: 'muốn', tau: 'tàu', cach: 'cách', gio: 'giờ', het: 'hết', kia: 'kia', phut: 'phút', nay: 'này nay', the: 'thế', thi: 'thì', la: 'là', ngoi: 'ngồi', mat: 'mất', tai: 'tại', do: 'đó', ke: 'kế', canh: 'cạnh', truoc: 'trước', luc: 'lúc', dem: 'đêm', trua: 'trưa', khuya: 'khuya', ngay: 'ngay ngày', chua: 'chưa' })
   .reduce((all, [plain, marked]) => all.set(plain, marked.split(' ')), new Map());
-const SAME = { tôi: 'minh', thẳn: 'thang', hôg: 'khong', tui: 'minh', em: 'minh', tớ: 'minh', mk: 'minh', đợi: 'don', chờ: 'don', chuyển: 'doi', bus: 'xe', buýt: 'buyt', bít: 'buyt', tối: 'toiz', sáng: 'sangz', trạm: 'tram', lrt: 'tau', mrt: 'tau', metro: 'tau', ko: 'khong', k: 'khong', hông: 'khong', hong: 'khong', hem: 'khong', hok: 'khong', đng: 'dung', hện: 'hien', hin: 'hien', đan: 'dang', muố: 'muon', mún: 'muon', mun: 'muon', mốn: 'muon', kiu: 'kieu', kểu: 'kieu', kiể: 'kieu', trạ: 'tram', pía: 'phia', xuốn: 'xuong', xống: 'xuong', nhấ: 'nhat', hoong: 'khong', hongg: 'khong', j: 'gi', but: 'buyt', dc: 'duoc', xuốg: 'xuong', tuyến: 'xe', chuyến: 'chuyen' };
+const SAME = { vô: 'vao', tôi: 'minh', đờng: 'duong', đưòng: 'duong', đươg: 'duong', đuong: 'duong', thẳn: 'thang', hôg: 'khong', tui: 'minh', em: 'minh', tớ: 'minh', mk: 'minh', đợi: 'don', chờ: 'don', chuyển: 'doi', bus: 'xe', buýt: 'buyt', bít: 'buyt', tối: 'toiz', sáng: 'sangz', trạm: 'tram', lrt: 'tau', mrt: 'tau', metro: 'tau', ko: 'khong', k: 'khong', hông: 'khong', hong: 'khong', hem: 'khong', hok: 'khong', đng: 'dung', hện: 'hien', hin: 'hien', đan: 'dang', muố: 'muon', mún: 'muon', mun: 'muon', mốn: 'muon', kiu: 'kieu', kểu: 'kieu', kiể: 'kieu', trạ: 'tram', pía: 'phia', xuốn: 'xuong', xống: 'xuong', nhấ: 'nhat', hoong: 'khong', hongg: 'khong', j: 'gi', but: 'buyt', dc: 'duoc', xuốg: 'xuong', tuyến: 'xe', chuyến: 'chuyen' };
 function tokensOf(typed) {
   const after = (i, n) => typed.slice(i + 1, i + 1 + n).map(fold).join(' ');
   return typed.map((w, i) => {
@@ -28,6 +28,7 @@ function tokensOf(typed) {
     if (plain === 'phi' && after(i, 1) === 'nao' && /^(?:xe|buyt)$/.test(fold(typed[i - 1] ?? ''))) return 'phia';
     if (plain === 'khi' && fold(typed[i - 1] ?? '') === 'qua' && /^[mtc]\d{1,3}$/.test(typed[i + 1] ?? '')) return 'khoi'; // "qua khi M219"
     if (w === 'cửa' || (w === 'cua' && fold(typed[i + 1] ?? '') === 'khau')) return 'cuaz'; // "cửa khẩu" không phải "của"
+    if (/^(?:kong|khog|kg)$/.test(w) && !/^h[oồ]ng$/.test(typed[i - 1] ?? '')) return 'khong'; // "có đáng đi kong"
     if (Object.hasOwn(SAME, w)) return SAME[w];
     if (plain !== w && RIGHT.has(plain) && !RIGHT.get(plain).includes(w)) return `${plain}z`;
     return plain;
@@ -59,8 +60,8 @@ const ASKS = [
   ['now', re(`${NOW}(?: thi)?(?: (?:con|co|het))*(?: ${XE})*(?: chay)?(?: (?:nua|khong|chua))*|(?:con|co) (?:${XE} )?chay(?: (?:nua|khong|chua|${NOW}))+|con (?:${XE})(?: (?:nao|chay|nua))*|(?:het|nghi|ngung|dung) (?:xe|chay|chuyen)(?: (?:chua|roi))+|# (?:con|het)(?: (?:chay|xe|khong|chua|nua))+|con khong$|con chay|(?:con|co) khong$|chay chua$`)],
   ['long', re('(?:(?:di|mat|het|ton|chay|ngoi|khoang|thi|la|xe|tau) )*(?:bao lau|(?:may|bao nhieu) (?:phut|tieng|thoi gian)|lau khong|lau lam khong)(?: (?:thi |moi )?(?:toi|den)(?: noi)?(?=$| \\|))?')],
   ['near', re('(?:tram|ga|cho|xe) (?:xe )?(?:buyt )?(?:nao )?(?:gan|sat) (?:minh |day |cho nay )?nhat|(?:gan|sat) (?:minh |day |cho nay )?nhat')],
-  ['board', re(`${GET} (?:${XE} )?(?:nay )?${WHERE}|${WHERE} (?:de |ma |thi |co the )*${GET}(?: ${XE})?`)],
-  ['which', re(`co (?:may|bao nhieu|nhung) (?:tuyen |chuyen )?xe(?: buyt)?(?: (?:gi|nao))?|(?:(?:di|bang|ngoi|don|bat|len|co|nhung|cac|bang|thi|phai|nen|duoc) )*(?:xe buyt|xe|chuyen|tau dien|tau)(?: (?:buyt|xe|so|dien))* (?:nao|gi|so may|may|bao nhieu|so bao nhieu|so nao)|(?:di )?bang (?:gi|phuong tien (?:gi|nao)|cach nao)|(?:di )?so (?:may|bao nhieu)|(?:co |may )(?:xe )?(?:buyt )(?:nao )?`)],
+  ['board', re(`${GET} (?:${XE} )?(?:nay )?(?:(?:thi|phai) )*${WHERE}|${WHERE} (?:de |ma |thi |co the )*${GET}(?: ${XE})?`)],
+  ['which', re(`(?:may|bao nhieu) (?:tuyen )?xe(?: buyt)?$|co (?:may|bao nhieu|nhung) (?:tuyen |chuyen )?xe(?: buyt)?(?: (?:gi|nao))?|(?:(?:di|bang|ngoi|don|bat|len|co|nhung|cac|bang|thi|phai|nen|duoc) )*(?:xe buyt|xe|chuyen|tau dien|tau)(?: (?:buyt|xe|so|dien))* (?:nao|gi|so may|may|bao nhieu|so bao nhieu|so nao)|(?:di )?bang (?:gi|phuong tien (?:gi|nao)|cach nao)|(?:di )?so (?:may|bao nhieu)|(?:co |may )(?:xe )?(?:buyt )(?:nao )?`)],
   ['how', re('(?:(?:thi|phai|nen|muon|di|ra|toi|den|ve|qua) )*(?:(?:nhu )?the nao|kieu (?:gi|sao)|lam sao|cach nao|bang cach nao|cach gi|duong nao|di sao|sao(?=(?: (?:vay|a|nhi|sen|ha|duoc|day|gio|ta))*(?: \\||$)))(?: (?:duoc|di|toi|den))?(?: (?:cho )?(?:nhanh|re|tien|gan|le) nhat)?|(?:chi|huong dan|noi|bay)(?: (?:giup|gium|dum|cho|ho|minh))* (?:(?:cach|duong|loi)(?: di)?|di)|(?:cach|duong|loi) di|huong dan')],
   ['where', re(`${WHERE}`)],
   ['', re('(?:nhanh|re|tien|gan|le) nhat')],
@@ -69,38 +70,41 @@ const LEAD = /^(?:(?:sen|oi|da|a|e|alo|chao|chi(?! (?:duong|cach|loi|giup|dum|gi
 const SO = re('(?:thi |la )*(?:sao|the nao)(?: (?:vay|a|nhi|sen|ha))*$'); // "còn từ Taipa thì sao": hỏi lại đúng điều vừa hỏi
 const ENDS = new Set('vay a nhi the sen ha ta nhe nha ne di voi giup gium dum ho minh khong duoc oi ba chi anh em ban roi da hen he luon do thi la co chua cho nay mop xe buyt so chuyen'.split(' '));
 /* Chữ đứng đầu, đứng cuối một tên chỗ mà không thuộc về tên. Bản nguyên vẹn vẫn được thử trước. */
-const EDGE = new Set('xem coi kham gap minh dang dung muon can phai dinh tinh thi la co cai choi lam on nhe voi di toi den ra qua sang ve vao len xuong tu o tai de xe buyt don bat ngoi so cua khoi khoi roi xong truoc sau luon gio thang chay cong viec con neu the vay # tau dien ngay ma nhung va dung cho'.split(' '));
-const TAIL = new Set('gio biet quaz minh dang thi la co cho chay khong duoc nua vay a nhi the sen ha ta nhe nha ne di voi roi choi luon xe buyt o tai tu ve toi den ra qua muon can phai don bat ngoi dung lai nay # tau dien hen va ma de moi nhat ay do bang ngoi chua khong cua'.split(' '));
-const SELF = /^(?:(?:o|tai|gan|ngay|tu|quanh|xung|canh|khu|cho|vi|tri|noi|duoi|truoc) )*(?:day|cho (?:minh|nay|hien tai|dang (?:dung|o))|vi tri (?:minh|nay|hien tai|cua minh)|nha minh|(?:cho )?minh(?: dang)? (?:dang |dung|o)|hien tai|minh)(?: (?:dang|dung|o|hien|tai|nay|day|bay|gio|minh))*$/;
+const EDGE = new Set('duoc tiep le xem coi kham gap minh dang dung muon can phai dinh tinh thi la co cai choi lam on nhe voi di toi den ra qua sang ve vao len xuong tu o tai de xe buyt don bat ngoi so cua khoi khoi roi xong truoc sau luon gio thang chay cong viec con neu the vay # tau dien ngay ma nhung va dung cho'.split(' '));
+const TAIL = new Set('xong nhanh may gio biet quaz minh dang thi la co cho chay khong duoc nua vay a nhi the sen ha ta nhe nha ne di voi roi choi luon xe buyt o tai tu ve toi den ra qua muon can phai don bat ngoi dung lai nay # tau dien hen va ma de moi nhat ay do bang ngoi chua khong cua'.split(' '));
+const SELF = /^(?:(?:o )?benz? nay(?: duong)?|(?:(?:o|tai|gan|ngay|tu|quanh|xung|canh|khu|cho|vi|tri|noi|duoi|truoc) )*(?:day|cho (?:minh|nay|hien tai|dang (?:dung|o))|vi tri (?:minh|nay|hien tai|cua minh)|nha minh|(?:cho )?minh(?: dang)? (?:dang |dung|o)|hien tai|minh)(?: (?:dang|dung|o|hien|tai|nay|day|bay|gio|minh))*)$/;
 
 /* Chuyện khác có nhắc tới xe, tới trạm hay "đi … kiểu gì". */
-const NOT = /\b(?:gia ve xe|ve xe|tien xe|tra tien|quet the|the xe|macau ?pass|thoi tien|nap (?:tien|the)|mua ve|ban ve|phat bao nhieu|taxi|tac xi|grab|uber|didi|xe om|(?<!(?:bat|don|di|len|ngoi) )xe may|xe dap|xe hoi|xe tai|o to|oto|xe khach|xe cuu thuong|bang lai|lai xe|xe dien dung|quen (?:do|dt|dien thoai|vi|tui|balo|non|du)|de quen|bo quen|roi (?:do|vi)|viec lam|tim viec|kiem viec|(?:thue|tim|can|con|co|kiem) (?:phong|nha|tro)|phong tro|nha tro|the xanh|visa|ho chieu|passport|gui (?:do|hang|tien)|doi tien|chuyen tien|chuyen (?:viec|chu)|luong|hop dong|giay to|dang tin|ung dung|app|nghi viec|mang bau|thoi tiet|troi)\b/;
+const NOT = /\b(?:(?:co |bi )+phat|phat (?:tien|khong)|bi toi gi|xe truot|den do|luat(?! su)|bao so|treo bao|tieng (?:quang|trung|anh|hoa|bo|viet) (?:noi|la|goi|doc)|mo cua|dong cua|dung cham|gia ve xe|ve xe|tien xe|tra tien|quet the|the xe|macau ?pass|thoi tien|nap (?:tien|the)|mua ve|ban ve|phat bao nhieu|taxi|tac xi|grab|uber|didi|xe om|(?<!(?:bat|don|di|len|ngoi) )xe may|xe dap|xe hoi|xe tai|o to|oto|xe khach|xe cuu thuong|bang lai|lai xe|xe dien dung|quen (?:do|dt|dien thoai|vi|tui|balo|non|du)|de quen|bo quen|roi (?:do|vi)|(?:mat|rot) (?:do|vi|tui|bop|dt|dien thoai|giay to|balo|non|du)|khieu nai|phan anh|(?:xe|bus|buyt) (?:free|mien phi|dua don)|shuttle|(?:xe|bus|buyt) (?:rieng )?cua (?:may |cac )?(?:song|casino|khach san|resort)|viec lam|tim viec|kiem viec|(?:thue|tim|can|con|co|kiem) (?:phong|nha|tro)|phong tro|nha tro|the xanh|visa|ho chieu|passport|gui (?:do|hang|tien)|doi tien|chuyen tien|chuyen (?:viec|chu)|luong|hop dong|giay to|dang tin|ung dung|app|nghi viec|mang bau|thoi tiet|troi)\b/;
 /* Chỉ nhắc tới trạm xe, không hỏi trạm hay đường đi. */
 const HOME = /^((?:.* )?(?:ve|toi|tu|den|ra) )((?:(?:lai )?(?:nha|phong|cho)(?: tro| lam)?|cong ty)(?: (?:minh|em|tui|toi|cua minh|cua em|cua tui))? (?:o|tai|ben|duoi|gan|khu) )(?!dau|day|cho nao|khu nao|xa hoi)/;
 const VISIT = /\b(?:dang|nen) (?:di|toi|xem|choi|thu|ghe) (?:khong|ko)\b|\bco (?:gi|dep|vui|ngon|mat ve|mien phi|ban ve)\b/; // "nhà thờ đó có đáng đi không": hỏi về nơi đó, không phải nói mình đang ở đó
-const PASSING = /\b(?:hut thuoc|xem xe buyt (?:o dau|cho nao)|(?:tram xe|ben xe|tram) .*(?:quan|cho|tiem|gi) .*(?:ngon|an|uong|ban)|gi an|tre (?:em|con|nho)|nguoi gia)\b/;
+const PASSING = /^(?:(?:tim|kiem|co|cho|hoi|sen|oi|minh|em) )*(?:quan|tiem|nha hang|nha ve sinh|toilet|wc|atm|cay atm|sieu thi) (?!.*\b(?:xe|bus|buyt) (?:gi|nao|so|may)\b).*\b(?:gan|canh|o) (?:tram|ben)\b|\b(?:hut thuoc|xem xe buyt (?:o dau|cho nao)|(?:tram xe|ben xe|tram) .*(?:quan|cho|tiem|gi) .*(?:ngon|an|uong|ban)|gi an|tre (?:em|con|nho)|nguoi gia)\b/;
 const MONEY = /\b(?:ve xe|ve tau|gia ve|gia tau|gia xe|gia bao|tien ve|tien tau|tien xe|may dong|bao nhieu tien|(?:them|mat|tinh|tru|ton|tra) (?:them )?tien)\b/;
 const DAILY = /^(?:lam|hoc|cho|choi|ngu|an|ve sinh|kham benh|kham|benh vien|du lich|viet nam|que|vn|nuoc ngoai|trung quoc|chau hai|chu hai|zhuhai|hong kong|hongkong|hk|tham quyen|quang chau|sangz?|trua|chieu|toiz?|toi|khuya|dem|gio|nao|dau)$/;
 
 /* Kể chuyện thay vì nói "từ … tới …": "nhà ở A, làm ở B", "mới xuống sân bay, muốn về C", "đi khám ở D". Đổi chữ đánh dấu thành "tu", "toi"; số chữ giữ nguyên. */
 const IN = '(?:o|tai|ben|duoi)(?: (?:gan|khu|ngay))*';
 const OWNER = '(?: (?:cua )?(?:minh|chi|anh|ban|bon minh))?';
-const STAY = new RegExp(`(?<![^ ])(?:(?:minh|dang|hien|con|ma) )*(?:(?:nha|cho o|phong|phong tro|nha tro|cho tro)${OWNER} ${IN}|(?:o tro|tro|thue nha|thue phong|thue|song) ${IN})(?! xa hoi)(?![^ ])`);
-const WORK = new RegExp(`(?<![^ ])(?:(?:di|dang|minh|ma|va|con|roi|cho|noi) )*(?:cong ty|cong viec|lam viec|lam)${OWNER} ${IN}(?![^ ])`);
+const STAY = new RegExp(`(?<![^ ])(?:(?:minh|dang|hien|con|ma) )*(?:(?:nha|cho o|phong|phong tro|nha tro|cho tro)${OWNER} ${IN}|(?:o tro|tro|thue nha|thue phong|thue|song) (?:${IN}|gan|canh|sat))(?! xa hoi)(?![^ ])`);
+const WORK = new RegExp(`(?<![^ ])(?:(?:di|dang|minh|ma|va|con|roi|cho|noi) )*(?:cong ty|cong viec|lam viec|lam (?:tap vu|phuc vu|bep|bao ve|don phong|phu bep|rua chen|giup viec|xay dung|cong nhan|massage|nail)|lam(?: ca (?:sangz?|trua|chieu|toiz?|dem|khuya|ngay|gay|xoay))?(?: \\d{1,2}(?:h|g| gio)?(?:\\d\\d)?)?)${OWNER} ${IN}(?![^ ])`);
 const ARRIVED = /(?<![^ ])(?:minh )?(?:moi|vua)(?: (?:moi|vua))?(?: (?:xuong|toi|den|ra khoi|ra|dap|ha canh|bay toi|tan ca|tan lam))(?: (?:o|xe|tai|may bay|phi|tu))*(?= .* (?:ve|toi|den|ra|qua|sang|di) )/;
-const ERRAND = /(?<![^ ])(?:(?:di|muon|can|phai) )+(?:lam (?:thez?|giay|ho so|visa|ho chieu)|gia han|doi|lay|nop|xin|kham|choi|an|uong|nhau|mua|xem|coi|tam|gap|hoc|tap|chup|thi|hop|phong van|rut|gui|cho)(?: (?!(?:o|tai|tu|toi|den|ra|qua|ve|di|xe|sang|thi|#|\|)(?: |$))[^ ]+){0,4} (?:o|tai)(?! (?:dau|cho nao|day|khu nao|gan day))(?![^ ])/;
+const ERRAND = /(?<![^ ])(?:(?:di|muon|can|phai) )+(?:lam (?:thez?|giay|ho so|visa|ho chieu)|gia han|doi|lay|nop|xin|kham|choi|an|uong|nhau|mua|xem|coi|tam|gap|hoc|tap|chup|thi|hop|nuong|leo|cau ca|boi|phong van|rut|gui|cho)(?: (?!(?:o|tai|tu|toi|den|ra|qua|ve|di|xe|sang|thi|#|\|)(?: |$))[^ ]+){0,4} (?:o|tai)(?! (?:dau|cho nao|day|khu nao|gan day))(?![^ ])/;
 const ABOARD = /(?<![^ ])(?:(?:dang|minh|ngoi|di|o|con) )*tren (?:(?:chiec|con|xe|buyt) )*#(?![^ ])/;
 function retell(said) {
+  said = said.replace(/(?<![^ ])(?:con (?:minh |trai |gai )?|be (?:minh )?)?(?:di )?hoc (?=(?:o )?§?truong )/, (cut) => cut.trim().split(' ').map(() => '|').join(' ') + ' '); // "con em học trường Pui Ching"
   said = said.replace(/^((?:\| )*)duong (?=(?:di )?(?:toi|den|ra|ve|qua) (?!nao))/, '$1| '); // "đường đến nhà thờ đổ"
   const mark = (cut, word) => cut.split(' ').map((_, i, all) => (i === all.length - 1 ? word : '|')).join(' ');
   const stay = STAY.exec(said);
   const work = WORK.exec(said);
   if (work && (stay || /(?<![^ ])(?:o|tai|tu)(?![^ ])/.test(said.replace(work[0], ' ')))) {
-    const home = /(?<![^ ])(?:tan (?:ca|lam)|het ca|xuong ca|ve nha|di ve)(?![^ ])/.test(said);
+    const home = /(?<![^ ])(?:tan (?:ca|lam)|het ca|xuong ca|ve nha|di ve|(?:xe|chuyen|gi|nao|may|sao) (?:de )?ve)(?![^ ])/.test(said);
     said = said.replace(WORK, (cut) => mark(cut, home ? 'tu' : 'toi'));
     if (stay) said = said.replace(STAY, (cut) => mark(cut, home ? 'toi' : 'tu'));
     return said;
   }
+  // "đi chợ đỏ mua cá rồi về cotai": ghé một chỗ rồi đi tiếp.
+  said = said.replace(/^((?:\| )*)((?:di |ra |qua |ghe |toi )+)((?:(?!(?:roi|xong|ve|xe|#) )[^ ]+ ){1,5}?)((?:mua|an|uong|choi|kham|lay|lam|xem|coi|cho|gap|don)(?: (?!(?:roi|xong|ve|xe|#)(?: |$))[^ ]+){0,3}) ((?:roi|xong)(?: (?:roi|xong|minh|muon|thi|quay|lai))*) (?=(?:ve|qua|di|toi|den|ra|sang) )/, (_, lead, go, place, what, then) => `${lead}${mark(go.trim(), 'tu')} ${place}${what.replace(/[^ ]+/g, '|')} ${then.replace(/[^ ]+/g, '|')} `);
   return said.replace(ARRIVED, (cut) => mark(cut, 'tu')).replace(ERRAND, (cut) => mark(cut, 'toi'));
 }
 
@@ -162,6 +166,14 @@ function clockOf(said) {
   return dawn ? { time: '05:30', cut: dawn[0] } : null;
 }
 
+/* "sáng mai", "thứ bảy", "chủ nhật", "ngày lễ" → { day: 'mai' | 'mot' | '1'…'7' | 'le', cut }. "trạm thứ hai" là đếm trạm. */
+const DAYS = { hai: 1, 2: 1, ba: 2, 3: 2, tu: 3, 4: 3, nam: 4, 5: 4, sau: 5, 6: 5, bay: 6, 7: 6 };
+function dayOf(said) {
+  const m = /(?<![^ ])(?<!(?:tram|ga|ben|xe|chuyen|chang|cai|nguoi|la) )(?:(?:vao|ngay|dip) )*(?:thuz? (hai|ba|tu|nam|sau|bay|[2-7])(?: (?:nay|toi|tuan nay|tuan sau))?|(chu nhat|cuoi tuan)(?: (?:nay|nao))?|((?:ngay )?(?:le|tet)|mung (?:1|mot)(?: tet)?)|(?:(?:sangz?(?: som)?|trua|chieu|toiz?|dem|khuya|ngay) )*(mai|mot)(?! (?:chuyen|xe|chang|tram|lan|minh|nguoi|gio|tieng)))(?![^ ])/.exec(said);
+  if (!m) return null;
+  return { cut: m[0], day: m[1] ? String(DAYS[m[1]]) : m[2] ? '7' : m[3] ? 'le' : m[4] };
+}
+
 /* ----- gõ sai một chữ cái trong chữ dùng để hỏi ----- */
 const HINT = /^(?:xe|buyt|bus|tram|ben|tau|lrt|tuyen|chuyen|ga)$/;
 const ABROAD = /\b(?:hong ?kong|hk|chu hai|chau hai|zhuhai|tham quyen|trung quoc|viet nam)\b/; // ngoài Macao: không đoán chữ để ra một trạm nào đó
@@ -174,17 +186,42 @@ const slip = (a, b) => { // khác nhau đúng một lần gõ: thiếu, thừa, 
   const [x, y] = [a.slice(i), b.slice(i)];
   return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
 };
+/* Lời rào đón ở đầu, ở cuối: "em mới qua macao, cho em hỏi …", "… ạ em đang lo quá", "… em cảm ơn nhiều". */
+const FRONT = /^(?:(?:da|e|alo|chao|sen|oi|a|moi nguoi|ca nha) )*(?:(?:em|minh|toi|tui|con|chau|chi|anh) )?(?:(?:moi|vua) )+(?:qua|sang|toi|den) (?:macao|macau|ma cao|day)(?= (?:cho|xin|em hoi|minh hoi) )|^(?:(?:da|sen|oi|a) )*(?:tu van|giup|chi giup|noi giup|tra giup|xem giup) (?:(?:giup|gium|dum|cho) )?(?:em|minh|toi|tui|con|chau)(?= )/;
+const BACK = / (?:(?:a|da|vay|nha|voi|nhe) )*(?:(?:em|minh|toi|tui|con|chau) )?(?:(?:(?:dang )?(?:lo|gap|roi|so|voi|met|buon) (?:qua|lam)|cam on|cam own|thanks|thank)(?: .*)?|giup (?:em|minh|toi|con) voi)$/;
+export function unwrap(text) {
+  const words = [...text.normalize('NFC').matchAll(/[\p{L}\p{N}]+/gu)];
+  const plain = words.map((m) => fold(m[0])).join(' ');
+  const front = FRONT.exec(plain)?.[0].trim().split(' ').length ?? 0;
+  const back = BACK.exec(plain)?.[0].trim().split(' ').length ?? 0;
+  if ((!front && !back) || words.length - front - back < 2) return text;
+  return text.normalize('NFC').slice(words[front].index, words[words.length - back - 1].index + words[words.length - back - 1][0].length);
+}
+/** "đi lấy thẻ xanh xe gì": nói việc chứ không nói chỗ. Các việc này đều ở tòa nhà Xuất nhập cảnh (js/data/gov-tasks.js). */
+export function errandPlace(text) {
+  const plain = fold(text).replace(/[^a-z0-9]+/g, ' ');
+  if (!/\b(?:xe|bus|buyt)(?: buyt| bus| so)* (?:gi|nao|may|so may)\b/.test(plain) || /\b(?:o|tai|toi|den|ra|qua|ve|sang) (?!dau|do|day)\w+/.test(plain.replace(/^.*?\btu .*?(?= di )/, ''))) return text;
+  return text.normalize('NFC').replace(/(?:(?:đi|di) )?(?:lấy|lay|làm|lam|đổi|doi|gia hạn|gia han|nhận|nhan|làm lại|lam lai) (?:thẻ xanh|the xanh|blue ?card|vân tay|van tay|thẻ lao động|the lao dong)/iu, 'đi Cục Di trú');
+}
+/** "làm sao biết đứng đúng bên", "trạm nào cũng có mã hả": hỏi cách nhìn trạm, không hỏi một chỗ nào. */
+export const signAsked = (text) => {
+  const said = fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
+  return /^(?:(?:sen|oi|cho|em|minh|hoi|vay|ma|the|thi) )*(?:(?:lam )?sao|cach nao|lam the nao)(?: (?:de|ma|minh|em|toi))* (?:biet|nhan ra|phan biet)(?: (?:la|minh|em|duoc|xe|dang|tram|no|thi))* (?:(?:dung|don|chay|di|ngoi)(?: xe)?(?: (?:dung|o))* )?(?:(?:dung )?(?:ben|huong|chieu|phia|tram)(?: (?:duong|nao|xe))*|ben nao duong)(?: (?:vay|a|nhi|sen|ha|chua|khong|dung|chay|ve))*$/.test(said)
+    || /^(?:(?:sen|oi|cho|em|minh|hoi|vay) )*(?:(?:tram|ben)(?: xe)?(?: buyt| bus)? nao cung co (?:ma|so)|(?:ma|so)(?: so)?(?: cua)? (?:tram|ben)(?: xe)?(?: buyt| bus)?(?: (?:la|thi|ghi|nam|co|xem|coi|tim))* (?:o dau|la gi|gi|cho nao|the nao|sao))(?: (?:vay|a|nhi|sen|ha))*$/.test(said);
+};
 /** Câu có thể là hỏi xe, hỏi đường: có chữ chỉ xe hay chữ chỉ hướng đi. Lọc nhanh trước khi tải dữ liệu xe. */
 const DASH = /\p{L}\s+(?:-|–|→|->|=>)\s+\p{L}/u; // "Cam Lùng - Venetian"
-export const mayRide = (text) => DASH.test(text) || /(?<![\p{L}\p{N}])(?:xe|buyt|bus|tram|ben|tau|lrt|ga|tuyen|chuyen|tu|toi|den|qua|ra|sang|ve|di|gan|quanh|o|cach|duong|\d+[a-z]{0,2})(?![\p{L}\p{N}])/u.test(fold(text));
+export const dashed = (text) => DASH.test(text);
+export const mayRide = (text) => /(?<![\p{L}\p{N}])(?:xe|buyt|bus|tram|ben|tau|lrt|ga|tuyen|chuyen|tu|toi|den|qua|ra|sang|ve|di|gan|quanh|o|cach|duong|\d+[a-z]{0,2})(?![\p{L}\p{N}])/u.test(fold(text));
 /** Các cách đọc lại một câu có nhắc tới xe mà có chữ lạ, mỗi cách sửa một chữ. `keep` như rideAsked. */
 export function guessAgain(text, keep = []) {
   const parts = text.normalize('NFC').split(/([\p{L}\p{N}]+)/u); // chữ nằm ở vị trí lẻ
   const plain = parts.filter((_, i) => i % 2).map(fold);
   const whole = plain.join(' ');
-  if (ABROAD.test(whole) || PASSING.test(whole) || plain.length > 18 || !(plain.some((w) => HINT.test(w) || (w.length > 3 && slip(w, 'xuong'))) || NEAR_TRAM.test(whole) || /\btu .+ (?:toi|den|qua|ra|ve|sang) /.test(whole))) return [];
+  const others = plain.map((w, i) => (keep.some(([a, b]) => i >= a && i < b) ? '§' : w)).join(' ');
+  if (ABROAD.test(whole) || PASSING.test(whole) || NOT.test(others) || plain.length > 18 || !(plain.some((w) => HINT.test(w) || (w.length > 3 && slip(w, 'xuong'))) || NEAR_TRAM.test(whole) || /\btu .+ (?:toi|den|qua|ra|ve|sang) /.test(whole))) return [];
   const known = new Set([...words(), ...ENDS, ...TAIL, ...EDGE].filter((w) => w !== 'xong' && w !== 'cay')); // "xống trạm nào"
-  return plain.flatMap((w, i) => (w.length < 3 || /\d/.test(w) || known.has(w) || keep.some(([a, b]) => i >= a && i < b) ? [] : words().filter((x) => slip(w, x)).sort((a, b) => b.length - a.length).slice(0, 4).map((x) => parts.with(i * 2 + 1, x).join(''))));
+  return plain.flatMap((w, i) => (w.length < 3 || /\d/.test(w) || known.has(w) || keep.some(([a, b]) => i >= a && i < b) ? [] : words().filter((x) => slip(w, x) && (x !== 'tau' || /^(?:dien|nhe)$/.test(plain[i + 1] ?? ''))).sort((a, b) => b.length - a.length).slice(0, 4).map((x) => parts.with(i * 2 + 1, x).join(''))));
 }
 
 const GO = /^(toi|den|ra|qua|sang|di|ve|vao|len|xuong)$/;
@@ -213,7 +250,7 @@ function waysOf(tokens, typed) {
   if (start >= 0) {
     for (const g of order(goes.filter((i) => i > start + 1))) { const from = name(start + 1, g); const to = name(g + 1, lastAfter(g + 1)); if (from && to) put(from, to); }
     const from = name(start + 1, stop(start + 1));
-    const before = name(0, start) && goes.filter((i) => i < start).map((g) => name(g + 1, start)).find(Boolean);
+    const before = goes.filter((i) => i < start).map((g) => name(g + 1, start)).find(Boolean);
     if (before) put(from, before);
     const bare = name(0, start);
     if (!before && bare && bare !== HERE) put(from, bare);
@@ -252,7 +289,7 @@ export function rideAsked(text, { follow = false, keep = [] } = {}) {
   const bare = typed.map((w, i) => (own(i) ? '§' : w === 'mấy' ? 'so' : fold(w))).join(' '); // "xe mấy" không phải "xe máy"
   if (NOT.test(bare) || PASSING.test(bare) || (follow && VISIT.test(bare))) return null;
   if (!follow && ((passAsked(text) && !/(?<![^ ])tu .*(?<![^ ])(?:toi|den|qua|ve|ra|sang) /.test(bare)) || twoBuses(text))) return null;
-  if ((MONEY.test(bare) || typed.includes('giá')) && !(/\b(?:tau dien|tau nhe|lrt|mrt)\b/.test(bare) && /\b(?:tu|toi|den|ra|qua)\b/.test(bare))) return null; // tiền xe buýt đã có câu trả lời riêng; vé tàu điện thì tính được theo ga
+  if ((MONEY.test(bare) || typed.some((w, i) => w === 'giá' && !own(i))) && !(/\b(?:tau dien|tau nhe|lrt|mrt)\b/.test(bare) && /\b(?:tu|toi|den|ra|qua)\b/.test(bare))) return null; // tiền xe buýt đã có câu trả lời riêng; vé tàu điện thì tính được theo ga
   let tokens = tokensOf(typed);
   tokens = tokens.map((x, i) => (own(i) ? `§${x}` : x));
   let said = tokens.join(' ');
@@ -261,14 +298,19 @@ export function rideAsked(text, { follow = false, keep = [] } = {}) {
   if (lead && !SELF.test(said)) said = said.slice(lead.length) ? `${wipe(lead.trim(), '|')}${lead.trim() ? ' ' : ''}${said.slice(lead.length)}` : said;
   // Số tuyến: "xe 25", "tuyến số 3", hay "26a" đứng một mình.
   let n = '';
-  const numbers = [new RegExp(`(?<![^ ])(?:(?!so )|(?<!(?:phong|nha|cong|cua|toa|block|tang|lau|can|duong|ngo|hem|ban|mau|size|lop|thoai|khu) ))((?:(?:xe|buyt|so|chuyen) )+)(${ROUTE})(?! (?:phut|gio(?! nay)|nguoi|tieng|chuyen|lan|cho|banh))(?![^ ])`), /(?<![^ ])()(\d{1,3}(?:ax|as|bs|xs|[abcsx])|mt\d|n\d[ab]?|ap1|h[123])(?![^ ])/];
+  const numbers = [new RegExp(`(?<![^ ])(?:(?!so )|(?<!(?:phong|nha|cong|cua|toa|block|tang|lau|can|duong|ngo|hem|ban|mau|size|lop|thoai|khu) ))((?:(?:xe|buyt|so|chuyen|tram(?= \\d+[a-z]{0,2}(?: (?:gan|nao|o)(?![^ ])|$))) )+)(${ROUTE})(?! (?:phut|gio(?! nay)|nguoi|tieng|chuyen|lan|cho|banh))(?![^ ])`), /(?<![^ ])()(\d{1,3}(?:ax|as|bs|xs|[abcsx])|mt\d|n\d[ab]?|ap1|h[123])(?![^ ])/];
   for (const one of numbers) { const m = !n && one.exec(said); if (m) { n = m[2]; const at = m.index + m[1].length; said = `${said.slice(0, m.index)}${wipe(m[0], 'xe').replace(/xe$/, '#')}${said.slice(m.index + m[0].length)}`; if (at < 0) break; } }
   const aboard = Boolean(n) && ABOARD.test(said); // "đang trên xe 25 tới Venetian": đi từ chỗ đang đứng
   if (aboard) said = said.replace(ABOARD, (cut) => cut.split(' ').map((_, i, all) => (i === all.length - 1 ? '#' : '|')).join(' '));
-  said = retell(said);
-  const rail = /(?<![^ ])tau(?: dien| nhe)?(?![^ ])|(?<![^ ])ga (?:nao|gan)(?![^ ])/.test(said);
   const clock = clockOf(said);
+  said = retell(said);
+  const missed = !follow && /(?<![^ ])(?:bi )?lo (?:mat )?(?:chuyen|xe|#)(?: xe| buyt)*(?: (?:cuoi|chot))?(?: cung)?(?: roi)?(?![^ ])|(?<![^ ])het xe(?: roi)?(?= .*(?:ve|toi|den|ra|qua|sang) )/.exec(said); // "lỡ chuyến cuối rồi, giờ về Cam Lùng kiểu gì"
+  if (missed) said = said.replace(missed[0], wipe(missed[0]));
+  const rail = /(?<![^ ])tau(?: dien| nhe)?(?![^ ])|(?<![^ ])ga (?:nao|gan)(?![^ ])/.test(said);
+  const day = dayOf(said);
   if (clock) said = said.replace(clock.cut, wipe(clock.cut));
+  if (day) said = said.replace(day.cut, wipe(day.cut));
+  const except = !follow && Boolean(n) && /(?<![^ ])(?:ngoai|tru|khac|khong di|khong bat)(?: (?:xe|cai|chiec|ra|di))* #/.test(said); // "ngoài xe 25 còn xe nào"
   const busy = Boolean(n) || rail || /(?<![^ ])di bo(?![^ ])/.test(said) || /(?<![^ ])(?:xe buyt|xe|tram(?! (?:y te|xa|dung|xang|sac|bien|cuu|kiem|thu))|buyt|ga nao)(?![^ ])/.test(said.replace(/xe (?:may|dap|hoi|dien)/g, ''));
   const ask = [];
   const said0 = said;
@@ -279,7 +321,8 @@ export function rideAsked(text, { follow = false, keep = [] } = {}) {
   for (const [id, pattern] of ASKS) said = said.replace(pattern, (cut) => { if (id && !ask.includes(id)) ask.push(id); return wipe(cut); });
   if (ask.includes('fare') && !rail) return null;
   if (n && !ask.includes('next') && /(?<![^ ])(?:truoc|sau|khoi) (?:\| |tram |ga )*§?[mtc]\d{1,3}(?![^ ])/.test(said)) ask.unshift('next'); // "trước trạm T353 xe MT5 ghé đâu"
-  if (clock && !ask.length) ask.push('now');
+  if ((clock || day) && !ask.length) ask.push('now');
+  if (except) { said = said.replace(/(?<![^ ])(?:ngoai|tru|khac|khong di|khong bat)(?: (?:xe|cai|chiec|ra|di))* #/, (cut) => wipe(cut)); ask.length = 0; ask.push('other'); }
   if (/(?<![^ ])(?:con|co) (?:xe|chuyen|#)(?![^ ])/.test(said) || (clock && /(?<![^ ])con(?![^ ])/.test(said))) { if (!ask.includes('now')) ask.push('now'); said = said.replace(/(?<![^ ])(?:con|co)(?: (?:xe|chuyen|#|buyt))*(?![^ ])/g, (cut) => wipe(cut)); }
   tokens = said.split(' ').map((x) => (x === '#' || x === 'buyt' ? '|' : x));
   // "trạm", "ga", "xe" đứng trước tên chỗ không thuộc về tên, trừ "trạm y tế".
@@ -289,27 +332,35 @@ export function rideAsked(text, { follow = false, keep = [] } = {}) {
   const found = waysOf(tokens, typed);
   // "venetian đi xe số mấy": đứng một mình trước "đi xe" là nơi muốn tới.
   const riding = /(?<![^ ])(?:di|bat|don|len|bang|ngoi) (?:xe buyt|xe #|#|tau)(?: \S+)? (?:toi|den|ra|ve|qua|sang) |(?<![^ ])xe buyt (?:(?:co|di|chay|xuong|nao) )+(?:toi|den|ra|qua|ve|sang) /.test(said0); // "đi xe buýt tới Tháp Macao"
+  const wish = !follow && !ask.length && !found.at.length && /^(?:\| )*(?:(?:(?:gio|bay gio|dang|minh|van) )*(?:muon|can|phai|dinh|tinh)(?: (?:minh|di))*|(?:lam on )?(?:chi|dua|dan|huong dan)(?: (?:giup|gium|cho|dum))* minh(?: di)?|di) (?:di|ra|toi|den|ve|qua|sang) /.test(said0) && found.ways.length > 0 && !/(?<![^ ])(?:tu|o)(?![^ ])/.test(said0);
+  if (wish) ask.push('how');
+  if (!follow && !ask.length && /^(?:\| )*(?:xe|#)(?: buyt)? (?:di|toi|den|ra|ve|qua|sang) /.test(said0) && found.ways.length && !n) ask.push('which'); // "xe đi Sai Van"
   const goal = found.alone && found.at.length === 1 && found.at[0] !== HERE && /(?<![^ ])(?:(?:di|bat|don) (?:xe|chuyen)(?: buyt| so)* (?:gi|nao|may|bn|bao nhieu)|di (?:(?:toi|den|ra|qua) )?(?:sao|the nao|nhu the nao|kieu gi|cach nao|bang gi|lam sao))(?![^ ])/.test(tokensOf(typed).join(' ')) && !follow;
   // "cam lùng hắc sao bản xe gì": hai tên đứng cạnh nhau, không có chữ nối. "Chợ Đỏ Fai Chi Kei có xe gì" thì chỉ là một chỗ.
-  const pair = !follow && found.alone && (DASH.test(text) || ask.some((x) => ['which', 'how', 'side', 'board', 'off', 'count', 'change', 'long', 'walk'].includes(x))) && !/(?<![^ ])co (?:nhung |may )?(?:xe|tuyen)/.test(said0) && !/(?<![^ ])(?:tram|ga)(?![^ ])/.test(said0) && beside(tokens, typed, keep);
-  const ways = pair ? [pair] : goal ? [{ from: '', to: found.at[0] }] : aboard ? found.ways.map((w) => ({ from: w.from || HERE, to: w.to })) : found.ways;
+  const pair = !follow && found.alone && (DASH.test(text) || ask.some((x) => ['which', 'how', 'side', 'board', 'off', 'count', 'change', 'long', 'walk'].includes(x))) && !/(?<![^ ])co (?:nhung |may )?(?:xe|tuyen)/.test(said0) && !/(?<![^ ])(?:tram|ga)(?![^ ])/.test(said0) && beside(tokens, typed, keep, DASH.test(text) ? wordsOf(text.normalize('NFC').split(/\s+(?:-|–|→|->|=>)\s+/u)[0]) : 0);
+  const ways = pair ? [pair] : goal ? [{ from: '', to: found.at[0] }] : wish ? found.ways.map((w) => ({ from: '', to: w.to })) : aboard ? found.ways.map((w) => ({ from: w.from || HERE, to: w.to })) : found.ways;
   const at = pair || goal ? [] : found.at;
-  return settle({ ask, n, ways, at, riding, time: clock?.time ?? '', rail, busy, hasStop, follow, back, link: /^(?:con|the|vay|neu|minh|o|dang|tu|gan|dung) |thi (?:sao|the nao)$/.test(tokensOf(typed).join(' ')) });
+  if (!follow && ways.length && !ways[0].from && /(?<![^ ])benz? (?:nay|day) (?:hay|hoac)(?![^ ])/.test(said0)) ways[0] = { from: HERE, to: ways[0].to }; // "về Taipa thì đứng bên này hay bên kia"
+  if (missed && ways.length) { ways[0] = { from: ways[0].from || HERE, to: ways[0].to }; if (!ask.includes('now')) ask.unshift('now'); }
+  if (except) { ask.length = 0; ask.push('other'); }
+  return settle({ day: day?.day ?? '', ...(except && { skip: n }), ask, n: except ? '' : n, ways, at, riding, time: clock?.time ?? '', rail, busy, hasStop, follow, back, wish, link: /^(?:con|the|vay|neu|minh|o|dang|tu|gan|dung) |thi (?:sao|the nao)$/.test(tokensOf(typed).join(' ')) });
 }
 
-/* Phần còn lại của câu là đúng hai tên chỗ liền nhau, ít nhất một tên đã biết chắc (keep). */
-function beside(tokens, typed, keep) {
+/* Phần còn lại của câu là đúng hai tên chỗ liền nhau, ít nhất một tên đã biết chắc (keep). `dash`: có gạch nối thì phải tách đúng ở đó, kẻo "Hắc Sa – Trúc Loan" thành hai chỗ. */
+const wordsOf = (part) => part.split(/[^\p{L}\p{N}]+/u).filter(Boolean).length;
+function beside(tokens, typed, keep, dash) {
   const alive = tokens.map((x, i) => (x === '|' ? -1 : i)).filter((i) => i >= 0);
   if (!alive.length || alive.at(-1) - alive[0] !== alive.length - 1) return null;
   const [from, to] = [alive[0], alive.at(-1) + 1];
   for (const [a, b] of keep) {
     const [x, y] = a === from && b < to ? [[a, b], [b, to]] : b === to && a > from ? [[from, a], [a, b]] : [];
-    if (x && [x, y].every(([p, q]) => keep.some(([c, d]) => c === p && d === q) || q - p <= 2)) return { from: typed.slice(...x).join(' '), to: typed.slice(...y).join(' ') };
+    if (x && (!dash || x[1] === dash) && [x, y].every(([p, q]) => keep.some(([c, d]) => c === p && d === q) || q - p <= 2)) return { from: typed.slice(...x).join(' '), to: typed.slice(...y).join(' ') };
   }
   return null;
 }
 /* Từ những điều đọc được, quyết định có phải hỏi xe không và hỏi gì trước. */
-function settle({ ask, n, ways, at, riding, time, rail, busy, hasStop, follow, back, link }) {
+function settle({ day, skip, ask, n, ways, at, riding, time, rail, busy, hasStop, follow, back, wish, link }) {
+  if (n && day && !ways.length && !at.length && (!ask.length || /^(?:last|hours|every|near|which)$/.test(ask[0]))) ask = ['now']; // "xe 25 chủ nhật chạy mấy giờ"
   // "bắt xe đi Venetian ở đâu" là hỏi chỗ đón; "trạm Nam Vang ở đâu" là hỏi trạm.
   const where = ask.includes('where');
   ask = ask.filter((x) => x !== 'where');
@@ -322,11 +373,13 @@ function settle({ ask, n, ways, at, riding, time, rail, busy, hasStop, follow, b
   if (ask.includes('last')) { if (!follow && !(ways[0]?.from && ways[0].to)) return null; ask = ['last']; time = ''; }
   if (ask.includes('fare')) { if (!(ways[0]?.from && ways[0].to)) return null; ask = ['fare']; }
   const vague = riding && !ask.length && ways.length && !(ways[0].from && ways[0].to); // chỉ nói "đi xe buýt tới X": X phải là nơi có thật mới tính là hỏi đường
-  const out = (first) => ({ ask: [...new Set([first, ...ask].filter(Boolean))], n, ways, at, time, rail, strong: busy && !vague, link });
+  const out = (first) => ({ ask: [...new Set([first, ...ask].filter(Boolean))], n, ways, at, time, rail, strong: busy && !vague, link, ...(day && { day }), ...(skip && { skip }), ...(wish && { wish }) });
   if (ways.length) {
     const [{ from, to }] = ways;
     if (DAILY.test(fold(to)) || DAILY.test(fold(from))) return null;
+    if (!from && /^cau(?: (?:macao|macau|taipa|moi|cu|sai van|huu nghi))?$/.test(fold(to))) return null; // "xe nào chạy qua cầu Macau": dữ liệu trạm không nói xe đi cầu nào
     if (ask.includes('near') && !busy) return null;
+    if (ask[0] === 'near' && !ways[0].from && !n && !rail) { ask = ['board', ...ask.filter((x) => x !== 'near')]; ways = ways.map((w) => ({ from: w.from || HERE, to: w.to })); } // "trạm nào gần nhất đi được sang Cotai"
     if (!ask.length && !(from && to) && !follow && !(rail && to) && !vague) return null; // "tàu điện có tới Cotai không"
     if (!busy && !follow && !(from && to) && !ask.some((x) => ['how', 'which', 'side', 'board', 'off', 'count'].includes(x))) return null;
     return out();
@@ -334,7 +387,7 @@ function settle({ ask, n, ways, at, riding, time, rail, busy, hasStop, follow, b
   if (follow && !ask.length && (at.length || n) && !(where && !busy)) return out(); // "chợ đỏ ở đâu" không phải nói mình đang ở Chợ Đỏ
   if (follow && ask.length && !at.length && !(ask.length === 1 && ask[0] === 'how')) return out();
   if (follow && rail && !at.length) return out(); // "còn tàu điện thì sao"
-  if (n && !at.length && ask.includes('near')) at = [HERE];
+  if (n && !at.length && !ways.length && (ask.includes('near') || ask.includes('board'))) { at = [HERE]; ask = ['near']; } // "muốn bắt xe 26A thì ra trạm nào"
   if (n && !at.length && ask.length) return out();
   if (at.length || ask.includes('near') || (ask.includes('board') && busy)) {
     if (!busy) return null;

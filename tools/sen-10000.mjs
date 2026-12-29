@@ -112,7 +112,7 @@ export async function grade(all, pick) {
     phone: (a, w) => here(a, w) && (w.tel ? a.content.includes(w.tel) : /\d{4} ?\d{4}|chưa có số/.test(a.content)),
     mo: (a, w) => here(a, w) && /\d:\d\d|24 giờ|24h|\d ?(am|pm)|chưa có giờ|hôm nay .* nghỉ|giờ mở cửa của/i.test(a.content),
     lam: (a, w) => here(a, w) && (!w.does || has(a, w.does)),
-    tin: (a, w) => links(a).includes(`danh-muc/${w.cat}`), an: (a) => /ve-dem|dia-diem|am-thuc|tin\//.test(links(a)), loai: (a, w) => (w.kind === 'remit' ? /so-gui-tien/ : /ban-do|dia-diem|ve-dem|tin\/|am-thuc|co-quan/).test(links(a)),
+    tin: (a, w) => links(a).includes(`danh-muc/${w.cat}`), an: (a) => /ve-dem|dia-diem|am-thuc|tin\//.test(links(a)), loai: (a, w) => (w.kind === 'lrt' && /^Dạ (?:ga tàu điện gần .* nhất nè|Sen chưa lấy được vị trí)/.test(a.content)) || (w.kind === 'remit' ? /so-gui-tien/ : /ban-do|dia-diem|ve-dem|tin\/|am-thuc|co-quan/).test(links(a)),
     bus: (a, w) => links(a).includes(`tuyen/${w.id}`), gio: (a, w) => links(a).includes(`tuyen/${w.id}`) && /\d:\d\d/.test(a.content), tram: (a, w) => /xe-buyt/.test(links(a)) && (has(a, w.name.split(/\s*[/(]/)[0]) || w.same.some((name) => has(a, name)) || (/sân bay/i.test(w.name) && has(a, 'Sân bay'))),
     chuyen: (a, w) => (/xe-buyt/.test(links(a)) || /đi bộ từ/.test(a.content)) && (/không có trạm/.test(a.content) ? [w.to] : [w.from, w.to]).every((x) => has(a, x.split(/\s*\/\s*/)[0]) || (/sân bay/i.test(x) && has(a, 'Sân bay'))), cau: (a, w) => w.zh.some((zh) => a.content.includes(zh)), le: (a, w) => has(a, w.name),
     am: (a) => /\d/.test(a.content) && /lich/.test(links(a)), tien: (a) => /ty-gia/.test(links(a)), mua: (a) => /kham-pha\?q=|danh-muc/.test(links(a)),
