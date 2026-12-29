@@ -1728,6 +1728,7 @@ export default {
   'delete.yes': '永久删除',
   'delete.done': '账号已删除',
   'delete.gone': '登录已失效。如果您刚刚点击了删除，账号已被删除。',
+  'delete.notDone': '登录已失效，账号尚未删除。请重新登录后再删除。',
   'delete.again': '请重新登录以确认这是您的账号，然后再次点击删除。',
   'delete.lastAdmin': '您是唯一的管理员，请先将管理权限授予他人。',
   'avatar.label': '头像',

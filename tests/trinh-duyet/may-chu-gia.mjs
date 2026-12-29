@@ -534,6 +534,14 @@ export function createServer({ categories = {} } = {}) {
     const path = decodeURIComponent(u.pathname);
     const params = [...u.searchParams];
     const me = tokens.get(token) ?? null;
+    // Hàm "account" tự kiểm tra phiên và trả lời bằng mã của nó (supabase/functions/account).
+    if (path === '/functions/v1/account' && ['delete', 'new-code'].includes(body?.action)) {
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (body.password !== accounts.get(me).password) return { status: 400, json: { error_code: 'password_wrong' } };
+      if (body.action === 'new-code') return { json: { recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
+      revoke(me); accounts.delete(me); db.profiles = db.profiles.filter((p) => p.id !== me);
+      return { json: { deleted: true } };
+    }
     if (token && !me) return { status: 401, json: { code: 'PGRST301', message: 'JWT expired' } };
     let m;
     if (path === '/auth/v1/token') {
@@ -637,6 +645,9 @@ export function createServer({ categories = {} } = {}) {
 
   // Đăng nhanh (supabase/proposals/quick_posts.sql).
   // Web chính vẫn nhận khách; bản thử nghiệm đăng nhập trước khi gửi (bài 16 kiểm user_id).
+  /** Chỉ mã đang dùng hết hạn, mã làm mới còn tốt: như khi đồng hồ máy người dùng chạy chậm. */
+  const expire = (user) => { for (const [k, v] of tokens) if (v === user) tokens.delete(k); };
+
   PUBLIC_RPC.add('submit_quick_post');
   const quick = [];
   const lessons = [];
@@ -684,7 +695,7 @@ export function createServer({ categories = {} } = {}) {
 
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, expire, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),
