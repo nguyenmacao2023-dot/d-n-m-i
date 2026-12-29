@@ -7,7 +7,8 @@ import { isEmergency, inDespair } from './sen-nhanh.js';
 const plain = (text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 /** ".*(an|xoa)" phải bắt đầu ở đầu một chữ, kẻo "ẩn" khớp vào đuôi chữ "cần", "quán". */
 export const wholeWords = (words) => words.replace(/\.\*\((?=[a-z(])/g, '.*(?<![a-z0-9])(');
-const ASK = openHowTo().map((d) => ({ d, re: new RegExp(`(?<![a-z0-9])(?:${wholeWords(d.ask)})(?![a-z0-9])`, 'g') }));
+const reOf = (words) => new RegExp(`(?<![a-z0-9])(?:${wholeWords(words)})(?![a-z0-9])`, 'g');
+const ASK = openHowTo().map((d) => ({ d, re: reOf(d.deep ? `${d.ask}|${d.deep}` : d.ask), deep: d.deep && reOf(d.deep) }));
 const lengthOf = (said, re) => Math.max(0, ...[...said.matchAll(re)].map((m) => m[0].trim().length));
 
 /** Mục hướng dẫn đúng nhất cho câu này; không phải hỏi về ứng dụng thì null. */
@@ -23,8 +24,9 @@ const FILL = new Set('a ay ban bam bang bi biet cach cai can cho chi chinh cho c
 /** Câu này chỉ hỏi đúng cách làm việc của mục `d`, không kèm chuyện gì khác: đáp ngay được, khỏi chờ AI. */
 export function onlyHow(text, d) {
   const said = plain(text);
-  if (DEEPER.test(said)) return false;
-  return said.replace(ASK.find((x) => x.d === d).re, ' ').split(' ').every((w) => !w || FILL.has(w));
+  const { re, deep } = ASK.find((x) => x.d === d);
+  if (DEEPER.test(said) || (deep && said.search(deep) >= 0)) return false;
+  return said.replace(re, ' ').split(' ').every((w) => !w || FILL.has(w));
 }
 /** AI ghi "cách: sua-tin" → mục đó. Tính năng chưa mở thì mục "chua-…" cùng mã, nói là chưa có. */
 export function byCode(look) {

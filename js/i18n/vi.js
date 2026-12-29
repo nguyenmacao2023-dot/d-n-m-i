@@ -462,6 +462,8 @@ export default {
   'sen.data.foodAt': 'Dạ mấy quán gần {name} nè (kiểm tra giờ mở trước khi đi nha):',
   'sen.data.areaNote': '{name} nằm ở {area} nên Sen tìm cả {area} nha.',
   'sen.data.countdown': 'Dạ {name} rơi vào {day}, {left} ạ~',
+  'sen.data.lunarDay': 'Dạ {lunar} âm lịch là {day} dương lịch, {left}.',
+  'sen.data.lunarPast': 'đã qua rồi',
   'sen.data.sum': 'Dạ {a} {op} {b} = {value} ạ~',
   'sen.data.despair': 'Sen nghe bạn đây. Bạn không phải chịu một mình đâu. Nếu đang nguy hiểm, gọi ngay 999 hoặc 120 nha. Và nhắn hay gọi cho một người bạn tin ngay bây giờ, được không?',
   'sen.data.sad': 'Dạ Sen thương~ Xa nhà nhiều lúc tủi lắm. Bạn gọi về cho người thân một chút, hoặc vào Cộng đồng trò chuyện cùng bà con nha.',
