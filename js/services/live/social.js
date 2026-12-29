@@ -169,13 +169,17 @@ export async function createPost(input) {
 }
 export async function updatePost(id, input) {
   const post = await getPost(id);
-  if (!post?.isMine) throw new Error(t('error.ownPostOnly'));
+  requireUser(); // phiên hết hạn giữa lúc đọc thì đọc như khách: mời đăng nhập lại, đừng báo "không phải bài của bạn"
+  if (!post) throw new Error(t('error.postGone'));
+  if (!post.isMine) throw new Error(t('error.ownPostOnly'));
   await savePost(id, { ...input, anonymous: post.isAnon });
 }
 export async function deletePost(id) {
   requireUser();
   const media = (await api.select('post_media', [['select', 'storage_path'], ['post_id', `eq.${id}`]])).map((m) => m.storage_path);
-  if (!await api.remove('posts', [['id', `eq.${id}`]])) throw new Error(t('error.ownPostOnly'));
+  requireUser(); // phiên hết hạn giữa lúc đọc thì mời đăng nhập lại
+  // Không xóa được dòng nào mà bài cũng không còn: lần trước đã xóa xong, chỉ mất câu trả lời.
+  if (!await api.remove('posts', [['id', `eq.${id}`]]) && await getPost(id)) throw new Error(t('error.ownPostOnly'));
   await dropFiles('post-images', media);
 }
 export async function toggleLike(id, on) {
@@ -208,6 +212,7 @@ export async function addComment({ postId, parentId = null, content, clientId = 
   if (!text) throw new Error(t('error.emptyComment'));
   if (text.length > LIMITS.comment) throw new Error(t('error.maxComment', { n: LIMITS.comment }));
   const id = await postIdOf(postId);
+  requireUser(); // tin đăng phải đọc trước để tìm bài; phiên hết hạn đúng lúc đó thì mời đăng nhập lại
   if (!id) throw new Error(t('error.postGone'));
   try {
     if (anonymous) return { id: await api.rpc('add_anon_comment', { p_post: id, p_parent: parentId, p_content: text, p_client: clientId }) };
@@ -223,7 +228,13 @@ export async function addComment({ postId, parentId = null, content, clientId = 
     throw error;
   }
 }
-export async function deleteComment(id) { requireUser(); await api.rpc('delete_comment', { p_comment: id }); }
+export async function deleteComment(id) {
+  requireUser();
+  try { await api.rpc('delete_comment', { p_comment: id }); } catch (error) {
+    // Database từ chối cả bình luận đã xóa rồi. Không còn hiện nữa tức là lần trước đã xóa xong, chỉ mất câu trả lời.
+    if (error.code !== '42501' || (await api.select('post_comments', [['select', 'id'], ['id', `eq.${id}`], ['status', 'eq.published']])).length) throw error;
+  }
+}
 
 /* Báo cáo */
 export async function reportContent({ targetType, targetId, reason, details = '' }) {

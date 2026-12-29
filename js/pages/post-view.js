@@ -62,12 +62,12 @@ export async function postPageView({ id }) {
         e.preventDefault();
         if (sending) return;
         sending = true;
+        const sent = input.value;
         try {
-          const c = await addComment({ postId: id, parentId, content: input.value, clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
+          const c = await addComment({ postId: id, parentId, content: sent, clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
           clientId = crypto.randomUUID();
           setReply(null);
-          input.value = '';
-          input.blur();
+          if (input.value === sent) { input.value = ''; input.blur(); } // đang gõ câu tiếp trong lúc chờ thì giữ nguyên
           await refresh();
           document.querySelector(`[data-comment="${c.id}"]`)?.scrollIntoView({ block: 'center' });
           toast(t(isDemo ? 'comment.savedDemo' : 'comment.saved'));

@@ -15,7 +15,7 @@ import { openLogin, openGate, quickLogin } from './auth.js';
 import { startConversation, startDirectConversation, respondRequest, clearOutbox, readReportedChat } from '../services/chat.js';
 import { setCallSetting } from '../services/calls.js';
 import { pushState, neverAsked, enablePush, disablePush, testPush, pushShowsText, setPushShowsText, closePush, inviteLater, canInvite } from '../services/push.js';
-import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified } from '../services/admin.js';
+import { reviewReport, hideContent, setRole, reviewRequest, setStoreVerified, dismissVisit } from '../services/admin.js';
 import { viewPhoto } from './viewer.js';
 import { installActions } from './install-bar.js';
 import { withdrawRequest } from '../services/merchant.js';
@@ -192,12 +192,14 @@ const handlers = {
   'quick-login': (el) => quickLogin(el),
   chat: async (el) => {
     if (isDemo) { openSheet(t('chat.noDemo'), html`<p class="sheet-text">${t('chat.noDemoText')}</p><button class="btn btn-primary btn-block" data-action="exit-demo">${t('demo.exit')}</button>`); return; }
+    const from = location.hash;
     const id = await (el.dataset.user ? startDirectConversation(el.dataset.user) : startConversation(el.dataset.listing));
+    if (location.hash !== from) return; // đã sang trang khác trong lúc chờ: không kéo người dùng về
     navigate(buildHash(`/tro-chuyen/${id}`, { soan: el.dataset.text })); // câu soạn sẵn chỉ nằm trong ô nhập, người dùng tự gửi
   },
   call: async (el) => { const { placeCall } = await import('./call.js'); placeCall(el.dataset.id); },
   calls: async (el) => { const on = el.getAttribute('aria-checked') !== 'true'; await setCallSetting(on); toast(t(on ? 'call.turnedOn' : 'call.turnedOff')); refresh(); },
-  'chat-accept': async (el) => { await respondRequest(el.dataset.id, true); toast(t('chat.accepted')); if (location.hash.startsWith('#/tro-chuyen/')) refresh(); else navigate(`#/tro-chuyen/${el.dataset.id}`); },
+  'chat-accept': async (el) => { const from = location.hash; await respondRequest(el.dataset.id, true); toast(t('chat.accepted')); if (location.hash !== from) return; if (from.startsWith('#/tro-chuyen/')) refresh(); else navigate(`#/tro-chuyen/${el.dataset.id}`); },
   'chat-decline': async (el) => { await respondRequest(el.dataset.id, false); toast(t('chat.declined')); refresh(); },
   'chat-menu': ({ dataset: d }) => openSheet(d.name, html`<div class="menu-list"><a href="#/nguoi-dung/${d.other}">${icon('user')}<span>${t('chat.viewProfile')}</span></a>
     ${!d.empty && html`<button data-action="report" data-type="conversation" data-id="${d.id}">${icon('flag')}<span>${t('chat.report')}</span></button>`}
@@ -357,6 +359,11 @@ const handlers = {
     <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="admin-hide" data-type="place" data-id="${el.dataset.id}" data-to="1">${t('sug.hide')}</button></div>`),
   'admin-hide': async (el) => { await hideContent(el.dataset.type, el.dataset.id, Boolean(el.dataset.to)); closeSheet(); toast(t(el.dataset.to ? 'admin.nowHidden' : 'admin.nowShown')); refresh(); },
   'ask-visit': async (el) => { el.disabled = true; try { await askVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
+  'dismiss-visit': async (el) => {
+    try { await dismissVisit(el.dataset.id); } catch (error) { throw error.code === 'PGRST202' ? new Error(t('admin.visitDropMissing')) : error; } // database chưa chạy tệp SQL có hàm này
+    toast(t('admin.visitDropped'));
+    refresh();
+  },
   'cancel-visit': async (el) => { el.disabled = true; try { await cancelVisit(el.dataset.id); refresh(); } catch (error) { el.disabled = false; throw error; } },
   boost: async (el) => { el.disabled = true; try { await boostStore(el.dataset.id); toast(t('shop.boost.done')); refresh(); } catch (error) { el.disabled = false; throw error; } },
   unboost: async (el) => { el.disabled = true; try { await unboostStore(el.dataset.id); toast(t('shop.boost.offDone')); refresh(); } catch (error) { el.disabled = false; throw error; } },

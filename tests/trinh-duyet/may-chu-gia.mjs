@@ -352,7 +352,7 @@ export function createServer({ categories = {} } = {}) {
       return null;
     },
     admin_anon_author: ({ p_id }) => accounts.get(db.anon?.get(p_id))?.username ?? null,
-    delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me); if (!c) throw new DbError('42501'); if (c.status === 'published') db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
+    delete_comment({ p_comment }, me) { const c = db.post_comments.find((x) => x.id === p_comment && x.author_id === me && x.status === 'published'); if (!c) throw new DbError('42501'); db.posts.find((p) => p.id === c.post_id).comment_count -= 1; Object.assign(c, { status: 'deleted', content: '' }); forget((n) => n.comment_id === c.id); return null; },
     save_store({ p_id, p_data }, me) {
       if (!['merchant', 'admin'].includes(roleOf(me))) throw new DbError('42501');
       const unknown = Object.keys(p_data).filter((k) => !COLUMNS.stores.has(k));
@@ -373,6 +373,14 @@ export function createServer({ categories = {} } = {}) {
       row.is_verified = Boolean(p_verified);
       if (row.is_verified) row.verify_asked_at = null; else row.boost_until = null;
       return null;
+    },
+    // supabase/proposals/soat_loi_1230.sql. hasDismissVisit = false: database chưa chạy tệp đó.
+    dismiss_visit_request({ p_store }, me) {
+      if (!state.hasDismissVisit) throw new DbError('PGRST202', 'Could not find the function');
+      boss(me);
+      const row = db.stores.find((x) => x.id === p_store && x.verify_asked_at);
+      if (row) row.verify_asked_at = null;
+      return Boolean(row);
     },
     log_store_hit({ p_store, p_kind }, me) {
       const column = { view: 'views', contact: 'contacts', direction: 'directions' }[p_kind];
@@ -610,7 +618,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };

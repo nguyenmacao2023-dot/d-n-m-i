@@ -18,6 +18,7 @@ const STUCK = 10; // trình duyệt báo hết đường nối thì chỉ chờ 
 const RECONNECT = 15; // giây chờ nối lại khi rớt giữa chừng
 const UNHEARD = 15; // đang đổ chuông mà không hỏi được máy chủ quá chừng này giây thì thôi reo; có mạng lại mà bên kia còn gọi thì reo tiếp
 
+const declined = new Set(); // cuộc gọi đến mà máy này đã từ chối hoặc gác máy
 // Mỗi lúc một cuộc gọi. phase: asking xin micro; ringing đang chờ nghe; incoming có người gọi đến; connecting đang nối; live đang nói; over vừa xong.
 let now = null;
 let box = null;
@@ -279,6 +280,7 @@ async function lookForCall() {
   try {
     const found = await incomingCall();
     if (!found || (now && now.phase !== 'over')) return;
+    if (declined.has(found.id)) { endCall(found.id).catch(() => {}); return; } // lời từ chối lúc mất mạng chưa tới máy chủ: gửi lại, không reo nữa
     const who = await whoIs(found.conversationId).catch(() => ({ name: t('member'), photo: null }));
     if (now && now.phase !== 'over') return;
     begin({ ...found, ...who, isOut: false, phase: 'incoming', ringAt: Date.now() });
@@ -355,6 +357,7 @@ function finish(c, note) {
 function hangUp(c, canReport = true) {
   c.stream?.getTracks().forEach((track) => track.stop());
   try { if (c.line?.readyState === 'open') c.line.send('bye'); } catch { /* bên kia vẫn biết qua máy chủ */ }
+  if (canReport && !c.isOut) declined.add(c.id);
   const told = canReport && (!c.isOut || c.isSent) ? endCall(c.id).catch(() => {}) : null;
   if (c.line?.readyState === 'open') { hush(); setTimeout(() => clear(c), 120); } else clear(c); // cho lời báo kịp đi
   return told;

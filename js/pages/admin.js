@@ -43,7 +43,8 @@ const requestCard = (r) => html`<article class="card admin-card">
     <button class="btn btn-small btn-quiet" data-action="request-reject" data-id="${r.id}" data-name="${r.displayName}">${t('admin.reject')}</button>
     <a class="btn btn-small btn-quiet" href="#/nguoi-dung/${r.userId}">${t('admin.viewProfile')}</a></div></article>`;
 
-const visitList = (list) => list.length > 0 && html`<section data-visits><h3>${t('admin.visits')}</h3><nav class="card menu-list" aria-label="${t('admin.visits')}">${list.map((s) => html`<a href="#/cua-hang/${s.id}">${icon('map-pin')}<span><b>${s.name}</b><br><small class="muted">${[areaName(s.area), s.address].filter(Boolean).join(' · ')}</small></span>${icon('chevron-right')}</a>`)}</nav></section>`;
+const visitList = (list) => list.length > 0 && html`<section data-visits><h3>${t('admin.visits')}</h3>${list.map((s) => html`<article class="card admin-card"><a href="#/cua-hang/${s.id}"><b>${s.name}</b><br><small class="muted">${[areaName(s.area), s.address].filter(Boolean).join(' · ')}</small></a>
+  <div class="btn-row"><button class="btn btn-small btn-quiet" data-action="dismiss-visit" data-id="${s.id}">${t('admin.visitDrop')}</button></div></article>`)}</section>`;
 
 const placeCard = (p) => html`<article class="card admin-card" data-place="${p.id}">
   <p class="muted small">${t(`vm.kind.${p.kind}`)} · ${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
