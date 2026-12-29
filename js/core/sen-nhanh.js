@@ -350,7 +350,7 @@ const PLACE_WORDS = words('vui cuoi tuan hom macau macao taipa cotai coloane dao
 export function wantedPlace(text, spot = null) {
   const said = plain(text);
   const typed = text.toLowerCase().normalize('NFC');
-  if (!WHERE.test(said) || /(?<!\p{L})(bán|đăng|sang lại)(?!\p{L})/u.test(typed)) return null;
+  if (!(WHERE.test(said) || ((spot || filtersOf(text).area) && /\bo\b/.test(said))) || /(?<!\p{L})(bán|đăng|sang lại)(?!\p{L})/u.test(typed)) return null;
   for (const [id, re] of PLACE) {
     const hit = said.match(re);
     if (!hit) continue;

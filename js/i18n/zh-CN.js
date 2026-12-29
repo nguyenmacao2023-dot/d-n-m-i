@@ -513,6 +513,8 @@ export default {
   'sen.data.rainy': '有雨',
   'sen.data.noStorm': '目前没有台风或暴雨警告。',
   'sen.data.timeVn': '越南现在是{time}，澳门是{here}。越南慢1小时。',
+  'sen.data.nonePlaces': '应用地图上暂时没有这类地点。您可以打开地图看看，或在社区里问问大家。',
+  'sen.data.foodPosts': '这是大家正在发布的越南美食：',
   'sen.data.noneJob': '暂时没有“{q}”的招聘。',
   'sen.data.docs': '这个问题暂时无法直接回答，但应用里有相关内容，请点开查看：',
   'sen.data.lookFail': '暂时查不到，请稍后再试。',

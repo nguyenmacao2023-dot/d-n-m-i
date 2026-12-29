@@ -513,6 +513,8 @@ export default {
   'sen.data.rainy': 'rain',
   'sen.data.noStorm': 'There is no typhoon or rainstorm warning right now.',
   'sen.data.timeVn': 'It is {time} in Vietnam and {here} in Macao. Vietnam is 1 hour behind.',
+  'sen.data.nonePlaces': 'The app’s map has no place of this kind yet. You can open the map, or ask people in Community.',
+  'sen.data.foodPosts': 'Here is Vietnamese food people are posting:',
   'sen.data.noneJob': 'There are no “{q}” jobs yet.',
   'sen.data.docs': 'I cannot answer this directly right now, but these pages in the app cover it:',
   'sen.data.lookFail': 'I could not look that up right now. Please try again.',

@@ -230,3 +230,10 @@ test('câu hay gặp mà trước đây trả lời lạc', () => {
   assert.equal(wantedPlace('dẫn con đi chơi đâu')?.id, 'family');
   assert.equal(wantedPlace('đi chơi với bạn vui quá'), null);
 });
+
+test('loại chỗ kèm tên khu, không có chữ "đâu": vẫn là hỏi chỗ; kể chuyện thì không', () => {
+  assert.equal(wantedPlace('quán phở ở coloane')?.id, 'viet');
+  assert.equal(wantedPlace('nhà thờ ở taipa')?.id, 'church');
+  for (const q of ['mẹ mình mở quán phở ở coloane', 'mình ở coloane', 'hôm qua đi nhà thờ ở coloane về mệt quá', 'bán quán phở ở coloane']) assert.equal(wantedPlace(q), null, q);
+  assert.equal(wantedPlace('quán phở ở'), null);
+});

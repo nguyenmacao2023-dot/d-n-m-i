@@ -513,6 +513,8 @@ export default {
   'sen.data.rainy': 'có mưa',
   'sen.data.noStorm': 'Dạ giờ không có cảnh báo bão hay mưa lớn nào ạ.',
   'sen.data.timeVn': 'Dạ ở Việt Nam đang là {time}, Macao là {here}. Việt Nam chậm hơn 1 tiếng ạ.',
+  'sen.data.nonePlaces': 'Dạ bản đồ trong ứng dụng chưa có chỗ nào loại này ạ. Bạn mở bản đồ xem thử, hoặc hỏi bà con ở mục Cộng đồng nha.',
+  'sen.data.foodPosts': 'Dạ, đây là món Việt bà con đang đăng bán ạ:',
   'sen.data.noneJob': 'Dạ chưa có tin tuyển “{q}” ạ.',
   'sen.data.docs': 'Dạ câu này Sen chưa trả lời gọn được ngay, mà trong ứng dụng có bài nói đúng chuyện đó. Bạn bấm vào xem nha:',
   'sen.data.lookFail': 'Mà Sen chưa tra được lúc này, bạn thử hỏi lại nha.',
