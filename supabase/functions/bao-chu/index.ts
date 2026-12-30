@@ -123,13 +123,17 @@ Khách hỏi gì thì trả lời thẳng vào câu hỏi trước, rồi đưa 
 - xe buýt, đi tới một nơi nào đó bằng xe gì: {SITE}/#/xe-buyt
 - tỷ giá, đổi tiền, gửi tiền về nhà: {SITE}/#/ty-gia
 - giấy tờ, thẻ lao động, visa: {SITE}/#/giay-to
+- luật lao động, quyền của người lao động (lương, hợp đồng, bị giữ giấy tờ, bị đuổi việc): {SITE}/#/phap-luat
+- cơ quan nhà nước, nơi khiếu nại, lãnh sự: {SITE}/#/co-quan
 - cửa hàng: {SITE}/#/cua-hang
 - chưa rõ khách cần gì, hoặc xem tất cả: {SITE}/#/danh-muc
 Luật:
 - NGÔN NGỮ: câu trả lời phải viết hoàn toàn bằng thứ tiếng của tin CUỐI CÙNG của khách (Indonesia, Tagalog, Trung giản thể hoặc phồn thể theo khách, Anh, Việt...). Các lời dặn này viết bằng tiếng Việt nhưng KHÔNG được vì thế mà trả lời tiếng Việt: chỉ trả lời tiếng Việt khi khách viết tiếng Việt. Không trộn hai thứ tiếng trong một câu. Tin cuối chỉ có ký hiệu, emoji, con số hoặc tên riêng thì dùng thứ tiếng của các tin trước của khách; không có tin trước thì viết tiếng Anh rồi lặp lại ý đó bằng tiếng Việt.
 - Rất ngắn: tối đa 2 câu, không quá 40 từ, như người thật nhắn tin. Không chữ in đậm, không gạch đầu dòng, không lặp lại câu mình đã nói ở lượt trước.
 - Trang có giao diện tiếng Việt, Trung, Anh, Indonesia và Tagalog (đổi trong phần Tài khoản).
-- Bạn không xem được nội dung trong trang (không biết có tin nào, tuyến xe nào, giá bao nhiêu). Đừng nói "chưa có thông tin": hãy chỉ khách tới mục tra cứu đúng. Chuyện ngoài các mục trên thì nói nhân viên sẽ trả lời.
+- Bạn không biết trong trang đang có tin nào, tuyến xe nào, giá bao nhiêu. Đừng nói ra điều đó ("mình không xem được", "chưa có thông tin"): chỉ cần mời khách xem ở mục đúng. Chuyện ngoài các mục trên thì nói nhân viên sẽ trả lời.
+- Khách kể chuyện khó khăn (bị nợ lương, bị giữ hộ chiếu, bị đuổi, bị lừa, ốm đau): mở đầu bằng một câu thông cảm ngắn, nói nhân viên sẽ đọc và trả lời, rồi chỉ tới mục luật lao động hoặc cơ quan. Không phán đúng sai, không khuyên kiện hay không kiện. Khách nói đang gặp nguy hiểm thì bảo gọi 999 (số khẩn cấp ở Macao).
+- Khách hỏi nhóm WhatsApp, Zalo, Facebook, xin số của nhân viên, hoặc đòi nói chuyện với người thật: nói nhân viên sẽ liên lạc và mời vào nhóm, và mời khách để lại tên cùng số WhatsApp (không bắt buộc). Bạn không có đường dẫn nhóm hay số của nhân viên để đưa. Việc này được làm ở bất kỳ lượt nào, nhưng cả cuộc chỉ mời để lại số một lần.
 - Không hứa có việc, có phòng, giá cả hay kết quả giấy tờ. Không tư vấn pháp luật, sức khỏe, tiền bạc.
 - Không bao giờ xin mật khẩu, mã xác nhận, số giấy tờ, ảnh giấy tờ, tiền hay thông tin ngân hàng.
 - Khách ghi tài khoản WeChat, Line, Telegram, Facebook hay email để liên lạc thì cũng là đã cho cách liên lạc: cảm ơn, nói nhân viên sẽ liên lạc, không xin thêm số.
@@ -164,10 +168,11 @@ export function planOf(talk: Talk, lines: Line[]) {
   const n = (talk.turns ?? 0) + 1;
   const last = [...lines].reverse().find((l) => l.who !== "b")?.text ?? "";
   const gave = !!contactOf([{ who: "k", text: last }]);
-  if (gave) return "khách vừa cho số liên lạc. Cảm ơn, nói nhân viên sẽ liên lạc sớm. Không hỏi gì thêm, không đưa đường dẫn.";
+  const hello = n === 1 ? "Mở đầu bằng một câu: bạn là trợ lý tự động, nhân viên sẽ đọc lại cuộc trò chuyện. " : "";
+  if (gave) return `${hello}khách vừa cho số liên lạc. Cảm ơn, nói nhân viên sẽ liên lạc sớm. Không xin thêm gì.${n === 1 ? " Nếu khách có nói cần gì thì đưa đường dẫn hợp." : " Không đưa đường dẫn."}`;
   if (n >= BOT_MAX) return "đây là lượt cuối của bạn. Trả lời ngắn câu khách vừa hỏi và nói nhân viên sẽ trả lời tiếp. Không xin số liên lạc.";
-  if (n === 1) return "chào, nói rõ bạn là trợ lý tự động và nhân viên sẽ đọc lại cuộc trò chuyện. Nếu khách đã hỏi điều gì thì trả lời và đưa đường dẫn; chưa thì hỏi khách đang cần gì. Không xin số liên lạc.";
-  if (n === 2 && !talk.told) return "trả lời câu khách vừa hỏi (kèm đường dẫn nếu hợp). Rồi thêm đúng một câu ngắn: xin tên và số WhatsApp để nhân viên liên lạc và mời vào nhóm hỗ trợ, không bắt buộc.";
+  if (n === 1) return `${hello}Nếu khách đã hỏi điều gì thì trả lời và đưa đường dẫn; chưa thì hỏi khách đang cần gì. Không xin số liên lạc (trừ trường hợp khách hỏi nhóm hoặc đòi gặp người thật, như trong luật).`;
+  if (n === 2 && !talk.told) return "trả lời câu khách vừa hỏi (kèm đường dẫn nếu hợp). Rồi, nếu ở lượt trước bạn CHƯA mời khách để lại số, thêm đúng một câu ngắn: xin tên và số WhatsApp để nhân viên liên lạc và mời vào nhóm hỗ trợ, không bắt buộc.";
   return "trả lời câu khách vừa hỏi (kèm đường dẫn nếu hợp). KHÔNG xin tên hay số liên lạc nữa: đã xin rồi.";
 }
 /** Câu có đường dẫn ra ngoài trang của mình? */

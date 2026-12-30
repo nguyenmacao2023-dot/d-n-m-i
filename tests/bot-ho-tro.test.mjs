@@ -56,7 +56,7 @@ test('tin đầu của khách: chuông rung, bot trả lời thay quản trị v
   assert.match(asked.messages[0].content, /trợ lý TỰ ĐỘNG/);
   assert.match(asked.messages[0].content, /https:\/\/cho\.example\/#\/danh-muc\/viec-lam/);
   assert.ok(!asked.messages[0].content.includes('{SITE}'));
-  assert.match(asked.messages[1].content, /^Lượt này: chào, nói rõ bạn là trợ lý tự động[^\n]*Không xin số liên lạc\.\n\nKhách: Halo, saya cari kerja\n\n\(Reply in the language[^\n]*\)$/);
+  assert.match(asked.messages[1].content, /^Lượt này: Mở đầu bằng một câu: bạn là trợ lý tự động[^\n]*\n\nKhách: Halo, saya cari kerja\n\n\(Reply in the language[^\n]*\)$/);
 });
 
 test('khách cho số: số không tới AI, bot_say báo có số, chủ chợ nhận tóm tắt rung chuông', async () => {
@@ -160,7 +160,8 @@ test('việc xin số do máy chủ quyết: chỉ xin ở lượt hai, không x
   assert.match(planOf({ turns: 1, told: true }, k('cari kerja')), /KHÔNG xin/);
   assert.match(planOf({ turns: 2 }, k('có xe bus nào đi không')), /KHÔNG xin/);
   assert.match(planOf({ turns: 3 }, k('ok')), /lượt cuối/);
-  assert.match(planOf({ turns: 2 }, k('Sari 66123456')), /khách vừa cho số/);
+  assert.match(planOf({ turns: 2 }, k('Sari 66123456')), /^khách vừa cho số.*Không đưa đường dẫn/);
+  assert.match(planOf({ turns: 0 }, k('Putri +62 812 3456 7890 cari kerja')), /^Mở đầu bằng một câu: bạn là trợ lý tự động.*khách vừa cho số.*đưa đường dẫn hợp/);
 });
 
 test('AI báo quá tải (429) một lần: thử lại và bot vẫn trả lời', async () => {
