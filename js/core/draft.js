@@ -16,6 +16,22 @@ export function writeDraft(key, userId, values) {
 }
 export const clearDraft = (key) => writeStore(`draft:${key}`, null);
 export function clearDrafts() { ['listing', 'listing-edit', 'post', 'store'].forEach(clearDraft); clearGuestDraft('quick'); writeStore(LEFT, true); }
+/* Sửa tin: nháp không chứa ảnh (ảnh nặng, bộ nhớ của trình duyệt chỉ vài MB và nháp nằm lại trên máy). Nó chỉ ghi các ảnh ĐÃ ĐĂNG đang được giữ và thứ tự của chúng,
+   bằng số thứ tự trong tin đã đăng, kèm dấu của bộ ảnh lúc đó. Ảnh mới thêm chỉ được đếm, để lúc mở lại nói rõ là cần chọn lại. */
+const photoMark = (list) => { let h = 0; for (const ch of list.join('\n')) h = (h * 31 + ch.codePointAt(0)) | 0; return `${list.length}:${h}`; };
+export function photoDraft(posted, now) {
+  const order = now.map((src) => posted.indexOf(src));
+  return { photoOrder: order.filter((i) => i >= 0), newPhotos: order.filter((i) => i < 0).length, photoMark: photoMark(posted) };
+}
+/** Ảnh để mở lại form sửa, từ nháp và bộ ảnh tin đang có. note: '' ảnh như tin đã đăng; 'kept' đã mở lại thứ tự và ảnh đã bỏ; 'new' như 'kept' nhưng có ảnh mới thêm bị mất;
+    'posted' nháp cũ chưa ghi ảnh, nháp hỏng, hoặc ảnh của tin đã đổi ở nơi khác: dùng ảnh của tin đã đăng. */
+export function photosFromDraft(posted, draft) {
+  const order = draft?.photoOrder;
+  const fits = Array.isArray(order) && draft.photoMark === photoMark(posted) && order.every((i, n) => Number.isInteger(i) && i >= 0 && i < posted.length && order.indexOf(i) === n);
+  if (!fits) return { photos: null, note: 'posted' };
+  const photos = order.map((i) => posted[i]);
+  return { photos, note: draft.newPhotos > 0 ? 'new' : photos.length === posted.length && order.every((i, n) => i === n) ? '' : 'kept' };
+}
 /* Mã tin đã đăng xong: hai tab có thể cùng giữ một nháp, tab gửi sau phải dùng mã mới để không ghi đè tin vừa đăng.
    Tin duyệt hộ (keep = false) chỉ nhớ trong tab: hai tab cùng duyệt một tin chờ thì vẫn chỉ ra một tin. */
 const posted = new Set();

@@ -1,7 +1,7 @@
 // Tin đăng, cửa hàng, yêu thích và thông báo từ Supabase. Kiểu trả về giống demo/marketplace.js.
 import { t } from '../../core/i18n.js';
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks, SEEKING } from '../../data/categories.js';
-import { AREAS, CONFIG, areasNamed, hasFeature, hasShops } from '../../core/config.js';
+import { AREAS, CONFIG, areasNamed, hasFeature, hasShops, paysByMonth, dropPayMonth } from '../../core/config.js';
 import { shopFields, SHOP_COLUMNS } from './shop-rows.js';
 import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
@@ -150,6 +150,8 @@ export async function deleteStore(id) {
 }
 
 const SORT = { gia_tang: 'price_group.asc,price.asc,published_at.desc,id', gia_giam: 'price_group.asc,price.desc,published_at.desc,id', yeu_thich: 'favorite_count.desc,published_at.desc,id' };
+// Việc làm khi database đã có cột pay_month (paysByMonth): xếp theo lương quy về một tháng. Trong một loại tiền, tin không ghi lương vẫn nằm cuối nhờ price_group.
+const MONTH_SORT = { gia_tang: 'price_group.asc,pay_month.asc,published_at.desc,id', gia_giam: 'price_group.asc,pay_month.desc,published_at.desc,id' };
 const inList = (values) => `in.(${values.join(',')})`;
 
 /** Khớp sát hơn lên trước: gõ có dấu thì chữ đúng dấu trước ("bún" trước "bùn"), rồi khớp trọn từ ("phở" trước "phòng"), rồi phần còn lại.
@@ -187,8 +189,11 @@ export async function searchListings(o = {}) {
   const max = readPrice(o.max).value;
   // Lọc giá chỉ so sánh trong cùng một loại tiền, không tự quy đổi.
   if (min !== null || max !== null) add('currency', `eq.${o.currency || 'MOP'}`);
-  if (min !== null) add('price', `gte.${min}`);
-  if (max !== null) add('price', `lte.${max}`);
+  // Việc làm: chưa chọn "Lương tính theo" thì khoảng lương so với lương quy về một tháng; chọn rồi thì mọi tin cùng đơn vị, so thẳng số người đăng ghi.
+  const byMonth = paysByMonth(o.category);
+  const priced = byMonth && !o.attributes?.payPer ? 'pay_month' : 'price';
+  if (min !== null) add(priced, `gte.${min}`);
+  if (max !== null) add(priced, `lte.${max}`);
   if (o.free) { add('category_id', inList(FREE_CATEGORIES)); add('or', '(price.eq.0,and(price.is.null,category_data->>adType.eq."Cho tặng"))'); }
   if (o.can) add('or', `(${SEEKING.map(([key, values]) => `category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join(',')})`);
   for (const f of getCategory(o.category)?.fields ?? []) {
@@ -212,7 +217,12 @@ export async function searchListings(o = {}) {
     add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options}${areas.length ? `,area.${inList(areas)}` : ''})`);
   }
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
-  const { rows, total } = await selectWholeFirst('listings', params, SORT[o.sort] ? [] : words, SORT[o.sort] ?? 'published_at.desc,id', end, { q: o.q });
+  const { rows, total } = await selectWholeFirst('listings', params, SORT[o.sort] ? [] : words, (byMonth && MONTH_SORT[o.sort]) || SORT[o.sort] || 'published_at.desc,id', end, { q: o.q }).catch((error) => {
+    if (!byMonth || error.code !== '42703') throw error; // 42703: database chưa có cột pay_month
+    dropPayMonth();
+    return { again: true };
+  });
+  if (!rows) return searchListings(o);
   return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
 }
 

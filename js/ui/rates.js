@@ -2,7 +2,7 @@
 import { t } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
-import { formatDateTime, timeAgo } from '../core/format.js';
+import { formatDateTime, timeAgo, NUMBER_LOCALE } from '../core/format.js';
 import { readAmount, writeAmount, amountError, MAX_AMOUNT } from '../core/amount.js';
 import { FOREIGN, SOURCE, vndPer, toVnd, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
 import { icon } from './icons.js';
@@ -11,10 +11,11 @@ import { toast } from './overlay.js';
 const SYMBOL = { MOP: 'P', HKD: 'HK$', CNY: '¥', USD: '$' };
 const prefs = readStore('ratesView', {});
 // amount: kết quả đọc ô người dùng gõ. Ô VND luôn được tính từ đây.
-const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', open: prefs.open === true, amount: readAmount('100') };
+// Mọi số trên thẻ viết theo ngôn ngữ đang dùng, như giá trên tin: tiếng Việt 3.180,5 và 4.770.000; tiếng Trung, tiếng Anh 3,180.5 và 4,770,000.
+const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', open: prefs.open === true, amount: readAmount('100', true) };
 const remember = () => writeStore('ratesView', { code: view.code, open: view.open });
 
-const boardValue = (data, code) => new Intl.NumberFormat('en-US', vndPer(data, code) < 10000 ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(vndPer(data, code));
+const boardValue = (data, code) => new Intl.NumberFormat(NUMBER_LOCALE, vndPer(data, code) < 10000 ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(vndPer(data, code));
 
 const quote = (code) => html`<button class="rate" data-rate="${code}" aria-pressed="false">
   <span class="rate-from"><i class="rate-mark is-${code}" aria-hidden="true">${SYMBOL[code]}</i>1 ${code}</span><strong data-value></strong><span class="rate-to">VND</span></button>`;
@@ -67,7 +68,7 @@ function paintConverter(data, keep) {
   const vnd = value === null ? null : toVnd(data, view.code, value);
   const error = view.amount.error || (vnd > MAX_AMOUNT ? 'tooLarge' : '');
   // Có lỗi thì để trống ô kết quả: số cũ nằm cạnh số nhập sai sẽ bị đọc nhầm là kết quả.
-  const result = error || value === null ? '' : writeAmount(vnd, 0);
+  const result = error || value === null ? '' : writeAmount(vnd, 0, true);
   const source = $('[data-amount=foreign]');
   const target = $('[data-amount=vnd]');
   if (!keep) source.value = text;
@@ -76,7 +77,7 @@ function paintConverter(data, keep) {
   for (const el of [source, target]) el.dataset.size = el.value.length > 14 ? 's' : el.value.length > 11 ? 'm' : '';
   const read = $('[data-read]');
   read.classList.toggle('error', Boolean(error));
-  setText(read, error ? amountError(error, 'VND') : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.code}` }));
+  setText(read, error ? amountError(error, 'VND', true) : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.code}` }));
 }
 
 function paint({ animate = false } = {}) {
@@ -113,7 +114,7 @@ function paint({ animate = false } = {}) {
 }
 
 function onAmount(input) {
-  view.amount = readAmount(input.value);
+  view.amount = readAmount(input.value, true);
   paintConverter(getRates().data, true);
 }
 
@@ -140,7 +141,7 @@ export function mountRates(root, full = false) {
   card.addEventListener('compositionend', (e) => { if (e.target.dataset.amount === 'foreign') onAmount(e.target); });
   card.addEventListener('change', (e) => {
     if (e.target.matches('[data-currency]')) { view.code = e.target.value; remember(); paint(); }
-    // Rời ô: viết lại số hợp lệ theo kiểu chung (1,500.50). Số sai giữ nguyên để người dùng tự sửa.
+    // Rời ô: viết lại số hợp lệ theo ngôn ngữ đang dùng (1.500,50 hoặc 1,500.50). Số sai giữ nguyên để người dùng tự sửa.
     if (e.target.dataset.amount === 'foreign') paintConverter(getRates().data, false);
   });
   card.addEventListener('focusin', (e) => { if (e.target.dataset.amount) e.target.select(); });

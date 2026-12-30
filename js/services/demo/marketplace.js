@@ -3,7 +3,8 @@ import { term } from '../../core/i18n.js';
 import { pageNumber } from '../../core/router.js';
 import { STORES, LISTINGS, DEMO_FOLLOWERS, DEMO_NOTIFICATIONS } from '../../data/sample.js';
 import { CATEGORIES, getCategory, isFree, isOverdue, fits, picks, matchOptions, seekingLabel } from '../../data/categories.js';
-import { CONFIG, CURRENCIES, areasNamed } from '../../core/config.js';
+import { CONFIG, CURRENCIES, areasNamed, paysByMonth } from '../../core/config.js';
+import { payMonth } from '../../core/pay.js';
 import { fold } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen } from '../../core/hours.js';
@@ -46,6 +47,10 @@ export async function searchListings(o = {}) {
   const words = fold(o.q).split(/\s+/).filter(Boolean);
   const min = readPrice(o.min).value;
   const max = readPrice(o.max).value;
+  // Việc làm: lương quy về một tháng, như cột pay_month của database thật (xem live/marketplace.js).
+  const byMonth = paysByMonth(o.category);
+  const amount = (l) => (byMonth ? payMonth(l.price, l.attributes.payPer) : l.price);
+  const priced = byMonth && !o.attributes?.payPer ? amount : (l) => l.price;
   const found = allListings().filter((l) => {
     if (o.category && l.category !== o.category) return false;
     if (o.storeId && l.storeId !== o.storeId) return false;
@@ -61,8 +66,8 @@ export async function searchListings(o = {}) {
     // Lọc giá chỉ so sánh trong cùng một loại tiền, không tự quy đổi.
     if (min !== null || max !== null) {
       if (l.price === null || l.currency !== (o.currency || 'MOP')) return false;
-      if (min !== null && l.price < min) return false;
-      if (max !== null && l.price > max) return false;
+      if (min !== null && priced(l) < min) return false;
+      if (max !== null && priced(l) > max) return false;
     }
     if (o.free && !isFree(l)) return false;
     if (o.can && !seekingLabel(l)) return false;
@@ -80,7 +85,7 @@ export async function searchListings(o = {}) {
   const byDate = (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
   // Tin không ghi giá luôn nằm cuối; các loại tiền khác nhau được xếp theo nhóm.
   const byPrice = (dir) => (a, b) => (a.price === null) - (b.price === null)
-    || CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency) || dir * (a.price - b.price) || byDate(a, b);
+    || CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency) || dir * (amount(a) - amount(b)) || byDate(a, b);
   found.sort({ gia_tang: byPrice(1), gia_giam: byPrice(-1), yeu_thich: (a, b) => b.favoriteCount - a.favoriteCount || byDate(a, b) }[o.sort] ?? byDate);
   const end = pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize);
   return { items: found.slice(0, end), total: found.length, hasMore: found.length > end };

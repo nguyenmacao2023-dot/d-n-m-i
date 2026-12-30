@@ -1,6 +1,7 @@
 // Việc làm: tuyển người và tìm việc.
 import { TIN, WHO, id } from '../may-chu-gia.mjs';
-import { day, readable, has, put, seen, wrongFields, saves, row, send, newPost, openEdit, shows, filter, clearFilters, queryOf, cardText, mainText, manage } from '../thao-tac.mjs';
+import { LIVE } from '../khung.mjs';
+import { day, readable, has, put, seen, wrongFields, saves, row, send, newPost, openEdit, shows, filter, openFilters, clearFilters, queryOf, cardText, mainText, manage } from '../thao-tac.mjs';
 
 const VIEC = { tuyen: id(521), tim: id(522) };
 function jobs(x) {
@@ -8,6 +9,13 @@ function jobs(x) {
   add('tuyen', 'Quán phở cần người phục vụ', { jobKind: 'Tuyển người', jobType: 'Toàn thời gian', position: 'Phục vụ', permit: 'Có hỗ trợ', deadline: day(10) });
   add('tim', 'Em nhận trông trẻ buổi tối', { jobKind: 'Tìm việc', jobType: 'Bán thời gian', position: 'Trông trẻ' });
 }
+/** Năm tin việc làm chỉ khác nhau cách trả lương. Quy về tháng: ngày 10.400, giờ 9.360, tháng 9.000, không ghi đơn vị 8.000. */
+function pays(x) {
+  const add = (title, price, payPer) => x.s.addListing({ owner_id: WHO.lan, category_id: 'viec-lam', title, price, area: 'cotai', category_data: { jobKind: 'Tuyển người', jobType: 'Toàn thời gian', ...(payPer && { payPer }) } });
+  return { gio: add('Lương 45 mỗi giờ', 45, 'giờ'), ngay: add('Lương 400 mỗi ngày', 400, 'ngày'), thang: add('Lương 9000 mỗi tháng', 9000, 'tháng'), cu: add('Lương 8000 tin cũ', 8000, null), hoi: add('Lương thỏa thuận', null, null) };
+}
+/** Các tin của pays() theo đúng thứ tự trên trang. */
+const listed = async (page, ids) => { const names = Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k])); return (await page.locator('#main [data-results] a[href^="#/tin/"]').evaluateAll((a) => [...new Set(a.map((e) => e.hash.slice(6)))])).map((v) => names[v]).filter(Boolean); };
 const COMMON = { price: '9.500', payPer: 'tháng', jobType: 'Toàn thời gian', position: 'Phụ bếp', workHours: '10:00 – 20:00', dayOff: 'Chủ nhật', board: 'Bao ăn ở', requirements: 'Biết nấu món Việt' };
 const { price: _, ...FIELDS } = COMMON;
 /** Kinh nghiệm và ngôn ngữ chưa ghi giá trị trong hợp đồng: lấy đúng những gì form đưa ra. */
@@ -114,5 +122,68 @@ export default [
     const { data } = await send(x, page);
     const { jobKind = 'Tuyển người', ...rest } = data.category_data;
     x.same([data.price, jobKind, rest], [9200, 'Tuyển người', before], 'Dữ liệu sau khi sửa');
+  }],
+  /* Lương quy về tháng (supabase/proposals/salary_unit.sql, cờ luongThang): 8 giờ một ngày, 26 ngày một tháng. */
+  ['bản thử: xếp theo lương có tính đơn vị, 45 MOP mỗi giờ đứng trên 9.000 MOP mỗi tháng; khoảng lương so theo tháng, chọn "Lương tính theo" thì so đúng số ghi trên tin', async (x) => {
+    const ids = pays(x);
+    const page = await x.open('#/danh-muc/viec-lam?sort=gia_giam', { user: WHO.minh });
+    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['ngay', 'gio', 'thang', 'cu', 'hoi']), `Lương cao đến thấp phải là ngày, giờ, tháng, không ghi đơn vị, không ghi lương; thấy ${await listed(page, ids)}`);
+    x.same(await page.locator('#main [data-pay-month]').innerText(), x.t('filter.payMonth'), 'Lời giải thích cách quy đổi');
+    await x.go(page, '#/danh-muc/viec-lam?sort=gia_tang');
+    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['cu', 'thang', 'gio', 'ngay', 'hoi']), `Lương thấp đến cao; thấy ${await listed(page, ids)}`);
+    await x.go(page, '#/danh-muc/viec-lam');
+    x.same(await page.locator('#main [data-pay-month]').count(), 0, 'Xếp theo tin mới thì không cần lời giải thích');
+    const form = await openFilters(page);
+    x.same(await form.locator('[data-pay-month]').innerText(), x.t('filter.payMonth'), 'Bộ lọc nói rõ cách so');
+    await form.locator('[name=min]').fill('9200');
+    await form.locator('button:not([type=button])').click();
+    await form.waitFor({ state: 'hidden' });
+    await x.until(async () => JSON.stringify((await listed(page, ids)).sort()) === JSON.stringify(['gio', 'ngay']), `Lương từ 9.200 mỗi tháng phải ra tin theo giờ và theo ngày; thấy ${await listed(page, ids)}`);
+    x.ok(has(await mainText(page), '≥ 9.200 MOP / tháng'), 'Nhãn bộ lọc phải ghi là theo tháng');
+    await x.go(page, `#/danh-muc/viec-lam?min=40&payPer=${encodeURIComponent('giờ')}`);
+    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['gio']), `Đã chọn theo giờ, lương từ 40; thấy ${await listed(page, ids)}`);
+    x.ok(has(await mainText(page), '≥ 40 MOP') && !has(await mainText(page), '≥ 40 MOP / tháng'), 'Đã chọn đơn vị thì nhãn không ghi "tháng"');
+    x.same(await page.locator('#main [data-pay-month]').count(), 0, 'Đã chọn đơn vị thì không quy đổi');
+    await x.go(page, '#/danh-muc/tim-tro?sort=gia_giam&min=1000');
+    await page.locator('#main [data-results]').waitFor();
+    x.same(await page.locator('#main [data-pay-month]').count(), 0, 'Danh mục khác không đổi');
+  }],
+  ['web chính chưa có cột lương tháng: xếp và lọc lương vẫn chạy như trước, không hỏi tới cột đó, không hiện lời giải thích', async (x) => {
+    const ids = pays(x);
+    x.s.state.hasPayMonth = false; // như Production: chưa chạy salary_unit.sql
+    const page = await x.open('#/danh-muc/viec-lam?sort=gia_giam', { host: LIVE });
+    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['thang', 'cu', 'ngay', 'gio', 'hoi']), `Web chính xếp theo số ghi trên tin; thấy ${await listed(page, ids)}`);
+    await x.go(page, '#/danh-muc/viec-lam?min=9000');
+    await x.until(async () => JSON.stringify((await listed(page, ids)).sort()) === JSON.stringify(['thang']), `Web chính lọc theo số ghi trên tin; thấy ${await listed(page, ids)}`);
+    x.ok(has(await mainText(page), '≥ 9.000 MOP') && !has(await mainText(page), '≥ 9.000 MOP / tháng'), 'Nhãn bộ lọc như trước');
+    const form = await openFilters(page);
+    x.same([await form.locator('[data-pay-month]').count(), await page.locator('#main [data-pay-month]').count()], [0, 0], 'Không có lời giải thích');
+    x.same(x.s.log.filter((r) => JSON.stringify(r).includes('pay_month')).length, 0, 'Lệnh hỏi cột mà database thật chưa có');
+  }],
+  ['bản thử mà database thử chưa có cột lương tháng: không báo lỗi, tự quay về cách xếp và lọc cũ, thôi hỏi cột đó', async (x) => {
+    const ids = pays(x);
+    x.s.state.hasPayMonth = false;
+    x.allow(/Failed to load resource.*400/); // đúng một lần database từ chối cột chưa có
+    const page = await x.open('#/danh-muc/viec-lam?sort=gia_giam', { user: WHO.minh });
+    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['thang', 'cu', 'ngay', 'gio', 'hoi']), `Phải xếp theo số ghi trên tin; thấy ${await listed(page, ids)}`);
+    x.same([await page.locator('#main [data-action=retry]').count(), await page.locator('#main [data-pay-month]').count()], [0, 0], 'Lời báo lỗi, lời giải thích quy đổi');
+    const asked = () => x.s.log.filter((r) => JSON.stringify(r).includes('pay_month')).length;
+    const before = asked();
+    x.same(before, 1, 'Chỉ hỏi cột mới một lần');
+    await x.go(page, '#/danh-muc/viec-lam?min=9000');
+    await x.until(async () => JSON.stringify((await listed(page, ids)).sort()) === JSON.stringify(['thang']), `Lọc theo số ghi trên tin; thấy ${await listed(page, ids)}`);
+    x.same(asked(), before, 'Đã biết không có cột thì không hỏi nữa');
+  }],
+  ['chế độ Xem thử: tin 45 MOP mỗi giờ vừa đăng đứng trên tin mẫu 9.000 MOP mỗi tháng khi xếp lương cao đến thấp', async (x) => {
+    const page = await x.open('#/dang-tin?cach=tu-dien', { store: { demo: true, session: 'demo-user' } });
+    await newPost(x, page, 'viec-lam', { title: 'Phụ quán theo giờ', jobKind: 'Tuyển người', jobType: 'Bán thời gian', price: '45', payPer: 'giờ' });
+    await page.locator('form[data-post] [type=submit]').click();
+    await page.waitForFunction(() => location.hash.startsWith('#/tin/'));
+    const key = await page.evaluate(() => location.hash.slice(6));
+    const order = () => page.locator('#main [data-results] a[href^="#/tin/"]').evaluateAll((a) => [...new Set(a.map((e) => e.hash.slice(6)))]);
+    await x.go(page, '#/danh-muc/viec-lam?sort=gia_giam');
+    await x.until(async () => { const got = await order(); return got.includes(key) && got.indexOf(key) < got.indexOf('phuc-vu-nha-hang'); }, `Xem thử: 45 MOP mỗi giờ phải đứng trên 9.000 MOP mỗi tháng; thấy ${await order()}`, 15000);
+    await x.go(page, '#/danh-muc/viec-lam?min=9200');
+    await x.until(async () => { const got = await order(); return got.includes(key) && !got.includes('phuc-vu-nha-hang'); }, `Xem thử: lương từ 9.200 mỗi tháng; thấy ${await order()}`, 15000);
   }],
 ];

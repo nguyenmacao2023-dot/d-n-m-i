@@ -42,9 +42,16 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn.
    saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql); chưa có thì ẩn nút và mục Sen nói sai trong Quản trị.
    giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.
-   quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt. */
-const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false };
+   quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt.
+   luongThang: salary_unit.sql (cột pay_month), CHƯA chạy ở đâu. Bật thì Việc làm xếp và lọc theo lương quy về một tháng; tắt thì so thẳng số người đăng ghi, như trước. Chạy SQL trước, bật sau. */
+const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
+
+/** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
+export const paysByMonth = (category) => category === 'viec-lam' && hasPayMonth && hasFeature('luongThang');
+/* Bản thử luôn bật mọi cờ, kể cả lúc database thử chưa chạy salary_unit.sql. Database trả lời "không có cột" thì cả phiên quay về cách so cũ, không báo lỗi cho người dùng. */
+let hasPayMonth = true;
+export function dropPayMonth() { hasPayMonth = false; }
 
 /** Tài khoản của bé Phóng viên (doi_meo.sql). Bài của tài khoản này luôn mang nhãn "Mèo AI viết". */
 export const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';

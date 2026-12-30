@@ -3,7 +3,7 @@
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, CURRENCIES, areaName, isDemo } from '../core/config.js';
+import { AREAS, CURRENCIES, areaName, isDemo, paysByMonth } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
@@ -37,11 +37,14 @@ export function toSearch(category, query) {
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: areaOf(query) };
 }
 
+/** Việc làm: khoảng lương đang được so với lương quy về một tháng (chưa chọn "Lương tính theo"). */
+const monthRange = (category, query) => paysByMonth(category?.slug) && Boolean(query.min || query.max) && !query.payPer;
+const monthNote = () => html`<p class="muted small" data-pay-month>${t('filter.payMonth')}</p>`;
 const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label'), can: t('need.wanted') };
 /** Các bộ lọc đang bật: [tên, khóa trên địa chỉ, địa chỉ khi bỏ nó nếu không phải chỉ xóa khóa]. */
 function filtersOn(category, path, query) {
   const [min, max] = [query.min, query.max].map((v) => { const a = readPrice(v); return a.value === null ? a.text : formatPrice(a.value); }); // viết như giá trên tin
-  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
+  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}${monthRange(category, query) ? ` / ${term('tháng')}` : ''}`;
   const fields = category?.fields.filter((f) => f.filter && query[f.key]) ?? [];
   return [
     ...Object.keys(FILTER_LABELS).filter((k) => query[k]).map((k) => [k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k], [k]]),
@@ -118,7 +121,8 @@ async function listing(category, path, query) {
     return !filtered && !area ? firstListing(category, seek) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
           action: html`${clearOrMove(filtered && buildHash(path), area)}${seek}` });
   }
-  return html`<div class="result-head"><p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>${saveSearchButton(searchHash(category, query))}</div>
+  const byMonth = monthRange(category, query) || (paysByMonth(category?.slug) && ['gia_tang', 'gia_giam'].includes(query.sort)); // nói rõ, kẻo 45 MOP đứng trên 9.000 MOP trông như lỗi
+  return html`${byMonth && monthNote()}<div class="result-head"><p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>${saveSearchButton(searchHash(category, query))}</div>
     <div class="row-list">${items.map((l) => listingRow(l))}</div>
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}${cappedNote({ items, total, hasMore })}`;
 }
@@ -133,7 +137,7 @@ export function filterSheet(category, path, query) {
       <label class="field"><span>${t('filter.priceFrom')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="min" value="${readPrice(query.min).text}" aria-describedby="err-range range-hint"></label>
       <label class="field"><span>${t('filter.priceTo')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="max" value="${readPrice(query.max).text}" aria-describedby="err-range range-hint"></label>
       <label class="field"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label>
-      <em class="error" id="err-range" role="alert"></em><small id="range-hint">${t('rates.hint')}</small></div>`}
+      <em class="error" id="err-range" role="alert"></em><small id="range-hint">${t('rates.hint')}</small></div>${paysByMonth(category?.slug) && monthNote()}`}
     <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
     <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);

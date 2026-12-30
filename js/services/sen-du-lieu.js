@@ -33,15 +33,13 @@ import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, en
 import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, lineAsked, wideAsked, pairAsked, stationAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
 import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
-import { fold } from '../core/format.js';
+import { fold, formatPrice as formatNumber } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
 import { readPapers } from '../core/mine.js';
 import { paperState } from '../core/papers.js';
 import { paperName, paperLeft } from '../ui/papers.js';
 
-// Số viết theo ngôn ngữ đang dùng: giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
-const number = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
-const formatNumber = (n) => number.format(n);
+// Số viết theo ngôn ngữ đang dùng (formatPrice, cùng một hàm với giá trên tin và thẻ tỷ giá): giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
 function position() {
   return new Promise((done) => {
     if (!navigator.geolocation) return done(null);
