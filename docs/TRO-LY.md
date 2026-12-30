@@ -60,6 +60,20 @@ Sen đáp nhầm một câu: thêm câu đó vào `tests/sen-nhanh.test.mjs`, xe
 Sức khỏe, luật, tiền bạc: AI chỉ được nói theo tài liệu gửi kèm, không có thì chỉ tới nơi cần hỏi. Các chuyện khác (nấu ăn, dịch câu, mẹo vặt) thì nói bằng hiểu biết chung.
 Dạy thêm cách nói đời thường: thêm chữ không dấu vào bảng `KEYS` của tệp đó, rồi thêm câu vào `tests/sen-tra.test.mjs`. Hàm bản cũ bỏ qua `docs`, nên cài hàm trước hay sau web đều được.
 
+## Sen đọc tin thật rồi mới trả lời
+
+Hỏi phòng trọ, việc làm, đồ đang bán, quán và nơi chốn, hay "bà con nói gì về…": ứng dụng tra trước (`rowsFor` trong `js/services/sen-du-lieu.js`), đổi tối đa 5 mục thành chữ (`js/services/sen-doc-tin.js`) rồi gửi trong `docs`, đứng trước các bài luật, mở đầu bằng dòng `KẾT QUẢ TRA TRONG ỨNG DỤNG`. AI chọn và so sánh, ghi số mục vào `use`; ứng dụng hiện nút mở đúng các tin đó. Tra không có thì dòng đó ghi rõ là không có, để AI nói thật.
+AI nhờ tra bằng `look` thì ứng dụng tra xong gọi AI thêm một lượt cho nó đọc kết quả (`readFound` trong `js/ui/sen-chat.js`); lượt này tính thêm một lượt trong trần 30 câu mỗi ngày. Lượt đó chậm quá 7 giây, lỗi hay hết lượt thì hiện danh sách như trước.
+Hỏi nối ("cái nào có bếp", "so cái 1 với cái 2") thì gửi lại các mục vừa hiện.
+Không gửi: tên người đăng, số điện thoại và số tài khoản trong bài (được che), bài không công khai, địa chỉ của người làm tại nhà, khoảng cách tính từ chỗ người hỏi đang đứng. Câu "gần đây" vẫn do máy tự xếp, không qua bước này.
+Thêm một loại dữ liệu cho Sen đọc: viết hàm đổi ra `{ title, note, text }` trong `sen-doc-tin.js`, gắn vào `read` của từng mục, thêm bài vào `tests/sen-doc-tin.test.mjs` và `tests/trinh-duyet/kich-ban/61-sen-doc-tin.mjs`, rồi sửa trang Quyền riêng tư. Hàm `sen` bản cũ vẫn chạy với web mới, nhưng phải cài lại hàm thì AI mới được dặn cách so sánh.
+
+## Sen trả lời về đồ của chính người hỏi, và nhớ điều được dặn
+
+`js/core/sen-cua-toi.js` nhận câu, `js/services/sen-cua-toi.js` trả lời: tin đã đăng (đang hiện, sắp hết hạn), tin đã lưu, tìm kiếm đã lưu, cửa hàng (người theo dõi, số liệu 7 ngày), gợi ý cho tin tìm của mình. Mọi câu này là `private`: đáp trên máy, không gửi cho AI, không có nút "Sen nói sai rồi". Luật viết hẹp; câu hỏi cách làm ("tin đã lưu xem ở đâu") vẫn do `cach-dung.js` trả lời.
+Nói "nhớ giùm mình là…" thì Sen ghi vào máy (`senNotes` trong `js/core/mine.js`, tối đa 5 điều, mỗi điều 120 chữ, số điện thoại được che) và gửi kèm trong `now` (dòng `NGƯỜI HỎI ĐÃ DẶN SEN NHỚ`). "Sen nhớ gì về mình" kể lại; "quên hết đi" xóa. Sen không tự ghi khi chưa được nhờ.
+Đang trò chuyện bằng giọng nói: nút "Nói câu khác" cho Sen thôi đọc và nghe câu mới ngay.
+
 ## Nút "Sen nói sai rồi"
 
 Người dùng bấm nút, đọc lời dặn rồi bấm Gửi thì mới gửi câu hỏi, câu trả lời và lời góp ý (`js/ui/sen-sai.js`). Câu có ngày hết hạn giấy tờ hoặc khoảng cách từ chỗ đang đứng không có nút này.

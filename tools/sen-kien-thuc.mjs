@@ -33,7 +33,7 @@ const MORE = [
   'Mở cửa hàng: tài khoản thường vào “{nav.me}” bấm “{store.mine}” để xin làm thương gia, quản trị viên duyệt.',
   'Mục “{nav.livingShort}” có: {live.rates}, {live.pay}, {live.split}, {live.remit}, {live.bus}, {live.map}, {live.gov}, {live.sights}, {live.expiry}, {live.phrases}, {live.law}, {live.events}. Ở đó cũng xem được thời tiết và lịch âm.',
   'Ứng dụng KHÔNG chuyển tiền và không giữ tiền của ai; ai hỏi app có gửi tiền được không thì nói ngay điều này (đây là câu hỏi về ứng dụng, đừng từ chối). “{live.remit}” chỉ giúp so tỷ giá và phí do bạn tự hỏi rồi nhập vào, xem nơi nào người nhà nhận được nhiều nhất.',
-  'Chữ nhỏ khó đọc: ứng dụng chưa có nút chỉnh cỡ chữ. Có thể dùng hai ngón tay kéo ra để phóng to trang, hoặc tăng cỡ chữ trong phần Cài đặt của điện thoại hay trình duyệt.',
+  'Chữ nhỏ khó đọc: “{nav.me}” → “{settings.title}” → “{size.label}”, chọn “{size.to}” hoặc “{size.rat-to}”. Chỉ đổi trên máy đang dùng.',
   'Ứng dụng CHƯA CÓ, đừng hứa: thu hồi, sửa hay xóa tin nhắn đã gửi; xóa cả cuộc trò chuyện; gọi video, gọi nhóm, trò chuyện nhóm; giỏ hàng, thanh toán, giao hàng, trả góp; số điện thoại hay hộp thư của quản trị viên; bản trên App Store hay CH Play; đổi tài khoản đăng nhập nhanh thành tài khoản có mật khẩu; đổi tên đăng nhập; cho tin đăng lẻ nổi lên đầu; số lượt xem của tin lẻ; sửa bình luận.',
   'Mục “{nav.explore}”: đọc và viết bài cho cộng đồng, bình luận. Báo Mèo ở đó do mèo AI viết, không phải người thật.',
   'Dùng được trên điện thoại, máy tính bảng và máy tính, ở Việt Nam hay nước nào cũng được, miễn có mạng. Xem tin, xem bản đồ không cần đăng nhập; nhắn tin, bình luận, hỏi Sen thì phải đăng nhập.',
@@ -47,7 +47,7 @@ export function knowledge() {
   const fill = (s) => s.replace(/\{(\w+)\}/g, (all, name) => names[name] ?? all);
   const topics = TOPICS.map((x) => `## ${x.id}: ${text(`guide.${x.id}.q`)}${x.feature ? ' (có thể chưa mở; không thấy nút thì dùng cách đăng tin thường)' : ''}\n${Array.from({ length: x.steps }, (_, i) => `${i + 1}. ${fill(text(`guide.${x.id}.${i + 1}`))}`).join('\n')}`);
   const faq = [1, 2, 3, 4, 5].map((n) => `- ${text(`faq.q${n}`)} ${text(`faq.a${n}`)}`);
-  const more = MORE.map((line) => `- ${line.replace(/\{([\w.]+)\}/g, (all, key) => text(key))}`);
+  const more = MORE.map((line) => `- ${line.replace(/\{([\w.-]+)\}/g, (all, key) => text(key))}`);
   return [`Thanh dưới cùng có: ${[names.market, names.living, text('nav.explore'), text('account.messages'), names.me].join(', ')}. Nút "${names.post}" nổi ở góc dưới bên phải để đăng tin.`, ...topics, '## Câu hỏi thường gặp', ...faq, '## Những thứ khác trong ứng dụng', ...more].join('\n\n');
 }
 /** Mục lục cách dùng: AI chỉ chọn mã, các bước do ứng dụng hiện (js/data/cach-dung.js). Mục "chua-…" dùng chung mã với tính năng. Mục giải thích (`tell`) gửi kèm nội dung, vì người ta hay hỏi "có được không". */

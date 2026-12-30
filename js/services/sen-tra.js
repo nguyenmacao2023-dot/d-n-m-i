@@ -160,17 +160,20 @@ async function liveDocs(said) {
   const [events, news] = await Promise.all([LIVE.events.test(said) ? wait(eventItems()) : [], LIVE.news.test(said) ? wait(newsItems(3)) : []]);
   return [...events.slice(0, 4).map((e) => ({ href: e.href, title: e.title, note: 'sự kiện ở Macao', text: `Thời gian: ${e.sub}.` })), ...news.map((n) => ({ href: n.href, title: n.title, note: `Báo Mèo, mèo AI viết, ${n.sub}`, text: n.text }))];
 }
-/** Phần tài liệu gửi kèm câu hỏi: { facts: "[1] tựa…", sources: [{ href, title }] }. Không có gì hợp thì rỗng. */
-export async function documents(text, before = '') {
+const ROW = 700; // tin đăng, nơi chốn: ngắn hơn bài luật
+/** Phần tài liệu gửi kèm câu hỏi: { facts: "[1] tựa…", sources: [{ href, title }] }. Không có gì hợp thì rỗng.
+    `rows`: dữ liệu vừa tra trong ứng dụng ({ items, note }, rowsFor ở sen-du-lieu.js), đứng trước các bài; nguồn của chúng có `row`. */
+export async function documents(text, before = '', rows = null) {
   const said = fold(text);
   const live = Object.values(LIVE).some((re) => re.test(said)) ? await wait(liveDocs(said), 3000) : [];
   const sources = [];
-  let facts = '';
-  for (const d of [...searchDocs(text, { before }), ...live]) {
-    const part = `[${sources.length + 1}] ${d.title} (${d.note})\n${d.text}`.slice(0, EACH);
+  let facts = rows ? `KẾT QUẢ TRA TRONG ỨNG DỤNG: ${rows.note || 'danh sách vừa hiện cho người hỏi'}.` : '';
+  for (const d of [...(rows?.items ?? []).map((x) => ({ href: x.href, title: x.title, row: x, ...x.read, name: x.title })), ...searchDocs(text, { before }), ...live]) {
+    if (sources.length === 9) break; // máy chủ chỉ đọc số mục một chữ số
+    const part = `[${sources.length + 1}] ${d.title} (${d.note})\n${d.text}`.slice(0, d.row ? ROW : EACH);
     if (facts.length + part.length + 1 > FACTS_MAX) break;
     facts += `${facts && '\n'}${part}`;
-    sources.push({ href: d.href, title: d.go ?? d.title });
+    sources.push({ href: d.href, title: d.name ?? d.go ?? d.title, ...(d.row && { row: d.row }) });
   }
   return { facts, sources };
 }

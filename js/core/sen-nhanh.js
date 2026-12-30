@@ -181,13 +181,16 @@ const GROCERY = /\b(do|hang|rau|gia vi|thuc pham) viet( nam)?\b|\brau (thom|ram|
 export function itemWanted(text) {
   const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const said = words.map(fold).join(' ');
-  const lead = said.match(/^(?:sen oi )?(?:(?:minh|toi|tui|em) )?(?:(?:co ai|ai|co cho nao|cho nao|o dau) (?:dang )?ban|(?:(?:can|muon|tim) )+mua|tim do|tim mon|co ban) /)?.[0];
+  const lead = said.match(/^(?:sen oi )?(?:(?:minh|toi|tui|em) )?(?:(?:moi|vua) (?:qua|sang|toi|den) )?(?:(?:co ai|ai|co cho nao|cho nao|o dau) (?:dang )?ban|(?:(?:can|muon|tim) )+mua|tim do|tim mon|co ban) /)?.[0];
   const food = !lead && said.match(/^(?:sen oi )?(?:(?:muon|can|di) )?mua (.+?) (?:o dau|cho nao|dau)(?: (?:vay|a|nhi|ta|sen))*$/)?.[1]; // "mua nước mắm ở đâu"
   if (food && GROCERY.test(food)) { const from = words.findIndex((w) => fold(w) === 'mua') + 1; return words.slice(from, from + food.split(' ').length).join(' '); }
   const old = !lead && said.match(/^(?:sen oi )?(?:co|con) (?:ban )?(.+?) cu (?:khong|ko|hong|hem)(?: (?:vay|a|nhi|ta|sen))*$/); // "có nồi cơm điện cũ không"
   if (!lead && !(old && !/\b(chuyen|ban|nguoi|chu|cho|nha|phong|the|tin)\b/.test(old[1]))) return null;
   const rest = lead ? words.slice(lead.trim().split(' ').length) : words.slice(words.findIndex((w) => /^(có|co|còn|con)$/.test(w)) + 1, words.findLastIndex((w) => /^(cũ|cu)$/.test(w)));
-  while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen)$/.test(fold(rest.at(-1)))) rest.pop();
+  // "muốn mua nồi cơm điện cũ, có ai bán không": phần hỏi lại ở đuôi không phải tên món.
+  const tail = lead ? rest.findIndex((w, i) => i > 0 && /^(co ai|ai (dang )?(ban|co)|co (cho|noi) nao|o dau|cho nao) /.test(`${rest.slice(i).map(fold).join(' ')} `)) : -1;
+  if (tail > 0) rest.length = tail;
+  while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen|nho|re|tot|loai)$/.test(fold(rest.at(-1)))) rest.pop();
   while (rest.length && /^(cai|chiec|mot)$/.test(fold(rest[0]))) rest.shift();
   if (lead && /\b(cho nao|o dau) /.test(lead) && GROCERY.test(rest.map(fold).join(' '))) return null; // hỏi chỗ bán rau thơm, mắm tôm là hỏi chợ, không phải tin rao đồ cũ
   return rest.length && rest.length <= 5 ? rest.join(' ') : null;
@@ -553,3 +556,19 @@ export function tripAsked(text) {
   }
   return null;
 }
+
+/* ----- để AI đọc dữ liệu rồi mới trả lời ----- */
+const POSTS = /\b(ba con|moi nguoi|cong dong|dan minh)\b.*\b(noi|ban|hoi|khen|che|chia se|nghi|biet|gop y|ke|viet|dang)\b|\b(co )?ai (da )?(tung|biet|co kinh nghiem|xai thu|dung thu|di thu)\b|\bkinh nghiem (cua (ba con|moi nguoi)|di|gui|thue|xin|mua|doi|lam (giay|the|visa|ho so))\b|\breview\b|\bbai (viet )?(nao )?(o |trong |ben )?cong dong\b/;
+const POSTS_WORDS = words('ba con moi nguoi cong dong dan minh noi ban hoi khen che chia se nghi biet gop y ke viet dang ai da tung kinh nghiem xai thu dung di review bai trong ben ve chua noi rang la nhu nao cua tren app khong macao macau');
+/** Hỏi bà con ở mục Cộng đồng nói gì về một chuyện → các chữ để tìm, giữ dấu; không phải thì null. */
+export function postsAsked(text) {
+  if (!POSTS.test(plain(text))) return null;
+  // "đổi chủ", "bán hàng" bỏ dấu thành "chu", "ban": có dấu thì vẫn là chữ cần tìm.
+  const found = text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w && (/^(chủ|bán)$/.test(w) || strangeWords(w, POSTS_WORDS).length)).slice(0, 5);
+  return found.length ? found : null;
+}
+/** Câu nối về danh sách vừa hiện: "cái nào có bếp", "so cái 1 với cái 2", "phòng nào gần hơn". */
+export const aboutList = (text) => {
+  const said = plain(text);
+  return said.split(' ').length <= 20 && /\b(cai|phong|viec|tin|cho|quan|mon|noi|tiem|bai|thang) (nao|do|nay|kia|dau|thu|so|\d)\b|\b(so sanh|trong (may|\d|hai|ba) (cai|phong|viec|tin|cho|quan)|may (cai|phong|viec|tin|cho|quan) (do|nay|kia|tren))\b|\b(re|gan|tot|ngon|rong|on|sach|cao|hop) (hon|nhat)\b/.test(said);
+};

@@ -58,7 +58,7 @@ const ASKED = {
   'thong-bao': ['bật thông báo', 'sao điện thoại không báo tin nhắn', 'thông báo không kêu', 'iphone không nhận được thông báo'],
   'cai-app': ['cài app sao', 'tai app ve dien thoai', 'có trên app store không', 'dua app ra man hinh chinh'],
   'nen-toi': ['đổi nền tối', 'màn hình chói quá', 'che do ban dem'],
-  'chu-to': ['chữ nhỏ quá không đọc được', 'phong to chu'],
+  'chu-to': ['chữ nhỏ quá không đọc được', 'phong to chu', 'chỉnh cỡ chữ to lên ở đâu'],
   'app-loi': ['app bị trắng không vào được', 'app bi loi', 'mở lên cứ quay hoài', 'báo lỗi ứng dụng cho ai'],
   'gap-quan-tri': ['app này của ai làm', 'liên hệ quản trị viên sao', 'số điện thoại của chợ việt', 'goi admin o dau'],
   'mat-phi': ['đăng tin có mất tiền không', 'dung app co ton phi khong', 'app có giao hàng không', 'trả tiền trên app sao'],
@@ -183,4 +183,10 @@ test('AI chọn mục nào thì ứng dụng hiện đúng các bước của m�
 
 test('AI bận: câu hỏi về ứng dụng vẫn có các bước soạn sẵn', async () => {
   assert.match((await dataAnswer('chặn rồi người đó có biết không', { loose: true })).content, /“Chặn người này”/);
+});
+
+test('chỉnh cỡ chữ: Sen chỉ đúng chỗ trong Cài đặt, không nói là chưa có', () => {
+  const d = HOW_TO.find((x) => x.id === 'chu-to');
+  assert.match(d.steps.join(' '), /Cỡ chữ.*To.*Rất to/);
+  assert.ok(!/chưa có nút/.test(JSON.stringify(d)));
 });
