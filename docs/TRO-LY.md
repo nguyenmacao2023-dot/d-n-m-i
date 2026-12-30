@@ -80,6 +80,12 @@ Nói "nhớ giùm mình là…" thì Sen ghi vào máy (`senNotes` trong `js/cor
 Năm việc: gia hạn tin của mình, đánh dấu tin đã xong, lưu tin Sen vừa hiện, lưu tìm kiếm và bật chuông ("có phòng ở Taipa dưới 4000 thì báo mình"), ghi hạn giấy tờ. Không có việc xóa, không đăng tin, không nhắn tin thay người dùng. AI không ra lệnh được cho các việc này: chỉ câu người dùng tự gõ hoặc nói mới soạn nút.
 Thêm việc mới: thêm luật ở `doAsked`, hàm soạn ở `KINDS`, nhánh ở `runAct`, rồi bài thử ở `tests/sen-lam.test.mjs` và `tests/trinh-duyet/kich-ban/62-sen-lam-giup.mjs` (phải có bước "chưa bấm thì chưa đổi gì").
 
+## Canh gác: có chức năng mới thì phải dạy Sen
+
+`tests/sen-biet-het.test.mjs` đọc danh sách trang trong `js/main.js` và công tắc trong `LIVE_READY` (`js/core/config.js`). Trang hay công tắc nào không được nhắc trong các tệp của Sen (`cach-dung.js`, `guide.js`, `sen-*.js`) và cũng không nằm trong danh sách miễn có lý do thì bài thử hỏng, kèm lời chỉ cách sửa.
+Thêm trang mới: thêm một mục vào `js/data/cach-dung.js` với `href` trỏ tới trang đó; nếu một mục sẵn có đã dạy thì thêm trang vào `pages` của mục đó. Chạy `node tools/sen-kien-thuc.mjs`. Chỉ ghi vào danh sách miễn khi người dùng thường không cần hỏi (trang quản trị, biểu mẫu con).
+Bài thử cũng kiểm mỗi việc Sen làm giùm có câu nhờ, có bước làm thật và có bài thử.
+
 ## Nút "Sen nói sai rồi"
 
 Người dùng bấm nút, đọc lời dặn rồi bấm Gửi thì mới gửi câu hỏi, câu trả lời và lời góp ý (`js/ui/sen-sai.js`). Câu có ngày hết hạn giấy tờ hoặc khoảng cách từ chỗ đang đứng không có nút này.

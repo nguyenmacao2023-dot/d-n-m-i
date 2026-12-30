@@ -185,6 +185,10 @@ test('AI bận: câu hỏi về ứng dụng vẫn có các bước soạn sẵn
   assert.match((await dataAnswer('chặn rồi người đó có biết không', { loose: true })).content, /“Chặn người này”/);
 });
 
+test('các trang mới dạy cho Sen: hỏi là ra đúng mục', () => {
+  for (const [q, id] of [['góc ảnh đẹp ở đâu', 'goc-anh'], ['macao theo buổi là gì', 'theo-buoi'], ['mục đời sống có gì', 'kham-pha-macao'], ['app này có những gì', 'kham-pha-macao'], ['chụp giúp ảnh cho quán thì làm sao', 'gop-anh']]) assert.equal(aboutApp(q)?.id, id, q);
+});
+
 test('chỉnh cỡ chữ: Sen chỉ đúng chỗ trong Cài đặt, không nói là chưa có', () => {
   const d = HOW_TO.find((x) => x.id === 'chu-to');
   assert.match(d.steps.join(' '), /Cỡ chữ.*To.*Rất to/);
