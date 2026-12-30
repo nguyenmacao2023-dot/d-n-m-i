@@ -2861,6 +2861,7 @@ export default {
   'law.status.active': 'Đang áp dụng',
   'law.status.past': 'Số liệu năm cũ',
   'law.pastNote': 'Bài này ghi số liệu áp dụng đến hết ngày {date}. Mức của năm sau có thể đã khác: xem trang gốc ở cuối bài hoặc hỏi cơ quan phụ trách.',
+  'law.pastNext': 'Xem số liệu năm sau: {title}',
   'law.status.guide': 'Thủ tục hiện hành',
   'law.status.notice': 'Thông báo',
   'law.change': 'Nội dung chính',

@@ -38,7 +38,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 4-10 | Rất nhiều cửa hàng thì địa chỉ truy vấn dài | Nghi vấn, chưa gặp |
 | 6-1 | Bỏ tọa độ khỏi video chỉ làm với MP4 và MOV, ở phần mô tả của tệp. Máy quay hành động và flycam ghi đường đi vào một rãnh dữ liệu riêng thì chưa bỏ | Hiếm khi gửi trong chat; muốn bỏ phải ghép lại tệp |
 | 7-7, 7-8 | Tai thỏ khi xoay ngang và ô nhập dưới 16px đã sửa ngày 25/12/2026, mới đo trên Chromium giả lập | Cần xem lại trên iPhone thật |
-| | Bài `thue-luong-2026` từ 1/1/2027 tự ghi "Số liệu năm cũ"; bài cho năm 2027 chưa có | Cần có quy định năm 2027 để viết |
+| | Bài `thue-luong-2027` (viết ngày 30/12/2026) chưa có số luật: Hội Lập pháp thông qua ngân sách 2027 ngày 17/12/2026, nhưng tới Công báo số 52 (28/12/2026) luật chưa đăng, và trang DSF còn ghi mức 2026 | Khi luật đăng Công báo (bo.dsaj.gov.mo): thêm `law`, thêm liên kết Công báo vào `sources`, so lại điều 18 và 19, bỏ câu "chưa đăng" trong bài. Bài `thue-luong-2026` từ 1/1/2027 tự ghi "Số liệu năm cũ" và dẫn sang bài 2027 |
 | | Tin của các cơ quan trên `www.gov.mo` không đọc được: cả năm trang (CPSP, DSAL, DSI, PJ, DSAT) trả `HTTP 405` cho máy chủ Vercel, dù đã chuyển sang Hồng Kông (đo ngày 25/12/2026, trường `why` của `/api/news?topic=law`). `/api/events` cũng thiếu phần gov.mo | Trang mở được bằng trình duyệt thường mà từ chối máy chủ thì nhiều khả năng là lớp chặn máy tự động. Không tìm cách lách. Hướng đúng: dùng nguồn cấp tin chính thức (RSS của Cục Thông tin, GCS) hoặc xin phép; chưa kiểm được địa chỉ RSS vì mạng của phiên làm việc không tới được. Trong lúc đó khung tin hiện liên kết tới trang chính thức |
 | | Sắp xếp và lọc theo lương chưa quy đổi đơn vị: 45 MOP mỗi giờ đứng dưới 9.000 MOP mỗi tháng. Lọc "Lương tính theo" trước thì so sánh đúng | Muốn quy đổi phải thêm cột trong database |
 | | Báo tin mới theo tìm kiếm: chưa thử thông báo thật trên điện thoại; so theo trọn từ, nên gõ thiếu dấu hay thiếu chữ có thể không reo dù danh sách vẫn có tin | Cần hai tài khoản và một tin thật để thử |
@@ -66,8 +66,9 @@ Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google v
 
 ## Macao về đêm (25/12/2026)
 
-- Toàn bộ 43 địa điểm mới **chưa xác minh**; cần mở trang chính thức để đối chiếu trước khi lên Production.
-- Cần soát riêng: Vida Rica Bar (có nguồn ghi đã đổi tên "Ory"), PREM1ER (không thấy bằng chứng năm 2026), Changing of the Guard (khó chắc còn diễn), A Lorcha (nguồn lệch ngày nghỉ).
+- Ngày 30/12/2026 đã mở trang chính thức và đối chiếu 32 trong 43 địa điểm; 11 nơi còn **chưa xác minh**. Bảng nguồn và lý do: [NGUON-DU-LIEU.md](NGUON-DU-LIEU.md).
+- Đã soát: Vida Rica Bar (trang khách sạn vẫn dùng tên này, đã thêm giờ), A Lorcha (trang quán ghi nghỉ thứ Ba). Còn phải soát: PREM1ER (trang liên hệ còn mở nhưng ghi năm 2020, không có giờ), Changing of the Guard và The St. Regis Bar (trang Londoner từ chối máy tự động).
+- Giờ của 32 nơi đã đối chiếu dùng tới hết 29/01/2027; sau đó phải mở lại trang chính thức.
 - 4 nơi chưa có tọa độ nên không ghim; một số ghim chỉ tới tòa nhà.
 - Chưa có ảnh, đánh giá, lọc theo giá và theo đánh giá: không có nguồn được phép dùng. Lọc theo ngày sự kiện nằm ở trang Sự kiện.
 - "Đang mở" chỉ là theo lịch công bố, không phải trạng thái thực; giờ ngày lễ chưa kiểm.

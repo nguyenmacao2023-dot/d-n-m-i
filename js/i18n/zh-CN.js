@@ -2861,6 +2861,7 @@ export default {
   'law.status.active': '现行有效',
   'law.status.past': '往年数据',
   'law.pastNote': '本文所载数据适用至{date}。其后年度的数额可能不同，请查看文末的原始来源或向主管部门查询。',
+  'law.pastNext': '查看下一年度的数据：{title}',
   'law.status.guide': '现行手续',
   'law.status.notice': '公告',
   'law.change': '主要内容',

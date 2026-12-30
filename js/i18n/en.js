@@ -2861,6 +2861,7 @@ export default {
   'law.status.active': 'In force',
   'law.status.past': 'Past year’s figures',
   'law.pastNote': 'This page gives the figures that applied until {date}. The next year’s figures may differ: check the original source below or ask the agency.',
+  'law.pastNext': 'See the next year’s figures: {title}',
   'law.status.guide': 'Current procedure',
   'law.status.notice': 'Notice',
   'law.change': 'What it says',
