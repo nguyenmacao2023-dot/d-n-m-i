@@ -49,6 +49,7 @@ const FLAGS_NOT_FOR_SEN = {
   luongThang: 'cách xếp lương trong danh sách, chưa mở; mở thì bỏ dòng này và dạy Sen',
   luaDao: 'kiểm tra lừa đảo, chưa mở vì chưa có database; mở thì bỏ dòng này và dạy Sen',
   ngonNguKhach: 'phần đếm ngôn ngữ của người xem trong báo cáo tuần, chạy ngầm; mục bao-cao-tuan dạy trang báo cáo',
+  bienBanChung: 'mức 2 của biên bản nhận phòng (hai bên xác nhận trên web), chưa có giao diện; mục bien-ban-phong dạy mức 1; mở thì bỏ dòng này và dạy Sen',
   gioDau: 'luật giữ dấu xác minh khi sửa cửa hàng, chưa mở; mở thì bỏ dòng này và dạy Sen',
 };
 

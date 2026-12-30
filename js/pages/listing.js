@@ -5,7 +5,7 @@ import { autoText } from '../ui/dich-cong.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
 import { readPrice } from '../core/amount.js';
-import { areaName, shortAreaName, isDemo, hasShops } from '../core/config.js';
+import { areaName, shortAreaName, isDemo, hasShops, hasFeature } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
 import { tradeOf } from '../data/trades.js';
@@ -104,6 +104,9 @@ function toolLink(l) {
   return '';
 }
 
+/** Tin cho thuê phòng: một dòng nhỏ sang Biên bản nhận phòng bằng ảnh, điền sẵn tên phòng. */
+const roomRecordLink = (l) => l.category === 'tim-tro' && !isWanted(l) && hasFeature('bienBanPhong') && html`<a class="text-btn tool-link" href="${buildHash('/bien-ban-phong', { phong: l.title.slice(0, 60) })}">${icon('camera')}${t('bb.fromListing')}</a>`;
+
 export function storeCard(s) {
   return html`<section class="card store-card" aria-label="${t('store.info')}">
     <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${s.storeType && `${term(s.storeType)} · `}${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
@@ -164,7 +167,7 @@ export async function listingPage({ id }, query = {}) {
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
         ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
-        ${toolLink(l)}
+        ${toolLink(l)}${roomRecordLink(l)}
         <p class="detail-desc" ${autoText('listing', l.id, 'text', l.description || l.title, true)}>${l.description}</p>
         ${l.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
         ${l.seller && !l.proxyBy && html`<p>${t('source.seller')}: <b>${l.seller}</b></p>`}
