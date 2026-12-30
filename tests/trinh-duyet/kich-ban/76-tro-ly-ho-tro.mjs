@@ -25,6 +25,12 @@ export default [
     await links.nth(1).click();
     await x.until(() => page.evaluate(() => location.hash === '#/xe-buyt'), 'Bấm nút chưa tới trang Xe buýt');
   }],
+  ['khách hỏi hai chuyện: câu không bị đứt, mỗi chuyện một nút', async (x) => {
+    const page = await x.open(talk(x, [[WHO.minh, 'lương tối thiểu? thuê phòng ở đâu?'], [WHO.sep, `Lương tối thiểu ở đây: ${L}/phap-luat/luong-toi-thieu — còn phòng ở đây: ${L}/danh-muc/tim-tro`]]), { user: WHO.minh });
+    await page.locator('.bubble-link').nth(1).waitFor();
+    x.same((await page.locator('.bubble p', { has: page.locator('.bubble-link') }).innerText()).split('\n').map((s) => s.trim()).filter(Boolean), ['Lương tối thiểu ở đây:', x.t('dc.law.title'), 'còn phòng ở đây:', 'Phòng trọ'], 'Chữ trong tin');
+    x.same(await page.locator('.link-card').count(), 0, 'Không tách bài luật ra thẻ');
+  }],
   ['tiếng Indonesia: nút dùng tên mục bằng tiếng Indonesia', async (x) => {
     const page = await x.open(talk(x, [[WHO.minh, 'halo'], [WHO.sep, `Lihat di sini: ${L}/xe-buyt`]]), { user: WHO.minh, lang: 'id' });
     await page.locator('.bubble-link').waitFor();

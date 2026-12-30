@@ -29,12 +29,15 @@ const call = (m) => html`<div class="bubble-call ${!m.call.seconds && !m.isMine 
 const PAGE_NAMES = { '/xe-buyt': 'open.bus', '/ty-gia': 'rates.title', '/phap-luat': 'dc.law.title', '/co-quan': 'dc.offices.title', '/cua-hang': 'stores.title', '/dang-tin': 'nav.post', '/tuan-dau': 'td.title', '/': 'nav.home' };
 const pageName = (hash) => {
   const path = hash.slice(1).split('?')[0].replace(/(.)\/$/, '$1');
+  if (path.startsWith('/phap-luat/')) return t('dc.law.title');
   const category = path.startsWith('/danh-muc/') && getCategory(path.slice(10));
   return category ? category.name : t(Object.hasOwn(PAGE_NAMES, path) ? PAGE_NAMES[path] : 'chat.openPage');
 };
 // Nút nằm riêng một dòng, nên dấu chấm dính sau link không còn chỗ đứng.
-const linked = (body) => splitLinks(body).map((part, i, all) => (all[i - 1]?.hash ? { text: part.text?.replace(/^[\s.,;:]+/, ''), hash: part.hash } : part)).map((part) => (part.hash ? html`<a class="bubble-link" href="${part.hash}">${pageName(part.hash)}${icon('chevron-right')}</a>` : part.text));
-const words = (body) => { const ref = findRef(body); return ref ? html`${ref.rest && html`<p>${linked(ref.rest)}</p>`}${linkCard(ref)}` : html`<p>${linked(body)}</p>`; };
+const linked = (body) => splitLinks(body).map((part, i, all) => (all[i - 1]?.hash ? { text: part.text?.replace(/^[\s.,;:–—-]+/, ''), hash: part.hash } : part)).map((part) => (part.hash ? html`<a class="bubble-link" href="${part.hash}">${pageName(part.hash)}${icon('chevron-right')}</a>` : part.text));
+// Câu có nhiều link mà một link là bài luật (trợ lý trả lời hai chuyện): giữ cả hai thành nút đúng chỗ, tách ra thẻ thì câu bị đứt.
+const cardOf = (body) => { const ref = findRef(body); return ref?.kind === 'phap-luat' && splitLinks(body).filter((p) => p.hash).length > 1 ? null : ref; };
+const words = (body) => { const ref = cardOf(body); return ref ? html`${ref.rest && html`<p>${linked(ref.rest)}</p>`}${linkCard(ref)}` : html`<p>${linked(body)}</p>`; };
 export const messageBody = (m) => html`${m.call && call(m)}${typeof m.photo === 'string' && chatPhoto(m.photo)}${m.media && (m.media.kind === 'video' ? video(m.media) : voice(m.media))}${m.place && place(m.place)}${m.body && words(m.body)}`;
 
 /** Nghe tin thoại trong một vùng. Mỗi lúc chỉ phát một tin. Trả về hàm dừng. */
