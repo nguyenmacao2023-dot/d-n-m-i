@@ -4,7 +4,7 @@
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
-import { HOW_TO, KNOWLEDGE, LAW, OFFICES, TOPIC_IDS } from "./kien-thuc.ts";
+import { HOW_TO, KNOWLEDGE, LAW, OFFICES, PLACES, TOPIC_IDS } from "./kien-thuc.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -220,7 +220,7 @@ Deno.serve(async (req) => {
   const docs = typeof input.docs === "string" ? input.docs.trim().slice(0, 4000) : "";
   // Câu người ta nói, trình duyệt chép ra chữ: hay sai tên chỗ, sai dấu. `spoken` là các cách máy nghe khác, có khi rỗng.
   const ways = Array.isArray(input.spoken) ? input.spoken.filter((w: unknown) => typeof w === "string").slice(0, 3).map((w: string) => w.replace(/["\[\]\s]+/g, " ").trim().slice(0, 200)).filter(Boolean) : null;
-  const heard = ways ? `\n\nCÂU CUỐI do máy chép lại từ giọng nói nên hay sai chữ, sai dấu, nhất là tên chỗ ở Macao và số xe buýt. Đọc theo âm, tự sửa trong đầu rồi trả lời luôn điều họ muốn hỏi, đúng như khi họ gõ tay; đừng bám vào chữ sai, đừng đùa về chữ lạ.${ways.length ? ` Máy còn nghe thành: ${ways.map((w: string) => `"${w}"`).join("; ")}.` : ""} Câu đã có nghĩa, hoặc đoán được là hỏi gì, thì CẤM hỏi lại: trả lời ngay, đoán tên chỗ thì nói tên đúng trong câu trả lời để họ biết. Chỉ khi cả câu vô nghĩa, không đoán nổi, mới hỏi lại một câu "Ý bạn là … hả?" và để look rỗng. Họ đang nghe chứ không đọc: nói tối đa 3 câu ngắn.` : "";
+  const heard = ways ? `\n\nCÂU CUỐI do máy chép lại từ giọng nói nên hay sai chữ, sai dấu, nhất là tên chỗ ở Macao và số xe buýt. Đọc theo âm, tự sửa trong đầu rồi trả lời luôn điều họ muốn hỏi, đúng như khi họ gõ tay; đừng bám vào chữ sai, đừng đùa về chữ lạ. Tên chỗ bà con hay nói: ${PLACES}.${ways.length ? ` Máy còn nghe thành: ${ways.map((w: string) => `"${w}"`).join("; ")}.` : ""} Câu đã có nghĩa, hoặc đoán được là hỏi gì, thì CẤM hỏi lại: trả lời ngay, đoán tên chỗ thì nói tên đúng trong câu trả lời để họ biết. Chỉ khi cả câu vô nghĩa thì đừng gán bừa sang chuyện khác: nói đúng một câu "Sen nghe chưa rõ, bạn nói lại giùm Sen nha", look để rỗng. Họ đang nghe chứ không đọc: nói tối đa 3 câu ngắn.` : "";
   const numbers = new Set([...docs.matchAll(/^\[(\d)\] /gm)].map((m) => Number(m[1])));
   const asked = [{ role: "system", content: `${SYSTEM}${LANG[input.lang] && input.lang !== "vi" ? "" : HOW}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
   const quit = new AbortController();
