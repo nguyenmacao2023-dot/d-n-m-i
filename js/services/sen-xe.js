@@ -3,8 +3,9 @@
 import { t } from '../core/i18n.js';
 import { fold } from '../core/format.js';
 import { HERE } from '../core/sen-xe.js';
-import { loadBus, directRoutes, transferRoutes, WALK, nearest, routesAt, metres, inMacao, readable, signName } from './bus.js';
-import { rideEnd, endName, busHours } from './sen-noi-xe.js';
+import { isoOf } from '../core/lunar.js';
+import { loadBus, changesFor, directRoutes, transferRoutes, WALK, nearest, routesAt, metres, inMacao, readable, signName } from './bus.js';
+import { nightRoutes, rideEnd, endName, busHours } from './sen-noi-xe.js';
 import { runsWhen, macaoNow, nextDayOff } from './xe-gio.js';
 import { STATIONS, RAIL_PAGE, railTrip, stationNamed } from './tau-dien.js';
 import { loadRoads, findRoute, busLine } from './duong-di.js';
@@ -180,10 +181,10 @@ function heading(stop, n = '') {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 const linesAt = (stop, now) => { const ids = new Map(); for (const { route } of routesAt(stop)) ids.set(route.id, isOn(route, now)); return [...ids].sort((a, b) => b[1] - a[1]).map(([id]) => id); };
-function stopsAnswer(bus, spot, { n, ask, now, rail }) {
+function stopsAnswer(bus, spot, { n, ask, now, rail, going = false }) {
   if (rail) {
     const list = STATIONS.map((s) => ({ s, far: metres(spot, s) })).sort((a, b) => a.far - b.far).slice(0, 2);
-    return said([t('sen.xe.nearRail', { name: spot.name }), ...list.map(({ s, far }, i) => `${i + 1}. ${t('sen.xe.railItem', { name: s.name, m: long(far) })}`)], [{ href: RAIL_PAGE, title: t('sen.xe.openRail') }]);
+    return said([t(list[0].far > FAR_WALK && going ? 'sen.xe.railNo' : 'sen.xe.nearRail', { name: spot.name }), ...list.map(({ s, far }, i) => `${i + 1}. ${t('sen.xe.railItem', { name: s.name, m: long(far) })}`)], [{ href: RAIL_PAGE, title: t('sen.xe.openRail') }]);
   }
   // Gọi đúng tên một trạm: kể trạm đó và trạm cùng tên bên kia đường.
   const own = spot.stop ? [spot.stop] : [];
@@ -211,6 +212,8 @@ function mainStops({ stops }, count = 9) {
   const big = inside.map((s, i) => ({ s, i })).filter(({ s }) => !seen.has(brief(s)) && seen.add(brief(s))).sort((a, b) => new Set(b.s.routes.map((r) => r.route.id)).size - new Set(a.s.routes.map((r) => r.route.id)).size).slice(0, count);
   return big.sort((a, b) => a.i - b.i).map(({ s }) => brief(s));
 }
+/* Tuyến có dừng ở những phía nào. Mã trạm: M là bán đảo, T là Taipa, C là Coloane. */
+const sidesOf = (route) => new Set(route.dirs.flatMap((d) => d.stops.map((s) => s.id[0])));
 async function routeAnswer(bus, asked, now) {
   const { ask, n, time } = asked;
   const route = bus.routes.find((r) => fold(r.id) === n);
@@ -224,6 +227,13 @@ async function routeAnswer(bus, asked, now) {
   if (first === 'back') return said(d1 ? t('sen.xe.back', { n: id, way: wayText(route, 1), k: d1.stops.length }) : t(route.loop ? 'sen.xe.backLoop' : 'sen.xe.backNone', { n: id, from: lineEnd(d0.from), way: wayText(route, 0) }), [routeCard(route, d1 ? 1 : 0)]);
   if (first === 'ends') return said(route.loop ? t('sen.xe.endsLoop', { n: id, from: named(d0.stops[0]), id: d0.stops[0].id }) : t('sen.xe.ends', { n: id, a: named(d0.stops[0]), ai: d0.stops[0].id, b: named(d0.stops.at(-1)), bi: d0.stops.at(-1).id }), card);
   if (first === 'live') return said([t('sen.xe.live'), hourLine(route, now)], card);
+  if (first === 'bridge') {
+    const on = sidesOf(route);
+    const sides = t('sen.xe.sides').split('|');
+    const south = on.has('T') && on.has('C') ? sides[3] : on.has('C') ? sides[2] : sides[1];
+    return said(on.has('M') && on.size > 1 ? t('sen.xe.bridge', { n: id, a: sides[0], b: south }) : t('sen.xe.noBridge', { n: id, a: on.has('M') ? sides[0] : south }), card);
+  }
+  if (first === 'changes') { const list = changesFor(id, isoOf(now.day)); return said(list.length ? [t('sen.xe.notice', { n: id }), ...list.map((c) => c.text)] : t('sen.xe.noNotice', { n: id }), card); }
   if (['every', 'now', 'long', 'hours'].includes(first)) {
     const hours = await busHours(n);
     const x = runsWhen(route, now);
@@ -286,9 +296,10 @@ export async function rideAnswer(asked, { before = null, locate, quiet }) {
     if (lost) return { lost: true, answer: said(t('sen.xe.lost', { name: lost }), [busCard()]), ride: { n: asked.n, wantN: asked.n, from: found.from, to: found.to, need: found.from ? 'to' : 'from', ask } };
     if (found.way.from) from = found.from;
     if (found.way.to) to = found.to;
+    if (asked.rail && to?.vague && !ways[0]?.from) return { answer: railLines(), ride: {} }; // "tàu điện có qua bán đảo không"
     if (!ask.length) ask = old.ask ?? [];
     if ((from?.vague && !to) || (to?.vague && !from)) return null; // "tới Macao" mà không nói từ đâu
-    if (to && !from && asked.rail && !noGps) return around(bus, to, { ...same, n: '', ask });
+    if (to && !from && asked.rail && !noGps) return around(bus, to, { ...same, n: '', ask, going: !ask.includes('near') });
   } else if (at.length) {
     const sure = asked.link || asked.strong || old.need;
     const spot = at[0] === HERE ? await here() : sure && await stopSpot(at[0], bus, options);
@@ -341,6 +352,19 @@ export async function daysOff(kind) {
 export const liveHelp = () => said(t('sen.xe.live'), [busCard()]);
 /** Cách biết đứng đúng trạm, đúng bên đường. */
 export const signHelp = () => said(t('sen.xe.sign'), [busCard()]);
+/** Ga tàu điện nằm ở đâu: kể các trạm xe buýt sát ga. */
+export async function stopsAt(name) {
+  const s = stationNamed(name);
+  return s ? around(await loadBus(), { ...s, name: t('sen.xe.station', { name: s.name }) }, { n: '', ask: ['near'], now: macaoNow() }) : null;
+}
+/** Hỏi chung về cả mạng xe buýt (wideAsked). */
+export async function wideAnswer(kind) {
+  const { routes } = await loadBus();
+  const night = routes.filter((r) => /^N\d/.test(r.id)).map((r) => r.id);
+  if (kind === 'count') return said(t('sen.xe.allCount', { k: routes.length, d: night.length, list: night.join(', ') }), [busCard()]);
+  if (kind === 'hours') return said([t('sen.xe.allHours'), ...await nightRoutes(), t('sen.xe.allHoursNext')], [busCard()]);
+  return said(t('sen.xe.allBridges', { list: routes.filter((r) => !night.includes(r.id) && sidesOf(r).size > 1 && sidesOf(r).has('M')).map((r) => r.id).join(', ') }), [busCard()]);
+}
 /** Các tuyến, các ga tàu điện. */
 export function railLines() {
   const names = (list) => list.map((s) => s.name).join(', ');
@@ -358,7 +382,7 @@ function around(bus, spot, options) {
 }
 const FAR_WALK = 1000;
 const NIGHT_WALK = FAR_WALK;
-const GENERIC = /^(?:cai |mot |cac |may )?(?:casino|song bai|cho|sieu thi|nha tho|chua|mieu|benh vien|cong vien|ngan hang|truong hoc|buu dien|nha thuoc|khach san|quan an|quan|tiem|nha hang|cang|bien|bai bien|trung tam|mall|cho lam|cong ty|nha)(?: (?:gan nhat|nao|lon|viet|viet nam))?$/;
+const GENERIC = /^(?:cai |mot |cac |may )?(?:casino|song bai|cho|sieu thi|nha tho|chua|mieu|benh vien|cong vien|ngan hang|truong hoc|buu dien|nha thuoc|khach san|quan an|quan|tiem|nha hang|cang|bien|bai bien|trung tam|mall|cho lam|cong ty|nha|vong(?: quanh| vong)*)(?: (?:gan nhat|nao|lon|viet|viet nam))?$/;
 const isZone = (spot) => Boolean(spot.zone || spot.kind === 'zone');
 const ZONE_REACH = 1200;
 const inZone = (bus, spot, n) => nearest(bus, spot, 60).find((x) => x.far <= ZONE_REACH && routesAt(x.stop).some((r) => fold(r.route.id) === n))?.stop ?? null;

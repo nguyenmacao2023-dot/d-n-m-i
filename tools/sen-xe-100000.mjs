@@ -41,9 +41,9 @@ const NEAR_ME = ['gần đây có trạm xe buýt nào', 'trạm xe buýt gần 
 const NEAR = ['gần A có trạm xe buýt nào', 'trạm xe gần A nhất', 'A có xe gì đi qua', 'ở A bắt xe ở đâu', 'quanh A có bến xe nào không', 'trạm nào gần A', 'gần A có xe buýt gì', 'mình đang ở A thì trạm gần nhất ở đâu'];
 const STOP = ['trạm A có xe gì', 'trạm A có những xe nào', 'bến A có xe nào chạy qua', 'ở trạm A bắt được xe gì'];
 const ROUTE = {
-  stops: ['xe N đi qua những trạm nào', 'xe N ghé những đâu', 'xe N đi đâu', 'lộ trình xe N', 'tuyến N chạy qua đâu', 'xe buýt N dừng ở những trạm nào'], total: ['xe N có bao nhiêu trạm', 'tuyến N mấy trạm', 'xe N đi mấy bến'], ends: ['xe N bến đầu ở đâu', 'bến cuối xe N ở đâu', 'xe N xuất phát từ đâu', 'trạm cuối của xe N là trạm nào'],
+  stops: ['xe N đi qua những trạm nào', 'xe N ghé những đâu', 'xe N đi đâu', 'xe N từ đâu tới đâu', 'xe N đi ngang sòng nào', 'xe N là xe đi đâu', 'lộ trình xe N', 'tuyến N chạy qua đâu', 'xe buýt N dừng ở những trạm nào'], total: ['xe N có bao nhiêu trạm', 'tuyến N mấy trạm', 'xe N đi mấy bến'], fare: ['xe N giá bao nhiêu', 'đi xe N hết bao nhiêu tiền', 'xe N mấy đồng'], bridge: ['xe N có qua cầu không', 'xe N có chạy qua cầu không'], ends: ['xe N bến đầu ở đâu', 'xe N bắt đầu từ đâu', 'xe N có chạy vòng không', 'bến cuối xe N ở đâu', 'xe N xuất phát từ đâu', 'trạm cuối của xe N là trạm nào'],
   back: ['xe N chiều về đi đâu', 'xe N chiều ngược lại chạy sao', 'chiều về của xe N đi thế nào'], every: ['xe N mấy phút một chuyến', 'xe N bao lâu có chuyến', 'bao nhiêu phút có một chuyến xe N', 'xe N có nhiều chuyến không'], now: ['xe N còn chạy không', 'giờ này xe N còn không', 'xe N giờ này có chạy không', 'xe N 11 giờ đêm còn chạy không', '5 giờ sáng có xe N chưa', 'xe N chạy lúc 3 giờ sáng không'],
-  hours: ['xe N mấy giờ hết', 'xe N chạy tới mấy giờ', 'chuyến cuối xe N mấy giờ', 'xe N mấy giờ bắt đầu chạy', 'xe N chạy từ mấy giờ tới mấy giờ'], live: ['xe N còn mấy phút nữa tới', 'xe N sắp tới chưa', 'xe N đang ở đâu', 'khi nào xe N tới'],
+  hours: ['xe N mấy giờ hết', 'xe N chạy tới mấy giờ', 'chuyến cuối xe N mấy giờ', 'xe N chuyến cuối mấy giờ', 'xe N chuyến đầu mấy giờ', 'xe N chuyến cuối cùng lúc nào', 'xe N hoạt động tới mấy giờ', 'xe N khi nào hết', 'xe N mấy giờ bắt đầu chạy', 'xe N chạy từ mấy giờ tới mấy giờ'], live: ['xe N còn mấy phút nữa tới', 'xe N sắp tới chưa', 'xe N đang ở đâu', 'khi nào xe N tới', 'xe N sao không thấy tới', 'chờ xe N hoài không thấy'],
 };
 const LINE = { count: ['xe N từ A tới B mấy trạm', 'đi xe N từ A tới B mấy bến'], off: ['xe N đi từ A tới B xuống ở đâu'], which: ['đi xe N từ A tới B được không', 'xe N có đi từ A tới B không'], board: ['bắt xe N từ A đi B ở đâu'], side: ['đứng bên nào để bắt xe N từ A đi B', 'xe N từ A đi B đón bên nào'], every: ['xe N từ A tới B mấy phút một chuyến'] };
 const NEXT = ['sau trạm A xe N tới trạm nào', 'trạm kế tiếp sau A của xe N là gì', 'xe N qua khỏi A là tới trạm nào', 'trước trạm A xe N ghé trạm nào'];
@@ -163,7 +163,9 @@ function near(text, { a, n }) {
 }
 function route(text, { ask, n, when, q }) {
   const r = RAW.routes.find((x) => x.id === n); const has = (x) => text.toLowerCase().includes(String(x).toLowerCase());
+  if (ask === 'fare') return has('6 MOP') ? '' : 'sai giá';
   if (!new RegExp(`(?<![\\w])${n}(?![\\w])`, 'i').test(text)) return 'không nhắc tới tuyến';
+  if (ask === 'bridge') { const on = new Set(r.dirs.flatMap((d) => d.stops.map((s) => STOPS[s].id[0]))); return (on.has('M') && on.size > 1) === /^Dạ có/.test(text) ? '' : 'sai chuyện qua cầu'; }
   if (ask === 'total') return r.dirs.every((d) => has(`${d.stops.length} trạm`)) ? '' : 'sai số trạm';
   if (ask === 'stops') return /^Dạ xe 701XS .*Hoành Cầm/.test(text) || (text.match(/,/g)?.length ?? 0) >= 4 ? '' : 'không kể trạm';
   if (ask === 'ends') return has(`mã ${STOPS[r.dirs[0].stops[0]].id}`) && (r.loop || has(`mã ${STOPS[r.dirs[0].stops.at(-1)].id}`)) ? '' : 'sai bến';

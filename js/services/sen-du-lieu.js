@@ -29,8 +29,8 @@ import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
 import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, endName, namesIn } from './sen-noi-xe.js';
-import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
-import { rideAnswer, daysOff, signHelp, liveHelp, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
+import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, lineAsked, wideAsked, pairAsked, stationAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
+import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
 import { fold } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
@@ -51,10 +51,36 @@ function position() {
 const quietPosition = async () => ((await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state === 'granted' ? position() : null);
 /* Những chữ trong câu là tên một chỗ có thật. */
 const placeWords = async (text, loose = false) => { const own = await namesIn(text, loose).catch(() => []); return about?.sure && !own.some(([a, b]) => about.from < b && about.to > a) ? [...own, [about.from, about.to]] : own; };
+/** Câu hỏi gọn về một tuyến (lineAsked): { answer, ride }. */
+async function lineAnswer({ n, ask, sure }) {
+  if (ask === 'hours') return { answer: await rideInfo(n, true) };
+  if (ask === 'fare') return sure && (await loadBus()).routes.some((r) => fold(r.id) === n) ? { answer: fact(FACTS.find((f) => f.id === 'gia-xe-buyt')), ride: { n } } : null;
+  const time = { evening: '22:00', late: '00:30' }[ask] ?? '';
+  return rideAnswer({ ask: [time ? 'now' : ask], n, ways: [], at: [], time, rail: false, strong: true, link: true }, { before: null, locate: position, quiet: quietPosition });
+}
+/** "xe 25 hay 26A đi Venetian": nói từng xe có tới không; nói cả nơi đi thì chỉ đường từng xe. */
+async function pairAnswer({ list, from, to }) {
+  const each = [];
+  for (const n of list) each.push(from ? (await rideAnswer({ ask: ['which'], n, ways: [{ from, to }], at: [], time: '', rail: false, strong: false, link: true }, { before: null, locate: position, quiet: quietPosition }))?.answer : await busPasses({ number: n, to }));
+  return each.every(Boolean) ? { answer: { ...each[0], content: each.map((x) => x.content).join('\n'), cards: each.flatMap((x) => x.cards).slice(0, 4) } } : null;
+}
 /** Câu hỏi về xe, về đường đi: { answer, ride }; không phải thì null. */
 const rideFor = async (text, before = null) => {
   const sign = stopNameAsked(text);
   if (sign !== null) return rideAnswer({ ask: ['near', 'zh'], n: '', ways: [], at: [sign], time: '', rail: false, strong: true, link: true }, { before: null, locate: position, quiet: quietPosition });
+  const line = phraseAsked(text) === null && lineAsked(text);
+  const aboutLine = line && await lineAnswer(line);
+  if (aboutLine) return aboutLine;
+  const pair = line === false ? null : pairAsked(text);
+  const both = pair && await pairAnswer(pair);
+  if (both) return both;
+  const passing = passAsked(text.replace(/ (?:được|đc|dc|duoc) (?=(?:không|ko|hông|khong)(?!\p{L}))/iu, ' ')); // "xe 701X đi Hoành Cầm được không" là hỏi xe, không phải hỏi visa
+  const pass = passing && !/(?<![^ ])tu .+ (?:toi|den|qua|ve|ra|sang) /.test(fold(text)) && await busPasses(passing);
+  if (pass) return { answer: pass };
+  const station = stationAsked(text);
+  if (station) { const at = await stopsAt(station); if (at) return at; }
+  const wide = !before && wideAsked(text);
+  if (wide) return { answer: await wideAnswer(wide) };
   if (phraseAsked(text) !== null) return null; // nhờ dịch câu "xe này có đi Quan Áp không", "tôi bị lạc đường"
   const oops = wrongWay(text);
   if (oops) return wrongWayAnswer(oops, before?.to);
@@ -83,6 +109,9 @@ const rideFor = async (text, before = null) => {
   const loose = await placeWords(typed, true);
   let second = null;
   for (const words of [typed, ...guessAgain(typed, loose)].slice(0, 20)) {
+    const again = words !== text && lineAsked(words); // "xe 26a chuyến cuố mấy giờ"
+    const one = again && await lineAnswer(again);
+    if (one) return one;
     if (words !== text && busAsked(words) && busHoursAsked(words)) return { answer: await rideInfo(busAsked(words), true) }; // "xe 5 cạy từ mấy giờ tới mấy giờ"
     const found = await read(words, loose);
     if (clean(found)) return yields(found);

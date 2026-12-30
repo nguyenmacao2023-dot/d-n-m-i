@@ -82,7 +82,8 @@ test('hỏi nối tiếp chuyện vừa hỏi: xe, giấy tờ, ngày âm, nơi 
   ]) { const a = await talk(...list); assert.match(a.text, want, `${list.join(' > ')} → ${a.ai ? 'AI' : a.text}`); }
   const near = await talk('Miếu A-Ma ở đâu', 'gần đó có gì ăn không');
   assert.match(near.text, /quán|món/i); assert.doesNotMatch(near.text, /1\. Miếu A-Ma/);
-  for (const list of [['mấy giờ hết xe'], ['làm ở đâu'], ['tốn bao nhiêu'], ['mất hộ chiếu làm sao', 'hôm nay thứ mấy', 'tốn bao nhiêu']]) assert.ok((await talk(...list)).ai, `${list.join(' > ')}: không biết đang nói chuyện gì`);
+  assert.match((await talk('mấy giờ hết xe')).text, /tùy xe.*Bạn nói đi từ đâu tới đâu/s); // chưa nói xe nào thì nói chung rồi hỏi lại
+  for (const list of [['làm ở đâu'], ['tốn bao nhiêu'], ['mất hộ chiếu làm sao', 'hôm nay thứ mấy', 'tốn bao nhiêu']]) assert.ok((await talk(...list)).ai, `${list.join(' > ')}: không biết đang nói chuyện gì`);
 });
 
 test('không hiểu nhầm: lương theo giờ, mã xác nhận, bị theo dõi, bị đánh; tiếng ừ, alo thì đáp gọn', async () => {
