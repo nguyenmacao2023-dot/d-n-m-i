@@ -246,7 +246,20 @@ Deno.serve(async (req) => {
   // Tiếng để trả lời: tiếng người hỏi đang viết nếu ứng dụng đoán được, không thì theo ngôn ngữ họ chọn cho ứng dụng.
   const speaks = TONGUE[input.tongue] ?? LANG[input.lang] ?? LANG.vi;
   const numbers = new Set([...docs.matchAll(/^\[(\d)\] /gm)].map((m) => Number(m[1])));
-  const asked = [{ role: "system", content: `${SYSTEM}${HOW}${speaks === LANG.vi ? "" : foreign(speaks)}\n\n${FORMAT}\nTrả lời bằng ${speaks}${TONGUE[input.tongue] ? "" : ", trừ khi người dùng viết bằng tiếng khác"}.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
+  // Lượt kể lại (js/ui/sen-chat.js retell): ứng dụng đã tra xong, chỉ cần nói lại kết quả bằng tiếng của người hỏi. Lời dặn riêng, ngắn, để các luật khác không chen vào.
+  const retell = docs.startsWith("LƯỢT KỂ LẠI");
+  const short = `Bạn là Sen, cô mèo trợ lý trong ứng dụng Chợ Việt Macao, phục vụ người Việt, người Philippines, người Indonesia và người Trung Quốc ở Macao.
+Người hỏi vừa hỏi câu cuối. Ứng dụng đã tra xong; kết quả là mục [1] trong TÀI LIỆU, viết bằng tiếng Việt, và đó là câu trả lời đúng.
+Việc của lượt này: viết reply kể lại ĐỦ nội dung mục [1] bằng ${speaks}, tự nhiên, thân mật, câu ngắn.
+- Mục [1] có các bước hay danh sách đánh số: giữ đủ từng bước, từng dòng, đúng thứ tự.
+- Mục [1] nói chưa có, không có, chưa lấy được: nói rõ là chưa có. Không nói "để Sen xem", "chờ chút", không hỏi ngược, không viết "xem bên dưới".
+- Giữ nguyên, không dịch: chữ trong ngoặc kép “…” (tên nút trên màn hình), tên riêng, địa chỉ, số điện thoại, giá tiền, số xe buýt, ngày giờ.
+- Không thêm tin, quán, con số nào ngoài mục [1].
+${FORMAT} topic, look, offer để rỗng; use ghi [1].
+
+TÀI LIỆU
+${docs}`;
+  const asked = [{ role: "system", content: retell ? short : `${SYSTEM}${HOW}${speaks === LANG.vi ? "" : foreign(speaks)}\n\n${FORMAT}\nTrả lời bằng ${speaks}${TONGUE[input.tongue] ? "" : ", trừ khi người dùng viết bằng tiếng khác"}.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
   const quit = new AbortController();
   const clock = setTimeout(() => quit.abort(), 30000);
   let ai: Answer;

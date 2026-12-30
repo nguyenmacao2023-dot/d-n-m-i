@@ -212,6 +212,11 @@ test('mục lục cách dùng gửi cho mọi thứ tiếng; người hỏi ti�
     assert.match(system(), name, tongue);
     assert.match(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/, tongue);
   }
+  // Lượt kể lại: lời dặn riêng, ngắn, không kèm mục lục.
+  await ask(undefined, { tongue: 'id', docs: 'LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: …\n[1] Kết quả tra\nDạ, giờ chưa có tin nào đang mở ạ.' });
+  assert.match(system(), /kể lại ĐỦ nội dung mục \[1\] bằng Bahasa Indonesia[^]*giờ chưa có tin nào đang mở/);
+  assert.doesNotMatch(system(), /\nsua-tin: /);
+  assert.ok(system().length < 2500);
   await ask(undefined, { tongue: 'xx' });
   assert.doesNotMatch(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/);
 });
