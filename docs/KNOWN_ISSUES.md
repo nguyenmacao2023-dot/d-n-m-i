@@ -182,7 +182,7 @@ Ngôn ngữ thứ năm `tl`, làm theo đúng cách của tiếng Indonesia ở 
 - **Bản tiếng Filipino (`js/i18n/tl.js`) là máy dịch từ bản tiếng Anh, chưa có người bản xứ rà soát.** Viết kiểu Taglish đời thường (post, chat, save giữ tiếng Anh).
 - Máy để `fil` hoặc `tl` thì lần đầu mở ra tiếng Filipino (trước đây ra tiếng Anh).
 - Dữ liệu dài (luật, địa điểm, cơ quan, xe buýt, sự kiện) và trang Quyền riêng tư: xem bản tiếng Anh, như tiếng Indonesia.
-- **Thông báo đẩy tiếng Filipino và Indonesia cần database**: bộ chữ `tl`, `id` đã có trong `supabase/functions/push/index.ts` và `sw.js`. Bảng máy nhận thông báo phải mở cho hai mã này bằng `supabase/proposals/push_lang_tl.sql` (gồm luôn việc của `push_lang_id.sql`); **chưa chạy ở đâu**. Chưa chạy thì máy hai tiếng này đăng ký là `en` và nhận thông báo tiếng Anh.
+- **Thông báo đẩy tiếng Filipino và Indonesia cần database**: bộ chữ `tl`, `id` đã có trong `supabase/functions/push/index.ts` và `sw.js`. Bảng máy nhận thông báo phải mở cho hai mã này bằng `supabase/proposals/push_lang_tl.sql` (gồm luôn việc của `push_lang_id.sql`); đã chạy trên staging 30/12/2026, **chưa chạy trên Production**. Chưa chạy thì máy hai tiếng này đăng ký là `en` và nhận thông báo tiếng Anh.
 - Edge Function `dich` và `sen` phải cài lại để nhận `tl` (staging đã cài; web chính chưa).
 - Giọng đọc và nghe của Sen dùng mã `fil-PH`: máy nào không có giọng này thì trình duyệt tự chọn giọng khác hoặc không đọc.
 
