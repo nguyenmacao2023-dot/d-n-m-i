@@ -35,7 +35,7 @@ const row = (p, today) => {
       <span><button type="button" class="icon-btn" data-edit="${p.id}" aria-label="${t('paper.edit', { name: paperName(p) })}">${icon('pencil')}</button><button type="button" class="icon-btn" data-drop="${p.id}" aria-label="${t('paper.drop', { name: paperName(p) })}">${icon('trash-2')}</button></span></div></li>`;
 };
 
-export async function papersPage() {
+export async function papersPage(_, query = {}) {
   return {
     title: t('paper.title'), nav: 'home',
     body: html`${topBar({ title: t('paper.title') })}
@@ -91,6 +91,7 @@ export async function papersPage() {
         toast(t('paper.saved'));
       });
       paint();
+      if (PAPERS.some((p) => p.id === query.loai)) form.elements.kind.value = query.loai; // từ trang Macao của tôi: chọn sẵn loại giấy tờ cần ghi
     },
   };
 }

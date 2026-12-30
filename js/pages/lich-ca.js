@@ -7,6 +7,7 @@ import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
 import { todayInMacao, dayNumber, fromDay, isoOf, dayOf } from '../core/lunar.js';
 import { SHIFTS, cleanDay, cleanBook, monthTotals, estimatePay } from '../core/ca.js';
+import { cleanPayDay } from '../core/macao-cua-toi.js';
 import { say, monthText, solarText } from '../ui/lunar-text.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { icon } from '../ui/icons.js';
@@ -19,12 +20,12 @@ const PERS = ['giờ', 'tháng'];
 const money = (n) => formatNumber(Math.round(n * 10) / 10);
 const hoursText = (n) => formatNumber(n);
 
-/** Sổ trên máy: { days: { 'YYYY-MM-DD': { k, h, ot } }, set: { per, rate, times, shift, week }, paid: { 'YYYY-MM': chữ đã nhập } }. */
-function readBook() {
+/** Sổ trên máy: { days: { 'YYYY-MM-DD': { k, h, ot } }, set: { per, rate, times, shift, week, payDay }, paid: { 'YYYY-MM': chữ đã nhập } }. */
+export function readBook() {
   const v = readStore(KEY, null) ?? {};
   const set = v.set && typeof v.set === 'object' ? v.set : {};
   const text = (x) => (typeof x === 'string' ? x.slice(0, 20) : '');
-  return { days: cleanBook(v.days), set: { per: PERS.includes(set.per) ? set.per : 'giờ', rate: text(set.rate), times: text(set.times), shift: text(set.shift) || '8', week: text(set.week) || '6' }, paid: Object.fromEntries(Object.entries(v.paid && typeof v.paid === 'object' ? v.paid : {}).filter(([ym]) => /^\d{4}-\d{2}$/.test(ym)).map(([ym, x]) => [ym, text(x)])) };
+  return { days: cleanBook(v.days), set: { per: PERS.includes(set.per) ? set.per : 'giờ', rate: text(set.rate), times: text(set.times), shift: text(set.shift) || '8', week: text(set.week) || '6', payDay: text(set.payDay) }, paid: Object.fromEntries(Object.entries(v.paid && typeof v.paid === 'object' ? v.paid : {}).filter(([ym]) => /^\d{4}-\d{2}$/.test(ym)).map(([ym, x]) => [ym, text(x)])) };
 }
 function saveBook(book) {
   const keep = Object.keys(book.days).sort().slice(-MAX_DAYS);
@@ -54,10 +55,11 @@ function monthView(ym, book) {
     <p class="cal-key ca-key">${['ngay', 'dem', 'nghi'].map((k) => html`<span><i class="is-${k}"></i>${t(`ca.kind.${k}`)}</span>`)}<span><i class="is-ot"></i>${t('ca.otKey')}</span></p>`;
 }
 
-/** Đọc các ô lương. Ô sai trả về trong errors. */
-function readSet(values) {
+/** Đọc các ô lương. Ô sai trả về trong errors. payDay: ngày nhận lương hằng tháng (1 đến 31), trang Macao của tôi dùng để đếm ngày tới kỳ lương. */
+export function readSet(values) {
   const errors = {};
   const read = (key, reader, max, from = 0) => { const { value, error } = reader(values[key] ?? ''); if (error) errors[key] = amountError(error); else if (value !== null && max && (value < from || value > max)) errors[key] = t('pay.range', { from: formatNumber(from), n: max }); return errors[key] ? null : value; };
+  if (String(values.payDay ?? '').trim() && !cleanPayDay(values.payDay)) errors.payDay = t('mm.payDayBad');
   return { per: PERS.includes(values.per) ? values.per : 'giờ', rate: read('rate', readPrice), times: read('times', readAmount, 10, 0.1), hours: read('shift', readAmount, 24, 0.1) ?? 8, days: read('week', readAmount, 7, 0.1) ?? 6, paid: read('paid', readPrice), errors };
 }
 function summary(sum) {
@@ -110,7 +112,7 @@ function daySheet(iso, book, done) {
   });
 }
 
-export async function shiftsPage() {
+export async function shiftsPage(_, query = {}) {
   const book = readBook();
   const start = ymOf(todayInMacao());
   const field = (name, label, value, hint = '') => html`<label class="field" data-field="${name}"><span>${label}</span><input name="${name}" type="text" inputmode="decimal" autocomplete="off" maxlength="20" value="${value}" aria-describedby="err-${name}">${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
@@ -125,7 +127,8 @@ export async function shiftsPage() {
         ${field('times', t('ca.times'), book.set.times, t('ca.timesHint'))}
         <div class="field-row two">${field('shift', t('ca.shift'), book.set.shift)}<div data-week-box>${field('week', t('pay.days'), book.set.week)}</div></div>
         <p class="muted" data-month-note>${t('ca.monthNote')}</p>
-        ${field('paid', t('ca.paid'), '', t('ca.paidHint'))}</form>
+        ${field('paid', t('ca.paid'), '', t('ca.paidHint'))}
+        ${field('payDay', t('mm.payDay'), book.set.payDay, t('mm.payDayHint'))}</form>
       <section class="card tool-result" data-result role="status" aria-label="${t('ca.total')}"></section>
       <p class="muted small">${t('ca.about')}</p>
       <nav class="card menu-list"><a href="#/tinh-luong">${icon('calculator')}<span>${t('ca.toPay')}</span>${icon('chevron-right')}</a><a href="#/phap-luat/tang-ca">${icon('scale')}<span>${t('ca.lawOt')}</span>${icon('chevron-right')}</a><a href="#/phap-luat/tra-luong-tru-luong">${icon('scale')}<span>${t('ca.lawPay')}</span>${icon('chevron-right')}</a></nav>
@@ -147,7 +150,7 @@ export async function shiftsPage() {
       const paint = () => { cal.innerHTML = String(monthView(ym, book)); form.elements.paid.value = book.paid[ym] ?? ''; paintPay(); };
       const keep = () => {
         const v = Object.fromEntries(new FormData(form));
-        Object.assign(book.set, { per: PERS.includes(v.per) ? v.per : 'giờ', rate: v.rate.trim(), times: v.times.trim(), shift: v.shift.trim(), week: v.week.trim() });
+        Object.assign(book.set, { per: PERS.includes(v.per) ? v.per : 'giờ', rate: v.rate.trim(), times: v.times.trim(), shift: v.shift.trim(), week: v.week.trim(), payDay: v.payDay.trim() });
         if (v.paid.trim()) book.paid[ym] = v.paid.trim(); else delete book.paid[ym];
         return saveBook(book);
       };
@@ -163,13 +166,15 @@ export async function shiftsPage() {
           cal.querySelector(`[data-day="${iso}"]`)?.focus({ preventScroll: true });
         });
       });
-      mountAmounts(form, (el) => (['rate', 'paid'].includes(el.name) ? readPrice : el.matches('input') ? readAmount : null));
+      mountAmounts(form, (el) => (['rate', 'paid'].includes(el.name) ? readPrice : el.matches('input') && el.name !== 'payDay' ? readAmount : null));
       let warned = false;
       const changed = () => { if (!keep() && !warned) { warned = true; toast(t('saved.failed'), 'error'); } paintPay(); };
       form.addEventListener('input', (e) => { if (!e.isComposing) changed(); });
       form.addEventListener('compositionend', changed);
       form.addEventListener('submit', (e) => { e.preventDefault(); document.activeElement?.blur(); });
       paint();
+      // Từ trang Macao của tôi bấm "Đặt ngày lương": đưa thẳng tới ô đó.
+      if (query.dat === 'ngay-luong') setTimeout(() => { if (!form.isConnected) return; form.elements.payDay.scrollIntoView({ block: 'center' }); form.elements.payDay.focus({ preventScroll: true }); }, 60); // sau khi khung trang đặt xong vị trí cuộn và tiêu điểm
     },
   };
 }

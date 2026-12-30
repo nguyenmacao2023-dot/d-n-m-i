@@ -57,6 +57,7 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 | `61-ngon-ngu-may` | Máy `id-ID`, `zh-HK`, `fil-PH`, `vi-VN` mở lần đầu ra đúng ngôn ngữ; người đã tự chọn và máy cũ giữ tiếng Việt; mục "Theo ngôn ngữ của máy"; tiếng Indonesia không lọt khóa từ điển ở 7 trang; màn 360 và 320 px không tràn thanh dưới, nút chính, không bẻ đôi từ |
 
 `x.open()` nhận thêm `locale` (ngôn ngữ của máy, mặc định `vi-VN`) và `mayMoi: true` (kho lưu trống, chỉ ghi những gì có trong `store`) để thử việc tự chọn ngôn ngữ.
+| `65-cua-toi` | Mục tiêu của tôi và Macao của tôi: người mới, người đủ dữ liệu, thiếu từng phần; đặt, sửa, xóa mục tiêu; ghi và xóa lần gửi; số âm, số quá lớn, ngày tương lai; tới đích; năm ngôn ngữ ở 360px chữ Rất to; lối vào ở Tôi, Đời sống, Tất cả chức năng và web chính |
 | `61-noi-ho-lua-dao` | Nói hộ: chữ tự co không tràn, xoay 180°, hết màn hình, phần chỉ tay, Câu của tôi, Wake Lock, giọng đọc. Kiểm tra lừa đảo: dưới ngưỡng 3 tài khoản không cảnh báo, khách không báo được, hàng chờ duyệt, khiếu nại báo sai, web chính chưa bật, Xem thử |
 | `64-thiep-sen` | Thiệp của Sen: sáu dịp, năm thứ tiếng, lời nhắn dài và mã HTML không tràn, không thành thẻ; ảnh xuất 1080×1350 không trống; nút Gửi đưa tệp ảnh (máy không gửi được tệp thì gửi đường dẫn, không có gì thì ẩn); đường dẫn chia sẻ không chứa lời nhắn; bản người nhận mở; nền tối, chữ Rất to, năm ngôn ngữ ở 360 px. Lời chúc và cách xếp chữ kiểm ở `tests/thiep-sen.test.mjs` |
 

@@ -20,6 +20,8 @@ const top = (q, n = 2) => searchDocs(q).slice(0, n).map((d) => d.id);
 const ASKED = {
   'tin-khong-thay': ['sao tin mình không thấy', 'tin cua minh dang roi ma khong hien', 'đăng bài phòng trọ mà không ai thấy', 'tin mình biến mất đâu rồi', 'gửi tin rồi sao chưa lên', 'dang roi ma tim khong ra'],
   'tieng-quang-moi-ngay': ['tiếng quảng mỗi ngày ở đâu', 'hoc tieng quang moi ngay o dau', 'mỗi ngày 3 câu là gì', 'chuỗi ngày liền học tiếng quảng tính sao'],
+  'muc-tieu': ['mục tiêu của tôi ở đâu', 'dat muc tieu gui tien ve', 'ghi lần gửi mới ở đâu', 'đã gửi về được bao nhiêu rồi'],
+  'macao-cua-toi': ['macao của tôi là gì', 'con bao nhieu ngay nua toi ky luong', 'đặt ngày lương ở đâu'],
   'cho-duyet': ['tin đang chờ duyệt là sao', 'duyệt tin bao lâu', 'bao gio tin duoc duyet'],
   'sua-tin': ['muốn sửa giá tin đã đăng', 'sua lai bai dang phong tro', 'đăng nhầm số điện thoại sửa ở đâu', 'thêm ảnh vào tin đã đăng', 'doi anh bia cua tin'],
   'xoa-tin': ['xóa tin', 'xoa bai dang ban do', 'bán được rồi thì làm sao gỡ tin', 'phòng cho thuê xong rồi muốn ẩn tin', 'danh dau da ban'],
