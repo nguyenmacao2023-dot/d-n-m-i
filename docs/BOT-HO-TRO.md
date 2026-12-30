@@ -62,9 +62,15 @@ Lỗi tìm được và đã sửa: bot trượt sang tiếng Việt ở câu th
 
 Còn lại, chưa sửa:
 
-- Khách mới gõ liền **3 tin trước khi bot kịp đáp** (vài giây) thì tin thứ ba bị chặn với câu "Đã gửi đủ 2 tin mở đầu", vì luật yêu cầu trò chuyện của chat. Bot đáp xong là gửi tiếp được.
 - Sau câu thứ 6, bot im hẳn; khách nhắn tiếp thì chuông Telegram rung lại như thường để bạn vào trả lời.
-- Bot đôi khi đưa hai đường dẫn trong một câu khi khách hỏi hai chuyện.
+
+Vòng ba (31/12/2026), đã sửa thêm:
+
+- Khách mới gõ liền 3 tin thì không còn bị chặn "Đã gửi đủ 2 tin mở đầu": `supabase/proposals/bot_ho_tro_mo_dau.sql` mở sẵn cuộc trò chuyện khi người NHẬN là quản trị viên. Đã chạy trên bản thử, **chưa chạy trên bản chính**. Hai thành viên với nhau vẫn theo luật cũ.
+- Link trong tin thành nút mang tên mục (Phòng trọ, Xe buýt…); link tới một bài luật thành thẻ có tiêu đề bài.
+- Hỏi giấy tờ thì chỉ đúng bài trong mục Pháp luật. Trước đó bot chỉ tới `#/giay-to`, vốn là trang nhắc hạn giấy tờ, không có hướng dẫn.
+- Khách hỏi hai chuyện thì được hai nút, mỗi nút một chuyện.
+- Khách kể chuyện khó khăn: câu đầu tiên là câu thông cảm.
 
 ## Nhật ký khi trục trặc
 
