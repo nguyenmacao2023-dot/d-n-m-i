@@ -11,7 +11,7 @@ import { shopAction, shopToday, shopOwner, shopPrices, shopPhotos, shopRooms } f
 import { tradeOf } from '../data/trades.js';
 import { directionsUrl } from '../ui/actions.js';
 import { logHit, weekStats } from '../services/shops.js';
-import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice, guestState } from '../ui/components.js';
+import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice, guestState, scamLink } from '../ui/components.js';
 import { storeCard } from './listing.js';
 
 export async function storePage({ id }, query) {
@@ -110,7 +110,7 @@ export async function listingContactPage({ id }) {
     body: html`${topBar({ title: t('contact.title'), back: `#/tin/${l.id}`, closeIcon: true })}
       <section class="card contact-hero"><span class="store-avatar">${l.sellerAvatar ? photo(l.sellerAvatar, '') : icon('user')}</span><div><h2>${l.sellerName}</h2><p>${l.title}</p></div></section>
       ${guest ? guestState(t('contact.guest')) : Object.keys(contacts).length ? html`<ul class="contact-list">${channelRows(contacts)}</ul>` : limit ? emptyState({ iconName: 'clock', title: t('contact.limit'), text: limit }) : emptyState({ iconName: 'phone', title: t('contact.none'), text: t('contact.noneText') })}
-      ${notice(t('contact.safety'))}`,
+      ${notice(t('contact.safety'))}${scamLink(contacts.phone)}`,
     // Phòng, món của cửa hàng: liên hệ từ tin cũng tính cho cửa hàng.
     mount(root) { if (hasShops && l.storeId && l.ownerId !== getUser()?.id) countTaps(root, l.storeId); },
   };

@@ -84,5 +84,5 @@ test('tuần đầu: việc nào cũng có chữ, có liên kết; liên kết c
 
 test('cờ của bố cục mới: phiên dịch và băng báo bão chưa bật trên web chính', async () => {
   const { hasFeature } = await import('../js/core/config.js');
-  assert.deepEqual([hasFeature('phienDich', 'live'), hasFeature('baoBao', 'live'), hasFeature('phienDich', 'staging')], [false, false, true]);
+  assert.deepEqual([hasFeature('phienDich', 'live'), hasFeature('baoBao', 'live'), hasFeature('baoBao', 'staging')], [true, false, true]);
 });

@@ -66,10 +66,9 @@ route('/ty-gia', ratesPage);
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
 route('/chia-tien', later('./pages/split.js', 'splitPage'));
 route('/giay-to', later('./pages/papers.js', 'papersPage'));
-// Bố cục "Sen giúp bạn": lộ trình tuần đầu, lịch ca, và trang chờ của phiên dịch (trang thật làm sau, cờ phienDich).
+// Bố cục "Sen giúp bạn": lộ trình tuần đầu và lịch ca.
 route('/tuan-dau', later('./pages/tuan-dau.js', 'weekPage'));
 route('/lich-ca', later('./pages/lich-ca.js', 'shiftsPage'));
-route('/phien-dich', later('./pages/phien-dich.js', 'interpretPage'));
 route('/so-gui-tien', later('./pages/remit.js', 'remitPage'));
 route('/cau-noi', later('./pages/phrases.js', 'phrasesPage'));
 route('/lich', later('./pages/calendar.js', 'calendarPage'));
@@ -141,6 +140,10 @@ route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 if (isDemo || hasFeature('chupHieu')) route('/chup-la-hieu', later('./pages/chup-hieu.js', 'chupHieuPage'));
 if (isDemo || hasFeature('vietThu')) route('/viet-thu', later('./pages/viet-thu.js', 'vietThuPage'));
 
+// Nói hộ và Kiểm tra lừa đảo: theo cờ phienDich, luaDao trong js/core/config.js.
+route('/phien-dich', later('./pages/noi-ho.js', 'noiHoPage'));
+if (hasFeature('luaDao')) route('/kiem-tra-lua-dao', later('./pages/lua-dao.js', 'scamPage'));
+
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
 watchTheme();
@@ -170,7 +173,7 @@ const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
   // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
-  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong|phien-dich)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
     && !main.querySelector('form.form'); // trang có biểu mẫu (sửa tin, hồ sơ, cửa hàng, xóa tài khoản...): che nút Lưu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);

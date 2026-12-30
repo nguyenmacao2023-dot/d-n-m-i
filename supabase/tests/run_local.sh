@@ -74,6 +74,8 @@ goc=da_du; db=quick_posts_resend; echo "--- $db"; try_one
 # Lương quy về tháng (chưa áp dụng ở đâu): chạy trên bản có tìm kiếm đã lưu, vì nó thay hàm fits_search.
 goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
 for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ
+# Kiểm tra lừa đảo (chưa áp dụng ở đâu): bảng và hàm mới, không đụng phần sẵn có.
+goc=da_du; db=scam_reports; echo "--- $db (chưa áp dụng)"; try_one
 # Đợt chuẩn bị ngày 30/12/2026, chưa chạy ở đâu: dấu xác minh, tên thành viên với khách, chỉ mục sắp xếp. Mỗi tệp thử riêng trên bản da_du.
 for db in badge_reset authors_private listing_sort_indexes; do echo "--- $db"; try_one; done
 # authors_private không làm hỏng bài thử gốc. Bỏ hai tệp có mục bản vá CỐ Ý đổi, phải sửa theo khi bản vá vào database gốc:

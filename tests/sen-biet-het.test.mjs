@@ -31,7 +31,6 @@ const NOT_FOR_SEN = {
   '/duyet-tin': 'trang của quản trị viên',
   '/van-phong': 'trang của quản trị viên',
   '/quan-tri': 'trang của quản trị viên',
-  '/phien-dich': 'trang chờ của Nói hộ, đang làm ở nhánh khác; có trang thật thì bỏ dòng này và dạy Sen',
 };
 // Công tắc Sen không cần nhắc tên, mỗi cái một lý do.
 const FLAGS_NOT_FOR_SEN = {
@@ -47,6 +46,7 @@ const FLAGS_NOT_FOR_SEN = {
   giong: 'giọng đọc của Sen, không phải việc người dùng phải làm',
   sauna: 'dữ liệu chưa mở, chưa có gì để dạy; mở thì bỏ dòng này và dạy Sen',
   luongThang: 'cách xếp lương trong danh sách, chưa mở; mở thì bỏ dòng này và dạy Sen',
+  luaDao: 'kiểm tra lừa đảo, chưa mở vì chưa có database; mở thì bỏ dòng này và dạy Sen',
   gioDau: 'luật giữ dấu xác minh khi sửa cửa hàng, chưa mở; mở thì bỏ dòng này và dạy Sen',
 };
 

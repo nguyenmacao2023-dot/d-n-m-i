@@ -2,7 +2,7 @@
 import { t, term, lang, LANGS } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { areaName, isDemo } from '../core/config.js';
+import { areaName, isDemo, hasFeature } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { listStores } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
@@ -96,6 +96,8 @@ export async function functionsPage() {
       ${group(t('sg.title'), senHelp().map(({ id, href, badge: name }) => tile(href ? { href } : { senDo: id }, badge(name, 'orange'), t(`sg.${id}`))))}
       ${group(t('home.explore'), exploreTiles())}
       ${group(t('all.tools'), [...toolTiles(),
+    hasFeature('phienDich') && tile({ href: '#/phien-dich' }, badge('messages-square', 'green'), t('nh.title')),
+    hasFeature('luaDao') && tile({ href: '#/kiem-tra-lua-dao' }, badge('shield-check', 'red'), t('scam.title')),
     tile({ href: '#/kham-pha?tab=mua-ban&map=1' }, badge('map-pin', 'red'), t('filter.map')),
     tile({ action: 'area' }, badge('navigation', 'blue'), t('field.area'), area ? areaName(area) : t('area.all')),
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}

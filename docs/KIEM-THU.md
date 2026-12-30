@@ -57,6 +57,7 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 | `61-ngon-ngu-may` | Máy `id-ID`, `zh-HK`, `fil-PH`, `vi-VN` mở lần đầu ra đúng ngôn ngữ; người đã tự chọn và máy cũ giữ tiếng Việt; mục "Theo ngôn ngữ của máy"; tiếng Indonesia không lọt khóa từ điển ở 7 trang; màn 360 và 320 px không tràn thanh dưới, nút chính, không bẻ đôi từ |
 
 `x.open()` nhận thêm `locale` (ngôn ngữ của máy, mặc định `vi-VN`) và `mayMoi: true` (kho lưu trống, chỉ ghi những gì có trong `store`) để thử việc tự chọn ngôn ngữ.
+| `61-noi-ho-lua-dao` | Nói hộ: chữ tự co không tràn, xoay 180°, hết màn hình, phần chỉ tay, Câu của tôi, Wake Lock, giọng đọc. Kiểm tra lừa đảo: dưới ngưỡng 3 tài khoản không cảnh báo, khách không báo được, hàng chờ duyệt, khiếu nại báo sai, web chính chưa bật, Xem thử |
 
 ### Tài khoản, quản trị, cửa hàng, ảnh trong chat (tệp `57-*` tới `59-*`)
 
