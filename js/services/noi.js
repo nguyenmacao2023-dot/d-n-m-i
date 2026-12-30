@@ -1,6 +1,6 @@
 // Danh mục địa điểm (js/data/dia-diem.js): chỉ tải khi mở Bản đồ, Macao theo buổi, Macao về đêm hoặc trang của một nơi.
 // Một nơi một bản ghi và có thể thuộc nhiều nhóm. Trạng thái và cách thu thập: docs/DU-LIEU-DIA-DIEM.md.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js';
 import { ENVIRONMENT, hasFeature, isDemo } from '../core/config.js';
 
 /** Loại → nhóm trên Bản đồ Macao (thứ tự trong GROUPS của vn-map.js quyết định màu ghim). */

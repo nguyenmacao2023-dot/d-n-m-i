@@ -18,7 +18,7 @@ const PLAIN = { vi: ['Bạn có tin nhắn mới', 'Cuộc gọi nhỡ', 'Đã g
   en: ['You have a new message', 'Missed call', 'Sent a photo', 'Sent a video', 'Sent a voice message', 'Sent a location', 'Wants to chat with you. Open to view and accept.'] };
 const showsText = async () => { try { return Boolean(await (await caches.open('ctm-thong-bao')).match('hien-noi-dung')); } catch { return false; } };
 async function safeBody({ tag, body, lang, isCall }) {
-  const plain = PLAIN[lang] ?? PLAIN.vi;
+  const plain = PLAIN[lang] ?? (lang === 'tl' || lang === 'id' ? PLAIN.en : PLAIN.vi);
   return !tag.startsWith('chat-') || isCall || plain.includes(body) || await showsText() ? body : plain[0];
 }
 

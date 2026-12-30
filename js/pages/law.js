@@ -1,6 +1,6 @@
 // Pháp luật & chính sách (#/phap-luat, #/phap-luat/:id), tách riêng Macao và Việt Nam.
 // Mỗi nơi có hai phần: tin tự đọc (Macao: gov.mo; Việt Nam: cổng Chính phủ, Bộ Công an) và bài tóm tắt viết tay từ trang chính thức.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { formatDate } from '../core/format.js';

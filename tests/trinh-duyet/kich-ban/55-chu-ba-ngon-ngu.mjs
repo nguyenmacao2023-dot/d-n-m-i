@@ -1,5 +1,29 @@
 // Chữ và số trên màn chính theo đúng ngôn ngữ đang chọn.
 export default [
+  // Giao diện tiếng Filipino, Indonesia: chữ của ứng dụng đổi hết, số viết đúng kiểu, dữ liệu soạn sẵn đọc bản tiếng Anh, không thiếu khóa dịch.
+  ...[['tl', 'Filipino', /1 MOP = 3,180 VND/, '7,100.00'], ['id', 'Bahasa Indonesia', /1 MOP = 3\.180 VND/, '7.100,00']].map(([lang, name, shape, peso]) => [`giao diện ${name}: màn chính, tỷ giá, luật, đổi ngôn ngữ`, async (x) => {
+    const errors = [];
+    const page = await x.open('#/', { lang });
+    page.on('console', (m) => { if (m.type() === 'error' && /Thiếu bản dịch/.test(m.text())) errors.push(m.text()); });
+    await x.until(async () => shape.test(await page.locator('#main').innerText()), `Trang Chợ (${lang}) không có tỷ giá dạng ${shape}`);
+    x.same(await page.evaluate(() => document.documentElement.lang), lang);
+    x.ok((await page.locator('body').innerText()).includes(x.t('nav.living', {}, lang)) || (await page.locator('body').innerText()).includes(x.t('nav.livingShort', {}, lang)), 'thanh dưới chưa đổi tiếng');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${lang}-cho.png` });
+    await page.goto(page.url().replace(/#.*/, '#/ty-gia'));
+    await page.locator('[data-home-line]:not([hidden])').waitFor();
+    await page.fill('[data-amount=foreign]', '1000');
+    await page.selectOption('[data-home]', 'PHP');
+    x.same(await page.inputValue('[data-amount=vnd]'), peso);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${lang}-ty-gia.png` });
+    await page.goto(page.url().replace(/#.*/, '#/phap-luat/luong-toi-thieu'));
+    await x.until(async () => /minimum wage/i.test(await page.locator('#main').innerText()), 'bài luật không hiện bản tiếng Anh');
+    await page.goto(page.url().replace(/#.*/, '#/tai-khoan'));
+    await page.locator('#main [data-action=lang]').first().click();
+    x.same(await page.locator('[data-action=set-lang]').count(), 5);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${lang}-ngon-ngu.png` });
+    x.same(await page.locator('[data-action=set-lang][aria-pressed=true]').getAttribute('data-id'), lang);
+    x.same(errors, []);
+  }]),
   // Máy giả trả tỷ giá thật dạng: người đọc tiếng Trung, tiếng Anh hiểu "3.180" là ba phẩy một tám.
   ...[['vi', /1 MOP = \d{1,3}(\.\d{3})+đ/], ['zh-CN', /1 MOP = \d{1,3}(,\d{3})+ VND/], ['en', /1 MOP = \d{1,3}(,\d{3})+ VND/]].map(([lang, shape]) => [`tiền Việt ở dòng tỷ giá trang Chợ viết theo ${lang}`, async (x) => {
     const page = await x.open('#/', { lang });

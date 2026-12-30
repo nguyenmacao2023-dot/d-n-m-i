@@ -13,7 +13,7 @@ export const MAX_AMOUNT = 999999999999;
 const DECIMAL = /^(?:\d{1,2})$/;
 const DECIMAL_BELOW_ONE = /^\d{1,4}$/;
 const WHOLE = /^\d+$/;
-const MARKS = NUMBER_LOCALE === 'vi-VN' ? ['.', ','] : [',', '.']; // dấu ngăn hàng nghìn và dấu phần lẻ của ngôn ngữ đang dùng
+const MARKS = NUMBER_LOCALE === 'en-US' ? [',', '.'] : ['.', ',']; // dấu ngăn hàng nghìn và dấu phần lẻ của ngôn ngữ đang dùng
 const group = (digits, mark) => digits.replace(/\B(?=(\d{3})+$)/g, mark);
 const isGrouped = (text, mark) => text.split(mark).every((part, i) => (i ? /^\d{3}$/ : /^[1-9]\d{0,2}$/).test(part));
 

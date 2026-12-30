@@ -1,6 +1,6 @@
 // Cấu hình tập trung. Không đặt secret key hoặc service_role key ở đây:
 // mọi thứ trong thư mục js/ đều công khai với người xem trang.
-import { t, lang } from './i18n.js';
+import { t, dataLang as lang } from './i18n.js';
 import { readStore } from './storage.js';
 export const CONFIG = {
   appName: 'Chợ Việt Macao',

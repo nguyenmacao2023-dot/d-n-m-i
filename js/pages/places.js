@@ -1,5 +1,5 @@
 // Địa điểm du lịch (#/dia-diem, #/dia-diem/:id). Dữ liệu ở js/data/places.js, mỗi nơi ghi rõ nguồn tọa độ, ảnh và giờ mở cửa.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';

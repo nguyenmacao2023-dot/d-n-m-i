@@ -12,10 +12,12 @@ import { wholeText, pickHeard, fromVoice } from '../core/sen-nghe.js';
 import { readingTime } from '../core/cat-cau.js';
 
 const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
-const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US' };
+const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US', tl: 'fil-PH', id: 'id-ID' };
 const WAKE = {
   vi: /^\s*(?:này\s+)?(?:sen|xen|sên|xên|sem|xem)\s+(?:ơi|oi)(?![\p{L}])[\s,.!?]*/iu,
   en: /^\s*(?:hey|hi|ok|okay)[\s,]+(?:sen|san|zen)(?![\p{L}])[\s,.!?]*/iu,
+  tl: /^\s*(?:hey|hi|ok|okay|uy|hoy)[\s,]+(?:sen|san|zen)(?![\p{L}])[\s,.!?]*/iu,
+  id: /^\s*(?:hey|hi|hai|halo|ok|oke)[\s,]+(?:sen|san|zen)(?![\p{L}])[\s,.!?]*/iu,
   'zh-CN': /^\s*(?:嘿|喂)?\s*(?:小莲|小连|小蓮)[\s，,。.！!？?]*/u,
 };
 const QUIET_OFF = 120000; // 2 phút không hỏi gì thì tự tắt
@@ -25,7 +27,7 @@ const PAUSE = 1500; // chừng này không có thêm chữ là nói xong: bảo 
 const SETTLE = 1200; // bảo chốt mà máy im: gửi bản đang có
 const WAYS = 5; // xin máy vài cách nghe, cách đầu hay sai tên chỗ
 const PICK = 1500; // dữ liệu tên chỗ chưa tải kịp thì lấy cách đầu
-const STOP = { vi: /^(thôi|thôi nhé|tắt đi|tắt mic|dừng lại|tạm biệt( sen)?)$/iu, en: /^(stop|stop listening|goodbye|bye)$/iu, 'zh-CN': /^(停|别听了|再见)$/u };
+const STOP = { vi: /^(thôi|thôi nhé|tắt đi|tắt mic|dừng lại|tạm biệt( sen)?)$/iu, en: /^(stop|stop listening|goodbye|bye)$/iu, tl: /^(stop|tama na|tigil|hinto|paalam|bye)$/iu, id: /^(stop|berhenti|sudah|cukup|dadah|bye)$/iu, 'zh-CN': /^(停|别听了|再见)$/u };
 // Một tiếng lẻ ("ừ", tiếng ồn) thì không gửi, đỡ tốn lượt hỏi.
 const tooShort = (text) => (lang === 'zh-CN' ? text.length < 3 : text.split(/\s+/).length < 2);
 

@@ -1,7 +1,7 @@
 // Địa điểm du lịch. Tọa độ và tên lấy từ OpenStreetMap (ODbL), mã đối tượng ghi ở `osm`, đã đối chiếu với tọa độ trên trang Cục Du lịch Macao (MGTO); `osm` là null thì tọa độ lấy từ trang MGTO.
 // Giờ mở cửa, giá vé, thời gian tham quan (`stay`, phút) và ngày `asOf` lấy từ trang MGTO ghi ở `official`. Nơi không có trang chính thức thì để trống, giao diện nói rõ là chưa có.
 // Mô tả (`about`) do ứng dụng viết ngắn; bài giới thiệu dài, loại nơi và mẹo ở place-more.js, ảnh ở place-photos.js. Cách cập nhật: docs/KHAM-PHA-MACAO.md.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js';
 import { fold } from '../core/format.js';
 import { photosOf } from './place-photos.js';
 import { MORE } from './place-more.js';

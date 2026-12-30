@@ -73,7 +73,7 @@ const LINKS: Record<string, (j: Job) => string> = {
   message: (j) => `#/tro-chuyen/${j.ref}`, call: (j) => `#/tro-chuyen/${j.ref}`, follow: (j) => `#/nguoi-dung/${j.actor}`, merchant_request: () => "#/quan-tri?tab=don-xin", merchant_approved: () => "#/tai-khoan/cua-hang", merchant_rejected: () => "#/xin-lam-thuong-gia", listing_expiring: (j) => `#/tin/${j.listing}`, listing_expired: (j) => `#/tin/${j.listing}`, listing_new: (j) => `#/tin/${j.listing}`, listing_offer: (j) => `#/tin/${j.listing}`, listing_match: (j) => `#/tin/${j.listing}`, store_verified: () => "#/tai-khoan/cua-hang", quick_waiting: () => "#/duyet-tin", quick_ask: () => "#/dang-nhanh", office_day: () => "#/van-phong", office_down: () => "#/van-phong", office_guard: () => "#/van-phong", office_land: () => "#/van-phong",
 };
 function compose(job: Job, lang: string) {
-  const words = WORDS[lang] ?? WORDS.vi;
+  const words = WORDS[lang] ?? (lang === "tl" || lang === "id" ? WORDS.en : WORDS.vi); // chưa có bản Filipino, Indonesia: dùng tiếng Anh
   const name = job.name || words.member;
   const url = LINKS[job.type]?.(job) ?? (job.post ? `#/bai/${job.listing ? `tin-${job.listing}` : job.post}` : "#/thong-bao");
   if (job.type === "message") return { title: name, body: job.request ? words.request : job.text || words[job.kind ?? "photo"] || words.photo, url, tag: `chat-${job.ref}`, quiet: job.quiet, lang };

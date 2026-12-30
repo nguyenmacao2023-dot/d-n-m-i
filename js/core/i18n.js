@@ -3,9 +3,14 @@
 import { readStore, writeStore } from './storage.js';
 import vi, { terms as viTerms } from '../i18n/vi.js';
 
-export const LANGS = [{ id: 'vi', name: 'Tiếng Việt', short: 'VI' }, { id: 'zh-CN', name: '简体中文', short: '中文' }, { id: 'en', name: 'English', short: 'EN' }];
+export const LANGS = [{ id: 'vi', name: 'Tiếng Việt', short: 'VI' }, { id: 'zh-CN', name: '简体中文', short: '中文' }, { id: 'en', name: 'English', short: 'EN' }, { id: 'tl', name: 'Filipino', short: 'FIL' }, { id: 'id', name: 'Bahasa Indonesia', short: 'ID' }];
+/** Mã vùng cho Intl (ngày, thứ, tên tháng). */
+export const LOCALES = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', tl: 'fil-PH', id: 'id-ID' };
+const DATA_LANGS = ['vi', 'zh-CN', 'en'];
 const saved = readStore('lang', 'vi');
 export let lang = 'vi';
+/** Dữ liệu soạn sẵn (luật, địa điểm, cơ quan, xe buýt) chỉ có ba thứ tiếng: giao diện tiếng Filipino, Indonesia thì đọc bản tiếng Anh. */
+export let dataLang = 'vi';
 let dict = vi;
 let words = viTerms;
 
@@ -15,6 +20,7 @@ export async function loadLanguage() {
     try {
       ({ default: dict, terms: words } = await import(`../i18n/${saved}.js`));
       lang = saved;
+      dataLang = DATA_LANGS.includes(saved) ? saved : 'en';
     } catch (error) { console.warn('Không tải được bản dịch', error); }
   }
   document.documentElement.lang = lang;

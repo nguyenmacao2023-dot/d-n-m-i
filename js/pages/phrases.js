@@ -1,5 +1,5 @@
 // Câu tiếng Quảng Đông (#/cau-noi): nghe, đọc theo, hoặc đưa chữ to cho người đối diện xem. Giọng đọc là giọng có sẵn trên máy, không gọi mạng.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { nearVi } from '../core/jyutping.js';
 import { PHRASES } from '../data/phrases.js';

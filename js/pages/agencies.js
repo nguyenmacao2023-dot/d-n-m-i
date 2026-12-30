@@ -1,5 +1,5 @@
 // Cơ quan & Dịch vụ công (#/co-quan, #/co-quan/:id). Dữ liệu nhập tay từ trang chính thức: js/data/gov-places.js (nơi) và js/data/gov-tasks.js (việc).
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';

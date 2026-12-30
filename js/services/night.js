@@ -1,6 +1,6 @@
 // Lọc, sắp xếp và trạng thái giờ mở của "Macao về đêm". Địa điểm du lịch đã có ở places.js được dùng lại, không chép.
 import { fold } from '../core/format.js';
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js';
 import { areaName } from '../core/config.js';
 import { isOpen, closingAt } from '../core/hours.js';
 import { macaoDay } from '../core/event-time.js';

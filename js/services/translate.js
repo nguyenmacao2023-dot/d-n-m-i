@@ -6,7 +6,7 @@ import { isDemo, hasFeature } from '../core/config.js';
 /** Đường dự phòng qua Edge Function `dich` (AI DeepSeek qua XAI247) cho máy không tự dịch được. Chỉ gửi khi người đọc đã đồng ý. Trên web chính bật bằng LIVE_READY.dich. */
 export const serverOn = () => !isDemo && hasFeature('dich');
 
-const TARGET = { vi: 'vi', 'zh-CN': 'zh', en: 'en' }; // ngôn ngữ giao diện -> mã của trình duyệt (zh là giản thể)
+const TARGET = { vi: 'vi', 'zh-CN': 'zh', en: 'en', tl: 'fil', id: 'id' }; // ngôn ngữ giao diện -> mã của trình duyệt (zh là giản thể)
 export const targetOf = (lang) => TARGET[lang] ?? 'vi';
 /** Ngôn ngữ cho người dùng tự chọn khi máy không nhận ra. */
 export const SOURCES = ['vi', 'zh', 'zh-Hant', 'en', 'pt'];

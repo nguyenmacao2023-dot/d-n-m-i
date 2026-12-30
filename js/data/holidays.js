@@ -1,6 +1,6 @@
 // Ngày lễ và sự kiện. Ngày nghỉ chính thức của Macao chỉ lấy từ lịch chính phủ công bố cho từng năm (MACAO bên dưới);
 // năm chưa có trong bảng thì không sự kiện nào được gắn nhãn "ngày nghỉ chính thức". Mỗi năm chép thêm một bảng, xem docs/LICH-THOI-TIET.md.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js';
 import { dayNumber, dayOf, fromDay, fromLunar, termDay, FIRST_YEAR, LAST_YEAR } from '../core/lunar.js';
 
 export const KINDS = ['macao', 'chinese', 'vietnam', 'culture'];

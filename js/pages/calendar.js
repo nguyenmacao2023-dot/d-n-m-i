@@ -1,5 +1,5 @@
 // Lịch Âm – Dương (#/lich): lịch tháng, chi tiết từng ngày và danh sách sự kiện sắp tới. Không gọi mạng.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { topBar } from '../ui/components.js';

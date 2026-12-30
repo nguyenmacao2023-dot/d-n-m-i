@@ -1,6 +1,6 @@
 // Việc cần làm: ai làm, giấy tờ, các bước, lệ phí, thời gian. Viết ngắn lại từ trang thủ tục của gov.mo ghi trong `url`; không phải nguyên văn, không phải tư vấn pháp lý.
 // Mỗi ý phải có trong trang nguồn. Đổi quy định thì đọc lại nguồn, sửa ở đây rồi mới đổi `checked`.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js';
 
 const ps = (n, sub = '') => `https://www.gov.mo/zh-hant/services/ps-${n}/${sub && `ps-${n}${sub}/`}`;
 const I = { vi: 0, 'zh-CN': 1, en: 2 }[lang] ?? 0;
