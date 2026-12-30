@@ -108,7 +108,7 @@ test('model chính hỏng thì gọi model dự phòng', async () => {
   let n = 0;
   model = () => (n++ ? says('{"reply":"Lần hai"}')() : new Response('{}', { status: 500 }));
   assert.equal((await ask()).reply, 'Lần hai');
-  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['glm-5.4', 'deepseek-v4.1-flash']);
+  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['glm-5.4', 'deepseek-v4.1-flash-1214']);
 });
 
 test('AI im quá 3,5 giây: gọi thêm model dự phòng, bên nào có chữ trước thì lấy, lượt kia bị ngắt', async (x) => {
@@ -171,16 +171,16 @@ test('luật, giấy tờ, sức khỏe: lời dặn cấm suy ra điều tài l
   assert.match(said, /vào thẳng câu trả lời/);
 });
 
-test('model đặt riêng không dùng được: thử model mặc định rồi mới tới dự phòng, lần sau khỏi thử lại', async () => {
+test('gói đang mua không có model đứng đầu: model kế trả lời, lần sau khỏi thử lại; ô SEN_MODEL cũ không còn chen lên đầu', async () => {
   reset();
   const usual = handler;
   env.SEN_MODEL = 'gpt-la';
   await import('../supabase/functions/sen/index.ts?rieng');
-  model = () => { const { model: name } = sent(); return name === 'gpt-la' ? Response.json({ error: { code: 'model_not_in_pack' } }, { status: 403 }) : says(`{"reply":"${name}"}`)(); };
-  assert.equal((await ask()).reply, 'glm-5.4');
-  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['gpt-la', 'glm-5.4']);
-  assert.equal((await ask()).reply, 'glm-5.4');
-  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['glm-5.4']);
+  model = () => { const { model: name } = sent(); return name === 'glm-5.4' ? Response.json({ error: { code: 'model_not_in_pack' } }, { status: 403 }) : says(`{"reply":"${name}"}`)(); };
+  assert.equal((await ask()).reply, 'deepseek-v4.1-flash-1214');
+  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['glm-5.4', 'deepseek-v4.1-flash-1214']);
+  await ask();
+  assert.deepEqual(calls.slice(1).map((c) => JSON.parse(c.init.body).model), ['deepseek-v4.1-flash-1214']);
   delete env.SEN_MODEL;
   handler = usual;
 });
@@ -205,48 +205,42 @@ test('mục lục cách dùng: chỉ gửi khi trò chuyện tiếng Việt, vì
   assert.doesNotMatch(system(), /\nsua-tin: /);
 });
 
-/* ----- GPT đứng đầu khi có khóa GPT ----- */
-async function withGpt(run, more = {}) {
+/* ----- GPT giữ chỗ cuối, bằng khóa riêng ----- */
+async function withGpt(run) {
   reset();
   const usual = handler;
-  Object.assign(env, { SEN_GPT_KEY: 'khoa-gpt', ...more });
+  env.SEN_GPT_KEY = 'khoa-gpt';
   await import(`../supabase/functions/sen/index.ts?gpt${Math.random()}`);
-  try { await run(); } finally { for (const k of ['SEN_GPT_KEY', ...Object.keys(more)]) delete env[k]; handler = usual; }
+  try { await run(); } finally { delete env.SEN_GPT_KEY; handler = usual; }
 }
 const used = () => calls.slice(1).map((c) => [JSON.parse(c.init.body).model, c.init.headers.authorization]);
-const byModel = (gpt) => () => (JSON.parse(calls.at(-1).init.body).model.startsWith('gpt-') ? gpt() : says('{"reply":"GLM trả lời"}')());
+const SHARED = [['glm-5.4', 'Bearer khoa'], ['deepseek-v4.1-flash-1214', 'Bearer khoa']], GPT = ['gpt-6.1-sol', 'Bearer khoa-gpt'];
+const byModel = (gpt, others) => () => (JSON.parse(calls.at(-1).init.body).model.startsWith('gpt-') ? gpt : others)();
 
-test('có khóa GPT: hỏi GPT bằng đúng khóa đó, không gửi tham số GPT không nhận', () => withGpt(async () => {
+test('có khóa GPT: GLM vẫn trả lời trước, không đụng tới gói GPT', () => withGpt(async () => {
   assert.equal((await ask()).reply, 'Bấm Đời sống');
-  assert.deepEqual(used(), [['gpt-6.1-sol', 'Bearer khoa-gpt']]);
-  const body = JSON.parse(calls[1].init.body);
+  assert.deepEqual(used(), SHARED.slice(0, 1));
+}));
+
+test('khóa chung hết tiền: GPT trả lời bằng khóa riêng, không gửi tham số GPT không nhận', () => withGpt(async () => {
+  model = byModel(says('{"reply":"GPT đây"}'), () => new Response('{}', { status: 402 }));
+  assert.equal((await ask()).reply, 'GPT đây');
+  assert.deepEqual(used(), [...SHARED, GPT]);
+  const body = JSON.parse(calls.at(-1).init.body);
   for (const k of ['max_tokens', 'temperature', 'thinking']) assert.ok(!(k in body), k);
   assert.equal(body.reasoning_effort, 'none');
   assert.equal(body.stream, true);
 }));
 
-test('SEN_MODEL đặt tên GPT khác thì dùng đúng tên đó', () => withGpt(async () => {
-  await ask();
-  assert.deepEqual(used(), [['gpt-6.1-terra', 'Bearer khoa-gpt']]);
-}, { SEN_MODEL: 'gpt-6.1-terra' }));
-
-test('gói GPT hết tiền, hết hạn: GLM trả lời ngay bằng khóa cũ, câu sau khỏi hỏi GPT nữa', async () => {
+test('gói GPT hết tiền, hết hạn: câu sau khỏi hỏi GPT nữa', async () => {
   for (const status of [401, 402, 403]) await withGpt(async () => {
-    model = byModel(() => Response.json({ error: { code: 'pack_empty' } }, { status }));
-    assert.equal((await ask()).reply, 'GLM trả lời');
-    assert.deepEqual(used(), [['gpt-6.1-sol', 'Bearer khoa-gpt'], ['glm-5.4', 'Bearer khoa']]);
-    assert.equal((await ask()).reply, 'GLM trả lời');
-    assert.deepEqual(used(), [['glm-5.4', 'Bearer khoa']]);
+    model = byModel(() => Response.json({ error: { code: 'pack_empty' } }, { status }), () => new Response('{}', { status: 500 }));
+    assert.equal((await ask()).code, 'ai_failed');
+    assert.deepEqual(used(), [...SHARED, GPT]);
+    await ask();
+    assert.deepEqual(used(), SHARED);
   });
 });
-
-test('GPT bận hay hết lượt trong giờ (429): không chờ, GLM trả lời; câu sau vẫn thử GPT', () => withGpt(async () => {
-  model = byModel(() => Response.json({ error: { code: 'rate' } }, { status: 429 }));
-  assert.equal((await ask()).reply, 'GLM trả lời');
-  assert.equal(used().length, 2);
-  model = says('{"reply":"GPT đây"}');
-  assert.equal((await ask()).reply, 'GPT đây');
-}));
 
 test('AI chép luôn dấu ngoặc vuông của mẫu câu tra: bỏ đi', async () => {
   reset(); model = says('{"reply":"ok","look":"việc làm [bưng bê]","offer":"phòng trọ ở [Taipa] dưới [3000]"}');
@@ -260,23 +254,24 @@ console.info = () => {}; // máy chủ ghi tên model và số mili giây
 const never = () => new Response(new ReadableStream({ start() {} })); // nhận câu hỏi rồi im
 const timed = async (run) => { const began = performance.now(); return { got: await run(), ms: performance.now() - began }; };
 
-test('GPT im: chưa tới 3 giây là gọi thêm GLM; câu sau, GPT vừa chậm nên gọi GLM gần như ngay', () => withGpt(async () => {
-  model = byModel(never);
+test('GLM im: chưa tới 3 giây là gọi thêm DeepSeek; câu sau, GLM vừa chậm nên gọi DeepSeek gần như ngay', () => withGpt(async () => {
+  const byGlm = (glm, others) => () => (sent().model === 'glm-5.4' ? glm : others)();
+  model = byGlm(never, says('{"reply":"DeepSeek trả lời"}'));
   const first = await timed(() => ask());
-  assert.equal(first.got.reply, 'GLM trả lời');
+  assert.equal(first.got.reply, 'DeepSeek trả lời');
   assert.ok(first.ms > 2600 && first.ms < 3000, `lần đầu ${Math.round(first.ms)} ms`);
   const second = await timed(() => ask());
-  assert.equal(second.got.reply, 'GLM trả lời');
+  assert.equal(second.got.reply, 'DeepSeek trả lời');
   assert.ok(second.ms < 1400, `lần sau ${Math.round(second.ms)} ms`);
-  // GPT khỏe lại (chữ đầu ra sau 1,7 giây như thường ngày) mà vẫn về trước: thôi coi là chậm, câu sau khỏi gọi thừa GLM.
+  // GLM khỏe lại mà vẫn về trước: thôi coi là chậm, câu sau khỏi gọi thừa DeepSeek.
   const slow = (text, wait) => () => new Response(new ReadableStream({ async start(c) { await new Promise((r) => setTimeout(r, wait)); c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`)); c.close(); } }));
-  model = () => (sent().model.startsWith('gpt-') ? slow('{"reply":"GPT đây"}', 1000) : slow('{"reply":"GLM trả lời"}', 3000))();
-  assert.equal((await ask()).reply, 'GPT đây');
+  model = byGlm(slow('{"reply":"GLM đây"}', 1000), slow('{"reply":"DeepSeek trả lời"}', 3000));
+  assert.equal((await ask()).reply, 'GLM đây');
   assert.equal(used().length, 2);
-  assert.equal((await ask()).reply, 'GPT đây');
+  assert.equal((await ask()).reply, 'GLM đây');
   assert.equal(used().length, 1);
-  model = byModel(says('{"reply":"GPT đây"}'));
-  assert.equal((await ask()).reply, 'GPT đây');
+  model = byGlm(says('{"reply":"GLM đây"}'), never);
+  assert.equal((await ask()).reply, 'GLM đây');
   assert.equal(used().length, 1);
 }));
 
