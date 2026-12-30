@@ -1931,6 +1931,7 @@ export default {
   'chat.noneText': 'Open someone’s profile, or open a listing, then tap “Message”.',
   'chat.listingGone': 'This listing is no longer available',
   'chat.seen': 'Seen',
+  'chat.openPage': 'Open page',
   'chat.sent': 'Sent',
   'chat.sending': 'Sending…',
   'chat.notSent': 'Not sent. Check your connection and try again.',

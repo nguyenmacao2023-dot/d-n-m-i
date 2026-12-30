@@ -1931,6 +1931,7 @@ export default {
   'chat.noneText': '打开某人的个人主页，或打开一条信息，然后点击“发消息”。',
   'chat.listingGone': '该信息已不再显示',
   'chat.seen': '已读',
+  'chat.openPage': '打开页面',
   'chat.sent': '已发送',
   'chat.sending': '发送中…',
   'chat.notSent': '未能发送，请检查网络后重试。',

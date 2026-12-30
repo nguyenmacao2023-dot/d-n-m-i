@@ -1929,6 +1929,7 @@ export default {
   'chat.noneText': 'Buksan ang profile ng isang tao o isang listing, tapos i-tap ang “Mag-message”.',
   'chat.listingGone': 'Hindi na available ang listing na ito',
   'chat.seen': 'Nabasa',
+  'chat.openPage': 'Buksan ang page',
   'chat.sent': 'Naipadala',
   'chat.sending': 'Ipinapadala…',
   'chat.notSent': 'Hindi naipadala. I-check ang connection mo at subukan ulit.',

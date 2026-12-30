@@ -530,6 +530,7 @@
 .thread .bubble-foot { gap: 6px; margin-top: 0; }
 .thread .bubble.is-mine .bubble-foot { justify-content: flex-end; }
 .thread .bubble-foot small { margin-top: 3px; font-size: 14px; }
+.thread .bubble p .bubble-link { display: inline-block; margin: 2px 2px 2px 0; padding: 1px 10px; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; font-size: 13.5px; text-decoration: none; color: inherit; white-space: nowrap; }
 .thread .bubble .bubble-time { display: none; }
 .thread .bubble.is-open .bubble-time { display: inline; }
 .thread .bubble-photo { width: min(220px, 60vw); aspect-ratio: 220 / 130; border-radius: 18px; }

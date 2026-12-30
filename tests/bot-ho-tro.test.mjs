@@ -22,7 +22,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (name === 'telegram') return Response.json({ ok: true });
   return model(calls.at(-1).body);
 };
-const { contactOf, summary, badLink } = await import('../supabase/functions/bao-chu/index.ts?bot');
+const { contactOf, summary, badLink, planOf } = await import('../supabase/functions/bao-chu/index.ts?bot');
 const handler = handlers[0];
 
 const KEY = 'a'.repeat(64), ID = '11111111-2222-4333-8444-555555555555', REF = '99999999-8888-4777-8666-555555555555';
@@ -55,7 +55,7 @@ test('tin đầu của khách: chuông rung, bot trả lời thay quản trị v
   assert.match(asked.messages[0].content, /trợ lý TỰ ĐỘNG/);
   assert.match(asked.messages[0].content, /https:\/\/cho\.example\/#\/danh-muc\/viec-lam/);
   assert.ok(!asked.messages[0].content.includes('{SITE}'));
-  assert.equal(asked.messages[1].content, 'Đây là lượt trả lời thứ 1 của bạn trong cuộc này (tối đa 4).\n\nKhách: Halo, saya cari kerja');
+  assert.match(asked.messages[1].content, /^Lượt này: chào, nói rõ bạn là trợ lý tự động[^\n]*Không xin số liên lạc\.\n\nKhách: Halo, saya cari kerja$/);
 });
 
 test('khách cho số: số không tới AI, bot_say báo có số, chủ chợ nhận tóm tắt rung chuông', async () => {
@@ -150,4 +150,14 @@ test('nhật ký không có lời khách, câu của bot, số liên lạc hay m
   await post();
   const all = logs.join('\n');
   for (const secret of ['Sari', '66123456', 'asisten', TOKEN, 'khoa-ai']) assert.ok(!all.includes(secret), secret);
+});
+
+test('việc xin số do máy chủ quyết: chỉ xin ở lượt hai, không xin lại, có số thì cảm ơn', () => {
+  const k = (text) => [{ who: 'k', text }];
+  assert.match(planOf({ turns: 0 }, k('halo')), /Không xin số liên lạc/);
+  assert.match(planOf({ turns: 1 }, k('cari kerja')), /xin tên và số WhatsApp/);
+  assert.match(planOf({ turns: 1, told: true }, k('cari kerja')), /KHÔNG xin/);
+  assert.match(planOf({ turns: 2 }, k('có xe bus nào đi không')), /KHÔNG xin/);
+  assert.match(planOf({ turns: 3 }, k('ok')), /lượt cuối/);
+  assert.match(planOf({ turns: 2 }, k('Sari 66123456')), /khách vừa cho số/);
 });

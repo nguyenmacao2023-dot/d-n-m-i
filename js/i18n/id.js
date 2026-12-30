@@ -1932,6 +1932,7 @@ export default {
   'chat.noneText': 'Buka halaman profil seseorang, atau buka sebuah iklan, lalu tekan “Kirim pesan”.',
   'chat.listingGone': 'Iklan sudah tidak tampil',
   'chat.seen': 'Dilihat',
+  'chat.openPage': 'Buka halaman',
   'chat.sent': 'Terkirim',
   'chat.sending': 'Mengirim…',
   'chat.notSent': 'Belum terkirim. Periksa koneksi lalu coba lagi.',
