@@ -68,6 +68,12 @@ Hỏi nối ("cái nào có bếp", "so cái 1 với cái 2") thì gửi lại c
 Không gửi: tên người đăng, số điện thoại và số tài khoản trong bài (được che), bài không công khai, địa chỉ của người làm tại nhà, khoảng cách tính từ chỗ người hỏi đang đứng. Câu "gần đây" vẫn do máy tự xếp, không qua bước này.
 Thêm một loại dữ liệu cho Sen đọc: viết hàm đổi ra `{ title, note, text }` trong `sen-doc-tin.js`, gắn vào `read` của từng mục, thêm bài vào `tests/sen-doc-tin.test.mjs` và `tests/trinh-duyet/kich-ban/61-sen-doc-tin.mjs`, rồi sửa trang Quyền riêng tư. Hàm `sen` bản cũ vẫn chạy với web mới, nhưng phải cài lại hàm thì AI mới được dặn cách so sánh.
 
+## Sen trả lời về đồ của chính người hỏi, và nhớ điều được dặn
+
+`js/core/sen-cua-toi.js` nhận câu, `js/services/sen-cua-toi.js` trả lời: tin đã đăng (đang hiện, sắp hết hạn), tin đã lưu, tìm kiếm đã lưu, cửa hàng (người theo dõi, số liệu 7 ngày), gợi ý cho tin tìm của mình. Mọi câu này là `private`: đáp trên máy, không gửi cho AI, không có nút "Sen nói sai rồi". Luật viết hẹp; câu hỏi cách làm ("tin đã lưu xem ở đâu") vẫn do `cach-dung.js` trả lời.
+Nói "nhớ giùm mình là…" thì Sen ghi vào máy (`senNotes` trong `js/core/mine.js`, tối đa 5 điều, mỗi điều 120 chữ, số điện thoại được che) và gửi kèm trong `now` (dòng `NGƯỜI HỎI ĐÃ DẶN SEN NHỚ`). "Sen nhớ gì về mình" kể lại; "quên hết đi" xóa. Sen không tự ghi khi chưa được nhờ.
+Đang trò chuyện bằng giọng nói: nút "Nói câu khác" cho Sen thôi đọc và nghe câu mới ngay.
+
 ## Nút "Sen nói sai rồi"
 
 Người dùng bấm nút, đọc lời dặn rồi bấm Gửi thì mới gửi câu hỏi, câu trả lời và lời góp ý (`js/ui/sen-sai.js`). Câu có ngày hết hạn giấy tờ hoặc khoảng cách từ chỗ đang đứng không có nút này.

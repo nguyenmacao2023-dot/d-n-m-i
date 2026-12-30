@@ -67,4 +67,27 @@ export default [
     x.ok(docs.includes('hiệu nào xài bền') && !docs.includes('nhật ký riêng') && !/6677|8899|Nguyễn Thị Lan/.test(docs), `Bài gửi đi: ${docs}`);
     x.same(a.links[0], `#/bai/${id(861)}`);
   }],
+  ['hỏi về tin của mình, tin đã lưu: đáp trên máy, không gọi AI; dặn nhớ thì ghi trên máy và AI được biết', async (x) => {
+    x.s.addListing({ id: id(710), owner_id: WHO.minh, category_id: 'thanh-ly', title: 'Nồi cơm của Minh', price: 90, category_data: { condition: 'Như mới' }, expires_at: new Date(Date.now() + 2 * 86400000).toISOString() });
+    x.s.db.favorites.push({ user_id: WHO.minh, listing_id: TIN.xe, created_at: new Date().toISOString() });
+    const page = await talk(x);
+    const mine = await ask(page, 'tin của mình sao rồi');
+    x.ok(mine.text.includes('1 tin đang hiện') && mine.text.includes('Nồi cơm của Minh · còn 2 ngày') && mine.links.includes(`#/tin/${id(710)}`) && mine.links.includes('#/tai-khoan/bai-dang'), mine.text);
+    const kept = await ask(page, 'tin mình đã lưu');
+    x.ok(kept.text.includes('Xe đạp gấp còn tốt') && kept.links.includes('#/tai-khoan/da-luu'), kept.text);
+    const note = await ask(page, 'nhớ giùm mình là mình ở Taipa');
+    x.ok(note.text.includes('“mình ở Taipa”'), note.text);
+    x.same(x.s.state.senAsked, undefined, 'Chuyện riêng mà vẫn gọi máy chủ');
+    x.same(await page.locator('.sen-bot [data-wrong]').count(), 0, 'Câu riêng tư không có nút gửi đi');
+    x.s.state.sen = { reply: 'Ở Taipa thì gần lắm nha.', topic: '' };
+    await ask(page, 'kể mình nghe chỗ nào đi dạo buổi tối cho mát đi');
+    const sent = x.s.state.senAsked;
+    x.ok(sent.now.includes('NGƯỜI HỎI ĐÃ DẶN SEN NHỚ: mình ở Taipa'), `AI phải biết điều đã dặn: ${sent.now}`);
+    x.ok(!JSON.stringify(sent.messages).includes('Nồi cơm') && !JSON.stringify(sent.messages).includes('Xe đạp'), 'Tin riêng không được gửi cho AI');
+    const gone = await ask(page, 'quên hết đi');
+    x.ok(gone.text.includes('xóa hết'), gone.text);
+    await ask(page, 'vậy còn chỗ nào ngồi hóng gió nữa không ta');
+    x.ok(!x.s.state.senAsked.now.includes('DẶN SEN NHỚ'), 'Đã quên thì không gửi nữa');
+    x.same(page.errors ?? [], [], 'Lỗi trên trang');
+  }],
 ];

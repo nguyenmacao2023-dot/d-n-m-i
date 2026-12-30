@@ -148,8 +148,10 @@ async function reply(ways) {
     } });
     if (ears !== session) return;
     hold(null);
-    const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer)}<button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
+    const box = say(html`<p class="sen-said">${answer.content}</p>${openLink(answer)}<button type="button" class="btn btn-quiet" data-cut>${t('sen.cut')}</button><button type="button" class="btn btn-quiet" data-hush>${t('action.close')}</button>`, 0);
     box.querySelector('[data-hush]').onclick = () => { stopSpeaking(); hush(); resume(); };
+    // Ngắt lời: Sen thôi đọc, nghe câu mới ngay; câu trả lời và các nút vẫn còn trên màn hình.
+    box.querySelector('[data-cut]').onclick = (e) => { stopSpeaking(); e.currentTarget.remove(); resume(); };
     // Bấm nghe tiếng Quảng: micro nghỉ trong lúc phát, kẻo nghe lại chính nó.
     box.querySelector('[data-yue]')?.addEventListener('click', (e) => {
       session.paused = true;

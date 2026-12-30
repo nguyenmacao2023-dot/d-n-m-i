@@ -4,7 +4,7 @@ import { readStore, writeStore } from './storage.js';
 import { touch } from './fresh.js';
 import { getUser } from '../services/session.js';
 
-const LIMIT = { seen: 30, searches: 10, papers: 20, notes: 200 };
+const LIMIT = { seen: 30, searches: 10, papers: 20, notes: 200, senNotes: 5 };
 const GUEST = 'khach';
 const keyOf = (name, userId = getUser()?.id ?? GUEST) => `${name}:${userId}`;
 const list = (name) => { const v = readStore(keyOf(name), []); return Array.isArray(v) ? v : []; };
@@ -61,5 +61,18 @@ export function writeNote(id, text) {
   return writeStore(keyOf('notes'), [...(clean ? [{ id, text: clean }] : []), ...notes().filter((n) => n.id !== id)].slice(0, LIMIT.notes));
 }
 
+/* Điều người dùng dặn Sen nhớ ("nhớ giùm mình ở Taipa"): { text, at }, mới nhất đứng đầu. Chỉ ghi khi họ nói ra; "quên hết đi" là xóa. */
+export const MAX_SEN_NOTES = LIMIT.senNotes;
+export const SEN_NOTE_LENGTH = 120;
+export const readSenNotes = () => list('senNotes').filter((n) => typeof n?.text === 'string' && n.text && !Number.isNaN(Date.parse(n.at)));
+/** Trả về chữ đã ghi; '' khi đã đủ số điều hoặc máy không cho ghi. Dặn lại điều đã có thì chỉ đưa nó lên đầu. */
+export function addSenNote(text) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, SEN_NOTE_LENGTH);
+  const rest = readSenNotes().filter((n) => n.text !== clean);
+  if (!clean || rest.length >= LIMIT.senNotes) return '';
+  return writeStore(keyOf('senNotes'), [{ text: clean, at: new Date().toISOString() }, ...rest]) ? clean : '';
+}
+export const clearSenNotes = () => writeStore(keyOf('senNotes'), []);
+
 /** Xóa tài khoản: không để lại gì của người đó trên máy. */
-export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit', 'notes'].forEach((name) => writeStore(keyOf(name, userId), null));
+export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit', 'notes', 'senNotes'].forEach((name) => writeStore(keyOf(name, userId), null));

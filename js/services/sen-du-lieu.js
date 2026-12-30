@@ -35,6 +35,8 @@ import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines
 import { newsItems, eventItems } from './sen-tin.js';
 import { readListing, readPlace, postItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
 import { isWanted } from '../data/categories.js';
+import { mineAsked, rememberAsked, recallAsked, forgetAsked } from '../core/sen-cua-toi.js';
+import { mineAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
 import { fold, formatPrice as formatNumber } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
 import { readPapers } from '../core/mine.js';
@@ -676,6 +678,14 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     // Gọi đúng tên một nơi: "trạm y tế Fai Chi Kei" không phải hỏi chung chuyện khám bệnh, "số điện thoại Công viên Hà Hiền" không phải hỏi số trong tin.
     const exact = about?.sure && about.spot.kind !== 'zone' && !tripAsked(text) && placeAsked(text, about);
     if (exact) { topic = { want: detailAsked(text) }; return detail(about.spot, topic.want) ?? await heading(text, place(about)); }
+    // Đồ của chính người hỏi và điều họ dặn Sen nhớ: đáp trên máy, không qua AI.
+    const note = rememberAsked(text);
+    if (note) return keep(note);
+    if (recallAsked(text)) return recall();
+    if (forgetAsked(text)) return forget();
+    const own = mineAsked(text);
+    const mine = own && await mineAnswer(own);
+    if (mine) return mine;
     const how = aboutApp(text); // hỏi cách dùng ứng dụng: đáp bằng các bước soạn sẵn, hoặc để AI đọc mục đó; đừng tra phòng, tra việc
     if (how) return loose || onlyHow(text, how) ? howTo(how) : null;
     const teased = teaseAsked(text);
@@ -851,5 +861,5 @@ export function todayFacts(text = '') {
   const spot = about && (spotNear(about.text, about) ?? (about.sure ? about.spot : null));
   const more = spot && spot.kind !== 'zone' ? known(spot) : {};
   const where = spot && [spot.kind === 'zone' && `trên bản đồ ghi ${spot.pt}`, typeOf(spot), spot.address, spot.area && `ở ${areaName(spot.area)}`, more.phone && `điện thoại ${more.phone}`, more.hours && `giờ mở cửa: ${more.hours}`].filter(Boolean).join(', ').slice(0, 260);
-  return [...hints(text, today), spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
+  return [...hints(text, today), notesLine(), spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
 }
