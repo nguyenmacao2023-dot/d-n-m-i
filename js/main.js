@@ -133,6 +133,9 @@ route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 if (hasFeature('dangNhanh')) route('/nhap-tin', later('./pages/quick.js', 'manyQuickPage'));
 route('/van-phong', later('./pages/office.js', 'officePage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
+// ---- Chụp là hiểu và Viết giúp thư (docs/CHUP-LA-HIEU.md). Trên web chính chỉ có khi bật cờ chupHieu, vietThu; chế độ xem thử luôn có, vì chỉ là kết quả mẫu. ----
+if (isDemo || hasFeature('chupHieu')) route('/chup-la-hieu', later('./pages/chup-hieu.js', 'chupHieuPage'));
+if (isDemo || hasFeature('vietThu')) route('/viet-thu', later('./pages/viet-thu.js', 'vietThuPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();

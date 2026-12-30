@@ -1,0 +1,77 @@
+/* Chụp là hiểu (#/chup-la-hieu) và Viết giúp thư (#/viet-thu). Dùng lại thẻ, nút, hàng liên kết (.bus-row), khung Sen (.qk.is-sen) có sẵn; ở đây chỉ có phần riêng. */
+.ch, .thu { --care-bg: #fdecec; --care-line: #c5222e; --due-line: #c98a12; --unsure-line: #8493a8; }
+:root[data-dark] .ch, :root[data-dark] .thu { --care-bg: rgb(255 122 122 / .12); --care-line: #ff8f8f; --due-line: #f3cd7a; --unsure-line: #8fa0bb; }
+.ch-intro h2 { font-size: 16.5px; }
+.ch-intro p { font-size: 14.5px; }
+.ch-stage { gap: 12px; margin-top: 4px; }
+.ch-stage > .btn-block, .ch-stage > .bus-h, .ch-stage > .notice, .ch-stage > .only-here { margin-top: 0; margin-bottom: 0; }
+.ch-stage > .text-btn { justify-self: start; min-height: 44px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Ảnh đã chọn: luôn nằm trên cùng để đối chiếu. */
+.ch-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ch-photos li { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.ch-photos .photo-btn, .ch-photos img { width: 100%; height: 100%; }
+.ch-photos img { display: block; object-fit: cover; }
+.ch-drop { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border-radius: 22px; background: var(--glass); color: #fff; border: 0; }
+.ch-count { font-size: 14px; }
+
+.ch-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ch-pick { position: relative; min-height: 52px; margin: 0; cursor: pointer; text-align: center; }
+.ch-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ch-go { min-height: 54px; font-size: 16px; }
+.ch-uses { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-uses li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text-soft); font-size: 14px; font-weight: 500; }
+:root[data-dark] .ch-uses li { color: var(--text); }
+
+.ch-wait { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.ch-wait > img, .ch-wait > .icon { flex: none; }
+.ch-wait > .icon { width: 32px; height: 32px; color: var(--care-line); }
+.ch-wait b { display: block; font-size: 15.5px; }
+.ch-wait p, .ch-wait li { margin-top: 3px; color: var(--text-2); font-size: 14.5px; }
+.ch-wait ul { margin-top: 6px; padding-left: 18px; list-style: disc; }
+.ch-wait > div { min-width: 0; overflow-wrap: anywhere; }
+
+/* Bản giải thích: mỗi mục một vạch màu bên trái. */
+.ch-result { display: grid; gap: 14px; padding: 16px 14px; overflow-wrap: anywhere; }
+.ch-part { padding-left: 12px; border-left: 4px solid var(--accent); }
+.ch-part h3 { margin-bottom: 4px; color: var(--accent); font-size: 14px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.ch-part p, .ch-part li { color: var(--text); font-size: 16px; line-height: 1.55; white-space: pre-line; }
+.ch-part p.muted { color: var(--text-2); }
+.ch-part ul { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }
+.ch-part.is-due { border-left-color: var(--due-line); } .ch-part.is-due h3 { color: var(--on-gold); }
+:root[data-dark] .ch-part.is-due h3 { color: var(--due-line); }
+.ch-day { white-space: nowrap; }
+.ch-part.is-care { padding: 10px 12px; border-left-color: var(--care-line); border-radius: 0 12px 12px 0; background: var(--care-bg); } .ch-part.is-care h3 { color: var(--care-line); }
+.ch-part.is-unsure { border-left-color: var(--unsure-line); } .ch-part.is-unsure h3 { color: var(--text-2); } .ch-part.is-unsure li { color: var(--text-soft); font-size: 15px; }
+:root[data-dark] .ch-part.is-unsure li { color: var(--text-2); }
+.ch-warn { align-items: flex-start; } .ch-warn span { font-weight: 600; }
+button.ch-next { width: 100%; text-align: left; }
+.ch-next .bus-main b { font-size: 15px; }
+[data-nexts] { display: grid; }
+
+/* Bảng xin phép gửi ảnh. */
+.ch-ask { display: grid; gap: 10px; margin: 12px 0; }
+.ch-ask li { display: flex; gap: 10px; font-size: 15px; line-height: 1.5; }
+.ch-ask .icon { margin-top: 2px; color: var(--accent); }
+.ch-ask li:last-child .icon { color: var(--care-line, #c5222e); }
+
+/* Viết giúp thư. */
+.thu { display: grid; gap: 12px; }
+.thu > .qk { margin: 0; }
+.thu-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.thu-chips .chip { min-height: 44px; white-space: normal; text-align: left; }
+.thu-chips .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.thu .form .only-here { margin-top: 0; }
+.thu .form .btn-block { margin-top: 0; min-height: 52px; }
+.thu [data-result] { display: grid; gap: 12px; } .thu [data-result]:empty, .thu [data-foot]:empty { display: none; }
+.thu [data-letter] { display: grid; gap: 12px; outline: 0; }
+.thu .notice { margin: 0; }
+.thu-out { padding: 16px 14px; }
+.thu-out h2 { font-size: 16px; }
+.thu-text { margin-top: 10px; font-size: 17px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.thu-out.is-back { background: var(--surface-2); } .thu-out.is-back .thu-text { font-size: 15.5px; line-height: 1.6; color: var(--text-soft); }
+:root[data-dark] .thu-out.is-back .thu-text { color: var(--text); }
+.thu-out .muted { margin-top: 2px; font-size: 14px; }
+.thu-check ul { margin-top: 4px; padding-left: 18px; list-style: disc; } .thu-check > div { min-width: 0; overflow-wrap: anywhere; }
+.thu-refused { padding: 14px; } .thu-refused b { font-size: 15.5px; font-weight: 600; line-height: 1.5; } .thu-refused .btn-row { flex-wrap: wrap; } .thu-refused .btn { flex: 1 1 150px; }
+.thu-legal .text-link { display: inline-block; padding: 4px 0; font-weight: 600; }

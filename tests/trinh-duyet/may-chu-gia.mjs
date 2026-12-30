@@ -792,6 +792,13 @@ export function createServer({ categories = {} } = {}) {
       if (body.action === 'done') db.videos.find((x) => x.id === body.id).ready = true;
       return { json: { ok: true } };
     }
+    // ---- Chụp là hiểu và Viết giúp thư: state.paper / state.letter là { status, json } máy chủ giả trả; không đặt thì 503 như khi chưa cài secret. Lời gọi được ghi lại để kịch bản soi. ----
+    if (path === '/functions/v1/doc-giay' || path === '/functions/v1/viet-thu') {
+      const key = path.endsWith('doc-giay') ? 'paper' : 'letter';
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      (state[`${key}Asked`] ??= []).push(body);
+      return state[key] ?? { status: 503, json: { error_code: 'not_ready' } };
+    }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
