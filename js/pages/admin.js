@@ -12,6 +12,7 @@ import { listReports, listMembers, listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
 import { listWrong, dropWrong } from '../services/sen-sai.js';
 import { listScams, reviewScam, resolveScam } from '../services/lua-dao.js';
+import { listClaims, reviewClaim, CLAIM_LIMITS } from '../services/quan.js';
 import { listSuggestions, reviewPlace, PLACE_LIMITS, listSpots, adminShots, showShot, dropShot } from '../services/places.js';
 import { spotReview, waitingSpots } from '../ui/spot-review.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
@@ -47,6 +48,32 @@ const requestCard = (r) => html`<article class="card admin-card">
 
 const visitList = (list) => list.length > 0 && html`<section data-visits><h3>${t('admin.visits')}</h3>${list.map((s) => html`<article class="card admin-card"><a href="#/cua-hang/${s.id}"><b>${s.name}</b><br><small class="muted">${[areaName(s.area), s.address].filter(Boolean).join(' · ')}</small></a>
   <div class="btn-row"><button class="btn btn-small btn-quiet" data-action="dismiss-visit" data-id="${s.id}">${t('admin.visitDrop')}</button></div></article>`)}</section>`;
+
+/* Yêu cầu nhận quán (nhan_quan.sql): quản trị viên gọi số của quán để đối chiếu rồi mới duyệt. Duyệt thì nơi đó gắn với cửa hàng của người gửi. */
+const claimList = (list) => list?.length > 0 && html`<section data-claims><h3>${t('claim.admin.title', { n: list.length })}</h3><p class="notice">${icon('info')}<span>${t('claim.admin.note')}</span></p>
+  ${list.map((c) => html`<article class="card admin-card claim-card" data-claim="${c.id}"><p class="muted small">${timeAgo(c.createdAt)}</p><h3><a href="#/ban-do/${c.placeId}">${c.placeName}</a></h3>
+    <p class="muted small">${[t(`vm.kind.${c.kind}`), areaName(c.area), c.address].filter(Boolean).join(' · ')}</p>
+    <dl><div><dt>${t('claim.admin.who')}</dt><dd><a href="#/nguoi-dung/${c.userId}">${c.displayName || t('member')}</a></dd></div>
+      <div><dt>${t('claim.admin.phone')}</dt><dd><a href="tel:${c.phone}">${c.phone}</a></dd></div>
+      <div><dt>${t('claim.admin.store')}</dt><dd>${c.storeId ? html`<a href="#/cua-hang/${c.storeId}">${c.storeName}</a>` : t('claim.admin.noStore')}</dd></div></dl>
+    ${c.note && html`<blockquote>${c.note}</blockquote>`}
+    ${c.same > 1 && html`<p class="notice notice-warn">${icon('alert')}<span>${t('claim.admin.same', { n: c.same })}</span></p>`}
+    <label class="field"><span>${t('claim.admin.reply')}</span><input name="reply" maxlength="${CLAIM_LIMITS.reply}"></label>
+    <div class="btn-row"><button class="btn btn-primary" data-claim-ok>${t('admin.approve')}</button><button class="btn btn-quiet" data-claim-no>${t('admin.reject')}</button></div></article>`)}</section>`;
+function mountClaims(root, signal) {
+  root.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-claim-ok], [data-claim-no]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    const card = b.closest('[data-claim]');
+    const approve = 'claimOk' in b.dataset;
+    try {
+      const done = await reviewClaim(card.dataset.claim, approve, card.querySelector('[name=reply]').value);
+      toast(t(!done ? 'claim.admin.gone' : approve ? 'claim.admin.approved' : 'claim.admin.rejected'));
+    } catch (error) { toast(error.message, 'error'); }
+    refresh();
+  }, { signal });
+}
 
 /* Ảnh bà con gửi cho một nơi trong danh mục: xem đúng nơi, không lộ mặt ai rồi mới cho hiện. */
 const shotCard = (x) => html`<article class="card admin-card" data-shot-card="${x.id}"><p class="muted small">${x.displayName} · ${timeAgo(x.createdAt)}</p><h3><a href="#/dia-diem/${x.placeId}">${x.placeName || x.placeId}</a></h3>
@@ -133,17 +160,17 @@ export async function adminPage(_, query) {
   if (getUser().role !== 'admin' && !isDemo) await loadProfile();
   if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
   const isNew = hasFeature('banDoViet') && !isDemo;
-  const [requests, places, quick, visits, wrong, scams] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick(), hasShops ? listVisitAsks() : [], listWrong(), listScams()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
+  const [requests, places, quick, visits, wrong, scams, claims] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick(), hasShops ? listVisitAsks() : [], listWrong(), listScams(), listClaims()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
   const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ...(wrong ? [['sen', t('admin.senWrong')]] : []), ...(scams ? [['lua-dao', t('scam.admin.tab')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];
   const shots = places ? await adminShots() : null; // ảnh bà con gửi, chờ duyệt
   const [tab, heading] = TABS.find(([id]) => id === query.tab) ?? TABS[0];
   const items = tab === 'thanh-vien' ? await listMembers(query.q ?? '') : ['don-xin', 'dia-diem', 'sen', 'lua-dao'].includes(tab) ? [] : await listReports(tab === 'bao-cao');
-  const waiting = { 'don-xin': requests.length + visits.length, 'dia-diem': (isNew && places ? waitingSpots(places) : places?.length) + (shots?.length ?? 0), sen: wrong?.length, 'lua-dao': scams && scams.disputes.length + scams.reports.filter((r) => r.status === 'pending').length };
+  const waiting = { 'don-xin': requests.length + visits.length + (claims?.length ?? 0), 'dia-diem': (isNew && places ? waitingSpots(places) : places?.length) + (shots?.length ?? 0), sen: wrong?.length, 'lua-dao': scams && scams.disputes.length + scams.reports.filter((r) => r.status === 'pending').length };
   const [spots, mountSpots] = tab === 'dia-diem' && isNew ? await spotReview(places, query) : [];
   return page(html`${hasFeature('dangNhanh') && html`<a class="btn btn-quiet btn-block" href="#/duyet-tin">${t('quick.review')}${quick > 0 && html` <b class="badge">${quick}</b>`}</a>`}<h2 class="sr-only">${heading}</h2><nav class="feed-tabs" aria-label="${title}">${TABS.map(([id, label]) => html`<a data-replace href="${buildHash(PATH, { tab: id })}" ${id === tab ? html`aria-current="true"` : ''}><span>${label}${waiting[id] > 0 && ` (${waiting[id]})`}</span></a>`)}</nav>
     ${tab === 'thanh-vien' ? html`<form class="admin-search" data-members><label class="field"><span>${t('admin.search')}</span><input name="q" type="search" maxlength="60" value="${query.q ?? ''}" autocapitalize="none"></label><button class="btn btn-primary">${t('admin.find')}</button></form>
       ${items.length ? html`<div class="row-list">${items.map(memberRow)}</div>` : emptyState({ iconName: 'users', title: t('admin.noMembers'), text: t('admin.noMembersText') })}`
-      : tab === 'don-xin' ? (requests.length || visits.length ? html`${requests.map(requestCard)}${visitList(visits)}` : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))
+      : tab === 'don-xin' ? (requests.length || visits.length || claims?.length ? html`${requests.map(requestCard)}${claimList(claims)}${visitList(visits)}` : emptyState({ iconName: 'store', title: t('admin.noRequests'), text: t('admin.noRequestsText') }))
       : tab === 'sen' ? wrongList(wrong)
       : tab === 'lua-dao' ? scamList(scams)
       : spots ? html`${shots?.length > 0 && html`<h3>${t('shot.waiting', { n: shots.length })}</h3>${shots.map(shotCard)}`}${spots}`
@@ -156,6 +183,7 @@ export async function adminPage(_, query) {
     if (tab === 'dia-diem') mountShots(root);
     if (mountSpots) mountSpots(root, signal); else if (tab === 'dia-diem') mountPlaces(root, places);
     if (tab === 'lua-dao') mountScams(root, signal);
+    if (tab === 'don-xin') mountClaims(root, signal);
     if (tab === 'sen') root.addEventListener('click', async (e) => { const b = e.target.closest('[data-done]'); if (!b || b.disabled) return; b.disabled = true; try { await dropWrong(b.dataset.done); refresh(); } catch (error) { b.disabled = false; toast(error.message, 'error'); } }, { signal });
     root.querySelector('[data-members]')?.addEventListener('submit', (e) => { e.preventDefault(); navigate(buildHash(PATH, { ...parseHash().query, q: new FormData(e.target).get('q').trim() })); });
   });

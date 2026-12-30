@@ -58,6 +58,7 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 
 `x.open()` nhận thêm `locale` (ngôn ngữ của máy, mặc định `vi-VN`) và `mayMoi: true` (kho lưu trống, chỉ ghi những gì có trong `store`) để thử việc tự chọn ngôn ngữ.
 | `61-noi-ho-lua-dao` | Nói hộ: chữ tự co không tràn, xoay 180°, hết màn hình, phần chỉ tay, Câu của tôi, Wake Lock, giọng đọc. Kiểm tra lừa đảo: dưới ngưỡng 3 tài khoản không cảnh báo, khách không báo được, hàng chờ duyệt, khiếu nại báo sai, web chính chưa bật, Xem thử |
+| `64-trang-quan` | Quán của bạn tuần này: số 7 ngày và hơn kém 7 ngày trước, dưới 5 lượt xem thì không hiện con số, người không phải chủ và khách không xem được, khách đọc bằng tiếng gì (database chưa có cột thì bỏ phần đó), Sen gợi ý theo luật. Nhận quán: khách không gửi được, gửi rồi chưa gắn gì, chỉ quản trị viên duyệt, từ chối có lý do, web chính còn tắt. Tờ mời quán: chỉ quản trị viên, chỉ nơi chưa có chủ, mã QR đúng trang, bản in. 360px, nền sáng/tối, cỡ chữ Rất to |
 
 ### Tài khoản, quản trị, cửa hàng, ảnh trong chat (tệp `57-*` tới `59-*`)
 

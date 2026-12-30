@@ -145,6 +145,10 @@ if (isDemo || hasFeature('vietThu')) route('/viet-thu', later('./pages/viet-thu.
 route('/phien-dich', later('./pages/noi-ho.js', 'noiHoPage'));
 if (hasFeature('luaDao')) route('/kiem-tra-lua-dao', later('./pages/lua-dao.js', 'scamPage'));
 
+// Trang quán làm sẵn: báo cáo tuần của chủ cửa hàng (cờ baoCaoQuan) và "Nhận quán" cho nơi trên bản đồ chưa có chủ (cờ nhanQuan). Tờ mời quán nằm ở #/to-roi/moi-quan/:id.
+if (hasFeature('baoCaoQuan')) route('/quan-cua-toi/tuan', later('./pages/quan.js', 'weekPage'));
+if (hasFeature('nhanQuan')) route('/nhan-quan/:id', later('./pages/quan.js', 'claimPage'));
+
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
 watchTheme();

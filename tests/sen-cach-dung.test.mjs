@@ -67,6 +67,8 @@ const ASKED = {
   'len-ban-do': ['đưa quán mình lên bản đồ', 'sao quán mình không có trên bản đồ', 'xác minh cửa hàng', 'ghim vi tri cua hang'],
   'cho-noi': ['cho nổi là gì', 'làm sao để quán lên đầu trang chủ', 'tắt nổi', 'bấm nổi được mấy tiếng', 'het luot cho noi'],
   'xoa-cua-hang': ['xóa cửa hàng', 'đổi tên tiệm'],
+  'bao-cao-tuan': ['báo cáo tuần của quán xem ở đâu', 'quan cua toi tuan nay', 'khách đọc bằng tiếng gì', 'luot xem hon hay kem so voi tuan truoc'],
+  'nhan-quan': ['đây là quán của tôi', 'nhận quán thế nào', 'quan cua minh da co tren ban do', 'ai đưa quán của tôi lên bản đồ vậy'],
   'khach-xem': ['có bao nhiêu người xem quán mình', 'in tờ rơi có mã qr', 'to roi cho quan'],
   'nha-tro-chu': ['mình có nhiều phòng cho thuê thì đăng sao', 'quản lý nhà trọ'],
   'them-cho': ['thêm quán mình biết vào bản đồ', 'đề xuất địa điểm', 'gửi chỗ cho thổ địa'],
