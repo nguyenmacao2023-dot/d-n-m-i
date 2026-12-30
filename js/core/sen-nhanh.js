@@ -286,6 +286,8 @@ export function sum(text) {
 
 /* ----- giấy tờ của mình, bản tin hôm nay ----- */
 const PAPER = [['the-lao-dong', /\b(the xanh|the lao dong|blue card)\b/], ['luu-tru', /\b(visa|tam tru|luu tru)\b/], ['ho-chieu', /\bho chieu\b/], ['bang-lai', /\bbang lai\b/], ['hop-dong-lam', /\bhop dong lam\b/], ['hop-dong-nha', /\bhop dong (nha|thue)\b/]];
+/** Loại giấy tờ nhắc tới trong câu: 'the-lao-dong', 'ho-chieu'…; không có thì null. */
+export const paperKind = (text) => PAPER.find(([, re]) => re.test(plain(text)))?.[0] ?? null;
 /** "thẻ xanh của tôi còn bao lâu" → { kind: 'the-lao-dong' }; hỏi cách làm thủ tục thì null. */
 export function paperAsked(text) {
   const said = plain(text);

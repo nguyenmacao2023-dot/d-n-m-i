@@ -158,7 +158,39 @@ async function reply(text, { onWait, onText, spoken } = {}) {
 // Trang chính thức bên ngoài thì mở thẻ mới, kẻo mất cuộc trò chuyện.
 const cardLinks = (cards) => cards?.map((c) => (c.href.startsWith('https:') ? html`<a class="btn btn-quiet sen-go" href="${c.href}" target="_blank" rel="noopener">${c.title}</a>` : html`<a class="btn btn-quiet sen-go" href="${c.href}">${c.title}</a>`));
 const cantonese = (zh) => zh && canPhoneSpeak() && html`<button type="button" class="btn btn-quiet sen-go" data-yue="${zh}">🔊 ${t('sen.data.hearYue')}</button>`;
-export const openLink = (answer) => [cantonese(answer.yue), cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
+// Việc Sen soạn sẵn: bấm nút mới làm. Làm xong thì ghi lại vào chính câu trả lời, mở lại bảng trò chuyện không còn nút để bấm lần nữa.
+const pending = new Map();
+let actCount = 0;
+const actButtons = (acts) => acts?.map((a) => {
+  if (a.done) return html`<p class="sen-done">✓ ${a.done}</p>`;
+  a.key ??= String(actCount += 1);
+  pending.set(a.key, a);
+  return html`<button type="button" class="btn btn-primary sen-go" data-do="${a.key}">${a.label}</button>`;
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-do]');
+  const act = b && pending.get(b.dataset.do);
+  if (!act || b.disabled) return;
+  b.disabled = true;
+  b.parentElement.querySelector('.sen-fail')?.remove();
+  const note = document.createElement('p');
+  try {
+    const { runAct } = await import('../services/sen-lam.js');
+    act.done = await runAct(act);
+    pending.delete(act.key);
+    note.className = 'sen-done';
+    note.setAttribute('role', 'status');
+    note.textContent = `✓ ${act.done}`;
+    b.replaceWith(note);
+  } catch (error) {
+    b.disabled = false;
+    note.className = 'sen-fail error';
+    note.setAttribute('role', 'alert');
+    note.textContent = error?.message || t('error.generic');
+    b.after(note);
+  }
+});
+export const openLink = (answer) => [cantonese(answer.yue), actButtons(answer.acts), cardLinks(answer.cards), link(answer.topic), tour(answer.topic)];
 /** Chữ để đọc của một ô trả lời. */
 export const spokenText = (bubble) => { const p = bubble.querySelector('[data-said]'); return p.dataset.say || p.textContent; };
 /** Câu có hạn giấy tờ hay vị trí của người dùng: đọc bằng giọng của máy, không gửi đi tạo tiếng. */

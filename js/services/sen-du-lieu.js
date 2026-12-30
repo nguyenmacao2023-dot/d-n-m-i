@@ -37,6 +37,8 @@ import { readListing, readPlace, postItems, bestFirst, ROWS_MAX } from './sen-do
 import { isWanted } from '../data/categories.js';
 import { mineAsked, rememberAsked, recallAsked, forgetAsked } from '../core/sen-cua-toi.js';
 import { mineAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
+import { doAsked } from '../core/sen-lam.js';
+import { doAnswer } from './sen-lam.js';
 import { fold, formatPrice as formatNumber } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
 import { readPapers } from '../core/mine.js';
@@ -683,6 +685,10 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (note) return keep(note);
     if (recallAsked(text)) return recall();
     if (forgetAsked(text)) return forget();
+    // Nhờ làm giùm (gia hạn tin, lưu tin, báo khi có tin mới…): soạn sẵn rồi đưa nút, bấm mới làm.
+    const job_ = doAsked(text);
+    const todo = job_ && await doAnswer(job_, last ? last.items.slice(last.from) : []);
+    if (todo) return todo;
     const own = mineAsked(text);
     const mine = own && await mineAnswer(own);
     if (mine) return mine;

@@ -447,6 +447,8 @@ body:not(.bare, .has-action-bar) #main { padding-bottom: calc(var(--nav-h) + var
 .sen-bot .btn { display: flex; width: 100%; margin-top: 10px; min-height: 48px; white-space: normal; }
 .sen-bot .sen-wrong { display: block; min-height: 44px; margin: 6px 0 -8px auto; padding: 0 4px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sen-bot .sen-wrong[hidden] { display: none; }
+.sen-done, .sen-fail { margin: 10px 0 0; font-weight: 600; }
+.sen-done { color: var(--ok, #1a7f37); }
 .sen-wrong-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); white-space: normal; }
 .sen-wrong-form p { margin: 0 0 8px; }
 .sen-wrong-form input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; }
