@@ -7,7 +7,7 @@ test('nhận đúng tiếng Trung, Tagalog, Indonesia, Anh, Việt', () => {
   for (const [q, want] of [
     ['氹仔有房間出租嗎', 'zh'], ['我想找工作', 'zh'], ['巴士26A几点到', 'zh'],
     ['May kwarto ba sa Taipa?', 'tl'], ['Saan ako makakahanap ng trabaho dito?', 'tl'], ['magkano ang upa ng bahay', 'tl'], ['Paano mag-post ng benta?', 'tl'], ['salamat po', 'tl'],
-    ['Saya cari kamar di Taipa', 'id'], ['Bagaimana cara kirim uang ke Indonesia?', 'id'], ['ada lowongan kerja tidak', 'id'], ['terima kasih', 'id'], ['Bagaimana cara ganti kata sandi?', 'id'], ['Magkano ang palitan ng MOP sa piso ngayon?', 'tl'],
+    ['Saya cari kamar di Taipa', 'id'], ['Bagaimana cara kirim uang ke Indonesia?', 'id'], ['ada lowongan kerja tidak', 'id'], ['terima kasih', 'id'], ['Paspor saya hampir habis, perpanjang di mana?', 'id'], ['Bagaimana cara ganti kata sandi?', 'id'], ['Magkano ang palitan ng MOP sa piso ngayon?', 'tl'],
     ['Where can I find a cheap room?', 'en'], ['how do I post an ad', 'en'], ['is there any job near Taipa', 'en'], ['bus 26A what time is the last one', 'en'],
     ['có phòng trọ ở Taipa không', 'vi'], ['Sen ơi', 'vi'],
   ]) assert.equal(tongueOf(q), want, q);

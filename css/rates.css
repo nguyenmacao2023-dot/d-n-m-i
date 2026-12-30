@@ -44,6 +44,7 @@
 .rates-read { margin-top: 8px; font-size: 14px; font-weight: 600; }
 .rates-read.error { color: #ffc2bd; }
 .rates-hint { margin-top: 2px; font-size: 14px; color: var(--text-2); }
+.rates-home { margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--text); font-variant-numeric: tabular-nums; }
 .rates-note { display: flex; gap: 7px; margin-top: 8px; font-size: 14px; line-height: 1.45; color: var(--text-soft); }
 .rates-note .icon { width: 15px; height: 15px; margin-top: 1px; color: var(--accent); }
 .rates-facts { margin-top: 12px; font-size: 14px; }

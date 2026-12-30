@@ -84,3 +84,15 @@ test('mỗi việc Sen làm giùm đều có câu nhờ nhận ra được, và 
     assert.ok(read('tests/trinh-duyet/kich-ban/62-sen-lam-giup.mjs').length > 0 && read('tests/sen-lam.test.mjs').includes(`kind: '${kind}'`), `Việc "${kind}" chưa có bài thử`);
   }
 });
+
+test('sổ lãnh sự của các cộng đồng bạn: ý nào cũng có nguồn chính thức và ngày đọc', async () => {
+  const { CONSULS, CHECKED } = await import('../js/data/lanh-su.js');
+  assert.match(CHECKED, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(CONSULS.map((c) => c.id), ['ph', 'id', 'cn']);
+  for (const c of CONSULS) {
+    assert.match(c.src, /^https:\/\/([\w-]+\.)*(gov\.ph|go\.id|gov\.cn)\//, c.id);
+    assert.ok(c.people && c.name && c.does && c.more.length, c.id);
+    assert.doesNotMatch(JSON.stringify(c), /undefined|TODO|\?\?/, c.id);
+  }
+  assert.ok(read('supabase/functions/sen/kien-thuc.ts').includes('Praça Kin Heng Long'), 'Chạy lại node tools/sen-kien-thuc.mjs');
+});

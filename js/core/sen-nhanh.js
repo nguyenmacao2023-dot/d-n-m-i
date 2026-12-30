@@ -72,8 +72,8 @@ export function spokenNumbers(text) {
 }
 
 /* ----- đổi tiền ----- */
-const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$|(do|tien|dong) (macau|macao|ma cao))\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b|(?<=\d ?)\bte\b/], ['USD', /\b(usd|do la( my)?|do my|tien do)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
-const INTO = /\d.* (ra|sang|qua|thanh) (tien )?(mop|pataca|hkd|cny|usd|vnd|do la|do my|do hong kong|viet( nam)?|macau|macao)\b/; // "200 usd ra pataca"
+const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$|(do|tien|dong) (macau|macao|ma cao))\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b|(?<=\d ?)\bte\b/], ['USD', /\b(usd|do la( my)?|do my|tien do)\b/], ['PHP', /\b(php|peso|piso|tien phi(lippin(es?)?)?)\b/], ['IDR', /\b(idr|rupiah|rupi|tien indo(nesia)?)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
+const INTO = /\d.* (ra|sang|qua|thanh) (tien )?(mop|pataca|hkd|cny|usd|vnd|php|peso|piso|idr|rupiah|do la|do my|do hong kong|viet( nam)?|macau|macao|phi(lippin(es?)?)?|indo(nesia)?)\b/; // "200 usd ra pataca"
 const UNIT = { nghin: 1e3, ngan: 1e3, k: 1e3, trieu: 1e6, tr: 1e6 };
 /** "500 pataca bằng bao nhiêu tiền Việt" → { amount: 500, from: 'MOP', to: 'VND' }; không phải câu đổi tiền thì null. */
 export function parseMoney(text) {
