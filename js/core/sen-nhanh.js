@@ -306,7 +306,7 @@ const TEASE = [
 ];
 /** Người ta trêu Sen: 'love' | 'age' | 'home' | 'doing' | 'human' | 'scold', hoặc null. */
 export function teaseAsked(text) {
-  const said = plain(text).replace(/^sen oi /, '');
+  const said = plain(text).replace(/^sen oi /, '').replace(/\b(hoa|bong|dam|ho|hat|cu) sen\b/g, '$1 senx'); // "Vòng xoay Hoa Sen ở đâu" không phải hỏi Sen ở đâu
   if (said.split(' ').length > 9 || /ngủ/i.test(text)) return null; // "sen ngủ chưa" không phải chê
   return TEASE.find(([, re]) => re.test(said))?.[0] ?? null;
 }

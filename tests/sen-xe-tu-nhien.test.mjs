@@ -330,3 +330,20 @@ test('"xe 33 qua cầu nào": nói có qua cầu và nói thật là bảng tr�
   forgetPlace(); const plainly = (await ask('xe 33 có qua cầu không')).text; assert.match(plainly, /có đi qua cầu/); assert.doesNotMatch(plainly, /cầu nào/);
   forgetPlace(); assert.doesNotMatch((await ask('xe 3 qua cầu nào')).text, /không ghi/);
 });
+test('một tuyến: bao nhiêu đồng, giá nhiêu, từ đâu sang đâu, có nhiêu trạm, sao không thấy sang', async () => {
+  const wrong = [];
+  for (const [list, want] of [
+    [['xe 2AS bao nhiêu đồng', 'xe N1B bao nhieu dong', 'xe 3A gia nhieu', 'xe 3A giá nhiêu', 'xe 65 nhiêu tiền', 'di xe 18 het nhieu tien', 'đi xe 50B hết nhiêu tiền'], /3 MOP/],
+    [['xe 11 từ đâu sang đâu', 'xe 12 tu dau sang dau'], /chạy (?:vòng )?từ/],
+    [['xe 101 có nhiêu trạm', 'xe N1A co nhieu tram'], /\d+ trạm/],
+    [['xe 8 sao không thấy sang', 'sao xe 17 không thấy qua'], /vị trí xe thật/],
+  ]) for (const q of list) { forgetPlace(); const t = (await ask(q)).text; if (!want.test(t)) wrong.push(`${q} → ${t.slice(0, 160)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('"Hoa Sen ở đâu" không phải hỏi Sen ở đâu', async () => {
+  const { smallTalk, hear } = await import('../js/services/sen-du-lieu.js');
+  const wrong = [];
+  for (const q of ['bắt xe đi Vòng xoay Hoa Sen ở đâu', 'co ai biet bat xe di Vong xoay Hoa Sen o dau', 'Quảng trường Hoa Sen ở đâu', 'quang truong hoa sen o dau', 'giúp em với, bắt xe đi Vòng xoay Hoa Sen ở đâu với ạ']) if (smallTalk(q, await hear(q))) wrong.push(q);
+  for (const q of ['sen ở đâu', 'sen ơi sen ở đâu vậy', 'em ở đâu vậy sen']) if (!smallTalk(q, await hear(q))) wrong.push(`${q} (phải tán gẫu)`);
+  assert.deepEqual(wrong, []);
+});
