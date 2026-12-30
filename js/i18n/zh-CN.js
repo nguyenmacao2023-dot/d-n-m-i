@@ -1481,6 +1481,8 @@ export default {
   'account.demoBio': '用于试看界面的示例账号。',
   'notif.available': '{name} 有供应。',
   'lang.note': '帖子、商品名和店铺名保持发布者的原文。',
+  'lang.auto': '跟随手机语言',
+  'lang.autoNow': '手机语言是{device}，应用使用{name}。',
   'rates.title': '参考汇率',
   'rates.refresh': '刷新汇率',
   'rates.loading': '正在加载汇率…',

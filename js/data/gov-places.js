@@ -1,6 +1,6 @@
 // Cơ quan và dịch vụ công. Danh sách nhập tay, mỗi ý lấy từ trang nguồn ghi trong `urls`; không có nguồn thì để trống, không suy từ tên cơ quan.
 // Đọc lại nguồn rồi mới đổi CHECKED. Quy tắc thêm, sửa, ngừng dùng: docs/KHAM-PHA-MACAO.md.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { fold } from '../core/format.js';
 import { civicPhoto } from './civic-photos.js';
 import { PLACES } from './places.js';

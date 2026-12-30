@@ -1,5 +1,5 @@
 // Thời tiết Macao (#/thoi-tiet): số đo mới nhất, cảnh báo đang có hiệu lực, dự báo 7 ngày và nguồn. ?xem=7-ngay mở thẳng phần dự báo.
-import { t, lang } from '../core/i18n.js';
+import { t, lang, dataLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { topBar } from '../ui/components.js';
@@ -28,13 +28,13 @@ function warnings({ alerts, status }) {
 }
 
 /* ---- Dự báo ---- */
-const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB' }[lang];
+const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', id: 'id-ID' }[lang];
 /** Thứ và ngày/tháng của một ngày dự báo; đọc theo UTC vì chuỗi ngày không có giờ, nên không lệch ngày. */
 const dayName = (date) => { const at = new Date(`${date}T00:00:00Z`); const show = (options) => new Intl.DateTimeFormat(WEEKDAY, { ...options, timeZone: 'UTC' }).format(at); return { week: show({ weekday: 'long' }), day: show(lang === 'zh-CN' ? { month: 'long', day: 'numeric' } : { day: 'numeric', month: 'numeric' }) }; };
 function dayCard(d, { today, tomorrow }) {
   const { key, art } = codeOf(d);
   const { week, day } = dayName(d.date);
-  const { lines, wind } = forecastText(d, lang);
+  const { lines, wind } = forecastText(d, dataLang);
   const near = d.date === today ? t('forecast.today') : d.date === tomorrow?.date ? t('forecast.tomorrow') : '';
   return html`<li class="fc-day ${near ? 'is-near' : ''}" data-date="${d.date}">
     <div class="fc-head"><h3>${near && html`<b>${near}</b> `}<span>${week}, ${day}</span></h3></div>

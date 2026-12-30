@@ -23,7 +23,7 @@ const TONE = { papers: 'blue', stay: 'gold', work: 'orange', doctor: 'red', er: 
 const areaLabel = (id) => (id === 'other' ? t('evt.area.other') : areaName(id));
 const zhLang = raw('lang="zh-Hant"');
 const old = (day) => (Date.parse(macaoDay()) - Date.parse(day)) / 864e5 > STALE_DAYS;
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`);
+const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ['vi', 'id'].includes(lang) ? ',' : '.')} km`);
 const dial = (n) => `tel:${n.length > 4 ? '+853' : ''}${n.replace(/\D/g, '')}`;
 const out = (href, label) => html`<a class="evt-link" href="${href}" target="_blank" rel="noopener">${label}${icon('external-link')}</a>`;
 const picture = (p) => (p.photo ? photo(p.photo.small, p.name) : html`<span class="photo is-none"><span class="photo-empty">${icon(LOOK[p.types[0]])}<small>${t('place.noPhoto')}</small></span></span>`);

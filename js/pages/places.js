@@ -1,5 +1,5 @@
 // Địa điểm du lịch (#/dia-diem, #/dia-diem/:id). Dữ liệu ở js/data/places.js, mỗi nơi ghi rõ nguồn tọa độ, ảnh và giờ mở cửa.
-import { t, lang } from '../core/i18n.js';
+import { t, lang, dataLang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
@@ -14,7 +14,7 @@ import { mountStops } from '../ui/near-stops.js';
 import { openMap, openDirections } from '../ui/directions.js';
 
 const stay = ([a, b]) => (a % 60 || b % 60 ? t('place.minutes', { a, b }) : t('place.hoursLong', { a: a / 60, b: b / 60 }));
-const other = (p) => [p.names.zh, lang === 'en' ? p.names.vi : p.names.en].filter((n) => n && n !== p.name).join(' · ');
+const other = (p) => [p.names.zh, dataLang === 'en' ? p.names.vi : p.names.en].filter((n) => n && n !== p.name).join(' · ');
 const picture = (p) => (p.photo ? photo(p.photo.small, p.name) : html`<span class="photo is-none"><span class="photo-empty">${icon('landmark')}<small>${t('place.noPhoto')}</small></span></span>`);
 const card = (p) => html`<article class="card place"><div class="place-photo">${picture(p)}</div><div class="place-main"><h2><a class="stretched" href="#/dia-diem/${p.id}">${p.name}</a></h2><small lang="zh-Hant">${p.names.zh}</small><p>${p.about}</p><span class="place-area">${icon('map-pin')}${areaName(p.area)}</span>${p.closed && html`<span class="nw-tag is-scam place-closed">${t('place.closed')}</span>`}</div></article>`;
 
@@ -74,7 +74,7 @@ export async function placePage({ id }) {
       <section class="place-story"><h2 class="bus-h">${t('place.story')}</h2><p>${p.story}</p><h2 class="bus-h">${t('place.why')}</h2><p>${p.why}</p><h2 class="bus-h">${t('place.tips')}</h2><p>${p.tips}</p><p class="bus-hint">${t(p.official ? 'place.storyFrom' : 'place.storyOwn')}</p></section>
       ${p.official ? html`<a class="ev-source" href="${p.official}" target="_blank" rel="noopener">${t('place.official')}${icon('external-link')}</a>` : ''}
       <section data-stops></section>
-      <h2 class="bus-h">${t('place.near')}</h2><p class="bus-hint">${t('bus.straight')}</p><div class="place-near">${nearPlaces(p).map(({ x, far }) => html`<a class="card" href="#/dia-diem/${x.id}">${picture(x)}<b>${x.name}</b><small>${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`}</small></a>`)}</div>
+      <h2 class="bus-h">${t('place.near')}</h2><p class="bus-hint">${t('bus.straight')}</p><div class="place-near">${nearPlaces(p).map(({ x, far }) => html`<a class="card" href="#/dia-diem/${x.id}">${picture(x)}<b>${x.name}</b><small>${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1).replace('.', ['vi', 'id'].includes(lang) ? ',' : '.')} km`}</small></a>`)}</div>
       ${placeSources()}</div>`,
     mount(root) {
       root.querySelector('[data-map]').addEventListener('click', () => openMap({ ...p, text: p.names.zh, mode: 'transit' }));

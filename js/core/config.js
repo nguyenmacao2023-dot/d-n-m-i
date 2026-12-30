@@ -62,7 +62,7 @@ export const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';
 export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
 
 // Trang tĩnh, đọc được cả khi không chạy JavaScript. Mỗi ngôn ngữ một mục trong trang.
-export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;
+export const PRIVACY_URL = `quyen-rieng-tu.html#${{ 'zh-CN': 'zh', id: 'en' }[lang] ?? lang}`; // trang Quyền riêng tư chưa có bản tiếng Indonesia
 
 // Chế độ xem thử: toàn bộ là dữ liệu mẫu, chỉ lưu trên máy, không bao giờ trộn với dữ liệu thật.
 export const isDemo = readStore('demo', false) === true;

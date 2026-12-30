@@ -101,3 +101,13 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 - Đăng tin: khách viết trước, đăng nhập sau (`js/pages/post.js`, `js/ui/post-types.js`, `js/core/draft.js`).
 - Bản đồ và danh mục 646 nơi: [DU-LIEU-DIA-DIEM.md](DU-LIEU-DIA-DIEM.md), [BAN-DO.md](BAN-DO.md).
 - Hoàn tác: `git revert` các commit sau `eec84c4`.
+
+## Đợt "Tiếng Indonesia và ngôn ngữ theo máy" (30/12/2026)
+
+- Chỉ trên nhánh `claude/ngon-ngu-id`. `preview-ui`, `main`, staging và Production không đổi. Chưa chạy SQL, chưa cài lại Edge Function nào.
+- Ngôn ngữ thứ tư `id` (`js/i18n/id.js`, máy dịch, chưa rà soát). Lần đầu mở app theo ngôn ngữ của máy; bảng chọn ngôn ngữ có mục "Theo ngôn ngữ của máy". Luật chọn: `js/core/i18n.js` và `js/som.js`. Xem mục Đa ngôn ngữ trong [README.md](../README.md).
+- Khi đưa lên: (1) đẩy mã web; (2) cài lại ba Edge Function `dich`, `sen`, `push`; (3) chạy `supabase/proposals/push_lang_id.sql` (staging trước) để máy tiếng Indonesia nhận thông báo đẩy bằng tiếng Indonesia. Bỏ bước 3 thì mọi thứ vẫn chạy, thông báo đẩy của họ là tiếng Anh.
+- Việc còn lại và phần chưa có tiếng Indonesia: mục "Tiếng Indonesia và ngôn ngữ theo máy" trong [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+- Bài thử: `tests/ngon-ngu-may.test.mjs`, `tests/ba-ngon-ngu.test.mjs`, `tests/thong-bao.test.mjs`, `tests/trinh-duyet/kich-ban/61-ngon-ngu-may.mjs`.
+- Hoàn tác: `git revert` các commit của nhánh; nếu đã chạy SQL thì chạy `push_lang_id_rollback.sql`.
+

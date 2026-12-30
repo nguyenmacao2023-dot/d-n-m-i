@@ -19,7 +19,7 @@ const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-max-age": "86400" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 const line = (v: unknown) => (typeof v === "string" ? v.replace(/[[\]]/g, "").trim().slice(0, 80) : ""); // AI hay chép cả ngoặc vuông của mẫu
-const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
+const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文", id: "Bahasa Indonesia" };
 
 // Chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy. Trước để 5 giây: 3 trong 6 câu bà con phải chờ 8 giây (đo 30/12/2026). GLM và GPT thường ra chữ đầu sau 1,7–2,6 giây: để sớm hơn thì gọi thừa.
 const HEDGE = 2700, HEDGE_SLOW = 800, SLOW_FOR = 300000;

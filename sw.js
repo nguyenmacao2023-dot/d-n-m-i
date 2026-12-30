@@ -15,7 +15,8 @@ const placeOf = (page) => new Promise((done) => {
 // Nội dung tin nhắn chỉ hiện trên màn hình khóa khi người dùng tự bật trong Cài đặt (js/services/push.js). Các câu chung của máy chủ (cuộc gọi nhỡ, đã gửi ảnh…) không lộ gì nên giữ nguyên.
 const PLAIN = { vi: ['Bạn có tin nhắn mới', 'Cuộc gọi nhỡ', 'Đã gửi một ảnh', 'Đã gửi một video', 'Đã gửi tin nhắn thoại', 'Đã gửi một vị trí', 'Muốn trò chuyện với bạn. Mở để xem và chấp nhận.'],
   'zh-CN': ['你有新消息', '未接来电', '发送了一张图片', '发送了一段视频', '发送了一条语音', '发送了一个位置', '想和你聊天，打开查看并决定是否接受。'],
-  en: ['You have a new message', 'Missed call', 'Sent a photo', 'Sent a video', 'Sent a voice message', 'Sent a location', 'Wants to chat with you. Open to view and accept.'] };
+  en: ['You have a new message', 'Missed call', 'Sent a photo', 'Sent a video', 'Sent a voice message', 'Sent a location', 'Wants to chat with you. Open to view and accept.'],
+  id: ['Ada pesan baru untukmu', 'Panggilan tak terjawab', 'Mengirim foto', 'Mengirim video', 'Mengirim pesan suara', 'Mengirim lokasi', 'Ingin mengobrol denganmu. Buka untuk melihat dan menerima.'] };
 const showsText = async () => { try { return Boolean(await (await caches.open('ctm-thong-bao')).match('hien-noi-dung')); } catch { return false; } };
 async function safeBody({ tag, body, lang, isCall }) {
   const plain = PLAIN[lang] ?? PLAIN.vi;
