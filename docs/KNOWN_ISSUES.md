@@ -163,6 +163,13 @@ Chưa sửa, không phải lộ người viết:
 | `authors_private`: người để hồ sơ riêng tư mà đăng tin rao thì khách thấy "Thành viên" thay cho tên | Giữ; muốn hiện tên thì để hồ sơ công khai |
 | `listing_sort_indexes`: sắp "mới nhất" hỏi `published_at.desc,id` trong khi chỉ mục sẵn có `listings_new_idx` xếp `id desc`, nên Postgres vẫn phải xếp thêm một bước nhỏ | Chưa đụng tới; nếu cần thì đổi chỉ mục, không đổi câu hỏi |
 
+## Tiền quê nhà: tiền Việt, peso, rupiah (30/12/2026)
+
+Tính lương và So chỗ gửi tiền có ô chọn tiền nhận ở quê nhà. Lựa chọn nhớ chung với Tỷ giá và Sáng nay (`homeCode`, `saveHome` trong `js/services/rates.js`); chưa chọn thì giao diện Filipino ra peso, Indonesia ra rupiah, còn lại tiền Việt.
+
+- Tỷ giá peso gõ ba, bốn số lẻ (7.135) được đọc là số lẻ (`readRate`); tiền Việt, rupiah vẫn đọc 3.180 là ba nghìn.
+- Chưa có nhân dân tệ trong danh sách tiền quê nhà. Ô tỷ giá nhỏ trên trang Đời sống vẫn chỉ ghi MOP → VND.
+
 ## Tự dịch nội dung công khai (30/12/2026, nhánh `claude/sen-het-doan`)
 
 Tin rao, bài viết cộng đồng và bình luận tự hiện bằng ngôn ngữ giao diện của người đọc; dưới nội dung có dòng "Máy dịch · Xem bản gốc". Công tắc `dichCong`, **đang tắt trên web chính**.
