@@ -47,11 +47,13 @@ export async function postItems(words) {
   if (open) return open.map((p) => { const read = readPost(p); return { href: `#/bai/${p.id}`, title: read.title, sub: formatDate(p.createdAt), read }; });
   return [];
 }
+/** Máy chủ tìm không phân biệt dấu ("bão" ra cả "bảo hiểm"): chữ người hỏi gõ có dấu thì bài phải có đúng chữ đó. */
+const mentions = (content, q) => { const body = content.toLowerCase().normalize('NFC'); return q.split(' ').every((w) => (fold(w) === w ? fold(body) : body).includes(w)); };
 /** Bài Báo Mèo đang đăng có nhắc tới các chữ này: [{ href, title, sub, read }]. Không bài nào có đủ chữ thì thử bớt chữ. */
 export async function pressItems(words) {
   const [{ readPress }, { PRESS_ID }] = await Promise.all([import('../core/bao-meo.js'), import('../core/config.js')]);
   const tries = [...new Set([words.slice(0, 5), words.slice(0, 2), words.slice(-2)].filter((w) => w.length).map((w) => w.join(' ')))];
-  const found = await Promise.all(tries.map((q) => listFeed({ tab: 'community', cat: 'only', q, pageSize: 8 }).then(({ items }) => items.filter((p) => p.status === 'published' && p.content?.trim()), () => [])));
+  const found = await Promise.all(tries.map((q) => listFeed({ tab: 'community', cat: 'only', q, pageSize: 8 }).then(({ items }) => items.filter((p) => p.status === 'published' && p.content?.trim() && mentions(p.content, q)), () => [])));
   return (found.find((list) => list.length) ?? []).map((p) => {
     const news = p.isCat ? p : { ...p, ...readPress({ author_id: PRESS_ID, content: p.content, topic: p.topic }) };
     const title = clean(news.title || p.content.split(/(?<=[.!?…])\s|\n/)[0], 90);

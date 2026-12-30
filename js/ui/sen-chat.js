@@ -65,7 +65,7 @@ async function readFound(lead, rows, body, heard, onText) {
 /** Người hỏi viết tiếng khác: kết quả tra bằng tiếng Việt thì AI kể lại bằng tiếng của họ, giữ nguyên các nút. Hỏng thì null, hiện nguyên kết quả. */
 async function retell(found, body, onText) {
   try {
-    const docs = `KẾT QUẢ TRA TRONG ỨNG DỤNG: ứng dụng đã tra xong, đây là câu trả lời đúng; kể lại đủ ý bằng tiếng của người hỏi, look để rỗng.\n[1] Kết quả tra (dữ liệu thật trong ứng dụng)\n${found.content.slice(0, 2200)}`;
+    const docs = `LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: ứng dụng đã tra xong và KHÔNG hiện gì thêm dưới reply. reply phải kể đủ nội dung mục [1] bằng tiếng của người hỏi: đủ từng bước, từng dòng, từng con số; mục [1] nói chưa có, không có thì nói rõ là chưa có. Không viết "xem bên dưới". look để rỗng.\n[1] Kết quả tra (dữ liệu thật trong ứng dụng)\n${found.content.slice(0, 2200)}`;
     const ai = await askSen({ ...body, docs }, { firstBy: READ_WAIT, onText: onText && ((part) => onText(readSounds(part))) });
     const content = readSounds(ai.reply).trim();
     return content ? { ...found, content, say: '' } : null;
