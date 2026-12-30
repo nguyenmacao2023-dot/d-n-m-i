@@ -179,7 +179,7 @@ export default [
     x.ok((await sheet.locator('[data-tips]').innerText()).includes('Tình trạng sản phẩm'), 'Không nhắc tình trạng');
   }],
   ['nút Đăng nổi vào thẳng màn đăng tin', async (x) => {
-    const page = await x.open('#/song-o-macao', { user: WHO.lan });
+    const page = await x.open('#/danh-muc/thanh-ly', { user: WHO.lan });
     await page.locator('#nav a.nav-post').click();
     await page.locator('#main [data-compose]').waitFor();
     x.ok(!(await page.locator('.sen-pet').isVisible()), 'Màn đăng tin đã có Sen trong lời chào, mèo nổi còn che ô');

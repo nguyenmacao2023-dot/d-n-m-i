@@ -27,7 +27,9 @@ export const senTile = ({ id, href, name }, tone) => (href
 /** Khối ở trang Chợ, ngay dưới ba ô lớn. Còn dưới hai ô thì chưa đáng một khối riêng. */
 const HOME = ['chup', 'thu', 'dich', 'talk'];
 export function senBlock() {
-  const items = senHelp(HOME);
+  let items = senHelp(HOME);
+  // Web chính lúc các việc mới còn chờ bật: ô "Sen viết tin" vào thế chỗ trống, để lối đăng tin cùng Sen của thẻ cũ không mất.
+  if (items.length < HOME.length) items = [...items, ...senHelp(['post'])];
   if (items.length < 2 && !isDemo) return '';
   return html`<section class="sen-giup" aria-label="${t('sg.title')}"><h2>${CAT}${t('sg.title')}</h2><nav class="gems" aria-label="${t('sg.title')}">${items.map((x) => senTile(x, 'o'))}</nav></section>`;
 }

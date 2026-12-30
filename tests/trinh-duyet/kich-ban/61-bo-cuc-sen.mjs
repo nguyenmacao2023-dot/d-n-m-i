@@ -31,7 +31,7 @@ export default [
   ['web chính: việc chưa bật cờ thì ẩn ở bảng, ở trang Chợ và ở Đời sống; xem thử thì thấy đủ', async (x) => {
     const page = await x.open('#/', { host: LIVE, user: WHO.minh });
     await page.locator('#main .big-tiles').waitFor();
-    x.same(await page.locator('#main .sen-giup').count(), 0, 'Chỉ còn một ô thì chưa vẽ khối');
+    x.same(await tiles(page, '.sen-giup'), ['talk', 'post'], 'Việc mới chưa bật: khối còn Hỏi Sen và Sen viết tin');
     x.same(await page.locator('#main .qk.is-sen').count(), 0, 'Thẻ Đăng tin cùng Sen đã bỏ');
     await page.click('.sen-pet');
     await page.locator('#sheet[open] .sen-row').first().waitFor();

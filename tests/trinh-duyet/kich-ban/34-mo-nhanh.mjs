@@ -16,7 +16,7 @@ export default [
       x.ok(choice === 'dark' ? ground === 'rgb(10, 16, 32)' : ground !== 'rgb(10, 16, 32)', `Màu nền, ${choice}: ${ground}`);
       x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Khung chờ tràn ngang');
       release();
-      await page.locator('#main .qk').waitFor();
+      await page.locator('#main .sen-giup').waitFor();
       x.same(await page.locator('[data-cho]').count(), 0, 'Khung chờ còn sót lại');
       await page.context().close();
     }
@@ -36,7 +36,7 @@ export default [
       const at = []; page.on('request', (r) => { if (/\/js\/(ui\/call|main)\.js/.test(r.url())) at.push(r.url().includes('main') ? 'main' : 'call'); });
       await page.addInitScript(() => { globalThis.requestIdleCallback = () => 0; });
       await page.reload();
-      await page.locator('#main .qk').waitFor();
+      await page.locator('#main .sen-giup').waitFor();
       await page.waitForTimeout(500);
       return at.join(' ');
     };

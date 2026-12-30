@@ -38,6 +38,8 @@ export default [
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     await page.locator('#main a[href="#/tinh-luong"]').first().waitFor({ state: 'attached' }).catch(() => {}); // máy chậm: trang chưa vẽ xong
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
+    x.same(await page.locator('#nav a.nav-post').count(), 0, 'Đời sống không có nút Đăng nổi');
+    await page.locator('#nav .nav-home').click();
     await page.locator('#nav a.nav-post').click();
     const compose = page.locator('#main [data-compose]');
     await compose.waitFor();

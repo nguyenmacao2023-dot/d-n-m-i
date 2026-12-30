@@ -102,6 +102,7 @@ export default [
     await page.reload();
     await x.ready(page);
     x.same(await page.evaluate(() => document.documentElement.lang), lang, 'Thuộc tính lang');
+    await x.go(page, '#/'); // trang Cài đặt không còn nút Đăng nổi: xem thanh dưới ở trang Chợ
     const nav = await page.locator('#nav').innerText();
     for (const key of ['nav.market', 'nav.livingShort', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
     await x.go(page, `#/tin/${TIN.nha}`);
