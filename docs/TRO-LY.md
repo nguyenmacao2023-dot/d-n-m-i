@@ -74,6 +74,12 @@ Thêm một loại dữ liệu cho Sen đọc: viết hàm đổi ra `{ title, n
 Nói "nhớ giùm mình là…" thì Sen ghi vào máy (`senNotes` trong `js/core/mine.js`, tối đa 5 điều, mỗi điều 120 chữ, số điện thoại được che) và gửi kèm trong `now` (dòng `NGƯỜI HỎI ĐÃ DẶN SEN NHỚ`). "Sen nhớ gì về mình" kể lại; "quên hết đi" xóa. Sen không tự ghi khi chưa được nhờ.
 Đang trò chuyện bằng giọng nói: nút "Nói câu khác" cho Sen thôi đọc và nghe câu mới ngay.
 
+## Sen làm giùm, luôn có nút xác nhận
+
+`js/core/sen-lam.js` nhận câu nhờ (`doAsked`), `js/services/sen-lam.js` soạn câu trả lời kèm `acts` (`doAnswer`) và làm thật khi người dùng bấm (`runAct`). `js/ui/sen-chat.js` vẽ mỗi việc thành một nút `data-do`; bấm xong nút đổi thành dòng "✓ đã xong" và không bấm lại được.
+Năm việc: gia hạn tin của mình, đánh dấu tin đã xong, lưu tin Sen vừa hiện, lưu tìm kiếm và bật chuông ("có phòng ở Taipa dưới 4000 thì báo mình"), ghi hạn giấy tờ. Không có việc xóa, không đăng tin, không nhắn tin thay người dùng. AI không ra lệnh được cho các việc này: chỉ câu người dùng tự gõ hoặc nói mới soạn nút.
+Thêm việc mới: thêm luật ở `doAsked`, hàm soạn ở `KINDS`, nhánh ở `runAct`, rồi bài thử ở `tests/sen-lam.test.mjs` và `tests/trinh-duyet/kich-ban/62-sen-lam-giup.mjs` (phải có bước "chưa bấm thì chưa đổi gì").
+
 ## Nút "Sen nói sai rồi"
 
 Người dùng bấm nút, đọc lời dặn rồi bấm Gửi thì mới gửi câu hỏi, câu trả lời và lời góp ý (`js/ui/sen-sai.js`). Câu có ngày hết hạn giấy tờ hoặc khoảng cách từ chỗ đang đứng không có nút này.
