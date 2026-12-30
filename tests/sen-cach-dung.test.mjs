@@ -18,6 +18,7 @@ const top = (q, n = 2) => searchDocs(q).slice(0, n).map((d) => d.id);
 
 /* Câu hỏi → mục phải có trong hai mục đầu gửi cho Sen. */
 const ASKED = {
+  'thuc-don': ['làm thực đơn nhiều thứ tiếng cho quán', 'thuc don nhieu tieng lam o dau', 'chụp tờ thực đơn để Sen dịch', 'in mã qr thực đơn đặt lên bàn', 'dich menu cua quan sang tieng trung'],
   'tin-khong-thay': ['sao tin mình không thấy', 'tin cua minh dang roi ma khong hien', 'đăng bài phòng trọ mà không ai thấy', 'tin mình biến mất đâu rồi', 'gửi tin rồi sao chưa lên', 'dang roi ma tim khong ra'],
   'tieng-quang-moi-ngay': ['tiếng quảng mỗi ngày ở đâu', 'hoc tieng quang moi ngay o dau', 'mỗi ngày 3 câu là gì', 'chuỗi ngày liền học tiếng quảng tính sao'],
   'cho-duyet': ['tin đang chờ duyệt là sao', 'duyệt tin bao lâu', 'bao gio tin duoc duyet'],

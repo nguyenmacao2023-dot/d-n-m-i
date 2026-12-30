@@ -32,6 +32,12 @@ const SOURCES = {
     const s = await getStore(id);
     return s && !s.isHidden ? { title: s.name, facts: [s.storeType && term(s.storeType), s.address || (s.area && areaName(s.area))], text: s.description, photo: s.cover || s.logo, mark: '🛍️', url: shareUrl(`#/cua-hang/${id}`), scan: t('flyer.scanStore'), back: `#/cua-hang/${id}` } : null;
   },
+  // Mã QR đặt lên bàn, dẫn tới thực đơn nhiều thứ tiếng của quán (pages/thuc-don.js). Chữ trên tờ cố định ở ba thứ tiếng, không theo giao diện của chủ quán: người quét là khách.
+  async 'thuc-don'(id) {
+    const { getMenu } = await import('../services/thuc-don.js');
+    const [s, menu] = await Promise.all([getStore(id), getMenu(id).catch(() => null)]);
+    return s && !s.isHidden && menu ? { title: s.name, facts: [s.storeType && term(s.storeType), s.address || (s.area && areaName(s.area))], text: 'Menu: Tiếng Việt · 中文 · English · Indonesia · Filipino', photo: s.cover || s.logo, mark: '🍜', url: shareUrl(`#/cua-hang/${id}/thuc-don`), scan: 'Scan for menu · 扫码看菜单 · Quét để xem thực đơn', back: `#/cua-hang/${id}/thuc-don`, hint: t('tdon.flyerHint') } : null;
+  },
   'ung-dung': async () => ({ title: 'Chợ Việt Macao', facts: [], text: t('flyer.appLine'), url: appUrl(), scan: t('flyer.scanApp'), back: '#/moi-ban-be' }),
 };
 
@@ -161,12 +167,12 @@ let last = '';
 export async function flyerPage({ kind, id }) {
   if (Object.hasOwn(STICKERS, kind)) return stickerPage(STICKERS[kind], id);
   const o = Object.hasOwn(SOURCES, kind) ? await SOURCES[kind](id) : null;
-  if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t('flyer.gone'))}` };
+  if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t(kind === 'thuc-don' ? 'tdon.flyerGone' : 'flyer.gone'))}` };
   return {
     title: t('flyer.title'), nav: null,
     body: html`${topBar({ title: t('flyer.title'), back: o.back })}<div class="flyer"><div class="flyer-box card" data-flyer role="status">${t('flyer.making')}</div>
       <div class="btn-row" data-flyer-do hidden><a class="btn btn-primary" data-save>${icon('download')}${t('flyer.save')}</a><button class="btn btn-quiet" data-send hidden>${icon('share-2')}${t('flyer.send')}</button></div>
-      <p class="muted small" data-flyer-note>${t('flyer.hint')}</p>
+      <p class="muted small" data-flyer-note>${o.hint ?? t('flyer.hint')}</p>
       <button class="btn btn-quiet btn-block" data-action="copy" data-text="${o.url}">${icon('copy')}${t('share.copy')}</button></div>`,
     async mount(root) {
       const box = root.querySelector('[data-flyer]');

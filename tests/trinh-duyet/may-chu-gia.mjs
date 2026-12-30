@@ -34,6 +34,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
   merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
   saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
+  thuc_don: 'store_id currency items checked_at updated_at', // supabase/proposals/thuc_don.sql
   videos: 'id owner_id listing_id post_id key mime size seconds ready created_at', // supabase/proposals/video.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
@@ -146,6 +147,7 @@ export function createServer({ categories = {} } = {}) {
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
     store_stats: (r, me) => isAdmin(me) || db.stores.some((x) => x.id === r.store_id && x.owner_id === me),
     videos: (r, me) => READ.listings(listingOf(r.listing_id) ?? {}, me) || canViewPost(db.posts.find((p) => p.id === r.post_id), me),
+    thuc_don: (r, me) => READ.stores(db.stores.find((x) => x.id === r.store_id) ?? { is_hidden: true }, me),
     saved_searches: (r, me) => r.user_id === me, merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
   const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests', 'saved_searches']);
@@ -656,6 +658,22 @@ export function createServer({ categories = {} } = {}) {
     report_sen({ p_question, p_answer, p_note }, me) { if (state.wrongLimit) throw new DbError('PT429'); const [question, answer, note] = [p_question, p_answer, p_note].map((x) => (x ?? '').trim()); if (!question || !answer || question.length > 500 || answer.length > 1500 || note.length > 300) throw new DbError('22023'); db.sen_wrong.push({ id: randomUUID(), user_id: me, question, answer, note: note || null, created_at: new Date().toISOString() }); return null; },
     sen_wrong_list(_, me) { if (!isAdmin(me)) throw new DbError('42501'); return db.sen_wrong.map(({ user_id: _by, ...r }) => r).reverse(); },
     sen_wrong_done({ p_id }, me) { if (!isAdmin(me)) throw new DbError('42501'); db.sen_wrong = db.sen_wrong.filter((r) => r.id !== p_id); return null; },
+    // Thực đơn nhiều thứ tiếng, theo supabase/proposals/thuc_don.sql: chỉ chủ cửa hàng, phải xác nhận đã kiểm, đúng khuôn.
+    save_thuc_don({ p_store, p_currency, p_items, p_checked }, me) {
+      if (!me || !db.stores.some((x) => x.id === p_store && x.owner_id === me)) throw new DbError('42501');
+      const names = (t) => t && typeof t === 'object' && Object.keys(t).sort().join() === 'en,id,tl,vi,zh-CN' && Object.values(t).every((v) => typeof v === 'string' && v.length <= 80 && !/[<>]/.test(v));
+      const good = Array.isArray(p_items) && p_items.length >= 1 && p_items.length <= 60 && p_items.some((r) => r?.k === 'm') && p_items.every((r) => r && ['m', 'g'].includes(r.k) && typeof r.n === 'string' && r.n.trim() && r.n.length <= 80 && !/[<>]/.test(r.n)
+        && (r.p === null || (r.k === 'm' && typeof r.p === 'number' && r.p > 0 && r.p <= 99999999)) && (r.heo === undefined || (r.k === 'm' && r.heo === true)) && names(r.t) && Object.keys(r).every((k) => ['k', 'n', 'p', 't', 'heo'].includes(k)));
+      if (p_checked !== true || !['MOP', 'HKD', 'CNY', 'VND', 'USD'].includes(p_currency) || !good) throw new DbError('22023');
+      db.thuc_don = db.thuc_don.filter((x) => x.store_id !== p_store);
+      db.thuc_don.push({ store_id: p_store, currency: p_currency, items: p_items, checked_at: now(), updated_at: now() });
+      return null;
+    },
+    delete_thuc_don({ p_store }, me) {
+      if (!me || !db.stores.some((x) => x.id === p_store && x.owner_id === me)) throw new DbError('42501');
+      db.thuc_don = db.thuc_don.filter((x) => x.store_id !== p_store);
+      return null;
+    },
     // Kiểm tra lừa đảo, theo supabase/proposals/scam_reports.sql. Bộ giả giữ số nguyên văn trong `phone` để bài thử soi được; database thật chỉ lưu mã băm.
     scam_check({ p_phone }, me) {
       const phone = scamPhone(p_phone);
@@ -851,6 +869,13 @@ export function createServer({ categories = {} } = {}) {
       if (!me) return { status: 401, json: { error_code: 'sign_in' } };
       (state[`${key}Asked`] ??= []).push(body);
       return state[key] ?? { status: 503, json: { error_code: 'not_ready' } };
+    }
+    // ---- Thực đơn nhiều thứ tiếng: state.menu là { status, json } máy chủ giả trả (không đặt thì 503). Chỉ chủ cửa hàng gọi được, như hàm thật. ----
+    if (path === '/functions/v1/thuc-don') {
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (!db.stores.some((x) => x.id === body?.store && x.owner_id === me)) return { status: 403, json: { error_code: 'not_owner' } };
+      (state.menuAsked ??= []).push(body);
+      return state.menu ?? { status: 503, json: { error_code: 'not_ready' } };
     }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {

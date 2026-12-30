@@ -348,3 +348,5 @@ export async function signFiles(bucket, paths, seconds) {
   const { data } = await authed(`/storage/v1/object/sign/${bucket}`, { method: 'POST', body: { paths, expiresIn: seconds } });
   return new Map(data.filter((f) => f.signedURL).map((f) => [f.path, `${SUPABASE_URL}/storage/v1${f.signedURL}`]));
 }
+/** "Thực đơn nhiều thứ tiếng" (functions/thuc-don): chủ quán gửi ảnh tờ thực đơn, cần đăng nhập. Hàm tự bỏ cuộc sau 75 giây. */
+export const readMenu = async (body, stop) => (await authed('/functions/v1/thuc-don', { method: 'POST', body, stop })).data;

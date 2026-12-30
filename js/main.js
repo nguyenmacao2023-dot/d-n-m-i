@@ -149,6 +149,10 @@ if (hasFeature('luaDao')) route('/kiem-tra-lua-dao', later('./pages/lua-dao.js',
 if (hasFeature('quangMoiNgay')) route('/tieng-quang-moi-ngay', later('./pages/tieng-quang.js', 'quangPage'));
 // Thiệp của Sen: chạy hoàn toàn trên máy; lối vào theo cờ thiepSen trong js/core/config.js.
 route('/thiep', later('./pages/thiep.js', 'thiepPage'));
+// ---- Thực đơn nhiều thứ tiếng: theo cờ thucDon trong js/core/config.js (cần thuc_don.sql và hàm thuc-don); chế độ xem thử luôn có, vì chỉ là dữ liệu mẫu. ----
+if (isDemo || hasFeature('thucDon')) route('/thuc-don', later('./pages/thuc-don.js', 'menuHomePage'));
+if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don', later('./pages/thuc-don.js', 'menuPage'));
+if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don/sua', later('./pages/thuc-don.js', 'menuEditPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
