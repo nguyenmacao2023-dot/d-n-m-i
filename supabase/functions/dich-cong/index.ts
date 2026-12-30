@@ -1,4 +1,4 @@
-// Edge Function "dich-cong": dịch MỘT nội dung CÔNG KHAI (tin rao, bài viết cộng đồng, bình luận) sang ngôn ngữ giao diện của người đọc.
+// Edge Function "dich-cong": dịch MỘT nội dung CÔNG KHAI (tin rao, bài viết cộng đồng, bình luận, lời giới thiệu cửa hàng) sang ngôn ngữ giao diện của người đọc.
 // Web tự gọi khi người đọc dùng giao diện khác tiếng của nội dung (js/services/dich-cong.js). Khách chưa đăng nhập cũng đọc được nên hàm này không đòi phiên (verify_jwt = false).
 // Dịch bằng model DeepSeek qua nơi bán lại XAI247, dùng chung khóa với Sen và hàm dich. Secret: DEEPSEEK_API_KEY. Tùy chọn: DICH_MODEL, SEN_API_URL, DICH_CONG_DAILY.
 // Chỉ nhận loại và mã, không nhận chữ, nên không ai dùng nhờ được khóa dịch. Nội dung được đọc bằng khóa công khai (quyền của khách): thứ gì khách không xem được thì hàm này cũng không đọc được.
@@ -23,6 +23,7 @@ const KINDS: Record<string, { path: string; title?: string; text: string }> = {
   listing: { path: "listings?select=title,description&status=eq.published&is_hidden=eq.false", title: "title", text: "description" },
   post: { path: "posts?select=content&status=eq.published&visibility=eq.public", text: "content" },
   comment: { path: "post_comments?select=content&status=eq.published", text: "content" },
+  store: { path: "stores?select=description&is_hidden=eq.false", text: "description" }, // chỉ lời giới thiệu; tên cửa hàng là tên riêng, để nguyên
 };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -63,7 +64,7 @@ async function store(kind: string, id: string, to: string, hash: string, done: D
   } catch { /* không cất được thì thôi */ }
 }
 
-const SYSTEM = (to: string) => `Bạn dịch nội dung người dùng đăng công khai trên một ứng dụng chợ và cộng đồng của lao động nước ngoài ở Macao: tin rao bán hàng, cho thuê phòng, tìm việc, bài hỏi đáp, bình luận. Dịch sang ${to}.
+const SYSTEM = (to: string) => `Bạn dịch nội dung người dùng đăng công khai trên một ứng dụng chợ và cộng đồng của lao động nước ngoài ở Macao: tin rao bán hàng, cho thuê phòng, tìm việc, bài hỏi đáp, bình luận, lời giới thiệu cửa hàng. Dịch sang ${to}.
 Đầu vào có thể gồm <tieu-de> (tiêu đề tin) và <noi-dung>. Dịch từng phần riêng.
 Dịch đúng ý, tự nhiên, ngắn gọn như bản gốc. Không trả lời, không giải thích, không thêm bớt, không khen chê.
 Bài hay viết tắt, không dấu, sai chính tả hoặc xen tiếng Quảng Đông: hiểu theo nghĩa mua bán, thuê phòng, việc làm.

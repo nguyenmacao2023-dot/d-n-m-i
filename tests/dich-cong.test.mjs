@@ -23,8 +23,9 @@ test('giao diện tiếng khác: dịch mọi thứ trừ khi chắc là đúng 
 
 test('hàm dich-cong: chỉ nhận loại và mã, đọc bằng quyền của khách, chỉ nội dung đang công khai; không đụng tin nhắn riêng', () => {
   const fn = read('supabase/functions/dich-cong/index.ts');
-  assert.deepEqual(KINDS, ['listing', 'post', 'comment']);
-  for (const kind of KINDS) assert.match(fn, new RegExp(`\\b${kind}: \\{ path: "[a-z_]+\\?select=[a-z,]+&status=eq\\.published`), kind);
+  assert.deepEqual(KINDS, ['listing', 'post', 'comment', 'store']);
+  for (const kind of KINDS) assert.match(fn, new RegExp(`\\b${kind}: \\{ path: "[a-z_]+\\?select=[a-z,]+&(status=eq\\.published|is_hidden=eq\\.false)`), kind);
+  assert.match(fn, /stores\?select=description&is_hidden=eq\.false/); // tên cửa hàng không dịch
   assert.match(fn, /posts\?select=content&status=eq\.published&visibility=eq\.public/);
   assert.match(fn, /listings\?select=title,description&status=eq\.published&is_hidden=eq\.false/);
   assert.doesNotMatch(fn, /rest\/v1\/messages|conversations|profiles/);

@@ -1,7 +1,7 @@
 // Nội dung công khai tự hiện bằng ngôn ngữ giao diện của người đọc; bên cạnh có nút xem bản gốc.
-import { TIN } from '../may-chu-gia.mjs';
+import { TIN, STORE } from '../may-chu-gia.mjs';
 
-const answer = (body) => ({ json: body.kind === 'listing' ? { title: 'Room for rent (translated)', text: 'Bright room, water and power included (translated)', from: 'vi' } : { title: null, text: 'Translated post', from: 'vi' } });
+const answer = (body) => ({ json: body.kind === 'store' ? { title: null, text: 'Pho cooked every morning (translated)', from: 'vi' } : body.kind === 'listing' ? { title: 'Room for rent (translated)', text: 'Bright room, water and power included (translated)', from: 'vi' } : { title: null, text: 'Translated post', from: 'vi' } });
 
 export default [
   ['giao diện tiếng Anh mở tin tiếng Việt: tiêu đề và mô tả tự ra bản dịch; bấm xem bản gốc rồi bấm lại; mở lần sau không gọi máy chủ nữa', async (x) => {
@@ -28,6 +28,16 @@ export default [
     await x.until(async () => (await page.locator('#main .detail-desc').innerText()).includes('(translated)'), 'Tải lại phải hiện bản dịch đã nhớ');
     x.same(x.s.state.dichCongAsked.filter((b) => b.id === TIN.nha).length, 1, 'Đã nhớ trên máy thì không gọi lại');
     x.ok(asked >= 1);
+  }],
+  ['trang cửa hàng: lời giới thiệu tự ra bản dịch, tên cửa hàng để nguyên', async (x) => {
+    x.s.state.dichCong = answer;
+    const page = await x.open(`#/cua-hang/${STORE}`, { lang: 'tl' });
+    const desc = page.locator('#main .store-desc');
+    await x.until(async () => (await desc.innerText()).includes('(translated)'), 'Lời giới thiệu chưa ra bản dịch');
+    x.ok((await page.locator('#main').innerText()).includes('Phở Đậm Đà'), 'Tên cửa hàng phải còn nguyên');
+    x.same(x.s.state.dichCongAsked.filter((b) => b.kind === 'store'), [{ kind: 'store', id: STORE, to: 'tl' }]);
+    await page.locator('#main .store-card .dich-ghi button').click();
+    x.same(await desc.innerText(), 'Phở nấu mỗi sáng');
   }],
   ['giao diện tiếng Việt đọc tin tiếng Việt: không gọi dịch, không có nút', async (x) => {
     x.s.state.dichCong = answer;
