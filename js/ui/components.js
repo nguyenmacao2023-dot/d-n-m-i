@@ -1,5 +1,6 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { autoText } from './dich-cong.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../core/format.js';
 import { areaName, shortAreaName, canTryDemo, isDemo, hasFeature } from '../core/config.js';
@@ -113,8 +114,8 @@ export function listingRow(l) {
   return html`<article class="row-card">
     <div class="row-photo">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${photoTag(l)}</div>
     <div class="row-body">
-      <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
-      ${!facts && html`<p class="row-desc">${l.description}</p>`}
+      <h3><a class="stretched" href="#/tin/${l.id}" ${autoText('listing', l.id, 'title', l.title)}>${l.title}</a></h3>
+      ${!facts && html`<p class="row-desc" ${autoText('listing', l.id, 'text', l.description)}>${l.description}</p>`}
       ${priceText(l)}
       ${facts && rowFacts(l)}
       <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${areaName(l.area)}</span>`}</p>
@@ -129,7 +130,7 @@ export function featuredCard(l) {
   return html`<article class="feature-card">
     <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${photoTag(l)}</div>
     <div class="feature-body">
-      <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
+      <h3><a class="stretched" href="#/tin/${l.id}" ${autoText('listing', l.id, 'title', l.title)}>${l.title}</a></h3>
       <p>${c.name}</p>
       ${priceText(l)}
       ${statusLine(l)}
