@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { OCCASIONS, TONGUES, TONGUE_NAMES, WISHES, THEMES } from '../js/data/thiep.js';
+import { OCCASIONS, TONGUES, TONGUE_NAMES, WISHES, THEMES, SAME_TONGUE } from '../js/data/thiep.js';
 import { W, H, NOTE_MAX, cleanNote, occasionFor, tongueFor, cardFromQuery, cardHash, wishOf, otherWishes, layout } from '../js/core/thiep.js';
 import { LANGS } from '../js/core/i18n.js';
 
@@ -13,7 +13,9 @@ const cards = OCCASIONS.flatMap((dip) => TONGUES.map((tieng) => ({ dip, tieng })
 
 test('mỗi dịp có một câu chúc ngắn ở đủ năm thứ tiếng, và có màu thiệp', () => {
   assert.deepEqual(OCCASIONS, ['tet', 'nam-moi', 'lebaran', 'giang-sinh', 'sinh-nhat', 'cam-on']);
-  assert.deepEqual([...TONGUES].sort(), LANGS.map((l) => l.id).sort(), 'Tiếng của người nhận phải trùng năm ngôn ngữ của ứng dụng');
+  assert.deepEqual(TONGUES, ['vi', 'zh-CN', 'zh-TW', 'id', 'tl', 'en'], 'Phồn thể đứng ngay sau giản thể');
+  assert.deepEqual(TONGUES.filter((x) => !(x in SAME_TONGUE)).sort(), LANGS.map((l) => l.id).sort(), 'Ngoài chữ phồn thể, tiếng của người nhận trùng năm ngôn ngữ của ứng dụng');
+  assert.deepEqual([TONGUE_NAMES['zh-CN'], TONGUE_NAMES['zh-TW']], ['简体中文', '繁體中文']);
   assert.deepEqual(Object.keys(WISHES), OCCASIONS);
   assert.deepEqual(Object.keys(THEMES), OCCASIONS);
   for (const card of cards) {
@@ -26,10 +28,13 @@ test('mỗi dịp có một câu chúc ngắn ở đủ năm thứ tiếng, và 
   for (const { from, to, ink, dot } of Object.values(THEMES)) for (const c of [from, to, ink, dot]) assert.match(c, /^#[0-9a-f]{6}$/);
 });
 
-test('câu chúc tiếng Trung là chữ giản thể; tiếng khác không lẫn chữ Hán', () => {
+test('câu chúc tiếng Trung: bản giản thể không lẫn chữ phồn thể, bản phồn thể đúng là dạng phồn thể của chính câu đó; tiếng khác không lẫn chữ Hán', () => {
+  const TO_TW = { 乐: '樂', 开: '開', 斋: '齋', 节: '節', 圣: '聖', 诞: '誕', 谢: '謝' };
+  assert.deepEqual(OCCASIONS.map((dip) => WISHES[dip]['zh-TW']), ['新春快樂', '新年快樂', '開齋節快樂', '聖誕快樂', '生日快樂', '謝謝']);
   for (const dip of OCCASIONS) {
     assert.match(WISHES[dip]['zh-CN'], /^\p{sc=Han}+$/u, dip);
     assert.doesNotMatch(WISHES[dip]['zh-CN'], /[樂聖誕謝開齋節]/u, `${dip}: chữ phồn thể`);
+    assert.equal(WISHES[dip]['zh-TW'], [...WISHES[dip]['zh-CN']].map((ch) => TO_TW[ch] ?? ch).join(''), `${dip}: bản phồn thể phải là đúng câu giản thể`);
     for (const tieng of ['vi', 'id', 'tl', 'en']) assert.doesNotMatch(WISHES[dip][tieng], /\p{sc=Han}/u, `${dip}/${tieng}`);
   }
 });
@@ -81,6 +86,14 @@ test('các tiếng còn lại: không lặp câu trùng chữ, không lặp dòn
     assert.ok(!others.includes(wishOf(card)) && others.length >= 3 && others.length <= 4, `${card.dip}/${card.tieng}`);
   }
   assert.equal(otherWishes({ dip: 'nam-moi', tieng: 'vi' }).length, 4);
+  for (const dip of OCCASIONS) {
+    const [cn, tw] = [WISHES[dip]['zh-CN'], WISHES[dip]['zh-TW']];
+    assert.ok(!otherWishes({ dip, tieng: 'zh-TW' }).some((x) => x === cn || x === tw), `${dip}: chọn phồn thể mà dòng nhỏ lặp tiếng Trung`);
+    assert.ok(!otherWishes({ dip, tieng: 'zh-CN' }).some((x) => x === cn || x === tw), `${dip}: chọn giản thể mà dòng nhỏ lặp tiếng Trung`);
+    assert.deepEqual(otherWishes({ dip, tieng: 'zh-TW' }), otherWishes({ dip, tieng: 'zh-CN' }), dip);
+    for (const tieng of ['vi', 'id', 'tl', 'en']) assert.ok(otherWishes({ dip, tieng }).includes(cn) && !otherWishes({ dip, tieng }).includes(tw), `${dip}/${tieng}: tiếng Trung chỉ hiện một lần`);
+  }
+  assert.equal(cardHash({ dip: 'tet', tieng: 'zh-TW' }), '#/thiep?dip=tet&tieng=zh-TW');
 });
 
 test('xếp chữ: dòng nào cũng nằm trong khung, kể cả lời nhắn dài nhất và chuỗi không có dấu cách', () => {

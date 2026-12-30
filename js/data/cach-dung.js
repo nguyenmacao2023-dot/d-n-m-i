@@ -237,7 +237,7 @@ const ROWS = [
   { id: 'thiep-sen', feature: 'thiepSen', title: 'Thiệp của Sen: làm thiệp chúc mừng để gửi bạn bè, người thân', href: '#/thiep', go: 'thiep.title',
     ask: 'thiep cua sen( .*)?|thiep (chuc( mung)?|tet|giang sinh|sinh nhat|lebaran|cam on|nam moi)( .*)?|(lam|gui|tao) (mot )?(tam |cai )?thiep( (o dau|cho nao|the nao|lam sao|cho .*))?|(lam|gui|tao) (anh|hinh) chuc (mung|tet)( .*)?',
     steps: ['Mở “{nav.living}” → “{thiep.title}” (cũng có trong “{all.title}”).', 'Chọn dịp, rồi chọn người nhận nói tiếng gì: thiệp hiện lời chúc bằng tiếng của họ.', 'Muốn thì viết thêm vào ô “{thiep.note}”.', 'Bấm “{thiep.send}” để gửi ảnh thiệp, hoặc “{thiep.save}” để tải ảnh về máy.'],
-    more: 'Lời chúc là câu soạn sẵn cho sáu dịp (Tết Nguyên đán, Năm mới, Lebaran, Giáng sinh, Sinh nhật, Cảm ơn) ở năm thứ tiếng. Thiệp vẽ ngay trên máy; lời nhắn riêng chỉ nằm trong ảnh, không nằm trong đường dẫn.' },
+    more: 'Lời chúc là câu soạn sẵn cho sáu dịp (Tết Nguyên đán, Năm mới, Lebaran, Giáng sinh, Sinh nhật, Cảm ơn) ở năm thứ tiếng; tiếng Trung có cả chữ giản thể và chữ phồn thể. Thiệp vẽ ngay trên máy; lời nhắn riêng chỉ nằm trong ảnh, không nằm trong đường dẫn.' },
   { id: 'chup-la-hieu', feature: 'chupHieu', title: 'Chụp tờ giấy để Sen đọc và giải thích', href: '#/chup-la-hieu', go: 'chup.title',
     ask: 'chup la hieu|chup (to )?giay( .*)?(doc|hieu|giai thich)( .*)?|(doc|dich|giai thich) (giup|ho|gium) (to )?(giay|thu|hop dong|bang luong)( .*)?|(to )?giay (tieng trung|tieng bo|chu trung)( .*)?(khong|chua) (hieu|doc duoc)',
     steps: ['Mở “{chup.title}”.', 'Bấm “{chup.take}” hoặc “{chup.choose}”, chụp rõ cả tờ giấy; nhiều trang thì bấm “{chup.more}”.', 'Bấm “{chup.read}”. Sen cho biết đây là giấy gì, bạn cần làm gì và hạn tới ngày nào.'],

@@ -11,7 +11,7 @@ import { pageHead } from '../ui/sketch.js';
 import { bellButton } from '../ui/components.js';
 import { toast } from '../ui/overlay.js';
 
-const FONT = "'Be Vietnam Pro', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif";
+const FONT = "'Be Vietnam Pro', 'PingFang SC', 'PingFang TC', 'Noto Sans SC', 'Noto Sans TC', 'Microsoft YaHei', 'Microsoft JhengHei', system-ui, sans-serif";
 const SEN = 'assets/brand/sen-chao.svg';
 const FILE = 'thiep-cua-sen.jpg';
 /* Thiệp đang soạn, giữ trong bộ nhớ để quay lại trang không mất. Tải lại trang là hết: không ghi xuống máy. */

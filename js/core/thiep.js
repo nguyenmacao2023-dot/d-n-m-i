@@ -1,5 +1,5 @@
 // Thiệp của Sen: phần tính toán thuần (chọn dịp, đường dẫn chia sẻ, xếp chữ lên tấm thiệp). Không đụng tới trình duyệt nên thử được bằng node.
-import { OCCASIONS, TONGUES, WISHES } from '../data/thiep.js';
+import { OCCASIONS, TONGUES, WISHES, SAME_TONGUE } from '../data/thiep.js';
 import { wrap } from './ngat-dong.js';
 
 /** Kích thước ảnh xuất ra: 4:5, vừa khung tin nhắn và bảng tin của các ứng dụng chat. */
@@ -29,8 +29,10 @@ export function cardFromQuery(query = {}) {
 export const cardHash = ({ dip, tieng }) => `#/thiep?dip=${dip}&tieng=${tieng}`;
 
 export const wishOf = ({ dip, tieng }) => WISHES[dip][tieng];
-/** Cùng câu chúc ở các tiếng còn lại, bỏ câu trùng chữ (năm mới tiếng Việt và tiếng Filipino giống nhau ở hai dịp). */
-export const otherWishes = ({ dip, tieng }) => [...new Set(TONGUES.filter((x) => x !== tieng).map((x) => WISHES[dip][x]))].filter((x) => x !== WISHES[dip][tieng]);
+/** Cùng câu chúc ở các tiếng còn lại, mỗi tiếng một lần: tiếng Trung chỉ hiện một cách viết (người nhận đọc phồn thể thì không lặp bản giản thể, và ngược lại;
+    người nhận nói tiếng khác thì thấy bản giản thể). Bỏ câu trùng chữ (năm mới tiếng Việt và tiếng Filipino giống nhau ở hai dịp). */
+const speech = (id) => SAME_TONGUE[id] ?? id;
+export const otherWishes = ({ dip, tieng }) => [...new Set(TONGUES.filter((x) => !(x in SAME_TONGUE) && x !== speech(tieng)).map((x) => WISHES[dip][x]))].filter((x) => x !== WISHES[dip][tieng]);
 
 const [TOP, BOTTOM, INNER] = [470, 1222, 900]; // phần chữ nằm dưới hình Sen, trên dòng tên ứng dụng
 const NOTE_LINES = 5;

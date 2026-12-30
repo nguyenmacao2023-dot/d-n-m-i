@@ -36,7 +36,7 @@ export default [
   ['Thiệp của Sen: sáu dịp, năm thứ tiếng; chọn dịp và tiếng thì thiệp đổi theo; lời nhắn hiện trên thiệp, có đếm chữ và giới hạn', async (x) => {
     const page = await x.open('#/thiep', { width: 390, before: fakeShare(true) });
     x.same(await page.locator('#main button[data-dip]').allTextContents(), ['Tết Nguyên đán', 'Năm mới', 'Lebaran', 'Giáng sinh', 'Sinh nhật', 'Cảm ơn']);
-    x.same(await page.locator('#main button[data-tieng]').allTextContents(), ['Tiếng Việt', '中文', 'Indonesia', 'Filipino', 'English']);
+    x.same(await page.locator('#main button[data-tieng]').allTextContents(), ['Tiếng Việt', '简体中文', '繁體中文', 'Indonesia', 'Filipino', 'English']);
     x.same(await page.locator('#main button[data-tieng][aria-pressed=true]').getAttribute('data-tieng'), 'vi', 'Mặc định là tiếng của giao diện');
     await page.locator('#main [data-dip=tet]').click();
     x.ok((await drawn(page, 'tet', 'vi')).includes('Chúc mừng năm mới'), 'Tết, tiếng Việt');
@@ -46,6 +46,9 @@ export default [
     x.ok((await drawn(page, 'lebaran', 'id')).includes('Selamat Idul Fitri'), 'Lebaran, tiếng Indonesia');
     await page.locator('#main [data-tieng=zh-CN]').click();
     x.ok((await drawn(page, 'lebaran', 'zh-CN')).includes('开斋节快乐'), 'Lebaran, tiếng Trung');
+    await page.locator('#main button[data-tieng=zh-TW]').click();
+    x.ok((await drawn(page, 'lebaran', 'zh-TW')).includes('開齋節快樂'), 'Lebaran, chữ phồn thể');
+    x.ok((await page.locator('#main [data-link]').getAttribute('data-text')).endsWith('#/thiep?dip=lebaran&tieng=zh-TW'), 'Đường dẫn thiệp phồn thể');
     await page.locator('#main [data-dip=giang-sinh]').click(); await page.locator('#main [data-tieng=tl]').click();
     x.ok((await drawn(page, 'giang-sinh', 'tl')).includes('Maligayang Pasko'), 'Giáng sinh, tiếng Filipino');
     await page.locator('#main [data-dip=sinh-nhat]').click(); await page.locator('#main [data-tieng=en]').click();
@@ -138,6 +141,8 @@ export default [
     x.same(await page.locator('#main button[data-dip][aria-pressed=true]').getAttribute('data-dip'), 'giang-sinh', 'Bắt đầu từ dịp vừa xem');
     x.same(await page.locator('#main textarea[name=note]').inputValue(), '');
     // Đường dẫn bị sửa: mã dịp lạ thì ra trang soạn thiệp, mã tiếng lạ thì thiệp tiếng Việt; lời nhắn nhét vào đường dẫn bị bỏ qua.
+    await x.go(page, '#/thiep?dip=sinh-nhat&tieng=zh-TW');
+    x.ok((await drawn(page, 'sinh-nhat', 'zh-TW')).includes('生日快樂'), 'Người nhận mở thiệp phồn thể');
     await x.go(page, '#/thiep?dip=%3Cscript%3E&tieng=id');
     x.same(await page.locator('#main button[data-dip]').count(), 6, 'Mã dịp lạ');
     await x.go(page, '#/thiep?dip=tet&tieng=xx&loi=%3Cb%3Ehack%3C%2Fb%3E');
