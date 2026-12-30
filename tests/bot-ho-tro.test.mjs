@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
 const TOKEN = '123456789:AAbbCCddEEffGGhhIIjjKKllMMnnOOppQQr';
-const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa-ai', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '5550001', SITE_URL: 'https://cho.example/', BELL_QUIET: 'off', BOT_MAX: '4' };
+const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa-ai', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '5550001', SITE_URL: 'https://cho.example/', BELL_QUIET: 'off', AI_RETRY_MS: '0', BOT_MAX: '4' };
 const handlers = [];
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handlers.push(h); } };
 registerHooks({ load: (url, context, next) => (/\/functions\/bao-chu\/index\.ts(\?|$)/.test(url) ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
@@ -161,4 +161,25 @@ test('việc xin số do máy chủ quyết: chỉ xin ở lượt hai, không x
   assert.match(planOf({ turns: 2 }, k('có xe bus nào đi không')), /KHÔNG xin/);
   assert.match(planOf({ turns: 3 }, k('ok')), /lượt cuối/);
   assert.match(planOf({ turns: 2 }, k('Sari 66123456')), /khách vừa cho số/);
+});
+
+test('AI báo quá tải (429) một lần: thử lại và bot vẫn trả lời', async () => {
+  reset();
+  let n = 0;
+  model = (body) => (body.messages[0].content.startsWith('Bạn dịch') ? ai({ text: 'x', from: 'id' }) : n++ ? ai(botOut) : Response.json({}, { status: 429 }));
+  assert.equal((await (await post()).json()).bot, 'said');
+  assert.equal(of('ai').length, 3);
+});
+
+test('khách cho WeChat thay vì số: báo cho chủ chợ; tài khoản AI bịa ra hoặc là dãy số thì bỏ', async () => {
+  reset(); talk = { ...talk, turns: 2, lines: [{ who: 'k', text: '我叫小李，微信 lixiao88' }] }; said = { state: 'said', first: true };
+  botOut = { reply: '谢谢小李！工作人员会联系你。', lang: 'zh', name: '小李', handle: 'lixiao88', need: 'Tìm việc' };
+  assert.equal((await (await post()).json()).bot, 'told');
+  assert.equal(of('bot_say')[0].body.p_told, true);
+  assert.match(of('telegram').find((c) => c.body.text.includes('Khách mới')).body.text, /Liên lạc: <b>lixiao88<\/b>/);
+  for (const handle of ['khong-co-trong-loi', '12345678901']) {
+    reset(); talk = { ...talk, turns: 2, lines: [{ who: 'k', text: 'tôi tên Lý' }] }; botOut = { ...botOut, handle };
+    await post();
+    assert.equal(of('bot_say')[0].body.p_told, false, handle);
+  }
 });
