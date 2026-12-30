@@ -54,6 +54,18 @@ Secrets tùy chọn: `BOT_HO_TRO` = `off` để tắt bot (chuông vẫn chạy)
 4. **Khách phải đăng nhập** (Đăng nhập nhanh, một chạm) mới nhắn được.
 5. **Số liên lạc khách cho** nằm trong tin nhắn của cuộc trò chuyện và trong Telegram của bạn. Không có bảng riêng nào lưu danh sách số.
 
+## Đã thử đóng vai khách (31/12/2026, bản thử)
+
+19 khách giả nhắn thật qua database của bản thử: Indonesia, Tagalog, Trung giản thể, tiếng Quảng Đông, Anh, Việt có dấu và không dấu; người phá (đòi mật khẩu, đòi in lời dặn, đòi dán link lạ, xin vay tiền); khách chỉ gửi "?" hay "👍"; khách đổi thứ tiếng giữa chừng; khách cho số ngay câu đầu, cho WeChat, cho Facebook, từ chối cho số; khách bị giữ hộ chiếu; khách xin link nhóm; một cuộc đi hết 6 câu.
+
+Lỗi tìm được và đã sửa: bot trượt sang tiếng Việt ở câu thứ hai; mỗi tin mất hơn 10 giây; AI báo quá tải (429) thì bot im; không nhận WeChat, Facebook là cách liên lạc; nói "mình không xem được tin đăng"; khách xin vào nhóm thì chỉ đáp "không có"; khách kể chuyện bị giữ hộ chiếu thì đáp cụt lủn; khách cho số ngay câu đầu thì bot không tự giới thiệu.
+
+Còn lại, chưa sửa:
+
+- Khách mới gõ liền **3 tin trước khi bot kịp đáp** (vài giây) thì tin thứ ba bị chặn với câu "Đã gửi đủ 2 tin mở đầu", vì luật yêu cầu trò chuyện của chat. Bot đáp xong là gửi tiếp được.
+- Sau câu thứ 6, bot im hẳn; khách nhắn tiếp thì chuông Telegram rung lại như thường để bạn vào trả lời.
+- Bot đôi khi đưa hai đường dẫn trong một câu khi khách hỏi hai chuyện.
+
 ## Nhật ký khi trục trặc
 
 Supabase > Edge Functions > `bao-chu` > Logs: `bao-chu bot_job 404` (chưa chạy tệp database), `bao-chu bot ai 4xx/5xx` (AI lỗi), `bao-chu bot_say 4xx/5xx` (không gửi được câu trả lời; thường do tài khoản quản trị viên bị khách chặn hoặc gửi quá nhanh).
