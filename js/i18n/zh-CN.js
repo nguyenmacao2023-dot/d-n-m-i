@@ -4599,6 +4599,28 @@ export default {
   'scam.admin.approved': '已通过',
   'scam.admin.kept': '已关闭申诉，举报保持不变',
   'scam.admin.removed': '已撤下',
+  // Thiệp của Sen (#/thiep)
+  'thiep.title': '小莲贺卡',
+  'thiep.pickDay': '选择场合',
+  'thiep.pickTongue': '对方说什么语言？',
+  'thiep.dip.tet': '春节',
+  'thiep.dip.nam-moi': '元旦',
+  'thiep.dip.lebaran': '开斋节',
+  'thiep.dip.giang-sinh': '圣诞节',
+  'thiep.dip.sinh-nhat': '生日',
+  'thiep.dip.cam-on': '感谢',
+  'thiep.note': '想说的话（选填）',
+  'thiep.notePh': '写下你想说的话…',
+  'thiep.count': '{n}/{max} 字',
+  'thiep.send': '发送给朋友',
+  'thiep.save': '保存图片',
+  'thiep.copy': '复制贺卡链接',
+  'thiep.hint': '发给华人老板或印尼朋友：贺卡会用对方的语言显示祝福。',
+  'thiep.onlyHere': '贺卡在你的手机上生成。你写的话只在图片里，不在链接里。',
+  'thiep.got': '有人给你发了一张贺卡。',
+  'thiep.make': '制作你的贺卡',
+  'thiep.failed': '贺卡没做成，请再试一次。',
+  'thiep.alt': '贺卡上有小猫小莲和祝福语：{wish}。',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

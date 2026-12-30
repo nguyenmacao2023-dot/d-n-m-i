@@ -56,7 +56,8 @@ const LIVING = [
   ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
   ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
-const LINES = [['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
+// Thiệp của Sen đứng đầu nhóm "vui, xem thêm" của Đời sống (theo cờ thiepSen).
+const LINES = [...(hasFeature('thiepSen') ? [['#/thiep', 'm-gift', 'thiep.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
 const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
 
@@ -92,7 +93,8 @@ export async function functionsPage() {
     tile({ href: '#/viet-bai' }, badge('pencil', 'blue'), t('post.write')),
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
-    tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title'))])}
+    tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title')),
+    hasFeature('thiepSen') && tile({ href: '#/thiep' }, badge('gift', 'red'), t('thiep.title'))])}
       ${group(t('sg.title'), senHelp().map(({ id, href, badge: name }) => tile(href ? { href } : { senDo: id }, badge(name, 'orange'), t(`sg.${id}`))))}
       ${group(t('home.explore'), exploreTiles())}
       ${group(t('all.tools'), [...toolTiles(),
