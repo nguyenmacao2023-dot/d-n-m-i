@@ -21,7 +21,7 @@ export default [
     for (const width of [320, 360]) { await page.setViewportSize({ width, height: 760 }); x.ok(await page.evaluate(() => { const e = document.querySelector('#sheet .sheet-inner'); return e.scrollWidth <= e.clientWidth + 1; }), `Bảng tràn ngang ở ${width}`); }
     await page.click('#sheet [data-sen=dich]');
     await page.waitForFunction(() => location.hash === '#/phien-dich');
-    await page.locator('#main .soon-page a[href="#/cau-noi"]').waitFor();
+    await page.locator('#main h1').waitFor();
     x.same(await page.locator('#sheet[open]').count(), 0, 'Sang trang thì bảng đóng');
     // Việc mèo tự làm: bấm Hỏi Sen mở khung trò chuyện như trước.
     await page.click('.sen-pet');
@@ -31,15 +31,15 @@ export default [
   ['web chính: việc chưa bật cờ thì ẩn ở bảng, ở trang Chợ và ở Đời sống; xem thử thì thấy đủ', async (x) => {
     const page = await x.open('#/', { host: LIVE, user: WHO.minh });
     await page.locator('#main .big-tiles').waitFor();
-    x.same(await tiles(page, '.sen-giup'), ['talk', 'post'], 'Việc mới chưa bật: khối còn Hỏi Sen và Sen viết tin');
+    x.same(await tiles(page, '.sen-giup'), ['dich', 'talk', 'post'], 'Việc mới chưa bật: khối còn Nói hộ, Hỏi Sen và Sen viết tin');
     x.same(await page.locator('#main .qk.is-sen').count(), 0, 'Thẻ Đăng tin cùng Sen đã bỏ');
     await page.click('.sen-pet');
     await page.locator('#sheet[open] .sen-row').first().waitFor();
-    x.same(await page.locator('#sheet .sen-row').evaluateAll((all) => all.map((e) => e.dataset.sen).filter((k) => ['chup', 'thu', 'dich'].includes(k))), [], 'Việc chưa bật cờ lọt vào bảng');
+    x.same(await page.locator('#sheet .sen-row').evaluateAll((all) => all.map((e) => e.dataset.sen).filter((k) => ['chup', 'thu'].includes(k))), [], 'Việc chưa bật cờ lọt vào bảng');
     x.ok(await page.locator('#sheet [data-sen=talk]').count(), 'Hỏi Sen luôn có');
     await page.keyboard.press('Escape');
     await x.go(page, '#/song-o-macao');
-    x.same(await tiles(page, '.gem-group'), [], 'Đời sống: việc chưa bật cờ');
+    x.same(await tiles(page, '.gem-group'), ['dich'], 'Đời sống: chỉ có Nói hộ, việc chưa bật cờ thì ẩn');
     const demo = await x.open('#/', { host: LIVE, store: { demo: true, session: 'demo-user' } });
     await demo.locator('#main .sen-giup').waitFor();
     x.same(await tiles(demo, '.sen-giup'), ['chup', 'thu', 'dich', 'talk'], 'Xem thử: đủ bốn ô');
