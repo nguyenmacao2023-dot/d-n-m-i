@@ -3,7 +3,7 @@
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
 import { factAsked } from '../core/sen-doi-song.js';
-import { isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked, strangeWords, postsAsked, aboutList } from '../core/sen-nhanh.js';
+import { newsAbout, isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked, strangeWords, postsAsked, aboutList } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -33,7 +33,7 @@ import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, en
 import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, lineAsked, wideAsked, pairAsked, stationAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
 import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
-import { readListing, readPlace, postItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
+import { readListing, readPlace, postItems, pressItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
 import { isWanted } from '../data/categories.js';
 import { mineAsked, rememberAsked, recallAsked, forgetAsked } from '../core/sen-cua-toi.js';
 import { mineAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
@@ -777,6 +777,12 @@ async function posts(words) {
   const items = words.length ? await postItems(words) : [];
   return list(t(items.length ? 'sen.data.posts' : 'sen.data.nonePosts', { q: words.join(' ') }), items, { href: `#/kham-pha?tab=cong-dong${words.length ? `&q=${encodeURIComponent(words.join(' '))}` : ''}`, title: t('sen.data.openCommunity') });
 }
+const NEWS_MORE = () => ({ href: '#/kham-pha?tab=cong-dong&loai=bao-meo', title: t('sen.data.openNews') });
+/** Bài Báo Mèo nói về một chuyện; không có thì nói thật và mời mở Báo Mèo. */
+async function newsOn(words) {
+  const items = words.length ? await pressItems(words) : [];
+  return list(t(items.length ? 'sen.data.newsOn' : 'sen.data.noneNews', { q: words.join(' ') }), items, NEWS_MORE());
+}
 const SORTS = [['gia_tang', /\b(re|re nhat|re hon|gia re|gia mem|it tien)\b/], ['gia_giam', /\bluong (cao|kha|tot)\b/]];
 const KINDS_OF = { room: ['tim-tro', 'phòng trọ'], job: ['viec-lam', 'việc làm'] };
 /** Tra sẵn dữ liệu đúng chuyện câu hỏi để AI đọc rồi mới trả lời: { items, more, note }, `note` là kết quả tra nói gọn. Không phải hỏi dữ liệu thì null.
@@ -787,6 +793,11 @@ export async function rowsFor(text) {
     if (asked) {
       const items = await postItems(asked);
       return rowsOf(items, { href: '#/kham-pha?tab=cong-dong', title: t('sen.data.openCommunity') }, items.length ? `bài Cộng đồng có nhắc "${asked.join(' ')}"` : `không có bài Cộng đồng nào nhắc "${asked.join(' ')}"`);
+    }
+    const news = newsAbout(text);
+    if (news) {
+      const items = await pressItems(news);
+      return rowsOf(items, NEWS_MORE(), items.length ? `bài Báo Mèo có nhắc "${news.join(' ')}"` : `Báo Mèo không có bài nào nhắc "${news.join(' ')}"`);
     }
     const kind = dataKind(text);
     if (KINDS_OF[kind]) return await adRows(kind, text);
@@ -827,7 +838,7 @@ async function adRows(kind, text) {
 }
 /** AI vừa dựa vào các mục này: nhớ lại để "cái thứ hai", "mở cái đầu" ra đúng mục. */
 export function remember(items, more) { last = { intro: '', items, more, from: 0, secret: false }; }
-export { aboutList, postsAsked };
+export { aboutList, postsAsked, newsAbout };
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
 export async function lookUp(look, text = look, before = '') {
   const how = byCode(look);
@@ -840,6 +851,8 @@ export async function lookUp(look, text = look, before = '') {
   if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
   const topic_ = look.match(/^bà con (?:nói gì|bàn gì) về (.+)$/iu)?.[1];
   if (topic_) return posts(topic_.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5)).catch(() => null);
+  const news_ = look.match(/^tin về (.+)$/iu)?.[1];
+  if (news_) return newsOn(news_.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5)).catch(() => null);
   if (pageToOpen(look) || pickNumber(look)) return null;
   // Số tuyến không ai nhắc tới là AI chép từ mẫu; hỏi công viên mà AI ghi quán ăn thì tin lời người hỏi.
   const bus_ = busAsked(look);

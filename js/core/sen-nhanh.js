@@ -569,6 +569,16 @@ export function postsAsked(text) {
   const found = text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w && (/^(chủ|bán)$/.test(w) || strangeWords(w, POSTS_WORDS).length)).slice(0, 5);
   return found.length ? found : null;
 }
+const NEWS_ABOUT = /\b(tin|tin tuc|bai bao|bao|bao meo|thoi su)( moi| gi| nao| nong| co| viet| noi| dua| dang)* (ve|vu) (.+)$|\b(co|nghe) (tin|noi) (gi )?(ve|vu) (.+)$/;
+// Chữ đệm viết có dấu: "bão" bỏ dấu thành "bao" trùng với "báo", nên chữ có dấu thì so có dấu.
+const NEWS_STOP = new Set('tin tức bài báo mèo thời sự mới gì nào nóng có viết nói đưa đăng về vụ nghe không ko hông hả vậy à nha sen ơi cho mình tôi biết xem đọc macao macau ở tại gần đây hôm nay chưa là thì mà đâu sao này đó ấy của rồi'.split(' '));
+const NEWS_STOP_PLAIN = new Set([...NEWS_STOP].map(fold));
+/** Hỏi tin tức về một chuyện ("có tin gì về bão không", "báo mèo viết gì về lương tối thiểu") → các chữ để tìm, giữ dấu; không phải thì null. */
+export function newsAbout(text) {
+  if (!NEWS_ABOUT.test(plain(text)) || /\b(dang|sua|xoa|gui|nhan) tin\b/.test(plain(text))) return null; // "đăng tin về…" là chuyện tin rao của họ
+  const found = text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w && !(fold(w) === w ? NEWS_STOP_PLAIN : NEWS_STOP).has(w)).slice(0, 5);
+  return found.length ? found : null;
+}
 /** Câu nối về danh sách vừa hiện: "cái nào có bếp", "so cái 1 với cái 2", "phòng nào gần hơn". */
 export const aboutList = (text) => {
   const said = plain(text);

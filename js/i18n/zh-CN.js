@@ -752,6 +752,8 @@ export default {
   'sen.data.openEvents': '查看全部活动',
   'sen.data.news': '猫报的新文章：',
   'sen.data.openNews': '打开猫报',
+  'sen.data.newsOn': '猫报里提到“{q}”的文章：',
+  'sen.data.noneNews': '猫报还没有提到“{q}”的文章。打开猫报看看最新消息。',
   'sen.data.forecast': '澳门天气预报：',
   'sen.data.rainy': '有雨',
   'sen.data.noStorm': '目前没有台风或暴雨警告。',

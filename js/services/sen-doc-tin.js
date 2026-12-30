@@ -47,6 +47,17 @@ export async function postItems(words) {
   if (open) return open.map((p) => { const read = readPost(p); return { href: `#/bai/${p.id}`, title: read.title, sub: formatDate(p.createdAt), read }; });
   return [];
 }
+/** Bài Báo Mèo đang đăng có nhắc tới các chữ này: [{ href, title, sub, read }]. Không bài nào có đủ chữ thì thử bớt chữ. */
+export async function pressItems(words) {
+  const [{ readPress }, { PRESS_ID }] = await Promise.all([import('../core/bao-meo.js'), import('../core/config.js')]);
+  const tries = [...new Set([words.slice(0, 5), words.slice(0, 2), words.slice(-2)].filter((w) => w.length).map((w) => w.join(' ')))];
+  const found = await Promise.all(tries.map((q) => listFeed({ tab: 'community', cat: 'only', q, pageSize: 8 }).then(({ items }) => items.filter((p) => p.status === 'published' && p.content?.trim()), () => [])));
+  return (found.find((list) => list.length) ?? []).map((p) => {
+    const news = p.isCat ? p : { ...p, ...readPress({ author_id: PRESS_ID, content: p.content, topic: p.topic }) };
+    const title = clean(news.title || p.content.split(/(?<=[.!?…])\s|\n/)[0], 90);
+    return { href: `#/bai/${p.id}`, title, sub: formatDate(p.createdAt), read: { title, note: `bài Báo Mèo do mèo phóng viên AI viết từ nguồn tin, đăng ${formatDate(p.createdAt)}`, text: clean(news.content ?? p.content, 420) } };
+  });
+}
 /** Mục nào có nhiều chữ của câu hỏi hơn thì đứng trước; bằng nhau thì giữ thứ tự cũ. */
 export function bestFirst(items, words) {
   const want = [...new Set(words.map(fold))];
