@@ -126,3 +126,8 @@ test('hỏi một nơi: không vớ cơ quan nào chỉ na ná vài chữ cái (
   // Hỏi cơ quan thì vẫn ra như cũ.
   for (const [q, want] of [['cục lao động ở đâu', /Cục Lao động/], ['cuc giao thong o dau', /Cục Giao thông/], ['số điện thoại cảnh sát tư pháp', /Tư pháp/], ['dsat ở đâu', /Giao thông/], ['thư viện chợ đỏ ở đâu', /Chợ Đỏ/], ['bệnh viện công ở đâu', /Januário/]]) assert.match(await say(q), want, q);
 });
+
+test('kể chuyện lỡ xe phải đi bộ về thì không hỏi vị trí; hỏi đường thật thì vẫn đáp', async () => {
+  for (const q of ['em lỡ chuyến xe cuối phải đi bộ về', 'sen ơi em lỡ chuyến xe cuối phải đi bộ về', 'nay em lỡ chuyến xe cuối phải đi bộ về', 'em lỡ chuyến xe cuối phải đi bộ về hic', 'em lỡ chuyến xe cuối phải đi bộ về luôn', 'em lỡ chuyến xe cuối phải đi bộ về á']) assert.doesNotMatch((await ask(q)).text, /vị trí của bạn/, q);
+  assert.match((await ask('lỡ chuyến cuối rồi giờ từ venetian về cam lùng kiểu gì')).text, /Cam Lùng/);
+});

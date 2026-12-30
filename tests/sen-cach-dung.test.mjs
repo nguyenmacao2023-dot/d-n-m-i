@@ -84,6 +84,7 @@ const ASKED = {
   'xe-buyt': ['xem giờ xe buýt đến thật', 'trạm xe buýt gần đây', 'tim tuyen xe'],
   'chia-tien': ['chia tiền phòng', 'tính tiền điện nước cho 4 người'],
   'tinh-luong': ['tính lương theo giờ', 'đổi lương ra tiền việt'],
+  'luong-nghe': ['lương thật của nghề mình xem ở đâu', 'báo lương ẩn danh thế nào', 'nghề này người ta trả bao nhiêu', 'luong cua minh co thap hon nguoi ta khong', 'xóa bản báo lương'],
   'so-gui-tien': ['so chỗ gửi tiền', 'gửi tiền qua app được không'],
   'han-giay-to': ['nhắc hạn thẻ xanh', 'lưu ngày hết hạn hộ chiếu', 'app nhac giay to sap het han'],
   'dung-sen': ['con mèo che mất nút', 'tắt con mèo đi', 'sen không nghe mình nói', 'mic khong hoat dong', 'nói chuyện với sen bằng giọng nói', 'mỗi ngày hỏi sen được mấy câu'],

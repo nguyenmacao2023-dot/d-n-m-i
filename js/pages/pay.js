@@ -3,6 +3,7 @@ import { t, term } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { readAmount, readPrice, amountError } from '../core/amount.js';
 import { formatNumber } from '../core/format.js';
+import { hasFeature } from '../core/config.js';
 import { convertPay, belowMinimum, MIN_WAGE, PERS } from '../core/pay.js';
 import { FOREIGN, getRates, checkRates, onRates, toVnd } from '../services/rates.js';
 import { mountAmounts } from '../ui/amount-input.js';
@@ -62,7 +63,7 @@ export async function payPage(_, query = {}) {
         <div class="field-row two">${number('extra', t('pay.extra'), 0)}${number('times', t('pay.times'), 1, t('pay.timesHint'))}</div></form>
       <section class="card tool-result" data-result role="status" aria-label="${t('pay.result')}"></section>
       <p class="muted small">${t('pay.about')}</p>
-      <nav class="card menu-list"><a href="#/phap-luat/luong-toi-thieu">${icon('scale')}<span>${t('pay.law')}</span>${icon('chevron-right')}</a><a href="#/danh-muc/viec-lam">${icon('briefcase-business')}<span>${t('pay.jobs')}</span>${icon('chevron-right')}</a></nav>`,
+      <nav class="card menu-list"><a href="#/phap-luat/luong-toi-thieu">${icon('scale')}<span>${t('pay.law')}</span>${icon('chevron-right')}</a>${hasFeature('luongNghe') && html`<a href="#/luong-nghe" data-pay-reports>${icon('users')}<span>${t('lg.link')}</span>${icon('chevron-right')}</a>`}<a href="#/danh-muc/viec-lam">${icon('briefcase-business')}<span>${t('pay.jobs')}</span>${icon('chevron-right')}</a></nav>`,
     mount(root) {
       const form = root.querySelector('[data-pay]');
       const box = root.querySelector('[data-result]');

@@ -385,6 +385,7 @@ export function rideAsked(text, { follow = false, keep = [] } = {}) {
   const clock = clockOf(said);
   said = retell(said);
   const missed = !follow && /(?<![^ ])(?:bi )?lo (?:mat )?(?:chuyen|xe|#)(?: xe| buyt)*(?: (?:cuoi|chot))?(?: cung)?(?: roi)?(?![^ ])|(?<![^ ])het xe(?: roi)?(?= .*(?:ve|toi|den|ra|qua|sang) )/.exec(said); // "lỡ chuyến cuối rồi, giờ về Cam Lùng kiểu gì"
+  if (missed && / phai di bo ve(?: (?:luon|roi|hic|huhu|a|nha|ne|do|day))*$/.test(said)) return null; // "em lỡ chuyến xe cuối phải đi bộ về": kể chuyện, không hỏi đường
   if (missed) said = said.replace(missed[0], wipe(missed[0]));
   const rail = /(?<![^ ])tau(?: dien| nhe)?(?![^ ])|(?<![^ ])ga (?:nao|gan)(?![^ ])/.test(said);
   const day = dayOf(said);

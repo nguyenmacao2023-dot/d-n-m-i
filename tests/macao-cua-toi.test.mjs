@@ -100,7 +100,7 @@ test('trang Macao của tôi không có ô nhập nào và không ghi gì xuốn
   const page = read('js/pages/macao-cua-toi.js').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(page, /<input|<select|<textarea|<form|writeStore|writePapers|writeGoal|saveBook/);
   const config = read('js/core/config.js');
-  assert.match(config, /mucTieu: true, macaoCuaToi: true \};/);
+  assert.match(config, /mucTieu: true, macaoCuaToi: true[ ,]/);
   const main = read('js/main.js');
   assert.match(main, /if \(hasFeature\('mucTieu'\)\) route\('\/muc-tieu'/);
   assert.match(main, /if \(hasFeature\('macaoCuaToi'\)\) route\('\/macao-cua-toi'/);
