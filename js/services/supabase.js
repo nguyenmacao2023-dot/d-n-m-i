@@ -284,7 +284,7 @@ export const rpc = async (name, args, options) => (await write(`/rest/v1/rpc/${n
 /** Khóa công khai để trình duyệt đăng ký nhận thông báo đẩy. */
 export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;
 
-/** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. */
+/** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. Hàm tự bỏ cuộc sau 120 giây (ADMIN_TOTAL), cộng 15 giây tách tin: 145 giây ở đây phải dài hơn thế. */
 export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 145000 })).data;
 
 /** AI viết giúp người đăng (functions/viet-giup), cần đăng nhập. */

@@ -153,6 +153,14 @@ export default [
     await page.getByText(x.t('quick.mineWriting')).waitFor();
     x.ok(x.s.quick[0].body.includes('Người gửi trả lời: 100 mop'), 'Chưa nhận câu trả lời');
   }],
+  ['tin gửi đã lâu mà Sen chưa viết (hỏng, hết lượt): ghi "đang chờ duyệt", không ghi "đang viết" mãi', async (x) => {
+    x.s.quick.push({ ...row('pass ghế cũ'), created_at: new Date(Date.now() - 20 * 60000).toISOString() }, row('pass bàn mới'));
+    const page = await x.open('#/dang-nhanh', { user: WHO.lan });
+    await page.locator('[data-mine]').first().waitFor();
+    const said = Object.fromEntries(await page.locator('[data-mine]').evaluateAll((list) => list.map((e) => [e.querySelector('b').textContent, e.querySelector('.muted').textContent])));
+    x.ok(said['pass ghế cũ'].includes(x.t('quick.mineWaiting')) && !said['pass ghế cũ'].includes(x.t('quick.mineWriting')), `Tin cũ: ${said['pass ghế cũ']}`);
+    x.ok(said['pass bàn mới'].includes(x.t('quick.mineWriting')), `Tin mới: ${said['pass bàn mới']}`);
+  }],
   ['người gửi thấy lời nhắc ở trang Chợ, bấm "Không cần bổ sung" thì bot thôi hỏi và người duyệt đăng được', async (x) => {
     x.s.quick.push({ ...row('pass ghế', { ...draft('ask', 'Ghế còn mới không ạ?'), title: 'Pass ghế gỗ', description: 'Ghế gỗ còn chắc, lấy tại Taipa.', attributes: [{ key: 'condition', value: 'Đã qua sử dụng' }] }), images: [] });
     const page = await x.open('#/', { user: WHO.lan, store: { 'cho-bot': true } });

@@ -149,6 +149,8 @@ export default {
   'quick.verdict.reject': 'Không nên đăng. Xem lý do bên dưới.',
   'quick.askThem': 'Tin nhắn soạn sẵn để hỏi người đăng:',
   'quick.aiFailed': 'Sen đang bận chưa đọc kỹ được, mới đoán tạm từ phần chữ. Bạn kiểm tra giúp Sen nhé.',
+  'quick.stillWriting': 'Sen đang viết tin này, chừng một hai phút nữa là xong. Bạn quay lại danh sách rồi mở lại sau nhé.',
+  'quick.rewriteFailed': 'Sen chưa viết lại được lần này. Bên dưới vẫn là bản cũ; bạn bấm nhờ viết lại lần nữa hoặc tự sửa nhé.',
   'quick.photosLoading': 'Đang tải ảnh…',
   'quick.photosFailed': 'Chưa tải được ảnh.',
   'quick.photosAgain': 'Tải lại',
