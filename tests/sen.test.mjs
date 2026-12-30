@@ -212,6 +212,12 @@ test('mục lục cách dùng gửi cho mọi thứ tiếng; người hỏi ti�
     assert.match(system(), name, tongue);
     assert.match(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/, tongue);
   }
+  // AI tự báo tiếng của người hỏi; chỉ nhận mã có trong danh sách.
+  model = says(JSON.stringify({ reply: 'Halo!', topic: '', look: '', offer: '', use: [], lang: 'id' }));
+  assert.equal((await ask()).lang, 'id');
+  assert.match(system(), /Câu cuối của người hỏi không phải tiếng Việt/);
+  model = says(JSON.stringify({ reply: 'Chào!', topic: '', look: '', offer: '', use: [], lang: 'vi' }));
+  assert.equal((await ask()).lang, undefined);
   // Lượt kể lại: lời dặn riêng, ngắn, không kèm mục lục.
   await ask(undefined, { tongue: 'id', docs: 'LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: …\n[1] Kết quả tra\nDạ, giờ chưa có tin nào đang mở ạ.' });
   assert.match(system(), /kể lại ĐỦ nội dung mục \[1\] bằng Bahasa Indonesia[^]*giờ chưa có tin nào đang mở/);

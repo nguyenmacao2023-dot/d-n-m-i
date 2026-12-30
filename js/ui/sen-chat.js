@@ -83,6 +83,7 @@ export function warmUp() {
   if (!isDemo) wakeSen();
   wakeVoice();
 }
+const TONGUES = ['zh', 'tl', 'id', 'en'];
 let spoke = null; // tiếng nước ngoài người hỏi đang viết, giữ cho câu nối ngắn
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `spoken`: câu này máy nghe từ giọng nói, kèm các cách nghe khác. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
 export async function askQuestion(text, options) {
@@ -95,7 +96,7 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
   // Người hỏi viết tiếng Trung, Tagalog, Indonesia, Anh: câu tra trên máy chỉ hiểu tiếng Việt, nên để AI hiểu ý rồi ứng dụng tra theo lời AI ghi.
   spoke = [tongueOf(text) ?? (spoke && keepsTongue(text) ? spoke : null)].find((id) => id && id !== 'vi') ?? null;
-  const foreign = lang !== 'vi' || Boolean(spoke);
+  let foreign = lang !== 'vi' || Boolean(spoke);
   const asked = !foreign ? sayAgain(text) : null;
   if (asked) setPace(asked === 'slow');
   const before = asked && history.findLast((m) => m.role === 'assistant');
@@ -105,7 +106,7 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   }
   // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
   const facts = await import('../services/sen-du-lieu.js').catch(() => null);
-  const local = foreign ? null : facts; // phần hiểu câu tiếng Việt ngay trên máy
+  let local = foreign ? null : facts; // phần hiểu câu tiếng Việt ngay trên máy
   const heard = local ? await local.hear(text) : text; // chữ tắt, chữ gõ sai, lời chào dài: tra theo câu đã gọn; AI vẫn đọc đúng câu người ta gõ
   const chatty = Boolean(local?.smallTalk(text, heard));
   if (chatty) local.forgetOffer();
@@ -133,6 +134,10 @@ async function reply(text, { onWait, onText, spoken } = {}) {
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
+  }
+  // Ứng dụng không đoán ra mà AI nhận ra người hỏi viết tiếng khác: từ đây làm như với người nói tiếng đó, các câu sau cũng vậy.
+  if (TONGUES.includes(ai.lang) && ai.lang !== spoke && !tongueOf(text) && (foreign || !quickTopic(heard))) {
+    spoke = ai.lang; foreign = true; local = null; body.tongue = spoke;
   }
   const { topic, offer, use = [] } = ai;
   const said = readSounds(ai.reply);

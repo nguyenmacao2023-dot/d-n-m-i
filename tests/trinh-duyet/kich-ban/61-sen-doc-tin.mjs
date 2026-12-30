@@ -118,6 +118,11 @@ export default [
     const again = x.s.state.senAll.at(-1);
     x.ok(again.docs.startsWith('LƯỢT KỂ LẠI') && again.docs.includes('“Cỡ chữ”') && again.tongue === 'tl', `Lượt kể lại: ${again.docs?.slice(0, 200)}`);
     x.same([b.text, b.links], ['Pumunta sa “Tôi” → “Cài đặt”, piliin ang “To”.', ['#/tai-khoan/cai-dat']]);
+    // Câu ứng dụng không đoán ra tiếng gì nhưng AI báo là tiếng Indonesia: kết quả tra vẫn được kể lại bằng tiếng đó.
+    x.s.state.senAll = [];
+    x.s.state.senNext = [{ reply: 'Oke.', topic: '', look: 'cách: chu-to', use: [], lang: 'id' }, { reply: 'Buka “Tôi” → “Cài đặt”, pilih “To”.', topic: '', use: [1] }];
+    const c = await ask(page, 'Perbesar huruf dong');
+    x.same([c.text, x.s.state.senAll.length, x.s.state.senAll.at(-1).tongue], ['Buka “Tôi” → “Cài đặt”, pilih “To”.', 2, 'id']);
     // Gõ lại tiếng Việt: trở về cách đáp ngay trên máy, không gửi "tongue".
     x.s.state.senAll = [];
     x.s.state.sen = { reply: 'Dạ.', topic: '', use: [] };

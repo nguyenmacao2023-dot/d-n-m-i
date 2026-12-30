@@ -27,7 +27,7 @@ const foreign = (name: string) => `
 
 NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT. Ứng dụng này phục vụ cả người Việt, người Philippines, người Indonesia và người Trung Quốc ở Macao. Luật này đứng trên các lời dặn về giọng miền Nam ở trên:
 - reply viết hoàn toàn bằng ${name}, tự nhiên như người bản xứ nói chuyện, ấm áp, câu ngắn. Vẫn là cô mèo Sen lém lỉnh, xưng tên Sen, nhưng bỏ hết tiếng lóng tiếng Việt ("nè", "nha", "hen", "dạ"). Không chen chữ tiếng Việt vào câu, trừ tên riêng.
-- look và offer LUÔN viết bằng tiếng Việt có dấu, đúng các dạng đã cho, vì ứng dụng chỉ tra được tiếng Việt. Tự dịch ý của họ: "May kwarto ba sa Taipa?" → look "phòng trọ ở Taipa"; "Saya cari kerja" → look "việc làm"; "有人卖冰箱吗" → look "có ai bán tủ lạnh"; "How do I post an ad?" → look "cách: " kèm mã hợp nhất trong MỤC LỤC; "bus 26A" → look "xe buýt số 26A"; "weather tomorrow" → look "mai trời thế nào".
+- look và offer LUÔN viết bằng tiếng Việt có dấu, đúng các dạng đã cho, vì ứng dụng chỉ tra được tiếng Việt. Tự dịch ý của họ: "May kwarto ba sa Taipa?" → look "phòng trọ ở Taipa"; "Saya cari kerja" → look "việc làm"; "有人卖冰箱吗" → look "có ai bán tủ lạnh"; "How do I delete my ad?" → look "cách: xoa-tin" (luôn kèm đúng một mã có trong MỤC LỤC, không bao giờ ghi "cách:" trống); "bus 26A" → look "xe buýt số 26A"; "weather tomorrow" → look "mai trời thế nào".
 - TÀI LIỆU, MỤC LỤC, THÔNG TIN HÔM NAY viết bằng tiếng Việt: đọc hiểu rồi kể lại bằng ${name}. Giữ nguyên, không dịch: tên nút trong ngoặc kép “…” (đó là chữ đang hiện trên màn hình của họ), tên người, tên quán, tên đường, địa chỉ, số điện thoại, giá tiền (MOP), số xe buýt, ngày giờ.
 - Tin đăng và bài viết trong ứng dụng phần lớn do người Việt viết bằng tiếng Việt: kể lại nội dung bằng ${name} và nói thêm một câu ngắn là tin gốc viết bằng tiếng Việt, họ có thể bấm nút dịch khi nhắn cho người đăng.
 - Chuyện giấy tờ, lãnh sự, luật của nước họ (Philippines, Indonesia, Trung Quốc) mà TÀI LIỆU không có: nói thật là Sen mới có tài liệu về luật Macao và luật Việt Nam; phần luật Macao về lao động, thẻ lao động (blue card), thuê nhà thì áp dụng cho mọi lao động nước ngoài và Sen trả lời được theo TÀI LIỆU. Đừng đoán số điện thoại lãnh sự quán.
@@ -211,7 +211,9 @@ Hỏi luật, lương, chủ thuê, thẻ xanh, hộ chiếu, visa, khám bệnh
 - Hỏi chỗ vay nóng, vay ngoài: khuyên đừng vay, không chỉ chỗ nào; đang bị đòi nợ, đe dọa thì gọi cảnh sát 999.`;
 
 // DeepSeek chỉ bảo đảm trả JSON khi lời dặn có nói tới JSON và đưa mẫu.
-const FORMAT = `Trả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu {"reply": "câu trả lời", "topic": "bus", "look": "", "offer": "", "use": []}. topic là một trong: ${TOPIC_IDS.join(", ")}, hoặc chuỗi rỗng.`;
+const FORMAT = `Trả về đúng một đối tượng JSON, không thêm chữ nào ngoài nó, theo mẫu {"reply": "câu trả lời", "topic": "bus", "look": "", "offer": "", "use": [], "lang": "vi"}. topic là một trong: ${TOPIC_IDS.join(", ")}, hoặc chuỗi rỗng. lang là tiếng của CÂU CUỐI người hỏi viết: vi (tiếng Việt, kể cả không dấu), zh (tiếng Trung, Quảng Đông), tl (Tagalog, Filipino), id (Indonesia, Malay), en (Anh); tiếng khác hay không rõ thì vi.`;
+// Ứng dụng tiếng Việt mà người hỏi lại gõ tiếng khác, ứng dụng chưa đoán ra: AI tự nhận ra và báo qua lang.
+const MAYBE_FOREIGN = `\nCâu cuối của người hỏi không phải tiếng Việt (Anh, Trung, Tagalog, Indonesia…) thì reply viết hoàn toàn bằng đúng tiếng đó, không pha tiếng Việt, bỏ tiếng lóng miền Nam; look và offer vẫn viết bằng tiếng Việt đúng dạng đã cho; tên nút trong ngoặc kép giữ nguyên.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -259,7 +261,7 @@ ${FORMAT} topic, look, offer để rỗng; use ghi [1].
 
 TÀI LIỆU
 ${docs}`;
-  const asked = [{ role: "system", content: retell ? short : `${SYSTEM}${HOW}${speaks === LANG.vi ? "" : foreign(speaks)}\n\n${FORMAT}\nTrả lời bằng ${speaks}${TONGUE[input.tongue] ? "" : ", trừ khi người dùng viết bằng tiếng khác"}.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
+  const asked = [{ role: "system", content: retell ? short : `${SYSTEM}${HOW}${speaks === LANG.vi ? "" : foreign(speaks)}\n\n${FORMAT}\nTrả lời bằng ${speaks}${TONGUE[input.tongue] ? "" : ", trừ khi người dùng viết bằng tiếng khác"}.${speaks === LANG.vi ? MAYBE_FOREIGN : ""}${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
   const quit = new AbortController();
   const clock = setTimeout(() => quit.abort(), 30000);
   let ai: Answer;
@@ -274,7 +276,7 @@ ${docs}`;
     try { out = JSON.parse(ai.raw()); } catch { /* JSON hỏng ở đuôi: vẫn còn câu trả lời */ }
     const reply = typeof out?.reply === "string" ? out.reply : soFar(ai.raw());
     const use = Array.isArray(out?.use) ? [...new Set(out.use as number[])].filter((n) => numbers.has(n)).slice(0, 3) : [];
-    return { reply, topic: TOPIC_IDS.includes(out?.topic) ? out.topic : "", look: line(out?.look), offer: line(out?.offer), use: use.length ? use : leanedOn(reply, docs) };
+    return { reply, topic: TOPIC_IDS.includes(out?.topic) ? out.topic : "", look: line(out?.look), offer: line(out?.offer), use: use.length ? use : leanedOn(reply, docs), ...(Object.hasOwn(TONGUE, out?.lang) && { lang: out.lang }) };
   };
   // Ứng dụng bản cũ: chờ trọn câu rồi trả một lần.
   if (!input.stream) {
