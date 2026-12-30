@@ -286,6 +286,8 @@ test('câu nói: dặn AI đoán theo âm, kèm các cách nghe khác, hỏi l�
   await ask(undefined, { spoken: ['đi tay ba "xe" nào', 7, 'x'.repeat(900)] });
   assert.match(system(), /máy chép lại từ giọng nói/);
   assert.match(system(), /đi tay ba xe nào/);
+  for (const place of ['Khu Cam Lùng (ZAPE)', 'Fan Chi Kei (Fai Chi Kei)', 'Hắc Sao Bản', 'Quan Áp', 'Nhà thờ Đổ']) assert.ok(system().includes(place), `AI phải biết tên bà con hay gọi: ${place}`);
+  assert.match(system(), /đừng gán bừa/);
   assert.match(system(), /đoán được là hỏi gì, thì CẤM hỏi lại/, 'câu rõ mà hỏi lại "Ý bạn là…" thì còn bực hơn (thử thật 30/12/2026)');
   assert.ok(!system().includes('x'.repeat(201)), 'cách nghe dài phải cắt bớt');
   await ask(undefined, { spoken: [] });
