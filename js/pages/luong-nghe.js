@@ -5,7 +5,7 @@ import { t } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { isDemo, AREAS, areaName } from '../core/config.js';
 import { formatPrice as formatNumber } from '../core/format.js'; // số viết theo ngôn ngữ đang dùng: tiếng Việt 8.800, tiếng Anh 8,800
-import { JOBS, JOB_AREAS, NATIONS, PAY_RULES, barOf, versusMid, readReport } from '../core/luong-nghe.js';
+import { JOBS, JOB_AREAS, PAY_RULES, barOf, versusMid, readReport } from '../core/luong-nghe.js';
 import { viewPay, myPay, savePay, dropPay } from '../services/luong-nghe.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
 import { icon } from '../ui/icons.js';
@@ -36,7 +36,7 @@ function result(r, asked) {
       <p class="lg-mid">${t('lg.mid', { n: formatNumber(r.mid) })}</p>
       ${r.mine !== null && html`<p class="lg-me" data-me><i aria-hidden="true">▲</i> ${t(`lg.me.${versusMid(r.mine, r.mid)}`, { n: formatNumber(r.mine) })}</p>`}
       ${r.count < FEW && html`<p class="lg-thin">${t('lg.thin', { n: r.count })}</p>`}</section>
-    <section class="card lg-extra" data-perks><h2>${t('lg.perks')}</h2><p>${t('lg.meals')} <b>${r.meals}%</b> · ${t('lg.housing')} <b>${r.housing}%</b> · ${t('lg.overtime')} <b>${r.overtime}%</b></p></section>
+    <section class="card lg-extra" data-perks><h2>${t('lg.perks')}</h2>${r.meals === null || r.meals === undefined ? html`<p class="lg-thin">${t('lg.perksFew', { n: PAY_RULES.perkMin })}</p>` : html`<p>${t('lg.meals')} <b>${r.meals}%</b> · ${t('lg.housing')} <b>${r.housing}%</b> · ${t('lg.overtime')} <b>${r.overtime}%</b></p><p class="lg-thin">${t('lg.perksAbout')}</p>`}</section>
     <section class="card lg-extra" data-fee><h2>${t('lg.fee')}</h2>${r.fee ? html`<p>${t('lg.feeMost')} <b>${span(r.fee.low, r.fee.high)}</b> MOP</p><p class="lg-thin">${t('lg.feeCount', { n: r.fee.count })}</p>` : html`<p class="lg-thin">${t('lg.feeFew', { n: PAY_RULES.min })}</p>`}</section>`;
 }
 const mineList = (rows) => rows.length > 0 && html`<h2>${t('lg.mine')}</h2><ul>${rows.map((r) => html`<li data-own="${r.job}"><div><b>${jobName(r.job)} · ${areaName(r.area)}</b><span>${t('lg.payOf', { n: formatNumber(r.pay) })}</span>
@@ -57,7 +57,6 @@ function openReport(start, done) {
     ${amount('pay', t('lg.pay'), start.pay, t('lg.payHint', { from: formatNumber(PAY_RULES.pay[0]), to: formatNumber(PAY_RULES.pay[1]) }))}
     ${yesNo('meals', t('lg.askMeals'), start.meals)}${yesNo('housing', t('lg.askHousing'), start.housing)}${yesNo('overtime', t('lg.askOvertime'), start.overtime)}
     ${amount('fee', t('lg.askFee'), start.fee, t('lg.feeHint'))}
-    <label class="field" data-field="nation"><span>${t('lg.nation')}</span><select name="nation"><option value="">${t('lg.skip')}</option>${options(NATIONS, start.nation, (n) => t(`lg.nation.${n}`))}</select><small>${t('lg.nationHint')}</small></label>
     ${isDemo && html`<p class="notice notice-warn">${icon('alert')}<span>${t('lg.demoNote')}</span></p>`}
     <em class="error" role="alert"></em><button class="btn btn-primary btn-block">${t('lg.send')}</button></form>`);
   const form = el.querySelector('form');

@@ -11,9 +11,9 @@ select to_regprocedure('public.luong_xem(text, text)') is not null as da_co \gse
 insert into auth.users (id) select t.id(k) from unnest(array['GA','GB','GC','GD','GE','GF','GG','GH','GI','GJ','GN','GX','GT']) k on conflict do nothing;
 update auth.users set created_at = now() - interval '30 days' where id = t.id('GA'); -- có ngày tạo, đã cũ
 update auth.users set created_at = now() - interval '2 hours' where id = t.id('GN');  -- tài khoản vừa tạo
-create function t.bao(p_job text, p_area text, p_pay int, p_fee int default null, p_meals boolean default true, p_housing boolean default false, p_overtime boolean default true, p_nation text default null) returns text
-  language sql as $$ select t.code(format('select public.luong_bao(%L, %L, %L, %L, %L, %L, %L, %L)', p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee, p_nation)) $$;
-grant execute on function t.bao(text, text, int, int, boolean, boolean, boolean, text) to anon, authenticated;
+create function t.bao(p_job text, p_area text, p_pay int, p_fee int default null, p_meals boolean default true, p_housing boolean default false, p_overtime boolean default true) returns text
+  language sql as $$ select t.code(format('select public.luong_bao(%L, %L, %L, %L, %L, %L, %L)', p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee)) $$;
+grant execute on function t.bao(text, text, int, int, boolean, boolean, boolean) to anon, authenticated;
 
 -- Khách
 select t.login('guest');
@@ -25,15 +25,15 @@ select t.is('nghề lạ, khu lạ bị từ chối', t.code($$select public.luo
 
 -- Báo, sửa
 select t.login('GA');
-select t.is('thành viên báo được, có và không có phí môi giới, quốc tịch', t.bao('phuc-vu', 'cotai', 8000, 9000, true, true, true, 'vn') = 'ok' and t.bao('bep', 'taipa', 12000) = 'ok');
+select t.is('thành viên báo được, có và không có phí môi giới', t.bao('phuc-vu', 'cotai', 8000, 9000, true, true, true) = 'ok' and t.bao('bep', 'taipa', 12000) = 'ok');
 select t.is('lương ngoài khoảng 3.000–60.000 bị từ chối', t.bao('khac', 'cotai', 2999) = '22023' and t.bao('khac', 'cotai', 60001) = '22023' and t.bao('khac', 'cotai', null) = '22023' and t.bao('khac', 'cotai', -5) = '22023');
-select t.is('nghề, khu, quốc tịch ngoài danh sách bị từ chối', t.bao('Công ty ABC', 'cotai', 9000) = '22023' and t.bao('bep', 'Rua 1', 9000) = '22023' and t.bao(null, 'cotai', 9000) = '22023' and t.bao('bep', null, 9000) = '22023'
-  and t.bao('khac', 'cotai', 9000, null, true, true, true, 'Ông chủ Trần') = '22023');
+select t.is('nghề, khu ngoài danh sách bị từ chối; hàm không còn chỗ nào nhận quốc tịch hay chữ tự do', t.bao('Công ty ABC', 'cotai', 9000) = '22023' and t.bao('bep', 'Rua 1', 9000) = '22023' and t.bao(null, 'cotai', 9000) = '22023' and t.bao('bep', null, 9000) = '22023'
+  and t.code($$select public.luong_bao('khac', 'cotai', 9000, true, true, true, null, 'Ông chủ Trần')$$) = '42883');
 select t.is('phí môi giới ngoài khoảng, ba câu có-không bỏ trống bị từ chối', t.bao('khac', 'cotai', 9000, -1) = '22023' and t.bao('khac', 'cotai', 9000, 150001) = '22023'
   and t.bao('khac', 'cotai', 9000, null, null) = '22023' and t.bao('khac', 'cotai', 9000, null, true, null) = '22023' and t.bao('khac', 'cotai', 9000, null, true, true, null) = '22023');
 select t.is('lời từ chối không ghi dòng nào', public.luong_cua_toi() @> '[{"job":"bep"},{"job":"phuc-vu"}]' and jsonb_array_length(public.luong_cua_toi()) = 2);
-select t.is('báo lại cùng nghề thì được nhận', t.bao('bep', 'cotai', 12500, 0, false, true, false, 'ph') = 'ok');
-select t.is('báo lại cùng nghề là SỬA bản cũ, không thêm bản thứ hai', jsonb_array_length(public.luong_cua_toi()) = 2 and public.luong_cua_toi() -> 0 = '{"job":"bep","area":"cotai","pay":12500,"meals":false,"housing":true,"overtime":false,"fee":0,"nation":"ph","counted":true}');
+select t.is('báo lại cùng nghề thì được nhận', t.bao('bep', 'cotai', 12500, 0, false, true, false) = 'ok');
+select t.is('báo lại cùng nghề là SỬA bản cũ, không thêm bản thứ hai', jsonb_array_length(public.luong_cua_toi()) = 2 and public.luong_cua_toi() -> 0 = '{"job":"bep","area":"cotai","pay":12500,"meals":false,"housing":true,"overtime":false,"fee":0,"counted":true}');
 select t.is('thành viên không đọc, không ghi thẳng vào bảng được, kể cả dòng của chính mình', t.code('select * from private.luong_nghe') = '42501' and t.code($$select pay from private.luong_nghe where user_id = auth.uid()$$) = '42501'
   and t.code($$insert into private.luong_nghe values (auth.uid(), 'khac', 'cotai', 9000, true, true, true)$$) = '42501' and t.code('update private.luong_nghe set pay = 60000') = '42501' and t.code('delete from private.luong_nghe') = '42501');
 select t.is('một bản báo: người báo cũng chỉ thấy còn thiếu 4 người, không kèm lương của ai', public.luong_xem('phuc-vu') = '{"enough":false,"job":"phuc-vu","need":4}' and public.luong_xem('phuc-vu', 'cotai') = '{"enough":false,"job":"phuc-vu","need":4}');
@@ -44,9 +44,10 @@ select t.is('người khác không thấy bản của GA trong "bản của tôi
 select t.is('người khác không xóa được bản của GA', t.code($$select public.luong_xoa('phuc-vu')$$) = 'P0002');
 reset role;
 select t.is('bản của GA còn nguyên', (select count(*) = 2 from private.luong_nghe where user_id = t.id('GA')));
-select t.is('bảng không có cột chữ tự do nào', (select bool_and(data_type in ('uuid', 'integer', 'boolean', 'timestamp with time zone') or column_name in ('job', 'area', 'nation')) from information_schema.columns where table_schema = 'private' and table_name = 'luong_nghe')
-  and (select count(*) = 3 from information_schema.columns where table_schema = 'private' and table_name = 'luong_nghe' and data_type = 'text')
-  and (select count(*) >= 3 from pg_constraint where conrelid = 'private.luong_nghe'::regclass and contype = 'c' and pg_get_constraintdef(oid) ~ '(job|area|nation)'));
+select t.is('bảng không có cột chữ tự do nào', (select bool_and(data_type in ('uuid', 'integer', 'boolean', 'timestamp with time zone') or column_name in ('job', 'area')) from information_schema.columns where table_schema = 'private' and table_name = 'luong_nghe')
+  and (select count(*) = 2 from information_schema.columns where table_schema = 'private' and table_name = 'luong_nghe' and data_type = 'text')
+  and not exists (select 1 from information_schema.columns where table_schema = 'private' and table_name = 'luong_nghe' and column_name ~ 'nation|name|note|company')
+  and (select count(*) >= 2 from pg_constraint where conrelid = 'private.luong_nghe'::regclass and contype = 'c' and pg_get_constraintdef(oid) ~ '(job|area)'));
 
 -- Ngưỡng 5. Phục vụ ở Cotai: 8000 (GA), 8500, 9000, 9500 rồi 10450, 12000. Ở Taipa: 7000, 7200.
 select t.login('GB'); select t.bao('phuc-vu', 'cotai', 8500, 12000, true, true, false);
@@ -56,15 +57,15 @@ select t.is('bốn bản: chưa đủ, chỉ nói thiếu 1 người; không có
 select t.login('guest');
 select t.is('bốn bản: khách cũng không moi được gì', public.luong_xem('phuc-vu') = '{"enough":false,"job":"phuc-vu","need":1}');
 select t.login('GE'); select t.bao('phuc-vu', 'cotai', 10450, null, true, true, true);
-select t.is('đủ năm bản: hiện khoảng 25–75 và mức giữa đã làm tròn 100, tỷ lệ, lương của người hỏi; phí môi giới mới 4 người điền nên chưa hiện',
-  public.luong_xem('phuc-vu', 'cotai') = '{"enough":true,"job":"phuc-vu","area":"cotai","fallback":false,"count":5,"low":8500,"mid":9000,"high":9500,"meals":80,"housing":80,"overtime":60,"fee":null,"mine":10450}');
+select t.is('đủ năm bản: hiện khoảng 25–75 và mức giữa đã làm tròn 100, lương của người hỏi; ba tỷ lệ chưa trả ra vì nhóm dưới 10 bản; phí môi giới mới 4 người điền nên chưa hiện',
+  public.luong_xem('phuc-vu', 'cotai') = '{"enough":true,"job":"phuc-vu","area":"cotai","fallback":false,"count":5,"low":8500,"mid":9000,"high":9500,"meals":null,"housing":null,"overtime":null,"fee":null,"mine":10450}');
 select t.login('GF'); select t.bao('phuc-vu', 'cotai', 12000, 20000, true, false, true);
 select t.is('sáu bản, năm người có điền phí: 8625 → 8.600, 9250 → 9.300, 10212,5 → 10.200; phí 9.000–15.000',
-  public.luong_xem('phuc-vu', 'cotai') = '{"enough":true,"job":"phuc-vu","area":"cotai","fallback":false,"count":6,"low":8600,"mid":9300,"high":10200,"meals":83,"housing":67,"overtime":67,"fee":{"low":9000,"high":15000,"count":5},"mine":12000}');
+  public.luong_xem('phuc-vu', 'cotai') = '{"enough":true,"job":"phuc-vu","area":"cotai","fallback":false,"count":6,"low":8600,"mid":9300,"high":10200,"meals":null,"housing":null,"overtime":null,"fee":{"low":9000,"high":15000,"count":5},"mine":12000}');
 select t.login('GG'); select t.bao('phuc-vu', 'taipa', 7000, null, false, false, false);
 select t.login('GH'); select t.bao('phuc-vu', 'taipa', 7200, null, false, false, false);
 select t.is('Taipa mới có 2 bản: tự lùi về cả Macao (8 bản), không lộ con số riêng của Taipa',
-  public.luong_xem('phuc-vu', 'taipa') = '{"enough":true,"job":"phuc-vu","area":null,"fallback":true,"count":8,"low":7800,"mid":8800,"high":9700,"meals":63,"housing":50,"overtime":50,"fee":{"low":9000,"high":15000,"count":5},"mine":7200}');
+  public.luong_xem('phuc-vu', 'taipa') = '{"enough":true,"job":"phuc-vu","area":null,"fallback":true,"count":8,"low":7800,"mid":8800,"high":9700,"meals":null,"housing":null,"overtime":null,"fee":{"low":9000,"high":15000,"count":5},"mine":7200}');
 select t.is('không chọn khu: cả Macao, không gọi là lùi', public.luong_xem('phuc-vu') @> '{"enough":true,"area":null,"fallback":false,"count":8,"low":7800,"mid":8800,"high":9700}');
 select t.is('Cotai đủ người thì vẫn tính riêng Cotai', public.luong_xem('phuc-vu', 'cotai') @> '{"area":"cotai","fallback":false,"count":6,"mine":7200}');
 select t.login('guest');
@@ -103,11 +104,26 @@ select t.is('nhóm tụt xuống dưới 5 thì thôi hiện, kể cả với ng
 reset role;
 insert into auth.users (id) select t.id('GB' || i) from generate_series(1, 20) i on conflict do nothing;
 insert into private.luong_nghe (user_id, job, area, pay, meals, housing, overtime, fee)
-  select t.id('GB' || i), 'bao-ve', 'peninsula', (array[3000, 5000, 5000, 5000, 5000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 20000, 20000, 20000, 20000, 60000])[i], i % 2 = 0, true, false, case when i <= 4 then 10000 end
+  select t.id('GB' || i), 'bao-ve', 'peninsula', (array[3000, 5000, 5000, 5000, 5000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 9000, 20000, 20000, 20000, 20000, 60000])[i], i <= 7, true, false, case when i <= 4 then 10000 end
   from generate_series(1, 20) i;
 select t.login('GB');
-select t.is('20 bản: bỏ bản thấp nhất và cao nhất rồi mới tính khoảng; số người báo vẫn là 20; phí mới 4 người điền nên không hiện',
-  public.luong_xem('bao-ve') = '{"enough":true,"job":"bao-ve","area":null,"fallback":false,"count":20,"low":9000,"mid":9000,"high":9000,"meals":50,"housing":100,"overtime":0,"fee":null,"mine":null}');
+select t.is('20 bản: bỏ bản thấp nhất và cao nhất rồi mới tính khoảng; số người báo vẫn là 20; tỷ lệ làm tròn 10% (7/20 = 35% ra 40); phí mới 4 người điền nên không hiện',
+  public.luong_xem('bao-ve') = '{"enough":true,"job":"bao-ve","area":null,"fallback":false,"count":20,"low":9000,"mid":9000,"high":9000,"meals":40,"housing":100,"overtime":0,"fee":null,"mine":null}');
+
+-- Ba tỷ lệ bao ăn, bao ở, tăng ca: chỉ từ 10 bản, làm tròn 10%. Dọn phòng: 9 bản rồi thêm bản thứ 10.
+reset role;
+insert into private.luong_nghe (user_id, job, area, pay, meals, housing, overtime)
+  select t.id('GB' || i), 'don-phong', 'cotai', 7000 + 100 * i, i <= 3, i <= 8, i <= 5 from generate_series(1, 9) i;
+select t.login('GB');
+select t.is('9 bản: có khoảng lương nhưng KHÔNG trả ba tỷ lệ', public.luong_xem('don-phong') @> '{"enough":true,"count":9,"low":7300,"mid":7500,"high":7700,"meals":null,"housing":null,"overtime":null}');
+reset role;
+insert into private.luong_nghe (user_id, job, area, pay, meals, housing, overtime) values (t.id('GB10'), 'don-phong', 'cotai', 8000, false, false, false);
+select t.login('GB');
+select t.is('10 bản: trả ba tỷ lệ, làm tròn 10% (3/10, 8/10, 5/10)', public.luong_xem('don-phong') @> '{"count":10,"meals":30,"housing":80,"overtime":50}');
+reset role;
+insert into private.luong_nghe (user_id, job, area, pay, meals, housing, overtime) values (t.id('GB11'), 'don-phong', 'cotai', 8100, true, true, true);
+select t.login('GB');
+select t.is('11 bản: 4/11 = 36% ra 40, 9/11 = 82% ra 80, 6/11 = 55% ra 50; không con số nào lẻ', public.luong_xem('don-phong') @> '{"count":11,"meals":40,"housing":80,"overtime":50}');
 
 -- Giới hạn lượt
 select t.login('GT');
@@ -127,11 +143,11 @@ select t.is('thành viên hỏi tối đa 120 lượt một giờ', t.burst($$se
 reset role;
 select t.is('bảng bật RLS, không có quy tắc nào mở, anon và authenticated không có quyền gì trên bảng', (select relrowsecurity from pg_class where oid = 'private.luong_nghe'::regclass) and not exists (select 1 from pg_policies where tablename = 'luong_nghe')
   and not exists (select 1 from information_schema.role_table_grants where table_schema = 'private' and table_name = 'luong_nghe' and grantee in ('anon', 'authenticated', 'PUBLIC')));
-select t.is('khách chỉ gọi được hàm xem số gộp', has_function_privilege('anon', 'public.luong_xem(text, text)', 'execute') and not has_function_privilege('anon', 'public.luong_bao(text, text, int, boolean, boolean, boolean, int, text)', 'execute')
+select t.is('khách chỉ gọi được hàm xem số gộp', has_function_privilege('anon', 'public.luong_xem(text, text)', 'execute') and not has_function_privilege('anon', 'public.luong_bao(text, text, int, boolean, boolean, boolean, int)', 'execute')
   and not has_function_privilege('anon', 'public.luong_xoa(text)', 'execute') and not has_function_privilege('anon', 'public.luong_cua_toi()', 'execute'));
 insert into private.luong_nghe (user_id, job, area, pay, meals, housing, overtime) values (t.id('GX'), 'lam-dep', 'coloane', 11000, true, true, true);
 delete from auth.users where id = t.id('GX');
 select t.is('xóa tài khoản thì bản báo lương của tài khoản đó đi theo', not exists (select 1 from private.luong_nghe where job = 'lam-dep'));
-drop function t.bao(text, text, int, int, boolean, boolean, boolean, text);
+drop function t.bao(text, text, int, int, boolean, boolean, boolean);
 select case when ok then 'đạt ' else 'LỖI: ' end || name from t.log where not ok;
 select count(*) filter (where ok) || ' đạt, ' || count(*) filter (where not ok) || ' lỗi' from t.log;

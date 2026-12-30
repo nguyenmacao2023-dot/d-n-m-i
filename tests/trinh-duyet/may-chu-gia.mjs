@@ -4,7 +4,7 @@
 // Đây KHÔNG phải bằng chứng RLS thật đúng: phần đó do supabase/tests kiểm trên Postgres.
 import { randomUUID } from 'node:crypto';
 import { Unsupported, compare, readColumn, parseFilter, parseLogic } from './bo-loc.mjs';
-import { summarize, readReport, NATIONS, JOBS, JOB_AREAS } from '../../js/core/luong-nghe.js'; // phép tính gộp của Lương thật của nghề mình: bộ giả và chế độ Xem thử dùng chung, database thật tính bằng SQL
+import { summarize, readReport, JOBS, JOB_AREAS } from '../../js/core/luong-nghe.js'; // phép tính gộp của Lương thật của nghề mình: bộ giả và chế độ Xem thử dùng chung, database thật tính bằng SQL
 
 export const PRODUCTION = 'oblkqkabncxrkmldsckv.supabase.co';
 export const STAGING = 'orxwmpcytgmdqzpwbwqy.supabase.co';
@@ -771,10 +771,11 @@ export function createServer({ categories = {} } = {}) {
       return null;
     },
     // Lương thật của nghề mình, theo supabase/proposals/luong_nghe.sql. state.newUsers: các tài khoản coi như mới tạo chưa đủ 24 giờ (bản báo chưa được tính). state.luongLimit: giả hết lượt.
-    luong_bao({ p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee = null, p_nation = null }, me) {
+    luong_bao({ p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee = null, ...more }, me) {
       if (!me) throw new DbError('42501');
-      const { data, errors } = readReport({ job: p_job, area: p_area, pay: p_pay, meals: p_meals, housing: p_housing, overtime: p_overtime, fee: p_fee ?? '', nation: p_nation });
-      if (Object.keys(errors).length || (p_nation !== null && !NATIONS.includes(p_nation)) || [p_pay, p_fee].some((n) => n !== null && !Number.isInteger(n)) || [p_meals, p_housing, p_overtime].some((b) => typeof b !== 'boolean')) throw new DbError('22023');
+      const { data, errors } = readReport({ job: p_job, area: p_area, pay: p_pay, meals: p_meals, housing: p_housing, overtime: p_overtime, fee: p_fee ?? '' });
+      if (Object.keys(more).length) throw new DbError('PGRST202'); // hàm thật không có tham số nào khác
+      if (Object.keys(errors).length || [p_pay, p_fee].some((n) => n !== null && !Number.isInteger(n)) || [p_meals, p_housing, p_overtime].some((b) => typeof b !== 'boolean')) throw new DbError('22023');
       if (state.luongLimit) throw new DbError('PT429');
       db.luong_nghe = [...db.luong_nghe.filter((r) => !(r.user_id === me && r.job === data.job)), { user_id: me, ...data }];
       return null;

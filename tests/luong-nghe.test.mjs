@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { JOBS, JOB_AREAS, NATIONS, PAY_RULES, percentile, trimEnds, roundPay, summarize, barOf, versusMid, readReport } = await import('../js/core/luong-nghe.js');
+const { JOBS, JOB_AREAS, PAY_RULES, percentile, trimEnds, roundPay, summarize, barOf, versusMid, readReport } = await import('../js/core/luong-nghe.js');
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const NOW = Date.parse('2026-12-30T00:00:00Z');
 const row = (userId, job, area, pay, fee = null, meals = true, housing = false, overtime = true, accountAt = '2026-01-01T00:00:00Z') => ({ userId, job, area, pay, fee, meals, housing, overtime, accountAt });
@@ -30,15 +30,15 @@ test('ngưỡng 5: nhóm 0 tới 4 bản chỉ trả về còn thiếu mấy ng�
 });
 
 test('đủ người: khoảng 25–75, mức giữa, tỷ lệ, phí môi giới chỉ khi đủ 5 người có ghi (cùng số với bài thử SQL)', () => {
-  assert.deepEqual(sum(COTAI.slice(0, 5), 'cotai', 'e'), { enough: true, job: 'phuc-vu', area: 'cotai', fallback: false, count: 5, low: 8500, mid: 9000, high: 9500, meals: 80, housing: 80, overtime: 60, fee: null, mine: 10450 });
-  assert.deepEqual(sum(COTAI, 'cotai', 'f'), { enough: true, job: 'phuc-vu', area: 'cotai', fallback: false, count: 6, low: 8600, mid: 9300, high: 10200, meals: 83, housing: 67, overtime: 67, fee: { low: 9000, high: 15000, count: 5 }, mine: 12000 });
+  assert.deepEqual(sum(COTAI.slice(0, 5), 'cotai', 'e'), { enough: true, job: 'phuc-vu', area: 'cotai', fallback: false, count: 5, low: 8500, mid: 9000, high: 9500, meals: null, housing: null, overtime: null, fee: null, mine: 10450 });
+  assert.deepEqual(sum(COTAI, 'cotai', 'f'), { enough: true, job: 'phuc-vu', area: 'cotai', fallback: false, count: 6, low: 8600, mid: 9300, high: 10200, meals: null, housing: null, overtime: null, fee: { low: 9000, high: 15000, count: 5 }, mine: 12000 });
   assert.equal(sum(COTAI, 'cotai').mine, null, 'khách không có lương của mình');
   assert.equal(sum(COTAI, 'cotai', 'người lạ').mine, null);
 });
 
 test('lùi khu vực: khu chưa đủ 5 bản thì tính cả Macao và nói rõ là đã lùi; khu đủ thì tính riêng', () => {
   const all = [...COTAI, ...TAIPA];
-  assert.deepEqual(sum(all, 'taipa', 'h'), { enough: true, job: 'phuc-vu', area: null, fallback: true, count: 8, low: 7800, mid: 8800, high: 9700, meals: 63, housing: 50, overtime: 50, fee: { low: 9000, high: 15000, count: 5 }, mine: 7200 });
+  assert.deepEqual(sum(all, 'taipa', 'h'), { enough: true, job: 'phuc-vu', area: null, fallback: true, count: 8, low: 7800, mid: 8800, high: 9700, meals: null, housing: null, overtime: null, fee: { low: 9000, high: 15000, count: 5 }, mine: 7200 });
   assert.deepEqual({ ...sum(all), mine: 0 }, { ...sum(all, 'taipa'), fallback: false, mine: 0 }, 'không chọn khu: cùng số, không gọi là lùi');
   assert.equal(sum(all, 'cotai', 'h').count, 6);
   assert.equal(sum(all, 'cotai', 'h').mine, 7200, 'lương của mình vẫn hiện dù mình báo ở khu khác');
@@ -69,9 +69,18 @@ test('bỏ 5% hai đầu: 20 bản thì bỏ bản thấp nhất và cao nhất 
   assert.deepEqual(trimEnds(pays), pays.slice(1, 19));
   assert.equal(trimEnds(pays.slice(0, 19)).length, 19);
   assert.equal(trimEnds(Array.from({ length: 47 }, (_, i) => i)).length, 43);
-  const guards = pays.map((pay, i) => row(`g${i + 1}`, 'bao-ve', 'peninsula', pay, i < 4 ? 10000 : null, (i + 1) % 2 === 0, true, false));
-  assert.deepEqual(summarize(guards, { job: 'bao-ve', now: NOW }), { enough: true, job: 'bao-ve', area: null, fallback: false, count: 20, low: 9000, mid: 9000, high: 9000, meals: 50, housing: 100, overtime: 0, fee: null, mine: null });
+  const guards = pays.map((pay, i) => row(`g${i + 1}`, 'bao-ve', 'peninsula', pay, i < 4 ? 10000 : null, i < 7, true, false));
+  assert.deepEqual(summarize(guards, { job: 'bao-ve', now: NOW }), { enough: true, job: 'bao-ve', area: null, fallback: false, count: 20, low: 9000, mid: 9000, high: 9000, meals: 40, housing: 100, overtime: 0, fee: null, mine: null });
   assert.deepEqual([0.25, 0.5, 0.75].map((p) => roundPay(percentile(pays, p))), [8000, 9000, 11800], 'không bỏ hai đầu thì khoảng bị hai con số bịa kéo lệch');
+});
+
+test('ba tỷ lệ bao ăn, bao ở, tăng ca: chỉ từ 10 bản, làm tròn 10% (cùng số với bài thử SQL)', () => {
+  const rooms = Array.from({ length: 11 }, (_, k) => { const i = k + 1; return i <= 9 ? row(`r${i}`, 'don-phong', 'cotai', 7000 + 100 * i, null, i <= 3, i <= 8, i <= 5) : row(`r${i}`, 'don-phong', 'cotai', 7900 + 100 * (i - 9), null, i === 11, i === 11, i === 11); });
+  const of = (n) => (({ count, low, mid, high, meals, housing, overtime }) => ({ count, low, mid, high, meals, housing, overtime }))(summarize(rooms.slice(0, n), { job: 'don-phong', now: NOW }));
+  assert.deepEqual(of(9), { count: 9, low: 7300, mid: 7500, high: 7700, meals: null, housing: null, overtime: null });
+  assert.deepEqual(of(10), { count: 10, low: 7300, mid: 7600, high: 7800, meals: 30, housing: 80, overtime: 50 });
+  assert.deepEqual((({ meals, housing, overtime }) => [meals, housing, overtime])(of(11)), [40, 80, 50]);
+  assert.deepEqual([PAY_RULES.perkMin, PAY_RULES.perkRound], [10, 10]);
 });
 
 test('thanh ngang: đoạn xanh và chấm đỏ luôn nằm trong thanh; so với mức giữa', () => {
@@ -86,15 +95,15 @@ test('thanh ngang: đoạn xanh và chấm đỏ luôn nằm trong thanh; so v�
 });
 
 test('biểu mẫu: chỉ nhận giá trị trong danh sách và con số trong khoảng; chữ tự do không lọt được vào đâu', () => {
-  const good = { job: 'bep', area: 'taipa', pay: '12.500', meals: 'co', housing: 'khong', overtime: 'co', fee: '', nation: '' };
-  assert.deepEqual(readReport(good), { data: { job: 'bep', area: 'taipa', pay: 12500, meals: true, housing: false, overtime: true, fee: null, nation: null }, errors: {} });
-  assert.deepEqual(readReport({ ...good, pay: '9,000', fee: '0', nation: 'ph' }).data, { job: 'bep', area: 'taipa', pay: 9000, meals: true, housing: false, overtime: true, fee: 0, nation: 'ph' });
+  const good = { job: 'bep', area: 'taipa', pay: '12.500', meals: 'co', housing: 'khong', overtime: 'co', fee: '' };
+  assert.deepEqual(readReport(good), { data: { job: 'bep', area: 'taipa', pay: 12500, meals: true, housing: false, overtime: true, fee: null }, errors: {} });
+  assert.deepEqual(readReport({ ...good, pay: '9,000', fee: '0', nation: 'ph', company: 'Cty ABC' }).data, { job: 'bep', area: 'taipa', pay: 9000, meals: true, housing: false, overtime: true, fee: 0 });
   for (const pay of ['2999', '60001', '0', '-9000', '9000.5', 'chín nghìn', 'Cty ABC', '9000 MOP']) assert.equal(readReport({ ...good, pay }).errors.pay, 'range', pay);
   assert.equal(readReport({ ...good, pay: '' }).errors.pay, 'need');
   for (const pay of ['3000', '60000']) assert.deepEqual(readReport({ ...good, pay }).errors, {}, pay);
   for (const fee of ['150001', '-1', 'ông chủ Trần']) assert.equal(readReport({ ...good, fee }).errors.fee, 'range', fee);
   assert.deepEqual(readReport({ ...good, fee: '150000' }).errors, {});
-  assert.deepEqual(readReport({ job: 'Công ty ABC', area: 'Rua 1', pay: '9000', nation: 'Ông Trần' }), { data: { job: null, area: null, pay: 9000, meals: null, housing: null, overtime: null, fee: null, nation: null }, errors: { job: 'need', area: 'need', meals: 'need', housing: 'need', overtime: 'need' } });
+  assert.deepEqual(readReport({ job: 'Công ty ABC', area: 'Rua 1', pay: '9000', nation: 'Ông Trần' }), { data: { job: null, area: null, pay: 9000, meals: null, housing: null, overtime: null, fee: null }, errors: { job: 'need', area: 'need', meals: 'need', housing: 'need', overtime: 'need' } });
   const page = read('js/pages/luong-nghe.js');
   assert.ok(!/textarea|type="(text|search)"(?! inputmode="numeric")|contenteditable|raw\(/.test(page), 'trang không được có ô chữ tự do, và không dùng raw()');
   assert.ok(!/company|cong-?ty|employer/i.test(read('supabase/proposals/luong_nghe.sql').replace(/--.*$/gm, '')), 'database không có cột tên công ty hay tên chủ');
@@ -105,7 +114,8 @@ test('SQL và JavaScript dùng cùng danh sách và cùng ngưỡng', () => {
   const list = (name) => [...sql.match(new RegExp(`${name} in \\(([^)]+)\\)`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(list('job'), JOBS);
   assert.deepEqual(list('area'), JOB_AREAS);
-  assert.deepEqual(list('nation'), NATIONS);
+  assert.ok(!/nation/.test(sql.replace(/--.*$/gm, '')), 'không thu thập quốc tịch');
+  assert.ok(sql.includes(`v.n >= ${PAY_RULES.perkMin} then (round(v.meals * ${100 / PAY_RULES.perkRound}.0 / v.n) * ${PAY_RULES.perkRound})`));
   assert.ok(sql.includes(`pay between ${PAY_RULES.pay[0]} and ${PAY_RULES.pay[1]}`) && sql.includes(`fee between ${PAY_RULES.fee[0]} and ${PAY_RULES.fee[1]}`));
   assert.ok(sql.includes(`if v.n < ${PAY_RULES.min} then`) && sql.includes(`if v_n < ${PAY_RULES.min} then`) && sql.includes(`v.fees >= ${PAY_RULES.min}`) && sql.includes(`interval '${PAY_RULES.newHours} hours'`) && sql.includes(`/ ${PAY_RULES.round}) * ${PAY_RULES.round}`) && sql.includes(`n.n / ${1 / PAY_RULES.trim}`));
   assert.ok(/revoke all on private\.luong_nghe from public, anon, authenticated/.test(sql) && /enable row level security/.test(sql) && !/create policy/.test(sql), 'bảng kín: không quy tắc nào mở');
@@ -116,7 +126,8 @@ test('SQL và JavaScript dùng cùng danh sách và cùng ngưỡng', () => {
 test('năm ngôn ngữ đều có tên của mọi nghề và mọi quốc tịch', async () => {
   for (const lang of ['vi', 'zh-CN', 'en', 'id', 'tl']) {
     const words = (await import(`../js/i18n/${lang}.js`)).default;
-    for (const key of [...JOBS.map((j) => `lg.job.${j}`), ...NATIONS.map((n) => `lg.nation.${n}`), 'lg.me.below', 'lg.me.same', 'lg.me.above']) assert.ok(words[key], `${lang}: ${key}`);
+    for (const key of [...JOBS.map((j) => `lg.job.${j}`), 'lg.me.below', 'lg.me.same', 'lg.me.above']) assert.ok(words[key], `${lang}: ${key}`);
+    assert.ok(!Object.keys(words).some((k) => /^lg\.(nation|skip)/.test(k)), `${lang}: còn chữ hỏi quốc tịch`);
     assert.ok(!/công ty nào|company/i.test(words['lg.about']) || /không nêu|never names|tidak menyebut|hindi binabanggit|不点名/i.test(words['lg.about']), lang);
   }
 });

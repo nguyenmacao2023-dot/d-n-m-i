@@ -5,9 +5,8 @@
 /** Danh sách nghề cố định. Tin việc làm ghi nghề bằng chữ tự do nên không dùng lại được; đây là các nghề phổ biến của lao động nước ngoài ở Macao. */
 export const JOBS = ['phuc-vu', 'bep', 'don-phong', 'giup-viec', 'bao-ve', 'xay-dung', 'ban-hang', 'lam-dep', 'khac'];
 export const JOB_AREAS = ['peninsula', 'taipa', 'cotai', 'coloane'];
-export const NATIONS = ['vn', 'ph', 'id', 'cn', 'khac'];
-/** min: nhóm dưới 5 bản báo thì không hiện gì. trim: bỏ 5% hai đầu. round: làm tròn tới 100 MOP. newHours: tài khoản mới tạo chưa đủ 24 giờ thì chưa tính. */
-export const PAY_RULES = { pay: [3000, 60000], fee: [0, 150000], min: 5, trim: 0.05, round: 100, newHours: 24 };
+/** min: nhóm dưới 5 bản báo thì không hiện gì. perkMin, perkRound: ba tỷ lệ bao ăn, bao ở, tăng ca chỉ hiện khi nhóm có từ 10 bản và làm tròn tới 10%, để một người mới vào nhóm nhỏ không bị đoán ra câu trả lời. trim: bỏ 5% hai đầu. round: làm tròn tới 100 MOP. newHours: tài khoản mới tạo chưa đủ 24 giờ thì chưa tính. */
+export const PAY_RULES = { pay: [3000, 60000], fee: [0, 150000], min: 5, perkMin: 10, perkRound: 10, trim: 0.05, round: 100, newHours: 24 };
 
 /** Phân vị kiểu nội suy thẳng, y như percentile_cont của Postgres. `sorted` đã xếp tăng dần. */
 export function percentile(sorted, p) {
@@ -23,7 +22,7 @@ export function trimEnds(sorted) {
   return sorted.slice(cut, sorted.length - cut);
 }
 export const roundPay = (n) => Math.round(n / PAY_RULES.round) * PAY_RULES.round;
-const share = (rows, key) => Math.round((rows.filter((r) => r[key]).length * 100) / rows.length);
+const share = (rows, key) => (rows.length < PAY_RULES.perkMin ? null : Math.round((rows.filter((r) => r[key]).length * 100) / rows.length / PAY_RULES.perkRound) * PAY_RULES.perkRound);
 const ascending = (list) => [...list].sort((a, b) => a - b);
 
 /**
@@ -74,7 +73,7 @@ export function readReport(values) {
   const area = JOB_AREAS.includes(values.area) ? values.area : null;
   const pay = whole(values.pay);
   const fee = whole(values.fee);
-  const data = { job, area, pay, meals: yesNo(values.meals), housing: yesNo(values.housing), overtime: yesNo(values.overtime), fee, nation: NATIONS.includes(values.nation) ? values.nation : null };
+  const data = { job, area, pay, meals: yesNo(values.meals), housing: yesNo(values.housing), overtime: yesNo(values.overtime), fee };
   if (!job) errors.job = 'need';
   if (!area) errors.area = 'need';
   if (pay === null) errors.pay = 'need';

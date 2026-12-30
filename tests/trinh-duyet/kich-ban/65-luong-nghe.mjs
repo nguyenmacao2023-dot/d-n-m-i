@@ -4,7 +4,7 @@ import { WHO } from '../may-chu-gia.mjs';
 import { LIVE } from '../khung.mjs';
 
 const slides = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-const row = (i, job, area, pay, fee = null, meals = true, housing = false, overtime = true) => ({ user_id: `00000000-0000-4000-8000-0000000009${String(i).padStart(2, '0')}`, job, area, pay, meals, housing, overtime, fee, nation: null });
+const row = (i, job, area, pay, fee = null, meals = true, housing = false, overtime = true) => ({ user_id: `00000000-0000-4000-8000-0000000009${String(i).padStart(2, '0')}`, job, area, pay, meals, housing, overtime, fee });
 /** Phục vụ ở Cotai: 8000, 8500, 9000, 9500, 10450, 12000 (năm người có ghi phí). Ở Taipa: 7000, 7200. */
 const COTAI = [row(1, 'phuc-vu', 'cotai', 8000, 9000, true, true, true), row(2, 'phuc-vu', 'cotai', 8500, 12000, true, true, false), row(3, 'phuc-vu', 'cotai', 9000, 15000, true, false, true), row(4, 'phuc-vu', 'cotai', 9500, 8000, false, true, false),
   row(5, 'phuc-vu', 'cotai', 10450, null, true, true, true), row(6, 'phuc-vu', 'cotai', 12000, 20000, true, false, true)];
@@ -17,13 +17,12 @@ async function choose(page, job, area = '') {
 }
 const shown = (page) => page.innerText('[data-result]');
 const asked = (x, name) => x.s.log.filter((r) => r.path.includes(`rpc/${name}`));
-async function fill(form, { job, area, pay, meals, housing, overtime, fee, nation }) {
+async function fill(form, { job, area, pay, meals, housing, overtime, fee }) {
   if (job) await form.locator('[name=job]').selectOption(job);
   if (area) await form.locator('[name=area]').selectOption(area);
   if (pay !== undefined) await form.locator('[name=pay]').fill(String(pay));
   for (const [name, v] of [['meals', meals], ['housing', housing], ['overtime', overtime]]) if (v !== undefined) await form.locator(`[name=${name}][value=${v ? 'co' : 'khong'}]`).check();
   if (fee !== undefined) await form.locator('[name=fee]').fill(String(fee));
-  if (nation) await form.locator('[name=nation]').selectOption(nation);
 }
 
 export default [
@@ -55,7 +54,8 @@ export default [
     await state(page).waitFor();
     x.same(await state(page).getAttribute('data-state'), 'enough');
     let text = await shown(page);
-    for (const part of ['Phục vụ nhà hàng · Cotai', x.t('lg.count', { n: 5 }), '8.500 – 9.500', x.t('lg.most'), x.t('lg.mid', { n: '9.000' }), `${x.t('lg.meals')} 80%`, `${x.t('lg.housing')} 80%`, `${x.t('lg.overtime')} 60%`, x.t('lg.feeFew', { n: 5 }), x.t('lg.thin', { n: 5 })]) x.ok(text.includes(part), `Thiếu "${part}" trong: ${text}`);
+    for (const part of ['Phục vụ nhà hàng · Cotai', x.t('lg.count', { n: 5 }), '8.500 – 9.500', x.t('lg.most'), x.t('lg.mid', { n: '9.000' }), x.t('lg.perksFew', { n: 10 }), x.t('lg.feeFew', { n: 5 }), x.t('lg.thin', { n: 5 })]) x.ok(text.includes(part), `Thiếu "${part}" trong: ${text}`);
+    x.ok(!text.includes('%'), `Nhóm dưới 10 bản không được hiện tỷ lệ nào: ${text}`);
     x.same(await page.locator('[data-me], [data-fallback]').count(), 0, 'Khách không có chấm lương của mình');
     x.s.db.luong_nghe.push(COTAI[5], ...TAIPA);
     await page.selectOption('[data-pick] [name=area]', '');
@@ -63,7 +63,7 @@ export default [
     await page.selectOption('[data-pick] [name=area]', 'cotai');
     await page.getByText(x.t('lg.count', { n: 6 })).waitFor();
     text = await shown(page);
-    for (const part of ['8.600 – 10.200', x.t('lg.mid', { n: '9.300' }), `${x.t('lg.meals')} 83%`, `${x.t('lg.housing')} 67%`, `${x.t('lg.feeMost')} 9.000 – 15.000 MOP`, x.t('lg.feeCount', { n: 5 })]) x.ok(text.includes(part), `Thiếu "${part}" trong: ${text}`);
+    for (const part of ['8.600 – 10.200', x.t('lg.mid', { n: '9.300' }), `${x.t('lg.feeMost')} 9.000 – 15.000 MOP`, x.t('lg.feeCount', { n: 5 })]) x.ok(text.includes(part), `Thiếu "${part}" trong: ${text}`);
     x.ok(!/8[.,]?625|9[.,]?250|10[.,]?450|12[.,]?000/.test(text), 'Không được lộ con số lẻ hay lương của một người');
     const bar = await page.locator('.lg-bar i').evaluate((i) => { const b = i.parentElement.getBoundingClientRect(); const r = i.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.width > 10; });
     x.ok(bar, 'Đoạn xanh phải nằm trọn trong thanh');
@@ -75,6 +75,17 @@ export default [
     await page.selectOption('[data-pick] [name=job]', 'bep');
     await page.getByText(x.t('lg.need', { n: 5 })).waitFor();
     x.same(await state(page).getAttribute('data-state'), 'few', 'Nghề khác không bị vạ lây');
+    // Ba tỷ lệ chỉ hiện từ 10 bản, làm tròn 10%. Dọn phòng: 9 bản rồi thêm bản thứ 10 và 11 (cùng số với bài thử SQL).
+    x.s.db.luong_nghe.push(...Array.from({ length: 9 }, (_, k) => row(20 + k, 'don-phong', 'cotai', 7100 + 100 * k, null, k < 3, k < 8, k < 5)));
+    await page.selectOption('[data-pick] [name=job]', 'don-phong');
+    await page.getByText(x.t('lg.count', { n: 9 })).waitFor();
+    text = await shown(page);
+    x.ok(text.includes('7.300 – 7.700') && text.includes(x.t('lg.perksFew', { n: 10 })) && !text.includes('%'), `9 bản: có khoảng lương, chưa có tỷ lệ: ${text}`);
+    x.s.db.luong_nghe.push(row(29, 'don-phong', 'cotai', 8000, null, false, false, false), row(30, 'don-phong', 'cotai', 8100, null, true, true, true));
+    await page.selectOption('[data-pick] [name=area]', 'cotai');
+    await page.getByText(x.t('lg.count', { n: 11 })).waitFor();
+    text = await page.innerText('[data-perks]');
+    for (const part of [`${x.t('lg.meals')} 40%`, `${x.t('lg.housing')} 80%`, `${x.t('lg.overtime')} 50%`, x.t('lg.perksAbout')]) x.ok(text.includes(part), `Thiếu "${part}" trong: ${text}`);
     x.ok(!/0000-4000|user_id|nation/.test(await page.content()), 'Trang không được chứa mã tài khoản của người báo');
     x.ok(asked(x, 'luong_xem').every((r) => r.status === 200) && x.s.log.every((r) => !/rest\/v1\/luong_nghe/.test(r.path)), 'Chỉ hỏi hàm gộp, không đọc bảng');
     x.same(await slides(page), false, 'Trang trượt ngang');
@@ -88,9 +99,9 @@ export default [
     const form = page.locator('[data-pay-report]');
     await form.waitFor();
     const fields = await form.locator('input, select, textarea, [contenteditable]').evaluateAll((all) => all.map((e) => `${e.tagName.toLowerCase()}:${e.type}:${e.name}:${e.inputMode}`));
-    x.same(fields, ['select:select-one:job:', 'select:select-one:area:', 'input:text:pay:numeric', 'input:radio:meals:', 'input:radio:meals:', 'input:radio:housing:', 'input:radio:housing:', 'input:radio:overtime:', 'input:radio:overtime:', 'input:text:fee:numeric', 'select:select-one:nation:'],
-      'Chỉ có danh sách chọn, câu có-không và hai ô số: không có ô tên công ty, không có ô chữ tự do');
-    x.same([await form.locator('[name=job] option').count(), await form.locator('[name=nation] option').count(), await form.locator('[name=job]').inputValue(), await form.locator('[name=area]').inputValue()], [9, 6, 'phuc-vu', 'cotai'], 'Nghề và khu đang xem được chọn sẵn');
+    x.same(fields, ['select:select-one:job:', 'select:select-one:area:', 'input:text:pay:numeric', 'input:radio:meals:', 'input:radio:meals:', 'input:radio:housing:', 'input:radio:housing:', 'input:radio:overtime:', 'input:radio:overtime:', 'input:text:fee:numeric'],
+      'Chỉ có danh sách chọn, câu có-không và hai ô số: không có ô tên công ty, không hỏi quốc tịch, không có ô chữ tự do');
+    x.same([await form.locator('[name=job] option').count(), await form.locator('[name=nation]').count(), await form.locator('[name=job]').inputValue(), await form.locator('[name=area]').inputValue()], [9, 0, 'phuc-vu', 'cotai'], 'Nghề và khu đang xem được chọn sẵn');
     await form.locator('[name=pay]').pressSequentially('Cty ABC 88oo');
     x.same(await form.locator('[name=pay]').inputValue(), '88', 'Ô số chỉ giữ chữ số');
     await form.locator('[name=fee]').pressSequentially('ông chủ Trần');
@@ -106,12 +117,12 @@ export default [
     await form.locator('.btn-primary').click();
     x.same(await form.locator('.error').innerText(), x.t('lg.err.fee', { to: '150.000' }));
     x.same([asked(x, 'luong_bao').length, x.s.db.luong_nghe.length], [0, 6], 'Ô sai thì không gửi gì');
-    await fill(form, { fee: 10000, nation: 'vn' });
+    await fill(form, { fee: 10000 });
     await form.locator('.btn-primary').click();
     await x.toast(page, x.t('lg.sent'));
     const mine = () => x.s.db.luong_nghe.filter((r) => r.user_id === WHO.minh);
-    x.same(mine(), [{ user_id: WHO.minh, job: 'phuc-vu', area: 'cotai', pay: 8800, meals: true, housing: false, overtime: false, fee: 10000, nation: 'vn' }]);
-    x.same(Object.keys(asked(x, 'luong_bao')[0].body).sort(), ['p_area', 'p_fee', 'p_housing', 'p_job', 'p_meals', 'p_nation', 'p_overtime', 'p_pay'], 'Chỉ gửi tám ô cố định');
+    x.same(mine(), [{ user_id: WHO.minh, job: 'phuc-vu', area: 'cotai', pay: 8800, meals: true, housing: false, overtime: false, fee: 10000 }]);
+    x.same(Object.keys(asked(x, 'luong_bao')[0].body).sort(), ['p_area', 'p_fee', 'p_housing', 'p_job', 'p_meals', 'p_overtime', 'p_pay'], 'Chỉ gửi bảy ô cố định');
     await page.locator('[data-me]').waitFor();
     x.same(await page.locator('[data-me]').innerText(), `▲ ${x.t('lg.me.below', { n: '8.800' })}`);
     x.ok((await shown(page)).includes(x.t('lg.count', { n: 7 })), 'Bản vừa báo được tính ngay vì tài khoản cũ');
@@ -123,11 +134,11 @@ export default [
 
     await page.click('[data-edit]');
     await form.waitFor();
-    x.same([await form.locator('[name=pay]').inputValue(), await form.locator('[name=fee]').inputValue(), await form.locator('[name=meals]:checked').inputValue(), await form.locator('[name=housing]:checked').inputValue(), await form.locator('[name=nation]').inputValue()], ['8800', '10000', 'co', 'khong', 'vn'], 'Sửa thì các ô điền sẵn');
+    x.same([await form.locator('[name=pay]').inputValue(), await form.locator('[name=fee]').inputValue(), await form.locator('[name=meals]:checked').inputValue(), await form.locator('[name=housing]:checked').inputValue()], ['8800', '10000', 'co', 'khong'], 'Sửa thì các ô điền sẵn');
     await fill(form, { pay: 11000, housing: true, fee: '' });
     await form.locator('.btn-primary').click();
     await page.getByText(x.t('lg.me.above', { n: '11.000' })).waitFor();
-    x.same(mine(), [{ user_id: WHO.minh, job: 'phuc-vu', area: 'cotai', pay: 11000, meals: true, housing: true, overtime: false, fee: null, nation: 'vn' }], 'Sửa là thay bản cũ, không thêm bản thứ hai');
+    x.same(mine(), [{ user_id: WHO.minh, job: 'phuc-vu', area: 'cotai', pay: 11000, meals: true, housing: true, overtime: false, fee: null }], 'Sửa là thay bản cũ, không thêm bản thứ hai');
 
     await page.click('[data-drop]');
     await page.getByText(x.t('lg.dropAsk', { job: 'Phục vụ nhà hàng' })).waitFor();

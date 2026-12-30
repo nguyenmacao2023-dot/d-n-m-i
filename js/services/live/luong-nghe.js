@@ -13,5 +13,5 @@ async function call(name, args) {
 }
 export const view = (job, area) => call('luong_xem', { p_job: job, p_area: area });
 export const mine = async () => (await call('luong_cua_toi', {})) ?? [];
-export const put = (d) => call('luong_bao', { p_job: d.job, p_area: d.area, p_pay: d.pay, p_meals: d.meals, p_housing: d.housing, p_overtime: d.overtime, p_fee: d.fee, p_nation: d.nation });
+export const put = (d) => call('luong_bao', { p_job: d.job, p_area: d.area, p_pay: d.pay, p_meals: d.meals, p_housing: d.housing, p_overtime: d.overtime, p_fee: d.fee });
 export const drop = (job) => call('luong_xoa', { p_job: job });

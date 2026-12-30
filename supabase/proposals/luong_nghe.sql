@@ -4,7 +4,8 @@
 --   2. Mỗi người chỉ ghi, sửa, xóa và xem lại bản CỦA MÌNH qua hàm (luong_bao, luong_xoa, luong_cua_toi).
 --   3. Người khác chỉ có hàm luong_xem, trả số liệu GỘP của một nghề và tự áp ngưỡng: nhóm dưới 5 bản báo thì chỉ trả về còn thiếu mấy người, không kèm con số lương nào.
 --   4. Khoảng lương và phí môi giới làm tròn tới 100 MOP, để thêm một người vào nhóm không làm lộ con số chính xác của người đó khi so hai lần hỏi.
---   5. Không có cột chữ tự do nào: không tên người, không tên chủ, không tên công ty. Nghề, khu vực, quốc tịch đều là danh sách cố định.
+--   5. Tỷ lệ bao ăn, bao ở, tăng ca trả đủ chỉ trả ra khi nhóm có từ 10 bản báo, và làm tròn tới 10%.
+--   6. Không có cột chữ tự do nào: không tên người, không tên chủ, không tên công ty. Nghề và khu vực là danh sách cố định. Không hỏi quốc tịch: chưa dùng ở đâu thì không thu thập.
 -- Chống báo bậy ở mức vừa phải: mỗi tài khoản một bản cho mỗi nghề; tài khoản tạo chưa đủ 24 giờ thì bản báo chưa được tính; bỏ 5% hai đầu khi tính khoảng; mỗi tài khoản ghi tối đa 10 lượt một ngày.
 -- Chưa chống được: người lập nhiều tài khoản rồi chờ qua 24 giờ, và người báo sai nghề hay sai lương trong khoảng cho phép.
 -- Xóa tài khoản thì bản báo mất theo (on delete cascade vào auth.users, như các bảng khác).
@@ -20,7 +21,6 @@ create table private.luong_nghe (
   housing boolean not null,  -- có bao ở
   overtime boolean not null, -- tăng ca có được trả đủ
   fee int check (fee between 0 and 150000), -- phí môi giới đã trả, MOP; không bắt buộc
-  nation text check (nation in ('vn', 'ph', 'id', 'cn', 'khac')), -- không bắt buộc; chỉ để thống kê gộp sau này, chưa hàm nào trả ra
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (user_id, job)); -- mỗi tài khoản một bản cho mỗi nghề
@@ -29,7 +29,7 @@ alter table private.luong_nghe enable row level security;
 revoke all on private.luong_nghe from public, anon, authenticated;
 
 -- Báo hoặc sửa bản của mình cho một nghề. Giá trị ngoài danh sách hay ngoài khoảng thì từ chối, không tự sửa giùm.
-create function public.luong_bao(p_job text, p_area text, p_pay int, p_meals boolean, p_housing boolean, p_overtime boolean, p_fee int default null, p_nation text default null) returns void
+create function public.luong_bao(p_job text, p_area text, p_pay int, p_meals boolean, p_housing boolean, p_overtime boolean, p_fee int default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := auth.uid();
 begin
@@ -39,13 +39,12 @@ begin
     or p_pay is null or p_pay not between 3000 and 60000
     or p_meals is null or p_housing is null or p_overtime is null
     or p_fee not between 0 and 150000
-    or p_nation not in ('vn', 'ph', 'id', 'cn', 'khac')
   then raise exception 'Bản báo lương không hợp lệ' using errcode = '22023'; end if;
   perform private.count_action('luong-bao', 10, 86400);
-  insert into private.luong_nghe as l (user_id, job, area, pay, meals, housing, overtime, fee, nation)
-    values (v_me, p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee, p_nation)
+  insert into private.luong_nghe as l (user_id, job, area, pay, meals, housing, overtime, fee)
+    values (v_me, p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee)
     on conflict (user_id, job) do update set area = excluded.area, pay = excluded.pay, meals = excluded.meals, housing = excluded.housing, overtime = excluded.overtime,
-      fee = excluded.fee, nation = excluded.nation, updated_at = now();
+      fee = excluded.fee, updated_at = now();
 end $$;
 
 -- Xóa bản của mình cho một nghề. Không có bản nào thì báo rõ.
@@ -64,7 +63,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare v_me uuid := auth.uid();
 begin
   if v_me is null then raise exception 'Cần đăng nhập' using errcode = '42501'; end if;
-  return (select coalesce(jsonb_agg(jsonb_build_object('job', l.job, 'area', l.area, 'pay', l.pay, 'meals', l.meals, 'housing', l.housing, 'overtime', l.overtime, 'fee', l.fee, 'nation', l.nation,
+  return (select coalesce(jsonb_agg(jsonb_build_object('job', l.job, 'area', l.area, 'pay', l.pay, 'meals', l.meals, 'housing', l.housing, 'overtime', l.overtime, 'fee', l.fee,
       'counted', not coalesce(u.created_at > now() - interval '24 hours', false)) order by l.job), '[]')
     from private.luong_nghe l join auth.users u on u.id = l.user_id where l.user_id = v_me);
 end $$;
@@ -109,12 +108,13 @@ begin
   if v.n < 5 then return jsonb_build_object('enough', false, 'job', p_job, 'need', 5 - v.n); end if;
   return jsonb_build_object('enough', true, 'job', p_job, 'area', v_area, 'fallback', p_area is not null and v_area is null, 'count', v.n,
     'low', (round(v.low::numeric / 100) * 100)::int, 'mid', (round(v.mid::numeric / 100) * 100)::int, 'high', (round(v.high::numeric / 100) * 100)::int,
-    'meals', round(v.meals * 100.0 / v.n)::int, 'housing', round(v.housing * 100.0 / v.n)::int, 'overtime', round(v.overtime * 100.0 / v.n)::int,
+    -- Ba tỷ lệ chỉ trả ra khi nhóm có từ 10 bản, làm tròn tới 10%: ở nhóm nhỏ, tỷ lệ đổi theo từng người mới vào sẽ làm lộ câu trả lời của người đó.
+    'meals', case when v.n >= 10 then (round(v.meals * 10.0 / v.n) * 10)::int end, 'housing', case when v.n >= 10 then (round(v.housing * 10.0 / v.n) * 10)::int end, 'overtime', case when v.n >= 10 then (round(v.overtime * 10.0 / v.n) * 10)::int end,
     'fee', case when v.fees >= 5 then jsonb_build_object('low', (round(v.fee_low::numeric / 100) * 100)::int, 'high', (round(v.fee_high::numeric / 100) * 100)::int, 'count', v.fees) end,
     'mine', (select l.pay from private.luong_nghe l where l.user_id = v_me and l.job = p_job));
 end $$;
 
-revoke execute on function public.luong_bao(text, text, int, boolean, boolean, boolean, int, text), public.luong_xoa(text), public.luong_cua_toi(), public.luong_xem(text, text) from public, anon;
+revoke execute on function public.luong_bao(text, text, int, boolean, boolean, boolean, int), public.luong_xoa(text), public.luong_cua_toi(), public.luong_xem(text, text) from public, anon;
 grant execute on function public.luong_xem(text, text) to anon, authenticated;
-grant execute on function public.luong_bao(text, text, int, boolean, boolean, boolean, int, text), public.luong_xoa(text), public.luong_cua_toi() to authenticated;
+grant execute on function public.luong_bao(text, text, int, boolean, boolean, boolean, int), public.luong_xoa(text), public.luong_cua_toi() to authenticated;
 commit;

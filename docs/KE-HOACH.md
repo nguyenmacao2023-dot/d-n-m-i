@@ -192,10 +192,10 @@ File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lê
 ## Lương thật của nghề mình (30/12/2026)
 
 - **Trang** `#/luong-nghe`, cờ `luongNghe`, còn tắt: cần `supabase/proposals/luong_nghe.sql` (bảng `private.luong_nghe` kín hoàn toàn và bốn hàm `luong_bao`, `luong_xoa`, `luong_cua_toi`, `luong_xem`). Chế độ xem thử chạy bằng số mẫu trong `js/data/luong-mau.js`.
-- Bà con báo ẩn danh: nghề (9 nghề cố định trong `js/core/luong-nghe.js`), khu vực, lương tháng 3.000–60.000 MOP, bao ăn, bao ở, tăng ca trả đủ, phí môi giới và quốc tịch (không bắt buộc). Không có ô chữ tự do, không có tên người, tên chủ hay tên công ty ở đâu cả.
-- Chỉ hiện số gộp, và chỉ khi nhóm có từ 5 bản báo: khoảng 25–75, mức giữa (bỏ 5% hai đầu, làm tròn 100 MOP), ba tỷ lệ, khoảng phí môi giới khi đủ 5 người có ghi. Khu chưa đủ người thì lùi về cả Macao. Tài khoản tạo chưa đủ 24 giờ thì bản báo chưa được tính.
-- Chưa chống được: một người lập nhiều tài khoản rồi chờ qua 24 giờ; báo sai nghề hoặc sai lương trong khoảng cho phép; nhóm vừa đủ 5 người thì tỷ lệ bao ăn, bao ở đổi theo từng người mới vào. Quốc tịch mới chỉ lưu, chưa hiện ở đâu.
-- **Việc sau:** gắn "cao hơn / thấp hơn mức chung" lên tin tuyển dụng (cần tin việc làm chọn nghề từ cùng danh sách, và cờ `luongThang` để quy lương về tháng); thống kê theo quốc tịch khi đủ đông; quản trị viên xem được số bản báo theo nghề để biết nghề nào cần kêu gọi.
+- Bà con báo ẩn danh: nghề (9 nghề cố định trong `js/core/luong-nghe.js`), khu vực, lương tháng 3.000–60.000 MOP, bao ăn, bao ở, tăng ca trả đủ, phí môi giới (không bắt buộc). Không hỏi quốc tịch. Không có ô chữ tự do, không có tên người, tên chủ hay tên công ty ở đâu cả.
+- Chỉ hiện số gộp, và chỉ khi nhóm có từ 5 bản báo: khoảng 25–75, mức giữa (bỏ 5% hai đầu, làm tròn 100 MOP), khoảng phí môi giới khi đủ 5 người có ghi. Ba tỷ lệ bao ăn, bao ở, tăng ca chỉ hiện khi nhóm có từ 10 bản báo và làm tròn tới 10%. Khu chưa đủ người thì lùi về cả Macao. Tài khoản tạo chưa đủ 24 giờ thì bản báo chưa được tính.
+- Chưa chống được: một người lập nhiều tài khoản rồi chờ qua 24 giờ; báo sai nghề hoặc sai lương trong khoảng cho phép; "cần thêm N người" cho biết số bản báo của nhóm dưới 5 (không lộ lương).
+- **Việc sau:** gắn "cao hơn / thấp hơn mức chung" lên tin tuyển dụng (cần tin việc làm chọn nghề từ cùng danh sách, và cờ `luongThang` để quy lương về tháng); quản trị viên xem được số bản báo theo nghề để biết nghề nào cần kêu gọi.
 
 ## Việc tiếp theo
 

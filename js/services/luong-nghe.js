@@ -10,7 +10,7 @@ const source = () => import(isDemo ? './demo/luong-nghe.js' : './live/luong-nghe
 
 /** Số gộp của một nghề ở một khu (bỏ trống là cả Macao). { enough: false, need } khi chưa đủ 5 người báo; đủ thì xem summarize() trong core/luong-nghe.js. */
 export const viewPay = async (job, area = null) => (await source()).view(job, area || null);
-/** Các bản của chính mình: [{ job, area, pay, meals, housing, overtime, fee, nation, counted }]. Khách thì là danh sách trống, không hỏi máy chủ. */
+/** Các bản của chính mình: [{ job, area, pay, meals, housing, overtime, fee, counted }]. Khách thì là danh sách trống, không hỏi máy chủ. */
 export const myPay = async () => (getUser() ? (await source()).mine() : []);
 /** Báo hoặc sửa bản của mình cho một nghề: phải đăng nhập. Chỉ gửi các ô đã đọc qua readReport, không có chữ tự do nào đi theo. */
 export async function savePay(values) {
