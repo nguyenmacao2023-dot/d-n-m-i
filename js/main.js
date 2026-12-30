@@ -12,6 +12,7 @@ import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
 import { postSheet } from './ui/post-types.js';
 import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
+import { mountAutoTranslate } from './ui/dich-cong.js';
 import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
 import { getUser, loadProfile, onSessionChange } from './services/session.js';
@@ -391,6 +392,7 @@ initOverlay();
 initBuddy();
 initActions();
 initKeyboard();
+mountAutoTranslate(); // nội dung công khai tự hiện bằng ngôn ngữ giao diện của người đọc
 // Quay về từ Google hoặc Facebook.
 const oauth = isDemo ? null : await finishOAuth();
 if (oauth) {

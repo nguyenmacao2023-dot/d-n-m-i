@@ -817,6 +817,8 @@ export function createServer({ categories = {} } = {}) {
       return { json: { id: me } };
     }
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    // Tự dịch nội dung công khai: mặc định trả "không cần dịch"; kịch bản đặt state.dichCong = (body) => câu trả lời để thử.
+    if (path === '/functions/v1/dich-cong') { (state.dichCongAsked ??= []).push(body); return state.dichCong ? state.dichCong(body) : { json: { same: true, from: 'vi' } }; }
     if (path === '/functions/v1/viet-tin' && body?.photos) return state.photoCheck ? { json: state.photoCheck } : { json: {} };
     if (path === '/functions/v1/viet-tin' && body?.mine) return { status: 202, json: { queued: 1 } };
     if (path === '/functions/v1/viet-tin' && state.writing && body?.wait) return { status: 202, json: { writing: true } }; // máy chủ đang viết ngầm đúng tin này

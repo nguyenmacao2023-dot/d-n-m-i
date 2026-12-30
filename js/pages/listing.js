@@ -1,6 +1,7 @@
 import { t, term } from '../core/i18n.js';
 import { paintAnonAuthor } from '../services/admin.js';
 import { html } from '../core/html.js';
+import { autoText } from '../ui/dich-cong.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
 import { readPrice } from '../core/amount.js';
@@ -143,7 +144,7 @@ export async function listingPage({ id }, query = {}) {
       ${videoSlot('listing', l.id)}
       <div class="detail-main">
         <section class="tin-card"><p class="tin-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="tin-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
-          <h1>${l.title}</h1>
+          <h1 ${autoText('listing', l.id, 'title', l.title)}>${l.title}</h1>
           <div class="detail-price">${priceText(l)}<span class="tin-area">${l.area && shortAreaName(l.area)}</span></div>
           <div class="tin-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="tin-posted">${posted}</p>`}</section>
         <div data-offer-strip></div>${mine && ownerStatus(l)}
@@ -153,7 +154,7 @@ export async function listingPage({ id }, query = {}) {
         ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
         ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
         ${toolLink(l)}
-        <p class="detail-desc">${l.description}</p>
+        <p class="detail-desc" ${autoText('listing', l.id, 'text', l.description || l.title, true)}>${l.description}</p>
         ${l.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
         ${l.seller && !l.proxyBy && html`<p>${t('source.seller')}: <b>${l.seller}</b></p>`}
         ${l.source && html`<p><a class="btn btn-quiet" href="${l.source}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('source.open')}</a></p>`}
