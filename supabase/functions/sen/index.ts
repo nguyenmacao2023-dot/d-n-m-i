@@ -21,8 +21,8 @@ const answer = (status: number, body: unknown) => Response.json(body, { status, 
 const line = (v: unknown) => (typeof v === "string" ? v.replace(/[[\]]/g, "").trim().slice(0, 80) : ""); // AI hay chép cả ngoặc vuông của mẫu
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
 
-// Chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy. Trước để 5 giây: 3 trong 6 câu bà con phải chờ 8 giây (đo 30/12/2026).
-const HEDGE = 2000, HEDGE_SLOW = 800, SLOW_FOR = 300000;
+// Chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy. Trước để 5 giây: 3 trong 6 câu bà con phải chờ 8 giây (đo 30/12/2026). GPT thường ra chữ đầu sau 1,7–2,6 giây: để sớm hơn thì gọi thừa.
+const HEDGE = 2700, HEDGE_SLOW = 800, SLOW_FOR = 300000;
 const slowAt = new Map<string, number>(); // model → lần gần nhất nó chậm hơn model dự phòng: trong 5 phút sau thì gọi dự phòng sớm hơn nữa
 /** Phần "reply" đã nhận được, dù JSON chưa trọn. */
 function soFar(raw: string) {
@@ -90,7 +90,7 @@ async function quickest(messages: unknown[], temperature: number, quit: AbortSig
   if (early === "failed") return next();
   const won = await Promise.any([first, next().then((answer) => ({ i: 1, answer }))]);
   stops[1 - won.i].abort();
-  if (won.i) slowAt.set(model, Date.now());
+  if (won.i) slowAt.set(model, Date.now()); else slowAt.delete(model);
   return won.answer;
 }
 
@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
   const docs = typeof input.docs === "string" ? input.docs.trim().slice(0, 4000) : "";
   // Câu người ta nói, trình duyệt chép ra chữ: hay sai tên chỗ, sai dấu. `spoken` là các cách máy nghe khác, có khi rỗng.
   const ways = Array.isArray(input.spoken) ? input.spoken.filter((w: unknown) => typeof w === "string").slice(0, 3).map((w: string) => w.replace(/["\[\]\s]+/g, " ").trim().slice(0, 200)).filter(Boolean) : null;
-  const heard = ways ? `\n\nCÂU CUỐI do máy chép lại từ giọng nói nên hay sai chữ, sai dấu, nhất là tên chỗ ở Macao và số xe buýt. Đọc theo âm, đoán điều họ muốn hỏi rồi trả lời thẳng điều đó; đừng bám vào chữ sai, đừng đùa hay hỏi về chữ lạ.${ways.length ? ` Máy còn nghe thành: ${ways.map((w: string) => `"${w}"`).join("; ")}.` : ""} Không đoán ra thì reply đúng một câu: "Ý bạn là … hả?" với điều gần nhất, look để rỗng. Họ đang nghe chứ không đọc: nói tối đa 3 câu ngắn.` : "";
+  const heard = ways ? `\n\nCÂU CUỐI do máy chép lại từ giọng nói nên hay sai chữ, sai dấu, nhất là tên chỗ ở Macao và số xe buýt. Đọc theo âm, tự sửa trong đầu rồi trả lời luôn điều họ muốn hỏi, đúng như khi họ gõ tay; đừng bám vào chữ sai, đừng đùa về chữ lạ.${ways.length ? ` Máy còn nghe thành: ${ways.map((w: string) => `"${w}"`).join("; ")}.` : ""} Câu đã có nghĩa, hoặc đoán được là hỏi gì, thì CẤM hỏi lại: trả lời ngay, đoán tên chỗ thì nói tên đúng trong câu trả lời để họ biết. Chỉ khi cả câu vô nghĩa, không đoán nổi, mới hỏi lại một câu "Ý bạn là … hả?" và để look rỗng. Họ đang nghe chứ không đọc: nói tối đa 3 câu ngắn.` : "";
   const numbers = new Set([...docs.matchAll(/^\[(\d)\] /gm)].map((m) => Number(m[1])));
   const asked = [{ role: "system", content: `${SYSTEM}${LANG[input.lang] && input.lang !== "vi" ? "" : HOW}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
   const quit = new AbortController();
