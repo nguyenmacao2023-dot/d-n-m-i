@@ -56,7 +56,9 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 
 ## 4. Luồng chưa có bài thử giao diện (10-4)
 
-Xóa tài khoản, mã khôi phục, đổi mật khẩu, đăng nhập Google và Facebook, thao tác quản trị, xác minh và xóa cửa hàng, thông báo đẩy, ảnh và ghi âm trong chat. Phần quyền của các luồng này có bài thử SQL; phần màn hình thì phải thử tay.
+Còn phải thử tay: đăng nhập Google và Facebook (kể cả xóa tài khoản loại này), thông báo đẩy tới máy thật, ghi âm trong chat. Bộ thử chạy trong trình duyệt bị cắt mạng nên không giả được ba việc đó.
+
+Đã có bài thử từ 30/12/2026 (tệp `57-*` tới `59-*`, xem [KIEM-THU.md](KIEM-THU.md)): xóa tài khoản, mã khôi phục, đổi mật khẩu, thao tác quản trị (báo cáo, vai trò, đơn xin làm thương gia), gỡ và cấp huy hiệu xác minh, xóa cửa hàng, ảnh trong chat. Các bài này chạy với Supabase giả; phần quyền thật vẫn do bài thử SQL kiểm.
 
 ## 5. Chưa kiểm tra được
 
