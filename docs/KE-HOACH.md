@@ -189,6 +189,14 @@ File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lê
 - **Chưa làm: tự gửi báo cáo mỗi sáng thứ Hai.** Cách nối về sau: (1) một hàm `private.store_week_push()` chạy bằng `pg_cron` như `v17-expire-listings` (`cron.schedule('v17-store-week', '0 1 * * 1', ...)`, tức 9 giờ sáng thứ Hai giờ Macao), với mỗi cửa hàng chưa ẩn có từ 5 lượt xem trong 7 ngày thì thêm một dòng thông báo loại mới (ví dụ `store_week`) cho chủ quán; (2) thêm chữ của loại đó vào `WORDS` trong `supabase/functions/push/index.ts` (không có thì không được đẩy) và trong trang Thông báo, bấm vào thì mở `#/quan-cua-toi/tuan?quan=<id>`; (3) quán dưới ngưỡng thì không gửi, để khỏi báo "tuần này 2 người xem". Cần một đề xuất database riêng có bài thử, chưa viết.
 - Chưa có thông báo cho người gửi khi yêu cầu nhận quán được duyệt hay bị từ chối: họ mở lại trang nhận quán để xem.
 
+## Lương thật của nghề mình (30/12/2026)
+
+- **Trang** `#/luong-nghe`, cờ `luongNghe`, còn tắt: cần `supabase/proposals/luong_nghe.sql` (bảng `private.luong_nghe` kín hoàn toàn và bốn hàm `luong_bao`, `luong_xoa`, `luong_cua_toi`, `luong_xem`). Chế độ xem thử chạy bằng số mẫu trong `js/data/luong-mau.js`.
+- Bà con báo ẩn danh: nghề (9 nghề cố định trong `js/core/luong-nghe.js`), khu vực, lương tháng 3.000–60.000 MOP, bao ăn, bao ở, tăng ca trả đủ, phí môi giới và quốc tịch (không bắt buộc). Không có ô chữ tự do, không có tên người, tên chủ hay tên công ty ở đâu cả.
+- Chỉ hiện số gộp, và chỉ khi nhóm có từ 5 bản báo: khoảng 25–75, mức giữa (bỏ 5% hai đầu, làm tròn 100 MOP), ba tỷ lệ, khoảng phí môi giới khi đủ 5 người có ghi. Khu chưa đủ người thì lùi về cả Macao. Tài khoản tạo chưa đủ 24 giờ thì bản báo chưa được tính.
+- Chưa chống được: một người lập nhiều tài khoản rồi chờ qua 24 giờ; báo sai nghề hoặc sai lương trong khoảng cho phép; nhóm vừa đủ 5 người thì tỷ lệ bao ăn, bao ở đổi theo từng người mới vào. Quốc tịch mới chỉ lưu, chưa hiện ở đâu.
+- **Việc sau:** gắn "cao hơn / thấp hơn mức chung" lên tin tuyển dụng (cần tin việc làm chọn nghề từ cùng danh sách, và cờ `luongThang` để quy lương về tháng); thống kê theo quốc tịch khi đủ đông; quản trị viên xem được số bản báo theo nghề để biết nghề nào cần kêu gọi.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người

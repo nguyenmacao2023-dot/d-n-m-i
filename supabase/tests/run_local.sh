@@ -83,6 +83,8 @@ goc=da_du; db=scam_reports; echo "--- $db (chưa áp dụng)"; try_one
 # Trang quán và báo cáo tuần (chưa áp dụng ở đâu): nhận quán trên bản đồ (bảng và hàm mới), và ngôn ngữ của người xem cửa hàng (thêm một cột, một hàm).
 goc=da_du; for db in nhan_quan bao_cao_quan; do echo "--- $db (chưa áp dụng)"; try_one; done
 goc=co_merchant; fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/merchant_pages_test.sql"; goc=da_du # cột mới không làm hỏng bài thử số liệu cũ
+# Lương thật của nghề mình (chưa áp dụng ở đâu): một bảng kín và bốn hàm mới, không đụng phần sẵn có.
+goc=da_du; db=luong_nghe; echo "--- $db (chưa áp dụng)"; try_one
 # Đợt chuẩn bị ngày 30/12/2026, chưa chạy ở đâu: dấu xác minh, tên thành viên với khách, chỉ mục sắp xếp. Mỗi tệp thử riêng trên bản da_du.
 for db in badge_reset authors_private listing_sort_indexes; do echo "--- $db"; try_one; done
 # authors_private không làm hỏng bài thử gốc. Bỏ hai tệp có mục bản vá CỐ Ý đổi, phải sửa theo khi bản vá vào database gốc:

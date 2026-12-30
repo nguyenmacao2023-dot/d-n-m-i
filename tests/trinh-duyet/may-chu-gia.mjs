@@ -4,6 +4,7 @@
 // Đây KHÔNG phải bằng chứng RLS thật đúng: phần đó do supabase/tests kiểm trên Postgres.
 import { randomUUID } from 'node:crypto';
 import { Unsupported, compare, readColumn, parseFilter, parseLogic } from './bo-loc.mjs';
+import { summarize, readReport, NATIONS, JOBS, JOB_AREAS } from '../../js/core/luong-nghe.js'; // phép tính gộp của Lương thật của nghề mình: bộ giả và chế độ Xem thử dùng chung, database thật tính bằng SQL
 
 export const PRODUCTION = 'oblkqkabncxrkmldsckv.supabase.co';
 export const STAGING = 'orxwmpcytgmdqzpwbwqy.supabase.co';
@@ -48,7 +49,7 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes', 'place_claims'].map((t) => [t, []]));
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes', 'place_claims', 'luong_nghe'].map((t) => [t, []]));
   const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, code, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
@@ -122,7 +123,7 @@ export function createServer({ categories = {} } = {}) {
     db.listings = db.listings.filter((l) => l.owner_id !== user);
     db.stores = db.stores.filter((x) => x.owner_id !== user);
     for (const t of ['store_follows', 'store_stats']) db[t] = db[t].filter((x) => !shops.includes(x.store_id));
-    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['pairs', 'a', 'b']]) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
+    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['luong_nghe', 'user_id'], ['pairs', 'a', 'b']]) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
     const sent = db.messages.filter((m) => talks.includes(m.conversation_id)).flatMap((m) => [m.image_path, m.media_path]); // tệp người kia gửi trong các cuộc đó cũng không còn ai xem được
     db.files = db.files.filter((f) => !(['chat-images', 'chat-media'].includes(f.bucket) && sent.includes(f.path)));
     db.messages = db.messages.filter((m) => !talks.includes(m.conversation_id));
@@ -769,6 +770,30 @@ export function createServer({ categories = {} } = {}) {
       if (p_remove) db.scam_reports.filter((r) => r.phone === d.phone).forEach((r) => { r.status = 'rejected'; });
       return null;
     },
+    // Lương thật của nghề mình, theo supabase/proposals/luong_nghe.sql. state.newUsers: các tài khoản coi như mới tạo chưa đủ 24 giờ (bản báo chưa được tính). state.luongLimit: giả hết lượt.
+    luong_bao({ p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee = null, p_nation = null }, me) {
+      if (!me) throw new DbError('42501');
+      const { data, errors } = readReport({ job: p_job, area: p_area, pay: p_pay, meals: p_meals, housing: p_housing, overtime: p_overtime, fee: p_fee ?? '', nation: p_nation });
+      if (Object.keys(errors).length || (p_nation !== null && !NATIONS.includes(p_nation)) || [p_pay, p_fee].some((n) => n !== null && !Number.isInteger(n)) || [p_meals, p_housing, p_overtime].some((b) => typeof b !== 'boolean')) throw new DbError('22023');
+      if (state.luongLimit) throw new DbError('PT429');
+      db.luong_nghe = [...db.luong_nghe.filter((r) => !(r.user_id === me && r.job === data.job)), { user_id: me, ...data }];
+      return null;
+    },
+    luong_xoa({ p_job }, me) {
+      if (!me) throw new DbError('42501');
+      if (!db.luong_nghe.some((r) => r.user_id === me && r.job === p_job)) throw new DbError('P0002');
+      db.luong_nghe = db.luong_nghe.filter((r) => !(r.user_id === me && r.job === p_job));
+      return null;
+    },
+    luong_cua_toi(_, me) {
+      if (!me) throw new DbError('42501');
+      return db.luong_nghe.filter((r) => r.user_id === me).sort((a, b) => a.job.localeCompare(b.job)).map(({ user_id: by, ...r }) => ({ ...r, counted: !(state.newUsers ?? []).includes(by) }));
+    },
+    luong_xem({ p_job, p_area = null }, me) {
+      if (!JOBS.includes(p_job) || (p_area !== null && !JOB_AREAS.includes(p_area))) throw new DbError('22023');
+      if (state.luongLimit) throw new DbError('PT429');
+      return summarize(db.luong_nghe.map((r) => ({ ...r, userId: r.user_id, accountAt: (state.newUsers ?? []).includes(r.user_id) ? new Date().toISOString() : '2026-01-01T00:00:00.000Z' })), { job: p_job, area: p_area, me });
+    },
     admin_office() { // số thật do Postgres đếm, xem supabase/proposals/office_test.sql
       const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
       const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1', note: '' }));
@@ -830,7 +855,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['scam_check', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state']);
+  const PUBLIC_RPC = new Set(['scam_check', 'luong_xem', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {

@@ -41,6 +41,7 @@ const exploreTiles = () => [
 const toolTiles = () => [
   tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
   tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
+  hasFeature('luongNghe') && tile({ href: '#/luong-nghe' }, badge('banknote', 'green'), t('lg.title')),
   tile({ href: '#/lich-ca' }, badge('calendar', 'gold'), t('live.shifts')),
   tile({ href: '#/tuan-dau' }, badge('check', 'green'), t('td.short')),
   tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
@@ -53,7 +54,7 @@ const toolTiles = () => [
 
 /* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Ô có phần tử thứ năm là tên cờ: chỉ hiện khi tính năng đó đã mở. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
 const LIVING = [
-  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g']]],
+  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g'], ['#/luong-nghe', 'm-work', 'lg.short', 'r', 'luongNghe']]],
   ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
   ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
