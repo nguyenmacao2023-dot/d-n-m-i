@@ -13,6 +13,8 @@ import { directionsUrl } from '../ui/actions.js';
 import { logHit, weekStats } from '../services/shops.js';
 import { topBar, photo, storeAvatar, storeName, openState, listingRow, emptyState, notFound, notice, sampleNotice, guestState, scamLink } from '../ui/components.js';
 import { storeCard } from './listing.js';
+import { menuOn, getMenu } from '../services/thuc-don.js';
+import { menuCard, startLang, dishCount } from '../ui/thuc-don.js';
 
 export async function storePage({ id }, query) {
   const page = pageNumber(query.page);
@@ -29,6 +31,8 @@ export async function storePage({ id }, query) {
   const mine = s.ownerId === getUser()?.id;
   const sticker = s.isVerified && !s.isHidden && (mine || getUser()?.role === 'admin'); // tem dán cửa, xem pages/flyer.js
   const { items: all, total, hasMore } = await listings;
+  // Thực đơn nhiều thứ tiếng (pages/thuc-don.js): trang cửa hàng hiện vài món đầu bằng tiếng của người xem; hỏng thì coi như chưa có, không làm hỏng trang.
+  const menu = menuOn() ? await getMenu(s.id).catch(() => null) : null;
   const week = hasShops && mine && !s.isHidden ? await weekStats(s.id).catch(() => null) : null;
   const rents = hasShops && tradeOf(s.storeType) === 'rent';
   const isRoom = (l) => l.category === 'tim-tro' && l.attributes.roomKind !== 'Cần thuê';
@@ -44,6 +48,10 @@ export async function storePage({ id }, query) {
       ${hasShops && mine && !s.isHidden && shopOwner(s, week)}
       ${hasShops && shopPrices(s)}
       ${hasShops && shopPhotos(s)}
+      ${menu && html`<section class="block td" data-store-menu><div class="block-head"><h2>${t('tdon.short')}</h2></div>${menuCard(menu, { code: startLang(), limit: 6 })}
+        <a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/thuc-don">${icon('utensils')}${t('tdon.seeAll', { n: dishCount(menu) })}</a></section>`}
+      ${menuOn() && mine && !s.isHidden && html`<nav class="card menu-list" aria-label="${t('tdon.title')}"><a href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}<span>${t(menu ? 'tdon.edit' : 'tdon.title')}</span>${icon('chevron-right')}</a>
+        ${menu && html`<a href="#/to-roi/thuc-don/${s.id}">${icon('qr-code')}<span>${t('tdon.qr')}</span>${icon('chevron-right')}</a>`}</nav>`}
       ${(!rents || items.length > 0) && html`<section class="block"><div class="block-head"><h2>${t('store.listings', { n: rents ? items.length : total })}</h2></div>
         ${items.length ? html`<div class="row-list">${items.map(listingRow)}</div>` : emptyState({ title: t('store.noListings'), text: t(mine ? 'store.noListingsMine' : 'store.noListingsText') })}
         ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="#/cua-hang/${s.id}?page=${page + 1}">${t('list.more')}</a>`}</section>`}

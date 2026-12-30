@@ -117,6 +117,7 @@ export async function functionsPage() {
     tile({ href: '#/tai-khoan/theo-doi' }, badge('users', 'green'), t('follow.following')),
     tile({ href: '#/thong-bao' }, badge('bell', 'gold'), t('nav.notifications')),
     canSell ? tile({ href: '#/tai-khoan/cua-hang' }, badge('store', 'orange'), t('store.mine')) : tile({ href: '#/xin-lam-thuong-gia' }, badge('store', 'orange'), t('merchant.title')),
+    canSell && (isDemo || hasFeature('thucDon')) && tile({ href: '#/thuc-don' }, badge('utensils', 'red'), t('tdon.title')), // Thực đơn nhiều thứ tiếng cho chủ quán
     tile({ href: '#/tai-khoan/cai-dat' }, badge('settings', 'slate'), t('settings.title')),
     tile({ href: '#/tai-khoan/tro-giup' }, badge('circle-help', 'purple'), t('account.help')),
     tile({ href: '#/gioi-thieu' }, badge('info', 'green'), t('menu.about')),

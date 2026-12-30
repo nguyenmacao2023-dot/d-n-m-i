@@ -154,6 +154,10 @@ if (hasFeature('baoCaoQuan')) route('/quan-cua-toi/tuan', later('./pages/quan.js
 if (hasFeature('nhanQuan')) route('/nhan-quan/:id', later('./pages/quan.js', 'claimPage'));
 // Sáng nay ở Macao: theo cờ sangNay trong js/core/config.js. Luật soạn câu ở js/core/sang-nay.js, chạy trên máy.
 if (hasFeature('sangNay')) route('/sang-nay', later('./pages/sang-nay.js', 'morningPage'));
+// ---- Thực đơn nhiều thứ tiếng: theo cờ thucDon trong js/core/config.js (cần thuc_don.sql và hàm thuc-don); chế độ xem thử luôn có, vì chỉ là dữ liệu mẫu. ----
+if (isDemo || hasFeature('thucDon')) route('/thuc-don', later('./pages/thuc-don.js', 'menuHomePage'));
+if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don', later('./pages/thuc-don.js', 'menuPage'));
+if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don/sua', later('./pages/thuc-don.js', 'menuEditPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();

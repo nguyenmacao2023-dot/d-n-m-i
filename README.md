@@ -37,6 +37,7 @@ Settings → Pages → Source: *Deploy from a branch* → chọn nhánh, thư m�
 | `supabase/functions/account` | Edge Function tạo tài khoản và khôi phục mật khẩu, xem [docs/DANG-NHAP.md](docs/DANG-NHAP.md) |
 | `supabase/functions/push`, `sw.js` | Gửi và nhận thông báo đẩy, xem mục Thông báo đẩy trong [docs/KE-HOACH.md](docs/KE-HOACH.md) |
 | `supabase/functions/doc-giay`, `supabase/functions/viet-thu` | Chụp là hiểu và Viết giúp thư (đang tắt trên web chính, chưa cài), xem [docs/CHUP-LA-HIEU.md](docs/CHUP-LA-HIEU.md) |
+| `supabase/functions/thuc-don` | Thực đơn nhiều thứ tiếng từ một tấm ảnh (đang tắt trên web chính, chưa cài), xem [docs/THUC-DON.md](docs/THUC-DON.md) |
 | `supabase/functions/turn` | Edge Function cấp mã dùng tạm cho máy chủ trung chuyển cuộc gọi, xem [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
 | `supabase/functions/bao-chu` | Edge Function chuông Telegram: báo cho chủ chợ khi có người nhắn tài khoản quản trị viên. Kèm bot hỗ trợ tự trả lời khách: [docs/BOT-HO-TRO.md](docs/BOT-HO-TRO.md). Xem [docs/CHUONG-TELEGRAM.md](docs/CHUONG-TELEGRAM.md) |
 | `supabase/rollback` | Bản hoàn tác của phần đề xuất địa điểm và gọi thoại, xem [docs/BAN-DO.md](docs/BAN-DO.md), [docs/GOI-THOAI.md](docs/GOI-THOAI.md) |
