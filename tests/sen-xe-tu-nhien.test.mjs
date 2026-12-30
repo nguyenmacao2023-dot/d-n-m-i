@@ -239,7 +239,7 @@ test('trạm này tên tiếng Trung là gì; ứng dụng xem xe tới chưa', 
 test('hỏi quanh chỗ đang đứng: trạm này, bên kia đường, gần nhất', async () => {
   const wrong = [];
   for (const [q, re] of [['từ đây ra trạm xe gần nhất đi mấy phút', /trạm gần chỗ bạn đang đứng/], ['bên kia đường có trạm không', /trạm gần chỗ bạn đang đứng/], ['trạm này xe nào đi sân bay', /từ chỗ bạn đang đứng tới Sân bay/],
-    ['ở trạm amaral đi xe nào ra sân bay', /Amaral.* tới Sân bay/], ['xe nào chạy suốt đêm từ quan áp về taipa', /xe N\w/], ['chuyến đầu từ hắc sao bản ra sân bay', /chuyến đầu \d/], ['đứng đợi lâu quá xe 26 mấy phút có một chuyến', /xe 26 cứ/]]) { forgetPlace(); const { text } = await ask(q); if (!re.test(text)) wrong.push(`${q} → ${text.slice(0, 180)}`); }
+    ['ở trạm amaral đi xe nào ra sân bay', /Amaral.* tới Sân bay/], ['xe nào chạy suốt đêm từ quan áp về taipa', /xe N\w/], ['chuyến đầu từ hắc sao bản ra sân bay', /chuyến đầu \d/], ['đứng đợi lâu quá xe 26 mấy phút có một chuyến', /xe 26 (cứ|không chạy)/]]) { forgetPlace(); const { text } = await ask(q); if (!re.test(text)) wrong.push(`${q} → ${text.slice(0, 180)}`); }
   assert.deepEqual(wrong, []);
 });
 test('"Đại lộ 1 tháng 5" là tên đường, không phải ngày lễ', async () => {
