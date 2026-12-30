@@ -80,6 +80,19 @@ Nói "nhớ giùm mình là…" thì Sen ghi vào máy (`senNotes` trong `js/cor
 Năm việc: gia hạn tin của mình, đánh dấu tin đã xong, lưu tin Sen vừa hiện, lưu tìm kiếm và bật chuông ("có phòng ở Taipa dưới 4000 thì báo mình"), ghi hạn giấy tờ. Không có việc xóa, không đăng tin, không nhắn tin thay người dùng. AI không ra lệnh được cho các việc này: chỉ câu người dùng tự gõ hoặc nói mới soạn nút.
 Thêm việc mới: thêm luật ở `doAsked`, hàm soạn ở `KINDS`, nhánh ở `runAct`, rồi bài thử ở `tests/sen-lam.test.mjs` và `tests/trinh-duyet/kich-ban/62-sen-lam-giup.mjs` (phải có bước "chưa bấm thì chưa đổi gì").
 
+## Sen nói tiếng của người hỏi: Việt, Trung, Tagalog, Indonesia, Anh
+
+Ứng dụng phục vụ bốn cộng đồng lớn ở Macao. Giao diện có ba thứ tiếng (Việt, Trung giản thể, Anh); Sen thì trả lời theo tiếng người hỏi đang gõ, kể cả khi giao diện để tiếng Việt.
+- `js/core/sen-tieng.js` đoán tiếng của câu hỏi. Chỉ đoán khi chắc: tiếng Việt không dấu không được nhận nhầm. Không đoán ra thì AI tự báo qua trường `lang` trong câu trả lời.
+- Dữ liệu, tài liệu và các câu tra của ứng dụng đều bằng tiếng Việt. Với người hỏi tiếng khác, phần hiểu câu trên máy được bỏ qua: AI hiểu ý rồi ghi `look` bằng tiếng Việt, ứng dụng tra như thường.
+- Tra ra tin đăng, bài viết: AI đọc rồi trả lời bằng tiếng của người hỏi (`readFound`). Tra ra chữ soạn sẵn tiếng Việt (các bước, bài luật, giờ xe): gửi lại cho AI với dòng đầu `LƯỢT KỂ LẠI` để AI kể lại đủ ý (`retell`); máy chủ dùng lời dặn riêng, ngắn cho lượt này. Hỏng hay chậm quá thì hiện nguyên kết quả tiếng Việt.
+- Tên nút trong ngoặc kép, tên riêng, địa chỉ, giá tiền, số điện thoại không dịch. Chuyện riêng trên máy (hạn giấy tờ, tin của mình) không gửi đi để kể lại.
+- Tỷ giá: trang Tỷ giá và Sen đổi được MOP ra peso Philippines (PHP) và rupiah Indonesia (IDR), cùng nguồn với tiền Việt (`rate()` trong `js/services/rates.js`). Người hỏi tiếng Tagalog, Indonesia thì tỷ giá tiền nước họ được gửi sẵn cho AI.
+- Sổ lãnh sự (`js/data/lanh-su.js`): nơi lo giấy tờ cho người Philippines, Indonesia, Trung Quốc nội địa, mỗi ý có nguồn chính thức và ngày đọc; luôn gửi cho AI, vì có khi ứng dụng không đoán ra tiếng của người hỏi. Luật Macao về lao động áp dụng cho mọi lao động nước ngoài nên Sen trả lời theo tài liệu sẵn có. Đọc lại nguồn rồi mới đổi `CHECKED`.
+- Chưa có: giao diện tiếng Tagalog và Indonesia; lệ phí, hồ sơ, luật riêng của Philippines, Indonesia, Trung Quốc; trang So chỗ gửi tiền và Tính lương mới ra tiền Việt; giọng đọc ngoài tiếng Việt.
+
+Dạng tra `tin về …` tìm bài Báo Mèo đang đăng theo chủ đề (`pressItems`), chỉ lấy bài có đúng chữ người hỏi gõ.
+
 ## Canh gác: có chức năng mới thì phải dạy Sen
 
 `tests/sen-biet-het.test.mjs` đọc danh sách trang trong `js/main.js` và công tắc trong `LIVE_READY` (`js/core/config.js`). Trang hay công tắc nào không được nhắc trong các tệp của Sen (`cach-dung.js`, `guide.js`, `sen-*.js`) và cũng không nằm trong danh sách miễn có lý do thì bài thử hỏng, kèm lời chỉ cách sửa.

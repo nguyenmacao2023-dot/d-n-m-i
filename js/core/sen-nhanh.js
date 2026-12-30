@@ -72,8 +72,8 @@ export function spokenNumbers(text) {
 }
 
 /* ----- đổi tiền ----- */
-const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$|(do|tien|dong) (macau|macao|ma cao))\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b|(?<=\d ?)\bte\b/], ['USD', /\b(usd|do la( my)?|do my|tien do)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
-const INTO = /\d.* (ra|sang|qua|thanh) (tien )?(mop|pataca|hkd|cny|usd|vnd|do la|do my|do hong kong|viet( nam)?|macau|macao)\b/; // "200 usd ra pataca"
+const MONEY = [['MOP', /\b(mop|pataca|patacas|mop\$|(do|tien|dong) (macau|macao|ma cao))\b/], ['HKD', /\b(hkd|do hong kong|tien hong kong)\b/], ['CNY', /\b(cny|rmb|nhan dan te|tien trung)\b|(?<=\d ?)\bte\b/], ['USD', /\b(usd|do la( my)?|do my|tien do)\b/], ['PHP', /\b(php|peso|piso|tien phi(lippin(es?)?)?)\b/], ['IDR', /\b(idr|rupiah|rupi|tien indo(nesia)?)\b/], ['VND', /\b(vnd|tien viet|viet nam dong|dong)\b/]];
+const INTO = /\d.* (ra|sang|qua|thanh) (tien )?(mop|pataca|hkd|cny|usd|vnd|php|peso|piso|idr|rupiah|do la|do my|do hong kong|viet( nam)?|macau|macao|phi(lippin(es?)?)?|indo(nesia)?)\b/; // "200 usd ra pataca"
 const UNIT = { nghin: 1e3, ngan: 1e3, k: 1e3, trieu: 1e6, tr: 1e6 };
 /** "500 pataca bằng bao nhiêu tiền Việt" → { amount: 500, from: 'MOP', to: 'VND' }; không phải câu đổi tiền thì null. */
 export function parseMoney(text) {
@@ -567,6 +567,16 @@ export function postsAsked(text) {
   if (!POSTS.test(plain(text))) return null;
   // "đổi chủ", "bán hàng" bỏ dấu thành "chu", "ban": có dấu thì vẫn là chữ cần tìm.
   const found = text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w && (/^(chủ|bán)$/.test(w) || strangeWords(w, POSTS_WORDS).length)).slice(0, 5);
+  return found.length ? found : null;
+}
+const NEWS_ABOUT = /\b(tin|tin tuc|bai bao|bao|bao meo|thoi su)( moi| gi| nao| nong| co| viet| noi| dua| dang)* (ve|vu) (.+)$|\b(co|nghe) (tin|noi) (gi )?(ve|vu) (.+)$/;
+// Chữ đệm viết có dấu: "bão" bỏ dấu thành "bao" trùng với "báo", nên chữ có dấu thì so có dấu.
+const NEWS_STOP = new Set('tin tức bài báo mèo thời sự mới gì nào nóng có viết nói đưa đăng về vụ nghe không ko hông hả vậy à nha sen ơi cho mình tôi biết xem đọc macao macau ở tại gần đây hôm nay chưa là thì mà đâu sao này đó ấy của rồi'.split(' '));
+const NEWS_STOP_PLAIN = new Set([...NEWS_STOP].map(fold));
+/** Hỏi tin tức về một chuyện ("có tin gì về bão không", "báo mèo viết gì về lương tối thiểu") → các chữ để tìm, giữ dấu; không phải thì null. */
+export function newsAbout(text) {
+  if (!NEWS_ABOUT.test(plain(text)) || /\b(dang|sua|xoa|gui|nhan) tin\b/.test(plain(text))) return null; // "đăng tin về…" là chuyện tin rao của họ
+  const found = text.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter((w) => w && !(fold(w) === w ? NEWS_STOP_PLAIN : NEWS_STOP).has(w)).slice(0, 5);
   return found.length ? found : null;
 }
 /** Câu nối về danh sách vừa hiện: "cái nào có bếp", "so cái 1 với cái 2", "phòng nào gần hơn". */

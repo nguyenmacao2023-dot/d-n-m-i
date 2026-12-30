@@ -1,4 +1,5 @@
 // Ô trò chuyện với Sen. Câu trả lời do AI trên máy chủ viết (supabase/functions/sen); cuộc trò chuyện chỉ giữ trên trang đang mở, không lưu.
+import { tongueOf, keepsTongue } from '../core/sen-tieng.js';
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { fold } from '../core/format.js';
@@ -40,6 +41,7 @@ function withLead(reply, found) {
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
 const READ_WAIT = 7000; // AI đọc kết quả vừa tra: im chừng này thì hiện danh sách như cũ
+const TELL_WAIT = 18000; // AI kể lại kết quả bằng tiếng của người hỏi: phải dịch cả đoạn nên chờ lâu hơn, hết giờ thì hiện nguyên kết quả
 const CHAT_WAIT = 4000; // tán gẫu mà AI im chừng này thì dùng câu soạn sẵn, đừng để người ta chờ
 const soon = (promise) => Promise.race([promise, new Promise((done) => { setTimeout(() => done(null), 2500); })]); // mạng chậm: khỏi chờ dữ liệu, hỏi AI luôn
 // AI thỉnh thoảng trả lời hỏng: hỏi lại đúng một lần, trừ khi lần đầu đã chờ lâu.
@@ -61,6 +63,15 @@ async function readFound(lead, rows, body, heard, onText) {
     return used.length ? { ...fromRows(readSounds(ai.reply).trim(), used, rows), ...(lead && { say: `${lead} ${readSounds(ai.reply)}`.trim() }) } : null;
   } catch { return null; } // hết lượt, chậm hay lỗi: vẫn còn danh sách
 }
+/** Người hỏi viết tiếng khác: kết quả tra bằng tiếng Việt thì AI kể lại bằng tiếng của họ, giữ nguyên các nút. Hỏng thì null, hiện nguyên kết quả. */
+async function retell(found, body, onText) {
+  try {
+    const docs = `LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: ứng dụng đã tra xong và KHÔNG hiện gì thêm dưới reply. reply phải kể đủ nội dung mục [1] bằng tiếng của người hỏi: đủ từng bước, từng dòng, từng con số; mục [1] nói chưa có, không có thì nói rõ là chưa có. Không viết "xem bên dưới". look để rỗng.\n[1] Kết quả tra (dữ liệu thật trong ứng dụng)\n${found.content.replace(/^Dạ,? ?/, '').slice(0, 2200)}`;
+    const ai = await askSen({ ...body, docs }, { firstBy: TELL_WAIT, onText: onText && ((part) => onText(readSounds(part))) });
+    const content = readSounds(ai.reply).trim();
+    return content ? { ...found, content, say: '' } : null;
+  } catch { return null; }
+}
 /** Câu trả lời dựa vào mục đã đọc: nút mở đúng các mục đó; mục còn lại giữ kèm để hỏi nối. */
 function fromRows(content, used, rows) {
   const items = [...used, ...rows.items.filter((x) => !used.includes(x))];
@@ -69,10 +80,12 @@ function fromRows(content, used, rows) {
 /** Mở bảng trò chuyện: tải dữ liệu và đánh thức máy chủ trước, câu đầu khỏi chờ. */
 export function warmUp() {
   if (!chatOn() || !getUser()) return;
-  if (lang === 'vi') import('../services/sen-du-lieu.js').catch(() => {});
+  import('../services/sen-du-lieu.js').catch(() => {});
   if (!isDemo) wakeSen();
   wakeVoice();
 }
+const TONGUES = ['zh', 'tl', 'id', 'en'];
+let spoke = null; // tiếng nước ngoài người hỏi đang viết, giữ cho câu nối ngắn
 /** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `spoken`: câu này máy nghe từ giọng nói, kèm các cách nghe khác. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
 export async function askQuestion(text, options) {
   const answer = await reply(text, options);
@@ -82,7 +95,10 @@ export async function askQuestion(text, options) {
 async function reply(text, { onWait, onText, spoken } = {}) {
   forUser();
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
-  const asked = lang === 'vi' ? sayAgain(text) : null;
+  // Người hỏi viết tiếng Trung, Tagalog, Indonesia, Anh: câu tra trên máy chỉ hiểu tiếng Việt, nên để AI hiểu ý rồi ứng dụng tra theo lời AI ghi.
+  spoke = [tongueOf(text) ?? (spoke && keepsTongue(text) ? spoke : null)].find((id) => id && id !== 'vi') ?? null;
+  let foreign = lang !== 'vi' || Boolean(spoke);
+  const asked = !foreign ? sayAgain(text) : null;
   if (asked) setPace(asked === 'slow');
   const before = asked && history.findLast((m) => m.role === 'assistant');
   if (before) {
@@ -90,13 +106,14 @@ async function reply(text, { onWait, onText, spoken } = {}) {
     return before;
   }
   // Dữ liệu thật (thời tiết, lễ, quán, trọ, việc) đứng trước, rồi tới hướng dẫn quen, cuối cùng mới tới AI.
-  const facts = lang === 'vi' ? await import('../services/sen-du-lieu.js').catch(() => null) : null;
-  const heard = facts ? await facts.hear(text) : text; // chữ tắt, chữ gõ sai, lời chào dài: tra theo câu đã gọn; AI vẫn đọc đúng câu người ta gõ
-  const chatty = Boolean(facts?.smallTalk(text, heard));
-  if (chatty) facts.forgetOffer();
-  const how = Boolean(facts?.aboutApp(heard));
+  const facts = await import('../services/sen-du-lieu.js').catch(() => null);
+  let local = foreign ? null : facts; // phần hiểu câu tiếng Việt ngay trên máy
+  const heard = local ? await local.hear(text) : text; // chữ tắt, chữ gõ sai, lời chào dài: tra theo câu đã gọn; AI vẫn đọc đúng câu người ta gõ
+  const chatty = Boolean(local?.smallTalk(text, heard));
+  if (chatty) local.forgetOffer();
+  const how = Boolean(local?.aboutApp(heard));
   // "Bà con nói gì về …": phải đọc bài Cộng đồng, nên để AI đọc kết quả tra chứ không lấy bài hướng dẫn có sẵn.
-  const quick = chatty || facts?.postsAsked(heard) ? null : (await facts?.dataAnswer(heard)) ?? (how ? null : quickAnswer(heard));
+  const quick = !local || chatty || local.postsAsked(heard) || local.newsAbout(heard) ? null : (await local.dataAnswer(heard)) ?? (how ? null : quickAnswer(heard));
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
@@ -107,17 +124,21 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   // Bài pháp luật, thủ tục, địa điểm… đúng chuyện đang hỏi thì gửi kèm, để AI trả lời theo đó.
   const lately = history.findLast((m) => m.role === 'user')?.content;
   // Hỏi phòng, việc, đồ bán, quán, chuyện bà con nói: tra trước rồi gửi kết quả cho AI đọc. Hỏi nối về danh sách vừa hiện thì gửi lại danh sách đó.
-  const rows = facts && !chatty && !how ? await soon(facts.rowsFor(heard)) ?? (facts.aboutList(heard) ? history.at(-1)?.rows : null) : null;
-  const { facts: docs = '', sources: all = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately, rows)).catch(() => null)) || {};
+  const rows = local && !chatty && !how ? await soon(local.rowsFor(heard)) ?? (local.aboutList(heard) ? history.at(-1)?.rows : null) : !local && history.at(-1)?.rows?.items.length ? history.at(-1).rows : null; // tiếng khác: không đoán được câu nối, cứ gửi lại danh sách vừa hiện
+  const { facts: docs = '', sources: all = [] } = ((local || rows) && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately, rows)).catch(() => null)) || {};
   const sources = all.filter((s) => !s.row);
-  const body = { messages: sent, lang, now: facts?.todayFacts(heard), ...(spoken && { spoken }) };
+  const body = { messages: sent, lang, now: facts?.todayFacts(local ? heard : '', spoke), ...(spoke && { tongue: spoke }), ...(spoken && { spoken }) };
   let ai;
   try { ai = await askAgain({ ...body, ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
-    const spare = sources.length && !how && !facts?.factAsked(heard, true) ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(heard, { loose: true });
+    const spare = sources.length && !how && !local?.factAsked(heard, true) ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await local?.dataAnswer(heard, { loose: true });
     if (!spare) throw error;
     history.push({ role: 'user', content: text }, { role: 'assistant', ...spare });
     return history.at(-1);
+  }
+  // Ứng dụng không đoán ra mà AI nhận ra người hỏi viết tiếng khác: từ đây làm như với người nói tiếng đó, các câu sau cũng vậy.
+  if (TONGUES.includes(ai.lang) && ai.lang !== spoke && !tongueOf(text) && (foreign || !quickTopic(heard))) {
+    spoke = ai.lang; foreign = true; local = null; body.tongue = spoke;
   }
   const { topic, offer, use = [] } = ai;
   const said = readSounds(ai.reply);
@@ -132,14 +153,14 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   const cards = picked.length || !rows || rows.items.length || ai.look ? picked : [rows.more]; // tra rồi mà không có gì: vẫn đưa nút mở trang để tự xem
   const look = picked.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
   const talk = history.slice(-2).map((m) => m.content).join(' ');
-  let found = look && facts ? await facts.lookUp(look, heard, talk) : null;
+  let found = look && facts ? await facts.lookUp(look, local ? heard : look, local ? talk : '') : null;
   // Đã tra trước, đã báo AI là không có, AI cũng đã nói vậy: tra lại vẫn không có gì thì đừng nói "chưa có" lần nữa.
   if (found && rows && /\b(chua (co|thay|ai)|khong (co|thay)|chang (co|thay))\b/.test(fold(said)) && !found.private && !found.rows?.items.length && (found.cards?.length ?? 0) <= 1 && !/^(cách|bài):/.test(look)) {
     history.push({ role: 'user', content: text }, { role: 'assistant', content: said, topic: '', cards: found.cards?.length ? found.cards : [rows.more] });
     return history.at(-1);
   }
   // "Để Sen tìm cho nha" mà không ghi tìm gì: tra luôn theo lời người hỏi, đừng để người ta chờ suông.
-  const promised = !look && !cards.length && !topic && !offer && facts && emptyPromise(said);
+  const promised = !look && !cards.length && !topic && !offer && local && emptyPromise(said);
   if (promised) found = await facts.dataAnswer(heard, { loose: true });
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
@@ -151,8 +172,15 @@ async function reply(text, { onWait, onText, spoken } = {}) {
       return history.at(-1);
     }
   }
+  // Kết quả tra là chữ tiếng Việt (các bước, bài luật, giờ xe…): nhờ AI kể lại bằng tiếng của người hỏi. Chuyện riêng trên máy thì không gửi đi.
+  const told = foreign && found?.content && !found.private && !again ? await retell(found, body, onText) : null;
+  if (told) {
+    if (told.rows) facts.remember(told.rows.items, told.rows.more);
+    history.push({ role: 'user', content: text }, { role: 'assistant', ...told });
+    return history.at(-1);
+  }
   if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
-  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(found.content && !/^bài:/.test(ai.look) ? withoutDenial(said) : said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
+  history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(found.content && !/^bài:/.test(ai.look) ? withoutDenial(said) : said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && local ? { next: local.propose(offer) } : {}) }) });
   return history.at(-1);
 }
 // Trang chính thức bên ngoài thì mở thẻ mới, kẻo mất cuộc trò chuyện.
@@ -198,10 +226,9 @@ export const staysHere = (m) => Boolean(m.private);
 export const bubbleStays = (bubble) => bubble.querySelector('[data-said]').hasAttribute('data-stay');
 const bubble = (m) => (m.role === 'user' ? html`<div class="sen-me">${m.content}</div>` : html`<div class="sen-bot"><p data-said ${staysHere(m) && html`data-stay`} data-say="${m.say ?? ''}">${m.content}</p>${openLink(m)}${speakButton()}${!staysHere(m) && wrongButton(m.asked)}</div>`);
 
-// Nút gợi ý: người mới không biết Sen hỏi được gì. Chỉ tiếng Việt, vì Sen đáp ngay các câu này bằng tiếng Việt.
+// Nút gợi ý: người mới không biết Sen hỏi được gì. Nút rủ tiếp theo câu trả lời thì chỉ có khi trò chuyện tiếng Việt.
 const STARTERS = ['brief', 'weather', 'room', 'money', 'papers', 'sos', 'who'];
 function suggestions() {
-  if (lang !== 'vi') return '';
   const answered = history.findLast((m) => m.role === 'assistant');
   const next = answered?.next?.length ? answered.next : STARTERS.map((name) => t(`sen.chip.${name}`));
   return next.map((q) => html`<button type="button" class="chip" data-try="${q}">${q}</button>`);

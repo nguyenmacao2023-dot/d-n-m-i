@@ -3,8 +3,8 @@
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
 import { factAsked } from '../core/sen-doi-song.js';
-import { isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked, strangeWords, postsAsked, aboutList } from '../core/sen-nhanh.js';
-import { getRates, refreshRates, vndPer } from './rates.js';
+import { newsAbout, isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked, strangeWords, postsAsked, aboutList } from '../core/sen-nhanh.js';
+import { getRates, refreshRates, vndPer, rate } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
 import { toLunar, fromLunar, todayInMacao, yearCycle } from '../core/lunar.js';
@@ -33,7 +33,7 @@ import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, en
 import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, lineAsked, wideAsked, pairAsked, stationAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
 import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
-import { readListing, readPlace, postItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
+import { readListing, readPlace, postItems, pressItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
 import { isWanted } from '../data/categories.js';
 import { mineAsked, rememberAsked, recallAsked, forgetAsked } from '../core/sen-cua-toi.js';
 import { mineAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
@@ -172,18 +172,21 @@ async function money({ amount, from, to }) {
   const { data } = getRates();
   const card = { href: '#/ty-gia', title: t('sen.data.openRates') };
   if (!data) return text_(t('sen.data.noRates'), [card]);
-  const per = (code) => (code === 'VND' ? 1 : vndPer(data, code));
-  const value = (amount * per(from)) / per(to);
-  const show = (n, code) => `${formatNumber(code === 'VND' ? Math.round(n / 1000) * 1000 : Math.round(n * 100) / 100)} ${code}`;
+  const one = rate(data, from, to); // peso, rupiah có thể chưa có trong bản tỷ giá đang lưu
+  if (!one) return text_(t('sen.data.noRates'), [card]);
+  const value = amount * one;
+  const show = (n, code) => `${formatNumber(code === 'VND' ? Math.round(n / 1000) * 1000 : code === 'IDR' ? (n >= 100000 ? Math.round(n / 100) * 100 : Math.round(n)) : Math.round(n * 100) / 100)} ${code}`;
   return text_(t('sen.data.money', { from: show(amount, from), to: show(value, to) }), [card]);
 }
+/** Một MOP ra peso Philippines, rupiah Indonesia, khi nguồn có. */
+const homeRates = (data) => [['PHP', 100], ['IDR', 1]].filter(([code]) => rate(data, 'MOP', code)).map(([code, k]) => `1 MOP = ${formatNumber(Math.round(rate(data, 'MOP', code) * k) / k)} ${code}`);
 /** "tỷ giá hôm nay": một đồng của từng loại tiền ra tiền Việt. */
 async function rates() {
   if (!getRates().data) await refreshRates().catch(() => {});
   const { data } = getRates();
   const card = [{ href: '#/ty-gia', title: t('sen.data.openRates') }];
   if (!data) return text_(t('sen.data.noRates'), card);
-  return text_([t('sen.data.ratesToday'), ...['MOP', 'HKD', 'CNY', 'USD'].map((code) => `1 ${code} = ${formatNumber(Math.round(vndPer(data, code)))} VND`), t('sen.data.ratesNote')].join('\n'), card);
+  return text_([t('sen.data.ratesToday'), ...['MOP', 'HKD', 'CNY', 'USD'].map((code) => `1 ${code} = ${formatNumber(Math.round(vndPer(data, code)))} VND`), ...homeRates(data), t('sen.data.ratesNote')].join('\n'), card);
 }
 /** Bài pháp luật do AI chọn trong mục lục (tools/sen-kien-thuc.mjs): hiện đúng chữ đã viết trong ứng dụng. */
 function law(id) {
@@ -777,6 +780,12 @@ async function posts(words) {
   const items = words.length ? await postItems(words) : [];
   return list(t(items.length ? 'sen.data.posts' : 'sen.data.nonePosts', { q: words.join(' ') }), items, { href: `#/kham-pha?tab=cong-dong${words.length ? `&q=${encodeURIComponent(words.join(' '))}` : ''}`, title: t('sen.data.openCommunity') });
 }
+const NEWS_MORE = () => ({ href: '#/kham-pha?tab=cong-dong&loai=bao-meo', title: t('sen.data.openNews') });
+/** Bài Báo Mèo nói về một chuyện; không có thì nói thật và mời mở Báo Mèo. */
+async function newsOn(words) {
+  const items = words.length ? await pressItems(words) : [];
+  return list(t(items.length ? 'sen.data.newsOn' : 'sen.data.noneNews', { q: words.join(' ') }), items, NEWS_MORE());
+}
 const SORTS = [['gia_tang', /\b(re|re nhat|re hon|gia re|gia mem|it tien)\b/], ['gia_giam', /\bluong (cao|kha|tot)\b/]];
 const KINDS_OF = { room: ['tim-tro', 'phòng trọ'], job: ['viec-lam', 'việc làm'] };
 /** Tra sẵn dữ liệu đúng chuyện câu hỏi để AI đọc rồi mới trả lời: { items, more, note }, `note` là kết quả tra nói gọn. Không phải hỏi dữ liệu thì null.
@@ -787,6 +796,11 @@ export async function rowsFor(text) {
     if (asked) {
       const items = await postItems(asked);
       return rowsOf(items, { href: '#/kham-pha?tab=cong-dong', title: t('sen.data.openCommunity') }, items.length ? `bài Cộng đồng có nhắc "${asked.join(' ')}"` : `không có bài Cộng đồng nào nhắc "${asked.join(' ')}"`);
+    }
+    const news = newsAbout(text);
+    if (news) {
+      const items = await pressItems(news);
+      return rowsOf(items, NEWS_MORE(), items.length ? `bài Báo Mèo có nhắc "${news.join(' ')}"` : `Báo Mèo không có bài nào nhắc "${news.join(' ')}"`);
     }
     const kind = dataKind(text);
     if (KINDS_OF[kind]) return await adRows(kind, text);
@@ -827,7 +841,7 @@ async function adRows(kind, text) {
 }
 /** AI vừa dựa vào các mục này: nhớ lại để "cái thứ hai", "mở cái đầu" ra đúng mục. */
 export function remember(items, more) { last = { intro: '', items, more, from: 0, secret: false }; }
-export { aboutList, postsAsked };
+export { aboutList, postsAsked, newsAbout };
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
 export async function lookUp(look, text = look, before = '') {
   const how = byCode(look);
@@ -840,6 +854,8 @@ export async function lookUp(look, text = look, before = '') {
   if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
   const topic_ = look.match(/^bà con (?:nói gì|bàn gì) về (.+)$/iu)?.[1];
   if (topic_) return posts(topic_.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5)).catch(() => null);
+  const news_ = look.match(/^tin về (.+)$/iu)?.[1];
+  if (news_) return newsOn(news_.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5)).catch(() => null);
   if (pageToOpen(look) || pickNumber(look)) return null;
   // Số tuyến không ai nhắc tới là AI chép từ mẫu; hỏi công viên mà AI ghi quán ăn thì tin lời người hỏi.
   const bus_ = busAsked(look);
@@ -862,10 +878,14 @@ function hints(text, today) {
     years && `NĂM ÂM LỊCH: ${years.map((y) => `${y} ${yearName(y).replace(/^Năm /, '')} (con ${ANIMALS[yearCycle(y).branch]})`).join(', ')}. Sinh trước Tết thì tính năm trước.`];
 }
 /** Vài dòng về hôm nay gửi kèm cho AI, để AI trò chuyện đúng ngày giờ, thời tiết. */
-export function todayFacts(text = '') {
+export function todayFacts(text = '', tongue = null) {
   const today = todayInMacao();
+  // Người Philippines, Indonesia hỏi tiền: đưa sẵn tỷ giá tiền nước họ, khỏi phải tra thêm một lượt.
+  const home = { tl: 'PHP', id: 'IDR' }[tongue];
+  const { data: money_ } = getRates();
+  const one = home && rate(money_, 'MOP', home);
   const spot = about && (spotNear(about.text, about) ?? (about.sure ? about.spot : null));
   const more = spot && spot.kind !== 'zone' ? known(spot) : {};
   const where = spot && [spot.kind === 'zone' && `trên bản đồ ghi ${spot.pt}`, typeOf(spot), spot.address, spot.area && `ở ${areaName(spot.area)}`, more.phone && `điện thoại ${more.phone}`, more.hours && `giờ mở cửa: ${more.hours}`].filter(Boolean).join(', ').slice(0, 260);
-  return [...hints(text, today), notesLine(), spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
+  return [one ? `TỶ GIÁ THAM KHẢO: 1 MOP = ${formatNumber(Math.round(one * 100) / 100)} ${home}.` : '', ...hints(text, today), notesLine(), spot ? `NGƯỜI HỎI ĐANG NÓI TỚI: ${spot.name}${where && ` (${where})`}. Chữ trong câu hỏi có thể sai vì máy nghe nhầm.` : '', `VIỆC NÊN RỦ: "${t(`sen.chip.${nextOffer()}`).toLowerCase()}".`, `Bây giờ ${clockIn('Asia/Macau', new Date())} ở Macao, ${clockIn('Asia/Ho_Chi_Minh', new Date())} ở Việt Nam.`, `Hôm nay ${dayText(today)}, âm lịch ${lunarText(toLunar(today, 'vi'))}.`, ...weatherLines(), `Sắp tới: ${holidayLines(today, 3).join('; ')}.`].filter(Boolean).join(' ').slice(0, 900);
 }

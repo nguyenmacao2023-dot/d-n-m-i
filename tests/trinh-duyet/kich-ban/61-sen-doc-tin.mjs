@@ -102,4 +102,31 @@ export default [
     x.same(b.text, 'Chưa thấy bà con nào nhắc chuyện đó.');
     x.same(page.errors ?? [], [], 'Lỗi trên trang');
   }],
+  ['người hỏi gõ tiếng Tagalog: AI hiểu ý, ứng dụng tra bằng tiếng Việt, AI đọc tin thật rồi trả lời đúng tiếng đó', async (x) => {
+    addRooms(x);
+    x.s.state.senNext = [{ reply: 'Sige, titingnan ni Sen.', topic: '', look: 'phòng trọ ở Taipa', use: [] }, { reply: 'May kwarto na may kusina sa Taipa, 2,800 MOP kada buwan.', topic: '', use: [3] }]; // [1] là tin của người đang cần thuê, đã ghi rõ cho AI
+    const page = await talk(x);
+    const a = await ask(page, 'May kwarto ba na paupahan sa Taipa?');
+    const [first, second] = x.s.state.senAll;
+    x.same([first.tongue, first.docs ?? '', second.tongue], ['tl', '', 'tl']);
+    x.ok(second.docs.startsWith('KẾT QUẢ TRA TRONG ỨNG DỤNG') && second.docs.includes('Phòng có bếp ở Taipa'), `Lượt hai phải có tin thật: ${second.docs?.slice(0, 200)}`);
+    x.same([a.text, a.links[0]], ['May kwarto na may kusina sa Taipa, 2,800 MOP kada buwan.', `#/tin/${id(701)}`]);
+    // Hỏi cách dùng: các bước soạn sẵn bằng tiếng Việt được gửi cho AI kể lại, không hiện nguyên chữ Việt.
+    x.s.state.senAll = [];
+    x.s.state.senNext = [{ reply: 'Madali lang.', topic: '', look: 'cách: chu-to', use: [] }, { reply: 'Pumunta sa “Tôi” → “Cài đặt”, piliin ang “To”.', topic: '', use: [1] }];
+    const b = await ask(page, 'Paano palakihin ang sulat?');
+    const again = x.s.state.senAll.at(-1);
+    x.ok(again.docs.startsWith('LƯỢT KỂ LẠI') && again.docs.includes('“Cỡ chữ”') && again.tongue === 'tl', `Lượt kể lại: ${again.docs?.slice(0, 200)}`);
+    x.same([b.text, b.links], ['Pumunta sa “Tôi” → “Cài đặt”, piliin ang “To”.', ['#/tai-khoan/cai-dat']]);
+    // Câu ứng dụng không đoán ra tiếng gì nhưng AI báo là tiếng Indonesia: kết quả tra vẫn được kể lại bằng tiếng đó.
+    x.s.state.senAll = [];
+    x.s.state.senNext = [{ reply: 'Oke.', topic: '', look: 'cách: chu-to', use: [], lang: 'id' }, { reply: 'Buka “Tôi” → “Cài đặt”, pilih “To”.', topic: '', use: [1] }];
+    const c = await ask(page, 'Perbesar huruf dong');
+    x.same([c.text, x.s.state.senAll.length, x.s.state.senAll.at(-1).tongue], ['Buka “Tôi” → “Cài đặt”, pilih “To”.', 2, 'id']);
+    // Gõ lại tiếng Việt: trở về cách đáp ngay trên máy, không gửi "tongue".
+    x.s.state.senAll = [];
+    x.s.state.sen = { reply: 'Dạ.', topic: '', use: [] };
+    await ask(page, 'cảm ơn Sen, mai trời có mưa không ta');
+    x.ok(x.s.state.senAll.every((c) => !c.tongue), 'Câu tiếng Việt không được coi là tiếng khác');
+  }],
 ];
