@@ -79,7 +79,7 @@ export default [
     x.same(await last.locator('a[href="tel:999"]').count(), 1, 'Thiếu nút gọi 999');
     await say('cảm ơn tiếng quảng nói sao', '唔該');
     await say('cục lao động ở đâu', 'Cục Lao động');
-    await say('tuyến số 3 đi đâu', 'tuyến 3');
+    await say('tuyến số 3 đi đâu', 'xe 3 chạy từ Cửa khẩu Quan Áp tới Bến phà Ngoại Cảng');
     await say('có ai bán tủ lạnh không', 'tủ lạnh');
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
