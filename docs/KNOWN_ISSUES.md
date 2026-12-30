@@ -171,7 +171,7 @@ Tin rao, bài viết cộng đồng và bình luận tự hiện bằng ngôn ng
 - Riêng tư: hàm chỉ nhận loại và mã, tự đọc bằng quyền của khách, nên chỉ dịch được thứ đang công khai. Tin nhắn riêng không đi đường này (vẫn là hàm `dich`, phải đăng nhập và đồng ý). Số điện thoại, số tài khoản được cất trước khi gửi cho AI.
 - Giao diện tiếng Việt chỉ dịch khi chắc bài viết bằng tiếng khác; bài không dấu của bà con để nguyên.
 - **Để bật trên web chính**: cài hàm `dich-cong` (verify_jwt tắt, khách cũng đọc), rồi đổi `dichCong: true` trong `js/core/config.js`.
-- **Nên chạy `supabase/proposals/dich_cong.sql`** (chưa chạy ở đâu): kho bản dịch dùng chung. Chưa có thì mỗi máy gọi AI một lần cho mỗi nội dung; có rồi thì mỗi nội dung chỉ dịch một lần cho mỗi ngôn ngữ.
+- **Nên chạy `supabase/proposals/dich_cong.sql`** (đã chạy trên staging 30/12/2026, chưa chạy trên Production): kho bản dịch dùng chung. Chưa có thì mỗi máy gọi AI một lần cho mỗi nội dung; có rồi thì mỗi nội dung chỉ dịch một lần cho mỗi ngôn ngữ.
 - Giới hạn: 120 lượt một giờ cho mỗi địa chỉ mạng, 3.000 lượt một ngày cả web (`DICH_CONG_DAILY`). Hết lượt thì nội dung hiện bản gốc.
 - Chưa dịch: tên và mô tả cửa hàng, ghi chú địa điểm, bình luận có gắn thẻ liên kết, bài chỉ bạn bè xem, tin đã ẩn. Thẻ tin trong danh sách đổi tiêu đề nhưng không có nút; mở tin ra mới có nút xem bản gốc.
 
