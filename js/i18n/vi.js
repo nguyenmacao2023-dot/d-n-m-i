@@ -577,6 +577,7 @@ export default {
   'sen.xe.dayRest': 'Hôm đó ({day}) xe {n} nghỉ, không chạy.',
   'sen.xe.dayYes': 'Dạ có, {day} đi từ {from} tới {to} bằng xe {n} nè:',
   'sen.xe.bridge': 'Dạ có, xe {n} chạy từ {a} qua {b} nên có đi qua cầu.',
+  'sen.xe.bridgeName': 'Bảng trạm của Cục Giao thông không ghi xe đi cầu nào, Sen không dám nói chắc.',
   'sen.xe.noBridge': 'Dạ không, xe {n} chỉ chạy bên {a}.',
   'sen.xe.sides': 'bán đảo Macao|Taipa|Coloane|Taipa và Coloane',
   'sen.xe.notice': 'Dạ xe {n} có thông báo này nè:',

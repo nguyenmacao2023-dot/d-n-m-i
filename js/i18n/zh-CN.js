@@ -577,6 +577,7 @@ export default {
   'sen.xe.dayRest': '{day}{n}路不行驶。',
   'sen.xe.dayYes': '有，{day}从{from}到{to}可乘{n}路：',
   'sen.xe.bridge': '有，{n}路从{a}开往{b}，会经过大桥。',
+  'sen.xe.bridgeName': '交通事务局的站点表没有写走哪座桥，小莲不敢说准。',
   'sen.xe.noBridge': '不过桥，{n}路只在{a}行驶。',
   'sen.xe.sides': '澳门半岛|氹仔|路环|氹仔和路环',
   'sen.xe.notice': '{n}路有以下通告：',

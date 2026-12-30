@@ -325,3 +325,8 @@ test('"xe 26A có đi từ A tới B không" vẫn chỉ đường đủ, không
   forgetPlace(); assert.match((await ask('xe 26a có đi venetian không')).text, /tuyến 26A có dừng gần/);
   forgetPlace(); assert.match((await ask('từ đường 1 tháng 5 về cam lùng')).text, /Đón xe/);
 });
+test('"xe 33 qua cầu nào": nói có qua cầu và nói thật là bảng trạm không ghi cầu nào; "có qua cầu không" thì khỏi', async () => {
+  for (const q of ['xe 33 qua cầu nào', 'xe 26a đi qua cầu nào vậy']) { forgetPlace(); assert.match((await ask(q)).text, /có đi qua cầu.*không ghi xe đi cầu nào/s, q); }
+  forgetPlace(); const plainly = (await ask('xe 33 có qua cầu không')).text; assert.match(plainly, /có đi qua cầu/); assert.doesNotMatch(plainly, /cầu nào/);
+  forgetPlace(); assert.doesNotMatch((await ask('xe 3 qua cầu nào')).text, /không ghi/);
+});
