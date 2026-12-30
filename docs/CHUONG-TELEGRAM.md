@@ -4,9 +4,9 @@ Khi bật, mỗi lần có người **nhắn tin cho tài khoản quản trị v
 
 Telegram chỉ là **cái chuông của riêng bạn**. Khách không dùng Telegram và không thấy gì khác đi: họ vẫn nhắn và nhận trả lời trong mục Tin nhắn của web. Bạn không trả lời được ngay trong Telegram: bấm nút để mở web rồi trả lời ở đó.
 
-> Trạng thái (30/12/2026): mã đã viết và thử bằng mạng giả và Postgres tạm. **Chưa** cài hàm, **chưa** chạy tệp database, **chưa** gửi tin Telegram thật nào.
+> Trạng thái (31/12/2026): **bản thử (staging)** đã cài hàm, đã chạy tệp database, đã đặt secrets và đã nhận được tin Telegram thật. **Bản chính** đã cài hàm và chạy tệp database nhưng **chưa đặt secrets**, nên chưa reo (hàm trả `not_ready`). Hàm ở cả hai nơi ghim commit `55cdbf6`; sửa mã thì phải cài lại.
 >
-> Lúc viết, máy viết **không mở được trang tài liệu của Telegram** (core.telegram.org). Tên các trường gửi cho Telegram viết theo trí nhớ về Bot API; nếu lần thử đầu ở bước 6 không thấy tin, xem mục "Khi có trục trặc".
+> Ngay sau khi chạy tệp database, lần gọi đầu có thể báo `bell_job 404` vì API chưa nạp lại danh sách hàm. Chạy `notify pgrst, 'reload schema';` hoặc đợi một lát.
 
 ## Chuông reo khi nào
 
