@@ -59,6 +59,7 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 `x.open()` nhận thêm `locale` (ngôn ngữ của máy, mặc định `vi-VN`) và `mayMoi: true` (kho lưu trống, chỉ ghi những gì có trong `store`) để thử việc tự chọn ngôn ngữ.
 | `61-noi-ho-lua-dao` | Nói hộ: chữ tự co không tràn, xoay 180°, hết màn hình, phần chỉ tay, Câu của tôi, Wake Lock, giọng đọc. Kiểm tra lừa đảo: dưới ngưỡng 3 tài khoản không cảnh báo, khách không báo được, hàng chờ duyệt, khiếu nại báo sai, web chính chưa bật, Xem thử |
 | `64-thiep-sen` | Thiệp của Sen: sáu dịp, năm thứ tiếng, lời nhắn dài và mã HTML không tràn, không thành thẻ; ảnh xuất 1080×1350 không trống; nút Gửi đưa tệp ảnh (máy không gửi được tệp thì gửi đường dẫn, không có gì thì ẩn); đường dẫn chia sẻ không chứa lời nhắn; bản người nhận mở; nền tối, chữ Rất to, năm ngôn ngữ ở 360 px. Lời chúc và cách xếp chữ kiểm ở `tests/thiep-sen.test.mjs` |
+| `65-sang-nay` | Sáng nay ở Macao: người mới chỉ thấy thời tiết, tỷ giá hôm nay (không so sánh), tin mới; người có đủ dữ liệu thấy 5 thẻ đúng thứ tự; thẻ dẫn đúng trang gốc; thẻ lối vào ở Đời sống đếm đúng và ẩn khi không có gì; hôm không có gì thì chỉ có câu chào; hạn giấy tờ, lịch ca không nằm trong yêu cầu nào; năm ngôn ngữ ở 360 px, nền tối, chữ Rất to. Luật chọn thẻ và soạn câu kiểm ở `tests/sang-nay.test.mjs` |
 
 ### Tài khoản, quản trị, cửa hàng, ảnh trong chat (tệp `57-*` tới `59-*`)
 
