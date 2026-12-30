@@ -116,3 +116,13 @@ test('hỏi loại nơi chung chung: kể nơi đúng loại, không chỉ nhầ
   }
   for (const [q, want] of [['cục lao động ở đâu', /Cục Lao động ở/], ['bệnh viện công ở đâu', /Conde.* ở/], ['số điện thoại bệnh viện công', /2831 3731/]]) assert.match((await ask(q)).text, want, q);
 });
+
+test('hỏi một nơi: không vớ cơ quan nào chỉ na ná vài chữ cái ("nhà thờ đổ" từng ra Cục Giao thông, "vườn thú" ra Thư viện)', async () => {
+  const say = async (q) => { forgetPlace(); return (await dataAnswer(await hear(q)))?.content ?? ''; };
+  for (const q of ['nhà thờ đổ ở đâu', 'nha tho do o dau', 'nhà thờ đổ nát ở đâu', 'nhà thờ đổ là gì']) assert.match(await say(q), /Phaolô/, q);
+  assert.doesNotMatch(await say('nhà thờ đổ mấy giờ mở cửa'), /Giao thông/);
+  assert.doesNotMatch(await say('vườn thú ở đâu'), /Thư viện/);
+  assert.doesNotMatch(await say('nhà thờ đó ở đâu'), /Phaolô|Giao thông/);
+  // Hỏi cơ quan thì vẫn ra như cũ.
+  for (const [q, want] of [['cục lao động ở đâu', /Cục Lao động/], ['cuc giao thong o dau', /Cục Giao thông/], ['số điện thoại cảnh sát tư pháp', /Tư pháp/], ['dsat ở đâu', /Giao thông/], ['thư viện chợ đỏ ở đâu', /Chợ Đỏ/], ['bệnh viện công ở đâu', /Januário/]]) assert.match(await say(q), want, q);
+});

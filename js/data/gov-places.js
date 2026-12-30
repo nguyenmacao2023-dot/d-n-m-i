@@ -270,6 +270,11 @@ export function officesNamed(q) {
   const words = flat(q).split(' ').filter(Boolean);
   return words.length ? KEYS.filter((k) => words.every((w) => at(k.name, w))).map((k) => k.p) : [];
 }
+/** Hỏi miệng "… ở đâu": phải trọn từng chữ, hai chữ thì phải đứng liền nhau. Khớp lỏng như ô tìm thì "nhà thờ đổ" thành Cục Giao thông. */
+export function officesCalled(q) {
+  const words = flat(q).split(' ').filter(Boolean);
+  return words.length ? KEYS.filter((k) => (words.length > 2 && words.every((w) => k.name.includes(` ${w} `))) || k.name.includes(` ${words.join(' ')} `)).map((k) => k.p) : [];
+}
 /** extra(p): chữ thêm để tìm, ví dụ tên các thủ tục làm ở đó. */
 export function findOffices(q, extra = () => '') {
   const words = flat(q).split(' ').filter(Boolean);

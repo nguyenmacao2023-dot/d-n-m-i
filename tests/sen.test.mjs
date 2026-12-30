@@ -254,3 +254,37 @@ test('AI chép luôn dấu ngoặc vuông của mẫu câu tra: bỏ đi', async
   assert.equal(got.look, 'việc làm bưng bê');
   assert.equal(got.offer, 'phòng trọ ở Taipa dưới 3000');
 });
+
+/* ----- trả lời lâu, câu nói bị nghe sai (30/12/2026: 3 trong 6 câu mất 8 giây vì đợi GPT đủ 5 giây) ----- */
+console.info = () => {}; // máy chủ ghi tên model và số mili giây
+const never = () => new Response(new ReadableStream({ start() {} })); // nhận câu hỏi rồi im
+const timed = async (run) => { const began = performance.now(); return { got: await run(), ms: performance.now() - began }; };
+
+test('GPT im: chừng 2 giây là gọi thêm GLM; câu sau, GPT vừa chậm nên gọi GLM gần như ngay', () => withGpt(async () => {
+  model = byModel(never);
+  const first = await timed(() => ask());
+  assert.equal(first.got.reply, 'GLM trả lời');
+  assert.ok(first.ms > 1500 && first.ms < 2600, `lần đầu ${Math.round(first.ms)} ms`);
+  const second = await timed(() => ask());
+  assert.equal(second.got.reply, 'GLM trả lời');
+  assert.ok(second.ms < 1400, `lần sau ${Math.round(second.ms)} ms`);
+  // GPT khỏe lại thì vẫn trả lời, vì nó được hỏi trước.
+  model = byModel(says('{"reply":"GPT đây"}'));
+  assert.equal((await ask()).reply, 'GPT đây');
+  assert.equal(used().length, 1);
+}));
+
+test('câu nói: dặn AI đoán theo âm, kèm các cách nghe khác, hỏi lại khi không đoán ra; câu gõ tay thì không dặn', async () => {
+  reset();
+  const system = () => JSON.parse(calls[1].init.body).messages[0].content;
+  await ask(undefined, { spoken: ['đi tay ba "xe" nào', 7, 'x'.repeat(900)] });
+  assert.match(system(), /máy chép lại từ giọng nói/);
+  assert.match(system(), /đi tay ba xe nào/);
+  assert.match(system(), /Ý bạn là/);
+  assert.ok(!system().includes('x'.repeat(201)), 'cách nghe dài phải cắt bớt');
+  await ask(undefined, { spoken: [] });
+  assert.match(system(), /máy chép lại từ giọng nói/);
+  assert.doesNotMatch(system(), /Máy còn nghe thành/);
+  await ask();
+  assert.doesNotMatch(system(), /máy chép lại từ giọng nói/);
+});

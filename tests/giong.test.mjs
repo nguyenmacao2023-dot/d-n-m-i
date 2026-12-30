@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { toWords } from '../api/giong/_chu.mjs';
 import { createHandler } from '../api/giong/_tra-loi.mjs';
-import { cut } from '../js/core/cat-cau.js';
+import { cut, readingTime } from '../js/core/cat-cau.js';
 import { RECORDED } from '../js/data/giong-san.js';
 import vi from '../js/i18n/vi.js';
 
@@ -105,4 +105,17 @@ test('máy chủ giọng: không đăng nhập hay mã bịa thì không làm m�
   assert.equal((await call(handler, { method: 'POST', headers: signed, body: { text: 'Dạ' } })).statusCode, 401);
   assert.equal(loads, 0);
   assert.ok(asked.every((u) => u.endsWith('/auth/v1/user')), 'mã bịa không được trừ lượt của ai');
+});
+
+test('thời gian chờ đọc xong dài hơn lúc đọc thật: 413 chữ cái đọc mất 50 giây, mở micro sớm thì Sen nghe chính mình', () => {
+  assert.ok(readingTime('a'.repeat(413)) > 65000);
+  assert.ok(readingTime('Dạ.') < 15000, 'máy cứ báo đang đọc mãi thì cũng không chờ lâu');
+});
+
+test('câu đầu dài thì cắt ở dấu phẩy cho mau có tiếng; các câu sau để nguyên', () => {
+  assert.deepEqual(cut('Hộ chiếu hết hạn thì bạn làm ở lãnh sự quán Việt Nam tại Hồng Kông, nhớ mang theo bản gốc với hai tấm hình. Đi sớm cho đỡ đông, bạn nhớ gọi trước nha.'),
+    ['Hộ chiếu hết hạn thì bạn làm ở lãnh sự quán Việt Nam tại Hồng Kông,', 'nhớ mang theo bản gốc với hai tấm hình.', 'Đi sớm cho đỡ đông, bạn nhớ gọi trước nha.']);
+  assert.deepEqual(cut('Dạ có chứ, để Sen coi giùm bạn nha.'), ['Dạ có chứ, để Sen coi giùm bạn nha.'], 'câu ngắn không cắt');
+  assert.deepEqual(cut('Dạ, từ đây tới đó đi xe 26A, xuống ở trạm thứ năm rồi đi bộ thêm một chút xíu là tới nơi rồi đó bạn.')[0], 'Dạ, từ đây tới đó đi xe 26A,');
+  assert.deepEqual(cut('Phòng 3.200 MOP một tháng có máy lạnh máy giặt chỗ nấu ăn đàng hoàng luôn nha bạn ơi')[0].length > 80, true, 'không có dấu phẩy thì thôi');
 });

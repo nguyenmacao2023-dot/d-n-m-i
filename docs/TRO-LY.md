@@ -75,6 +75,6 @@ Dạy thêm cách gọi: ghi vào `khac` của khu đó, hoặc thêm một mố
 ## Tốc độ trả lời
 
 - Hàm `sen` trả chữ dần khi ứng dụng gửi `stream: true`; ứng dụng bản cũ vẫn nhận trọn câu một lần.
-- Thứ tự: GPT (nếu có `SEN_GPT_KEY`), `glm-5.4`, `deepseek-v4.1-flash`. Model trước lỗi, hoặc im quá 3,5 giây (GPT: 5 giây), thì hàm gọi thêm model sau, bên nào có chữ trước thì lấy. Tán gẫu quá 4 giây chưa có chữ thì ứng dụng dùng câu soạn sẵn.
+- Thứ tự: GPT (nếu có `SEN_GPT_KEY`), `glm-5.4`, `deepseek-v4.1-flash`. Model trước lỗi, hoặc im quá 2 giây (model vừa chậm trong 5 phút qua: 0,8 giây), thì hàm gọi thêm model sau, bên nào có chữ trước thì lấy. Tán gẫu quá 4 giây chưa có chữ thì ứng dụng dùng câu soạn sẵn.
 - Mở bảng trò chuyện là ứng dụng gửi `{ warm: true }` để đánh thức hàm; việc này không tính lượt.
-- Khi nói chuyện: ngừng nói 1,5 giây là gửi luôn, và Sen đọc câu đầu ngay khi câu đó viết xong.
+- Khi nói chuyện: ngừng nói 1,5 giây thì bảo máy chốt câu rồi gửi bản đã chốt (máy im thêm 1,2 giây thì gửi bản đang nghe). App xin máy 5 cách nghe, chọn cách có tên chỗ quen, rồi sửa tên chỗ và số xe bị chép theo âm (`js/core/sen-nghe.js`); các cách nghe khác gửi kèm cho AI trong `spoken`, và Sen đọc câu đầu ngay khi câu đó viết xong.

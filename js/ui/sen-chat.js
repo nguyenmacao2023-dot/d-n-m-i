@@ -53,13 +53,13 @@ export function warmUp() {
   if (!isDemo) wakeSen();
   wakeVoice();
 }
-/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
+/** Hỏi Sen một câu, kèm vài lượt trước. Trả về câu trả lời { content, topic }. `spoken`: câu này máy nghe từ giọng nói, kèm các cách nghe khác. `onWait` được gọi khi phải chờ AI; `onText` nhận chữ AI đang viết dở. */
 export async function askQuestion(text, options) {
   const answer = await reply(text, options);
   answer.asked ??= text; // để nút "Sen nói sai rồi" biết đang nói câu nào
   return answer;
 }
-async function reply(text, { onWait, onText } = {}) {
+async function reply(text, { onWait, onText, spoken } = {}) {
   forUser();
   // "Nói lại", "nói chậm": đọc lại đúng câu trước, không tìm hay hỏi gì thêm.
   const asked = lang === 'vi' ? sayAgain(text) : null;
@@ -87,7 +87,7 @@ async function reply(text, { onWait, onText } = {}) {
   const lately = history.findLast((m) => m.role === 'user')?.content;
   const { facts: docs = '', sources = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately)).catch(() => null)) || {};
   let ai;
-  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(heard), ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
+  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(heard), ...(docs && { docs }), ...(spoken && { spoken }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
     const spare = sources.length && !how && !facts?.factAsked(heard, true) ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(heard, { loose: true });
     if (!spare) throw error;
@@ -139,8 +139,8 @@ export function chatBox() {
     <p class="muted small">${t('sen.note')}</p></div>`;
 }
 
-/** `onState` báo 'thinking' | 'idle'; `onWait` khi phải chờ AI; `onText` nhận chữ AI đang viết dở; `onReply` nhận ô câu trả lời mới; `onFail` nhận lời báo lỗi. */
-export function mountChat(root, { onState, onWait, onText, onReply, onFail } = {}) {
+/** `spoken()`: các cách nghe khác nếu câu vừa gửi là câu nói; `onState` báo 'thinking' | 'idle'; `onWait` khi phải chờ AI; `onText` nhận chữ AI đang viết dở; `onReply` nhận ô câu trả lời mới; `onFail` nhận lời báo lỗi. */
+export function mountChat(root, { onState, onWait, onText, onReply, onFail, spoken } = {}) {
   const form = root.querySelector('.sen-form');
   if (!form) return;
   const log = root.querySelector('.sen-log');
@@ -171,7 +171,7 @@ export function mountChat(root, { onState, onWait, onText, onReply, onFail } = {
     const wait = add(html`<div class="sen-bot" role="status">${t('sen.thinking')}</div>`);
     onState?.('thinking');
     try {
-      const answer = await askQuestion(text, { onWait, onText: (part) => {
+      const answer = await askQuestion(text, { onWait, spoken: spoken?.(), onText: (part) => {
         wait.setAttribute('aria-live', 'off'); // máy đọc màn hình chỉ đọc câu trọn, không đọc từng mẩu
         wait.classList.add('is-typing');
         wait.textContent = part;
