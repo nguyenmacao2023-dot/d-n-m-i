@@ -4754,7 +4754,7 @@ export default {
   'bb.short': 'Tala ng kuwarto',
   'bb.intro': 'Sa araw ng paglipat, kunan ng larawan ang lagay ng bawat bahagi ng kuwarto at ipadala sa kabilang panig para pareho kayong may kopya. Sa araw ng pag-alis, buksan ulit para ikumpara, para iwas-away sa deposito.',
   'bb.notContract': 'Katibayan ito para mapag-usapan ng dalawang panig. Hindi ito kontratang notaryado.',
-  'bb.onlyHere': 'Sa device na ito lang naka-save ang mga larawan. Mawawala ito kapag nagpalit ka ng telepono o binura ang data ng browser, kaya i-export at ipadala agad.',
+  'bb.onlyHere': 'Sa device na ito lang naka-save ang mga larawan. Mawawala ito kapag nagpalit ka ng telepono o binura ang history at cookies ng browser, kaya i-export at ipadala agad.',
   'bb.mine': 'Mga tala ko',
   'bb.none': 'Wala ka pang tala.',
   'bb.new': 'Gumawa ng bagong tala',

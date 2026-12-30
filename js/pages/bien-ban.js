@@ -20,6 +20,8 @@ const FONT = "'Be Vietnam Pro', 'PingFang TC', 'PingFang SC', 'Noto Sans TC', 'N
 const HOME = '#/bien-ban-phong';
 const label = labelsFor(lang, t);
 const nameOf = itemNamesFor(lang, t);
+/** Tên hạng mục trên trang: theo ngôn ngữ giao diện (tên in lên ảnh thì đi theo cặp song ngữ của nameOf). */
+const shown = (item) => (ITEMS.includes(item.id) ? t(`bb.item.${item.id}`) : item.name);
 const newId = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`).replace(/-/g, '').slice(0, 16);
 /** Câu báo cho từng kiểu lỗi của kho ảnh trên máy. */
 const problemText = (error) => ({ full: t('bb.full'), limit: t('bb.limit', { mb: Math.round(LIMITS.bytes / 1048576) }), none: t('bb.noStore') }[error?.code] ?? t('bb.failed'));
@@ -171,11 +173,11 @@ export async function bienBanViewPage({ id }, query = {}) {
   const tile = (item) => {
     const p = item[mode];
     const kind = !p.photo ? 'todo' : p.state === 'issue' ? 'issue' : 'done';
-    return html`<button type="button" class="bb-tile is-${kind}" data-item="${item.id}" aria-expanded="${open === item.id ? 'true' : 'false'}">${icon(TILE[kind])}<b>${nameOf(item)[0]}</b></button>`;
+    return html`<button type="button" class="bb-tile is-${kind}" data-item="${item.id}" aria-expanded="${open === item.id ? 'true' : 'false'}">${icon(TILE[kind])}<b>${shown(item)}</b></button>`;
   };
   const editor = (item) => {
     const p = item[mode];
-    const name = nameOf(item)[0];
+    const name = shown(item);
     return html`<div class="bb-edit" data-edit="${item.id}">
       <h3>${name}</h3>
       ${problem && html`<p class="notice notice-warn" role="alert">${icon('circle-alert')}<span>${problem}</span></p>`}
@@ -194,7 +196,7 @@ export async function bienBanViewPage({ id }, query = {}) {
     if (!rows.length) return '';
     return html`<section class="card bb-sec" data-compare><h2>${t('bb.compare')}</h2>
       <p class="bb-sum" data-sum>${t('bb.cmp.sum', { n: changed, m: missing })}</p>
-      <ul class="bb-cmp">${rows.map(({ id: itemId, status }) => { const item = record.items.find((x) => x.id === itemId); const name = nameOf(item)[0];
+      <ul class="bb-cmp">${rows.map(({ id: itemId, status }) => { const item = record.items.find((x) => x.id === itemId); const name = shown(item);
     return html`<li data-row="${itemId}" data-status="${status}"><b>${name}</b><span class="bb-tag is-${status}">${t(`bb.cmp.${status}`)}</span>
         <div class="bb-pair"><figure>${shot(item, 'in', name)}<figcaption>${t('bb.x.in')}${item.in.photo && html` · ${stateWord(item.in)}`}${item.in.note && html`<br>${item.in.note}`}</figcaption></figure>
         <figure>${shot(item, 'out', name)}<figcaption>${t('bb.x.out')}${item.out.photo && html` · ${stateWord(item.out)}`}${item.out.note && html`<br>${item.out.note}`}</figcaption></figure></div></li>`; })}</ul></section>`;

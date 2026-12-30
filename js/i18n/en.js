@@ -4763,7 +4763,7 @@ export default {
   'bb.short': 'Room record',
   'bb.intro': 'On move-in day, photograph the state of each part of the room and send it to the other side to keep. On move-out day, open it again to compare, so there is less arguing about the deposit.',
   'bb.notContract': 'This is evidence for the two sides to talk things through. It is not a notarised contract.',
-  'bb.onlyHere': 'Photos are kept on this device only. If you change phones or clear the browser data they are gone, so export and send them right away.',
+  'bb.onlyHere': 'Photos are kept on this device only. If you change phones or clear the browser’s history and cookies they are gone, so export and send them right away.',
   'bb.mine': 'My records',
   'bb.none': 'You have no records yet.',
   'bb.new': 'New record',

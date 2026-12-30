@@ -4764,7 +4764,7 @@ export default {
   'bb.short': 'Catatan kamar',
   'bb.intro': 'Pada hari masuk, foto kondisi tiap bagian kamar lalu kirim ke pihak lain untuk disimpan bersama. Pada hari keluar, buka lagi untuk membandingkan, supaya tidak ribut soal uang jaminan.',
   'bb.notContract': 'Ini bukti untuk dibicarakan kedua pihak, bukan kontrak yang disahkan notaris.',
-  'bb.onlyHere': 'Foto hanya disimpan di perangkat ini. Ganti HP atau hapus data browser berarti hilang, jadi segera ekspor dan kirim.',
+  'bb.onlyHere': 'Foto hanya disimpan di perangkat ini. Ganti HP atau hapus riwayat dan cookie browser berarti hilang, jadi segera ekspor dan kirim.',
   'bb.mine': 'Catatan saya',
   'bb.none': 'Anda belum punya catatan.',
   'bb.new': 'Buat catatan baru',

@@ -4763,7 +4763,7 @@ export default {
   'bb.short': 'Biên bản phòng',
   'bb.intro': 'Ngày nhận phòng, chụp hiện trạng từng chỗ rồi gửi cho bên kia cùng giữ. Ngày trả phòng mở lại để so, đỡ cãi nhau về tiền cọc.',
   'bb.notContract': 'Đây là bằng chứng để hai bên nói chuyện, không phải hợp đồng có công chứng.',
-  'bb.onlyHere': 'Ảnh chỉ lưu trên máy này. Đổi máy hoặc xóa dữ liệu trình duyệt là mất, nên hãy xuất và gửi ngay.',
+  'bb.onlyHere': 'Ảnh chỉ lưu trên máy này. Đổi máy hoặc xóa lịch sử và cookie của trình duyệt là mất, nên hãy xuất và gửi ngay.',
   'bb.mine': 'Biên bản của tôi',
   'bb.none': 'Bạn chưa có biên bản nào.',
   'bb.new': 'Lập biên bản mới',
