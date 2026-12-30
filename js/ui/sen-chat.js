@@ -41,6 +41,7 @@ function withLead(reply, found) {
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
 const READ_WAIT = 7000; // AI đọc kết quả vừa tra: im chừng này thì hiện danh sách như cũ
+const TELL_WAIT = 18000; // AI kể lại kết quả bằng tiếng của người hỏi: phải dịch cả đoạn nên chờ lâu hơn, hết giờ thì hiện nguyên kết quả
 const CHAT_WAIT = 4000; // tán gẫu mà AI im chừng này thì dùng câu soạn sẵn, đừng để người ta chờ
 const soon = (promise) => Promise.race([promise, new Promise((done) => { setTimeout(() => done(null), 2500); })]); // mạng chậm: khỏi chờ dữ liệu, hỏi AI luôn
 // AI thỉnh thoảng trả lời hỏng: hỏi lại đúng một lần, trừ khi lần đầu đã chờ lâu.
@@ -65,8 +66,8 @@ async function readFound(lead, rows, body, heard, onText) {
 /** Người hỏi viết tiếng khác: kết quả tra bằng tiếng Việt thì AI kể lại bằng tiếng của họ, giữ nguyên các nút. Hỏng thì null, hiện nguyên kết quả. */
 async function retell(found, body, onText) {
   try {
-    const docs = `LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: ứng dụng đã tra xong và KHÔNG hiện gì thêm dưới reply. reply phải kể đủ nội dung mục [1] bằng tiếng của người hỏi: đủ từng bước, từng dòng, từng con số; mục [1] nói chưa có, không có thì nói rõ là chưa có. Không viết "xem bên dưới". look để rỗng.\n[1] Kết quả tra (dữ liệu thật trong ứng dụng)\n${found.content.slice(0, 2200)}`;
-    const ai = await askSen({ ...body, docs }, { firstBy: READ_WAIT, onText: onText && ((part) => onText(readSounds(part))) });
+    const docs = `LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: ứng dụng đã tra xong và KHÔNG hiện gì thêm dưới reply. reply phải kể đủ nội dung mục [1] bằng tiếng của người hỏi: đủ từng bước, từng dòng, từng con số; mục [1] nói chưa có, không có thì nói rõ là chưa có. Không viết "xem bên dưới". look để rỗng.\n[1] Kết quả tra (dữ liệu thật trong ứng dụng)\n${found.content.replace(/^Dạ,? ?/, '').slice(0, 2200)}`;
+    const ai = await askSen({ ...body, docs }, { firstBy: TELL_WAIT, onText: onText && ((part) => onText(readSounds(part))) });
     const content = readSounds(ai.reply).trim();
     return content ? { ...found, content, say: '' } : null;
   } catch { return null; }
