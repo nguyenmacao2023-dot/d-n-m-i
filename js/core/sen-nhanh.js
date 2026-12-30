@@ -187,6 +187,9 @@ export function itemWanted(text) {
   const old = !lead && said.match(/^(?:sen oi )?(?:co|con) (?:ban )?(.+?) cu (?:khong|ko|hong|hem)(?: (?:vay|a|nhi|ta|sen))*$/); // "có nồi cơm điện cũ không"
   if (!lead && !(old && !/\b(chuyen|ban|nguoi|chu|cho|nha|phong|the|tin)\b/.test(old[1]))) return null;
   const rest = lead ? words.slice(lead.trim().split(' ').length) : words.slice(words.findIndex((w) => /^(có|co|còn|con)$/.test(w)) + 1, words.findLastIndex((w) => /^(cũ|cu)$/.test(w)));
+  // "muốn mua nồi cơm điện cũ, có ai bán không": phần hỏi lại ở đuôi không phải tên món.
+  const tail = lead ? rest.findIndex((w, i) => i > 0 && /^(co ai|ai (dang )?(ban|co)|co (cho|noi) nao|o dau|cho nao) /.test(`${rest.slice(i).map(fold).join(' ')} `)) : -1;
+  if (tail > 0) rest.length = tail;
   while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen)$/.test(fold(rest.at(-1)))) rest.pop();
   while (rest.length && /^(cai|chiec|mot)$/.test(fold(rest[0]))) rest.shift();
   if (lead && /\b(cho nao|o dau) /.test(lead) && GROCERY.test(rest.map(fold).join(' '))) return null; // hỏi chỗ bán rau thơm, mắm tôm là hỏi chợ, không phải tin rao đồ cũ

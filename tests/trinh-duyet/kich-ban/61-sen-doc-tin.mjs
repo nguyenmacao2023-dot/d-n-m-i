@@ -90,4 +90,16 @@ export default [
     x.ok(!x.s.state.senAsked.now.includes('DẶN SEN NHỚ'), 'Đã quên thì không gửi nữa');
     x.same(page.errors ?? [], [], 'Lỗi trên trang');
   }],
+  ['đã báo AI là không có: AI vẫn ghi look thì không nói "chưa có" lần hai; "bà con nói gì về gửi đồ" phải tra Cộng đồng chứ không lấy bài có sẵn', async (x) => {
+    x.s.state.sen = { reply: 'Sen coi rồi, chưa có phòng nào ở Taipa dưới 1.000 MOP hết.', topic: '', look: 'phòng trọ ở Taipa dưới 1000' };
+    const page = await talk(x);
+    const a = await ask(page, 'hai vợ chồng mình tìm phòng ở taipa có bếp nấu ăn, dưới 1000');
+    x.ok(x.s.state.senAsked.docs.startsWith('KẾT QUẢ TRA TRONG ỨNG DỤNG: KHÔNG có tin phòng trọ'), x.s.state.senAsked.docs.slice(0, 120));
+    x.same([a.text, a.links], ['Sen coi rồi, chưa có phòng nào ở Taipa dưới 1.000 MOP hết.', ['#/danh-muc/tim-tro']]);
+    x.s.state.sen = { reply: 'Chưa thấy bà con nào nhắc chuyện đó.', topic: '' };
+    const b = await ask(page, 'bà con nói gì về gửi đồ về việt nam');
+    x.ok(/^KẾT QUẢ TRA TRONG ỨNG DỤNG: (không có )?bài Cộng đồng/.test(x.s.state.senAsked.docs), `Phải tra Cộng đồng: ${x.s.state.senAsked.docs.slice(0, 120)}`);
+    x.same(b.text, 'Chưa thấy bà con nào nhắc chuyện đó.');
+    x.same(page.errors ?? [], [], 'Lỗi trên trang');
+  }],
 ];

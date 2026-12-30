@@ -821,7 +821,7 @@ async function adRows(kind, text) {
 }
 /** AI vừa dựa vào các mục này: nhớ lại để "cái thứ hai", "mở cái đầu" ra đúng mục. */
 export function remember(items, more) { last = { intro: '', items, more, from: 0, secret: false }; }
-export { aboutList };
+export { aboutList, postsAsked };
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
 export async function lookUp(look, text = look, before = '') {
   const how = byCode(look);

@@ -41,6 +41,8 @@ test('khẩn cấp, tiếng Quảng, tìm đồ, xe buýt, cơ quan', () => {
   assert.equal(phraseAsked('bao nhiêu tiền nói bằng tiếng quảng thế nào'), 'bao nhieu tien');
   assert.equal(phraseAsked('cảm ơn nha'), null);
   assert.equal(itemWanted('Có ai bán tủ lạnh cũ không?'), 'tủ lạnh');
+  assert.equal(itemWanted('mình muốn mua nồi cơm điện cũ, có ai bán không'), 'nồi cơm điện');
+  assert.equal(itemWanted('cần mua tủ lạnh cũ có ai bán không'), 'tủ lạnh');
   assert.equal(itemWanted('mình muốn mua xe đạp'), 'xe đạp');
   for (const q of ['mình muốn bán tủ', 'ai bán', 'mở bản đồ']) assert.equal(itemWanted(q), null, q);
   for (const q of ['có ai bán tủ lạnh không', 'cần mua máy lạnh không']) assert.equal(dataKind(q), null, q);

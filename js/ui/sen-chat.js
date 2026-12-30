@@ -93,7 +93,8 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   const chatty = Boolean(facts?.smallTalk(text, heard));
   if (chatty) facts.forgetOffer();
   const how = Boolean(facts?.aboutApp(heard));
-  const quick = chatty ? null : (await facts?.dataAnswer(heard)) ?? (how ? null : quickAnswer(heard));
+  // "Bà con nói gì về …": phải đọc bài Cộng đồng, nên để AI đọc kết quả tra chứ không lấy bài hướng dẫn có sẵn.
+  const quick = chatty || facts?.postsAsked(heard) ? null : (await facts?.dataAnswer(heard)) ?? (how ? null : quickAnswer(heard));
   if (quick) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
@@ -130,6 +131,11 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   const look = picked.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
   const talk = history.slice(-2).map((m) => m.content).join(' ');
   let found = look && facts ? await facts.lookUp(look, heard, talk) : null;
+  // Đã tra trước, đã báo AI là không có, AI cũng đã nói vậy: tra lại vẫn không có gì thì đừng nói "chưa có" lần nữa.
+  if (found && rows && !found.private && !found.rows?.items.length && (found.cards?.length ?? 0) <= 1 && !/^(cách|bài):/.test(look)) {
+    history.push({ role: 'user', content: text }, { role: 'assistant', content: said, topic: '', cards: found.cards?.length ? found.cards : [rows.more] });
+    return history.at(-1);
+  }
   // "Để Sen tìm cho nha" mà không ghi tìm gì: tra luôn theo lời người hỏi, đừng để người ta chờ suông.
   const promised = !look && !cards.length && !topic && !offer && facts && emptyPromise(said);
   if (promised) found = await facts.dataAnswer(heard, { loose: true });
