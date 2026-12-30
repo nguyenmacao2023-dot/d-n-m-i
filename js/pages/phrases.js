@@ -11,8 +11,8 @@ const MEANING = { vi: 2, 'zh-CN': 3, en: 4 }[lang];
 const PATH = '/cau-noi';
 const talker = globalThis.speechSynthesis;
 /** Giọng Quảng Đông của máy; nhiều máy Android và Windows không có. */
-const voiceOf = () => talker?.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang)) ?? null;
-function speak(text) {
+export const voiceOf = () => talker?.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang)) ?? null;
+export function speak(text) {
   const voice = voiceOf();
   if (!voice) return;
   talker.cancel();

@@ -25,7 +25,7 @@ import { shareUrl } from '../ui/actions.js';
 import { justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { followAuthor } from '../ui/social.js';
 import { offerBox, mountOffers, mountOfferStrip } from '../ui/goi-y.js';
-import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
+import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, scamLink, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
 
 const THUMBS = 3;
 function gallery(l, icon_) {
@@ -159,7 +159,7 @@ export async function listingPage({ id }, query = {}) {
         ${l.source && html`<p><a class="btn btn-quiet" href="${l.source}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('source.open')}</a></p>`}
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${!mine && html`<div class="for-me">${noteBox(l.id)}<a class="text-btn" href="${buildHash('/so-sanh', { chon: l.id })}">${icon('arrow-left-right')}${t('compare.with')}</a></div>`}
-        ${categoryNotes(category)}
+        ${categoryNotes(category)}${scamLink()}
         ${(s || person) && laterBox('more')}
         ${laterBox('similar')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">

@@ -134,6 +134,10 @@ if (hasFeature('dangNhanh')) route('/nhap-tin', later('./pages/quick.js', 'manyQ
 route('/van-phong', later('./pages/office.js', 'officePage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
 
+// Nói hộ và Kiểm tra lừa đảo: theo cờ phienDich, luaDao trong js/core/config.js.
+if (hasFeature('phienDich')) route('/phien-dich', later('./pages/noi-ho.js', 'noiHoPage'));
+if (hasFeature('luaDao')) route('/kiem-tra-lua-dao', later('./pages/lua-dao.js', 'scamPage'));
+
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
 watchTheme();
@@ -161,7 +165,7 @@ const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
   // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
-  const fab = FAB.includes(active) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  const fab = FAB.includes(active) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong|phien-dich)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu; Nói hộ: che chữ đang giơ cho người khác đọc
     && !main.querySelector('form.form'); // trang có biểu mẫu (sửa tin, hồ sơ, cửa hàng, xóa tài khoản...): che nút Lưu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);

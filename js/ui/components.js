@@ -2,7 +2,7 @@ import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../core/format.js';
-import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
+import { areaName, shortAreaName, canTryDemo, isDemo, hasFeature } from '../core/config.js';
 import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf, seekingLabel } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
@@ -187,6 +187,8 @@ export function firstListing(category = null, seek = '') {
 /** Lưu ý của danh mục. Danh mục dễ bị lợi dụng có thêm cách tự bảo vệ và báo cáo. */
 const CAUTION = ['gui-tien', 'thuoc-my-pham', 'viec-lam', 'tim-tro'];
 export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<p class="notice notice-warn">${icon('alert')}<span>${t(`caution.${category.slug}`)}</span></p>`}`;
+/** Một dòng dẫn sang Kiểm tra lừa đảo, đặt cạnh lời nhắc an toàn. phone: số đang xem, điền sẵn vào ô tra. Web chính chưa có phần này thì không hiện. */
+export const scamLink = (phone = '') => hasFeature('luaDao') && html`<a class="scam-link" href="${buildHash('/kiem-tra-lua-dao', phone ? { so: phone } : {})}">${icon('shield-check')}<span>${t('scam.link')}</span>${icon('chevron-right')}</a>`;
 
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
 export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="view-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;

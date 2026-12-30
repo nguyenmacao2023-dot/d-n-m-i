@@ -1,0 +1,20 @@
+// Kiểm tra lừa đảo: cửa vào của dữ liệu. Giao diện chỉ gọi qua đây; tự chọn live/ (database, supabase/proposals/scam_reports.sql) hoặc demo/ (Xem thử, số mẫu).
+import { isDemo, hasFeature } from '../core/config.js';
+import { scamVerdict } from '../core/so-may.js';
+import { requireUser } from './session.js';
+
+/** Có trang Kiểm tra lừa đảo hay không. Web chính chưa chạy scam_reports.sql thì ẩn mọi lối vào. */
+export const canCheckScam = () => hasFeature('luaDao');
+export const SCAM_LIMITS = { details: [10, 500], note: [10, 500] };
+const source = () => import(isDemo ? './demo/lua-dao.js' : './live/lua-dao.js');
+
+/** Tra một số đã chuẩn hóa. { warned, count, kinds, days, mine }; dưới ngưỡng thì count là 0 và không có kiểu lừa nào. */
+export const checkScam = async (phone) => scamVerdict(await (await source()).check(phone));
+/** Báo một số: phải đăng nhập. Lời báo vào hàng chờ, quản trị viên duyệt mới được tính. */
+export async function reportScam({ phone, kind, details }) { requireUser(); return (await source()).report({ phone, kind, details: details.trim() }); }
+/** "Số này là của tôi, báo sai": gửi về quản trị viên. */
+export async function disputeScam({ phone, note }) { requireUser(); return (await source()).dispute({ phone, note: note.trim() }); }
+/** Quản trị viên: { reports, disputes }; null khi máy chủ chưa có phần này hoặc đang Xem thử. */
+export const listScams = async () => (isDemo || !canCheckScam() ? null : (await source()).adminList());
+export const reviewScam = async (id, approve) => (await source()).review(id, approve);
+export const resolveScam = async (id, remove) => (await source()).resolve(id, remove);

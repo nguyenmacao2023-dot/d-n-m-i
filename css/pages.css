@@ -254,6 +254,78 @@
 .phrase-big b { font-size: clamp(38px, 13vw, 64px); line-height: 1.25; }
 .phrase-big .say-vi { font-size: 18px; }
 .phrase-big small { margin-top: 8px; color: var(--text-2); }
+
+/* Nói hộ (#/phien-dich): thẻ chữ Trung thật to để giơ cho người đối diện; js/pages/noi-ho.js tự co cỡ chữ theo độ dài câu. */
+.nh, .ld { max-width: 640px; margin-inline: auto; }
+.nh-chips { justify-content: flex-start; padding: 8px 0 4px; }
+.nh-chips .chip { min-height: 44px; padding: 6px 13px; border-radius: 22px; box-shadow: var(--shadow); }
+.nh-stage { display: grid; gap: 12px; margin-top: 12px; }
+.nh-turn { display: grid; gap: 12px; min-height: 0; transition: transform .25s ease; }
+.nh-turn.is-turned { transform: rotate(180deg); }
+.nh-card { display: grid; align-content: center; justify-items: center; gap: 12px; min-height: 180px; padding: 22px 16px; border-radius: 22px; text-align: center; overflow: hidden; }
+.nh-han { display: block; width: 100%; min-width: 0; font-size: 44px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+.nh-mean { max-width: 100%; color: var(--text-2); font-size: 16px; overflow-wrap: anywhere; }
+.nh-acts { display: flex; gap: 10px; }
+.nh-acts .btn { flex: 1 1 0; min-width: 0; min-height: 56px; padding: 8px 10px; font-size: 16px; line-height: 1.3; }
+.nh-acts .nh-grow { flex: none; width: 56px; padding: 0; }
+.nh-close { display: none; }
+.nh-point { padding: 14px 16px; }
+.nh-point h2 { margin-bottom: 8px; font-size: 16px; }
+.nh-point li { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 16px; }
+.nh-point li b { font-size: 20px; font-weight: 600; }
+.nh-point li span:last-child { min-width: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.nh-point .is-rows { display: grid; gap: 6px; }
+.nh-point .is-rows li span:last-child::before { content: '· '; }
+.nh-point .is-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+.nh-point .is-tiles li { display: grid; justify-items: center; gap: 0; padding: 6px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); text-align: center; }
+.nh-point .is-tiles li span:first-child { display: none; }
+.nh-point .is-tiles li b { font-size: 26px; line-height: 1.25; }
+.nh-point .is-tiles li span:last-child { font-size: 14px; }
+.nh-more { margin: 20px 0 0; font-size: 16px; }
+.nh-row[data-on] { border-color: var(--accent); }
+.nh-row .phrase-open { min-height: 56px; }
+.nh-row .phrase-open span { font-size: 15px; }
+.nh-row .phrase-open b { font-size: 20px; font-weight: 600; }
+.nh-form { display: grid; gap: 12px; margin-top: 16px; padding: 16px; }
+.nh-form h2 { font-size: 16px; }
+.nh-form .error { color: var(--bad); font-style: normal; font-size: 14px; }
+.nh-form .error:empty { display: none; }
+.nh-form .btn-block { margin-top: 0; }
+.nh-link, .ld-dispute { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* Giơ máy: phủ kín màn hình, chữ vừa khít phần còn trống. */
+.nh-stage.is-full { position: fixed; inset: 0; z-index: 60; grid-template-rows: minmax(0, 1fr) auto; margin: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) var(--gutter) calc(12px + var(--safe-b)); background: var(--bg); }
+.nh-stage.is-full .nh-turn { grid-template-rows: minmax(0, 1fr) auto; }
+.nh-stage.is-full .nh-card { min-height: 0; padding-block: 56px 22px; }
+.nh-stage.is-full .nh-mean { font-size: 18px; }
+.nh-stage.is-full .nh-point { max-height: 34vh; overflow-y: auto; }
+.nh-stage.is-full .nh-close { display: grid; position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(var(--gutter) + 6px); z-index: 1; }
+.nh-stage.is-full .nh-grow { display: none; }
+.nh-open .sen-pet, .nh-open .sen-mic, .nh-open .bottom-nav { visibility: hidden; }
+
+/* Kiểm tra lừa đảo (#/kiem-tra-lua-dao) */
+.ld-hero { display: flex; align-items: center; gap: 12px; margin: 2px 0 12px; }
+.ld-hero img { flex: none; width: 76px; height: 76px; }
+.ld-hero h2 { min-width: 0; font-size: 19px; }
+.ld-form .field input { min-height: 56px; border: 2px solid var(--gold-line, #d9a93a); border-radius: 16px; background: var(--surface); font-size: 19px; letter-spacing: .02em; }
+.ld-form .btn-block { margin-top: 0; }
+.ld-result { display: grid; gap: 14px; margin-top: 16px; }
+.ld-result:empty { display: none; }
+.ld-num { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ld-warn { padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--line)); border-left: 6px solid var(--bad); border-radius: var(--radius); background: color-mix(in srgb, var(--bad) 9%, var(--surface)); }
+.ld-warn h2 { display: flex; align-items: center; gap: 8px; color: var(--bad); font-size: 19px; }
+.ld-warn h2 .icon { width: 22px; height: 22px; }
+.ld-warn ul, .ld-tips ul { display: grid; gap: 8px; margin-top: 10px; }
+.ld-warn li, .ld-tips li { display: flex; gap: 10px; min-width: 0; font-size: 16px; }
+.ld-warn li > span:last-child, .ld-tips li > span { min-width: 0; overflow-wrap: anywhere; }
+.ld-clean, .ld-tips { display: grid; gap: 6px; padding: 14px 16px; }
+.ld-clean h2, .ld-tips h2 { font-size: 18px; }
+.ld-clean p:last-child { color: var(--text-soft); font-size: 15px; }
+.ld-tips li .icon { margin-top: 3px; color: var(--ok); }
+.ld-tips .notice { margin: 8px 0 0; }
+.ld-dispute { justify-self: start; padding: 0; }
+.radios label span::first-letter { text-transform: uppercase; }
+.scam-link { display: flex; align-items: center; gap: 9px; min-height: 48px; margin: 12px 0; padding: 10px 13px; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 15px; font-weight: 600; }
+.scam-link span { flex: 1; min-width: 0; }
 /* Nhắc hạn giấy tờ */
 .papers { display: grid; gap: 10px; margin: 10px 0; }
 .paper { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 14px; border-left: 4px solid var(--accent); }
