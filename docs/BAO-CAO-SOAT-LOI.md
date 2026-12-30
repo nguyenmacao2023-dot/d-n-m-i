@@ -142,3 +142,18 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 - SQL: `anh_noi_khoa`, `video_han_muc`, `link_limit_hoa`. Đã thử trong giao dịch rồi hủy: gửi lại video dùng lại chỗ cũ, tải ảnh tin vẫn được.
 - Hàm: `account` v8, `video` v3, `sen` v37, `van-phong` v7, ghim commit `6ca5310`. Cả bốn khởi động được, chưa thử một lượt dùng thật.
 - Production chưa cài phần nào của mục này.
+
+## Chốt lúc 15:00 ngày 30/12 (giờ Macao)
+
+### Tình trạng
+- Web chính: `main` b1d456b. Bộ thử tự động chạy lại sáng 30/12 đạt. Nhật ký hàm Production 24 giờ qua không có lỗi máy chủ.
+- Bản xem trước: `preview-ui` 5ed397a, bộ thử đạt. Có thêm nhiều việc về Sen, xe buýt, bản đồ của một phiên Claude khác.
+- Staging: `sen` chạy đúng 5ed397a (phiên kia cài). `van-phong` còn ở 6ca5310, thiếu các bài luật mới.
+- Staging có 3 lượt `sen` lỗi 502 (quá 30 giây) lúc 21:00 ngày 29/12 ở bản cũ v30. 24 giờ qua không thấy thêm.
+
+### Còn chờ chủ dự án
+1. Đưa bản xem trước lên web chính: gộp `preview-ui` vào `main`; chạy `link_limit.sql` và `link_limit_hoa.sql` trên Production; cài hàm `sen`, `account`, `van-phong`. Các công tắc tính năng mới vẫn tắt trên web chính. Xem trên link trước, vì lần này nhiều thay đổi.
+2. Soát giao diện cho người lớn tuổi (giả lập, màn 360px), chưa sửa trên bản nào:
+   mèo Sen che nút và chữ; nút "Gọi" nhỏ; "Tìm trọ" khác "Phòng trọ" và hai nút "Tất cả"; ô đăng tin viền đứt mờ, "Khu vực" để trống;
+   hướng dẫn ghi "Chat với người bán" trong khi nút ghi "Nhắn tin"; chữ "dữ liệu trình duyệt" khó hiểu; nhiều chữ dưới 14px (nên có lựa chọn "Chữ to").
+3. Khách chưa đăng nhập bấm "Gọi" phải đăng nhập mới thấy số: giữ hay đổi.
