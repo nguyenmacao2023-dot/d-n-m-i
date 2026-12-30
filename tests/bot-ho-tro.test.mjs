@@ -48,14 +48,15 @@ test('tin đầu của khách: chuông rung, bot trả lời thay quản trị v
   reset();
   const res = await post();
   assert.deepEqual([res.status, await res.json()], [200, { state: 'sent', sent: 1, silent: false, bot: 'said' }]);
-  assert.deepEqual(calls.map((c) => c.name), ['bell_job', 'bot_job', 'ai', 'telegram', 'ai', 'bot_say']);
+  assert.deepEqual(calls.map((c) => c.name).sort(), ['ai', 'ai', 'bell_job', 'bot_job', 'bot_say', 'telegram']);
+  assert.deepEqual(calls.slice(0, 2).map((c) => c.name), ['bell_job', 'bot_job']);
   assert.deepEqual(of('bot_job')[0].body, { p_key: KEY, p_id: ID, p_max: 4 });
   assert.deepEqual(of('bot_say')[0].body, { p_key: KEY, p_id: ID, p_body: botOut.reply, p_told: false });
   const asked = botAsk().body;
   assert.match(asked.messages[0].content, /trợ lý TỰ ĐỘNG/);
   assert.match(asked.messages[0].content, /https:\/\/cho\.example\/#\/danh-muc\/viec-lam/);
   assert.ok(!asked.messages[0].content.includes('{SITE}'));
-  assert.match(asked.messages[1].content, /^Lượt này: chào, nói rõ bạn là trợ lý tự động[^\n]*Không xin số liên lạc\.\n\nKhách: Halo, saya cari kerja$/);
+  assert.match(asked.messages[1].content, /^Lượt này: chào, nói rõ bạn là trợ lý tự động[^\n]*Không xin số liên lạc\.\n\nKhách: Halo, saya cari kerja\n\n\(Reply in the language[^\n]*\)$/);
 });
 
 test('khách cho số: số không tới AI, bot_say báo có số, chủ chợ nhận tóm tắt rung chuông', async () => {
@@ -68,9 +69,9 @@ test('khách cho số: số không tới AI, bot_say báo có số, chủ chợ 
   assert.equal((await res.json()).bot, 'told');
   const all = JSON.stringify(of('ai').map((c) => c.body));
   assert.ok(!/6612|3456/.test(all), 'số điện thoại không được tới AI');
-  assert.match(botAsk().body.messages[1].content, /Khách: Sari, \[số\]$/);
+  assert.match(botAsk().body.messages[1].content, /Khách: Sari, \[số\]\n\n\(Reply in/);
   assert.equal(of('bot_say')[0].body.p_told, true);
-  const [bell, sum] = of('telegram');
+  const sum = of('telegram').find((c) => c.body.text.includes('Khách mới')), bell = of('telegram').find((c) => c !== sum);
   assert.equal(bell.body.disable_notification, true); // bot đang tiếp: tin lẻ im
   assert.equal(sum.body.disable_notification, false);
   assert.equal(sum.body.text, '🔔 <b>Khách mới cần hỗ trợ</b> · tiếng Indonesia\nTên: <b>Sari</b> (trong app: Thành viên 12)\nLiên lạc: <b>+853 6612 3456</b>\nCần: Tìm việc nhà hàng');
