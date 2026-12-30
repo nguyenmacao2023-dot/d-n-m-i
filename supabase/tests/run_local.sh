@@ -76,6 +76,8 @@ goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
 for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ
 # Đợt chuẩn bị ngày 30/12/2026, chưa chạy ở đâu: dấu xác minh, tên thành viên với khách, chỉ mục sắp xếp. Mỗi tệp thử riêng trên bản da_du.
 for db in badge_reset authors_private listing_sort_indexes; do echo "--- $db"; try_one; done
+# Sen trả lời Messenger của trang Facebook (chưa áp dụng ở đâu): bảng và hàm mới, chỉ máy chủ gọi được.
+db=sen_messenger; echo "--- $db (chưa áp dụng)"; try_one
 # authors_private không làm hỏng bài thử gốc. Bỏ hai tệp có mục bản vá CỐ Ý đổi, phải sửa theo khi bản vá vào database gốc:
 # 95_avatars (khách không còn thấy ảnh của người chưa đăng gì) và 99g (danh sách hàm private mở cho thành viên có thêm guest_sees_author).
 goc=sach; db=kin_ten; fresh; sql -f "$here/proposals/authors_private.sql"

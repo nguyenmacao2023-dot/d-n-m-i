@@ -4047,6 +4047,8 @@ export default {
   'office.land.note': 'The map cat only reads message text and never sees where anyone is. When it is off, building and room numbers are still blocked.',
   'office.near': 'Nearby is open',
   'office.near.note': 'When off, nobody can see or share',
+  'office.messenger': 'Sen answers Messenger',
+  'office.messenger.note': 'Sen replies automatically to messages sent to the Facebook Page. When off, Sen stays silent and you reply from the Page inbox',
   'office.near.on': 'Nearby is open',
   'office.near.off': 'Nearby is off',
   'office.held.words': 'Suspicious words.',

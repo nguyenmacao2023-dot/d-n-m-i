@@ -4047,6 +4047,8 @@ export default {
   'office.land.note': 'Thổ địa chỉ đọc chữ của lời nhắn, không biết ai đang ở đâu. Tắt Thổ địa thì vẫn chặn số nhà, số phòng.',
   'office.near': 'Mở phần Quanh đây',
   'office.near.note': 'Tắt thì không ai thấy ai và không ai gửi được',
+  'office.messenger': 'Sen trả lời Messenger',
+  'office.messenger.note': 'Sen tự trả lời tin nhắn gửi tới trang Facebook. Tắt thì Sen im, bạn tự trả lời trong hộp thư của trang',
   'office.near.on': 'Đã mở Quanh đây',
   'office.near.off': 'Đã tắt Quanh đây',
   'office.held.words': 'Có chữ đáng nghi.',

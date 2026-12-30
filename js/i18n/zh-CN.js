@@ -4047,6 +4047,8 @@ export default {
   'office.land.note': '土地猫只看留言文字，不知道谁在哪里。关闭后仍会拦截门牌和房号。',
   'office.near': '开放“附近”',
   'office.near.note': '关闭后互相看不到，也不能发布',
+  'office.messenger': '小莲回复 Messenger',
+  'office.messenger.note': '小莲自动回复发到 Facebook 专页的消息。关闭后小莲不再回复，由您在专页收件箱里回复',
   'office.near.on': '已开放“附近”',
   'office.near.off': '已关闭“附近”',
   'office.held.words': '含可疑词语。',

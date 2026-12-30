@@ -23,7 +23,7 @@ Làm trên staging trước, rồi mới làm trên Production.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
 Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
-Trả lời qua XAI247 (`https://xai247.xyz/v1`): `glm-5.4` trả lời trước, lỗi hay lâu quá thì `deepseek-v4.1-flash-1214`, sau cùng là `gpt-6.1-sol` nếu có `SEN_GPT_KEY` (khóa riêng của gói GPT). Chọn theo bài so trong `docs/SO-MODEL.md`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi thứ tự model thì sửa `MODELS` trong `supabase/functions/sen/index.ts` (secret `SEN_MODEL` cũ không còn dùng).
+Trả lời qua XAI247 (`https://xai247.xyz/v1`): `glm-5.4` trả lời trước, lỗi hay lâu quá thì `deepseek-v4.1-flash-1214`, sau cùng là `gpt-6.1-sol` nếu có `SEN_GPT_KEY` (khóa riêng của gói GPT). Chọn theo bài so trong `docs/SO-MODEL.md`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi thứ tự model thì sửa `MODELS` trong `supabase/functions/_chung/sen-nao.ts` (dùng chung cho `sen` và `sen-messenger`, sửa xong phải cài lại cả hai hàm) (secret `SEN_MODEL` cũ không còn dùng).
 
 ## Dạy Sen việc mới
 
@@ -47,7 +47,7 @@ Mỗi việc trong `js/data/tours.js` là một chuỗi bước: số câu hư�
 
 Câu Sen đáp ngay trên máy (không qua AI, chỉ tiếng Việt): thời tiết, lễ tết, ngày giờ, đổi tiền, quán ăn, phòng trọ (lọc theo khu, giá trần), việc làm, "còn nữa không", "cái thứ hai", "mở bản đồ…", chào hỏi, số khẩn cấp, câu tiếng Quảng, tìm đồ đang bán, tuyến xe buýt, địa chỉ cơ quan, thời tiết ngày mai, đếm ngày tới lễ, tính nhẩm, "nói lại"/"nói chậm", hỏi nối sau khi xem phòng, việc ("còn ở Taipa thì sao", "rẻ hơn không"), chuyện cười, lời than buồn, lời khen. Câu nói không muốn sống được đáp nhẹ nhàng kèm số gọi khẩn cấp. Ô trò chuyện có nút gợi ý, đổi theo câu vừa trả lời. Sen còn đọc hạn giấy tờ đã ghi và tóm tắt "hôm nay có gì"; câu chứa hạn giấy tờ không được gửi cho AI. Số nói bằng chữ được đổi ra số; hỏi "có tin nhắn mới không" thì đếm tin và thông báo chưa đọc. Trêu Sen thì có nhiều câu đáp xoay vòng, rồi Sen rủ một việc trong ứng dụng; người ta "ừ" thì làm luôn. AI rủ thì ghi việc đó vào `offer` (chưa làm, hiện thành nút), và ứng dụng xoay vòng `VIỆC NÊN RỦ` gửi kèm để AI không rủ mãi một thứ. Đang buồn thì Sen chỉ an ủi, không mời chào. Hỏi thủ tục (gia hạn thẻ xanh, mất hộ chiếu, nợ lương, khám bệnh…) thì đọc lại `js/data/gov-tasks.js`, kèm nguồn và ngày xem. Luật nhận câu ở `js/core/sen-nhanh.js`, câu trả lời ở `js/services/sen-du-lieu.js`.
 
-Câu không khớp luật nào thì tới AI; số điện thoại, số tài khoản trong câu (kể cả đọc bằng chữ) được thay bằng `[số]` trước khi gửi, ở web và ở hàm `sen`. AI trả thêm `look`: một câu tra cứu theo dạng cho sẵn trong `supabase/functions/sen/index.ts`; ứng dụng tự tra bằng `lookUp` rồi hiện kết quả dưới lời dẫn. AI không thấy dữ liệu trên máy và không tự mở trang được. Bản web mới chạy được với hàm cũ (không có `look`), nên cài hàm trước hay sau đều được.
+Câu không khớp luật nào thì tới AI; số điện thoại, số tài khoản trong câu (kể cả đọc bằng chữ) được thay bằng `[số]` trước khi gửi, ở web và ở hàm `sen`. AI trả thêm `look`: một câu tra cứu theo dạng cho sẵn trong lời dặn ở `supabase/functions/_chung/sen-nao.ts`; ứng dụng tự tra bằng `lookUp` rồi hiện kết quả dưới lời dẫn. AI không thấy dữ liệu trên máy và không tự mở trang được. Bản web mới chạy được với hàm cũ (không có `look`), nên cài hàm trước hay sau đều được.
 
 ## Khi nào Sen đáp ngay, khi nào hỏi AI
 

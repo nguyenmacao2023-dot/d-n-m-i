@@ -208,7 +208,7 @@ test('AI lỡ nói "Sen chưa có danh sách" mà kết quả hiện ngay dướ
 });
 
 test('mẫu tra cứu dặn AI ghi vào look thì ứng dụng phải trả lời được', async () => {
-  const guide = readFileSync(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
+  const guide = readFileSync(new URL('../supabase/functions/_chung/sen-nao.ts', import.meta.url), 'utf8');
   for (const look of ['chỗ ngắm hoàng hôn ở đâu', 'xe buýt đêm', 'bảo tàng ở đâu', 'quán bar ở đâu']) { assert.ok(guide.includes(`"${look}"`), look); assert.ok(!(await ask(look)).ai, look); }
   assert.ok(guide.includes('"xe buýt số [26A] có qua [Chợ Đỏ] không"'));
   assert.ok(!(await ask('xe buýt số 26A có qua Chợ Đỏ không')).ai);

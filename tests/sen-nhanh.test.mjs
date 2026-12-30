@@ -91,7 +91,7 @@ test('câu đời thường không bị hiểu lầm', () => {
 
 test('các dạng câu tra cứu dặn AI dùng đều được hiểu', async () => {
   const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../supabase/functions/_chung/sen-nao.ts', import.meta.url), 'utf8');
   const forms = [...source.match(/^look: .*$/m)[0].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\[([^\]/]+)[^\]]*\]/g, '$1'));
   assert.ok(forms.length > 12);
   for (const q of forms) assert.ok(isEmergency(q) || suggestAsked(q) || phraseAsked(q) || busAsked(q) || nightBusAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q) || wantedPlace(q) || tripAsked(q) || eventsAsked(q) || newsAsked(q), q);
