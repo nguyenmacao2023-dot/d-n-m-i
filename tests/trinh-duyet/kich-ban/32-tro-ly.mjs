@@ -329,4 +329,50 @@ export default [
     await page.locator('.sen-mic').waitFor({ state: 'hidden' });
     x.same(await page.evaluate(() => window.mics.filter((m) => m.on).length), 0, 'Micro còn mở');
   }],
+  ['trò chuyện liên tục: máy chia câu thành nhiều khúc, chưa chốt: gửi đủ cả câu, không gửi mỗi khúc cuối', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await page.click('#sheet [data-always]');
+    await hearing(page);
+    await page.evaluate(() => window.mics.at(-1).onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'chuyện lạ lùng này' }], { isFinal: false }), Object.assign([{ transcript: ' kể sao cho hết' }], { isFinal: false })] }));
+    x.same(await page.locator('.sen-bubble').textContent(), '“chuyện lạ lùng này kể sao cho hết…”', 'Đang nói mà chỉ hiện khúc cuối');
+    await page.locator('.sen-bubble .sen-said').waitFor();
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'chuyện lạ lùng này kể sao cho hết', 'Gửi thiếu câu');
+  }],
+  ['nói xong mà máy chưa chốt: bảo máy chốt rồi gửi bản đã chốt, không gửi bản nghe nháp', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.SpeechRecognition.prototype.stop = function () { this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'bản chốt nghe rất kỳ lạ' }], { isFinal: true })] }); this.abort(); }; });
+    const draft = () => page.evaluate(() => window.mics.at(-1).onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'bản nháp nghe rất kỳ' }], { isFinal: false })] }));
+    await talk(page);
+    await page.click('#sheet [data-mic]');
+    await draft();
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(await page.locator('#sheet .sen-me').allTextContents().then((all) => all.join('|')), 'bản chốt nghe rất kỳ lạ', 'Bấm micro: gửi bản nháp hoặc gửi hai lần');
+    await page.click('#sheet [data-always]');
+    await hearing(page);
+    await draft();
+    await page.locator('.sen-bubble .sen-said').waitFor();
+    x.same(x.s.state.senAsked.messages.filter((m) => m.role === 'user').map((m) => m.content).join('|'), 'bản chốt nghe rất kỳ lạ|bản chốt nghe rất kỳ lạ', 'Nghe liên tục: gửi bản nháp hoặc gửi hai lần');
+  }],
+  ['câu nói: chọn cách nghe có tên chỗ quen, viết lại tên chép sai; AI được báo là câu nghe, kèm các cách nghe khác', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    const hear = (...ways) => page.evaluate((ways) => { const mic = window.mics.at(-1); mic.onresult({ resultIndex: 0, results: [Object.assign(ways.map((transcript) => ({ transcript })), { isFinal: true })] }); mic.abort(); }, ways);
+    await talk(page);
+    x.same(await page.evaluate(() => { document.querySelector('#sheet [data-mic]').click(); return window.mics.at(-1).maxAlternatives; }), 5, 'Chỉ xin máy một cách nghe');
+    await hear('xe nào đi sen nát', 'xe nào đi senado');
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(await page.locator('#sheet .sen-me').first().textContent(), 'xe nào đi senado', 'Không chọn cách nghe có tên chỗ');
+    x.same(x.s.state.senAsked, undefined, 'Tra được mà vẫn gọi AI');
+    await page.click('#sheet [data-mic]');
+    await hear('chuyện lạ ở phai chi cây kể sao', 'chuyện lạ ở phải chi kể sao');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'chuyện lạ ở Fai Chi Kei kể sao', 'Tên chỗ vẫn để nguyên chữ chép sai');
+    x.same(JSON.stringify(x.s.state.senAsked.spoken), '["chuyện lạ ở phải chi kể sao"]', 'AI không biết các cách nghe khác');
+    await ask(page, 'chuyện lạ gõ tay kể sao');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
+    x.same(x.s.state.senAsked.spoken, undefined, 'Câu gõ tay mà báo là câu nói');
+  }],
 ];

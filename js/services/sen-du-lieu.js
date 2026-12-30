@@ -19,12 +19,13 @@ import { searchListings, countUnread } from './marketplace.js';
 import { countMessages } from './chat.js';
 import { inMacao, metres, loadBus } from './bus.js';
 import { PHRASES } from '../data/phrases.js';
-import { SOS_LINES, officesNamed, getOffice } from '../data/gov-places.js';
+import { SOS_LINES, officesCalled, getOffice } from '../data/gov-places.js';
 import { TASKS } from '../data/gov-tasks.js';
 import { nearVi } from '../core/jyutping.js';
 import { findSpot, placeAsked, spotNear, zoneAround, loadSpots, detailAsked, typedFor } from './sen-cho-nao.js';
 import { aboutThere } from '../core/sen-noi-thuong.js';
 export { hear } from './sen-cho-nao.js';
+export { namesHeard } from './sen-noi-xe.js';
 import { PLACES } from '../data/places.js';
 import { macauNow } from '../core/hours.js';
 import { zoneName } from './vn-map.js';
@@ -705,7 +706,7 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     const where = officeAsked(text);
     const sort = wantedPlace(text, about);
     // "công viên ở đâu" không phải "Bệnh viện công": hỏi cả loại nơi thì chỉ nhận cơ quan duy nhất có đúng cụm chữ đó trong tên.
-    let offices = where && !dataKind(text) ? officesNamed(where) : [];
+    let offices = where && !dataKind(text) ? officesCalled(where) : [];
     if (sort) offices = offices.filter((p) => ` ${bareWords(p.name)} `.includes(` ${where} `));
     const found = offices.length && (!sort || offices.length === 1) && office(offices[0], detailAsked(text));
     if (found) return found;

@@ -21,7 +21,9 @@ const answer = (status: number, body: unknown) => Response.json(body, { status, 
 const line = (v: unknown) => (typeof v === "string" ? v.replace(/[[\]]/g, "").trim().slice(0, 80) : ""); // AI hay chép cả ngoặc vuông của mẫu
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
 
-const HEDGE = 3500, HEDGE_GPT = 5000; // chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy
+// Chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy. Trước để 5 giây: 3 trong 6 câu bà con phải chờ 8 giây (đo 30/12/2026).
+const HEDGE = 2000, HEDGE_SLOW = 800, SLOW_FOR = 300000;
+const slowAt = new Map<string, number>(); // model → lần gần nhất nó chậm hơn model dự phòng: trong 5 phút sau thì gọi dự phòng sớm hơn nữa
 /** Phần "reply" đã nhận được, dù JSON chưa trọn. */
 function soFar(raw: string) {
   const part = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\[^])*)/)?.[1];
@@ -34,6 +36,7 @@ type Answer = { raw: () => string; more: () => Promise<boolean> };
 /** Gọi AI, xong khi chữ đầu tiên của câu trả lời đã tới. Trả rỗng hay lỗi thì ném mã lỗi. */
 async function open(model: string, messages: unknown[], temperature: number, signal: AbortSignal, again = true): Promise<Answer> {
   const gpt = isGpt(model);
+  const began = Date.now();
   const res = await fetch(`${API}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${gpt ? GPT_KEY ?? KEY : KEY}`, "content-type": "application/json" },
@@ -70,6 +73,7 @@ async function open(model: string, messages: unknown[], temperature: number, sig
   };
   while (!soFar(raw).trim()) if (!(await more())) break;
   if (!soFar(raw).trim()) throw new Error("no_answer");
+  console.info(`ai ${model} ${Date.now() - began} ms`); // chỉ tên model và số mili giây, để biết ai đang chậm
   return { raw: () => raw, more };
 }
 /** Model đứng trước hỏng thì gọi model kế; lâu quá thì cho hai bên chạy đua. */
@@ -78,14 +82,15 @@ async function quickest(messages: unknown[], temperature: number, quit: AbortSig
   const stops = [new AbortController(), new AbortController()];
   const first = open(model, messages, temperature, AbortSignal.any([stops[0].signal, quit])).then((answer) => ({ i: 0, answer }));
   let timer = 0;
-  const early = await Promise.race([first.catch(() => "failed" as const), new Promise<null>((done) => { timer = setTimeout(() => done(null), isGpt(model) ? HEDGE_GPT : HEDGE); })]);
+  const early = await Promise.race([first.catch(() => "failed" as const), new Promise<null>((done) => { timer = setTimeout(() => done(null), Date.now() - (slowAt.get(model) ?? 0) < SLOW_FOR ? HEDGE_SLOW : HEDGE); })]);
   clearTimeout(timer);
-  if (early && early !== "failed") return early.answer;
+  if (early && early !== "failed") { slowAt.delete(model); return early.answer; }
   if (!rest.length) return (await first).answer;
   const next = () => quickest(messages, temperature, AbortSignal.any([stops[1].signal, quit]), rest);
   if (early === "failed") return next();
   const won = await Promise.any([first, next().then((answer) => ({ i: 1, answer }))]);
   stops[1 - won.i].abort();
+  if (won.i) slowAt.set(model, Date.now());
   return won.answer;
 }
 
@@ -206,8 +211,11 @@ Deno.serve(async (req) => {
   const now = typeof input.now === "string" ? `\n\nTHÔNG TIN HÔM NAY: ${input.now.slice(0, 900)}` : "";
   // Bài pháp luật, thủ tục, địa điểm… ứng dụng tìm được cho câu này (js/services/sen-tra.js).
   const docs = typeof input.docs === "string" ? input.docs.trim().slice(0, 4000) : "";
+  // Câu người ta nói, trình duyệt chép ra chữ: hay sai tên chỗ, sai dấu. `spoken` là các cách máy nghe khác, có khi rỗng.
+  const ways = Array.isArray(input.spoken) ? input.spoken.filter((w: unknown) => typeof w === "string").slice(0, 3).map((w: string) => w.replace(/["\[\]\s]+/g, " ").trim().slice(0, 200)).filter(Boolean) : null;
+  const heard = ways ? `\n\nCÂU CUỐI do máy chép lại từ giọng nói nên hay sai chữ, sai dấu, nhất là tên chỗ ở Macao và số xe buýt. Đọc theo âm, đoán điều họ muốn hỏi rồi trả lời thẳng điều đó; đừng bám vào chữ sai, đừng đùa hay hỏi về chữ lạ.${ways.length ? ` Máy còn nghe thành: ${ways.map((w: string) => `"${w}"`).join("; ")}.` : ""} Không đoán ra thì reply đúng một câu: "Ý bạn là … hả?" với điều gần nhất, look để rỗng. Họ đang nghe chứ không đọc: nói tối đa 3 câu ngắn.` : "";
   const numbers = new Set([...docs.matchAll(/^\[(\d)\] /gm)].map((m) => Number(m[1])));
-  const asked = [{ role: "system", content: `${SYSTEM}${LANG[input.lang] && input.lang !== "vi" ? "" : HOW}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}` }, ...messages];
+  const asked = [{ role: "system", content: `${SYSTEM}${LANG[input.lang] && input.lang !== "vi" ? "" : HOW}\n\n${FORMAT}\nTrả lời bằng ${LANG[input.lang] ?? LANG.vi}, trừ khi người dùng viết bằng tiếng khác.${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
   const quit = new AbortController();
   const clock = setTimeout(() => quit.abort(), 30000);
   let ai: Answer;

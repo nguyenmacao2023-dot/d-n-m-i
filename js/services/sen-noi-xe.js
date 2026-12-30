@@ -98,6 +98,14 @@ export async function namesIn(text, loose = false) {
   }
   return found;
 }
+/** Để chọn giữa vài cách máy nghe: câu có bao nhiêu chữ là tên chỗ, chỉ tính tên đứng sau "đi", "tới", "ở"…, kẻo "đổi tiền ở đâu" thua "Đài Sơn ở đâu". */
+export async function namesHeard(text) {
+  const { byName } = await placeIndex();
+  const typed = wordsIn(text);
+  const names = await namesIn(text);
+  for (const [i, w] of typed.entries()) if (!names.some(([a, b]) => i >= a && i < b) && byName.has(fold(w)) && marksFit([w], byName.get(fold(w)).marked)) names.push([i, i + 1]);
+  return names.filter(([from]) => GOES.test(`${fold(typed[from - 1] ?? '')} `)).reduce((n, [from, to]) => n + to - from, 0);
+}
 /* Sai một hai chữ cái so với đúng một tên dài. */
 function nearly(key, byName) {
   const most = key.length >= 14 ? 2 : key.length >= 7 ? 1 : 0;

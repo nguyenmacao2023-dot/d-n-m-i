@@ -12,7 +12,7 @@ Tiếng Việt: Sen có giọng riêng (nữ dịu dàng, chủ chợ chọn ng�
 
 **Khi nào về giọng điện thoại:** chưa đăng nhập, hết lượt, quá 6 giây chưa có tiếng, mất mạng, máy chủ hỏng, hoặc `LIVE_READY.giong` còn `false`.
 
-**Vì sao có mức mỗi ngày:** gói Vercel miễn phí cho 4 giờ máy một tháng, dùng chung với tin tức, thời tiết, thẻ chia sẻ. Quá mức thì các hàm bị khóa tới 30 ngày. Đo ngày 29/12/2026: 413 chữ cái ra 50 giây tiếng, tốn 32 giây máy; 4.000 chữ mỗi ngày là khoảng 2,7 giờ một tháng.
+**Vì sao có mức mỗi ngày:** gói Vercel miễn phí cho 4 giờ máy một tháng, dùng chung với tin tức, thời tiết, thẻ chia sẻ. Quá mức thì các hàm bị khóa tới 30 ngày. Đo ngày 29/12/2026 với 10 bước tạo tiếng: 413 chữ cái ra 50 giây tiếng, tốn 32 giây máy; 4.000 chữ mỗi ngày là khoảng 2,7 giờ một tháng. Từ 30/12/2026 còn 6 bước, nhẹ hơn khoảng 40%.
 
 **Riêng tư:** câu có hạn giấy tờ (`private`) hoặc khoảng cách tính từ chỗ người dùng đứng (`onDevice`) không rời khỏi máy, luôn đọc bằng giọng điện thoại. Các câu khác được gửi tới máy chủ của web để tạo tiếng, không ghi nhật ký, không lưu lại. Database chỉ đếm số chữ.
 
