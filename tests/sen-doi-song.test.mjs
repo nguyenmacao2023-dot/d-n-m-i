@@ -24,6 +24,7 @@ test('mỗi ý có nguồn chính thức, ngày đọc, và bài mở được',
 });
 
 const ASKED = {
+  'bao-so-8-xe-buyt': ['bão số 8 có xe buýt không', 'treo bão số 8 thì xe buýt nghỉ hả', 'bão số 8 tàu điện có chạy không', 'treo gió số 8 xe bus chạy tới mấy giờ'],
   'gio-lam': ['một ngày làm mấy tiếng là đúng luật', 'luật macao làm bao nhiêu giờ một tuần', 'làm 12 tiếng một ngày có đúng luật không', 'ngày làm 10 tiếng có sai luật ko'],
   'nghi-giua-ca': ['giữa ca được nghỉ bao lâu', 'làm liên tục mấy tiếng thì được nghỉ', 'nghỉ trưa được bao nhiêu phút theo luật'],
   'tang-ca': ['tăng ca tính tiền sao', 'làm thêm giờ được trả bao nhiêu', 'tăng ca nhân mấy', 'chủ không trả tiền tăng ca', 'tiền làm thêm giờ tính thế nào'],

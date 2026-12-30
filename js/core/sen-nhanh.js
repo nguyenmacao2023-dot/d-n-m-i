@@ -528,7 +528,10 @@ export function nightBusAsked(text) {
   if (said.split(' ').length > 10 || /(?<!\p{L})ca đêm/iu.test(text.normalize('NFC')) || /\b(lam|tan|tang) ca\b|\b(tu|ra|ve|toi|den|di|dap)\b/.test(said)) return false;
   return /\b(xe buyt|xe bus|bus|tuyen|xe (nao|gi|dem|chay))\b/.test(said) && /\b24 ?(?:gio|h|tieng|24)\b|\b(ca|suot|qua|nua) dem\b|\b(xe|bus|buyt|chay|tuyen) (ban )?(dem|khuya)\b/.test(said);
 }
+/** "đi Wynn Palace mà không phải qua Quan Áp": dữ liệu trạm không tránh được nơi nào, để Sen nghĩ. */
+export const AVOIDS = /\b(?:ma|nhung) (?:khong|dung|khoi) (?:(?:phai|can|di|muon|bi) )*(?:qua|ngang|ghe) (?!(?:tram|dau|cho nao|duoc)\b)[§\w]/;
 export function tripAsked(text) {
+  if (AVOIDS.test(fold(text).replace(/[^a-z0-9]+/g, ' '))) return null;
   const typed = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   // "Ba Ngọn Đèn" không phải "đến", "di tích" không phải "đi": có dấu mà khác thì không phải chữ nối.
   const marked = typed.some((w) => fold(w) !== w);

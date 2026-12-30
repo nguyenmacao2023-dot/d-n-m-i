@@ -247,3 +247,81 @@ test('"Đại lộ 1 tháng 5" là tên đường, không phải ngày lễ', as
   forgetPlace(); assert.match((await ask('từ quan áp tới đại lộ 1 tháng 5 đi xe gì')).text, /Đón xe|đi bộ từ/);
   forgetPlace(); assert.match((await ask('1 tháng 5 đi làm được tính lương sao')).text, /[Ll]ương/);
 });
+test('hỏi gọn về một tuyến, số xe đứng trước: giờ, tối khuya, bến đầu cuối, giá vé, lộ trình, qua cầu, đổi đường', async () => {
+  const wrong = [];
+  for (const [list, want] of [
+    [['xe 26A chuyến cuối mấy giờ', 'xe 26A chuyến đầu mấy giờ', 'xe 3 chuyến cuối là mấy giờ vậy', 'xe 25B chuyến sớm nhất mấy giờ', 'số 3 chuyến cuối mấy giờ', '26A chuyến cuối mấy giờ', 'xe 26A hoạt động tới mấy giờ', 'xe 26A bắt đầu mấy giờ', 'xe 26A khi nào hết', 'xe 26A lúc nào hết chuyến', 'chuyen cuoi cua xe 26A la may gio', 'xe buýt số 5 chuyến chót mấy giờ', 'xe 26A chuyến cuối cùng lúc nào ạ', 'sen ơi xe 26A chuyến cuối mấy giờ vậy', 'xe 26A chuyến cuối'], /[Gg]iờ chạy.*\d\d:\d\d – \d\d:\d\d/s],
+    [['xe 26A tối nay còn không', 'xe 26A có chạy ban đêm không', 'xe 26A khuya có chạy không', 'xe 26A ban đêm còn chạy không', 'xe 26A buổi tối có chạy không'], /lúc \d\d:\d\d xe 26A (?:có|không) chạy/],
+    [['xe 26A bắt đầu từ đâu', 'xe 26A khởi hành ở đâu', 'xe 26A đi vòng hay đi thẳng', 'xe 26A có chạy vòng không', 'xe 26A trạm đầu trạm cuối ở đâu'], /bến đầu/],
+    [['xe 25 có chạy vòng không'], /vòng/],
+    [['xe 26A có quay lại không', 'xe 26A có chạy ngược lại không'], /chiều ngược lại xe 26A chạy từ/],
+    [['xe 26A giá bao nhiêu', 'xe 26A bao nhiêu tiền', 'đi xe 26A hết bao nhiêu', 'đi xe 26A mấy đồng', 'vé xe 26A bao nhiêu', 'xe 26A mấy đồng một lượt'], /6 MOP/],
+    [['xe 26A là xe đi đâu', 'xe 26A từ đâu tới đâu', 'xe 26A', '26A', 'xe 26A chạy từ đâu đến đâu', 'xe 26A ngang qua sòng nào', 'xe 26A có qua sòng nào không', 'xe 26A đi ngang khách sạn nào', 'cho mình hỏi xe 26A', 'xe 26A qua khu nào'], /xe 26A chạy từ .* qua \d+ trạm/],
+    [['xe 26A có qua cầu không', 'xe 26A có qua biển không', 'xe 26A có chạy qua cầu không'], /^Dạ có, xe 26A chạy từ bán đảo Macao qua/],
+    [['xe 5 có qua cầu không'], /^Dạ không, xe 5 chỉ chạy bên/],
+    [['xe 26A sao không thấy tới', 'sao xe 26A lâu tới vậy', 'xe 26A tới trễ quá', 'chờ xe 26A hoài không thấy'], /không có vị trí xe thật/],
+    [['xe 60 hôm nay có đổi đường không', 'xe 61 có đổi lộ trình không', 'xe 60 có đổi trạm không'], /Khu A đô thị mới/],
+    [['xe 5 có đổi lộ trình không', 'xe 5 hôm nay có đổi đường không'], /chưa thấy thông báo/],
+    [['xe 26A còn chạy nữa không hay bỏ rồi', 'nghe nói xe 26A bỏ rồi hả', 'xe 26A bỏ chưa'], /xe 26A/],
+    [['xe 999 chuyến cuối mấy giờ'], /không thấy tuyến 999/],
+  ]) for (const q of list) { forgetPlace(); const t = (await ask(q)).text; if (!want.test(t)) wrong.push(`${q} → ${t.slice(0, 140)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('câu có số nhưng không hỏi về tuyến xe thì để yên', async () => {
+  for (const q of ['xe 7 chỗ giá bao nhiêu', '3 giờ chiều', '26', 'phòng 26A bao nhiêu tiền', 'xe 16 chỗ đi tour', 'bán xe 150 cc', 'xe 3 bánh giá bao nhiêu', 'nhà số 5 bao nhiêu tiền', 'visa 26A là gì', 'lầu 3 căn 5B giá bao nhiêu']) {
+    forgetPlace(); assert.doesNotMatch((await ask(q)).text, /tuyến|xe (?:7|3|26A?|16|150|5B?) |MOP một lượt/, q);
+  }
+});
+test('thông báo đổi đường chỉ kể trong những ngày còn hiệu lực', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-24T04:00:00Z') });
+  assert.match((await ask('xe 26A hôm nay có đổi giờ không')).text, /Đêm 24\/12, chuyến cuối kéo dài/);
+  forgetPlace(); t.mock.timers.setTime(Date.parse('2026-12-28T04:00:00Z'));
+  assert.match((await ask('xe 26A hôm nay có đổi giờ không')).text, /chưa thấy thông báo/);
+});
+test('hỏi chung về xe buýt Macao: mấy giờ hết, mấy tuyến, xe nào qua cầu, lỡ chuyến cuối', async () => {
+  const wrong = [];
+  for (const [list, want] of [
+    [['xe buýt mấy giờ hết', 'xe buýt chạy tới mấy giờ', 'xe buýt macao chạy từ mấy giờ tới mấy giờ', 'mấy giờ sáng mới có xe', 'mấy giờ có chuyến xe đầu tiên', 'chuyến xe buýt cuối cùng là mấy giờ', '12 giờ đêm còn xe buýt không', 'mấy giờ hết xe buýt', 'lỡ chuyến cuối rồi làm sao', 'đêm khuya về nhà đi xe gì', 'xe buýt mấy giờ bắt đầu chạy'], /6 giờ sáng.*N1A: /s],
+    [['macao có bao nhiêu tuyến xe buýt', 'xe buýt macao có những số nào', 'có bao nhiêu tuyến xe buýt', 'ở macao có mấy tuyến xe bus'], /có 9\d tuyến xe buýt.*N1A/s],
+    [['xe nào chạy qua cầu', 'những xe nào qua cầu', 'xe buýt nào qua cầu vậy sen'], /từ bán đảo.*26A/],
+  ]) for (const q of list) { forgetPlace(); const t = (await ask(q)).text; if (!want.test(t)) wrong.push(`${q} → ${t.slice(0, 140)}`); }
+  assert.deepEqual(wrong, []);
+});
+test('lời "đa số xe chạy từ khoảng 6 giờ sáng tới nửa đêm" còn đúng với bảng giờ', async () => {
+  const { loadBus } = await import('../js/services/bus.js'); const { runsWhen, macaoNow } = await import('../js/services/xe-gio.js');
+  const day = (await loadBus()).routes.filter((r) => !/^N\d/.test(r.id)).map((r) => runsWhen(r, { ...macaoNow(), clock: '12:00' })).filter((x) => x?.first);
+  assert.ok(day.filter((x) => x.first >= '05:30' && x.first <= '07:00').length / day.length > 0.8);
+  assert.ok(day.filter((x) => x.last >= '23:00' || x.last <= '01:30').length / day.length > 0.6);
+});
+test('so hai xe cùng tới một nơi, "bán đảo" là một phía, tàu điện không tới thì nói không', async () => {
+  for (const [q, want] of [['xe 25 với 26 xe nào tới venetian', /tuyến 25 .*Venetian.*tuyến 26 .*Venetian/s], ['xe 3 hay 26A đi venetian nhanh hơn', /tuyến 3 không.*tuyến 26A có/s], ['đi venetian xe 25 hay 26A', /tuyến 25 .*Venetian.*tuyến 26A .*Venetian/s], ['từ hắc sao bản tới venetian đi xe 25 hay 26a', /xe 25 .*xe 26A /s],
+    ['xe nào từ bán đảo qua taipa', /Đón xe/], ['có xe nào đi thẳng từ bán đảo ra coloane không', /Đón xe/], ['tàu điện có tới quan áp không', /^Dạ tàu điện không tới/], ['tàu điện có qua bán đảo không', /Barra/],
+    ['đi bộ bao xa thì có trạm xe', /trạm gần chỗ bạn/], ['đi galaxy xuống đâu gần nhất', /Trạm gần Galaxy/], ['từ cam lùng đi mgm cotai mất bao nhiêu tiền xe', /6 MOP/], ['đi làm giấy tờ ở pac on xe nào', /gần Bắc An/]]) {
+    forgetPlace(); assert.match((await ask(q)).text, want, q);
+  }
+  forgetPlace(); assert.doesNotMatch((await ask('xe nào đi vòng quanh macao')).text, /chưa biết/);
+  forgetPlace(); assert.doesNotMatch((await ask('đi taxi từ cam lùng ra venetian hết bao nhiêu tiền xe')).text, /6 MOP/);
+});
+test('xe số mấy tới một nơi thắng câu soạn sẵn; bão số 8; đường, đại lộ; ga ở đâu; ứng dụng xem xe; qua cả hai nơi', async () => {
+  const wrong = [];
+  for (const [list, want] of [
+    [['xe 701x đi hoành cầm được không', 'xe 701X có tới hoành cầm không'], /tuyến 701X có dừng gần/],
+    [['bão số 8 có xe buýt không', 'bão số 8 xe buýt có chạy không', 'treo bão số 8 thì xe buýt nghỉ hả', 'bão 8 có tàu điện không', 'mưa bão số 8 còn xe về không', 'bão số 8 xe bus ngừng lúc nào'], /ngừng.*30 phút/s],
+    [['đường almirante lacerda có xe gì', 'gần đường almirante lacerda có trạm nào'], /Almirante Lacerda/],
+    [['ở đại lộ horta e costa đi venetian xe nào', 'từ đường horta e costa về venetian'], /Đón xe/],
+    [['mùng 1 tết có xe buýt không', 'ngày lễ có xe buýt không', 'tết có xe buýt chạy không'], /nghỉ|không chạy/],
+    [['ga barra ở đâu', 'ga tàu điện cotai west nằm ở đâu'], /trạm gần ga (?:Barra|Cotai West)/],
+    [['app xem xe buýt tên gì', 'xem giờ xe tới ở đâu'], /Bus Traveling/],
+    [['xe nào đi qua cả lisboa lẫn venetian', 'xe nào ghé cả chợ đỏ và venetian'], /Đón xe/],
+    [['mình ở khu công viên iao hon đi bệnh viện kiến giang'], /Đón xe|đi bộ từ/],
+  ]) for (const q of list) { forgetPlace(); const t = (await ask(q)).text; if (!want.test(t)) wrong.push(`${q} → ${t.slice(0, 140)}`); }
+  assert.deepEqual(wrong, []);
+  forgetPlace(); assert.doesNotMatch((await ask('đi xe gì tới wynn palace mà không phải qua quan áp')).text, /gần Cửa khẩu/);
+  forgetPlace(); assert.doesNotMatch((await ask('bão số 8 có phải đi làm không')).text, /tàu điện/);
+  forgetPlace(); assert.doesNotMatch((await ask('qua hoành cầm cần visa không')).text, /tuyến 701X/);
+});
+test('"xe 26A có đi từ A tới B không" vẫn chỉ đường đủ, không trả lời nửa câu', async () => {
+  assert.match((await ask('xe 26a có đi từ chợ đỏ tới venetian không')).text, /Đón xe 26A ở trạm/);
+  forgetPlace(); assert.match((await ask('xe 26a có đi venetian không')).text, /tuyến 26A có dừng gần/);
+  forgetPlace(); assert.match((await ask('từ đường 1 tháng 5 về cam lùng')).text, /Đón xe/);
+});
