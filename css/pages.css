@@ -698,3 +698,16 @@ p.store-place { cursor: default; }
   .price-edit [name=n] { grid-column: 1 / -1; }
 }
 .price-list b { flex: none; }
+
+/* Thiệp của Sen (#/thiep). Tấm thiệp là một canvas 1080×1350 thu nhỏ theo bề ngang trang; màu thiệp nằm trong ảnh nên giống nhau ở nền sáng và nền tối. */
+.thiep-chips { justify-content: flex-start; padding: 4px 0; }
+.thiep-chips .chip { min-height: 44px; padding: 6px 14px; border-radius: 22px; box-shadow: var(--shadow); white-space: normal; text-align: left; }
+.thiep-chips .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.thiep-h { margin: 12px 0 2px; font-size: 15px; font-weight: 600; }
+.thiep-lead { margin-bottom: 12px; font-size: 16px; font-weight: 500; }
+.thiep-card { display: block; width: 100%; max-width: 420px; height: auto; aspect-ratio: 4 / 5; margin: 14px auto 16px; border-radius: 26px; background: #a81f16; box-shadow: 0 10px 26px rgb(0 0 0 / .18); }
+.thiep-note textarea { overflow-wrap: anywhere; }
+.thiep-do { flex-wrap: wrap; }
+.thiep-do .btn { flex: 1 1 130px; min-height: 48px; }
+.thiep-do [aria-disabled=true] { opacity: .6; }
+.thiep > .btn-block { margin-top: 10px; }

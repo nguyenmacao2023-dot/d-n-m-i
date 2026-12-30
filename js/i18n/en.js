@@ -4625,6 +4625,28 @@ export default {
   'tq.about': '{n} phrases a day, about 2 minutes. A wrong answer costs nothing: just try again. The Latin line is Jyutping; numbers are tones.',
   'tq.onlyHere': 'Your progress stays on this device only and is not sent anywhere.',
   'tq.hidden': 'The meaning shows once you answer correctly',
+  // Thiệp của Sen (#/thiep)
+  'thiep.title': 'Cards from Sen',
+  'thiep.pickDay': 'Pick an occasion',
+  'thiep.pickTongue': 'What language do they speak?',
+  'thiep.dip.tet': 'Lunar New Year',
+  'thiep.dip.nam-moi': 'New Year',
+  'thiep.dip.lebaran': 'Lebaran',
+  'thiep.dip.giang-sinh': 'Christmas',
+  'thiep.dip.sinh-nhat': 'Birthday',
+  'thiep.dip.cam-on': 'Thank you',
+  'thiep.note': 'Your own note (optional)',
+  'thiep.notePh': 'Write your note…',
+  'thiep.count': '{n}/{max} characters',
+  'thiep.send': 'Send in a message',
+  'thiep.save': 'Save picture',
+  'thiep.copy': 'Copy card link',
+  'thiep.hint': 'For a Chinese boss or an Indonesian friend: the card shows the greeting in their language.',
+  'thiep.onlyHere': 'The card is drawn on your phone. Your note is only in the picture, never in the link.',
+  'thiep.got': 'Someone sent you a card.',
+  'thiep.make': 'Make your own card',
+  'thiep.failed': 'Could not make the card. Please try again.',
+  'thiep.alt': 'A card with Sen the cat and the greeting: {wish}.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

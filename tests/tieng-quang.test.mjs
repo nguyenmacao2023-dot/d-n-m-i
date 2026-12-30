@@ -157,7 +157,7 @@ test('dữ liệu hỏng trên máy thì coi như mới bắt đầu, không là
 });
 
 test('lối vào và công tắc: route, cờ, ô ở Đời sống và Tất cả chức năng, dòng ở trang Câu nói; không có phần nhận giọng nói', () => {
-  assert.match(read('js/core/config.js'), /const LIVE_READY = \{[^}]*quangMoiNgay: true \}/);
+  assert.match(read('js/core/config.js'), /const LIVE_READY = \{[^}]*quangMoiNgay: true[ ,]/);
   assert.match(read('js/main.js'), /if \(hasFeature\('quangMoiNgay'\)\) route\('\/tieng-quang-moi-ngay'/);
   const fn = read('js/pages/functions.js');
   assert.ok(fn.includes("['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay']") && fn.includes("hasFeature('quangMoiNgay') && tile({ href: '#/tieng-quang-moi-ngay' }"));

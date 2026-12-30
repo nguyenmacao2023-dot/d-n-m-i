@@ -4625,6 +4625,28 @@ export default {
   'tq.about': 'Mỗi ngày {n} câu, khoảng 2 phút. Trả lời sai thì thử lại, không bị trừ gì. Dưới chữ Hán, dòng trên là cách đọc gần giống kiểu Việt, chỉ để tham khảo; dòng dưới là phiên âm Việt bính, số là thanh điệu.',
   'tq.onlyHere': 'Tiến độ chỉ nằm trên máy này, không gửi đi đâu.',
   'tq.hidden': 'Nghĩa hiện sau khi bạn trả lời đúng',
+  // Thiệp của Sen (#/thiep)
+  'thiep.title': 'Thiệp của Sen',
+  'thiep.pickDay': 'Chọn dịp',
+  'thiep.pickTongue': 'Người nhận nói tiếng gì?',
+  'thiep.dip.tet': 'Tết Nguyên đán',
+  'thiep.dip.nam-moi': 'Năm mới',
+  'thiep.dip.lebaran': 'Lebaran',
+  'thiep.dip.giang-sinh': 'Giáng sinh',
+  'thiep.dip.sinh-nhat': 'Sinh nhật',
+  'thiep.dip.cam-on': 'Cảm ơn',
+  'thiep.note': 'Lời nhắn riêng (không bắt buộc)',
+  'thiep.notePh': 'Viết lời nhắn của bạn…',
+  'thiep.count': '{n}/{max} ký tự',
+  'thiep.send': 'Gửi qua tin nhắn',
+  'thiep.save': 'Lưu ảnh',
+  'thiep.copy': 'Chép đường dẫn thiệp',
+  'thiep.hint': 'Gửi cho chủ người Hoa hay bạn Indonesia: thiệp tự hiện lời chúc bằng tiếng của họ.',
+  'thiep.onlyHere': 'Thiệp được vẽ ngay trên máy bạn. Lời nhắn riêng chỉ nằm trong ảnh, không nằm trong đường dẫn.',
+  'thiep.got': 'Có người gửi bạn một tấm thiệp.',
+  'thiep.make': 'Làm thiệp của bạn',
+  'thiep.failed': 'Chưa làm được thiệp. Bạn thử lại nhé.',
+  'thiep.alt': 'Thiệp có hình mèo Sen và lời chúc: {wish}.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

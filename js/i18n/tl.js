@@ -4616,6 +4616,28 @@ export default {
   'tq.about': '{n} parirala kada araw, mga 2 minuto. Walang bawas kapag mali: subukan lang ulit. Sa Ingles ipinapakita ang kahulugan. Jyutping ang linyang Latin; tono ang mga numero.',
   'tq.onlyHere': 'Sa device na ito lang naka-save ang progreso mo at hindi ipinapadala kahit saan.',
   'tq.hidden': 'Lalabas ang kahulugan kapag tama ang sagot mo',
+  // Thiệp của Sen (#/thiep)
+  'thiep.title': 'Kard mula kay Sen',
+  'thiep.pickDay': 'Pumili ng okasyon',
+  'thiep.pickTongue': 'Anong wika ng padadalhan?',
+  'thiep.dip.tet': 'Lunar New Year',
+  'thiep.dip.nam-moi': 'Bagong Taon',
+  'thiep.dip.lebaran': 'Lebaran',
+  'thiep.dip.giang-sinh': 'Pasko',
+  'thiep.dip.sinh-nhat': 'Kaarawan',
+  'thiep.dip.cam-on': 'Salamat',
+  'thiep.note': 'Sarili mong mensahe (opsyonal)',
+  'thiep.notePh': 'Isulat ang mensahe mo…',
+  'thiep.count': '{n}/{max} character',
+  'thiep.send': 'Ipadala sa mensahe',
+  'thiep.save': 'I-save ang larawan',
+  'thiep.copy': 'Kopyahin ang link ng kard',
+  'thiep.hint': 'Para sa among Tsino o kaibigang Indonesian: ipinapakita ng kard ang pagbati sa wika nila.',
+  'thiep.onlyHere': 'Ginagawa ang kard sa telepono mo. Nasa larawan lang ang mensahe mo, wala sa link.',
+  'thiep.got': 'May nagpadala sa iyo ng kard.',
+  'thiep.make': 'Gumawa ng sarili mong kard',
+  'thiep.failed': 'Hindi nagawa ang kard. Pakisubukan ulit.',
+  'thiep.alt': 'Kard na may pusang si Sen at pagbati: {wish}.',
 };
 
 export const terms = {

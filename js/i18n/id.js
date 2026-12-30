@@ -4626,6 +4626,28 @@ export default {
   'tq.about': '{n} kalimat sehari, sekitar 2 menit. Salah jawab tidak apa-apa, coba lagi saja. Arti kalimat ditampilkan dalam bahasa Inggris. Baris huruf Latin adalah Jyutping, angkanya adalah nada.',
   'tq.onlyHere': 'Kemajuanmu hanya tersimpan di perangkat ini, tidak dikirim ke mana pun.',
   'tq.hidden': 'Arti muncul setelah kamu menjawab benar',
+  // Thiệp của Sen (#/thiep)
+  'thiep.title': 'Kartu dari Sen',
+  'thiep.pickDay': 'Pilih acara',
+  'thiep.pickTongue': 'Penerima berbahasa apa?',
+  'thiep.dip.tet': 'Imlek',
+  'thiep.dip.nam-moi': 'Tahun Baru',
+  'thiep.dip.lebaran': 'Lebaran',
+  'thiep.dip.giang-sinh': 'Natal',
+  'thiep.dip.sinh-nhat': 'Ulang tahun',
+  'thiep.dip.cam-on': 'Terima kasih',
+  'thiep.note': 'Pesan pribadi (boleh kosong)',
+  'thiep.notePh': 'Tulis pesanmu…',
+  'thiep.count': '{n}/{max} karakter',
+  'thiep.send': 'Kirim lewat pesan',
+  'thiep.save': 'Simpan gambar',
+  'thiep.copy': 'Salin tautan kartu',
+  'thiep.hint': 'Untuk majikan Tionghoa atau teman Vietnam: kartu menampilkan ucapan dalam bahasa mereka.',
+  'thiep.onlyHere': 'Kartu dibuat di ponselmu. Pesan pribadi hanya ada di gambar, tidak ada di tautan.',
+  'thiep.got': 'Seseorang mengirimimu kartu.',
+  'thiep.make': 'Buat kartumu sendiri',
+  'thiep.failed': 'Kartu belum bisa dibuat. Coba lagi.',
+  'thiep.alt': 'Kartu bergambar kucing Sen dengan ucapan: {wish}.',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
