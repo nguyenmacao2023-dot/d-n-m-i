@@ -19,7 +19,7 @@ export const CONSULS = [
   { id: 'cn', people: 'người Trung Quốc nội địa',
     name: 'Không có lãnh sự quán, vì Macao thuộc Trung Quốc',
     address: '', tel: '', hours: '',
-    more: ['Giấy thông hành Hồng Kông, Macao và ký chú lưu trú để đi làm (逗留签注): làm ở cơ quan quản lý xuất nhập cảnh của công an trong nội địa, nơi nào cũng nộp được; đi theo công ty lao vụ thì cần thư của công ty lao vụ', 'Chuyện lương, hợp đồng, bị đuổi việc ở Macao: Cục Lao động Macao, như mọi lao động ngoài Macao'],
+    more: ['Giấy thông hành đi lại Hồng Kông, Macao (tên tiếng Trung: 往来港澳通行证, không phải 回乡证) và ký chú lưu trú để đi làm (逗留签注): làm ở cơ quan quản lý xuất nhập cảnh của công an trong nội địa, nơi nào cũng nộp được; đi theo công ty lao vụ thì cần thư của công ty lao vụ', 'Chuyện lương, hợp đồng, bị đuổi việc ở Macao: Cục Lao động Macao, như mọi lao động ngoài Macao'],
     does: 'giấy thông hành và ký chú do công an nội địa cấp',
     src: 'https://www.gov.cn/zhengce/202305/content_6853165.htm' },
 ];

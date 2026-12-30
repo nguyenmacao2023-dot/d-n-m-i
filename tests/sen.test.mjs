@@ -212,11 +212,11 @@ test('mục lục cách dùng gửi cho mọi thứ tiếng; người hỏi ti�
     assert.match(system(), name, tongue);
     assert.match(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/, tongue);
   }
-  // Sổ lãnh sự của ba cộng đồng bạn chỉ gửi khi người hỏi không dùng tiếng Việt.
+  // Sổ lãnh sự của ba cộng đồng bạn luôn được gửi.
   await ask(undefined, { tongue: 'tl' });
   assert.match(system(), /SỔ LÃNH SỰ\nngười Philippines: [^\n]*2875 7111[^\n]*6687 2509[^\n]*\nngười Indonesia: [^\n]*\+852 3651 0200/);
   await ask();
-  assert.doesNotMatch(system(), /SỔ LÃNH SỰ/);
+  assert.match(system(), /SỔ LÃNH SỰ\nngười Philippines: /); // ứng dụng không đoán ra tiếng thì AI vẫn có sổ
   // AI tự báo tiếng của người hỏi; chỉ nhận mã có trong danh sách.
   model = says(JSON.stringify({ reply: 'Halo!', topic: '', look: '', offer: '', use: [], lang: 'id' }));
   assert.equal((await ask()).lang, 'id');

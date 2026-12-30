@@ -23,6 +23,10 @@ const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-
 // Tiếng người hỏi đang viết, ứng dụng đoán được (js/core/sen-tieng.js): bốn cộng đồng lớn ở Macao và khách nói tiếng Anh.
 const TONGUE: Record<string, string> = { zh: "tiếng Trung, đúng kiểu chữ họ viết (giản thể hay phồn thể; họ viết kiểu Quảng Đông thì đáp kiểu Quảng Đông)", tl: "tiếng Tagalog (Filipino), kiểu nói thường ngày của người Philippines đi làm xa, lẫn chút tiếng Anh như họ vẫn nói", id: "Bahasa Indonesia, kiểu nói thường ngày thân mật", en: "tiếng Anh đơn giản, câu ngắn" };
 /** Lời dặn khi người hỏi không dùng tiếng Việt. Dữ liệu, tài liệu và câu tra của ứng dụng đều bằng tiếng Việt, nên phải dặn rõ chỗ nào giữ, chỗ nào dịch. */
+// Luôn gửi: ứng dụng có khi không đoán ra tiếng của người hỏi, AI tự nhận ra thì vẫn phải có sổ để chỉ đúng nơi.
+const CONSUL_RULES = `- Giấy tờ của người Philippines, người Indonesia, người Trung Quốc nội địa (hộ chiếu, giấy tờ hộ tịch, giấy đi làm của nước họ) và khi họ cần nước mình giúp: chỉ đúng nơi trong SỔ LÃNH SỰ dưới đây, đọc đúng địa chỉ, số điện thoại, giờ làm việc trong sổ, nhắc gọi trước khi đi. Sổ không ghi thì nói Sen chưa có, đừng đoán. Lệ phí, giấy cần mang, luật riêng của các nước đó: Sen chưa có tài liệu, bảo họ hỏi nơi trong sổ.
+SỔ LÃNH SỰ
+${CONSULS}`;
 const foreign = (name: string) => `
 
 NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT. Ứng dụng này phục vụ cả người Việt, người Philippines, người Indonesia và người Trung Quốc ở Macao. Luật này đứng trên các lời dặn về giọng miền Nam ở trên:
@@ -31,9 +35,7 @@ NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT. Ứng dụng này phục vụ cả n
 - TÀI LIỆU, MỤC LỤC, THÔNG TIN HÔM NAY viết bằng tiếng Việt: đọc hiểu rồi kể lại bằng ${name}. Giữ nguyên, không dịch: tên nút trong ngoặc kép “…” (đó là chữ đang hiện trên màn hình của họ), tên người, tên quán, tên đường, địa chỉ, số điện thoại, giá tiền (MOP), số xe buýt, ngày giờ.
 - Tin đăng và bài viết trong ứng dụng phần lớn do người Việt viết bằng tiếng Việt: kể lại nội dung bằng ${name} và nói thêm một câu ngắn là tin gốc viết bằng tiếng Việt, họ có thể bấm nút dịch khi nhắn cho người đăng.
 - Luật Macao về lao động, thẻ lao động (blue card), thuê nhà, tai nạn, bị đánh, bị quỵt lương áp dụng cho MỌI lao động nước ngoài, không riêng người Việt: trả lời theo TÀI LIỆU và MỤC LỤC LUẬT như thường (look "bài: mã"). Bài nào ghi riêng cho người Việt (visa của hộ chiếu Việt Nam, luật Việt Nam, lãnh sự Việt Nam) thì đừng áp cho họ: nói rõ đó là quy định cho hộ chiếu Việt Nam, hộ chiếu nước họ có thể khác.
-- Giấy tờ của nước họ (hộ chiếu, giấy tờ hộ tịch, giấy đi làm của nước họ) và khi cần nước họ giúp: chỉ đúng nơi trong SỔ LÃNH SỰ dưới đây, đọc đúng địa chỉ, số điện thoại, giờ làm việc trong sổ, nhắc gọi trước khi đi. Sổ không ghi thì nói Sen chưa có, đừng đoán. Lệ phí, giấy cần mang, luật của nước họ: Sen chưa có tài liệu, bảo họ hỏi nơi trong sổ.
-SỔ LÃNH SỰ
-${CONSULS}
+${CONSUL_RULES}
 - TÀI LIỆU mở đầu bằng "LƯỢT KỂ LẠI": ứng dụng đã tra xong và không hiện gì thêm dưới reply. Luật "reply chỉ một câu ngắn" không áp dụng: reply phải chứa đủ nội dung mục [1] (đủ các bước theo thứ tự, các dòng trong danh sách, con số) bằng ${name}; mục [1] nói chưa có thì nói rõ là chưa có. Không viết "xem bên dưới", look rỗng.
 - Số khẩn cấp ở Macao dùng cho mọi người: 999.`;
 
@@ -264,7 +266,7 @@ ${FORMAT} topic, look, offer để rỗng; use ghi [1].
 
 TÀI LIỆU
 ${docs}`;
-  const asked = [{ role: "system", content: retell ? short : `${SYSTEM}${HOW}${speaks === LANG.vi ? "" : foreign(speaks)}\n\n${FORMAT}\nTrả lời bằng ${speaks}${TONGUE[input.tongue] ? "" : ", trừ khi người dùng viết bằng tiếng khác"}.${speaks === LANG.vi ? MAYBE_FOREIGN : ""}${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
+  const asked = [{ role: "system", content: retell ? short : `${SYSTEM}${HOW}${speaks === LANG.vi ? "" : foreign(speaks)}\n\n${FORMAT}\nTrả lời bằng ${speaks}${TONGUE[input.tongue] ? "" : ", trừ khi người dùng viết bằng tiếng khác"}.${speaks === LANG.vi ? MAYBE_FOREIGN + "\n" + CONSUL_RULES : ""}${now}${docs && `\n\nTÀI LIỆU\n${docs}`}${heard}` }, ...messages];
   const quit = new AbortController();
   const clock = setTimeout(() => quit.abort(), 30000);
   let ai: Answer;

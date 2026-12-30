@@ -175,7 +175,7 @@ async function money({ amount, from, to }) {
   const one = rate(data, from, to); // peso, rupiah có thể chưa có trong bản tỷ giá đang lưu
   if (!one) return text_(t('sen.data.noRates'), [card]);
   const value = amount * one;
-  const show = (n, code) => `${formatNumber(code === 'VND' ? Math.round(n / 1000) * 1000 : code === 'IDR' ? Math.round(n / 100) * 100 : Math.round(n * 100) / 100)} ${code}`;
+  const show = (n, code) => `${formatNumber(code === 'VND' ? Math.round(n / 1000) * 1000 : code === 'IDR' ? (n >= 100000 ? Math.round(n / 100) * 100 : Math.round(n)) : Math.round(n * 100) / 100)} ${code}`;
   return text_(t('sen.data.money', { from: show(amount, from), to: show(value, to) }), [card]);
 }
 /** Một MOP ra peso Philippines, rupiah Indonesia, khi nguồn có. */
