@@ -39,7 +39,8 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    goiY: gợi ý tin có sẵn cho người đang tìm; hàm push bản mới rồi listing_offers.sql, đã chạy trên Production ngày 28/12/2026.
    phongVien: doi_meo.sql, hàm push, van-phong, sen, viet-tin, viet-giup bản mới (công tắc từng bé và bé Phóng viên). banDoViet: ban_do_viet.sql. quanhDay: quanh_day.sql, rồi ban_do_dong.sql (24 loại, người làm nghề, Đi theo mình). Chạy đúng thứ tự đó; đã chạy trên Production ngày 28/12/2026.
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn.
-   quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt. */
+   quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt.
+   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên). Chưa chạy ở đâu; chạy trên Production rồi mới bật, để biểu mẫu sửa cửa hàng báo trước đúng điều database sẽ làm. */
 const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 
@@ -59,6 +60,8 @@ export const isDemo = readStore('demo', false) === true;
 export const canTryDemo = !isDemo && ENVIRONMENT === 'staging';
 /** Trang cửa hàng theo nghề, cho nổi và số liệu cần database thật đã chạy merchant_pages.sql. */
 export const hasShops = !isDemo && hasFeature('quanHang');
+/** Dấu xác minh mất cả khi đổi số điện thoại, địa chỉ, ghim, nghề (badge_reset.sql). */
+export const strictBadge = !isDemo && hasFeature('gioDau');
 
 export const CURRENCIES = ['MOP', 'VND', 'HKD', 'CNY', 'USD'];
 

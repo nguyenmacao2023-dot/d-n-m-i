@@ -1,7 +1,7 @@
 // Cửa hàng của tôi (#/tai-khoan/cua-hang), mở cửa hàng (#/mo-cua-hang) và sửa cửa hàng (#/cua-hang/:id/sua).
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
-import { AREAS, isDemo, hasShops } from '../core/config.js';
+import { AREAS, isDemo, hasShops, strictBadge } from '../core/config.js';
 import { DAY_NAMES } from '../core/hours.js';
 import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
@@ -61,7 +61,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
     body: html`${topBar({ title, back: store ? `#/cua-hang/${store.id}` : '#/tai-khoan/cua-hang' })}<form class="form card" novalidate data-store>
       ${store?.isHidden && notice(t('store.hidden'))}
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
-      ${field('name', t('store.name'), input('name', v.name, { max: LIMITS.storeName }), { required: true, hint: store?.isVerified ? t('store.nameVerified') : '' })}
+      ${field('name', t('store.name'), input('name', v.name, { max: LIMITS.storeName }), { required: true, hint: store?.isVerified ? t(strictBadge ? 'store.editVerified' : 'store.nameVerified') : '' })}
       ${field('storeType', t('store.type'), choices('storeType', types, v.storeType), { required: true })}
       ${field('area', t('field.area'), choices('area', AREAS.map((a) => [a.id, a.name]), v.area), { required: true })}
       ${hasShops && html`<label class="tick" data-field="areaOnly"><input type="checkbox" name="areaOnly" ${v.areaOnly ? 'checked' : ''}><span><b>${t('store.areaOnly')}</b><small>${t('store.areaOnlyHint')}</small></span><em class="error" id="err-areaOnly"></em></label>`}
