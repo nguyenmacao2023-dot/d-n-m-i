@@ -4623,6 +4623,7 @@ export default {
   'tq.review': '你已学完全部 {n} 句，现在是复习。答错过的句子优先复习。',
   'tq.about': '每天 {n} 句，约2分钟。答错可以重试，不扣分。拉丁字母为粤拼，数字表示声调。',
   'tq.onlyHere': '进度只保存在此设备上，不会发送到任何地方。',
+  'tq.hidden': '答对后显示意思',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

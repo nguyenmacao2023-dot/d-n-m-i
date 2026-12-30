@@ -266,6 +266,8 @@
 .tq-card { gap: 6px; min-height: 148px; }
 .tq-card .nh-han { margin-bottom: 6px; }
 .tq-read { display: grid; justify-items: center; gap: 2px; max-width: 100%; overflow-wrap: anywhere; }
+.tq-hidden { font-size: 14px; font-style: italic; line-height: 24px; opacity: .8; }
+.tq-card [data-mean] { line-height: 24px; }
 .tq-jp { color: var(--text-2); font-size: 16px; font-weight: 700; }
 .tq-acts { margin-top: 12px; }
 .tq-acts .btn[hidden] { display: none; }

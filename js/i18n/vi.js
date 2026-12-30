@@ -4623,6 +4623,7 @@ export default {
   'tq.review': 'Bạn đã học hết {n} câu, giờ là ôn lại. Câu từng trả lời sai được ôn trước.',
   'tq.about': 'Mỗi ngày {n} câu, khoảng 2 phút. Trả lời sai thì thử lại, không bị trừ gì. Dưới chữ Hán, dòng trên là cách đọc gần giống kiểu Việt, chỉ để tham khảo; dòng dưới là phiên âm Việt bính, số là thanh điệu.',
   'tq.onlyHere': 'Tiến độ chỉ nằm trên máy này, không gửi đi đâu.',
+  'tq.hidden': 'Nghĩa hiện sau khi bạn trả lời đúng',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

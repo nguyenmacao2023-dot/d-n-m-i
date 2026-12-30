@@ -4614,6 +4614,7 @@ export default {
   'tq.review': 'Natapos mo na ang lahat ng {n} parirala, kaya review na ngayon. Inuuna ang mga pariralang namali mo.',
   'tq.about': '{n} parirala kada araw, mga 2 minuto. Walang bawas kapag mali: subukan lang ulit. Sa Ingles ipinapakita ang kahulugan. Jyutping ang linyang Latin; tono ang mga numero.',
   'tq.onlyHere': 'Sa device na ito lang naka-save ang progreso mo at hindi ipinapadala kahit saan.',
+  'tq.hidden': 'Lalabas ang kahulugan kapag tama ang sagot mo',
 };
 
 export const terms = {

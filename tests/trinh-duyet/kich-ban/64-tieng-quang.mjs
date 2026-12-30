@@ -22,7 +22,8 @@ export default [
     const page = await x.open('#/tieng-quang-moi-ngay', { width: 360 });
     x.same(await page.locator('#main h1').innerText(), x.t('tq.title'));
     x.same(await stats(page), ['0', '0', '0/3']);
-    x.same([await han(page), await page.locator('#main [data-han]').getAttribute('lang'), await page.locator('#main .tq-jp').innerText(), await page.locator('#main [data-mean]').innerText()], ['你好', 'zh-Hant', 'nei5 hou2', 'Xin chào']);
+    x.same([await han(page), await page.locator('#main [data-han]').getAttribute('lang'), await page.locator('#main .tq-jp').innerText(), await page.locator('#main [data-mean-hidden]').innerText(), await page.locator('#main [data-mean]').count()], ['你好', 'zh-Hant', 'nei5 hou2', x.t('tq.hidden'), 0]);
+    const tall = await page.locator('#main .tq-card').evaluate((e) => e.getBoundingClientRect().height);
     x.ok((await page.locator('#main .tq-count').innerText()).includes(x.t('tq.step', { n: 1, total: 3 })), 'Câu 1/3');
     // Máy thử không có giọng Quảng Đông: ẩn nút Nghe và nói rõ vì sao.
     x.same([await page.locator('#main [data-say]').isVisible(), await page.locator('#main [data-no-voice]').innerText()], [false, x.t('tq.noVoice')]);
@@ -35,14 +36,17 @@ export default [
     x.same(await page.locator('#main [data-say-back]').innerText(), x.t('tq.wrong'));
     x.same([await stats(page), await page.locator('#main [data-next]').count(), await page.locator('#main [data-opt]:not([data-right])').isDisabled()], [['0', '0', '0/3'], 0, true]);
     x.same((await stored(page)).wrong, ['你好'], 'Câu sai được nhớ để ôn sau');
+    x.same(await page.locator('#main [data-mean]').count(), 0, 'Trả lời sai thì nghĩa vẫn giấu');
     await page.locator('#main [data-opt][data-right]').click();
     x.same(await page.locator('#main [data-say-back]').innerText(), x.t('tq.right'));
+    x.same([await page.locator('#main [data-mean]').innerText(), await page.locator('#main [data-mean-hidden]').count()], ['Xin chào', 0], 'Đúng rồi mới hiện nghĩa');
+    x.same(await page.locator('#main .tq-card').evaluate((e) => e.getBoundingClientRect().height), tall, 'Thẻ nhảy chiều cao khi hiện nghĩa');
     x.same(await stats(page), ['0', '1', '1/3']);
     x.same(await page.locator('#main [data-next]').innerText(), x.t('tq.next'));
     // Tải lại giữa buổi: học tiếp từ câu thứ hai, không phải làm lại.
     await page.reload();
     await page.locator('#main [data-han]').waitFor();
-    x.same([await han(page), await stats(page)], ['早晨', ['0', '1', '1/3']]);
+    x.same([await han(page), await stats(page), await page.locator('#main [data-mean]').count()], ['早晨', ['0', '1', '1/3'], 0]);
     x.same(await overflows(page), false, 'Tràn ngang 360 khi đang học');
     x.same(await page.locator('#main [data-opt], #main [data-next]').evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 44).length), 0, 'Nút quá thấp');
     await solve(page);
@@ -98,6 +102,7 @@ export default [
     const page = await x.open('#/tieng-quang-moi-ngay', { store: { 'tieng-quang': { lessons: 40, last: day(-1), streak: 40, known, wrong: ['我想請假', '埋單'], today: null } } });
     x.same(await page.locator('#main [data-review]').innerText(), x.t('tq.review', { n: total }));
     x.same([await stats(page), await han(page)], [['40', String(total), '0/3'], '埋單'], 'Câu từng sai đứng trước, theo thứ tự học');
+    x.same([await page.locator('#main [data-mean]').count(), await page.locator('#main [data-mean-hidden]').count()], [0, 1], 'Ôn lại cũng giấu nghĩa');
     await solve(page);
     x.same([await han(page), (await stored(page)).wrong], ['我想請假', ['我想請假']], 'Trả lời đúng ngay thì câu ra khỏi danh sách ôn');
     await solve(page);
@@ -111,14 +116,18 @@ export default [
   ['Tiếng Quảng mỗi ngày: nghĩa theo ngôn ngữ giao diện (Indonesia, Filipino xem nghĩa tiếng Anh); nền tối và cỡ chữ Rất to ở 360px không tràn, chữ không dưới 14px', async (x) => {
     for (const [lang, mean] of [['zh-CN', '你好'], ['en', 'Hello'], ['id', 'Hello'], ['tl', 'Hello']]) {
       const page = await x.open('#/tieng-quang-moi-ngay', { lang, width: 360, store: { theme: 'dark', textSize: 'rat-to' } });
-      x.same([await page.locator('#main h1').innerText(), await page.locator('#main [data-mean]').innerText(), await page.locator('#main [data-quiz] h2').innerText()], [x.t('tq.title', {}, lang), mean, x.t('tq.ask', {}, lang)], lang);
+      x.same([await page.locator('#main h1').innerText(), await page.locator('#main [data-mean-hidden]').innerText(), await page.locator('#main [data-quiz] h2').innerText()], [x.t('tq.title', {}, lang), x.t('tq.hidden', {}, lang), x.t('tq.ask', {}, lang)], lang);
       x.ok((await page.locator('#main [data-opt]').allInnerTexts()).includes(mean), `${lang}: lựa chọn đúng`);
       x.same(await page.locator('#main .say-vi').count(), 0, `${lang}: cách đọc kiểu Việt chỉ dành cho tiếng Việt`);
       x.same(await overflows(page), false, `${lang}: tràn ngang 360, chữ Rất to`);
       const small = await page.locator('#main .tq *').evaluateAll((all) => all.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => `${e.className} ${getComputedStyle(e).fontSize}`));
       x.same(small, [], `${lang}: chữ nhỏ hơn 14px`);
-      for (let i = 0; i < 3; i += 1) await solve(page);
+      await page.locator('#main [data-opt][data-right]').click();
+      x.same(await page.locator('#main [data-mean]').innerText(), mean, `${lang}: nghĩa sau khi trả lời đúng`);
+      await page.locator('#main [data-next]').click();
+      for (let i = 0; i < 2; i += 1) await solve(page);
       await page.locator('#main [data-done]').waitFor();
+      x.ok((await page.locator('#main [data-done] .tq-list').innerText()).includes(mean), `${lang}: màn chúc mừng vẫn hiện nghĩa`);
       x.same([await page.locator('#main [data-done] h2').first().innerText(), await overflows(page)], [x.t('tq.done', {}, lang), false], `${lang}: màn chúc mừng`);
     }
     // Câu dài nhất của kho vẫn nằm gọn trong thẻ ở 320px.

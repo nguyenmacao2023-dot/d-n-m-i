@@ -163,4 +163,6 @@ test('lối vào và công tắc: route, cờ, ô ở Đời sống và Tất c�
   assert.ok(fn.includes("['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay']") && fn.includes("hasFeature('quangMoiNgay') && tile({ href: '#/tieng-quang-moi-ngay' }"));
   assert.match(read('js/pages/phrases.js'), /hasFeature\('quangMoiNgay'\) && html`<a class="tq-line" href="#\/tieng-quang-moi-ngay">/);
   assert.doesNotMatch(read('js/pages/tieng-quang.js'), /SpeechRecognition|getUserMedia|raw\(/);
+  // Nghĩa trên thẻ câu chỉ được vẽ khi đã trả lời đúng; trước đó là dòng giữ chỗ.
+  assert.match(read('js/pages/tieng-quang.js'), /\$\{solved \? html`<p class="nh-mean" data-mean>\$\{p\[MEANING\]\}<\/p>` : html`<p class="nh-mean tq-hidden" data-mean-hidden>\$\{t\('tq\.hidden'\)\}<\/p>`\}/);
 });

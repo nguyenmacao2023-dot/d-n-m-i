@@ -4623,6 +4623,7 @@ export default {
   'tq.review': 'You have learned all {n} phrases, so this is revision now. Phrases you got wrong come first.',
   'tq.about': '{n} phrases a day, about 2 minutes. A wrong answer costs nothing: just try again. The Latin line is Jyutping; numbers are tones.',
   'tq.onlyHere': 'Your progress stays on this device only and is not sent anywhere.',
+  'tq.hidden': 'The meaning shows once you answer correctly',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

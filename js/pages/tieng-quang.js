@@ -20,13 +20,13 @@ const stats = ({ streak, known, done }) => html`<div class="tq-stats" data-stats
 const reading = (p) => html`${lang === 'vi' && html`<span class="say-vi">${nearVi(p[1])}</span>`}<b class="tq-jp" lang="yue-Latn">${p[1]}</b>`;
 const listen = (at, label = t('phrase.listen')) => html`<button class="btn btn-primary" data-say="${at}" hidden>${icon('volume-2')}<span>${label}</span></button>`;
 
-/** Một câu đang học: thẻ chữ to, nút Nghe, câu hỏi nhanh. picked: lựa chọn sai đã bấm (mờ đi); solved: đã trả lời đúng. */
+/** Một câu đang học: thẻ chữ to, nút Nghe, câu hỏi nhanh. Nghĩa trên thẻ chỉ hiện sau khi trả lời đúng (cả khi ôn lại), trước đó là một dòng mờ giữ chỗ để thẻ không nhảy chiều cao. picked: lựa chọn sai đã bấm (mờ đi); solved: đã trả lời đúng. */
 const lesson = (list, at, lessonNo, { missed = [], solved = false } = {}) => {
   const p = list[at];
   const isLast = at === list.length - 1;
   return html`<section class="tq-step" data-step="${at}" aria-label="${t('tq.step', { n: at + 1, total: list.length })}">
     <p class="tq-count">${t('tq.step', { n: at + 1, total: list.length })}</p>
-    <div class="card nh-card tq-card"><b class="nh-han" lang="zh-Hant" data-han>${p[0]}</b><p class="tq-read">${reading(p)}</p><p class="nh-mean" data-mean>${p[MEANING]}</p></div>
+    <div class="card nh-card tq-card"><b class="nh-han" lang="zh-Hant" data-han>${p[0]}</b><p class="tq-read">${reading(p)}</p>${solved ? html`<p class="nh-mean" data-mean>${p[MEANING]}</p>` : html`<p class="nh-mean tq-hidden" data-mean-hidden>${t('tq.hidden')}</p>`}</div>
     <div class="nh-acts tq-acts">${listen(at)}</div>
     <p class="muted tq-note" data-no-voice hidden>${t('tq.noVoice')}</p>
     <section class="card tq-quiz" data-quiz><h2>${t('tq.ask')}</h2>

@@ -4624,6 +4624,7 @@ export default {
   'tq.review': 'Kamu sudah mempelajari semua {n} kalimat, sekarang mengulang. Kalimat yang pernah salah diulang lebih dulu.',
   'tq.about': '{n} kalimat sehari, sekitar 2 menit. Salah jawab tidak apa-apa, coba lagi saja. Arti kalimat ditampilkan dalam bahasa Inggris. Baris huruf Latin adalah Jyutping, angkanya adalah nada.',
   'tq.onlyHere': 'Kemajuanmu hanya tersimpan di perangkat ini, tidak dikirim ke mana pun.',
+  'tq.hidden': 'Arti muncul setelah kamu menjawab benar',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
