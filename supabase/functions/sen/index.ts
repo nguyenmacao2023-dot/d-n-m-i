@@ -1,6 +1,6 @@
 // Trợ lý Sen: cách dùng ứng dụng, chuyện ở Macao theo tài liệu ứng dụng gửi kèm, và chuyện đời thường. Phải đăng nhập; có giới hạn lượt trong database (use_sen).
-// Trả lời bằng GPT khi có khóa gói GPT (SEN_GPT_KEY), hết gói hay lỗi thì GLM rồi DeepSeek trả lời thay; gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz).
-// Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_GPT_KEY, SEN_MODEL (model chính, mặc định gpt-6.1-sol khi có khóa GPT, không thì glm-5.4),
+// GLM trả lời, lỗi hay lâu quá thì DeepSeek trả lời thay, sau cùng tới GPT nếu có khóa gói GPT (SEN_GPT_KEY); gọi qua nơi bán lại XAI247 (khóa mua ở xai247.xyz).
+// Secret cần đặt: DEEPSEEK_API_KEY. Tùy chọn: SEN_GPT_KEY (khóa riêng, nên khóa chung hết tiền thì Sen vẫn trả lời được),
 // SEN_API_URL (địa chỉ gốc, mặc định https://xai247.xyz/v1; mua thẳng từ DeepSeek thì đặt https://api.deepseek.com).
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
@@ -11,9 +11,8 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const KEY = Deno.env.get("DEEPSEEK_API_KEY");
 const GPT_KEY = Deno.env.get("SEN_GPT_KEY");
 const isGpt = (model: string) => model.startsWith("gpt-");
-// Đo 26/12/2026 trên cùng nơi bán: GLM viết nhanh gấp ba DeepSeek, hiểu câu ngang nhau. Hai model khác nhau thì ít khi treo cùng lúc.
-// Theo thứ tự thử. SEN_MODEL mà gói đang mua không có thì còn hai model quen phía sau.
-const MODELS = [...new Set([Deno.env.get("SEN_MODEL") ?? (GPT_KEY ? "gpt-6.1-sol" : "glm-5.4"), "glm-5.4", "deepseek-v4.1-flash"])];
+// Theo thứ tự thử, chọn theo bài so tám model ngày 30/12/2026 (docs/SO-MODEL.md): GLM đúng nhất, DeepSeek 1214 đều nhất.
+const MODELS = ["glm-5.4", "deepseek-v4.1-flash-1214", ...(GPT_KEY ? ["gpt-6.1-sol"] : [])];
 const refused = new Set<string>(); // nơi bán đã từ chối (sai gói, sai tên): khỏi thử lại tới khi hàm khởi động lại
 const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/+$/, "");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-max-age": "86400" };
@@ -21,7 +20,7 @@ const answer = (status: number, body: unknown) => Response.json(body, { status, 
 const line = (v: unknown) => (typeof v === "string" ? v.replace(/[[\]]/g, "").trim().slice(0, 80) : ""); // AI hay chép cả ngoặc vuông của mẫu
 const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文" };
 
-// Chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy. Trước để 5 giây: 3 trong 6 câu bà con phải chờ 8 giây (đo 30/12/2026). GPT thường ra chữ đầu sau 1,7–2,6 giây: để sớm hơn thì gọi thừa.
+// Chừng này chưa có chữ nào thì gọi thêm model dự phòng, bên nào có chữ trước thì lấy. Trước để 5 giây: 3 trong 6 câu bà con phải chờ 8 giây (đo 30/12/2026). GLM và GPT thường ra chữ đầu sau 1,7–2,6 giây: để sớm hơn thì gọi thừa.
 const HEDGE = 2700, HEDGE_SLOW = 800, SLOW_FOR = 300000;
 const slowAt = new Map<string, number>(); // model → lần gần nhất nó chậm hơn model dự phòng: trong 5 phút sau thì gọi dự phòng sớm hơn nữa
 /** Phần "reply" đã nhận được, dù JSON chưa trọn. */

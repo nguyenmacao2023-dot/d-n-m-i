@@ -23,7 +23,7 @@ Làm trên staging trước, rồi mới làm trên Production.
 5. Đổi `sen: false` thành `sen: true` rồi đưa lên.
 
 Chỉ người đăng nhập mới trò chuyện được. Trần: 30 câu mỗi người một ngày, 500 câu cả ứng dụng một ngày.
-Trả lời qua XAI247 (`https://xai247.xyz/v1`): có `SEN_GPT_KEY` (khóa gói GPT) thì `gpt-6.1-sol` trả lời trước, hết gói hay lỗi thì tới `glm-5.4` rồi `deepseek-v4.1-flash`; không có khóa đó thì bắt đầu từ `glm-5.4`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi model chính bằng secret `SEN_MODEL`.
+Trả lời qua XAI247 (`https://xai247.xyz/v1`): `glm-5.4` trả lời trước, lỗi hay lâu quá thì `deepseek-v4.1-flash-1214`, sau cùng là `gpt-6.1-sol` nếu có `SEN_GPT_KEY` (khóa riêng của gói GPT). Chọn theo bài so trong `docs/SO-MODEL.md`. Khóa mua qua nơi bán lại thì đặt thêm secret `SEN_API_URL` và nêu tên nơi đó trong trang Quyền riêng tư, đổi thứ tự model thì sửa `MODELS` trong `supabase/functions/sen/index.ts` (secret `SEN_MODEL` cũ không còn dùng).
 
 ## Dạy Sen việc mới
 
@@ -75,6 +75,6 @@ Dạy thêm cách gọi: ghi vào `khac` của khu đó, hoặc thêm một mố
 ## Tốc độ trả lời
 
 - Hàm `sen` trả chữ dần khi ứng dụng gửi `stream: true`; ứng dụng bản cũ vẫn nhận trọn câu một lần.
-- Thứ tự: GPT (nếu có `SEN_GPT_KEY`), `glm-5.4`, `deepseek-v4.1-flash`. Model trước lỗi, hoặc im quá 2,7 giây (model vừa chậm trong 5 phút qua: 0,8 giây), thì hàm gọi thêm model sau, bên nào có chữ trước thì lấy. Tán gẫu quá 4 giây chưa có chữ thì ứng dụng dùng câu soạn sẵn.
+- Thứ tự: `glm-5.4`, `deepseek-v4.1-flash-1214`, GPT (nếu có `SEN_GPT_KEY`). Model trước lỗi, hoặc im quá 2,7 giây (model vừa chậm trong 5 phút qua: 0,8 giây), thì hàm gọi thêm model sau, bên nào có chữ trước thì lấy. Tán gẫu quá 4 giây chưa có chữ thì ứng dụng dùng câu soạn sẵn.
 - Mở bảng trò chuyện là ứng dụng gửi `{ warm: true }` để đánh thức hàm; việc này không tính lượt.
 - Khi nói chuyện: ngừng nói 1,5 giây thì bảo máy chốt câu rồi gửi bản đã chốt (máy im thêm 1,2 giây thì gửi bản đang nghe). App xin máy 5 cách nghe, chọn cách có tên chỗ quen, rồi sửa tên chỗ và số xe bị chép theo âm (`js/core/sen-nghe.js`); các cách nghe khác gửi kèm cho AI trong `spoken`, và Sen đọc câu đầu ngay khi câu đó viết xong.
