@@ -11,6 +11,11 @@
   if (choice === '"dark"' && !isDark()) look = 'night';
   root.dataset.time = look;
   if (isDark()) root.dataset.dark = '';
+  // Cỡ chữ người dùng chọn (js/core/text-size.js): đặt trước khi vẽ để trang không nhảy cỡ.
+  let size = null;
+  try { size = localStorage.getItem('ctm17:textSize'); } catch { /* cỡ thường */ }
+  if (size === '"to"') root.dataset.chu = 'to';
+  if (size === '"rat-to"') root.dataset.chu = 'rat-to';
 })();
 // Mạng yếu làm rơi chính js/boot.js thì không còn mã nào chạy để báo, khung chờ đứng mãi: phải nghe từ đây (CSP cấm mã viết thẳng trong trang).
 // Chữ giống hệt lời báo trong boot.js. "?.": bài thử chạy tệp này ngoài trình duyệt.

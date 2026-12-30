@@ -15,3 +15,18 @@
 .mode-row { margin-bottom: 12px; padding: 14px; text-align: center; }
 .mode-row p { margin-top: 4px; font-size: 14px; }
 
+
+/* Cỡ chữ tự chọn (js/core/text-size.js). Phóng cả nội dung và bảng trượt; thanh dưới cùng, bản đồ và mèo Sen giữ nguyên cỡ.
+   Máy hẹp dưới 360px thì "Rất to" chỉ phóng như "To", nếu không trang chật như màn hình 256px. */
+html[data-chu] { --chu: 1.12; }
+@media (min-width: 360px) { html[data-chu=rat-to] { --chu: 1.25; } }
+html[data-chu] #main, html[data-chu] .sheet { zoom: var(--chu); }
+html[data-chu] .leaflet-container { zoom: calc(1 / var(--chu)); }
+html[data-chu] .sheet.is-viewer { zoom: 1; } /* xem ảnh toàn màn hình: giữ đúng khổ màn hình */
+/* Các khung tính theo chiều cao màn hình phải chia lại, nếu không bị phóng dài quá màn hình. */
+html[data-chu] #main { min-height: calc(100dvh / var(--chu)); }
+html[data-chu] .intro { min-height: calc(100dvh / var(--chu)); }
+html[data-chu] .vm-stage { height: calc((100dvh - var(--nav-h) - var(--safe-b)) / var(--chu) - 52px); }
+html[data-chu] .mode-switch button { min-width: 0; padding: 0 10px; }
+html[data-chu] #main { overflow-wrap: break-word; } /* chữ to thì từ dài (địa chỉ web, mã) được xuống dòng thay vì đẩy trang trượt ngang */
+html[data-chu] .map-tabs a { flex: 1 1 auto; min-width: 0; padding: 0 4px; line-height: 1.25; text-align: center; white-space: normal; } /* như máy hẹp dưới 360px ở css/mau.css */

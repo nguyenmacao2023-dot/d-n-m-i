@@ -1,5 +1,5 @@
 import { t, lang, LANGS } from '../core/i18n.js';
-import { themeSwitch } from '../ui/mode-switch.js';
+import { themeSwitch, sizeSwitch } from '../ui/mode-switch.js';
 import { civicPhoto } from '../data/civic-photos.js';
 import { gem, pageHead } from '../ui/sketch.js';
 import { html } from '../core/html.js';
@@ -115,6 +115,7 @@ export async function settingsPage() {
   const [me, push, calls, showText] = await Promise.all([user && getPerson(user.id), pushState(), callSetting(), pushShowsText()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
     <div class="card mode-row"><b>${t('theme.label')}</b><p class="muted">${t('theme.hint')}</p>${themeSwitch()}</div>
+    <div class="card mode-row"><b>${t('size.label')}</b><p class="muted">${t('size.hint')}</p>${sizeSwitch()}</div>
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>
