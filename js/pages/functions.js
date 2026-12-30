@@ -9,7 +9,9 @@ import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { cityCard, weatherAlert, mountTodayLine } from '../ui/today-line.js';
-import { gemGrid, pageHead } from '../ui/sketch.js';
+import { gemLink, pageHead } from '../ui/sketch.js';
+import { senHelp, senTile } from '../ui/sen-giup.js';
+import { weekCard, mountWeekCard } from '../ui/tuan-dau.js';
 import { clockIn } from '../core/format.js';
 import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
@@ -20,8 +22,9 @@ export const GROUPS = [
   ['all.care', ['am-thuc', 'lam-dep', 'suc-khoe', 'thuoc-my-pham']],
   ['all.send', ['gui-do', 'gui-tien', 've-may-bay', 'tin-tuc-luat']],
 ];
-const tile = ({ href, action }, mark, label, note = '') => {
+const tile = ({ href, action, senDo }, mark, label, note = '') => {
   const body = html`${mark}<b>${label}</b>${note && html`<small>${note}</small>`}`;
+  if (senDo) return html`<button class="func" data-sen-do="${senDo}">${body}</button>`; // việc mèo Sen tự làm, ui/buddy.js nghe
   return action ? html`<button class="func" data-action="${action}">${body}</button>` : html`<a class="func" href="${href}">${body}</a>`;
 };
 const group = (title, items) => html`<section class="func-group card"><h2>${title}</h2><div class="func-grid">${items}</div></section>`;
@@ -38,6 +41,8 @@ const exploreTiles = () => [
 const toolTiles = () => [
   tile({ href: '#/ty-gia' }, badge('chart-line', 'gold'), t('rates.short'), 'VND'),
   tile({ href: '#/tinh-luong' }, badge('calculator', 'orange'), t('pay.title')),
+  tile({ href: '#/lich-ca' }, badge('calendar', 'gold'), t('live.shifts')),
+  tile({ href: '#/tuan-dau' }, badge('check', 'green'), t('td.short')),
   tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
   tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
   tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
@@ -45,9 +50,9 @@ const toolTiles = () => [
   tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
   tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
 
-/* Mười hai ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. */
+/* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
 const LIVING = [
-  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y']]],
+  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g']]],
   ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
   ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
@@ -61,11 +66,13 @@ export async function livingPage() {
     title: t('nav.living'), nav: 'living',
     body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
       ${cityCard()}${weatherAlert()}
-      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2>${gemGrid(items.map(([href, name, key, tone]) => [href, name, t(key), tone]), t(title))}</section>`)}
+      ${weekCard()}
+      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
       <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
       <p class="living-clock" data-clocks>${clocks()}</p></div>`,
     mount(root) {
       mountTodayLine(root);
+      mountWeekCard(root);
       const clock = root.querySelector('[data-clocks]');
       const timer = setInterval(() => { if (clock.isConnected) clock.innerHTML = String(clocks()); else clearInterval(timer); }, 15000);
     },
@@ -86,6 +93,7 @@ export async function functionsPage() {
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
     tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title'))])}
+      ${group(t('sg.title'), senHelp().map(({ id, href, badge: name }) => tile(href ? { href } : { senDo: id }, badge(name, 'orange'), t(`sg.${id}`))))}
       ${group(t('home.explore'), exploreTiles())}
       ${group(t('all.tools'), [...toolTiles(),
     tile({ href: '#/kham-pha?tab=mua-ban&map=1' }, badge('map-pin', 'red'), t('filter.map')),

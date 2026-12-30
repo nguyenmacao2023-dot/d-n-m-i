@@ -4,7 +4,7 @@ import { WHO } from '../may-chu-gia.mjs';
 const talk = async (x) => {
   const page = await x.open('#/', { user: WHO.minh });
   await page.click('.sen-pet');
-  await page.click('.sen-menu [data-sen=talk]');
+  await page.click('#sheet [data-sen=talk]');
   await page.locator('.sen-form').waitFor();
   return page;
 };

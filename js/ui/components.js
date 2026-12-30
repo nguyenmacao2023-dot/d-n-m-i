@@ -186,7 +186,7 @@ export function firstListing(category = null, seek = '') {
 
 /** Lưu ý của danh mục. Danh mục dễ bị lợi dụng có thêm cách tự bảo vệ và báo cáo. */
 const CAUTION = ['gui-tien', 'thuoc-my-pham', 'viec-lam', 'tim-tro'];
-export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<p class="notice notice-warn">${icon('alert')}<span>${t(`caution.${category.slug}`)}</span></p>`}`;
+export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<details class="notice notice-warn note-fold"><summary>${icon('alert')}<span>${t(`caution.${category.slug}`)}</span><b>${t('note.see')}</b></summary></details>`}`;
 
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
 export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="view-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;

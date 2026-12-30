@@ -103,14 +103,14 @@ test('các khu: mã không trùng, đủ tên, chữ nằm trong Macao, mỗi đ
   assert.ok(!inPark.every((x) => ids('công viên').includes(x)), 'gõ công viên không được ra mọi nơi trong Khu Công Viên Núi');
   assert.equal(M.findOnMap(all, { vung: 'huu-han' }).every((p) => M.zoneOf(p) === 'huu-han'), true);
 });
-test('ba ngôn ngữ đủ chữ; trang Chợ đúng thứ tự: tìm, ba ô chính, bản đồ, mục phụ, đăng tin, tin mới, banner', async () => {
+test('ba ngôn ngữ đủ chữ; trang Chợ đúng thứ tự: tìm, ba ô chính, Sen giúp bạn, bản đồ, mục phụ, tin mới, đăng tin, banner', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
   const keys = Object.keys(vi).filter((k) => /^(vm|room)\./.test(k) || /^(fav|person|push)\./.test(k));
   assert.ok(keys.length > 50);
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
   const home = read('js/pages/home.js');
-  const order = ['searchBar(', 'mainTiles()}', 'mapCard()}', 'moreTiles()}', 'card || quickPost()}', 'data-listings', 'dayBanner()}'].map((x) => home.indexOf(x, home.indexOf('export async function homePage')));
+  const order = ['searchBar(', 'mainTiles()}', '${help}', 'mapCard()}', 'moreTiles()}', 'data-listings', '${help && quickPost()}', 'dayBanner()}'].map((x) => home.indexOf(x, home.indexOf('export async function homePage')));
   assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), `Thứ tự trang Chợ: ${order}`);
 });
 

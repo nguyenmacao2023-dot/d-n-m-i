@@ -17,7 +17,7 @@ const measure = () => {
   const hello = document.querySelector('.market-hello'); const chips = document.querySelector('.tl-chips').getBoundingClientRect(); const search = document.querySelector('.searchbar.is-home').getBoundingClientRect(); const top = document.querySelector('.market-head').getBoundingClientRect();
   const h = hello.getBoundingClientRect(); if (h.top < top.bottom - 1 || h.bottom > chips.top + 1 || chips.bottom > search.top + 1) bad.push('phần đầu trang đè nhau');
   if (document.querySelector('.big-tiles').getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('ba ô chính bị khuất');
-  document.querySelectorAll('.big-tiles b, .home-map-go .btn, .qk.is-sen :is(h2, .btn)').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) bad.push(`chữ bị cắt: ${e.textContent}`); });
+  document.querySelectorAll('.big-tiles b, .home-map-go .btn, .sen-giup :is(h2, b)').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) bad.push(`chữ bị cắt: ${e.textContent}`); });
   return bad;
 };
 
@@ -62,9 +62,10 @@ export default [
   }],
   ['Đăng tin: vào thẳng chỗ gõ cùng Sen, không hỏi tài khoản; Mình tự viết mở biểu mẫu; đang viết dở thì mở lại biểu mẫu', async (x) => {
     const page = await x.open('#/');
-    await page.locator('#main .qk.is-sen a[href="#/dang-tin"]').click();
+    await page.click('.sen-pet');
+    await page.locator('#sheet a[data-sen=post][href="#/dang-tin"]').click();
     await page.locator('#main [data-compose] [name=body]').waitFor();
-    x.same(await page.locator('#sheet[open]').count(), 0, 'Khung đăng tin cùng Sen ở trang Chợ');
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Bảng của Sen phải đóng khi sang trang Đăng tin');
     await x.go(page, '#/dang-tin');
     await page.locator('#main [data-compose] [data-self]').click();
     await page.locator('#main form[data-post] [name=title]').fill('Quạt đứng');

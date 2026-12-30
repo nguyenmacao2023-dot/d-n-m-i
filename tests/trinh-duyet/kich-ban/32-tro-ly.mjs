@@ -15,7 +15,7 @@ const fakeMic = () => {
     if (!mic.continuous) mic.abort();
   };
 };
-const talk = async (page) => { await page.click('.sen-pet'); await page.click('.sen-menu [data-sen=talk]'); await page.locator('#sheet .sen-stage').waitFor(); };
+const talk = async (page) => { await page.click('.sen-pet'); await page.click('#sheet [data-sen=talk]'); await page.locator('#sheet .sen-stage').waitFor(); };
 const ask = async (page, text) => { await page.fill('#sheet .sen-form input', text); await page.click('#sheet .sen-form button'); };
 const hearing = (page) => page.waitForFunction(() => window.mics.at(-1)?.on && window.mics.at(-1).interimResults);
 
