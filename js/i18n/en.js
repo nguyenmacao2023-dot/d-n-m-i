@@ -463,6 +463,8 @@ export default {
   'sen.data.phrase': '“{vi}” is {zh}, sounds like: {sound}',
   'sen.data.selling': 'Posts for “{q}”:',
   'sen.data.noneSelling': 'No posts for “{q}” yet.',
+  'sen.data.posts': 'Community posts that mention “{q}”:',
+  'sen.data.nonePosts': 'No Community post mentions “{q}” yet. You can post the question yourself.',
   'sen.data.noBus': 'I cannot find route {n}.',
   'sen.data.bus': 'Route {n} runs from {from} to {to}.',
   'sen.data.busLoop': 'Route {n} is a loop from {from}.',

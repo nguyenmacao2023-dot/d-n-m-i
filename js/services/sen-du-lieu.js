@@ -3,7 +3,7 @@
 import { t, lang } from '../core/i18n.js';
 import { aboutApp, onlyHow, byCode } from '../core/sen-app.js';
 import { factAsked } from '../core/sen-doi-song.js';
-import { isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked } from '../core/sen-nhanh.js';
+import { isSmallTalk, relativeDay, openAsked, tradeAsked, dataKind, parseMoney, ratesAsked, filtersOf, pageToOpen, pickNumber, isEmergency, isBeaten, inDespair, phraseAsked, itemWanted, busAsked, passAsked, twoBuses, nightBusAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes, isSure, jobWanted, wantedPlace, tripAsked, translateAsked, lunarAsked, spokenNumbers, busHoursAsked, weatherWhen, timeInVietnam, eventsAsked, newsAsked, strangeWords, postsAsked, aboutList } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
 import { areaName } from '../core/config.js';
@@ -33,6 +33,8 @@ import { placesOf, rideEnd, rides, routesNear, busHours, passes, nightRoutes, en
 import { rideAsked, guessAgain, mayRide, dashed, railAsked, dayOffAsked, signAsked, stopNameAsked, lineAsked, wideAsked, pairAsked, stationAsked, liveAsked, unwrap, errandPlace, stopAgain, wrongWay } from '../core/sen-xe.js';
 import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines, walkToStop, wrongWayAnswer } from './sen-xe.js';
 import { newsItems, eventItems } from './sen-tin.js';
+import { readListing, readPlace, postItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
+import { isWanted } from '../data/categories.js';
 import { fold, formatPrice as formatNumber } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
 import { readPapers } from '../core/mine.js';
@@ -147,12 +149,17 @@ function list(intro, items, more, secret = false) {
   if (there && there.spot.kind !== 'zone' && about?.spot.id !== there.spot.id) there = null; // vừa kể nhiều chỗ: "chỗ đó" không còn rõ là chỗ nào
   return page();
 }
+/* Các mục AI đọc được của một danh sách: { items, more, note }. Không mục nào đọc được thì undefined. */
+function rowsOf(items, more, note = '') {
+  const read = items.filter((x) => x.read).slice(0, ROWS_MAX);
+  return read.length || note ? { items: read, more, note } : undefined;
+}
 // Gợi ý câu hỏi nối: chỉ đưa câu mà lúc này Sen làm được.
 const chips = (...names) => names.filter(Boolean).map((name) => t(`sen.chip.${name}`));
 function page() {
   const found = last.items.length > last.from;
   const listing = /#\/danh-muc\//.test(last.more.href);
-  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more), ...(last.secret && { private: true }),
+  return { ...reply(last.intro, last.items.slice(last.from, last.from + 3), last.more), ...(last.secret ? { private: true } : { rows: rowsOf(last.items.slice(last.from), last.more) }),
     next: chips(found && last.items.length > last.from + 3 && 'more', found && 'first', listing && 'cheaper', listing && 'taipa') };
 }
 
@@ -254,7 +261,7 @@ function task(id) {
 
 async function selling(q) {
   const { items } = await searchListings({ q, available: true, pageSize: 12 });
-  const found = items.map((x) => ({ href: `#/tin/${x.id}`, title: x.title, sub: areaName(x.area) }));
+  const found = items.map((x) => ({ href: `#/tin/${x.id}`, title: x.title, sub: areaName(x.area), read: readListing(x) }));
   const more = { href: `#/kham-pha?q=${encodeURIComponent(q)}`, title: t('sen.data.more') };
   return list(t(found.length ? 'sen.data.selling' : 'sen.data.noneSelling', { q }), found, more);
 }
@@ -299,13 +306,15 @@ async function trip({ from, to }) {
   return text_(t(a ? 'sen.data.noRide' : 'sen.data.routesNear', { from: a?.name ?? '', to: b.name, name: b.name, list: near.join(', ') }), [more]);
 }
 /** Quán phở, chùa, rạp phim…: đúng loại người ta hỏi. App chưa có nơi nào loại đó thì null, để AI nói thật. */
+/* `named`: khoảng cách tính từ chỗ người ta gọi tên, nên gửi cho AI được; tính từ vị trí của họ thì không. */
+const readSpot = (p, named = false) => readPlace({ ...p.place, type: p.type }, { more: known(p.place.source === 'office' ? { ...p.place, kind: 'office' } : p.place), far: named && p.far !== null ? `${Math.round(p.far / 10) * 10} m` : '' });
 async function placeList({ id }, text) {
   await loadSpots();
   const spot = spotNear(text, about);
   const near = !spot && /\b(gan|quanh day)\b/.test(fold(text));
   const found = spot?.lat ? spot : near ? await position() : null;
   const from = found && inMacao(found) ? found : null;
-  const items = placesOf(id, { from, area: filtersOf(text).area }).filter((p) => !spot || p.title !== spot.name).map((p) => ({ href: p.href, title: p.title, sub: [p.type, p.area, from && p.far !== null && t('sen.data.metres', { n: Math.round(p.far / 10) * 10 })].filter(Boolean).join(', ') }));
+  const items = placesOf(id, { from, area: filtersOf(text).area }).filter((p) => !spot || p.title !== spot.name).map((p) => ({ href: p.href, title: p.title, sub: [p.type, p.area, from && p.far !== null && t('sen.data.metres', { n: Math.round(p.far / 10) * 10 })].filter(Boolean).join(', '), read: readSpot(p, Boolean(spot)) }));
   // Bản đồ chưa có chỗ nào loại đó: món Việt thì còn tin bà con đăng, thứ khác thì nói thật.
   if (!items.length && id === 'remit') { const how = howTo(byCode('cách: so-gui-tien')); return { ...how, content: [t('sen.data.noRemit'), ...how.content.split('\n').slice(1)].join('\n') }; } // chưa có danh sách tiệm chuyển tiền, nhưng có trang so chỗ nào lợi hơn
   if (!items.length) return id === 'viet' ? listings('am-thuc', 'sen.data.foodPosts', withSpot(text)) : text_(t(/sieu thi/.test(fold(text)) ? 'sen.data.noSupermarket' : 'sen.data.nonePlaces'), [{ href: '#/ban-do', title: t('sen.data.openMap') }]);
@@ -594,7 +603,7 @@ function withSpot(text) {
 async function listings(category, key, { spot, ...filters }) {
   search = { category, key, filters };
   const { items } = await searchListings({ category, available: true, pageSize: 12, ...filters });
-  const found = items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [areaName(l.area), l.price ? `${formatNumber(l.price)} ${l.currency}` : ''].filter(Boolean).join(', ') }));
+  const found = items.map((l) => ({ href: `#/tin/${l.id}`, title: l.title, sub: [areaName(l.area), l.price ? `${formatNumber(l.price)} ${l.currency}` : ''].filter(Boolean).join(', '), read: readListing(l) }));
   const none = filters.area || filters.max ? 'sen.data.noneMatch' : 'sen.data.none';
   const intro = t(found.length ? key : none);
   return list(spot && spot.name !== areaName(spot.area) ? `${t('sen.data.areaNote', { name: spot.name, area: areaName(spot.area) })} ${noYes(intro)}` : intro, found, { href: `#/danh-muc/${category}`, title: t('sen.data.more') });
@@ -747,6 +756,62 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
 
 const RENTING = /\b(chu (nha|tro|phong)|coc (nha|phong|tro)|(tien|tra|giu) coc|thue (nha|phong|tro))\b/; // chuyện thuê nhà: AI hay chọn nhầm bài khiếu nại lao động
 const EAT = ['viet', 'cafe', 'bar', 'grocer', 'market'];
+/** "bà con nói gì về gửi đồ": bài Cộng đồng có nhắc tới chuyện đó. */
+async function posts(words) {
+  const items = words.length ? await postItems(words) : [];
+  return list(t(items.length ? 'sen.data.posts' : 'sen.data.nonePosts', { q: words.join(' ') }), items, { href: `#/kham-pha?tab=cong-dong${words.length ? `&q=${encodeURIComponent(words.join(' '))}` : ''}`, title: t('sen.data.openCommunity') });
+}
+const SORTS = [['gia_tang', /\b(re|re nhat|re hon|gia re|gia mem|it tien)\b/], ['gia_giam', /\bluong (cao|kha|tot)\b/]];
+const KINDS_OF = { room: ['tim-tro', 'phòng trọ'], job: ['viec-lam', 'việc làm'] };
+/** Tra sẵn dữ liệu đúng chuyện câu hỏi để AI đọc rồi mới trả lời: { items, more, note }, `note` là kết quả tra nói gọn. Không phải hỏi dữ liệu thì null.
+    Không đổi danh sách đang nhớ: AI dùng mục nào thì sen-chat.js gọi remember(). */
+export async function rowsFor(text) {
+  try {
+    const asked = postsAsked(text);
+    if (asked) {
+      const items = await postItems(asked);
+      return rowsOf(items, { href: '#/kham-pha?tab=cong-dong', title: t('sen.data.openCommunity') }, items.length ? `bài Cộng đồng có nhắc "${asked.join(' ')}"` : `không có bài Cộng đồng nào nhắc "${asked.join(' ')}"`);
+    }
+    const kind = dataKind(text);
+    if (KINDS_OF[kind]) return await adRows(kind, text);
+    const sort = wantedPlace(text, about);
+    const item = itemWanted(text);
+    if (item && kind !== 'food') {
+      const { items } = await searchListings({ q: item, available: true, pageSize: 24, sort: SORTS.find(([, re]) => re.test(fold(text)))?.[0] });
+      const found = items.filter((l) => !isWanted(l)).map(adItem);
+      return rowsOf(found, { href: `#/kham-pha?q=${encodeURIComponent(item)}`, title: t('sen.data.more') }, found.length ? `${found.length} tin có "${item}"` : `không có tin nào có "${item}"`);
+    }
+    if (!sort && kind !== 'food') return null;
+    await loadSpots();
+    const spot = spotNear(text, about);
+    if (!spot && /\b(gan (day|minh|toi|em|nha)|quanh day)\b/.test(fold(text))) return null; // phải biết họ đang đứng đâu: để phần tra trên máy lo, vị trí không gửi đi
+    const area = filtersOf(text).area ?? '';
+    const places = placesOf(sort?.id ?? 'viet', { from: spot?.lat ? spot : null, area }).filter((p) => p.title !== spot?.name)
+      .map((p) => ({ href: p.href, title: p.title, read: readSpot(p, Boolean(spot?.lat)) }));
+    return rowsOf(spot?.lat ? places : bestFirst(places, strangeWords(text, 'food')), { href: '#/ban-do', title: t('sen.data.openMap') }, places.length ? `${places.length} nơi trên bản đồ${spot?.lat ? `, gần ${spot.name} đứng trước` : ''}` : 'bản đồ chưa có nơi nào loại này');
+  } catch { return null; }
+}
+const adItem = (l) => ({ href: `#/tin/${l.id}`, title: l.title, read: readListing(l) });
+async function adRows(kind, text) {
+  const [category, name] = KINDS_OF[kind];
+  const { spot, ...filters } = withSpot(text);
+  const sort = SORTS.find(([, re]) => re.test(fold(text)))?.[0];
+  const find = async (o) => (await searchListings({ category, available: true, pageSize: 30, ...(sort && { sort }), ...o })).items.filter((l) => !isWanted(l)).map(adItem);
+  const job = kind === 'job' ? jobWanted(text) : '';
+  const more = { href: `#/danh-muc/${category}`, title: t('sen.data.more') };
+  const want = [job && `nghề "${job}"`, filters.area && `ở ${areaName(filters.area)}`, filters.max && `giá tối đa ${formatNumber(filters.max)} MOP`].filter(Boolean).join(', ');
+  let found = await find({ ...filters, ...(job && { q: job }) });
+  let note = `${found.length === 30 ? 'hơn 30' : found.length} tin ${name}${want && ` ${want}`}`;
+  if (!found.length && want) {
+    found = await find({});
+    note = `KHÔNG có tin ${name} ${want}${found.length ? '; dưới đây là tin khác, không đúng điều họ hỏi' : ''}`;
+  } else if (!found.length) note = `không có tin ${name} nào đang mở`;
+  if (spot && spot.name !== areaName(spot.area)) note += `. ${spot.name} thuộc ${areaName(spot.area)}, tin chỉ ghi khu lớn nên không rõ cách đó bao xa`;
+  return rowsOf(bestFirst(found, strangeWords(text, kind)), more, note);
+}
+/** AI vừa dựa vào các mục này: nhớ lại để "cái thứ hai", "mở cái đầu" ra đúng mục. */
+export function remember(items, more) { last = { intro: '', items, more, from: 0, secret: false }; }
+export { aboutList };
 /** AI hiểu ý rồi nhờ tra (`look`): chỉ tìm và hiện, không cho AI tự mở trang của người dùng. `text` là câu người ta hỏi, `before` là vài câu trước đó. */
 export async function lookUp(look, text = look, before = '') {
   const how = byCode(look);
@@ -757,6 +822,8 @@ export async function lookUp(look, text = look, before = '') {
   if (/^viec:.*lao-dong$/.test(page_) && RENTING.test(fold(text))) return law('thue-nha');
   if (page_ === 'viec:dua-gia-dinh' && /\b(choi|tham|du lich)\b/.test(fold(text))) return null; // qua chơi khác với xin ở cùng
   if (page_) return page_.startsWith('viec:') ? task(page_.slice(5)) : law(page_);
+  const topic_ = look.match(/^bà con (?:nói gì|bàn gì) về (.+)$/iu)?.[1];
+  if (topic_) return posts(topic_.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 5)).catch(() => null);
   if (pageToOpen(look) || pickNumber(look)) return null;
   // Số tuyến không ai nhắc tới là AI chép từ mẫu; hỏi công viên mà AI ghi quán ăn thì tin lời người hỏi.
   const bus_ = busAsked(look);

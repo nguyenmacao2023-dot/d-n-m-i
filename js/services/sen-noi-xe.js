@@ -28,7 +28,7 @@ export function placesOf(id, { from = null, area = '' } = {}) {
     return i >= 0 ? i + 1 : name && named ? kinds.length + 1 : -1;
   };
   const found = knownPlaces().filter((p) => !['dong', 'demo'].includes(p.status) && (!area || p.area === area)).map((p) => ({ p, rank: rank(p), far: from && p.lat ? metres(from, p) : Infinity })).filter((x) => x.rank >= 0);
-  return found.sort((a, b) => (from ? a.far - b.far : 0) || a.rank - b.rank).slice(0, 12).map(({ p, far }) => ({ href: p.href, title: p.name, type: kindName(p), area: p.area && areaName(p.area), far: Number.isFinite(far) ? far : null }));
+  return found.sort((a, b) => (from ? a.far - b.far : 0) || a.rank - b.rank).slice(0, 12).map(({ p, far }) => ({ href: p.href, title: p.name, type: kindName(p), area: p.area && areaName(p.area), place: p, far: Number.isFinite(far) ? far : null }));
 }
 
 /* Tên quá chung để dò trên bản đồ, nhưng hỏi đường đi thì ai cũng hiểu là đâu. */

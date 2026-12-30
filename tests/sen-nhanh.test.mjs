@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, nightBusAsked, busAsked, officeAsked, taskAsked, teaseAsked, suggestAsked, saidYes, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
+import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, postsAsked, isEmergency, phraseAsked, itemWanted, nightBusAsked, busAsked, officeAsked, taskAsked, teaseAsked, suggestAsked, saidYes, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -94,7 +94,7 @@ test('các dạng câu tra cứu dặn AI dùng đều được hiểu', async (
   const source = await readFile(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
   const forms = [...source.match(/^look: .*$/m)[0].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\[([^\]/]+)[^\]]*\]/g, '$1'));
   assert.ok(forms.length > 12);
-  for (const q of forms) assert.ok(isEmergency(q) || suggestAsked(q) || phraseAsked(q) || busAsked(q) || nightBusAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q) || wantedPlace(q) || tripAsked(q) || eventsAsked(q) || newsAsked(q), q);
+  for (const q of forms) assert.ok(postsAsked(q) || isEmergency(q) || suggestAsked(q) || phraseAsked(q) || busAsked(q) || nightBusAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q) || wantedPlace(q) || tripAsked(q) || eventsAsked(q) || newsAsked(q), q);
   for (const [q, known] of [['quán phở ở đâu', wantedPlace], ['đi từ cửa khẩu tới Venetian bằng xe gì', tripAsked], ['xe buýt số 26A mấy giờ hết', busHoursAsked], ['sự kiện sắp tới', eventsAsked], ['báo mèo có gì mới', newsAsked]]) assert.ok(forms.includes(q) && known(q), `AI chưa được dặn nhờ tra: ${q}`);
   for (const q of ['cuối tuần trời thế nào', 'có bão không', 'việc làm phụ bếp']) assert.ok(forms.includes(q), `AI chưa được dặn nhờ tra: ${q}`);
   assert.deepEqual([weatherWhen('cuối tuần trời thế nào'), weatherWhen('có bão không')], ['weekend', 'storm']);

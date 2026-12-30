@@ -38,7 +38,9 @@ function withLead(reply, found) {
   const join = (text) => { const rest = text.replace(/^Dạ,? /, ''); return `${reply}\n${rest[0].toUpperCase()}${rest.slice(1)}`; };
   return { ...found, content: join(found.content), ...(found.say && { say: join(found.say) }) };
 }
+const READ_WAIT = 7000; // AI đọc kết quả vừa tra: im chừng này thì hiện danh sách như cũ
 const CHAT_WAIT = 4000; // tán gẫu mà AI im chừng này thì dùng câu soạn sẵn, đừng để người ta chờ
+const soon = (promise) => Promise.race([promise, new Promise((done) => { setTimeout(() => done(null), 2500); })]); // mạng chậm: khỏi chờ dữ liệu, hỏi AI luôn
 // AI thỉnh thoảng trả lời hỏng: hỏi lại đúng một lần, trừ khi lần đầu đã chờ lâu.
 async function askAgain(body, options) {
   const began = Date.now();
@@ -46,6 +48,21 @@ async function askAgain(body, options) {
     if (error.status !== 502 || Date.now() - began > 8000) throw error;
     return askSen(body, options);
   }
+}
+/** AI nhờ tra rồi thì đưa kết quả cho AI đọc, để nó chọn và so sánh thay vì chỉ hiện danh sách. Trả về ô trả lời, hoặc null thì hiện danh sách.
+    Câu dẫn đã hiện (có khi đã đọc thành tiếng) được giữ nguyên ở đầu. */
+async function readFound(lead, rows, body, heard, onText) {
+  try {
+    const { facts: docs, sources } = await import('../services/sen-tra.js').then((m) => m.documents(heard, '', rows));
+    const ai = await askSen({ ...body, docs }, { firstBy: READ_WAIT, onText: onText && ((part) => onText(`${lead} ${readSounds(part)}`)) });
+    const used = (ai.use ?? []).map((n) => sources[n - 1]?.row).filter(Boolean);
+    return used.length ? fromRows(`${lead} ${readSounds(ai.reply)}`.trim(), used, rows) : null;
+  } catch { return null; } // hết lượt, chậm hay lỗi: vẫn còn danh sách
+}
+/** Câu trả lời dựa vào mục đã đọc: nút mở đúng các mục đó; mục còn lại giữ kèm để hỏi nối. */
+function fromRows(content, used, rows) {
+  const items = [...used, ...rows.items.filter((x) => !used.includes(x))];
+  return { content, topic: '', cards: [...used.map(({ href, title }) => ({ href, title })), rows.more], rows: { ...rows, items } };
 }
 /** Mở bảng trò chuyện: tải dữ liệu và đánh thức máy chủ trước, câu đầu khỏi chờ. */
 export function warmUp() {
@@ -86,9 +103,13 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   onWait?.();
   // Bài pháp luật, thủ tục, địa điểm… đúng chuyện đang hỏi thì gửi kèm, để AI trả lời theo đó.
   const lately = history.findLast((m) => m.role === 'user')?.content;
-  const { facts: docs = '', sources = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately)).catch(() => null)) || {};
+  // Hỏi phòng, việc, đồ bán, quán, chuyện bà con nói: tra trước rồi gửi kết quả cho AI đọc. Hỏi nối về danh sách vừa hiện thì gửi lại danh sách đó.
+  const rows = facts && !chatty && !how ? await soon(facts.rowsFor(heard)) ?? (facts.aboutList(heard) ? history.at(-1)?.rows : null) : null;
+  const { facts: docs = '', sources: all = [] } = (facts && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately, rows)).catch(() => null)) || {};
+  const sources = all.filter((s) => !s.row);
+  const body = { messages: sent, lang, now: facts?.todayFacts(heard), ...(spoken && { spoken }) };
   let ai;
-  try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts(heard), ...(docs && { docs }), ...(spoken && { spoken }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
+  try { ai = await askAgain({ ...body, ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.
     const spare = sources.length && !how && !facts?.factAsked(heard, true) ? { content: t('sen.data.docs'), topic: '', cards: sources.slice(0, 3) } : await facts?.dataAnswer(heard, { loose: true });
     if (!spare) throw error;
@@ -97,8 +118,16 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   }
   const { topic, offer, use = [] } = ai;
   const said = readSounds(ai.reply);
-  const cards = use.map((n) => sources[n - 1]).filter(Boolean);
-  const look = cards.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
+  const picked = use.map((n) => all[n - 1]).filter(Boolean);
+  const used = picked.map((s) => s.row).filter(Boolean);
+  if (used.length) {
+    const answer = fromRows(said, used, rows);
+    facts.remember(answer.rows.items, rows.more);
+    history.push({ role: 'user', content: text }, { role: 'assistant', ...answer, cards: [...answer.cards.slice(0, -1), ...picked.filter((s) => !s.row), rows.more] });
+    return history.at(-1);
+  }
+  const cards = picked.length || !rows || rows.items.length || ai.look ? picked : [rows.more]; // tra rồi mà không có gì: vẫn đưa nút mở trang để tự xem
+  const look = picked.length && /^(cách|bài):/.test(ai.look) ? '' : ai.look; // đã trả lời theo mục đó rồi thì khỏi hiện lại cả bài
   const talk = history.slice(-2).map((m) => m.content).join(' ');
   let found = look && facts ? await facts.lookUp(look, heard, talk) : null;
   // "Để Sen tìm cho nha" mà không ghi tìm gì: tra luôn theo lời người hỏi, đừng để người ta chờ suông.
@@ -106,6 +135,14 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   if (promised) found = await facts.dataAnswer(heard, { loose: true });
   // Đang hỏi về danh sách vừa hiện: AI đã trả lời, không hiện lại y nguyên danh sách đó.
   const again = found && history.findLast((m) => m.role === 'assistant')?.content.endsWith(found.content.split('\n').slice(1).join('\n') || found.content);
+  if (found?.rows?.items.length && !again && found.rows.items.some((x) => !rows?.items.some((y) => y.href === x.href))) {
+    const answer = await readFound(/^bài:/.test(ai.look) ? said : withoutDenial(said), found.rows, body, heard, onText);
+    if (answer) {
+      facts.remember(answer.rows.items, found.rows.more);
+      history.push({ role: 'user', content: text }, { role: 'assistant', ...answer });
+      return history.at(-1);
+    }
+  }
   if (again) found = { ...found, content: found.note ?? '', say: '' }; // `note`: "chưa có tin tuyển …" thì vẫn phải nói
   history.push({ role: 'user', content: text }, { role: 'assistant', ...(found ? withLead(found.content && !/^bài:/.test(ai.look) ? withoutDenial(said) : said, found) : { content: promised || (look && facts && !cards.length) ? `${said}\n${t('sen.data.lookFail')}` : said, topic, cards, ...(!look && offer && facts ? { next: facts.propose(offer) } : {}) }) });
   return history.at(-1);

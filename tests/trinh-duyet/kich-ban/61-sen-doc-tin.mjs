@@ -1,0 +1,70 @@
+// Sen đọc tin thật trong ứng dụng rồi mới trả lời: gửi đúng dữ liệu cho AI, nút mở đúng tin, hỏng thì vẫn có danh sách.
+import { WHO, TIN, id } from '../may-chu-gia.mjs';
+
+const talk = async (x) => {
+  const page = await x.open('#/', { user: WHO.minh });
+  await page.click('.sen-pet');
+  await page.click('.sen-menu [data-sen=talk]');
+  await page.locator('.sen-form').waitFor();
+  return page;
+};
+const ask = async (page, q) => {
+  const n = await page.locator('.sen-bot [data-said]').count();
+  await page.fill('.sen-form [name=q]', q);
+  await page.click('.sen-form button');
+  await page.waitForFunction((k) => document.querySelectorAll('.sen-bot [data-said]').length > k, n);
+  const bot = page.locator('.sen-bot').last();
+  return { text: await bot.locator('[data-said]').innerText(), links: await bot.locator('a.sen-go').evaluateAll((a) => a.map((e) => e.getAttribute('href'))) };
+};
+const addRooms = (x) => {
+  const room = (n, title, price, data, more = {}) => x.s.addListing({ id: id(n), owner_id: WHO.lan, category_id: 'tim-tro', title, price, area: 'taipa', category_data: { roomType: 'Phòng riêng', payPer: 'tháng', ...data }, ...more });
+  room(701, 'Phòng có bếp ở Taipa', 2800, { people: 2, amenities: ['Bếp', 'Wifi'] }, { description: 'Nhà sạch. Gọi 6655 4433 gặp chủ.' });
+  room(702, 'Phòng nhỏ Taipa', 2500, { people: 1 });
+  room(703, 'Mình cần thuê phòng Taipa', 2000, { roomKind: 'Cần thuê' });
+};
+
+export default [
+  ['hỏi phòng kèm điều kiện: AI được đọc tin thật ngay lượt đầu, nút mở đúng tin, hỏi nối vẫn còn tin', async (x) => {
+    addRooms(x);
+    x.s.state.sen = { reply: 'Phòng có bếp ở Taipa hợp nhất, 2.800 MOP một tháng.', topic: '', use: [1] };
+    const page = await talk(x);
+    const a = await ask(page, 'hai vợ chồng mình tìm phòng ở taipa có bếp nấu ăn, dưới 3000');
+    const { docs } = x.s.state.senAsked;
+    x.ok(docs.startsWith('KẾT QUẢ TRA TRONG ỨNG DỤNG: 2 tin phòng trọ') && docs.length <= 4000, `Kết quả tra: ${docs?.slice(0, 300)}`);
+    x.ok(/^\[1\] Phòng có bếp ở Taipa/m.test(docs), `Tin có bếp phải đứng đầu: ${docs}`);
+    x.ok(!docs.includes('cần thuê') && !/6655|4433|Nguyễn Thị Lan/.test(docs), `Lộ thứ không được gửi: ${docs}`);
+    x.same([a.text, a.links], ['Phòng có bếp ở Taipa hợp nhất, 2.800 MOP một tháng.', [`#/tin/${id(701)}`, '#/danh-muc/tim-tro']]);
+    x.s.state.sen = { reply: 'Phòng nhỏ Taipa rẻ hơn 300 MOP.', topic: '', use: [2] };
+    const b = await ask(page, 'vậy so cái đó với phòng kia thì cái nào đỡ tốn hơn');
+    x.ok(x.s.state.senAsked.docs.includes('Phòng nhỏ Taipa'), 'Hỏi nối phải gửi lại các tin vừa nói');
+    x.same(b.links[0], `#/tin/${id(702)}`);
+    x.same(page.errors ?? [], [], 'Lỗi trên trang');
+  }],
+  ['không có tin đúng điều hỏi: AI được báo là không có, kèm tin gần giống', async (x) => {
+    addRooms(x);
+    x.s.state.sen = { reply: 'Chưa có phòng nào ở Coloane nha.', topic: '' };
+    const page = await talk(x);
+    await ask(page, 'có phòng nào ở coloane cho hai mẹ con yên tĩnh không');
+    x.ok(/^KẾT QUẢ TRA TRONG ỨNG DỤNG: KHÔNG có tin phòng trọ ở Coloane/.test(x.s.state.senAsked.docs), x.s.state.senAsked.docs?.slice(0, 200));
+  }],
+  ['AI nhờ tra: đọc kết quả rồi chọn; AI không chọn được thì hiện danh sách như cũ', async (x) => {
+    const page = await talk(x);
+    x.s.state.sen = { reply: 'Để Sen coi nha.', topic: '', look: 'việc làm phụ bếp', use: [1] };
+    const a = await ask(page, 'mình rành bếp núc, giới thiệu giúp chỗ nào nhận người');
+    x.ok(x.s.state.senAsked.docs.includes('[1] Cần người phụ bếp buổi tối'), 'Lượt hai phải kèm tin vừa tra');
+    x.same(a.links[0], `#/tin/${TIN.viec}`);
+    x.s.state.sen = { reply: 'Để Sen coi nha.', topic: '', look: 'có ai bán xe đạp' };
+    const b = await ask(page, 'đi bộ hoài mỏi chân ghê muốn sắm gì chạy cho lẹ');
+    x.ok(b.links.includes(`#/tin/${TIN.xe}`) && b.text.includes('1. '), `Vẫn phải có danh sách: ${b.text}`);
+  }],
+  ['hỏi bà con nói gì: chỉ đọc bài công khai', async (x) => {
+    x.s.addPost({ id: id(860), author_id: WHO.minh, visibility: 'private', content: 'Máy lọc không khí nhật ký riêng của Minh' });
+    x.s.addPost({ id: id(861), author_id: WHO.lan, content: 'Máy lọc không khí hiệu nào xài bền vậy bà con? Gọi mình 6677 8899' });
+    x.s.state.sen = { reply: 'Có một bạn cũng đang hỏi chuyện này.', topic: '', use: [1] };
+    const page = await talk(x);
+    const a = await ask(page, 'bà con ở đây nói gì về máy lọc không khí vậy sen');
+    const { docs } = x.s.state.senAsked;
+    x.ok(docs.includes('hiệu nào xài bền') && !docs.includes('nhật ký riêng') && !/6677|8899|Nguyễn Thị Lan/.test(docs), `Bài gửi đi: ${docs}`);
+    x.same(a.links[0], `#/bai/${id(861)}`);
+  }],
+];

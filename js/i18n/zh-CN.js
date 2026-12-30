@@ -463,6 +463,8 @@ export default {
   'sen.data.phrase': '“{vi}” 是 {zh}，读音近似：{sound}',
   'sen.data.selling': '“{q}” 的信息：',
   'sen.data.noneSelling': '暂时没有 “{q}” 的信息。',
+  'sen.data.posts': '社区里提到“{q}”的帖子：',
+  'sen.data.nonePosts': '社区里还没有提到“{q}”的帖子。您可以发帖问问大家。',
   'sen.data.noBus': '找不到 {n} 路线。',
   'sen.data.bus': '{n} 路由 {from} 开往 {to}。',
   'sen.data.busLoop': '{n} 路为循环线，从 {from} 出发。',

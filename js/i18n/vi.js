@@ -463,6 +463,8 @@ export default {
   'sen.data.phrase': 'Dạ “{vi}” là {zh}, đọc gần giống: {sound}',
   'sen.data.selling': 'Dạ Sen thấy mấy tin “{q}” nè:',
   'sen.data.noneSelling': 'Dạ chưa thấy tin “{q}” nào ạ.',
+  'sen.data.posts': 'Dạ bà con ở Cộng đồng có mấy bài nhắc tới “{q}” nè:',
+  'sen.data.nonePosts': 'Dạ Sen chưa thấy bài nào ở Cộng đồng nhắc tới “{q}”. Bạn đăng một câu hỏi, bà con thấy sẽ trả lời nha.',
   'sen.data.noBus': 'Dạ Sen không thấy tuyến {n} ạ.',
   'sen.data.bus': 'Dạ tuyến {n} đi từ {from} đến {to} ạ.',
   'sen.data.busLoop': 'Dạ tuyến {n} chạy vòng, xuất phát từ {from} ạ.',

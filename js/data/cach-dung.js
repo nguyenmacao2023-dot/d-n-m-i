@@ -209,9 +209,9 @@ const ROWS = [
     ask: '(doi|chuyen|chinh) .*(app|ung dung|cho viet|giao dien) .*(tieng (trung|hoa|anh|viet))|(doi|chuyen|chinh|chon) .*ngon ngu|(app|ung dung|cho viet) .*(co|bang) (ban )?tieng (trung|hoa|anh|viet|gi)|ban tieng (trung|hoa|anh)|(doi|chuyen) (qua |sang )?tieng (trung|hoa|anh|viet)|(nguoi (hoa|trung quoc|macao|ma cao)) .*(xai|dung|xem|doc) .*(app|ung dung|cho viet)',
     steps: ['Bấm “{nav.me}” ở góc dưới bên phải.', 'Bấm “{settings.language}” rồi chọn Tiếng Việt, tiếng Trung giản thể hoặc tiếng Anh.'],
     more: 'Đổi được bất cứ lúc nào, đổi lại cũng ở đó. Chủ hay bạn bè người Hoa mở cùng ứng dụng này rồi chọn tiếng Trung là đọc được các trang và các nút. Tin và bài bà con viết bằng tiếng nào thì vẫn hiện tiếng đó.' },
-  { id: 'chu-to', tell: true, title: 'Chữ nhỏ, khó đọc', href: '#/tai-khoan/cai-dat', go: 'settings.title', ask: '(chu|font) .*(nho|to|bu|khong doc|kho doc)|(phong|chinh|tang) (to )?(co )?chu|mat kem|chu .*(be ti|be qua|li ti|ti xiu|nho xiu)',
-    steps: ['Ứng dụng chưa có nút chỉnh cỡ chữ riêng.', 'Dùng hai ngón tay kéo ra để phóng to trang.', 'Muốn chữ to luôn: tăng cỡ chữ trong phần Cài đặt của điện thoại.'],
-    more: 'Mỏi mắt thì bấm “{sen.listen}” cho Sen đọc câu trả lời thành tiếng.' },
+  { id: 'chu-to', tell: true, title: 'Chữ nhỏ, khó đọc: chỉnh chữ to lên', href: '#/tai-khoan/cai-dat', go: 'settings.title', ask: '(chu|font) .*(nho|to|bu|khong doc|kho doc)|(phong|chinh|tang) (to )?(co )?chu|mat kem|chu .*(be ti|be qua|li ti|ti xiu|nho xiu)',
+    steps: [`Vào ${SET}, ở “{size.label}” chọn “{size.to}” hoặc “{size.rat-to}”: chữ, nút và hình đều lớn hơn.`, 'Muốn nhỏ lại như cũ thì chọn “{size.thuong}”.'],
+    more: 'Chỉ đổi trên máy này, máy khác phải chọn lại. Muốn xem lớn thêm một lúc thì dùng hai ngón tay kéo ra để phóng to trang. Mỏi mắt thì bấm “{sen.listen}” cho Sen đọc câu trả lời thành tiếng.' },
 
   /* ----- trục trặc, phí, riêng tư ----- */
   { id: 'app-loi', title: 'Ứng dụng bị trắng, quay hoài, bị lỗi', href: '#/tai-khoan/tro-giup', go: 'me.help',
