@@ -218,7 +218,7 @@ test('Luật soạn sẵn: tệp logic không gọi mạng, không đọc ghi m�
 
 test('Nối vào ứng dụng: cờ sangNay bật sẵn, trang và mọi lối vào đi theo cờ; chưa có công tắc thông báo sáng', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  assert.match(read('js/core/config.js'), /thiepSen: true, sangNay: true \};/);
+  assert.match(read('js/core/config.js'), /sangNay: true[ ,]/);
   assert.match(read('js/main.js'), /if \(hasFeature\('sangNay'\)\) route\('\/sang-nay', later\('\.\/pages\/sang-nay\.js', 'morningPage'\)\)/);
   const fn = read('js/pages/functions.js');
   assert.ok(fn.includes("${hasFeature('sangNay') && morningEntry()}") && fn.includes("hasFeature('sangNay') && tile({ href: '#/sang-nay' }"));

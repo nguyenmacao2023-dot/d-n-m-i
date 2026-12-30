@@ -33,7 +33,8 @@ test('kiến thức trên máy chủ khớp với hướng dẫn trong ứng d�
 test('mục lục cách dùng cho AI: có đủ mọi mục, mỗi mã một lần, và ngắn', () => {
   const codes = index().split('\n').map((line) => line.match(/^([\w-]+): \S/)?.[1]);
   assert.deepEqual([...codes].sort(), [...new Set(HOW_TO.map((d) => d.id.replace(/^chua-/, '')))].sort());
-  assert.ok(index().length < 9000, `${index().length} chữ`);
+  // Trần nâng từ 9000 lên 10500 khi thêm các trang đợt 2, đợt 3; mỗi mục vẫn chỉ một dòng.
+  assert.ok(index().length < 10500, `${index().length} chữ`);
   // Mục trả lời "có … không": AI phải thấy sự thật, chỉ có tựa thì nó đoán "được nha".
   const line = (code) => index().split('\n').find((x) => x.startsWith(`${code}: `));
   assert.match(line('dang-nhap-nhanh'), /gắn với đúng máy này/);
