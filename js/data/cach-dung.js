@@ -4,6 +4,7 @@
 //   steps: phần Sen nói ngay. more: chỉ gửi kèm cho AI để trả lời câu hỏi sâu hơn.
 //   tell: các câu là lời giải thích chứ không phải bước làm, nên không đánh số.
 //   guide: việc cùng chuyện trong guide.js, để có nút mở trang và nút Sen dẫn từng bước của việc đó.
+//   pages: các trang khác mà mục này cũng dạy cách dùng, để tests/sen-biet-het.test.mjs biết Sen đã được dạy trang đó.
 //   {khóa} lấy chữ trên nút từ js/i18n/vi.js. feature: chỉ dùng khi tính năng đã mở; without: chỉ dùng khi chưa mở.
 // Thêm mục mới: thêm một dòng ở đây và vài câu hỏi vào tests/sen-cach-dung.test.mjs.
 import { t } from '../core/i18n.js';
@@ -87,13 +88,13 @@ const ROWS = [
     deep: '(dat|bat|xem|coi) .*chuong .*(da dat|khong thay bao|khong bao|chua bao)( .*)?',
     steps: ['Tìm hoặc lọc đúng thứ bạn cần, ví dụ phòng ở Taipa dưới 3.000.', 'Bấm “{saved.save}”.', 'Mở “{nav.me}” → “{saved.title}”, bật “{saved.tell}”.'],
     more: 'Phải đăng nhập mới bật chuông được. Ứng dụng báo từ 8 giờ sáng tới 11 giờ đêm, nhiều nhất 3 tiếng một lần. Lưu được tối đa 10 tìm kiếm. Muốn điện thoại reo thì bật thêm thông báo trong Cài đặt.' },
-  { id: 'luu-tin', title: 'Lưu tin, xem lại, ghi chú, so sánh', href: '#/tai-khoan/da-luu', go: 'me.saved',
+  { id: 'luu-tin', title: 'Lưu tin, xem lại, ghi chú, so sánh', href: '#/tai-khoan/da-luu', go: 'me.saved', pages: ['#/so-sanh', '#/da-xem'],
     ask: 'luu (lai )?(cai )?(tin|phong|bai|mon)( nay)?( lai)?(?! dang)|(tin|phong|mon|bai) .*(da luu|tha tim|yeu thich|da xem)|(bam|tha) tim|so sanh .*(phong|tin|viec|mon|xe)|ghi chu (rieng|cho tin)|xem lai (tin|phong)|lich su xem|(bam |nut |hinh )?trai tim( .*)?',
     steps: ['Lưu: bấm hình trái tim trên tin. Xem lại ở “{nav.me}” → “{me.saved}”.', 'Tin vừa mở mà chưa lưu thì nằm ở “{nav.me}” → “{seen.title}”.', 'So sánh: trong trang “{me.saved}” bấm “{compare.open}”, chọn 2 hoặc 3 tin cùng loại.'],
     more: 'Mở tin rồi bấm “{note.add}” để ghi như “đã gọi, hẹn thứ Bảy”, chỉ bạn thấy. Ghi chú và danh sách tin đã xem chỉ nằm trên máy này. Tin đã bán hay hết hạn thì không mở lại được.' },
 
   /* ----- nhắn tin, gọi ----- */
-  { id: 'nhan-tin', title: 'Nhắn tin cho người khác', href: '#/tai-khoan/tin-nhan', go: 'account.messages',
+  { id: 'nhan-tin', title: 'Nhắn tin cho người khác', href: '#/tai-khoan/tin-nhan', go: 'account.messages', pages: ['#/tro-chuyen'],
     ask: '(khong|ko|chua) (nhan|gui) (tiep |them )?(tin |tin nhan )?(duoc|tiep)(?! (ma|hang|tien|the|luong|giay|do|qua))|(chi )?(nhan|gui) duoc (2|hai|1|mot) (tin|cau)|(nhan tin|chat|nhan) (cho |voi )?(nguoi (ban|dang|ta|do|nay|cho thue)|chu (nha|tro|phong)) (sao|the nao|o dau|kieu gi|bang cach nao)|(cach|lam sao) .*(nhan tin|chat)|(khong|ko|chua) .*(tra loi|rep) (tin|minh|toi)|cho nguoi nhan (xac nhan|chap nhan)|nhan tin (sao|o dau)$|(muon |lam sao )?(nhan|chat|lien he|lien lac)( tin)?( cho| voi)? nguoi (dang( tin)?|ban|cho thue)( .*)?',
     deep: 'cham (tron )?(mau )?(xanh|do) .*(tin nhan|chat|app|ung dung)( .*)?|(tin nhan|chat) .*cham (tron )?(mau )?(xanh|do)( .*)?|(hai|2) tin (mo dau|dau tien)( .*)?|tin mo dau( .*)?',
     steps: ['Mở tin đăng, bấm “{chat.start}” (hoặc mở trang cá nhân của họ, bấm “{chat.person}”).', 'Hai người chưa từng nói chuyện thì bạn gửi được 2 tin mở đầu, chỉ có chữ.', 'Người kia bấm “{chat.accept}” rồi hai bên mới nhắn thoải mái, gửi ảnh và gọi được.'],
@@ -183,7 +184,7 @@ const ROWS = [
     deep: '(viet|them|sua|ghi) (them )?(loi |phan |cau )?gioi thieu (ve |cua )?(minh|toi|em|tui|ban than)$',
     steps: [`Vào ${SET} → “{profile.edit}”.`, 'Bấm “{avatar.change}” để chọn ảnh, gõ tên mới ở ô “{auth.name}”, rồi lưu.'],
     more: 'Tên hiển thị tối đa 60 chữ cái, mọi người thấy cạnh tin và bài của bạn. Tên đăng nhập thì không đổi được. Ô “{profile.bio}” ngay ở đó để viết vài câu về mình.' },
-  { id: 'ho-so-kin', title: 'Hồ sơ công khai hay riêng tư', href: '#/tai-khoan/cai-dat', go: 'settings.title',
+  { id: 'ho-so-kin', title: 'Hồ sơ công khai hay riêng tư', href: '#/tai-khoan/cai-dat', go: 'settings.title', pages: ['#/nguoi-dung'],
     ask: '(ho so|trang ca nhan) .*(cong khai|rieng tu|khoa|an|kin)|(an|khoa|giau) (cai )?(ho so|trang ca nhan)|(khong|ko) (muon|cho) ai (xem|thay|vao) .*(ho so|trang ca nhan|trang)|khoa trang',
     steps: [`Vào ${SET} → “{settings.publicProfile}”.`, 'Tắt đi thì người khác không xem được bài viết, ảnh và lời giới thiệu trong trang cá nhân của bạn.'],
     more: 'Tắt rồi thì trang của bạn cũng không có nút nhắn tin. Tin đang đăng vẫn hiện bình thường trong chợ; muốn ẩn tin thì vào quản lý tin.' },
@@ -209,6 +210,22 @@ const ROWS = [
     ask: '(doi|chuyen|chinh) .*(app|ung dung|cho viet|giao dien) .*(tieng (trung|hoa|anh|viet))|(doi|chuyen|chinh|chon) .*ngon ngu|(app|ung dung|cho viet) .*(co|bang) (ban )?tieng (trung|hoa|anh|viet|gi)|ban tieng (trung|hoa|anh)|(doi|chuyen) (qua |sang )?tieng (trung|hoa|anh|viet)|(nguoi (hoa|trung quoc|macao|ma cao)) .*(xai|dung|xem|doc) .*(app|ung dung|cho viet)',
     steps: ['Bấm “{nav.me}” ở góc dưới bên phải.', 'Bấm “{settings.language}” rồi chọn Tiếng Việt, tiếng Trung giản thể hoặc tiếng Anh.'],
     more: 'Đổi được bất cứ lúc nào, đổi lại cũng ở đó. Chủ hay bạn bè người Hoa mở cùng ứng dụng này rồi chọn tiếng Trung là đọc được các trang và các nút. Tin và bài bà con viết bằng tiếng nào thì vẫn hiện tiếng đó.' },
+  { id: 'goc-anh', tell: true, title: 'Góc ảnh đẹp: chỗ chụp hình, đăng ảnh của mình', href: '#/goc-anh', go: 'snap.short',
+    ask: 'goc anh( dep)?|(cho|noi|diem) (nao )?(chup|song ao|check in) (hinh|anh)? ?(dep)?( .*)?(tren|trong) (app|ung dung)|(dang|khoe|gui) anh (dep|di choi|chup)( .*)?(len|vao) (app|ung dung|goc anh)|anh cong dong',
+    steps: ['Vào “{nav.livingShort}”, kéo xuống bấm “{snap.short}”.', 'Thẻ “{snap.tabPicks}” là các điểm chụp hình đẹp do ứng dụng chọn; thẻ “{snap.tabPeople}” là ảnh bà con đăng.', 'Muốn đăng ảnh của mình thì bấm “{snap.share}”.'],
+    more: 'Ảnh bà con đăng là bài Cộng đồng có ảnh: thích, bình luận, báo cáo được như mọi bài. Địa điểm gợi ý thì không có lượt thích hay bình luận.' },
+  { id: 'theo-buoi', tell: true, title: 'Macao theo buổi: sáng, chiều đi đâu', href: '#/macao-theo-gio/sang', go: 'hr.day.title',
+    ask: 'macao theo (buoi|gio)|(muc|trang|phan) (buoi sang|buoi chieu|theo buoi)|(xem|tim) (cho|noi) (di )?(choi )?(buoi )?(sang|chieu) (o dau )?(tren|trong) (app|ung dung)',
+    steps: ['Vào “{nav.livingShort}”, kéo xuống bấm “{hr.day.title}”.', 'Chọn “{hr.morning.short}” hoặc “{hr.afternoon.short}” để xem nơi hợp đi buổi đó.', 'Buổi tối thì xem mục “{nv.title}”.'],
+    more: 'Danh sách gộp điểm tham quan và quán trong ứng dụng, mỗi nơi một lần. Bấm vào một nơi để xem địa chỉ và đường đi.' },
+  { id: 'kham-pha-macao', tell: true, title: 'Mục Đời sống, Khám phá Macao, Tất cả chức năng có gì', href: '#/kham-pha-macao', go: 'home.explore', pages: ['#/song-o-macao', '#/gioi-thieu'],
+    ask: '(muc|trang|phan|nut) (doi song|song o macao|kham pha macao|tat ca chuc nang)( .*)?|(app|ung dung) (nay )?(co|gom) (nhung )?(gi|muc gi|chuc nang gi)|tat ca chuc nang|gioi thieu (ve )?(app|ung dung|cho viet)|(app|ung dung|cho viet macao) (nay )?(la gi|de lam gi)',
+    steps: ['“{nav.livingShort}” ở thanh dưới là nơi gom thời tiết, tỷ giá, xe buýt, bản đồ và các công cụ hằng ngày.', 'Cuối trang đó có “{home.explore}” (cơ quan, sự kiện, xe buýt, địa điểm, luật) và “{all.title}” (mọi thứ ứng dụng có).', 'Muốn đọc ứng dụng này là gì: bấm “{all.title}” rồi “{menu.about}”.'],
+    more: 'Chợ Việt Macao là ứng dụng của bà con người Việt ở Macao: mua bán, tìm phòng, tìm việc, Cộng đồng, và thông tin sống ở Macao. Dùng miễn phí.' },
+  { id: 'gop-anh', feature: 'anhNoi', tell: true, title: 'Chụp giúp ảnh cho nơi chưa có ảnh trên bản đồ', href: '#/gop-anh', go: 'shot.helpTitle',
+    ask: '(chup|gop) (giup|ho|gium) (mot tam )?anh( .*)?|gop anh( .*)?|(quan|tiem|noi|cho) (nay |do )?(chua|khong) co anh tren ban do( .*)?|cho chua co anh',
+    steps: ['Mở “{vm.title}”, bấm “{shot.helpTitle}” để xem các nơi còn thiếu ảnh.', 'Đi ngang nơi nào thì mở nơi đó, bấm “{shot.add}” rồi chọn ảnh mình tự chụp mặt tiền hoặc biển hiệu.', 'Quản trị viên duyệt rồi ảnh mới hiện.'],
+    more: 'Đừng chụp rõ mặt người khác. Mỗi ngày gửi được một số ảnh nhất định; gửi nhiều quá thì mai gửi tiếp.' },
   { id: 'sen-lam-giup', tell: true, title: 'Nhờ Sen làm giùm: gia hạn tin, đánh dấu đã bán, lưu tin, báo khi có tin mới, ghi hạn giấy tờ', href: '#/tai-khoan/bai-dang', go: 'me.posts', ask: '(sen|em|meo) .*(lam|gia han|luu|dang|bao) (giup|gium|dum|ho) .*(duoc|khong|gi)|nho (sen|em) (lam )?(duoc )?(nhung )?(gi|viec gi)',
     steps: ['Nói hoặc gõ việc cần làm, ví dụ: “gia hạn tin tủ lạnh giùm mình”, “tin tủ lạnh của mình bán rồi”, “lưu tin thứ hai”, “có phòng ở Taipa dưới 4000 thì báo mình”, “nhắc mình thẻ xanh hết hạn ngày 12/5/2027”.', 'Sen soạn sẵn rồi đưa một nút. Bạn bấm nút thì Sen mới làm; không bấm thì không có gì thay đổi.'],
     more: 'Sen không tự đăng tin, không xóa tin, không nhắn tin thay bạn. Gia hạn là hiện thêm 60 ngày. Tin đánh dấu đã xong thì người khác không còn thấy.' },
@@ -240,7 +257,7 @@ const ROWS = [
     more: `Đọc đủ ở ${SET} → “{privacy.title}”. Nút “{settings.reset}” xóa bản nháp và cài đặt trên máy rồi đăng xuất, tin và bài đã đăng vẫn còn; tài khoản đăng nhập nhanh thì mất luôn. Câu hỏi gửi cho Sen được chuyển tới dịch vụ AI để trả lời, nên đừng gõ mật khẩu hay số giấy tờ. Ứng dụng không theo dõi vị trí của bạn: chỉ khi bạn bấm xem chỗ gần mình, chỉ đường, gửi vị trí hay bật Quanh đây thì mới hỏi. Quản trị viên chỉ thấy câu bạn hỏi Sen khi chính bạn bấm “{sen.wrong.button}”.` },
 
   /* ----- cửa hàng ----- */
-  { id: 'lam-thuong-gia', title: 'Xin làm thương gia, mở cửa hàng', href: '#/tai-khoan/cua-hang', go: 'store.mine',
+  { id: 'lam-thuong-gia', title: 'Xin làm thương gia, mở cửa hàng', href: '#/tai-khoan/cua-hang', go: 'store.mine', pages: ['#/xin-lam-thuong-gia', '#/mo-cua-hang'],
     ask: '(xin |don )?(lam )?thuong gia|(mo|lap|tao|dang ky) (mot |cai )?(tiem|quan|cua hang|shop|gian hang)( .*(app|day|o dau|sao|tren))?$|muon mo (tiem|quan|cua hang|shop)(?!.* (giay|luat|von|thue|chung tu|o macao))( .*)?$',
     deep: '(mot nguoi|moi nguoi|mot tai khoan|toi da) .*(may|bao nhieu) (cai )?(tiem|quan|cua hang|shop)|mo (duoc )?(may|nhieu|bao nhieu|hai|2|3|ba) (cai )?(tiem|quan|cua hang|shop)( .*)?',
     steps: [`Vào ${SHOP}. Tài khoản thường thì gửi đơn “{merchant.title}”: ghi tên tiệm, bán gì, ở đâu.`, 'Quản trị viên trả lời trong “{nav.notifications}”.', 'Được duyệt thì vào lại “{store.mine}”, bấm “{store.open}” và điền tên, loại, địa chỉ, giờ mở cửa, số liên hệ.'],
@@ -263,7 +280,7 @@ const ROWS = [
   { id: 'xoa-cua-hang', title: 'Xóa hay đổi tên cửa hàng', href: '#/tai-khoan/cua-hang', go: 'store.mine', ask: '(xoa|dong|bo|huy) (cai )?(cua hang|tiem|shop|gian hang)|doi ten (cua hang|tiem|quan|shop)',
     steps: [`Vào ${SHOP}, mở cửa hàng rồi bấm “{store.edit}”.`, 'Đổi tên ở ô đầu tiên. Đổi tên thì phải xác minh lại.', 'Bỏ hẳn: kéo xuống cuối, bấm “{store.delete}”. Không khôi phục được.'],
     more: 'Xóa cửa hàng thì ảnh và người theo dõi mất, còn tin đăng của cửa hàng vẫn còn và chuyển sang tên cá nhân của bạn.' },
-  { id: 'khach-xem', feature: 'quanHang', title: 'Xem bao nhiêu khách, tờ rơi có mã QR', href: '#/tai-khoan/cua-hang', go: 'store.mine',
+  { id: 'khach-xem', feature: 'quanHang', title: 'Xem bao nhiêu khách, tờ rơi có mã QR', href: '#/tai-khoan/cua-hang', go: 'store.mine', pages: ['#/to-roi'],
     ask: '(bao nhieu|may|co ai) (nguoi|khach|luot)?.*(xem|vao|ghe) .*(quan|tiem|cua hang|shop|trang)|(luot xem|thong ke|so lieu)( .*(quan|tiem|cua hang|tin))?|to roi|(ma qr|qr) .*(quan|tiem|cua hang|tin|phong)|(quan|tiem|cua hang) .*(ma qr|qr)|(bao nhieu|may) (nguoi|khach) (vo|vao|ghe|toi|coi) (cua hang|quan|tiem|trang)( .*)?',
     steps: [`Vào ${SHOP}, mở cửa hàng: phần “{shop.stats.title}” ghi số người xem trang, số lần bấm gọi, bấm chỉ đường.`, 'Bấm “{flyer.store}” để có tờ rơi, lưu ảnh rồi gửi vào nhóm hoặc in ra dán ở quán.'],
     more: 'Tin đăng lẻ cũng làm được tờ rơi: vào quản lý tin, bấm “{flyer.title}”. Tin lẻ thì chưa có số lượt xem.' },

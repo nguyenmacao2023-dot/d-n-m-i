@@ -181,7 +181,7 @@ const GROCERY = /\b(do|hang|rau|gia vi|thuc pham) viet( nam)?\b|\brau (thom|ram|
 export function itemWanted(text) {
   const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const said = words.map(fold).join(' ');
-  const lead = said.match(/^(?:sen oi )?(?:(?:minh|toi|tui|em) )?(?:(?:moi|vua) (?:qua|sang|toi|den) )?(?:(?:co ai|ai|co cho nao|cho nao|o dau) (?:dang )?ban|(?:(?:can|muon|tim) )+mua|tim do|tim mon|co ban) /)?.[0];
+  const lead = said.match(/^(?:sen oi )?(?:(?:co ai|ai|co ban nao) biet )?(?:(?:minh|toi|tui|em) )?(?:(?:moi|vua) (?:qua|sang|toi|den) )?(?:(?:co ai|ai|co cho nao|cho nao|o dau) (?:dang )?ban|(?:(?:can|muon|tim) )+mua|tim do|tim mon|co ban) /)?.[0];
   const food = !lead && said.match(/^(?:sen oi )?(?:(?:muon|can|di) )?mua (.+?) (?:o dau|cho nao|dau)(?: (?:vay|a|nhi|ta|sen))*$/)?.[1]; // "mua nước mắm ở đâu"
   if (food && GROCERY.test(food)) { const from = words.findIndex((w) => fold(w) === 'mua') + 1; return words.slice(from, from + food.split(' ').length).join(' '); }
   const old = !lead && said.match(/^(?:sen oi )?(?:co|con) (?:ban )?(.+?) cu (?:khong|ko|hong|hem)(?: (?:vay|a|nhi|ta|sen))*$/); // "có nồi cơm điện cũ không"
@@ -190,7 +190,7 @@ export function itemWanted(text) {
   // "muốn mua nồi cơm điện cũ, có ai bán không": phần hỏi lại ở đuôi không phải tên món.
   const tail = lead ? rest.findIndex((w, i) => i > 0 && /^(co ai|ai (dang )?(ban|co)|co (cho|noi) nao|o dau|cho nao) /.test(`${rest.slice(i).map(fold).join(' ')} `)) : -1;
   if (tail > 0) rest.length = tail;
-  while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen|nho|re|tot|loai)$/.test(fold(rest.at(-1)))) rest.pop();
+  while (rest.length && /^(khong|ko|k|a|nhi|nhe|nha|vay|the|cu|o|dau|cai|chiec|con|mot|sen|nho|re|tot|loai|gap)$/.test(fold(rest.at(-1)))) rest.pop();
   while (rest.length && /^(cai|chiec|mot)$/.test(fold(rest[0]))) rest.shift();
   if (lead && /\b(cho nao|o dau) /.test(lead) && GROCERY.test(rest.map(fold).join(' '))) return null; // hỏi chỗ bán rau thơm, mắm tôm là hỏi chợ, không phải tin rao đồ cũ
   return rest.length && rest.length <= 5 ? rest.join(' ') : null;
