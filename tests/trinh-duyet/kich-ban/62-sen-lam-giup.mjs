@@ -4,7 +4,7 @@ import { WHO, TIN, id } from '../may-chu-gia.mjs';
 const talk = async (x) => {
   const page = await x.open('#/', { user: WHO.minh });
   await page.click('.sen-pet');
-  await page.click('.sen-menu [data-sen=talk]');
+  await page.click('#sheet [data-sen=talk]');
   await page.locator('.sen-form').waitFor();
   return page;
 };
@@ -69,7 +69,7 @@ export default [
     // Mở lại bảng trò chuyện: việc đã làm không hiện lại nút.
     await page.keyboard.press('Escape');
     await page.click('.sen-pet');
-    await page.click('.sen-menu [data-sen=talk]');
+    await page.click('#sheet [data-sen=talk]');
     await page.locator('.sen-form').waitFor();
     x.same(await page.locator('.sen-bot [data-do]').count(), 0, 'Mở lại vẫn còn nút của việc đã làm');
     x.ok(await page.locator('.sen-bot .sen-done').count() >= 3, 'Mở lại phải còn dòng báo đã xong');

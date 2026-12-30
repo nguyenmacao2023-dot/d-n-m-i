@@ -44,9 +44,6 @@ const CAT = html`<img src="assets/brand/sen-chao.svg" alt="" width="84" height="
     (tests/trinh-duyet/kich-ban/28-mo-ung-dung.mjs kiểm). Database chưa có phần này thì trả về false. */
 export const quickCard = () => hasFeature('dangNhanh') && html`<a class="qk is-line" href="#/dang-nhanh">${CAT}<span><b>${t('pw.cat')}</b><small>${t('pw.catText')}</small></span>${icon('chevron-right')}</a>`;
 
-/** Khung đăng tin cùng Sen ở phần đầu trang Chợ: vào trang Đăng tin. */
-export const senCard = () => hasFeature('dangNhanh') && html`<section class="qk is-sen" aria-label="${t('sc.title')}"><img src="assets/brand/sen-chao.svg" alt="" width="64" height="64"><div><h2>${t('sc.title')}</h2><p>${t('sc.text')}</p></div><a class="btn btn-primary" href="#/dang-tin">${icon('m-plus')}${t('sc.go')}</a></section>`;
-
 /** Chiều còn lại của chợ: chưa thấy thứ mình cần thì đăng lên cho người có thấy. */
 const NEEDS = [['thanh-ly', 'buy'], ['tim-tro', 'room'], ['viec-lam', 'job'], ['sua-chuyen-nha', 'service']];
 export const needRow = () => html`<div class="qp-need"><div class="qp-need-head"><b>${t('need.title')}</b><a class="text-link" href="#/kham-pha?tab=mua-ban&can=1">${t('need.see')}</a></div>

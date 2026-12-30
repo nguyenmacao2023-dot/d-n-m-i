@@ -1,5 +1,5 @@
 // Cơ quan & Dịch vụ công (#/co-quan, #/co-quan/:id). Dữ liệu nhập tay từ trang chính thức: js/data/gov-places.js (nơi) và js/data/gov-tasks.js (việc).
-import { t, dataLang as lang } from '../core/i18n.js';
+import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
@@ -23,7 +23,7 @@ const TONE = { papers: 'blue', stay: 'gold', work: 'orange', doctor: 'red', er: 
 const areaLabel = (id) => (id === 'other' ? t('evt.area.other') : areaName(id));
 const zhLang = raw('lang="zh-Hant"');
 const old = (day) => (Date.parse(macaoDay()) - Date.parse(day)) / 864e5 > STALE_DAYS;
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`);
+const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ['vi', 'id'].includes(lang) ? ',' : '.')} km`);
 const dial = (n) => `tel:${n.length > 4 ? '+853' : ''}${n.replace(/\D/g, '')}`;
 const out = (href, label) => html`<a class="evt-link" href="${href}" target="_blank" rel="noopener">${label}${icon('external-link')}</a>`;
 const picture = (p) => (p.photo ? photo(p.photo.small, p.name) : html`<span class="photo is-none"><span class="photo-empty">${icon(LOOK[p.types[0]])}<small>${t('place.noPhoto')}</small></span></span>`);

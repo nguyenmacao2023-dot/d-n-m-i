@@ -16,7 +16,7 @@ const listen = () => {
 const talk = async (x, options = {}) => {
   const page = await x.open('#/', { user: WHO.minh, before: listen, ...options });
   await page.click('.sen-pet');
-  await page.click('.sen-menu [data-sen=talk]');
+  await page.click('#sheet [data-sen=talk]');
   await page.locator('.sen-form').waitFor();
   return page;
 };
@@ -118,7 +118,7 @@ export default [
     x.same(await button.count(), 1, 'Trình duyệt trong Zalo không có giọng đọc thì vẫn nghe được giọng Sen');
     const zh = await x.open('#/', { user: WHO.minh, lang: 'zh-CN', before: listen });
     await zh.click('.sen-pet');
-    await zh.click('.sen-menu [data-sen=talk]');
+    await zh.click('#sheet [data-sen=talk]');
     await zh.locator('.sen-form').waitFor();
     await zh.waitForTimeout(300);
     x.same(x.s.state.voiced?.length ?? 0, 0);

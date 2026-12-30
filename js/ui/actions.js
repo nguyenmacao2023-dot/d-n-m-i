@@ -1,7 +1,7 @@
 // Mọi nút dùng chung khai báo data-action="..." và được xử lý tại đây.
 import { setThemeChoice } from '../core/theme.js';
 import { setTextSize } from '../core/text-size.js';
-import { t, lang, LANGS, setLang } from '../core/i18n.js';
+import { t, lang, LANGS, setLang, AUTO, langChoice, deviceLang, deviceTag } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
@@ -174,6 +174,11 @@ async function leave() {
   clearDrafts(); clearOutbox();
 }
 
+/** Tên thứ tiếng máy đang để, viết bằng ngôn ngữ giao diện ("Tiếng Indonesia"). Bỏ phần vùng (vi-VN thành "Tiếng Việt"), trừ tiếng Trung vì phồn thể, giản thể khác nhau. Máy không cho biết thì ghi mã. */
+function deviceName() {
+  const tag = /^zh/i.test(deviceTag) ? deviceTag : deviceTag.split(/[-_]/)[0];
+  try { return new Intl.DisplayNames([lang], { type: 'language' }).of(tag) ?? deviceTag; } catch { return deviceTag || '?'; }
+}
 const handlers = {
   back: (el) => goBack(el.dataset.fallback),
   retry: () => refresh(),
@@ -185,8 +190,11 @@ const handlers = {
     <button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button></nav>`),
   area: () => openSheet(t('area.choose'), html`<div class="option-list">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`
     <button data-action="set-area" data-id="${a.id}" aria-pressed="${String(a.id === getArea())}">${icon('map-pin')}<span>${a.name}</span>${a.id === getArea() && icon('check')}</button>`)}</div>`),
-  lang: () => openSheet(t('lang.choose'), html`<div class="option-list">${LANGS.map((l) => html`
-    <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === lang)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === lang && icon('check')}</button>`)}</div>
+  // Mục đầu là "Theo ngôn ngữ của máy": chọn thì bỏ lựa chọn tay. Dấu tích chỉ nằm ở một mục: mục Theo máy, hoặc thứ tiếng đã tự chọn.
+  lang: () => openSheet(t('lang.choose'), html`<div class="option-list">
+    <button data-action="set-lang" data-id="${AUTO}" aria-pressed="${String(langChoice === AUTO)}">${icon('smartphone')}<span>${t('lang.auto')}<small>${t('lang.autoNow', { device: deviceName(), name: LANGS.find((l) => l.id === deviceLang).name })}</small></span>${langChoice === AUTO && icon('check')}</button>
+    ${LANGS.map((l) => html`
+    <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === langChoice)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === langChoice && icon('check')}</button>`)}</div>
     <p class="muted small">${t('lang.note')}</p>`),
   theme: async (el) => { setThemeChoice(el.dataset.id); await refresh(); },
   textSize: async (el) => { setTextSize(el.dataset.id); await refresh(); },

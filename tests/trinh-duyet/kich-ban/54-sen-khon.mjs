@@ -5,7 +5,7 @@ const PRESS = '00000000-0000-4000-8000-0000000000c1';
 const talk = async (x, options = {}) => {
   const page = await x.open('#/', { user: WHO.minh, ...options });
   await page.click('.sen-pet');
-  await page.click('.sen-menu [data-sen=talk]');
+  await page.click('#sheet [data-sen=talk]');
   await page.locator('.sen-form').waitFor();
   return page;
 };

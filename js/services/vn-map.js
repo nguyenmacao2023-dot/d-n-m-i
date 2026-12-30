@@ -3,7 +3,7 @@
 // cửa hàng qua listStores, nơi cộng đồng đề xuất qua places.js, cơ quan từ js/data/gov-places.js, điểm tham quan từ js/data/places.js.
 // Tin trọ và tin việc làm chỉ có SỐ TIN THEO KHU VỰC (areaAds), không bao giờ thành địa điểm và không đọc tọa độ. Xem docs/BAN-DO.md.
 import { fold } from '../core/format.js';
-import { t, term, dataLang as lang } from '../core/i18n.js';
+import { t, term, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { AREAS, areaName, isDemo, canTryDemo, hasFeature } from '../core/config.js';
 import { OFFICES, officeWords } from '../data/gov-places.js';
 import { PLACES } from '../data/places.js';

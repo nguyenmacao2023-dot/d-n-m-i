@@ -1,5 +1,5 @@
 // Chơi với Sen: cho ăn, vuốt ve, ném cuộn len, đố vui tiếng Quảng. Chạy hẳn trên máy, không điểm thưởng, không xếp hạng.
-import { t, dataLang as lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html } from '../core/html.js';
 import { PHRASES } from '../data/phrases.js';
 import { openSheet } from './overlay.js';

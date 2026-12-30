@@ -1,5 +1,5 @@
 // Giải trí & Sự kiện (#/su-kien, #/su-kien/:key). Lịch đọc tự động từ Cục Du lịch Macao và gov.mo qua api/events.mjs.
-import { t, dataLang as lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';

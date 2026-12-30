@@ -24,7 +24,7 @@ async function openOff(x, options) {
 export default [
   ['web chính: khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết', async (x) => {
     const page = await x.open('#/', { host: LIVE });
-    x.same(await shown(page), [1, 0, 0], 'Trang Chợ có thẻ Đăng tin nhanh');
+    x.same([...await shown(page), await page.locator('#main .sen-giup a[data-sen-tile=post][href="#/dang-tin"]').count()], [0, 0, 0, 1], 'Trang Chợ: lối đăng tin cùng Sen nằm trong khối Sen giúp bạn');
     for (const hash of ['#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
     await x.go(page, '#/dang-tin');
     x.same(await shown(page), [0, 1, 0], 'Trang Đăng tin');
@@ -65,7 +65,9 @@ export default [
     const page = await openOff(x);
     x.same(await shown(page), [0, 0, 0], 'Trang Chợ');
     const [tiles, post, news, count] = await page.evaluate(() => [...['.big-tiles', '.qp', '[data-listings]'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top), document.querySelectorAll('#main .qp').length]);
-    x.ok(count === 1 && tiles < post && post < news, `Khối đăng tin phải đứng trước tin mới, một lần: ${[tiles, post, news, count]}`);
+    // Có khối Sen giúp bạn (js/ui/sen-giup.js) thì khối chọn loại tin lùi xuống dưới tin mới; không có thì đứng trước.
+    const senHelps = await page.locator('#main .sen-giup').count();
+    x.ok(count === 1 && tiles < post && (senHelps ? news < post : post < news), `Khối đăng tin phải có một lần, đúng chỗ: ${[tiles, post, news, count, senHelps]}`);
     const fab = () => page.evaluate(() => { const b = document.querySelector('#nav .nav-post'); return getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).opacity !== '0' && b.getBoundingClientRect().height > 0; });
     await page.locator('#main .qp').scrollIntoViewIfNeeded();
     await x.until(async () => !(await fab()), 'Khối đăng tin còn trên màn hình thì nút Đăng nổi phải ẩn');

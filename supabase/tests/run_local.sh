@@ -71,9 +71,13 @@ goc=co_merchant; db=da_du; fresh; for f in near_say_safe no_cu boost_4h quick_po
 goc=da_du; db=soat_loi_1230; echo "--- $db"; try_one
 for f in quanh_day ban_do_dong near_say_safe no_cu boost_4h quick_posts_skip quick_posts_place; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # bản vá không làm hỏng bài thử cũ
 goc=da_du; db=quick_posts_resend; echo "--- $db"; try_one
+# Chuông Telegram cho quản trị viên (chưa áp dụng ở đâu): thêm một trigger trên messages, chạy trên bản có đủ mọi phần của chat.
+goc=da_du; db=chuong_telegram; echo "--- $db (chưa áp dụng)"; try_one
 # Lương quy về tháng (chưa áp dụng ở đâu): chạy trên bản có tìm kiếm đã lưu, vì nó thay hàm fits_search.
 goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
 for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ
+# Kiểm tra lừa đảo (chưa áp dụng ở đâu): bảng và hàm mới, không đụng phần sẵn có.
+goc=da_du; db=scam_reports; echo "--- $db (chưa áp dụng)"; try_one
 # Đợt chuẩn bị ngày 30/12/2026, chưa chạy ở đâu: dấu xác minh, tên thành viên với khách, chỉ mục sắp xếp. Mỗi tệp thử riêng trên bản da_du.
 for db in badge_reset authors_private listing_sort_indexes; do echo "--- $db"; try_one; done
 # authors_private không làm hỏng bài thử gốc. Bỏ hai tệp có mục bản vá CỐ Ý đổi, phải sửa theo khi bản vá vào database gốc:
@@ -100,6 +104,8 @@ goc=da_co; db=da_co_video; fresh; sql -f "$here/proposals/video.sql"; goc=da_co_
 goc=co_merchant; db=da_co_link; fresh; sql -f "$here/proposals/link_limit.sql"; goc=da_co_link; db=link_limit_hoa; echo "--- $db"; try_one
 fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/link_limit_test.sql" # bản vá không làm hỏng bài thử cũ
 goc=da_du; db=da_co_anh; fresh; for f in soat_loi_1230 anh_noi; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_anh; db=anh_noi_khoa; echo "--- $db"; try_one
+# Thông báo đẩy tiếng Indonesia (chưa áp dụng ở đâu): chỉ nới ràng buộc ngôn ngữ của bảng máy nhận thông báo.
+goc=da_du; db=push_lang_id; echo "--- $db (chưa áp dụng)"; try_one
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

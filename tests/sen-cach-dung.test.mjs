@@ -113,7 +113,7 @@ test('hỏi luật, giấy tờ, địa điểm: mục cách dùng không chen l
 });
 
 test('mỗi mục hướng dẫn: trang có thật, chữ trên nút lấy từ giao diện, đủ ngắn để gửi kèm', () => {
-  const routes = [...read('js/main.js').matchAll(/^route\('([^']+)'/gm)].map((m) => new RegExp(`^${m[1].replace(/:\w+/g, '[^/]+')}$`));
+  const routes = [...read('js/main.js').matchAll(/^(?:if \([^\n]*?\) )?route\('([^']+)'/gm)].map((m) => new RegExp(`^${m[1].replace(/:\w+/g, '[^/]+')}$`));
   assert.equal(new Set(HOW_TO.map((d) => d.id)).size, HOW_TO.length);
   for (const d of HOW_TO) {
     assert.ok(d.title && d.ask && d.text.length > 60 && d.text.length <= 900, `${d.id}: ${d.text.length} chữ`);

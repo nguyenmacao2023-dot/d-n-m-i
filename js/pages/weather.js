@@ -1,5 +1,5 @@
 // Thời tiết Macao (#/thoi-tiet): số đo mới nhất, cảnh báo đang có hiệu lực, dự báo 7 ngày và nguồn. ?xem=7-ngay mở thẳng phần dự báo.
-import { t, lang, dataLang, LOCALES } from '../core/i18n.js';
+import { t, lang, dataLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { topBar } from '../ui/components.js';
@@ -9,11 +9,11 @@ import { weatherArt } from '../ui/weather-art.js';
 import { describe, isNight, warningName, degrees, weatherStatus, watchWeather, askWeather } from '../ui/today.js';
 import { forecastText } from '../data/forecast-words.js';
 
-const source = SOURCE.url[dataLang] ?? SOURCE.url.vi;
-const forecastSource = `https://www.dsmg.gov.mo/${dataLang === 'zh-CN' ? 'zh-hans' : 'en'}/weather-forecast`;
+const source = SOURCE.url[lang] ?? SOURCE.url.vi;
+const forecastSource = `https://www.dsmg.gov.mo/${lang === 'zh-CN' ? 'zh-hans' : 'en'}/weather-forecast`;
 const refreshButton = (busy) => html`<button class="btn btn-small btn-outline" data-weather-refresh ${busy ? 'disabled' : ''}>${icon('refresh-cw')}${t('weather.refresh')}</button>`;
 /** Lời cảnh báo của Cục Khí tượng, giữ nguyên văn: tiếng Trung cho bản tiếng Trung, còn lại tiếng Anh. */
-const warning = (w) => { const zh = dataLang === 'zh-CN' && w.text?.zh; return html`<article class="wx-warn">${icon('alert')}<div><h3>${warningName(w)}</h3><p lang="${zh ? 'zh-Hant' : 'en'}">${zh || w.text?.en}</p>${w.issuedAt && html`<small>${t('weather.issued', { time: formatDateTime(Date.parse(w.issuedAt)) })}</small>`}</div></article>`; };
+const warning = (w) => { const zh = lang === 'zh-CN' && w.text?.zh; return html`<article class="wx-warn">${icon('alert')}<div><h3>${warningName(w)}</h3><p lang="${zh ? 'zh-Hant' : 'en'}">${zh || w.text?.en}</p>${w.issuedAt && html`<small>${t('weather.issued', { time: formatDateTime(Date.parse(w.issuedAt)) })}</small>`}</div></article>`; };
 
 function warnings({ alerts, status }) {
   if (!alerts && status === 'loading') return '';
@@ -28,7 +28,7 @@ function warnings({ alerts, status }) {
 }
 
 /* ---- Dự báo ---- */
-const WEEKDAY = LOCALES[lang];
+const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', id: 'id-ID', tl: 'fil-PH' }[lang];
 /** Thứ và ngày/tháng của một ngày dự báo; đọc theo UTC vì chuỗi ngày không có giờ, nên không lệch ngày. */
 const dayName = (date) => { const at = new Date(`${date}T00:00:00Z`); const show = (options) => new Intl.DateTimeFormat(WEEKDAY, { ...options, timeZone: 'UTC' }).format(at); return { week: show({ weekday: 'long' }), day: show(lang === 'zh-CN' ? { month: 'long', day: 'numeric' } : { day: 'numeric', month: 'numeric' }) }; };
 function dayCard(d, { today, tomorrow }) {

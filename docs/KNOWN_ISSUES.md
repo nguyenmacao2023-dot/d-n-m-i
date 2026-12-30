@@ -24,6 +24,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 13 | `supabase/proposals/anonymous_posts_kin.sql`: bật RLS cho `private.anon_authors`; cất mã chống gửi trùng của bình luận ẩn danh khỏi cột ai cũng đọc được (chỗ lộ thật); hạn mức ảnh cho thư mục chung. **Chưa chạy ở đâu.** Chạy ngay sau dòng 12 | Người dùng không thấy gì khác. Mỗi người tối đa 120 ảnh trong các tin ẩn danh, 40 ảnh mỗi giờ | `anonymous_posts_kin_test.sql`: 10 câu hỏng khi chưa vá, 17/17 khi đã vá | `anonymous_posts_kin_rollback.sql`, chạy trước tệp hoàn tác của dòng 12 |
 | 14 | `supabase/proposals/quick_posts_resend.sql`: gửi lại Đăng nhanh sau khi mất câu trả lời không tạo tin chờ trùng. **Chưa chạy ở đâu.** Chạy sau `quick_posts_account.sql` | Cùng người, nội dung và ảnh y hệt trong 10 phút thì bỏ lần sau, vẫn báo đã nhận | `quick_posts_resend_test.sql`: 2 câu hỏng khi chưa vá, 8/8 khi đã vá | `quick_posts_resend_rollback.sql` |
 | 15 | `supabase/proposals/salary_unit.sql`: cột `pay_month`, lương tin việc làm quy về một tháng, để xếp và lọc lương có tính đơn vị. **Chưa chạy ở đâu.** Thứ tự: chạy trên staging, thử trang Việc làm trên bản Preview, chạy trên Production, rồi mới đổi `luongThang: true` trong `LIVE_READY` (`js/core/config.js`) và sửa dòng kiểm cờ trong `tests/luong-thang.test.mjs`. **Chủ dự án quyết cách quy đổi** (đang lấy số mặc định của trang Tính lương): 1 giờ × 208, 1 ngày × 26, 1 tuần × 52/12, tin cũ không ghi đơn vị coi là lương tháng | Việc làm, khi xếp theo lương hoặc lọc khoảng lương mà chưa chọn "Lương tính theo": so theo tháng, có dòng giải thích. Chuông báo tin của tìm kiếm lưu sau đó cũng so theo tháng; tìm kiếm lưu từ trước giữ cách cũ. Thêm cột phải viết lại bảng `listings`, nên chạy lúc vắng. Bản Preview chưa có cột thì tự dùng cách cũ, không báo lỗi | `salary_unit_test.sql`: 13/13; `tests/luong-thang.test.mjs`; `9-viec-lam.mjs` | Tắt `luongThang` trước, rồi `salary_unit_rollback.sql` |
+| 16 | `supabase/proposals/push_lang_id.sql`: bảng máy nhận thông báo đẩy nhận thêm ngôn ngữ `id`. **Chưa chạy ở đâu.** Cài lại Edge Function `push`, `dich`, `sen` cùng đợt (bộ chữ và bảng ngôn ngữ đã có `id`) | Máy tiếng Indonesia nhận thông báo đẩy bằng tiếng Indonesia thay vì tiếng Anh. Không sửa, không xóa dòng nào | `push_lang_id_test.sql` trong `run_local.sh` | `push_lang_id_rollback.sql` (máy `id` chuyển về `en`) |
 
 ## 2. Cần chủ dự án quyết định
 
@@ -161,4 +162,26 @@ Chưa sửa, không phải lộ người viết:
 | `badge_reset`: ghim vị trí **lần đầu** không làm mất dấu, để quán đã xác minh ghim rồi cho nổi được ngay. Đổi khu và số WhatsApp cũng tính là thay đổi rủi ro | Giữ như đã viết |
 | `authors_private`: người để hồ sơ riêng tư mà đăng tin rao thì khách thấy "Thành viên" thay cho tên | Giữ; muốn hiện tên thì để hồ sơ công khai |
 | `listing_sort_indexes`: sắp "mới nhất" hỏi `published_at.desc,id` trong khi chỉ mục sẵn có `listings_new_idx` xếp `id desc`, nên Postgres vẫn phải xếp thêm một bước nhỏ | Chưa đụng tới; nếu cần thì đổi chỉ mục, không đổi câu hỏi |
+
+## Tiếng Filipino (30/12/2026, nhánh `claude/sen-het-doan`)
+
+Ngôn ngữ thứ năm `tl`, làm theo đúng cách của tiếng Indonesia ở mục dưới.
+
+- **Bản tiếng Filipino (`js/i18n/tl.js`) là máy dịch từ bản tiếng Anh, chưa có người bản xứ rà soát.** Viết kiểu Taglish đời thường (post, chat, save giữ tiếng Anh).
+- Máy để `fil` hoặc `tl` thì lần đầu mở ra tiếng Filipino (trước đây ra tiếng Anh).
+- Dữ liệu dài (luật, địa điểm, cơ quan, xe buýt, sự kiện) và trang Quyền riêng tư: xem bản tiếng Anh, như tiếng Indonesia.
+- **Thông báo đẩy chưa có chữ tiếng Filipino**: máy tiếng Filipino đăng ký là `en` và nhận thông báo tiếng Anh. Muốn có thì thêm bộ chữ `tl` vào `supabase/functions/push/index.ts`, `sw.js` và mở ràng buộc database như `push_lang_id.sql`.
+- Edge Function `dich` và `sen` phải cài lại để nhận `tl` (staging đã cài; web chính chưa).
+- Giọng đọc và nghe của Sen dùng mã `fil-PH`: máy nào không có giọng này thì trình duyệt tự chọn giọng khác hoặc không đọc.
+
+## Tiếng Indonesia và ngôn ngữ theo máy (30/12/2026, nhánh `claude/ngon-ngu-id`)
+
+- **Bản tiếng Indonesia là máy dịch, chưa có người bản xứ rà soát** (`js/i18n/id.js`, 4.158 khóa và 214 từ cố định; chữ của thông báo đẩy trong `supabase/functions/push/index.ts` và `sw.js`). Xưng hô "kamu", câu ngắn. Cần một người Indonesia đọc lại trước khi quảng bá, nhất là phần pháp luật, giấy tờ, chuyển tiền và lời cảnh báo an toàn.
+- **Chưa có tiếng Indonesia, người đọc tiếng Indonesia thấy tiếng Anh** (qua `dataLang`): bài pháp luật và tin cơ quan (`js/data/law.js`), cơ quan và thủ tục (`gov-places.js`, `gov-tasks.js`), địa điểm du lịch và 646 nơi (`places.js`, `js/services/noi.js`), Macao về đêm (`js/services/night.js`), tên khu trên bản đồ (`js/services/vn-map.js`, dùng tên tiếng Bồ), xe buýt (`js/services/bus.js`), ngày lễ (`holidays.js`), sự kiện (`js/pages/events.js`), nghĩa của câu tiếng Quảng (`js/pages/phrases.js`), trò học chữ của Sen (`js/ui/sen-play.js`), lời dự báo thời tiết.
+- **Vẫn là tiếng Việt với mọi ngôn ngữ khác tiếng Việt** (không đổi trong đợt này): phần Sen trả lời nhanh từ dữ liệu trong máy và giọng đọc của Sen (`js/ui/sen-chat.js`, `js/ui/giong-sen.js` chỉ chạy khi giao diện là tiếng Việt), bài của Báo Mèo và bài cộng đồng, hướng dẫn trong `js/data/cach-dung.js`.
+- **Trang Quyền riêng tư (`quyen-rieng-tu.html`) chưa có phần tiếng Indonesia**: giao diện tiếng Indonesia mở phần tiếng Anh. Đây là văn bản có tính pháp lý, nên để người dịch thật làm.
+- **Thông báo đẩy tiếng Indonesia cần database**: bảng `private.push_devices` chỉ nhận `vi`, `zh-CN`, `en`. Trước khi chạy `supabase/proposals/push_lang_id.sql`, máy dùng tiếng Indonesia tự đăng ký là `en` (`js/services/push.js`) và nhận thông báo tiếng Anh. Tệp có bài thử và tệp hoàn tác, đã thêm vào `supabase/tests/run_local.sh`; chưa chạy ở staging hay Production.
+- **Edge Function cần cài lại** để có tiếng Indonesia: `dich` (dịch tin nhắn sang tiếng Indonesia; chưa cài lại thì yêu cầu `to: "id"` bị từ chối và nút Dịch báo lỗi trên máy không tự dịch được), `sen` (Sen trả lời bằng tiếng Indonesia), `push` (chữ thông báo). Không hàm nào đổi cách gọi hay khóa bí mật.
+- **Máy cũ chưa từng mở app nhưng cũng không còn khóa `ctm17:` nào** (đã xóa dữ liệu trình duyệt) được coi là máy mới và theo ngôn ngữ của máy. Người Việt để máy tiếng Anh sẽ thấy tiếng Anh ở lần mở đó; đổi lại ở Tôi > Ngôn ngữ hoặc màn giới thiệu.
+- Tiếng Philippines chưa có bản dịch: máy `fil`/`tl` dùng tiếng Anh.
 

@@ -53,12 +53,18 @@ function filtersOn(category, path, query) {
   ];
 }
 /** Hai chiều của chợ: người có và người cần. Cả chợ thì lọc bằng ?can=1, trong một danh mục thì bằng chính trường phân biệt của nó. */
+const GIVE = ['thanh-ly', 'rao-vat']; // danh mục bà con hay cho tặng đồ: có sẵn nút "Cho tặng" ngay trên danh sách, khỏi mở bộ lọc
 export function needSwitch(category, path, query) {
-  if (category && !category.variant) return '';
+  const give = !category || GIVE.includes(category.slug);
+  if (category && !category.variant && !give) return '';
   const v = category?.variant;
   const own = v && category.fields.find((f) => f.key === v.key).fallback;
-  const [key, options] = v ? [v.key, [['', t('need.both')], [own, term(own)], [v.value, term(v.value)]]] : ['can', [['', t('filter.all')], ['1', t('need.wanted')]]];
-  return html`<nav class="need-switch" aria-label="${t('need.label')}">${options.map(([value, label]) => html`<a data-replace href="${buildHash(path, { ...query, page: '', [key]: value })}" ${(query[key] ?? '') === value ? html`aria-current="true"` : ''}>${label}</a>`)}</nav>`;
+  // Mỗi lựa chọn là một bộ tham số: "Cho tặng" (free=1) và "Người cần" (can=1) không đi cùng nhau, vì tin cần mua không phải đồ cho.
+  const gift = [{ can: '', free: '1', ...(v && { [v.key]: '' }) }, t('free.short'), 'gift'];
+  const options = v ? [[{ [v.key]: '' }, t('need.both')], [{ [v.key]: own }, term(own)], [{ [v.key]: v.value }, term(v.value)]].map(([set, label]) => [give ? { ...set, free: '' } : set, label]).concat(give ? [gift] : [])
+    : [[{ can: '', free: '' }, t('filter.all')], ...(category ? [] : [[{ can: '1', free: '' }, t('need.wanted')]]), gift];
+  const on = (set) => Object.entries(set).every(([k, value]) => (query[k] ?? '') === value);
+  return html`<nav class="need-switch" aria-label="${t(v || !give ? 'need.label' : 'filter.quick')}">${options.map(([set, label, mark]) => html`<a data-replace href="${buildHash(path, { ...query, page: '', ...set })}" ${mark === 'gift' ? html`data-give` : ''} ${on(set) ? html`aria-current="true"` : ''}>${mark && icon(mark)}${label}</a>`)}</nav>`;
 }
 /** Mỗi bộ lọc đang bật một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
 export function filterChips(category, path, query, { market = true, cls = '' } = {}) {

@@ -41,7 +41,7 @@ function apiAnswer(url) {
 let nextUser = 0;
 export async function loadApp(root) {
   const at = (file) => pathToFileURL(join(root, file)).href;
-  const words = Object.fromEntries(await Promise.all(['vi', 'zh-CN', 'en', 'tl', 'id'].map(async (lang) => [lang, (await import(at(`js/i18n/${lang}.js`))).default])));
+  const words = Object.fromEntries(await Promise.all(['vi', 'zh-CN', 'en', 'id', 'tl'].map(async (lang) => [lang, (await import(at(`js/i18n/${lang}.js`))).default])));
   globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
   globalThis.document ??= { documentElement: {} };
   await (await import(at('js/core/i18n.js'))).loadLanguage?.();
@@ -84,8 +84,9 @@ export function createTest({ browser, app, origin }) {
     /** Đợi tới khi điều kiện đúng (dữ liệu trên máy chủ giả đổi sau khi mạng chạy xong). */
     async until(check, message, ms = 6000) { const end = Date.now() + ms; for (;;) { const value = await check(); if (value) return value; if (Date.now() > end) throw new Failure(`${message} (đợi ${ms} ms)`); await new Promise((r) => { setTimeout(r, 40); }); } },
     // Chỉ còn một giao diện; máy từng chọn Cơ bản có bài riêng ở kich-ban/23-mot-giao-dien.mjs.
-    async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null, agent = null, before = null, hoiLai = false } = {}) {
-      const context = await browser.newContext({  viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, ...(agent && { userAgent: agent }), permissions: ['clipboard-read', 'clipboard-write'] });
+    // locale: ngôn ngữ của máy. mayMoi: máy chưa từng mở app, kho lưu trống trơn (chỉ ghi những gì có trong store), để thử việc tự chọn ngôn ngữ theo máy.
+    async open(path = '#/', { user = null, lang = 'vi', width = 390, height = 800, store = {}, host = null, agent = null, before = null, hoiLai = false, locale = 'vi-VN', mayMoi = false } = {}) {
+      const context = await browser.newContext({  viewport: { width, height }, locale, timezoneId: 'Asia/Macau', serviceWorkers: 'block', reducedMotion: 'reduce', hasTouch: width < 700, ...(agent && { userAgent: agent }), permissions: ['clipboard-read', 'clipboard-write'] });
       contexts.push(context);
       // Các bài chạy song song dùng chung một bộ nhớ tạm: mỗi trang đọc lại đúng chữ chính nó vừa chép.
       await context.addInitScript(() => { const c = navigator.clipboard; if (!c) return; const [write, read] = [c.writeText.bind(c), c.readText.bind(c)]; let mine = null; c.writeText = async (text) => { await write(text); mine = text; }; c.readText = async () => mine ?? read(); });
@@ -94,7 +95,7 @@ export function createTest({ browser, app, origin }) {
       if (before) await context.addInitScript(before);
       context.setDefaultTimeout(8000);
       const base = host ? `https://${host}` : origin;
-      const values = { lang, quiet: Date.now(), mode: 'advanced', theme: 'light', ...(user && { auth: s.storedSession(user) }), ...store };
+      const values = mayMoi ? store : { lang, quiet: Date.now(), mode: 'advanced', theme: 'light', ...(user && { auth: s.storedSession(user) }), ...store };
       // Mỗi khung chỉ ghi một lần, để tải lại trang vẫn giữ những gì ứng dụng tự ghi (hoặc tự xóa).
       await context.addInitScript(([list, mark]) => { if (!location.protocol.startsWith('http') || localStorage.getItem(mark)) return; localStorage.setItem(mark, '1'); for (const [k, v] of Object.entries(list)) localStorage.setItem(`ctm17:${k}`, JSON.stringify(v)); }, [values, `thu:${nextUser += 1}`]);
       await context.route('**/*', async (route) => {

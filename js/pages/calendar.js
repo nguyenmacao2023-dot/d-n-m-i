@@ -1,5 +1,5 @@
 // Lịch Âm – Dương (#/lich): lịch tháng, chi tiết từng ngày và danh sách sự kiện sắp tới. Không gọi mạng.
-import { t, dataLang as lang } from '../core/i18n.js';
+import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { topBar } from '../ui/components.js';
@@ -41,7 +41,7 @@ function monthView(state) {
     <div class="cal-head"><button class="icon-btn" data-step="-1" aria-label="${t('cal.prev')}" ${y === FIRST_YEAR && m === 1 ? 'disabled' : ''}>${icon('chevron-left')}</button>
       <h2 aria-live="polite">${monthText(y, m)}</h2>
       <button class="icon-btn" data-step="1" aria-label="${t('cal.next')}" ${y === LAST_YEAR && m === 12 ? 'disabled' : ''}>${icon('chevron-right')}</button></div>
-    <div class="cal-week" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => html`<span>${say(monday + i, { weekday: lang === 'en' ? 'short' : 'narrow' })}</span>`)}</div>
+    <div class="cal-week" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => html`<span>${say(monday + i, { weekday: ['en', 'id', 'tl'].includes(lang) ? 'short' : 'narrow' })}</span>`)}</div>
     <div class="cal-grid" data-grid>${Array.from({ length: lead }, () => html`<span></span>`)}${Array.from({ length: count }, (_, i) => cell(first + i, state))}</div>
     <p class="cal-key">${KINDS.map((k) => html`<span><i class="is-${k}"></i>${t(`cal.kind.${k}`)}</span>`)}</p>
     ${hasMacaoTable(y) ? '' : html`<p class="cal-note">${icon('info')}<span>${t('cal.noTable', { year: y })}</span></p>`}

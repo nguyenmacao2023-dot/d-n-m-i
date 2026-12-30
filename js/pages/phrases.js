@@ -1,5 +1,5 @@
 // Câu tiếng Quảng Đông (#/cau-noi): nghe, đọc theo, hoặc đưa chữ to cho người đối diện xem. Giọng đọc là giọng có sẵn trên máy, không gọi mạng.
-import { t, dataLang as lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html } from '../core/html.js';
 import { nearVi } from '../core/jyutping.js';
 import { PHRASES } from '../data/phrases.js';
@@ -11,8 +11,8 @@ const MEANING = { vi: 2, 'zh-CN': 3, en: 4 }[lang];
 const PATH = '/cau-noi';
 const talker = globalThis.speechSynthesis;
 /** Giọng Quảng Đông của máy; nhiều máy Android và Windows không có. */
-const voiceOf = () => talker?.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang)) ?? null;
-function speak(text) {
+export const voiceOf = () => talker?.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang)) ?? null;
+export function speak(text) {
   const voice = voiceOf();
   if (!voice) return;
   talker.cancel();

@@ -34,7 +34,7 @@ test('xếp tin hợp lên đầu; tin nào gửi và nhận được', () => {
 test('thông báo có chữ ở hàm push và ứng dụng, cùng một câu', () => {
   const push = readFileSync(new URL('../supabase/functions/push/index.ts', import.meta.url), 'utf8');
   assert.ok(push.includes(`listing_offer: "${vi['notif.listing_offer']}"`));
-  assert.equal(push.match(/listing_offer: "/g).length, 3);
+  assert.equal(push.match(/listing_offer: "/g).length, 4);
   assert.match(push, /listing_offer: \(j\) => `#\/tin\//);
 });
 

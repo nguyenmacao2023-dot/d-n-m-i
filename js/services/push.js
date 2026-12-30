@@ -29,7 +29,9 @@ async function register() {
   // Đăng ký cũ dùng khóa khác thì phải bỏ đi rồi mới đăng ký lại được.
   const sub = await pushManager.subscribe(options).catch(async (error) => { const old = await pushManager.getSubscription(); if (!old) throw error; await old.unsubscribe(); return pushManager.subscribe(options); });
   const { p256dh, auth } = sub.toJSON().keys;
-  await api.rpc('save_push_device', { p_endpoint: sub.endpoint, p_p256dh: p256dh, p_auth: auth, p_lang: lang });
+  const save = (p_lang) => api.rpc('save_push_device', { p_endpoint: sub.endpoint, p_p256dh: p256dh, p_auth: auth, p_lang });
+  // Database cũ chỉ nhận vi, zh-CN, en (ràng buộc push_lang_known). Chưa chạy supabase/proposals/push_lang_id.sql thì máy tiếng Indonesia nhận thông báo bằng tiếng Anh. Tiếng Filipino chưa có chữ thông báo: luôn dùng tiếng Anh.
+  await save(lang).catch((error) => { if (!['id', 'tl'].includes(lang) || error?.code !== '23514') throw error; return save('en'); }); // 23514: ràng buộc từ chối giá trị
   if (getUser()?.id !== id) { await sub.unsubscribe(); return; } // vừa đăng xuất trong lúc chờ
   writeStore('push', { userId: id, endpoint: sub.endpoint, lang, at: Date.now() });
 }

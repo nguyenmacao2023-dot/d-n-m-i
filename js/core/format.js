@@ -1,8 +1,8 @@
-import { t, lang, LOCALES } from './i18n.js';
+import { t, lang } from './i18n.js';
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const formatNumber = (n) => number.format(n);
-// Giá trên tin và thẻ tỷ giá viết theo ngôn ngữ đang dùng: tiếng Việt 2.800, tiếng Trung và tiếng Anh 2,800. Tính lương, Chia tiền, So chỗ gửi tiền giữ một kiểu số (2,800) với ô nhập của chúng.
-export const NUMBER_LOCALE = lang === 'vi' ? 'vi-VN' : lang === 'id' ? 'id-ID' : 'en-US'; // Indonesia viết số như Việt Nam: 1.000.000
+// Giá trên tin và thẻ tỷ giá viết theo ngôn ngữ đang dùng: tiếng Việt và tiếng Indonesia 2.800, tiếng Trung và tiếng Anh 2,800. Tính lương, Chia tiền, So chỗ gửi tiền giữ một kiểu số (2,800) với ô nhập của chúng.
+export const NUMBER_LOCALE = { vi: 'vi-VN', id: 'id-ID' }[lang] ?? 'en-US';
 const priced = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 2 });
 export const formatPrice = (n) => priced.format(n);
 
@@ -21,7 +21,7 @@ export const clockIn = (timeZone, date = new Date()) =>
   new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date);
 
 export const formatDate = (iso) =>
-  new Intl.DateTimeFormat(lang === 'tl' ? 'en-GB' : LOCALES[lang], { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Macau' }).format(new Date(iso));
+  new Intl.DateTimeFormat({ vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', id: 'id-ID', tl: 'en-GB' }[lang], { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Macau' }).format(new Date(iso));
 
 /** Ngày hôm nay ở Macao, dạng 2027-01-15. So sánh được như chữ. */
 export const macaoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Macau' });

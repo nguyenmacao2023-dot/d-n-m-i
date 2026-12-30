@@ -1,6 +1,6 @@
 // Thẻ của mục được gắn trong bình luận và tin nhắn. Vẽ khung trước (bấm được ngay), tên và ảnh điền sau.
 // Mục đã xóa hoặc bị ẩn thì database không trả về nữa: thẻ nói thật là không còn.
-import { t, term, dataLang as lang } from '../core/i18n.js';
+import { t, term, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html } from '../core/html.js';
 import { areaName } from '../core/config.js';
 import { photo, priceText } from './components.js';

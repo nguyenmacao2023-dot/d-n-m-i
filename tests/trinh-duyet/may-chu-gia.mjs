@@ -17,6 +17,8 @@ export const NEW_CODE = 'ABCDE-FGHIJ-KLMNO-PQRST';
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 class DbError extends Error { constructor(code, message = code, status = null) { super(message); this.code = code; this.status = status; } }
+const scamPhone = (text) => { const v = String(text ?? '').replace(/[\s.()-]/g, ''); if (!/^\+(853\d{8}|84[1-9]\d{8,9}|86[1-9]\d{9,10}|852[2-9]\d{7})$/.test(v)) throw new DbError('22023'); return v; };
+const scamHint = (phone) => `${/^\+(?:853|852|84|86)/.exec(phone)[0]} •••${phone.slice(-3)}`;
 const STATUS = { 23505: 409, 42501: 403, PT429: 429, PGRST202: 404 };
 
 /* Cột có thật của từng bảng (supabase/schema.sql và migrations). Hỏi cột khác là lỗi. */
@@ -46,7 +48,7 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots'].map((t) => [t, []]));
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes'].map((t) => [t, []]));
   const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, code, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
@@ -654,6 +656,55 @@ export function createServer({ categories = {} } = {}) {
     report_sen({ p_question, p_answer, p_note }, me) { if (state.wrongLimit) throw new DbError('PT429'); const [question, answer, note] = [p_question, p_answer, p_note].map((x) => (x ?? '').trim()); if (!question || !answer || question.length > 500 || answer.length > 1500 || note.length > 300) throw new DbError('22023'); db.sen_wrong.push({ id: randomUUID(), user_id: me, question, answer, note: note || null, created_at: new Date().toISOString() }); return null; },
     sen_wrong_list(_, me) { if (!isAdmin(me)) throw new DbError('42501'); return db.sen_wrong.map(({ user_id: _by, ...r }) => r).reverse(); },
     sen_wrong_done({ p_id }, me) { if (!isAdmin(me)) throw new DbError('42501'); db.sen_wrong = db.sen_wrong.filter((r) => r.id !== p_id); return null; },
+    // Kiểm tra lừa đảo, theo supabase/proposals/scam_reports.sql. Bộ giả giữ số nguyên văn trong `phone` để bài thử soi được; database thật chỉ lưu mã băm.
+    scam_check({ p_phone }, me) {
+      const phone = scamPhone(p_phone);
+      if (state.scamLimit) throw new DbError('PT429');
+      const ok = db.scam_reports.filter((r) => r.phone === phone && r.status === 'approved' && Date.parse(r.created_at) > Date.now() - 90 * 86400000);
+      const count = new Set(ok.map((r) => r.user_id)).size;
+      const tally = Object.entries(ok.reduce((n, r) => ({ ...n, [r.kind]: (n[r.kind] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
+      return { count: count >= 3 ? count : 0, kinds: count >= 3 ? tally : [], days: 90, mine: Boolean(me) && db.scam_reports.some((r) => r.phone === phone && r.user_id === me) };
+    },
+    scam_report({ p_phone, p_kind, p_details }, me) {
+      if (!me) throw new DbError('42501');
+      const phone = scamPhone(p_phone); const details = (p_details ?? '').trim();
+      if (!['coc', 'phi-viec', 'giay-to', 'chuyen-khoan', 'hang', 'khac'].includes(p_kind) || details.length < 10 || details.length > 500) throw new DbError('22023');
+      if (db.scam_reports.some((r) => r.phone === phone && r.user_id === me)) throw new DbError('23505');
+      db.scam_reports.push({ id: randomUUID(), phone, phone_hint: scamHint(phone), user_id: me, kind: p_kind, details, status: 'pending', created_at: now() });
+      return null;
+    },
+    scam_dispute({ p_phone, p_note }, me) {
+      if (!me) throw new DbError('42501');
+      const phone = scamPhone(p_phone); const note = (p_note ?? '').trim();
+      if (note.length < 10 || note.length > 500) throw new DbError('22023');
+      if (!db.scam_disputes.some((d) => d.phone === phone && d.user_id === me)) db.scam_disputes.push({ id: randomUUID(), phone, phone_hint: scamHint(phone), user_id: me, note, status: 'open', created_at: now() });
+      return null;
+    },
+    scam_admin_list(_, me) {
+      if (!isAdmin(me)) throw new DbError('42501');
+      const nameOf = (u) => db.profiles.find((x) => x.id === u)?.display_name ?? null;
+      const of = (phone, status) => db.scam_reports.filter((r) => r.phone === phone && (!status || r.status === status)).length;
+      return {
+        reports: db.scam_reports.filter((r) => r.status !== 'rejected').sort((a, b) => b.status.localeCompare(a.status) || a.created_at.localeCompare(b.created_at))
+          .map((r) => ({ id: r.id, phone_hint: r.phone_hint, kind: r.kind, details: r.details, status: r.status, created_at: r.created_at, user_id: r.user_id, reporter_name: nameOf(r.user_id), same: of(r.phone), approved: of(r.phone, 'approved') })),
+        disputes: db.scam_disputes.filter((d) => d.status === 'open').map((d) => ({ id: d.id, phone_hint: d.phone_hint, note: d.note, created_at: d.created_at, user_id: d.user_id, sender_name: nameOf(d.user_id), approved: of(d.phone, 'approved'), pending: of(d.phone, 'pending') })),
+      };
+    },
+    scam_review({ p_id, p_approve }, me) {
+      if (!isAdmin(me)) throw new DbError('42501');
+      const r = db.scam_reports.find((x) => x.id === p_id);
+      if (!r) throw new DbError('P0002');
+      r.status = p_approve ? 'approved' : 'rejected';
+      return null;
+    },
+    scam_resolve({ p_dispute, p_remove }, me) {
+      if (!isAdmin(me)) throw new DbError('42501');
+      const d = db.scam_disputes.find((x) => x.id === p_dispute && x.status === 'open');
+      if (!d) throw new DbError('P0002');
+      d.status = 'closed';
+      if (p_remove) db.scam_reports.filter((r) => r.phone === d.phone).forEach((r) => { r.status = 'rejected'; });
+      return null;
+    },
     admin_office() { // số thật do Postgres đếm, xem supabase/proposals/office_test.sql
       const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
       const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1', note: '' }));
@@ -715,7 +766,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit']);
+  const PUBLIC_RPC = new Set(['scam_check', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
@@ -791,6 +842,13 @@ export function createServer({ categories = {} } = {}) {
       }
       if (body.action === 'done') db.videos.find((x) => x.id === body.id).ready = true;
       return { json: { ok: true } };
+    }
+    // ---- Chụp là hiểu và Viết giúp thư: state.paper / state.letter là { status, json } máy chủ giả trả; không đặt thì 503 như khi chưa cài secret. Lời gọi được ghi lại để kịch bản soi. ----
+    if (path === '/functions/v1/doc-giay' || path === '/functions/v1/viet-thu') {
+      const key = path.endsWith('doc-giay') ? 'paper' : 'letter';
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      (state[`${key}Asked`] ??= []).push(body);
+      return state[key] ?? { status: 503, json: { error_code: 'not_ready' } };
     }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {

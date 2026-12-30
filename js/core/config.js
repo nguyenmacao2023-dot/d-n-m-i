@@ -1,6 +1,6 @@
 // Cấu hình tập trung. Không đặt secret key hoặc service_role key ở đây:
 // mọi thứ trong thư mục js/ đều công khai với người xem trang.
-import { t, dataLang as lang } from './i18n.js';
+import { t, lang } from './i18n.js';
 import { readStore } from './storage.js';
 export const CONFIG = {
   appName: 'Chợ Việt Macao',
@@ -44,9 +44,15 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.
    quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt.
    luongThang: salary_unit.sql (cột pay_month), CHƯA chạy ở đâu. Bật thì Việc làm xếp và lọc theo lương quy về một tháng; tắt thì so thẳng số người đăng ghi, như trước. Chạy SQL trước, bật sau.
-   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên). Chưa chạy ở đâu; chạy trên Production rồi mới bật, để biểu mẫu sửa cửa hàng báo trước đúng điều database sẽ làm. */
-const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false };
+   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên). Chưa chạy ở đâu; chạy trên Production rồi mới bật, để biểu mẫu sửa cửa hàng báo trước đúng điều database sẽ làm.
+   chupHieu: trang Chụp là hiểu (hàm doc-giay, gửi ảnh giấy tờ thẳng cho Anthropic). vietThu: trang Viết giúp thư (hàm viet-thu). Cả hai cần secret ANTHROPIC_API_KEY và CHƯA cài ở đâu; cài hàm, thử thật, đo giá rồi mới bật. Xem docs/CHUP-LA-HIEU.md.
+   phienDich: trang Nói hộ (#/phien-dich), chạy hoàn toàn trên máy người dùng, không cần database nên bật sẵn.
+   luaDao: trang Kiểm tra lừa đảo (#/kiem-tra-lua-dao); scam_reports.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật; tắt thì ẩn trang, mọi lối vào và mục duyệt trong Quản trị. */
+const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
+/* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
+   baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật. */
+Object.assign(LIVE_READY, { baoBao: false });
 
 /** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
 export const paysByMonth = (category) => category === 'viec-lam' && hasPayMonth && hasFeature('luongThang');
@@ -62,7 +68,7 @@ export const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';
 export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
 
 // Trang tĩnh, đọc được cả khi không chạy JavaScript. Mỗi ngôn ngữ một mục trong trang.
-export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;
+export const PRIVACY_URL = `quyen-rieng-tu.html#${{ 'zh-CN': 'zh', id: 'en', tl: 'en' }[lang] ?? lang}`; // trang Quyền riêng tư chưa có bản tiếng Indonesia
 
 // Chế độ xem thử: toàn bộ là dữ liệu mẫu, chỉ lưu trên máy, không bao giờ trộn với dữ liệu thật.
 export const isDemo = readStore('demo', false) === true;

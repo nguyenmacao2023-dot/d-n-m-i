@@ -89,8 +89,8 @@ Thêm việc mới: thêm luật ở `doAsked`, hàm soạn ở `KINDS`, nhánh 
 - Tên nút trong ngoặc kép, tên riêng, địa chỉ, giá tiền, số điện thoại không dịch. Chuyện riêng trên máy (hạn giấy tờ, tin của mình) không gửi đi để kể lại.
 - Tỷ giá: trang Tỷ giá và Sen đổi được MOP ra peso Philippines (PHP) và rupiah Indonesia (IDR), cùng nguồn với tiền Việt (`rate()` trong `js/services/rates.js`). Người hỏi tiếng Tagalog, Indonesia thì tỷ giá tiền nước họ được gửi sẵn cho AI.
 - Sổ lãnh sự (`js/data/lanh-su.js`): nơi lo giấy tờ cho người Philippines, Indonesia, Trung Quốc nội địa, mỗi ý có nguồn chính thức và ngày đọc; luôn gửi cho AI, vì có khi ứng dụng không đoán ra tiếng của người hỏi. Luật Macao về lao động áp dụng cho mọi lao động nước ngoài nên Sen trả lời theo tài liệu sẵn có. Đọc lại nguồn rồi mới đổi `CHECKED`.
-- Giao diện tiếng Filipino (`js/i18n/tl.js`) và Indonesia (`js/i18n/id.js`): bản dịch máy từ bản tiếng Anh, chưa có người bản xứ soát. Dữ liệu soạn sẵn (luật, địa điểm, cơ quan, xe buýt) chưa dịch: hai tiếng này đọc bản tiếng Anh qua `dataLang` trong `js/core/i18n.js`. Thêm khóa mới thì phải thêm ở cả năm tệp (`tests/ba-ngon-ngu.test.mjs` canh).
-- Chưa có: thông báo đẩy tiếng Filipino, Indonesia (đang dùng tiếng Anh); lệ phí, hồ sơ, luật riêng của Philippines, Indonesia, Trung Quốc; trang So chỗ gửi tiền và Tính lương mới ra tiền Việt; giọng đọc ngoài tiếng Việt.
+- Giao diện có tiếng Indonesia (`id`) và Filipino (`tl`), đều là máy dịch; xem mục ngôn ngữ trong `docs/KNOWN_ISSUES.md`.
+- Chưa có: lệ phí, hồ sơ, luật riêng của Philippines, Indonesia, Trung Quốc; trang So chỗ gửi tiền và Tính lương mới ra tiền Việt; giọng đọc ngoài tiếng Việt.
 
 Dạng tra `tin về …` tìm bài Báo Mèo đang đăng theo chủ đề (`pressItems`), chỉ lấy bài có đúng chữ người hỏi gõ.
 
