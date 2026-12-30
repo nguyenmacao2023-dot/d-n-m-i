@@ -1,0 +1,20 @@
+-- Kiểm thử bot_ho_tro_mo_dau.sql. MQ: quản trị viên. MA, MB: thành viên.
+reset role; select set_config('request.jwt.claim.sub', '', false); truncate t.log; delete from private.throttle;
+insert into auth.users (id) select t.id(k) from unnest(array['MA','MB','MQ']) k on conflict do nothing;
+insert into public.user_roles values (t.id('MQ'), 'admin') on conflict do nothing;
+create function t.moi(a uuid, b uuid) returns text language sql security definer as $$ select status from private.chat_pairs where low = least(a, b) and high = greatest(a, b) $$;
+grant execute on function t.moi(uuid, uuid) to authenticated;
+select t.login('MA'); create temp table h1 as select public.start_direct_conversation(t.id('MQ')) as id; grant select on h1 to authenticated;
+select public.send_message((select id from h1), 'hi', t.id('m1')); select public.send_message((select id from h1), 'em hỏi', t.id('m2'));
+select t.is('khách gửi được tin thứ ba cho quản trị viên khi chưa ai trả lời', t.code('select public.send_message((select id from h1), ''về phòng trọ'', t.id(''m3''))') = 'ok');
+select t.is('cặp với quản trị viên mở sẵn', t.moi(t.id('MA'), t.id('MQ')) = 'accepted');
+create temp table h2 as select public.start_direct_conversation(t.id('MB')) as id; grant select on h2 to authenticated;
+select public.send_message((select id from h2), 'một', t.id('m4')); select public.send_message((select id from h2), 'hai', t.id('m5'));
+select t.is('hai thành viên: tin thứ ba vẫn bị chặn như cũ', t.code('select public.send_message((select id from h2), ''ba'', t.id(''m6''))') = 'CB003' and t.moi(t.id('MA'), t.id('MB')) = 'pending');
+select t.login('MQ'); create temp table h3 as select public.start_direct_conversation(t.id('MB')) as id; grant select on h3 to authenticated;
+select public.send_message((select id from h3), 'chào', t.id('m7'));
+select t.is('quản trị viên nhắn trước thì người kia vẫn được quyền từ chối', t.moi(t.id('MQ'), t.id('MB')) = 'pending');
+reset role;
+drop function t.moi(uuid, uuid);
+select case when ok then 'đạt ' else 'LỖI: ' end || name from t.log where not ok;
+select count(*) filter (where ok) || ' đạt, ' || count(*) filter (where not ok) || ' lỗi' from t.log;
