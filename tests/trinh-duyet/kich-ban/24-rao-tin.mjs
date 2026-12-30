@@ -126,7 +126,7 @@ export default [
     x.same((await qrIn(page, await page.evaluate(() => `${location.origin}/`)))[2], 0, 'Mã của ứng dụng');
   }],
   ['địa chỉ thật từ Google hoặc Facebook mở đúng trang trong ứng dụng, giữ nguyên tên và mô tả riêng', async (x) => {
-    for (const [path, hash, text] of [['ty-gia', '#/ty-gia', x.t('rates.short')], ['danh-muc/tim-tro', '#/danh-muc/tim-tro', 'Tìm trọ'], ['phap-luat/phep-nam-thai-san', '#/phap-luat/phep-nam-thai-san', 'Nghỉ thai sản 90 ngày'], ['phap-luat/', '#/phap-luat', x.t('dc.law.title')], [`tin/${TIN.nha}?fbclid=abc`, `#/tin/${TIN.nha}`, 'Phòng riêng']]) {
+    for (const [path, hash, text] of [['ty-gia', '#/ty-gia', x.t('rates.short')], ['danh-muc/tim-tro', '#/danh-muc/tim-tro', 'Phòng trọ'], ['phap-luat/phep-nam-thai-san', '#/phap-luat/phep-nam-thai-san', 'Nghỉ thai sản 90 ngày'], ['phap-luat/', '#/phap-luat', x.t('dc.law.title')], [`tin/${TIN.nha}?fbclid=abc`, `#/tin/${TIN.nha}`, 'Phòng riêng']]) {
       const page = await x.open(path);
       x.same(await page.evaluate(() => location.pathname + location.search + location.hash), `/${hash}`, path);
       x.ok(has(await page.locator('#main').innerText(), text), `${path}: không thấy "${text}"`);

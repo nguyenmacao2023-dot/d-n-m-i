@@ -91,7 +91,7 @@ i.is-macao { background: #cf2b37; } i.is-chinese { background: #d98a00; } i.is-v
 .ev-law { color: #8c1d18; }
 .ev-names { color: var(--text-2); font-size: 14px; }
 .ev-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.ev-tag { padding: 1px 8px; border-radius: 8px; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.6; }
+.ev-tag { padding: 1px 8px; border-radius: 8px; font-size: 14px; font-style: normal; font-weight: 600; line-height: 1.6; }
 .ev-tag.is-macao { background: #fbdcda; color: #8c1d18; } .ev-tag.is-chinese { background: #fdebc8; color: #6e4300; } .ev-tag.is-vietnam { background: #d5f1e2; color: #07593a; } .ev-tag.is-culture { background: #eae0fb; color: #532a99; }
 .ev-source { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .ev-source .icon { width: 14px; height: 14px; }

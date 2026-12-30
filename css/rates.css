@@ -20,12 +20,12 @@
 .rate-mark.is-USD { background: #1f5fae; }
 .rate-from { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .rate strong { min-width: 3em; min-height: 1.3em; text-align: center; font-size: clamp(14.5px, 4.5vw, 21px); line-height: 1.3; letter-spacing: -.02em; }
-.rate-to { font-size: 13px; color: var(--text-2); }
+.rate-to { font-size: 14px; color: var(--text-2); }
 .rates:has(.rates-more:not([hidden])) .rate[aria-pressed=true] { background: #0d6446; box-shadow: inset 0 0 0 1.5px #6fe0ac; }
 .rates[data-state=loading] .rate strong { border-radius: 8px; background: rgb(255 255 255 / .14); }
 .rate-changed { animation: rate-in .45s ease-out; }
 .rates-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 4px 0 -8px; }
-.rates-foot a { padding: 12px 0; font-size: 13px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+.rates-foot a { padding: 12px 0; font-size: 14px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
 .rates-toggle { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .rates-toggle .icon { width: 17px; height: 17px; transform: rotate(90deg); transition: transform .2s; }
 .rates-toggle[aria-expanded=true] .icon { transform: rotate(-90deg); }
@@ -44,7 +44,7 @@
 .rates-read { margin-top: 8px; font-size: 14px; font-weight: 600; }
 .rates-read.error { color: #ffc2bd; }
 .rates-hint { margin-top: 2px; font-size: 14px; color: var(--text-2); }
-.rates-note { display: flex; gap: 7px; margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--text-soft); }
+.rates-note { display: flex; gap: 7px; margin-top: 8px; font-size: 14px; line-height: 1.45; color: var(--text-soft); }
 .rates-note .icon { width: 15px; height: 15px; margin-top: 1px; color: var(--accent); }
 .rates-facts { margin-top: 12px; font-size: 14px; }
 .rates-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }

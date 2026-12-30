@@ -71,7 +71,7 @@
 .boost-card > .photo { position: relative; flex: 0 0 66px; height: 66px; border-radius: 12px; overflow: hidden; }
 .boost-text { display: block; min-width: 0; font-size: 14px; line-height: 1.4; }
 .boost-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.boost-text small { color: var(--text-2); font-size: 13px; }
+.boost-text small { color: var(--text-2); font-size: 14px; }
 .boost-text small b { color: var(--text); }
 .boost-card:only-child { flex: 1 0 100%; flex-direction: row; align-items: center; gap: 12px; }
 .boost-card:only-child > .photo { width: 66px; }
@@ -93,7 +93,7 @@
 .func { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; min-height: 92px; padding: 8px 2px; border-radius: 14px; text-align: center; }
 .func:active { background: #f0f8f5; }
 .func b { font-size: 14px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
-.func small { margin-top: -3px; color: var(--text-2); font-size: 13px; line-height: 1.3; }
+.func small { margin-top: -3px; color: var(--text-2); font-size: 14px; line-height: 1.3; }
 .rates-page { max-width: 640px; margin: 0 auto; }
 
 /* Thanh dưới: nút Đăng tin nhô lên nhưng không che chữ của trang (main chừa thêm chỗ) */

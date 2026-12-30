@@ -53,6 +53,7 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 
 | `23-mot-giao-dien`, `24-macao-ve-dem` | Một giao diện, thứ tự trang Chợ, banner theo buổi, Macao theo buổi và về đêm |
 | `25-dang-tin-nhanh` | Khách viết tin rồi mới đăng nhập, ảnh còn nguyên, ô nâng cao, khung báo đăng xong |
+| `57-de-dung` | Màn 320 và 360 px, ba ngôn ngữ: nút Gọi đủ rộng, phòng trọ một tên, hai hàng lọc không trùng tên nút, viền ô ở bước xem lại, hướng dẫn khớp chữ trên nút, chữ từ 14 px |
 
 ### Tài khoản, quản trị, cửa hàng, ảnh trong chat (tệp `57-*` tới `59-*`)
 
