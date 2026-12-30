@@ -41,5 +41,6 @@ const row = ({ id, href, name }) => {
 };
 const MORE = [['help', 'circle-help'], ['play', 'smile'], ['rest', 'clock']];
 export const senSheetTitle = () => html`${CAT}<span>${t('sg.ask')}</span>`;
-export const senSheet = () => html`<div class="sen-rows">${senHelp().map(row)}</div>
+// Lớp sen-menu là tên cũ của bảng này: giữ lại để các bài thử và mã viết theo tên cũ vẫn tìm thấy.
+export const senSheet = () => html`<div class="sen-rows sen-menu">${senHelp().map(row)}</div>
   <div class="sen-more" role="group" aria-label="${t('sg.more')}">${MORE.map(([id, name]) => html`<button type="button" class="chip" data-sen="${id}">${icon(name)}${t(`sen.menu.${id}`)}</button>`)}</div>`;
