@@ -15,7 +15,7 @@ function tokensOf(typed) {
   const after = (i, n) => typed.slice(i + 1, i + 1 + n).map(fold).join(' ');
   return typed.map((w, i) => {
     const plain = fold(w);
-    if ((plain === 'nhieu' && w !== 'nhiều' && !/^(?:bao|co|rat|qua)$/.test(fold(typed[i - 1] ?? ''))) || /^(?:bn|bnhieu|bnhiu|bnhiêu|nhiu)$/.test(w)) return 'may'; // "xe số bn", "nhiêu bến"
+    if ((w === 'nhiêu' && fold(typed[i - 1] ?? '') !== 'bao') || (plain === 'nhieu' && w !== 'nhiều' && !/^(?:bao|co|rat|qua)$/.test(fold(typed[i - 1] ?? ''))) || /^(?:bn|bnhieu|bnhiu|bnhiêu|nhiu)$/.test(w)) return 'may'; // "xe số bn", "nhiêu bến"
     if (plain === 'ben') { // "bến" là trạm xe, trừ "bến phà"; nói nhầm "mấy bên", "xuống bên nào" cũng là bến
       if (/^(pha|tau|cang)$/.test(fold(typed[i + 1] ?? '')) && w !== 'bên') return 'benz';
       if (w === 'ben' && (/^(?:ke tiep|gan nhat)/.test(after(i, 2)) || /^nao (?:gan|quanh)/.test(after(i, 2)) || (after(i, 1) === 'nao' && /^(?:co|nhung|cac)$/.test(fold(typed[i - 1] ?? ''))))) return 'tram'; // "ben nao gan Venetian"
@@ -121,13 +121,14 @@ const LINE_ASKS = [
   ['late', `# ${LATE} ${RUNS}|# ${RUNS}${LATE} ?(?:khong)?|${LATE} (?:thi )?(?:co |con )?# ${RUNS}`],
   ['ends', '# (?:(?:bat dau|khoi hanh|xuat phat)(?: chay| di)? (?:tu|o)|(?:chay|di) tu) (?:dau|cho nao|tram nao|ben nao)|# (?:co )?(?:tram|ben) (?:dau|cuoi)(?: (?:va|voi|den|toi))? (?:tram |ben )?(?:dau|cuoi)(?: (?:la|o|nam))*(?: (?:tram |cho )?(?:dau|gi|nao))?|# (?:(?:co|la|chay|di|xe|tuyen) )*vong(?: tron)?(?: (?:hay|hoac)(?: la)? (?:(?:di|chay) )?(?:thang|mot chieu|hai chieu))?(?: khong)?'],
   ['back', '# (?:co )?(?:(?:chay|di) )?(?:quay lai|nguoc lai|quay ve|quay dau|ve lai)(?: khong)?'],
+  ['count', '# co nhieu (?:tram|ben)(?: (?:khong|vay))*'],
   ['bridgeName', '# (?:(?:co|chay|di|ngang|bang) )*qua cau (?:nao|gi|ten gi)(?: (?:vay|the))?'],
   ['bridge', '# (?:(?:co|chay|di|ngang|bang) )*qua (?:cau|bien)(?: (?:nao|khong|hay khong))*'],
-  ['stops', '(?:(?:lo trinh|thong tin|tim|coi|xem|ve|cua) )*#|# (?:la )?(?:xe )?(?:di|chay) dau|# (?:(?:la|chay|di|xe) )*tu dau (?:den|toi|ve|qua|ra) dau|# (?:(?:co|chay|di|ghe|dung|qua|ngang|gan|may|nhung|cac) )+(?:song(?: bai)?|casino|khach san|truong(?: hoc)?|khu|cho|benh vien|duong) (?:nao|gi)(?: khong)?'],
-  ['fare', '(?:(?:di|ngoi|len) )?(?:(?:gia|tien|ve|phi|cua) )*# (?:(?:thi|gia|ve|tien|het|mat|ton|la|tra|phai|(?:mot|1) luot|(?:mot|1) chuyen) )*(?:bao nhieu|may (?:dong|tien|mop|pataca))(?: tien)?(?: (?:mot|1) (?:luot|chuyen|lan|nguoi))?'],
+  ['stops', '(?:(?:lo trinh|thong tin|tim|coi|xem|ve|cua) )*#|# (?:la )?(?:xe )?(?:di|chay) dau|# (?:(?:la|chay|di|xe) )*tu dau (?:den|toi|ve|qua|ra|sang) dau|# (?:(?:co|chay|di|ghe|dung|qua|ngang|gan|may|nhung|cac) )+(?:song(?: bai)?|casino|khach san|truong(?: hoc)?|khu|cho|benh vien|duong) (?:nao|gi)(?: khong)?'],
+  ['fare', '(?:(?:di|ngoi|len) )?(?:(?:gia|tien|ve|phi|cua) )*# (?:(?:thi|gia|ve|tien|het|mat|ton|la|tra|phai|(?:mot|1) luot|(?:mot|1) chuyen) )*(?:(?:bao )?nhieu|may (?:dong|tien|mop|pataca))(?: (?:tien|dong|mop|pataca))?(?: (?:mot|1) (?:luot|chuyen|lan|nguoi))?'],
   ['changes', '# (?:(?:hom nay|dao nay|gio|co|bi|moi|vua|dang) )*(?:thay doi|doi|cam|chuyen) (?:duong|lo trinh|tram|tuyen|huong|gio|lich)(?: (?:gi|khong|chua|roi|ha))*'],
   ['now', '# (?:con chay (?:(?:nua|khong|hay) )*)?(?:(?:da|bi) )*(?:bo|huy|dep|khai tu)(?: (?:tuyen|chay|roi|chua|ha|khong|luon))*'],
-  ['live', '(?:cho|doi|don) # (?:(?:hoai|mai|lau|nay gio)(?: (?:ma|van|qua|roi|khong|chua|thay|den|toi))*)|(?:(?:tai |lam )?sao )?# (?:(?:hom nay|sao|ma|van|hoai|mai) )*(?:(?:khong|chua|chang) (?:thay|den|toi)|lau (?:den|toi|qua|the)|(?:(?:den|toi) |bi )?tre|(?:den|toi) lau)(?: (?:thay|den|toi|qua|gi|het|the|hoai))*'],
+  ['live', '(?:cho|doi|don) # (?:(?:hoai|mai|lau|nay gio)(?: (?:ma|van|qua|roi|khong|chua|thay|den|toi))*)|(?:(?:tai |lam )?sao )?# (?:(?:hom nay|sao|ma|van|hoai|mai) )*(?:(?:khong|chua|chang) (?:thay|den|toi)|lau (?:den|toi|qua|the)|(?:(?:den|toi) |bi )?tre|(?:den|toi) lau)(?: (?:thay|den|toi|qua|sang|gi|het|the|hoai))*'],
 ].map(([ask, source]) => [ask, new RegExp(`^(?:${source})$`)]);
 const politely = (said, lead = '') => said.replace(new RegExp(`^(?:(?:sen|oi|da|a|e|u|ua|alo|chao|be|vay|the|chi|anh|em|minh|nghe noi|hinh nhu|co ai biet|khong biet|cho biet|(?:cho|xin|muon) (?:(?:minh|chi|anh|em|con|chau|tui|toi) )?(?:xin )?hoi(?: (?:xiu|ti|chut|nho|thu|la|voi|ve))*|hoi) )+${lead}`), '').replace(/(?: (?:vay|a|nhi|sen|ha|ta|the|nha|nhe|voi|em|oi|giup|cam on|ne|luon))+$/, '');
 const EVERY_BUS = '(?:(?:cac|may|nhung) )?(?:xe buyt|xe bus|bus|buyt|xe)(?: (?:(?:o )?(?:macao|macau|day|ben nay)|cong cong))?';
