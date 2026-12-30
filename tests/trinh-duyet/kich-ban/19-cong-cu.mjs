@@ -48,6 +48,30 @@ export default [
     await put(form, 'hours', '25');
     x.same([await form.locator('#err-hours').innerText(), await page.locator('[data-result] .pay-board').count()], [x.t('pay.range', { from: '0.1', n: 24 }), 0], 'Giờ sai mà vẫn ra kết quả');
   }],
+  ['tính lương, so chỗ gửi tiền: giao diện Filipino ra peso, Indonesia ra rupiah; đổi loại thì mọi trang nhớ; tỷ giá peso số lẻ đọc đúng', async (x) => {
+    const page = await x.open('#/tinh-luong?luong=8000', { lang: 'tl', width: 320 });
+    await x.until(async () => (await text(page, '.pay-board .is-given')).includes('PHP'), 'Chưa ra peso');
+    x.ok(has(await text(page, '.pay-board .is-given'), '56,800 PHP'), await text(page, '.pay-board .is-given')); // 8000 x 7,1
+    await x.go(page, '#/so-gui-tien');
+    const f = page.locator('[data-remit]');
+    const rateAt = (i) => f.locator('[name=rate]').nth(i);
+    x.same(await f.locator('[name=home]').inputValue(), 'PHP');
+    await put(f, 'amount', '1000');
+    await rateAt(0).fill('7.135');
+    await rateAt(1).fill('7.05');
+    x.ok(has(await text(page, '[data-best]'), '7,135 PHP'), await text(page, '[data-result]'));
+    x.ok(has(await text(page, '.remit-out li:nth-child(2)'), '85 PHP'), 'Chênh lệch sai');
+    await rateAt(1).focus();
+    x.same(await rateAt(0).inputValue(), '7.135', 'Rời ô mà tỷ giá bị viết lại');
+    x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Tràn ngang ở 320');
+    await f.locator('[name=home]').selectOption('IDR');
+    x.same(await rateAt(0).inputValue(), '', 'Đổi tiền quê nhà mà tỷ giá cũ còn nguyên');
+    x.ok(has(await text(page, '[data-result]'), '2,050,000 IDR'), await text(page, '[data-result]'));
+    await x.go(page, '#/tinh-luong');
+    x.same(await page.locator('[data-pay] [name=home]').inputValue(), 'IDR', 'Tính lương không nhớ');
+    const id = await x.open('#/tinh-luong?luong=8000', { lang: 'id' });
+    await x.until(async () => (await text(id, '.pay-board .is-given')).includes('16,400,000 IDR'), 'Chưa ra rupiah');
+  }],
   ['tính lương: mất tỷ giá thì vẫn tính, chỉ thiếu tiền Việt; tiền khác MOP thì không so mức tối thiểu; địa chỉ hỏng không sập', async (x) => {
     x.allow(/open\.er-api\.com|ERR_|Failed to load/);
     const page = await x.open('#/tinh-luong?luong=20&theo=gi%E1%BB%9D&tien=HKD', { store: { rates: null } });
