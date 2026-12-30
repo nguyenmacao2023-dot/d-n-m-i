@@ -201,6 +201,11 @@ File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lê
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
 2. Kiểm thử trên điện thoại thật và bàn giao
+3. **Dời database từ London sang Singapore** (chủ dự án đã quyết định sẽ làm, hoãn ngày 31/12/2026, nhớ nhắc lại)
+   - Lý do: người dùng ở Macao, database ở London nên lần mở đầu tiên của mỗi trang phải chờ lâu. Mã đã sửa để các lần mở sau hiện ngay.
+   - Vướng: gói miễn phí chỉ cho hai dự án chạy cùng lúc. Cách đang nghiêng về: sao lưu rồi tạm dừng (không xóa) dự án thử, tạo dự án mới ở Singapore, xong thì dừng bản London và bật lại dự án thử. Cách khác: nâng gói Pro.
+   - Trước khi làm: chủ dự án đồng ý tạm dừng dự án thử; phiên làm việc khác đang dùng dự án thử phải nghỉ.
+   - Các bước: dựng lại cấu trúc theo migrations, chép dữ liệu, tài khoản và ảnh, đưa lên các hàm máy chủ, tạo lại lịch chạy, đổi địa chỉ trong mã, chủ dự án nhập lại khóa bí mật và cài đặt đăng nhập, khóa đăng bài lúc chuyển hẳn, mọi người đăng nhập lại. Giữ bản London để quay về nếu hỏng.
 
 ## Giao diện sáng theo hình mẫu
 
