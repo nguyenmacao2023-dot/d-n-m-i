@@ -41,11 +41,10 @@ const readPost = (p) => ({
 /** Bài Cộng đồng có nhắc tới các chữ này, chỉ bài công khai: [{ href, title, sub, read }]. Không bài nào có đủ chữ thì thử bớt chữ. */
 export async function postItems(words) {
   const tries = [...new Set([words.slice(0, 5), words.slice(0, 2), words.slice(-2)].filter((w) => w.length).map((w) => w.join(' ')))];
-  for (const q of tries) {
-    const { items } = await listFeed({ tab: 'community', cat: 'none', q, pageSize: 12 });
-    const open = items.filter((p) => p.type !== 'listing' && p.visibility === 'public' && p.status === 'published' && p.content?.trim());
-    if (open.length) return open.map((p) => { const read = readPost(p); return { href: `#/bai/${p.id}`, title: read.title, sub: formatDate(p.createdAt), read }; });
-  }
+  // Hỏi cùng lúc cả mấy cách, lấy cách đủ chữ nhất có bài: hỏi lần lượt thì chậm, AI không kịp đọc.
+  const found = await Promise.all(tries.map((q) => listFeed({ tab: 'community', cat: 'none', q, pageSize: 12 }).then(({ items }) => items.filter((p) => p.type !== 'listing' && p.visibility === 'public' && p.status === 'published' && p.content?.trim()), () => [])));
+  const open = found.find((list) => list.length);
+  if (open) return open.map((p) => { const read = readPost(p); return { href: `#/bai/${p.id}`, title: read.title, sub: formatDate(p.createdAt), read }; });
   return [];
 }
 /** Mục nào có nhiều chữ của câu hỏi hơn thì đứng trước; bằng nhau thì giữ thứ tự cũ. */

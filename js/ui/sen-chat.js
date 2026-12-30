@@ -1,6 +1,7 @@
 // Ô trò chuyện với Sen. Câu trả lời do AI trên máy chủ viết (supabase/functions/sen); cuộc trò chuyện chỉ giữ trên trang đang mở, không lưu.
 import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { fold } from '../core/format.js';
 import { isDemo, hasFeature } from '../core/config.js';
 import { getUser } from '../services/session.js';
 import { askSen, wakeSen } from '../services/supabase.js';
@@ -56,7 +57,8 @@ async function readFound(lead, rows, body, heard, onText) {
     const { facts: docs, sources } = await import('../services/sen-tra.js').then((m) => m.documents(heard, '', rows));
     const ai = await askSen({ ...body, docs }, { firstBy: READ_WAIT, onText: onText && ((part) => onText(`${lead} ${readSounds(part)}`)) });
     const used = (ai.use ?? []).map((n) => sources[n - 1]?.row).filter(Boolean);
-    return used.length ? fromRows(`${lead} ${readSounds(ai.reply)}`.trim(), used, rows) : null;
+    // Câu trả lời sau khi đọc tin đã đủ ý: trên màn hình bỏ câu dẫn "để Sen xem" của lượt đầu; giọng nói thì đã đọc câu dẫn rồi nên đọc nối.
+    return used.length ? { ...fromRows(readSounds(ai.reply).trim(), used, rows), ...(lead && { say: `${lead} ${readSounds(ai.reply)}`.trim() }) } : null;
   } catch { return null; } // hết lượt, chậm hay lỗi: vẫn còn danh sách
 }
 /** Câu trả lời dựa vào mục đã đọc: nút mở đúng các mục đó; mục còn lại giữ kèm để hỏi nối. */
@@ -132,7 +134,7 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   const talk = history.slice(-2).map((m) => m.content).join(' ');
   let found = look && facts ? await facts.lookUp(look, heard, talk) : null;
   // Đã tra trước, đã báo AI là không có, AI cũng đã nói vậy: tra lại vẫn không có gì thì đừng nói "chưa có" lần nữa.
-  if (found && rows && !found.private && !found.rows?.items.length && (found.cards?.length ?? 0) <= 1 && !/^(cách|bài):/.test(look)) {
+  if (found && rows && /\b(chua (co|thay|ai)|khong (co|thay)|chang (co|thay))\b/.test(fold(said)) && !found.private && !found.rows?.items.length && (found.cards?.length ?? 0) <= 1 && !/^(cách|bài):/.test(look)) {
     history.push({ role: 'user', content: text }, { role: 'assistant', content: said, topic: '', cards: found.cards?.length ? found.cards : [rows.more] });
     return history.at(-1);
   }
