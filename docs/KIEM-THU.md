@@ -54,6 +54,20 @@ Mỗi bài ghi mã lỗi ở cuối tên, ví dụ `(2-1)`, theo [AUDIT_REPORT.m
 | `23-mot-giao-dien`, `24-macao-ve-dem` | Một giao diện, thứ tự trang Chợ, banner theo buổi, Macao theo buổi và về đêm |
 | `25-dang-tin-nhanh` | Khách viết tin rồi mới đăng nhập, ảnh còn nguyên, ô nâng cao, khung báo đăng xong |
 
+### Tài khoản, quản trị, cửa hàng, ảnh trong chat (tệp `57-*` tới `59-*`)
+
+Các luồng trước đây chỉ thử tay (mục 10-4 của đợt audit).
+
+| Tệp | Kiểm |
+| --- | --- |
+| `57-xoa-tai-khoan` | Đi từ Cài đặt: bỏ trống và sai mật khẩu, xóa xong không đăng nhập lại được, quản trị viên duy nhất không tự xóa được, kho ảnh hỏng thì dừng và thử lại được, người từng chat hay theo dõi mở lại không lỗi |
+| `57-khoi-phuc-mat-khau` | Quên mật khẩu: sai mã, sai tên, đúng mã, mã chỉ dùng một lần, máy cũ bị đăng xuất. Tạo mã mới. Đổi mật khẩu: phải có mật khẩu hiện tại, không trùng mật khẩu cũ, máy khác bị đăng xuất |
+| `58-quan-tri` | Báo cáo tin, bài, bình luận, cửa hàng, tin nhắn có ảnh: ẩn, hiện lại, xử lý xong, mở lại, nội dung đã xóa. Đổi vai trò thành viên. Đơn xin làm thương gia: duyệt, không duyệt kèm lý do, đơn vừa bị rút |
+| `58-huy-hieu-va-xoa-cua-hang` | Gỡ và cấp lại huy hiệu xác minh, cửa hàng đang ẩn không được cấp, xóa cửa hàng thì tin về tên người bán |
+| `59-anh-trong-chat` | Tối đa 5 ảnh một lượt, mất mạng thì ảnh nằm lại và gửi đúng một lần, "Bỏ" và "Hủy gửi" không để tệp trong kho, hết lượt gửi ảnh |
+
+Bộ giả có sẵn cho các bài này: mã khôi phục của tài khoản mẫu là `CODE`, mã máy chủ phát ra là `NEW_CODE` (cả hai xuất từ `may-chu-gia.mjs`); `x.s.state.storageDown = true` làm hàm `account` hỏng ở bước xóa ảnh. Muốn giả mất mạng thì dùng `x.s.fail(..., 'cut-before')`: `context.setOffline()` không có tác dụng vì yêu cầu bị chặn lại vẫn được bộ giả trả lời.
+
 Ô không bắt buộc nằm trong "Thêm chi tiết": gọi `await x.more(form)` trước khi điền.
 
 Bộ lọc tên khớp một phần: `1-` chạy cả `11-`, còn `2-` chạy cả `12-`. Bài cần cuộc gọi đến thì thêm vào `x.s.rings` của bộ giả.
@@ -64,4 +78,5 @@ Bộ Logic có hai tệp canh các quy tắc dễ bị sửa nhầm: `quy-tac.te
 
 - RLS và trigger thật đúng: bộ giả chỉ làm lại các quy tắc mà giao diện dựa vào. Xem `supabase/tests`.
 - Địa chỉ Preview thật nối đúng staging: bài `0-moi-truong` thử mã với tên máy giả lập. Bản đã triển khai phải xem ở tab Network.
-- Gọi thoại, gửi video, ghi âm, thông báo đẩy, đăng nhập Google, Safari và Firefox.
+- Gọi thoại, gửi video, ghi âm, thông báo đẩy, đăng nhập Google và Facebook, Safari và Firefox.
+- Hàm `account` thật (xóa tệp trong kho, giới hạn số lần thử, xóa tài khoản Google/Facebook phải vừa đăng nhập lại) và việc Supabase Auth hủy các phiên khác khi đổi mật khẩu: bộ giả chỉ làm lại kết quả mà giao diện nhìn thấy.
