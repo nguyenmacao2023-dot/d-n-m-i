@@ -265,7 +265,7 @@ export async function readEmailLink(hash, askSwitch = async () => false) {
 /* Bảng dữ liệu (PostgREST). params: mảng [tên, giá trị] để một cột có thể lọc nhiều lần. */
 const queryOf = (params) => params.filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
 // Lượt ghi nào cũng làm các trang đang giữ lại hết giá trị (core/fresh.js). Các lệnh chỉ đọc thì không.
-const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|accepts_calls|incoming_call|call_state|admin_\w+)$/;
+const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|accepts_calls|incoming_call|call_state|admin_\w+|near_list|near_story|tips_of|spot_people|shots|my_spots|my_places|my_quick_posts|my_offers|my_anon|offer_state|sen_wrong_list|scam_admin_list|press_posts|quick_lesson_stats|mark_conversation_read|log_store_hit|save_push_device)$/; // ba lệnh cuối chỉ ghi sổ việc đã xem và máy nhận thông báo, không đổi nội dung trang nào đang giữ
 const write = (path, options) => authed(path, options).finally(() => { if (!READS.test(path)) touch(); });
 export async function select(table, params) { return (await authed(`/rest/v1/${table}?${queryOf(params)}`)).data; }
 export async function selectCounted(table, params) {
@@ -348,3 +348,5 @@ export async function signFiles(bucket, paths, seconds) {
   const { data } = await authed(`/storage/v1/object/sign/${bucket}`, { method: 'POST', body: { paths, expiresIn: seconds } });
   return new Map(data.filter((f) => f.signedURL).map((f) => [f.path, `${SUPABASE_URL}/storage/v1${f.signedURL}`]));
 }
+/** "Thực đơn nhiều thứ tiếng" (functions/thuc-don): chủ quán gửi ảnh tờ thực đơn, cần đăng nhập. Hàm tự bỏ cuộc sau 75 giây. */
+export const readMenu = async (body, stop) => (await authed('/functions/v1/thuc-don', { method: 'POST', body, stop })).data;

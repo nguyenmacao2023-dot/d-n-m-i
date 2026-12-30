@@ -18,7 +18,12 @@ const top = (q, n = 2) => searchDocs(q).slice(0, n).map((d) => d.id);
 
 /* Câu hỏi → mục phải có trong hai mục đầu gửi cho Sen. */
 const ASKED = {
+  'thuc-don': ['làm thực đơn nhiều thứ tiếng cho quán', 'thuc don nhieu tieng lam o dau', 'chụp tờ thực đơn để Sen dịch', 'in mã qr thực đơn đặt lên bàn', 'dich menu cua quan sang tieng trung'],
   'tin-khong-thay': ['sao tin mình không thấy', 'tin cua minh dang roi ma khong hien', 'đăng bài phòng trọ mà không ai thấy', 'tin mình biến mất đâu rồi', 'gửi tin rồi sao chưa lên', 'dang roi ma tim khong ra'],
+  'tieng-quang-moi-ngay': ['tiếng quảng mỗi ngày ở đâu', 'hoc tieng quang moi ngay o dau', 'mỗi ngày 3 câu là gì', 'chuỗi ngày liền học tiếng quảng tính sao'],
+  'sang-nay': ['trang sáng nay ở macao ở đâu', 'sang nay o macao la gi', 'lời nhắn buổi sáng xem ở đâu', 'thẻ sáng nay có gì', 'thông báo mỗi sáng có chưa'],
+  'muc-tieu': ['mục tiêu của tôi ở đâu', 'dat muc tieu gui tien ve', 'ghi lần gửi mới ở đâu', 'đã gửi về được bao nhiêu rồi'],
+  'macao-cua-toi': ['macao của tôi là gì', 'con bao nhieu ngay nua toi ky luong', 'đặt ngày lương ở đâu'],
   'cho-duyet': ['tin đang chờ duyệt là sao', 'duyệt tin bao lâu', 'bao gio tin duoc duyet'],
   'sua-tin': ['muốn sửa giá tin đã đăng', 'sua lai bai dang phong tro', 'đăng nhầm số điện thoại sửa ở đâu', 'thêm ảnh vào tin đã đăng', 'doi anh bia cua tin'],
   'xoa-tin': ['xóa tin', 'xoa bai dang ban do', 'bán được rồi thì làm sao gỡ tin', 'phòng cho thuê xong rồi muốn ẩn tin', 'danh dau da ban'],
@@ -67,6 +72,8 @@ const ASKED = {
   'len-ban-do': ['đưa quán mình lên bản đồ', 'sao quán mình không có trên bản đồ', 'xác minh cửa hàng', 'ghim vi tri cua hang'],
   'cho-noi': ['cho nổi là gì', 'làm sao để quán lên đầu trang chủ', 'tắt nổi', 'bấm nổi được mấy tiếng', 'het luot cho noi'],
   'xoa-cua-hang': ['xóa cửa hàng', 'đổi tên tiệm'],
+  'bao-cao-tuan': ['báo cáo tuần của quán xem ở đâu', 'quan cua toi tuan nay', 'khách đọc bằng tiếng gì', 'luot xem hon hay kem so voi tuan truoc'],
+  'nhan-quan': ['đây là quán của tôi', 'nhận quán thế nào', 'quan cua minh da co tren ban do', 'ai đưa quán của tôi lên bản đồ vậy'],
   'khach-xem': ['có bao nhiêu người xem quán mình', 'in tờ rơi có mã qr', 'to roi cho quan'],
   'nha-tro-chu': ['mình có nhiều phòng cho thuê thì đăng sao', 'quản lý nhà trọ'],
   'them-cho': ['thêm quán mình biết vào bản đồ', 'đề xuất địa điểm', 'gửi chỗ cho thổ địa'],

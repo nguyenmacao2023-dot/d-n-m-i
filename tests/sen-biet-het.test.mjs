@@ -48,6 +48,7 @@ const FLAGS_NOT_FOR_SEN = {
   sauna: 'dữ liệu chưa mở, chưa có gì để dạy; mở thì bỏ dòng này và dạy Sen',
   luongThang: 'cách xếp lương trong danh sách, chưa mở; mở thì bỏ dòng này và dạy Sen',
   luaDao: 'kiểm tra lừa đảo, chưa mở vì chưa có database; mở thì bỏ dòng này và dạy Sen',
+  ngonNguKhach: 'phần đếm ngôn ngữ của người xem trong báo cáo tuần, chạy ngầm; mục bao-cao-tuan dạy trang báo cáo',
   gioDau: 'luật giữ dấu xác minh khi sửa cửa hàng, chưa mở; mở thì bỏ dòng này và dạy Sen',
 };
 

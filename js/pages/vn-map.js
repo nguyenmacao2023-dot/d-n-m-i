@@ -3,7 +3,7 @@ import { canShoot } from '../ui/shot.js';
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, areaName, hasShops } from '../core/config.js';
+import { AREAS, areaName, hasShops, isDemo } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { todayHours } from '../core/hours.js';
 import { shopToday } from '../ui/shop.js';
@@ -15,6 +15,7 @@ import { listPlaces, getPlace, canStick } from '../services/places.js';
 import { inMacao, loadBus, nearest, metres } from '../services/bus.js';
 import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap, hasSauna, saunaPlaces } from '../services/vn-map.js';
 import { logHit } from '../services/shops.js';
+import { canClaim, claimState } from '../services/quan.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
@@ -408,6 +409,8 @@ export async function mapPlacePage({ id }) {
   const top = { title: t('vm.title'), back: `#${PATH}` };
   const p = demo ?? sauna ?? (store ? fromStore(store) : place && fromPlace(place));
   if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'))}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
+  // Nhận quán: nơi chưa có chủ thì mời chủ quán nhận; hỏi hỏng thì chỉ thiếu lời mời, trang vẫn chạy.
+  const claim = canClaim(p) ? await claimState(p.id).catch((error) => { console.warn(error); return null; }) : null;
   const sticker = place && await canStick(place).catch((error) => { console.warn(error); return false; }); // tem dán cửa; hỏi hỏng thì chỉ thiếu liên kết
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {
@@ -427,6 +430,10 @@ export async function mapPlacePage({ id }) {
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}">${sticker && html`<a href="#/to-roi/tem-ban-do/${p.id}">${icon('qr-code')}<span>${t('tem.link')}</span>${icon('chevron-right')}</a>`}<button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
         ${getUser()?.role === 'admin' && html`<button data-action="ask-hide-place" data-id="${p.id}" data-name="${p.name}">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
+      ${claim && (claim.claimed ? html`<section class="card cl-ask" data-claimed><p>${icon('badge-check')}<span>${t('claim.taken')}</span></p>${claim.storeId && html`<a class="btn btn-quiet btn-block" href="#/cua-hang/${claim.storeId}">${icon('store')}${t('vm.openStore')}</a>`}</section>`
+        : html`<section class="card cl-ask" data-claim-ask><h2>${t(claim.mine?.status === 'pending' ? 'claim.waiting' : 'claim.ask')}</h2><p class="muted">${t(claim.mine?.status === 'pending' ? 'claim.askWaiting' : 'claim.askText')}</p>
+          <a class="btn ${claim.mine?.status === 'pending' ? 'btn-quiet' : 'btn-primary'} btn-block" href="#/nhan-quan/${p.id}">${icon('store')}${t(claim.mine?.status === 'pending' ? 'claim.see' : 'claim.mine')}</a>
+          ${(isDemo || getUser()?.role === 'admin') && html`<a class="btn btn-quiet btn-block" href="#/to-roi/moi-quan/${p.id}">${icon('qr-code')}${t('invq.link')}</a>`}</section>`)}
       ${demo && notice(t('vm.demoDetail'))}
       <div data-tips></div><section data-stops></section></div>`,
     mount(root) {

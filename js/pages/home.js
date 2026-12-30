@@ -67,7 +67,11 @@ const LATER = {
   shops: [() => listStores({ limit: 8 }), (stores) => stores.length > 0 && html`<section class="block">${secHead(t('home.shops'), '#/cua-hang', t('list.viewAll'))}<div class="shop-strip">${stores.map(shopCard)}</div></section>`],
   news: [() => searchListings({ category: 'tin-tuc-luat', pageSize: 3 }), ({ items }) => items.length > 0 && html`<section class="block">${secHead(getCategory('tin-tuc-luat').name, '#/danh-muc/tin-tuc-luat', t('list.viewAll'))}<div class="row-list">${items.map(listingRow)}</div></section>`],
 };
-const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]) => { const box = root.querySelector(`[data-later=${name}]`); load().then((data) => fillLater(box, view(data)), () => {}); });
+// Máy chủ ở xa: các khối này được hỏi ngay lúc bắt đầu mở trang, cùng lượt với tin rao, không đợi vẽ xong mới hỏi. Bản giữ lại và bản mới hỏi cùng lúc thì chung một lượt.
+const flying = {};
+const loadLater = (name) => (flying[name] ??= LATER[name][0]().finally(() => { delete flying[name]; }));
+const startLater = () => Object.fromEntries(Object.keys(LATER).map((name) => { const asked = loadLater(name); asked.catch(() => {}); return [name, asked]; }));
+const mountLater = (root, ready = {}) => Object.entries(LATER).forEach(([name, [, view]]) => { const box = root.querySelector(`[data-later=${name}]`); (ready[name] ?? loadLater(name)).then((data) => fillLater(box, view(data)), () => {}); });
 
 /* Tìm kiếm đã lưu: tên có sẵn trên máy nên hiện ngay, số tin mới điền sau. */
 const HOME_SEARCHES = 4;
@@ -160,6 +164,8 @@ export async function homePage() {
   const area = getArea();
   const pending = loadListings();
   pending.catch(() => {}); // lỗi được xử lý ở mount hoặc ở dòng dưới
+  let later = startLater();
+  const asked = Date.now();
   const listings = opened ? await pending : null;
   const searches = savedSearches().slice(0, HOME_SEARCHES);
   const help = senBlock(); // có khối Sen giúp bạn thì khối chọn loại bài đăng lùi xuống dưới tin mới
@@ -201,7 +207,8 @@ export async function homePage() {
       mountSpots(root, signal);
       mountLatest(root);
       fillCounts(root);
-      mountLater(root);
+      mountLater(root, Date.now() - asked < 60000 ? later : {}); // bản hỏi sẵn từ lâu (js/main.js) hay vẽ lại từ bản giữ thì hỏi lượt mới
+      later = {};
       if (hasFeature('quanhDay') && !isDemo) import('../ui/near-home.js').then((m) => m.fillNear(root), () => {});
       if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);
       if (listings) return;

@@ -10,7 +10,8 @@ import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
 import { tradeOf } from '../data/trades.js';
 import { getCategory, availabilityOf, isAsked, isFree, isWanted, isOverdue, unitOf } from '../data/categories.js';
-import { buildHash } from '../core/router.js';
+import { buildHash, parseHash, refresh } from '../core/router.js';
+import { takeRow } from '../core/fresh.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
 import { missingTips } from '../services/quick-rules.js';
@@ -26,7 +27,7 @@ import { shareUrl } from '../ui/actions.js';
 import { justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { followAuthor } from '../ui/social.js';
 import { offerBox, mountOffers, mountOfferStrip } from '../ui/goi-y.js';
-import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, scamLink, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
+import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, scamLink, notFound, errorState, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
 
 const THUMBS = 3;
 function gallery(l, icon_) {
@@ -107,7 +108,7 @@ export function storeCard(s) {
   return html`<section class="card store-card" aria-label="${t('store.info')}">
     <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${s.storeType && `${term(s.storeType)} · `}${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
     ${!(hasShops && !s.openingHours && tradeOf(s.storeType) === 'rent') && html`<p class="store-hours">${icon('clock')}${openState(s)}<span>${t('store.todayHours', { hours: todayHours(s.openingHours) })}</span></p>`}
-    ${s.description && html`<p class="store-desc">${s.description}</p>`}
+    ${s.description && html`<p class="store-desc" ${autoText('store', s.id, 'text', s.description, true)}>${s.description}</p>`}
     ${s.areaOnly ? html`<p class="store-place" data-area-only>${icon('map-pin')}<span>${t('store.areaOnlyPlace', { area: areaName(s.area) })}</span></p>`
       : html`<button class="store-place" data-action="location" data-id="${s.id}">${icon('map-pin')}<span>${s.address || t('store.location')}</span>${icon('chevron-right')}</button>`}
   </section>`;
@@ -117,8 +118,18 @@ export function storeCard(s) {
 const spotOf = (l) => (l.place?.lat ? { lat: l.place.lat, lng: l.place.lng, name: l.place.name || l.title } : null);
 const statusText = (l) => { const labels = availabilityOf(l); return !labels ? '' : l.available && isOverdue(l) ? t('job.overdue') : labels[l.available ? 0 : 1]; };
 
+/* Máy chủ ở xa: tin vừa thấy trong danh sách thì vẽ ngay bằng bản đó, cùng lúc hỏi bản mới. Bản mới khác thì vẽ lại; hỏi không được thì báo như mọi lần làm mới hỏng. */
+let renewed = null; // { id, at, row } bản mới vừa về, hoặc { id, at, error } hỏi bản mới không được: dành cho lần vẽ lại ngay sau đó
 export async function listingPage({ id }, query = {}) {
-  const l = await getListing(id);
+  const again = renewed?.id === id && Date.now() - renewed.at < 3000 ? renewed : null; // lần vẽ lại bị bỏ qua (đang có form mở) thì bản này không được dùng về sau
+  renewed = null;
+  const seen = again ? null : takeRow(id, getUser()?.id ?? '');
+  const redo = (next) => { if (parseHash().path === `/tin/${id}`) { renewed = { id, at: Date.now(), ...next }; refresh(); } };
+  if (seen) getListing(id).then((row) => { if (JSON.stringify(row) !== JSON.stringify(seen)) redo({ row }); }, (error) => redo({ error }));
+  // Mất mạng: giữ bản vừa thấy và báo chưa có bản mới (js/main.js). Máy chủ lỗi: trang lỗi như khi mở thẳng, không đổ cho mạng.
+  if (again?.error?.code === 'network') throw again.error;
+  if (again?.error) return { title: t('page.error'), nav: null, body: html`${topBar({ title: t('page.error') })}${errorState(again.error)}`, failed: true };
+  const l = again ? again.row : seen ?? await getListing(id);
   if (!l) return { title: t('listing.notFound'), nav: 'home', body: html`${topBar({ title: t('listing.detail') })}${notFound()}` };
   const category = getCategory(l.category);
   const s = l.store;

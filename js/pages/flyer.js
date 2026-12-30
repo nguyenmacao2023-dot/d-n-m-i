@@ -1,14 +1,17 @@
-// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi), tem dán cửa (#/to-roi/tem-cua-hang/:id, #/to-roi/tem-ban-do/:id) và trang mời bạn bè (#/moi-ban-be).
+// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi), tem dán cửa (#/to-roi/tem-cua-hang/:id, #/to-roi/tem-ban-do/:id), tờ mời quán (#/to-roi/moi-quan/:id) và trang mời bạn bè (#/moi-ban-be).
 // Tờ rơi vẽ ngay trên máy, không gửi gì đi đâu. Trong ảnh không có số điện thoại, tên địa điểm hay vị trí ghim của tin.
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { qrPath } from '../core/qr.js';
-import { areaName } from '../core/config.js';
+import { wrap } from '../core/ngat-dong.js';
+import { areaName, isDemo } from '../core/config.js';
 import { getCategory, isWanted } from '../data/categories.js';
 import { getListing, getStore } from '../services/marketplace.js';
 import { installState } from '../services/install.js';
 import { getPlace, canStick } from '../services/places.js';
 import { getUser } from '../services/session.js';
+import { canClaim, claimState } from '../services/quan.js';
+import { demoPlaces, fromPlace } from '../services/vn-map.js';
 import { shareUrl } from '../ui/actions.js';
 import { plainPrice } from '../ui/advert.js';
 import { icon } from '../ui/icons.js';
@@ -31,24 +34,14 @@ const SOURCES = {
     const s = await getStore(id);
     return s && !s.isHidden ? { title: s.name, facts: [s.storeType && term(s.storeType), s.address || (s.area && areaName(s.area))], text: s.description, photo: s.cover || s.logo, mark: '🛍️', url: shareUrl(`#/cua-hang/${id}`), scan: t('flyer.scanStore'), back: `#/cua-hang/${id}` } : null;
   },
+  // Mã QR đặt lên bàn, dẫn tới thực đơn nhiều thứ tiếng của quán (pages/thuc-don.js). Chữ trên tờ cố định ở ba thứ tiếng, không theo giao diện của chủ quán: người quét là khách.
+  async 'thuc-don'(id) {
+    const { getMenu } = await import('../services/thuc-don.js');
+    const [s, menu] = await Promise.all([getStore(id), getMenu(id).catch(() => null)]);
+    return s && !s.isHidden && menu ? { title: s.name, facts: [s.storeType && term(s.storeType), s.address || (s.area && areaName(s.area))], text: 'Menu: Tiếng Việt · 中文 · English · Indonesia · Filipino', photo: s.cover || s.logo, mark: '🍜', url: shareUrl(`#/cua-hang/${id}/thuc-don`), scan: 'Scan for menu · 扫码看菜单 · Quét để xem thực đơn', back: `#/cua-hang/${id}/thuc-don`, hint: t('tdon.flyerHint') } : null;
+  },
   'ung-dung': async () => ({ title: 'Chợ Việt Macao', facts: [], text: t('flyer.appLine'), url: appUrl(), scan: t('flyer.scanApp'), back: '#/moi-ban-be' }),
 };
-
-/** Ngắt dòng cho vừa bề ngang; chữ Hán và từ quá dài thì ngắt giữa chừng. Quá số dòng thì dòng cuối có dấu ba chấm. */
-export function wrap(text, width, lines, measure) {
-  const parts = String(text ?? '').replace(/\s+/g, ' ').trim().match(/[\p{sc=Han}，。、：；！？]|[^\s\p{sc=Han}，。、：；！？]+\s*|\s+/gu) ?? [];
-  const out = [''];
-  for (let part of parts) {
-    if (out.at(-1) && measure((out.at(-1) + part).trimEnd()) > width) out.push('');
-    while (measure(part.trimEnd()) > width) { let n = 1; const all = [...part]; while (n < all.length && measure(all.slice(0, n + 1).join('')) <= width) n += 1; out[out.length - 1] = all.slice(0, n).join(''); out.push(''); part = all.slice(n).join(''); }
-    out[out.length - 1] += part;
-  }
-  const all = out.map((x) => x.trimEnd()).filter(Boolean);
-  if (all.length <= lines) return all;
-  let last = all[lines - 1];
-  while (last && measure(`${last}…`) > width) last = [...last].slice(0, -1).join('');
-  return [...all.slice(0, lines - 1), `${last.trimEnd()}…`];
-}
 
 const loadBitmap = async (src) => { const r = await fetch(src); if (!r.ok) throw new Error(`HTTP ${r.status}`); return createImageBitmap(await r.blob()); };
 // Hình vẽ SVG phải ghi rõ bề ngang, bề cao, không thì Firefox không vẽ vào ảnh.
@@ -172,16 +165,52 @@ async function stickerPage(find, id) {
   };
 }
 
+/* Tờ mời quán: quản trị viên in ra, mang tới một quán đã có trên bản đồ nhưng chưa có chủ trên web. Mã QR dẫn tới trang của quán, ở đó có nút "Đây là quán của tôi".
+   Chữ luôn là tiếng Việt và tiếng Trung giản thể, không theo ngôn ngữ đang chọn: chủ quán là người Việt hoặc người Hoa. Chỉ có tên quán và mã QR, không có số điện thoại hay địa chỉ. */
+const INVITE_WORDS = {
+  vi: ['Quán của anh chị đã có trang trên', 'Quét mã để xem trang của quán.', 'Bấm “Đây là quán của tôi” để nhận quán: sửa thông tin, thêm ảnh, xem bao nhiêu khách ghé. Miễn phí.'],
+  zh: ['贵店已登上澳门越南人社区网站', '扫码查看贵店的页面。', '点击“这是我的店”即可免费认领：更新资料、添加照片、查看有多少顾客浏览。'],
+};
+async function invitePlacePage(id) {
+  const title = t('invq.title');
+  const gone = (text) => ({ title, nav: null, body: html`${topBar({ title, back: `#/ban-do/${id}` })}${notFound(title, text)}` });
+  if (!isDemo && getUser()?.role !== 'admin') return gone(t('invq.only'));
+  const row = demoPlaces().find((x) => x.id === id) ?? await getPlace(id).then((x) => x && fromPlace(x));
+  if (!row || !canClaim(row)) return gone(t('invq.gone'));
+  if ((await claimState(id))?.claimed) return gone(t('invq.taken'));
+  const url = shareUrl(`#/ban-do/${id}`);
+  const { size, d } = qrPath(url);
+  const [vi, zh] = [INVITE_WORDS.vi, INVITE_WORDS.zh];
+  return {
+    title, nav: null,
+    body: html`${topBar({ title, back: `#/ban-do/${id}` })}<div class="flyer to-moi-trang">
+      <div class="to-moi"><div class="to-moi-mat">
+        <p class="to-moi-dau"><img src="assets/brand/icon.svg" alt="">Chợ Việt Macao</p>
+        <p class="to-moi-ten">${row.name}</p>
+        <p class="to-moi-loi" lang="vi">${vi[0]} <b>Chợ Việt Macao</b></p>
+        <p class="to-moi-loi" lang="zh-Hans">${zh[0]}</p>
+        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${t('tem.qr')}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>
+        <div class="to-moi-cach"><p lang="vi"><b>${vi[1]}</b> ${vi[2]}</p><p lang="zh-Hans"><b>${zh[1]}</b>${zh[2]}</p></div>
+        <p class="to-moi-meo"><img src="assets/brand/sen-chao.svg" alt=""><span>${new URL(url).host}</span></p>
+      </div></div>
+      <button class="btn btn-primary btn-block" data-print>${icon('download')}${t('invq.print')}</button>
+      <p class="muted small">${t('invq.hint')}</p>
+      <button class="btn btn-quiet btn-block" data-action="copy" data-text="${url}">${icon('copy')}${t('share.copy')}</button></div>`,
+    mount(root) { root.querySelector('[data-print]').addEventListener('click', () => window.print()); },
+  };
+}
+
 let last = '';
 export async function flyerPage({ kind, id }) {
+  if (kind === 'moi-quan') return invitePlacePage(id);
   if (Object.hasOwn(STICKERS, kind)) return stickerPage(STICKERS[kind], id);
   const o = Object.hasOwn(SOURCES, kind) ? await SOURCES[kind](id) : null;
-  if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t('flyer.gone'))}` };
+  if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t(kind === 'thuc-don' ? 'tdon.flyerGone' : 'flyer.gone'))}` };
   return {
     title: t('flyer.title'), nav: null,
     body: html`${topBar({ title: t('flyer.title'), back: o.back })}<div class="flyer"><div class="flyer-box card" data-flyer role="status">${t('flyer.making')}</div>
       <div class="btn-row" data-flyer-do hidden><a class="btn btn-primary" data-save>${icon('download')}${t('flyer.save')}</a><button class="btn btn-quiet" data-send hidden>${icon('share-2')}${t('flyer.send')}</button></div>
-      <p class="muted small" data-flyer-note>${t('flyer.hint')}</p>
+      <p class="muted small" data-flyer-note>${o.hint ?? t('flyer.hint')}</p>
       <button class="btn btn-quiet btn-block" data-action="copy" data-text="${o.url}">${icon('copy')}${t('share.copy')}</button></div>`,
     async mount(root) {
       const box = root.querySelector('[data-flyer]');

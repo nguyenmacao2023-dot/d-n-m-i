@@ -31,6 +31,12 @@
     return 'en';
   };
   try { root.lang = mine ?? (said !== '"auto"' && isOld ? 'vi' : byDevice()); } catch { /* giữ lang="vi" của index.html */ }
+  // Máy chủ dữ liệu ở xa: bắt tay nối sẵn ngay từ đây, trong lúc css và js còn đang tải, để lượt hỏi đầu tiên không phải chờ thêm. Không gửi dữ liệu gì.
+  // Mỗi địa chỉ chính thức nối đúng database của nó, địa chỉ khác không nối đâu cả; phải khớp HOSTS và PROJECTS ở js/core/config.js (tests/mo-nhanh.test.mjs so hai bên).
+  try {
+    const db = { 'd-n-m-i-tau.vercel.app': 'oblkqkabncxrkmldsckv', 'd-n-m-i-git-preview-ui-nguyenmacao.vercel.app': 'orxwmpcytgmdqzpwbwqy' }[location.hostname];
+    if (db) document.head.append(Object.assign(document.createElement('link'), { rel: 'preconnect', href: `https://${db}.supabase.co`, crossOrigin: 'anonymous' }));
+  } catch { /* không nối sẵn thì chỉ chậm hơn một chút */ }
 })();
 // Mạng yếu làm rơi chính js/boot.js thì không còn mã nào chạy để báo, khung chờ đứng mãi: phải nghe từ đây (CSP cấm mã viết thẳng trong trang).
 // Chữ giống hệt lời báo trong boot.js. "?.": bài thử chạy tệp này ngoài trình duyệt.

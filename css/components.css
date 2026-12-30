@@ -23,6 +23,8 @@
 .btn:disabled, .btn[aria-busy=true] { opacity: .6; cursor: progress; }
 [data-results] { transition: opacity .15s; }
 [data-results][aria-busy=true], #main[aria-busy=true] [data-results] { opacity: .5; }
+/* Liên kết vừa bấm, trong lúc trang mới chưa về (js/main.js). */
+#main a.dang-mo { opacity: .6; }
 .btn-row { display: flex; gap: 10px; margin-top: 16px; }
 .btn-row > * { flex: 1; }
 

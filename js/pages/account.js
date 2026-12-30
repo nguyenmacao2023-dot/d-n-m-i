@@ -18,7 +18,7 @@ import { installState } from '../services/install.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
-import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
+import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL, hasFeature } from '../core/config.js';
 import { goBack, buildHash, pageNumber, refresh } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
@@ -38,10 +38,13 @@ const firstMenu = (user, storeHref) => html`<nav class="me-list" aria-label="${t
   : html`<a href="${href === 'store' ? storeHref : href}">${gem(name, tone)}<span>${t(key)}</span></a>`))}</nav>`;
 const restMenu = (user, counts = {}, extra = '') => html`<h2 class="sub-title">${t('me.more')}</h2><nav class="menu-list card" aria-label="${t('me.more')}">${extra}${openTo(REST, user).map(([href, i, key]) => html`<a href="${href}">${icon(i)}<span>${t(key)}</span>${counts[href] > 0 && html`<b class="badge">${counts[href]}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
+/** Lối vào "Macao của tôi": hạn thẻ, kỳ lương, giờ làm, mục tiêu đã ghi trên máy. Khách chưa đăng nhập cũng dùng được. */
+const mineCard = () => hasFeature('macaoCuaToi') && html`<a class="me-mine" href="#/macao-cua-toi">${gem('m-user', 'g')}<span><b>${t('mm.title')}</b><small>${t('mm.line')}</small></span>${icon('chevron-right')}</a>`;
+
 export async function profilePage() {
   const user = getUser();
   const page = (body) => ({ title: t('nav.account'), nav: 'profile', body: html`<div class="me">${pageHead(t('nav.me'), bellButton())}${body}</div>` });
-  if (!user) return page(html`<section class="card me-guest">${guestState(t('account.guest'))}</section>${firstMenu(null)}${restMenu(null)}`);
+  if (!user) return page(html`<section class="card me-guest">${guestState(t('account.guest'))}</section>${mineCard()}${firstMenu(null)}${restMenu(null)}`);
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
     // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
     !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? Promise.all([listRequests().then((x) => x.length, () => 0), countQuick()]).then(([a, b]) => a + b) : 0]);
@@ -52,6 +55,7 @@ export async function profilePage() {
     ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}
     ${me?.role === 'admin' && html`<a href="#/van-phong">${icon('store')}<span>${t('office.open')}</span>${icon('chevron-right')}</a><a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}`;
   return page(html`${hello}
+      ${mineCard()}
       ${firstMenu(user, canSell ? '#/tai-khoan/cua-hang' : '#/xin-lam-thuong-gia')}
       ${isDeviceAccount() && html`<p class="notice">${icon('info')}<span>${t('fast.account')} <a class="text-link" href="#/tai-khoan/ho-so">${t('profile.edit')}</a></span></p>`}
       ${user.username && !user.hasRecovery && !isDeviceAccount() && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}

@@ -32,8 +32,9 @@ const COLUMNS = Object.fromEntries(Object.entries({
   post_comments: 'id post_id parent_id author_id content status client_id created_at', notifications: 'id recipient_id actor_id type post_id comment_id read_at created_at',
   reports: 'id reporter_id target_type target_id reason details status created_at', user_blocks: 'blocker_id blocked_id created_at',
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
-  merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
+  merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions langs', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
   saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
+  thuc_don: 'store_id currency items checked_at updated_at', // supabase/proposals/thuc_don.sql
   videos: 'id owner_id listing_id post_id key mime size seconds ready created_at', // supabase/proposals/video.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
@@ -48,7 +49,7 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes'].map((t) => [t, []]));
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes', 'place_claims'].map((t) => [t, []]));
   const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, code, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
@@ -85,6 +86,9 @@ export function createServer({ categories = {} } = {}) {
   const PRESS = '00000000-0000-4000-8000-0000000000c1';
   const near = []; const tips = []; const snap = (v, step) => Math.round(v / step) * step;
   const boss = (me) => { if (roleOf(me) !== 'admin') throw new DbError('42501'); };
+  const claimsOn = () => { if (!state.hasClaims) throw new DbError('PGRST202', 'Could not find the function'); };
+  /* Cửa hàng gắn với một yêu cầu nhận quán: cửa hàng đã chọn, không thì cửa hàng đầu tiên chưa ẩn của người đó (private.claim_store). */
+  const claimStore = (c) => (db.stores.find((s) => s.id === c.store_id && s.owner_id === c.user_id && !s.is_hidden) ?? db.stores.find((s) => s.owner_id === c.user_id && !s.is_hidden))?.id ?? null;
   const posts = () => db.posts.filter((p) => p.author_id === PRESS).map((p) => ({ id: p.id, text: p.content, created_at: p.created_at, like_count: 0, comment_count: 0 })).reverse();
   const palOf = (x, me) => x.pals?.find((p) => p.user_id === me)?.state ?? '';
   const exactNear = (x, me) => x.is_live && !x.is_paused && (x.user_id === me || x.is_open || palOf(x, me) === 'yes');
@@ -146,6 +150,7 @@ export function createServer({ categories = {} } = {}) {
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
     store_stats: (r, me) => isAdmin(me) || db.stores.some((x) => x.id === r.store_id && x.owner_id === me),
     videos: (r, me) => READ.listings(listingOf(r.listing_id) ?? {}, me) || canViewPost(db.posts.find((p) => p.id === r.post_id), me),
+    thuc_don: (r, me) => READ.stores(db.stores.find((x) => x.id === r.store_id) ?? { is_hidden: true }, me),
     saved_searches: (r, me) => r.user_id === me, merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
   const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests', 'saved_searches']);
@@ -161,7 +166,9 @@ export function createServer({ categories = {} } = {}) {
   /* ---- Đọc tham số PostgREST ---- */
   /* Cột pay_month của supabase/proposals/salary_unit.sql: lương tin việc làm quy về một tháng. state.hasPayMonth = false: database chưa chạy tệp đó (như Production lúc này), hỏi tới cột là lỗi. */
   const payMonth = (r) => (r.category_id !== 'viec-lam' || r.price === null ? null : Math.round(r.price * ({ 'giờ': 208, 'ngày': 26, 'tuần': 52 / 12 }[r.category_data?.payPer] ?? 1) * 100) / 100);
-  const cell = (table, row, column) => { if (column === 'pay_month' && !state.hasPayMonth) throw new DbError('42703', 'column listings.pay_month does not exist', 400); return readColumn(row, column, (name) => COLUMNS[table].has(name)); };
+  const cell = (table, row, column) => { if (column === 'pay_month' && !state.hasPayMonth) throw new DbError('42703', 'column listings.pay_month does not exist', 400);
+    if (table === 'store_stats' && column === 'langs' && !state.hasLangs) throw new DbError('42703', 'column store_stats.langs does not exist', 400); /* bao_cao_quan.sql chưa chạy */
+    return readColumn(row, column, (name) => COLUMNS[table].has(name)); };
   const valueOf = (table, row, column) => cell(table, row, column).value;
   const sorted = (table, rows, order) => {
     const keys = order.split(',').map((x) => { const [column, dir = 'asc', extra] = x.split('.'); if (extra || !['asc', 'desc'].includes(dir)) throw new Unsupported(`order=${order}`); return [column, dir === 'asc' ? 1 : -1]; });
@@ -494,8 +501,67 @@ export function createServer({ categories = {} } = {}) {
       if (hits.has(who)) return null;
       hits.add(who);
       let row = db.store_stats.find((r) => r.store_id === p_store && r.day === day);
-      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0 });
+      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0, langs: {} });
       row[column] += 1;
+      return null;
+    },
+    // supabase/proposals/bao_cao_quan.sql: ngôn ngữ giao diện của người xem, mỗi người một lần mỗi ngày. hasLangs = false: database chưa chạy tệp đó.
+    log_store_lang({ p_store, p_lang }, me) {
+      if (!state.hasLangs) throw new DbError('PGRST202', 'Could not find the function');
+      if (!['vi', 'zh-CN', 'en', 'id', 'tl'].includes(p_lang) || !db.stores.some((x) => x.id === p_store && !x.is_hidden && x.owner_id !== me)) return null;
+      const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      const who = `${p_store}|lang|${day}|${me ?? 'khách'}`;
+      if (hits.has(who)) return null;
+      hits.add(who);
+      let row = db.store_stats.find((r) => r.store_id === p_store && r.day === day);
+      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0, langs: {} });
+      row.langs = { ...row.langs, [p_lang]: (row.langs?.[p_lang] ?? 0) + 1 };
+      return null;
+    },
+    // supabase/proposals/nhan_quan.sql: nhận một nơi trên bản đồ. hasClaims = false: database chưa chạy tệp đó.
+    claim_state({ p_place }, me) {
+      claimsOn();
+      const ok = db.place_claims.find((c) => c.place_id === p_place && c.status === 'approved');
+      const mine = me ? db.place_claims.filter((c) => c.place_id === p_place && c.user_id === me).at(-1) : null;
+      return { claimed: Boolean(ok) || db.places.some((p) => p.id === p_place && p.owner_id), store_id: ok ? claimStore(ok) : null, mine: mine ? { status: mine.status, reply: mine.reply, created_at: mine.created_at } : null };
+    },
+    claim_place({ p_place, p_phone, p_note = '', p_store = null }, me) {
+      claimsOn();
+      if (!me) throw new DbError('42501');
+      const phone = String(p_phone ?? '').replace(/[\s.()-]/g, '');
+      if (!/^\+?\d{8,15}$/.test(phone) || (p_note ?? '').trim().length > 300) throw new DbError('22023');
+      const place = db.places.find((p) => p.id === p_place && p.status === 'approved' && !p.is_hidden);
+      if (!place) throw new DbError('P0002');
+      if (place.owner_id || db.place_claims.some((c) => c.place_id === p_place && c.status === 'approved')) throw new DbError('CB031');
+      if (p_store && !db.stores.some((s) => s.id === p_store && s.owner_id === me)) throw new DbError('42501');
+      if (db.place_claims.some((c) => c.place_id === p_place && c.user_id === me && c.status === 'pending')) throw new DbError('23505');
+      if (db.place_claims.filter((c) => c.user_id === me && Date.parse(c.created_at) > Date.now() - 86400000).length >= 3) throw new DbError('PT429');
+      db.place_claims.push({ id: randomUUID(), place_id: p_place, user_id: me, store_id: p_store, phone, note: (p_note ?? '').trim(), status: 'pending', reply: '', created_at: now() });
+      return null;
+    },
+    drop_claim({ p_place }, me) {
+      claimsOn();
+      const i = db.place_claims.findIndex((c) => c.place_id === p_place && c.user_id === me && c.status === 'pending');
+      if (i < 0) throw new DbError('P0002');
+      db.place_claims.splice(i, 1);
+      return null;
+    },
+    admin_claims(_, me) {
+      claimsOn(); boss(me);
+      return db.place_claims.filter((c) => c.status === 'pending').map((c) => { const p = db.places.find((x) => x.id === c.place_id); const store = db.stores.find((s) => s.id === claimStore(c));
+        return { id: c.id, place_id: c.place_id, place_name: p.name, kind: p.kind, area: p.area, address: p.address, user_id: c.user_id, display_name: profile(c.user_id)?.display_name ?? null, phone: c.phone, note: c.note, created_at: c.created_at,
+          store_id: store?.id ?? null, store_name: store?.name ?? null, same: db.place_claims.filter((o) => o.place_id === c.place_id && o.status === 'pending').length }; });
+    },
+    review_claim({ p_id, p_approve, p_reply = '' }, me) {
+      claimsOn(); boss(me);
+      if (typeof p_approve !== 'boolean') throw new DbError('22023');
+      const c = db.place_claims.find((x) => x.id === p_id && x.status === 'pending');
+      if (!c) throw new DbError('P0002');
+      if (!p_approve) { Object.assign(c, { status: 'rejected', reply: (p_reply ?? '').trim().slice(0, 300) }); return null; }
+      if (db.places.some((p) => p.id === c.place_id && p.owner_id) || db.place_claims.some((x) => x.place_id === c.place_id && x.status === 'approved')) throw new DbError('CB031');
+      if (c.user_id !== me && roleOf(c.user_id) === 'user') RPC.set_user_role({ p_user: c.user_id, p_role: 'merchant' }, me);
+      Object.assign(c, { status: 'approved', reply: '', store_id: claimStore(c) });
+      db.place_claims.filter((x) => x.place_id === c.place_id && x.status === 'pending').forEach((x) => { x.status = 'rejected'; });
       return null;
     },
     boost_store({ p_store }, me) {
@@ -656,6 +722,22 @@ export function createServer({ categories = {} } = {}) {
     report_sen({ p_question, p_answer, p_note }, me) { if (state.wrongLimit) throw new DbError('PT429'); const [question, answer, note] = [p_question, p_answer, p_note].map((x) => (x ?? '').trim()); if (!question || !answer || question.length > 500 || answer.length > 1500 || note.length > 300) throw new DbError('22023'); db.sen_wrong.push({ id: randomUUID(), user_id: me, question, answer, note: note || null, created_at: new Date().toISOString() }); return null; },
     sen_wrong_list(_, me) { if (!isAdmin(me)) throw new DbError('42501'); return db.sen_wrong.map(({ user_id: _by, ...r }) => r).reverse(); },
     sen_wrong_done({ p_id }, me) { if (!isAdmin(me)) throw new DbError('42501'); db.sen_wrong = db.sen_wrong.filter((r) => r.id !== p_id); return null; },
+    // Thực đơn nhiều thứ tiếng, theo supabase/proposals/thuc_don.sql: chỉ chủ cửa hàng, phải xác nhận đã kiểm, đúng khuôn.
+    save_thuc_don({ p_store, p_currency, p_items, p_checked }, me) {
+      if (!me || !db.stores.some((x) => x.id === p_store && x.owner_id === me)) throw new DbError('42501');
+      const names = (t) => t && typeof t === 'object' && Object.keys(t).sort().join() === 'en,id,tl,vi,zh-CN' && Object.values(t).every((v) => typeof v === 'string' && v.length <= 80 && !/[<>]/.test(v));
+      const good = Array.isArray(p_items) && p_items.length >= 1 && p_items.length <= 60 && p_items.some((r) => r?.k === 'm') && p_items.every((r) => r && ['m', 'g'].includes(r.k) && typeof r.n === 'string' && r.n.trim() && r.n.length <= 80 && !/[<>]/.test(r.n)
+        && (r.p === null || (r.k === 'm' && typeof r.p === 'number' && r.p > 0 && r.p <= 99999999)) && (r.heo === undefined || (r.k === 'm' && r.heo === true)) && names(r.t) && Object.keys(r).every((k) => ['k', 'n', 'p', 't', 'heo'].includes(k)));
+      if (p_checked !== true || !['MOP', 'HKD', 'CNY', 'VND', 'USD'].includes(p_currency) || !good) throw new DbError('22023');
+      db.thuc_don = db.thuc_don.filter((x) => x.store_id !== p_store);
+      db.thuc_don.push({ store_id: p_store, currency: p_currency, items: p_items, checked_at: now(), updated_at: now() });
+      return null;
+    },
+    delete_thuc_don({ p_store }, me) {
+      if (!me || !db.stores.some((x) => x.id === p_store && x.owner_id === me)) throw new DbError('42501');
+      db.thuc_don = db.thuc_don.filter((x) => x.store_id !== p_store);
+      return null;
+    },
     // Kiểm tra lừa đảo, theo supabase/proposals/scam_reports.sql. Bộ giả giữ số nguyên văn trong `phone` để bài thử soi được; database thật chỉ lưu mã băm.
     scam_check({ p_phone }, me) {
       const phone = scamPhone(p_phone);
@@ -766,7 +848,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['scam_check', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit']);
+  const PUBLIC_RPC = new Set(['scam_check', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
@@ -852,6 +934,13 @@ export function createServer({ categories = {} } = {}) {
       (state[`${key}Asked`] ??= []).push(body);
       return state[key] ?? { status: 503, json: { error_code: 'not_ready' } };
     }
+    // ---- Thực đơn nhiều thứ tiếng: state.menu là { status, json } máy chủ giả trả (không đặt thì 503). Chỉ chủ cửa hàng gọi được, như hàm thật. ----
+    if (path === '/functions/v1/thuc-don') {
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (!db.stores.some((x) => x.id === body?.store && x.owner_id === me)) return { status: 403, json: { error_code: 'not_owner' } };
+      (state.menuAsked ??= []).push(body);
+      return state.menu ?? { status: 503, json: { error_code: 'not_ready' } };
+    }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
@@ -926,7 +1015,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasBadgeReset: false, hasPrivateAuthors: false, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: badge_reset.sql và authors_private.sql chưa chạy ở đâu nên mặc định tắt; chạy trên Production rồi thì đổi thành true. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, /* hasLangs, hasClaims: bao_cao_quan.sql và nhan_quan.sql; đặt false để thử web chạy trên database chưa có hai tệp đó */ hasBadgeReset: false, hasPrivateAuthors: false, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: badge_reset.sql và authors_private.sql chưa chạy ở đâu nên mặc định tắt; chạy trên Production rồi thì đổi thành true. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };

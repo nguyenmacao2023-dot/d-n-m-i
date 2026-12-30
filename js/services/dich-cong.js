@@ -7,7 +7,7 @@ import { readStore, writeStore } from '../core/storage.js';
 import { tongueOf } from '../core/sen-tieng.js';
 
 export const autoOn = () => !isDemo && hasFeature('dichCong');
-export const KINDS = ['listing', 'post', 'comment'];
+export const KINDS = ['listing', 'post', 'comment', 'store'];
 const FAMILY = { vi: 'vi', 'zh-CN': 'zh', en: 'en', id: 'id', tl: 'tl' };
 const MIN = 6; // ngắn hơn thì thường là tên hàng, con số: để nguyên
 

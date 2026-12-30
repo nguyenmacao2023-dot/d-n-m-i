@@ -12,6 +12,7 @@ import { cityCard, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { gemLink, pageHead } from '../ui/sketch.js';
 import { senHelp, senTile } from '../ui/sen-giup.js';
 import { weekCard, mountWeekCard } from '../ui/tuan-dau.js';
+import { morningEntry, mountMorningEntry } from '../ui/sang-nay.js';
 import { clockIn } from '../core/format.js';
 import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
@@ -45,18 +46,22 @@ const toolTiles = () => [
   tile({ href: '#/tuan-dau' }, badge('check', 'green'), t('td.short')),
   tile({ href: '#/chia-tien' }, badge('coins', 'purple'), t('split.title')),
   tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
+  hasFeature('mucTieu') && tile({ href: '#/muc-tieu' }, badge('flag', 'gold'), t('mt.title')),
   tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
   tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
+  hasFeature('quangMoiNgay') && tile({ href: '#/tieng-quang-moi-ngay' }, badge('volume-2', 'green'), t('tq.title')),
   tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
-  tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
+  tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
+  hasFeature('sangNay') && tile({ href: '#/sang-nay' }, badge('m-sun', 'gold'), t('sn.title'))];
 
-/* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
+/* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Ô có phần tử thứ năm là tên cờ: chỉ hiện khi tính năng đó đã mở. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
 const LIVING = [
-  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g']]],
+  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g'], ['#/muc-tieu', 'm-star', 'mt.short', 'o', 'mucTieu']]],
   ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
-  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
+  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
-const LINES = [['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
+// Thiệp của Sen đứng đầu nhóm "vui, xem thêm" của Đời sống (theo cờ thiepSen).
+const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ...(hasFeature('thiepSen') ? [['#/thiep', 'm-gift', 'thiep.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
 const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
 
@@ -65,14 +70,16 @@ export async function livingPage() {
   return {
     title: t('nav.living'), nav: 'living',
     body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
+      ${hasFeature('sangNay') && morningEntry()}
       ${cityCard()}${weatherAlert()}
       ${weekCard()}
-      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
+      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
       <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
       <p class="living-clock" data-clocks>${clocks()}</p></div>`,
     mount(root) {
       mountTodayLine(root);
       mountWeekCard(root);
+      mountMorningEntry(root);
       const clock = root.querySelector('[data-clocks]');
       const timer = setInterval(() => { if (clock.isConnected) clock.innerHTML = String(clocks()); else clearInterval(timer); }, 15000);
     },
@@ -92,7 +99,8 @@ export async function functionsPage() {
     tile({ href: '#/viet-bai' }, badge('pencil', 'blue'), t('post.write')),
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
-    tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title'))])}
+    tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title')),
+    hasFeature('thiepSen') && tile({ href: '#/thiep' }, badge('gift', 'red'), t('thiep.title'))])}
       ${group(t('sg.title'), senHelp().map(({ id, href, badge: name }) => tile(href ? { href } : { senDo: id }, badge(name, 'orange'), t(`sg.${id}`))))}
       ${group(t('home.explore'), exploreTiles())}
       ${group(t('all.tools'), [...toolTiles(),
@@ -101,6 +109,7 @@ export async function functionsPage() {
     tile({ action: 'area' }, badge('navigation', 'blue'), t('field.area'), area ? areaName(area) : t('area.all')),
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}
       ${group(t('all.mine'), [
+    hasFeature('macaoCuaToi') && tile({ href: '#/macao-cua-toi' }, badge('id-card', 'green'), t('mm.title')),
     tile({ href: '#/tai-khoan/bai-dang' }, badge('file-text', 'blue'), t('account.myPosts')),
     tile({ href: '#/tai-khoan/tin-nhan' }, badge('message-circle', 'green'), t('account.messages')),
     tile({ href: '#/tai-khoan/da-luu' }, badge('heart', 'red'), t('account.favorites')),
@@ -110,6 +119,7 @@ export async function functionsPage() {
     tile({ href: '#/tai-khoan/theo-doi' }, badge('users', 'green'), t('follow.following')),
     tile({ href: '#/thong-bao' }, badge('bell', 'gold'), t('nav.notifications')),
     canSell ? tile({ href: '#/tai-khoan/cua-hang' }, badge('store', 'orange'), t('store.mine')) : tile({ href: '#/xin-lam-thuong-gia' }, badge('store', 'orange'), t('merchant.title')),
+    canSell && (isDemo || hasFeature('thucDon')) && tile({ href: '#/thuc-don' }, badge('utensils', 'red'), t('tdon.title')), // Thực đơn nhiều thứ tiếng cho chủ quán
     tile({ href: '#/tai-khoan/cai-dat' }, badge('settings', 'slate'), t('settings.title')),
     tile({ href: '#/tai-khoan/tro-giup' }, badge('circle-help', 'purple'), t('account.help')),
     tile({ href: '#/gioi-thieu' }, badge('info', 'green'), t('menu.about')),

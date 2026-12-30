@@ -173,7 +173,8 @@ Tin rao, bài viết cộng đồng và bình luận tự hiện bằng ngôn ng
 - **Để bật trên web chính**: cài hàm `dich-cong` (verify_jwt tắt, khách cũng đọc), rồi đổi `dichCong: true` trong `js/core/config.js`.
 - **Nên chạy `supabase/proposals/dich_cong.sql`** (đã chạy trên staging 30/12/2026, chưa chạy trên Production): kho bản dịch dùng chung. Chưa có thì mỗi máy gọi AI một lần cho mỗi nội dung; có rồi thì mỗi nội dung chỉ dịch một lần cho mỗi ngôn ngữ.
 - Giới hạn: 120 lượt một giờ cho mỗi địa chỉ mạng, 3.000 lượt một ngày cả web (`DICH_CONG_DAILY`). Hết lượt thì nội dung hiện bản gốc.
-- Chưa dịch: tên và mô tả cửa hàng, ghi chú địa điểm, bình luận có gắn thẻ liên kết, bài chỉ bạn bè xem, tin đã ẩn. Thẻ tin trong danh sách đổi tiêu đề nhưng không có nút; mở tin ra mới có nút xem bản gốc.
+- Lời giới thiệu cửa hàng cũng tự dịch (loại `store`); tên cửa hàng là tên riêng nên để nguyên. Kho dùng chung trên staging đã nới để nhận loại `store` (30/12/2026).
+- Chưa dịch: ghi chú địa điểm, bình luận có gắn thẻ liên kết, bài chỉ bạn bè xem, tin đã ẩn. Thẻ tin trong danh sách đổi tiêu đề nhưng không có nút; mở tin ra mới có nút xem bản gốc.
 
 ## Tiếng Filipino (30/12/2026, nhánh `claude/sen-het-doan`)
 
@@ -182,7 +183,7 @@ Ngôn ngữ thứ năm `tl`, làm theo đúng cách của tiếng Indonesia ở 
 - **Bản tiếng Filipino (`js/i18n/tl.js`) là máy dịch từ bản tiếng Anh, chưa có người bản xứ rà soát.** Viết kiểu Taglish đời thường (post, chat, save giữ tiếng Anh).
 - Máy để `fil` hoặc `tl` thì lần đầu mở ra tiếng Filipino (trước đây ra tiếng Anh).
 - Dữ liệu dài (luật, địa điểm, cơ quan, xe buýt, sự kiện) và trang Quyền riêng tư: xem bản tiếng Anh, như tiếng Indonesia.
-- **Thông báo đẩy chưa có chữ tiếng Filipino**: máy tiếng Filipino đăng ký là `en` và nhận thông báo tiếng Anh. Muốn có thì thêm bộ chữ `tl` vào `supabase/functions/push/index.ts`, `sw.js` và mở ràng buộc database như `push_lang_id.sql`.
+- **Thông báo đẩy tiếng Filipino và Indonesia cần database**: bộ chữ `tl`, `id` đã có trong `supabase/functions/push/index.ts` và `sw.js`. Bảng máy nhận thông báo phải mở cho hai mã này bằng `supabase/proposals/push_lang_tl.sql` (gồm luôn việc của `push_lang_id.sql`); đã chạy trên staging 30/12/2026, **chưa chạy trên Production**. Chưa chạy thì máy hai tiếng này đăng ký là `en` và nhận thông báo tiếng Anh.
 - Edge Function `dich` và `sen` phải cài lại để nhận `tl` (staging đã cài; web chính chưa).
 - Giọng đọc và nghe của Sen dùng mã `fil-PH`: máy nào không có giọng này thì trình duyệt tự chọn giọng khác hoặc không đọc.
 

@@ -1,5 +1,6 @@
 // Việc riêng của cửa hàng: trang theo nghề, hẹn xác minh. Chỉ gọi khi hasShops (database thật đã chạy merchant_pages.sql).
-import { t } from '../core/i18n.js';
+import { t, lang } from '../core/i18n.js';
+import { hasFeature } from '../core/config.js';
 import * as api from './supabase.js';
 import { requireUser } from './session.js';
 import { storeWithPhotos, dropFiles } from './live/files.js';
@@ -25,7 +26,12 @@ export const askVisit = (id) => api.update('stores', one(id), { verify_asked_at:
 export const listVisitAsks = () => api.select('stores', [['select', 'id,name,area,address,verify_asked_at'], ['verify_asked_at', 'not.is.null'], ['is_hidden', 'eq.false'], ['order', 'verify_asked_at']]);
 
 /* Số liệu cho chủ quán. Database không đếm chủ xem quán mình, và mỗi người một lần mỗi ngày. Đếm hỏng thì thôi, không làm phiền khách. */
-export const logHit = (id, kind) => { api.rpc('log_store_hit', { p_store: id, p_kind: kind }).catch(() => {}); };
+export const logHit = (id, kind) => { api.rpc('log_store_hit', { p_store: id, p_kind: kind }).catch(() => {}); if (kind === 'view') logLang(id); };
+/* "Khách đọc bằng tiếng gì" của báo cáo tuần: gửi kèm ngôn ngữ giao diện đang dùng, không kèm gì về người xem (bao_cao_quan.sql). Máy chủ chưa có hàm thì cả phiên thôi gọi. */
+let canLang = hasFeature('ngonNguKhach');
+function logLang(id) {
+  if (canLang) api.rpc('log_store_lang', { p_store: id, p_lang: lang }).catch((error) => { if (['PGRST202', '42883'].includes(error?.code)) canLang = false; });
+}
 export async function weekStats(id) {
   const from = new Date(Date.now() - 6 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Macau' });
   const rows = await api.select('store_stats', [['select', 'views,contacts,directions'], ['store_id', `eq.${id}`], ['day', `gte.${from}`]]);
