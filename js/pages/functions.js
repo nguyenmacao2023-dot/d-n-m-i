@@ -47,14 +47,15 @@ const toolTiles = () => [
   tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
   tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
   tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
+  hasFeature('quangMoiNgay') && tile({ href: '#/tieng-quang-moi-ngay' }, badge('volume-2', 'green'), t('tq.title')),
   tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
   tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
 
-/* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
+/* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Ô có phần tử thứ năm là tên cờ: chỉ hiện khi tính năng đó đã mở. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
 const LIVING = [
   ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g']]],
   ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
-  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
+  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
 const LINES = [['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
@@ -67,7 +68,7 @@ export async function livingPage() {
     body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
       ${cityCard()}${weatherAlert()}
       ${weekCard()}
-      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
+      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
       <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
       <p class="living-clock" data-clocks>${clocks()}</p></div>`,
     mount(root) {

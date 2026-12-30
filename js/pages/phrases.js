@@ -6,6 +6,7 @@ import { PHRASES } from '../data/phrases.js';
 import { icon } from '../ui/icons.js';
 import { openSheet } from '../ui/overlay.js';
 import { topBar, chipLink } from '../ui/components.js';
+import { hasFeature } from '../core/config.js';
 
 const MEANING = { vi: 2, 'zh-CN': 3, en: 4 }[lang];
 const PATH = '/cau-noi';
@@ -29,6 +30,7 @@ export async function phrasesPage(_, query = {}) {
   return {
     title: t('phrase.title'), nav: 'home',
     body: html`${topBar({ title: t('phrase.title') })}
+      ${hasFeature('quangMoiNgay') && html`<a class="tq-line" href="#/tieng-quang-moi-ngay">${icon('m-speak')}<span>${t('tq.line')}</span>${icon('chevron-right')}</a>`}
       <nav class="chips chips-scroll" aria-label="${t('phrase.groups')}">${PHRASES.map((g) => chipLink(t(`phrase.${g.id}`), g === group, PATH, { nhom: g.id }))}</nav>
       ${group.id === 'gap' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('phrase.sos')} <a href="tel:999">999</a> · <a href="tel:120">120</a></span></p>`}
       <p class="muted small">${t('phrase.how')}</p>

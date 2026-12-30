@@ -255,6 +255,52 @@
 .phrase-big .say-vi { font-size: 18px; }
 .phrase-big small { margin-top: 8px; color: var(--text-2); }
 
+/* Tiếng Quảng mỗi ngày (#/tieng-quang-moi-ngay): ba ô tiến độ, thẻ chữ to (dùng lại .nh-card của Nói hộ), nút Nghe, câu hỏi hai lựa chọn, màn chúc mừng. */
+.tq { max-width: 640px; margin-inline: auto; }
+.tq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tq-stats p { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; padding: 14px 4px 12px; border-radius: 18px; text-align: center; }
+.tq-stats b { color: var(--accent); font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tq-stats span { max-width: 100%; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; text-wrap: balance; }
+.tq .notice { margin: 12px 0 0; }
+.tq-count { margin: 14px 2px 6px; color: var(--text-2); font-size: 14px; font-weight: 600; }
+.tq-card { gap: 6px; min-height: 148px; }
+.tq-card .nh-han { margin-bottom: 6px; }
+.tq-read { display: grid; justify-items: center; gap: 2px; max-width: 100%; overflow-wrap: anywhere; }
+.tq-jp { color: var(--text-2); font-size: 16px; font-weight: 700; }
+.tq-acts { margin-top: 12px; }
+.tq-acts .btn[hidden] { display: none; }
+.tq-note { margin-top: 10px; font-size: 14px; line-height: 1.5; }
+.tq-note[hidden] { display: none; }
+.tq-quiz { margin-top: 12px; padding: 14px 16px 16px; border-radius: 20px; }
+.tq-quiz h2 { font-size: 17px; }
+.tq-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.tq-opts .btn { min-height: 64px; padding: 8px 10px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.tq-opts .btn:disabled { cursor: default; }
+.tq-opts .btn.is-right { opacity: 1; border-color: var(--ok); background: var(--accent-soft); color: var(--ok); }
+.tq-opts .btn.is-wrong { opacity: .55; border-style: dashed; text-decoration: line-through; }
+.tq-say { margin-top: 10px; color: var(--bad); font-size: 15px; font-weight: 600; }
+.tq-say.is-right { color: var(--ok); }
+.tq-say:empty { display: none; }
+.tq-quiz .btn-block { margin-top: 12px; }
+.tq-quiz .btn-block .icon { width: 18px; height: 18px; }
+.tq-about { margin-top: 14px; font-size: 14px; line-height: 1.55; }
+.tq-done { margin-top: 12px; }
+.tq-cheer { display: grid; justify-items: center; gap: 4px; padding: 18px 16px 20px; border-radius: 22px; text-align: center; }
+.tq-cheer img { width: 96px; height: 96px; }
+.tq-cheer h2 { font-size: 20px; }
+.tq-streak { color: var(--accent); font-size: 17px; font-weight: 700; }
+.tq-cheer .muted { font-size: 15px; }
+.tq-h { margin: 18px 2px 8px; font-size: 16px; }
+.tq-list { display: grid; gap: 8px; }
+.tq-list .phrase-open { min-height: 56px; }
+.tq-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.tq-go .btn { min-height: 52px; padding: 8px 10px; line-height: 1.3; }
+.tq-go .btn .icon { flex: none; width: 18px; height: 18px; }
+/* Dòng nhỏ ở đầu trang Câu nói dẫn sang bài học mỗi ngày. */
+.tq-line { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 0 8px; padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.tq-line span { flex: 1; min-width: 0; }
+.tq-line .icon { flex: none; width: 18px; height: 18px; }
+
 /* Nói hộ (#/phien-dich): thẻ chữ Trung thật to để giơ cho người đối diện; js/pages/noi-ho.js tự co cỡ chữ theo độ dài câu. */
 .nh, .ld { max-width: 640px; margin-inline: auto; }
 .nh-chips { justify-content: flex-start; padding: 8px 0 4px; }
