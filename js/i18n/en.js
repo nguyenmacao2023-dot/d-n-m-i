@@ -1560,6 +1560,8 @@ export default {
   'rates.limited': 'The source is limiting requests. Try again in {n} min.',
   'rates.about': 'The source updates once a day. MOP to VND comes directly from the source; HKD, CNY and USD are crossed through MOP. Times are Macao time.',
   'rates.notice': 'Reference rates. Banks and exchange counters may buy or sell at different rates.',
+  'rates.home': 'Currency received at home',
+  'rates.homeLine': 'Sending to the Philippines, Indonesia:',
   'rates.suspect': 'The source\'s new rates changed unusually and need checking. Showing rates from {time}.',
   'rates.needsCheck': 'New rates from the source need checking',
   'rates.unverifiedText': 'The numbers received are outside a reasonable range, so they are not shown. Try again later.',

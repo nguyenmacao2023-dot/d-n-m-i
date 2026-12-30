@@ -1,6 +1,7 @@
 // Sinh kiến thức cho trợ lý Sen (supabase/functions/sen/kien-thuc.ts) từ chính chữ hướng dẫn trong ứng dụng.
 //   node tools/sen-kien-thuc.mjs     (tests/tro-ly.test.mjs báo lỗi nếu quên)
 // Sửa xong phải cài lại hàm sen thì Sen trên web mới biết.
+import { CONSULS, CHECKED as CONSULS_CHECKED } from '../js/data/lanh-su.js';
 import { ZONES } from '../js/data/khu-vuc.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TOPICS, LABELS } from '../js/data/guide.js';
@@ -60,6 +61,8 @@ export const offices = () => WHO.map(getOffice).map((o) => `${o.names[0]}, ${o.t
 /** Tên khu theo cách bà con gọi, kèm tên khác: để AI nhận ra tên chỗ khi máy chép giọng nói sai chữ. */
 const MORE_PLACES = ['Cửa khẩu Quan Áp', 'Chợ Đỏ', 'Quảng trường Senado', 'Nhà thờ Đổ (Di tích Thánh Phaolô)', 'Bến phà Ngoại Cảng', 'Bến phà Nội Cảng', 'Bến phà Taipa', 'Hoành Cầm', 'Venetian', 'Parisian', 'Londoner', 'Galaxy', 'Lisboa', 'Studio City', 'Wynn', 'MGM'];
 export const places = () => [...ZONES.map((z) => { const other = [z.khac, z.pt].filter((x) => x && x !== z.vi).join(', '); return other ? `${z.vi} (${other})` : z.vi; }), ...MORE_PLACES].join('; ');
-export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const PLACES = ${JSON.stringify(places())};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\nexport const LAW = ${JSON.stringify(lawIndex())};\nexport const OFFICES = ${JSON.stringify(offices())};\n`;
+/** Nơi lo giấy tờ cho người Philippines, Indonesia, Trung Quốc nội địa (js/data/lanh-su.js): chỉ gửi khi người hỏi không dùng tiếng Việt. */
+export const consuls = () => CONSULS.map((c) => `${c.people}: ${c.name}${c.address && `. Địa chỉ: ${c.address}`}${c.tel && `. Điện thoại: ${c.tel}`}${c.hours && `. Giờ làm việc: ${c.hours}`}. ${c.more.join('. ')}. Lo: ${c.does}. (đọc ở trang chính thức ngày ${CONSULS_CHECKED.split('-').reverse().join('/')})`).join('\n');
+export const file = () => `// Tệp do tools/sen-kien-thuc.mjs sinh ra, đừng sửa tay.\nexport const TOPIC_IDS = ${JSON.stringify(TOPICS.map((x) => x.id))};\nexport const PLACES = ${JSON.stringify(places())};\nexport const KNOWLEDGE = ${JSON.stringify(knowledge())};\nexport const HOW_TO = ${JSON.stringify(index())};\nexport const LAW = ${JSON.stringify(lawIndex())};\nexport const CONSULS = ${JSON.stringify(consuls())};\nexport const OFFICES = ${JSON.stringify(offices())};\n`;
 
 if (process.argv[1]?.endsWith('sen-kien-thuc.mjs')) writeFileSync(OUT, file());

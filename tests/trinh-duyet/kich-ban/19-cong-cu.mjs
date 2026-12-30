@@ -5,6 +5,26 @@ import { main, put, has, row } from '../thao-tac.mjs';
 const text = async (page, sel) => (await main(page, sel).innerText()).replace(/\s+/g, ' ').trim();
 
 export default [
+  ['tỷ giá: đổi ra peso Philippines, rupiah Indonesia; máy nhớ lựa chọn; hỏi Sen đổi tiền ra peso', async (x) => {
+    const page = await x.open('#/ty-gia', { store: { rates: null }, user: WHO.minh });
+    await page.locator('[data-home-line]:not([hidden])').waitFor();
+    x.ok(/1 MOP = 7,1 PHP · 1 MOP = 2\.050 IDR/.test(await page.locator('[data-home-line]').innerText()), await page.locator('[data-home-line]').innerText());
+    await page.fill('[data-amount=foreign]', '1000');
+    x.same(await page.inputValue('[data-amount=vnd]'), '3.180.000');
+    await page.selectOption('[data-home]', 'PHP');
+    x.same(await page.inputValue('[data-amount=vnd]'), '7.100,00');
+    await page.selectOption('[data-home]', 'IDR');
+    x.same(await page.inputValue('[data-amount=vnd]'), '2.050.000');
+    await page.reload();
+    await page.locator('[data-home-line]:not([hidden])').waitFor();
+    x.same(await page.inputValue('[data-home]'), 'IDR');
+    await page.click('.sen-pet');
+    await page.click('.sen-menu [data-sen=talk]');
+    await page.fill('.sen-form [name=q]', '500 pataca bằng bao nhiêu peso');
+    await page.click('.sen-form button');
+    await page.locator('.sen-bot [data-said]').last().waitFor();
+    x.ok(/500 MOP khoảng 3\.550 PHP/.test(await page.locator('.sen-bot [data-said]').last().innerText()), await page.locator('.sen-bot [data-said]').last().innerText());
+  }],
   ['tính lương: từ tin việc làm sang có sẵn số; đổi cách tính, làm thêm, thấp hơn mức tối thiểu thì báo', async (x) => {
     row(x, TIN.viec).category_data.payPer = 'tháng';
     const page = await x.open(`#/tin/${TIN.viec}`);

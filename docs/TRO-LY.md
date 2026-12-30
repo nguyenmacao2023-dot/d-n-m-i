@@ -87,7 +87,9 @@ Thêm việc mới: thêm luật ở `doAsked`, hàm soạn ở `KINDS`, nhánh 
 - Dữ liệu, tài liệu và các câu tra của ứng dụng đều bằng tiếng Việt. Với người hỏi tiếng khác, phần hiểu câu trên máy được bỏ qua: AI hiểu ý rồi ghi `look` bằng tiếng Việt, ứng dụng tra như thường.
 - Tra ra tin đăng, bài viết: AI đọc rồi trả lời bằng tiếng của người hỏi (`readFound`). Tra ra chữ soạn sẵn tiếng Việt (các bước, bài luật, giờ xe): gửi lại cho AI với dòng đầu `LƯỢT KỂ LẠI` để AI kể lại đủ ý (`retell`); máy chủ dùng lời dặn riêng, ngắn cho lượt này. Hỏng hay chậm quá thì hiện nguyên kết quả tiếng Việt.
 - Tên nút trong ngoặc kép, tên riêng, địa chỉ, giá tiền, số điện thoại không dịch. Chuyện riêng trên máy (hạn giấy tờ, tin của mình) không gửi đi để kể lại.
-- Chưa có: giao diện tiếng Tagalog và Indonesia, tỷ giá peso và rupiah, tài liệu luật và lãnh sự của Philippines, Indonesia, Trung Quốc, giọng đọc ngoài tiếng Việt.
+- Tỷ giá: trang Tỷ giá và Sen đổi được MOP ra peso Philippines (PHP) và rupiah Indonesia (IDR), cùng nguồn với tiền Việt (`rate()` trong `js/services/rates.js`). Người hỏi tiếng Tagalog, Indonesia thì tỷ giá tiền nước họ được gửi sẵn cho AI.
+- Sổ lãnh sự (`js/data/lanh-su.js`): nơi lo giấy tờ cho người Philippines, Indonesia, Trung Quốc nội địa, mỗi ý có nguồn chính thức và ngày đọc; chỉ gửi cho AI khi người hỏi không dùng tiếng Việt. Luật Macao về lao động áp dụng cho mọi lao động nước ngoài nên Sen trả lời theo tài liệu sẵn có. Đọc lại nguồn rồi mới đổi `CHECKED`.
+- Chưa có: giao diện tiếng Tagalog và Indonesia; lệ phí, hồ sơ, luật riêng của Philippines, Indonesia, Trung Quốc; trang So chỗ gửi tiền và Tính lương mới ra tiền Việt; giọng đọc ngoài tiếng Việt.
 
 Dạng tra `tin về …` tìm bài Báo Mèo đang đăng theo chủ đề (`pressItems`), chỉ lấy bài có đúng chữ người hỏi gõ.
 

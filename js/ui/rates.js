@@ -1,10 +1,10 @@
-// Thẻ tỷ giá: bốn loại tiền đổi sang VND, ô tính nhanh một chiều và thông tin nguồn.
+// Thẻ tỷ giá: bốn loại tiền đổi sang VND, ô tính nhanh một chiều (ra tiền Việt, peso Philippines hay rupiah Indonesia) và thông tin nguồn.
 import { t } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { formatDateTime, timeAgo, NUMBER_LOCALE } from '../core/format.js';
 import { readAmount, writeAmount, amountError, MAX_AMOUNT } from '../core/amount.js';
-import { FOREIGN, SOURCE, vndPer, toVnd, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
+import { FOREIGN, HOME, SOURCE, vndPer, rate, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 
@@ -12,8 +12,10 @@ const SYMBOL = { MOP: 'P', HKD: 'HK$', CNY: '¥', USD: '$' };
 const prefs = readStore('ratesView', {});
 // amount: kết quả đọc ô người dùng gõ. Ô VND luôn được tính từ đây.
 // Mọi số trên thẻ viết theo ngôn ngữ đang dùng, như giá trên tin: tiếng Việt 3.180,5 và 4.770.000; tiếng Trung, tiếng Anh 3,180.5 và 4,770,000.
-const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', open: prefs.open === true, amount: readAmount('100', true) };
-const remember = () => writeStore('ratesView', { code: view.code, open: view.open });
+// to: tiền nhận ở quê nhà. Mặc định tiền Việt; người Philippines, Indonesia chọn peso, rupiah một lần là máy nhớ.
+const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', to: HOME.includes(prefs.to) ? prefs.to : 'VND', open: prefs.open === true, amount: readAmount('100', true) };
+const remember = () => writeStore('ratesView', { code: view.code, to: view.to, open: view.open });
+const homeValue = (data, code) => new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: code === 'PHP' ? 2 : 0 }).format(rate(data, 'MOP', code));
 
 const boardValue = (data, code) => new Intl.NumberFormat(NUMBER_LOCALE, vndPer(data, code) < 10000 ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(vndPer(data, code));
 
@@ -21,7 +23,7 @@ const quote = (code) => html`<button class="rate" data-rate="${code}" aria-press
   <span class="rate-from"><i class="rate-mark is-${code}" aria-hidden="true">${SYMBOL[code]}</i>1 ${code}</span><strong data-value></strong><span class="rate-to">VND</span></button>`;
 
 const amountField = (side) => html`<div class="convert-row" data-side="${side}">
-  ${side === 'foreign' ? html`<select data-currency aria-label="${t('rates.currency')}">${FOREIGN.map((c) => html`<option>${c}</option>`)}</select>` : html`<b>VND</b>`}
+  ${side === 'foreign' ? html`<select data-currency aria-label="${t('rates.currency')}">${FOREIGN.map((c) => html`<option>${c}</option>`)}</select>` : html`<select data-home aria-label="${t('rates.home')}">${HOME.map((c) => html`<option>${c}</option>`)}</select>`}
   <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="40" data-amount="${side}" ${side === 'vnd' ? 'readonly' : ''} aria-describedby="rateRead rateHint"></div>`;
 
 export const ratesCard = () => html`<section class="rates" data-rates aria-labelledby="ratesTitle">
@@ -29,6 +31,7 @@ export const ratesCard = () => html`<section class="rates" data-rates aria-label
     <button class="icon-btn" data-refresh aria-label="${t('rates.refresh')}">${icon('refresh-cw')}</button></div>
   <div class="rates-body" data-body>
     <div class="rates-board">${FOREIGN.map(quote)}</div>
+    <p class="rates-home" data-home-line hidden></p>
     <p class="rates-note">${icon('info')}<span>${t('rates.notice')}</span></p>
     <div class="rates-foot"><button class="rates-toggle" data-toggle aria-controls="ratesMore"><span>${t('rates.convert')}</span>${icon('chevron-right')}</button>
       <a href="${SOURCE.url}" target="_blank" rel="noopener">${SOURCE.name}</a></div>
@@ -65,10 +68,11 @@ const setText = (el, text) => { if (el.textContent !== text) el.textContent = te
 /** keep: không viết lại ô người dùng đang gõ, để con trỏ và cách viết của họ giữ nguyên. */
 function paintConverter(data, keep) {
   const { value, text, plain } = view.amount;
-  const vnd = value === null ? null : toVnd(data, view.code, value);
+  const to = rate(data, view.code, view.to) ? view.to : 'VND'; // bản tỷ giá cũ chưa có peso, rupiah
+  const vnd = value === null ? null : value * rate(data, view.code, to);
   const error = view.amount.error || (vnd > MAX_AMOUNT ? 'tooLarge' : '');
   // Có lỗi thì để trống ô kết quả: số cũ nằm cạnh số nhập sai sẽ bị đọc nhầm là kết quả.
-  const result = error || value === null ? '' : writeAmount(vnd, 0, true);
+  const result = error || value === null ? '' : writeAmount(vnd, to === 'PHP' ? 2 : 0, true);
   const source = $('[data-amount=foreign]');
   const target = $('[data-amount=vnd]');
   if (!keep) source.value = text;
@@ -77,7 +81,7 @@ function paintConverter(data, keep) {
   for (const el of [source, target]) el.dataset.size = el.value.length > 14 ? 's' : el.value.length > 11 ? 'm' : '';
   const read = $('[data-read]');
   read.classList.toggle('error', Boolean(error));
-  setText(read, error ? amountError(error, 'VND', true) : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.code}` }));
+  setText(read, error ? amountError(error, to, true) : value === null ? t('rates.empty') : t('rates.reading', { amount: `${plain} ${view.code}` }));
 }
 
 function paint({ animate = false } = {}) {
@@ -105,8 +109,14 @@ function paint({ animate = false } = {}) {
   $('[data-more]').hidden = !view.open && !always;
   $('[data-currency]').value = view.code;
   $('[data-amount=foreign]').setAttribute('aria-label', t('rates.amount', { code: view.code }));
-  $('[data-amount=vnd]').setAttribute('aria-label', t('rates.amount', { code: 'VND' }));
+  $('[data-amount=vnd]').setAttribute('aria-label', t('rates.amount', { code: view.to }));
   if (!data) return;
+  const home = $('[data-home]');
+  for (const o of home.options) o.disabled = !rate(data, 'MOP', o.value);
+  home.value = rate(data, 'MOP', view.to) ? view.to : 'VND';
+  const extra = ['PHP', 'IDR'].filter((c) => rate(data, 'MOP', c));
+  $('[data-home-line]').hidden = !extra.length;
+  setText($('[data-home-line]'), extra.length ? `${t('rates.homeLine')} ${extra.map((c) => `1 MOP = ${homeValue(data, c)} ${c}`).join(' · ')}` : '');
   setText($('[data-source-time]'), formatDateTime(data.updatedAt));
   setText($('[data-checked-time]'), formatDateTime(data.checkedAt));
   setText($('[data-next-time]'), formatDateTime(data.nextAt));
@@ -141,6 +151,7 @@ export function mountRates(root, full = false) {
   card.addEventListener('compositionend', (e) => { if (e.target.dataset.amount === 'foreign') onAmount(e.target); });
   card.addEventListener('change', (e) => {
     if (e.target.matches('[data-currency]')) { view.code = e.target.value; remember(); paint(); }
+    if (e.target.matches('[data-home]')) { view.to = e.target.value; remember(); paint(); }
     // Rời ô: viết lại số hợp lệ theo ngôn ngữ đang dùng (1.500,50 hoặc 1,500.50). Số sai giữ nguyên để người dùng tự sửa.
     if (e.target.dataset.amount === 'foreign') paintConverter(getRates().data, false);
   });

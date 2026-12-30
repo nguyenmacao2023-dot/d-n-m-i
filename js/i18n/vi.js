@@ -1560,6 +1560,8 @@ export default {
   'rates.limited': 'Nguồn đang giới hạn lượt gọi. Thử lại sau {n} phút.',
   'rates.about': 'Nguồn cập nhật mỗi ngày một lần. MOP lấy trực tiếp với VND; HKD, CNY và USD được tính chéo qua MOP. Giờ hiển thị là giờ Macao.',
   'rates.notice': 'Tỷ giá tham khảo, có thể khác tỷ giá mua/bán tại ngân hàng hoặc quầy đổi tiền.',
+  'rates.home': 'Tiền nhận ở quê nhà',
+  'rates.homeLine': 'Gửi về Philippines, Indonesia:',
   'rates.suspect': 'Tỷ giá mới từ nguồn chênh lệch bất thường, cần xác minh. Đang hiện tỷ giá lúc {time}.',
   'rates.needsCheck': 'Tỷ giá mới từ nguồn cần xác minh',
   'rates.unverifiedText': 'Số nhận được nằm ngoài mức hợp lý nên chưa hiển thị. Hãy thử lại sau.',

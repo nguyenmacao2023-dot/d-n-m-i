@@ -1560,6 +1560,8 @@ export default {
   'rates.limited': '数据源限制了请求，请在 {n} 分钟后重试。',
   'rates.about': '数据源每天更新一次。MOP 对 VND 为直接汇率；HKD、CNY 和 USD 通过 MOP 交叉换算。时间均为澳门时间。',
   'rates.notice': '参考汇率，可能与银行或兑换店的买入/卖出价不同。',
+  'rates.home': '家乡收款货币',
+  'rates.homeLine': '汇往菲律宾、印尼：',
   'rates.suspect': '数据源的新汇率变动异常，有待核实。显示的是 {time} 的汇率。',
   'rates.needsCheck': '数据源的新汇率有待核实',
   'rates.unverifiedText': '收到的数字超出合理范围，因此暂不显示。请稍后再试。',
