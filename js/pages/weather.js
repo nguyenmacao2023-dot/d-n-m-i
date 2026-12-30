@@ -28,7 +28,7 @@ function warnings({ alerts, status }) {
 }
 
 /* ---- Dự báo ---- */
-const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', id: 'id-ID' }[lang];
+const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', id: 'id-ID', tl: 'fil-PH' }[lang];
 /** Thứ và ngày/tháng của một ngày dự báo; đọc theo UTC vì chuỗi ngày không có giờ, nên không lệch ngày. */
 const dayName = (date) => { const at = new Date(`${date}T00:00:00Z`); const show = (options) => new Intl.DateTimeFormat(WEEKDAY, { ...options, timeZone: 'UTC' }).format(at); return { week: show({ weekday: 'long' }), day: show(lang === 'zh-CN' ? { month: 'long', day: 'numeric' } : { day: 'numeric', month: 'numeric' }) }; };
 function dayCard(d, { today, tomorrow }) {

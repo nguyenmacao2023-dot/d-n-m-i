@@ -41,7 +41,7 @@ function apiAnswer(url) {
 let nextUser = 0;
 export async function loadApp(root) {
   const at = (file) => pathToFileURL(join(root, file)).href;
-  const words = Object.fromEntries(await Promise.all(['vi', 'zh-CN', 'en', 'id'].map(async (lang) => [lang, (await import(at(`js/i18n/${lang}.js`))).default])));
+  const words = Object.fromEntries(await Promise.all(['vi', 'zh-CN', 'en', 'id', 'tl'].map(async (lang) => [lang, (await import(at(`js/i18n/${lang}.js`))).default])));
   globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
   globalThis.document ??= { documentElement: {} };
   await (await import(at('js/core/i18n.js'))).loadLanguage?.();

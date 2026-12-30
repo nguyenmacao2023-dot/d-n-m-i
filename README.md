@@ -53,9 +53,9 @@ Sửa màu: các biến đầu file `css/base.css`. Thêm trường cho danh m�
 
 ## Đa ngôn ngữ
 
-Bốn ngôn ngữ: tiếng Việt (`vi`, gốc), tiếng Trung giản thể (`zh-CN`), tiếng Anh (`en`), tiếng Indonesia (`id`). Lựa chọn được lưu trên máy (`ctm17:lang`): mã một ngôn ngữ (người dùng tự chọn) hoặc `auto` (theo ngôn ngữ của máy).
+Năm ngôn ngữ: tiếng Việt (`vi`, gốc), tiếng Trung giản thể (`zh-CN`), tiếng Anh (`en`), tiếng Indonesia (`id`), tiếng Filipino (`tl`, máy dịch từ bản tiếng Anh). Lựa chọn được lưu trên máy (`ctm17:lang`): mã một ngôn ngữ (người dùng tự chọn) hoặc `auto` (theo ngôn ngữ của máy).
 
-- **Lần đầu mở app** thì theo ngôn ngữ của điện thoại (`navigator.languages`, lấy thứ tiếng đầu tiên app có): `vi*` ra tiếng Việt; mọi dạng `zh*` (kể cả phồn thể Hồng Kông, Macao, Đài Loan) ra giản thể; `id*`, `in*`, `ms*` ra tiếng Indonesia; `fil*`, `tl*`, `en*` và mọi tiếng khác ra tiếng Anh. Luật này viết ở `fromDevice()` trong `js/core/i18n.js` và viết lại rút gọn trong `js/som.js` (đặt `<html lang>` trước khi vẽ); `tests/ngon-ngu-may.test.mjs` so hai bên.
+- **Lần đầu mở app** thì theo ngôn ngữ của điện thoại (`navigator.languages`, lấy thứ tiếng đầu tiên app có): `vi*` ra tiếng Việt; mọi dạng `zh*` (kể cả phồn thể Hồng Kông, Macao, Đài Loan) ra giản thể; `id*`, `in*`, `ms*` ra tiếng Indonesia; `fil*`, `tl*` ra tiếng Filipino; `en*` và mọi tiếng khác ra tiếng Anh. Luật này viết ở `fromDevice()` trong `js/core/i18n.js` và viết lại rút gọn trong `js/som.js` (đặt `<html lang>` trước khi vẽ); `tests/ngon-ngu-may.test.mjs` so hai bên.
 - **Người đã tự chọn** thì giữ lựa chọn. Bảng chọn ngôn ngữ có mục "Theo ngôn ngữ của máy" để bỏ lựa chọn tay.
 - **Máy đã dùng app từ trước** mà chưa lưu ngôn ngữ (ngày trước tiếng Việt là mặc định và không được ghi lại): giữ tiếng Việt, và ghi `vi` lại như lựa chọn tay. App nhận ra máy cũ nhờ còn khóa `ctm17:` khác trong kho lưu.
 - Thêm chữ mới: thêm cùng một khóa vào cả **bốn** file trong `js/i18n`, rồi gọi `t('khoa.ten')`. Thiếu bản dịch thì hiện tiếng Việt. `tests/ba-ngon-ngu.test.mjs` so khóa và chỗ trống `{…}` của từng file với bản tiếng Việt.

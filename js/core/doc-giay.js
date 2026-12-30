@@ -2,7 +2,7 @@
 // Dùng chung cho web và hàm supabase/functions/doc-giay: máy chủ kiểm trước khi trả, web kiểm lại trước khi vẽ.
 
 /** Ngôn ngữ trả lời. id (tiếng Indonesia) có sẵn ở đây để giao diện thêm ngôn ngữ là dùng được ngay. */
-export const ANSWER_LANGS = { vi: 'tiếng Việt có dấu', 'zh-CN': 'tiếng Trung giản thể', en: 'tiếng Anh', id: 'tiếng Indonesia' };
+export const ANSWER_LANGS = { vi: 'tiếng Việt có dấu', 'zh-CN': 'tiếng Trung giản thể', en: 'tiếng Anh', id: 'tiếng Indonesia', tl: 'tiếng Filipino (Tagalog) đời thường' };
 export const PAPER_KINDS = ['thu-co-quan', 'hop-dong-lao-dong', 'hop-dong-thue-nha', 'bang-luong', 'thuoc', 'thong-bao', 'khac'];
 export const MAX_PHOTOS = 3;
 /** Một ảnh sau khi thu nhỏ, tính theo số ký tự của data URL (khoảng 700 KB ảnh). */

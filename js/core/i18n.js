@@ -3,19 +3,20 @@
 import { readStore, writeStore } from './storage.js';
 import vi, { terms as viTerms } from '../i18n/vi.js';
 
-export const LANGS = [{ id: 'vi', name: 'Tiếng Việt', short: 'VI' }, { id: 'zh-CN', name: '简体中文', short: '中文' }, { id: 'en', name: 'English', short: 'EN' }, { id: 'id', name: 'Bahasa Indonesia', short: 'ID' }];
+export const LANGS = [{ id: 'vi', name: 'Tiếng Việt', short: 'VI' }, { id: 'zh-CN', name: '简体中文', short: '中文' }, { id: 'en', name: 'English', short: 'EN' }, { id: 'id', name: 'Bahasa Indonesia', short: 'ID' }, { id: 'tl', name: 'Filipino', short: 'FIL' }];
 /** Lựa chọn "Theo ngôn ngữ của máy". */
 export const AUTO = 'auto';
 const known = (id) => LANGS.some((l) => l.id === id);
 
-/** Ngôn ngữ giao diện ứng với danh sách ngôn ngữ của máy (navigator.languages): lấy thứ tiếng đầu tiên app có. Mọi dạng chữ Hán đều về giản thể; tiếng Mã Lai đọc được tiếng Indonesia; tiếng Philippines và các tiếng khác dùng tiếng Anh. js/som.js có bản rút gọn của hàm này, tests/ngon-ngu-may.test.mjs so hai bên. */
+/** Ngôn ngữ giao diện ứng với danh sách ngôn ngữ của máy (navigator.languages): lấy thứ tiếng đầu tiên app có. Mọi dạng chữ Hán đều về giản thể; tiếng Mã Lai đọc được tiếng Indonesia; fil, tl ra tiếng Filipino; các tiếng khác dùng tiếng Anh. js/som.js có bản rút gọn của hàm này, tests/ngon-ngu-may.test.mjs so hai bên. */
 export function fromDevice(tags = []) {
   for (const tag of tags) {
     const code = String(tag).toLowerCase().split(/[-_]/)[0];
     if (code === 'vi') return 'vi';
     if (code === 'zh') return 'zh-CN';
     if (['id', 'in', 'ms'].includes(code)) return 'id';
-    if (['en', 'fil', 'tl'].includes(code)) return 'en';
+    if (['fil', 'tl'].includes(code)) return 'tl';
+    if (code === 'en') return 'en';
   }
   return 'en';
 }
@@ -52,7 +53,7 @@ export async function loadLanguage() {
     try {
       ({ default: dict, terms: words } = await import(`../i18n/${wanted}.js`));
       lang = wanted;
-      dataLang = lang === 'id' ? 'en' : lang;
+      dataLang = ['id', 'tl'].includes(lang) ? 'en' : lang; // chưa có bản tiếng Indonesia, Filipino: xem bản tiếng Anh
     } catch (error) { console.warn('Không tải được bản dịch', error); }
   }
   document.documentElement.lang = lang;

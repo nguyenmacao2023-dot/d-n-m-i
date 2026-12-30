@@ -5,7 +5,7 @@ import { toast } from './overlay.js';
 import { voiceReady, voiceBusy, sayLine, stopVoice } from './giong-sen.js';
 
 const synth = globalThis.speechSynthesis;
-const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US', id: 'id-ID' };
+const VOICE = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-US', id: 'id-ID', tl: 'fil-PH' };
 let reading = null; // nút đang đọc
 let current = null; // câu đang chờ đọc
 let early = ''; // câu đầu đã đọc trước, trong lúc AI còn viết phần sau

@@ -19,7 +19,7 @@ const API = (Deno.env.get("SEN_API_URL") ?? "https://xai247.xyz/v1").replace(/\/
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-max-age": "86400" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 const line = (v: unknown) => (typeof v === "string" ? v.replace(/[[\]]/g, "").trim().slice(0, 80) : ""); // AI hay chép cả ngoặc vuông của mẫu
-const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文", id: "Bahasa Indonesia" };
+const LANG: Record<string, string> = { vi: "tiếng Việt", en: "English", "zh-CN": "简体中文", id: "Bahasa Indonesia", tl: "Filipino (Tagalog)" };
 // Tiếng người hỏi đang viết, ứng dụng đoán được (js/core/sen-tieng.js): bốn cộng đồng lớn ở Macao và khách nói tiếng Anh.
 const TONGUE: Record<string, string> = { zh: "tiếng Trung, đúng kiểu chữ họ viết (giản thể hay phồn thể; họ viết kiểu Quảng Đông thì đáp kiểu Quảng Đông)", tl: "tiếng Tagalog (Filipino), kiểu nói thường ngày của người Philippines đi làm xa, lẫn chút tiếng Anh như họ vẫn nói", id: "Bahasa Indonesia, kiểu nói thường ngày thân mật", en: "tiếng Anh đơn giản, câu ngắn" };
 /** Lời dặn khi người hỏi không dùng tiếng Việt. Dữ liệu, tài liệu và câu tra của ứng dụng đều bằng tiếng Việt, nên phải dặn rõ chỗ nào giữ, chỗ nào dịch. */

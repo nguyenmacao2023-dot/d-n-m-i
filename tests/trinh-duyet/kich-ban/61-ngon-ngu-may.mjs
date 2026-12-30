@@ -75,7 +75,10 @@ export default [
     x.same(await page.evaluate(leaks, Object.keys(x.app.words.vi)), [], 'Trang đầu của máy mới');
   }],
   ['máy để tiếng Trung phồn thể Hồng Kông (zh-HK), mở lần đầu: giao diện tiếng Trung giản thể', async (x) => { await firstOpen(x, 'zh-HK', 'zh-CN'); }],
-  ['máy để tiếng Philippines (fil-PH), mở lần đầu: giao diện tiếng Anh', async (x) => { await firstOpen(x, 'fil-PH', 'en'); }],
+  ['máy để tiếng Philippines (fil-PH), mở lần đầu: giao diện tiếng Filipino', async (x) => {
+    const page = await firstOpen(x, 'fil-PH', 'tl');
+    x.same(await page.evaluate(leaks, Object.keys(x.app.words.vi)), [], 'Trang đầu của máy mới');
+  }],
   ['máy để tiếng Việt, mở lần đầu: giao diện tiếng Việt', async (x) => { await firstOpen(x, 'vi-VN', 'vi'); }],
   ['người đã tự chọn tiếng Việt, máy để id-ID: vẫn là tiếng Việt sau khi tải lại', async (x) => {
     const page = await x.open('#/', { lang: 'vi', locale: 'id-ID' });
@@ -93,7 +96,7 @@ export default [
     await page.click('#main [data-action=lang]');
     const auto = page.locator('#sheet [data-action=set-lang][data-id=auto]');
     await auto.waitFor();
-    x.same(await page.locator('#sheet [data-action=set-lang]').evaluateAll((list) => list.map((b) => [b.dataset.id, b.getAttribute('aria-pressed')])), [['auto', 'false'], ['vi', 'true'], ['zh-CN', 'false'], ['en', 'false'], ['id', 'false']], 'Các mục và mục đang chọn');
+    x.same(await page.locator('#sheet [data-action=set-lang]').evaluateAll((list) => list.map((b) => [b.dataset.id, b.getAttribute('aria-pressed')])), [['auto', 'false'], ['vi', 'true'], ['zh-CN', 'false'], ['en', 'false'], ['id', 'false'], ['tl', 'false']], 'Các mục và mục đang chọn');
     const said = (await auto.innerText()).replace(/\s+/g, ' ');
     x.ok(said.includes(x.t('lang.auto')) && said.includes('Bahasa Indonesia') && /Indonesia/.test(said.replace('Bahasa Indonesia', '')), `Mục theo máy phải nói máy đang để tiếng gì: "${said}"`);
     await Promise.all([page.waitForEvent('load'), auto.click()]);
@@ -109,22 +112,24 @@ export default [
     await x.ready(page);
     x.same(await htmlLang(page), 'en', 'Tải lại vẫn giữ lựa chọn tay');
   }],
-  ['tiếng Indonesia: không lọt khóa từ điển, chỗ trống hay "undefined" ở trang chủ, Đời sống, Cộng đồng, Tôi, Cài đặt, danh sách tin, trang tin', async (x) => {
+  // Hai thứ tiếng dịch máy: soát cùng một kiểu.
+  ...[['id', 'Indonesia'], ['tl', 'Filipino']].flatMap(([L, N]) => [
+  [`tiếng ${N}: không lọt khóa từ điển, chỗ trống hay "undefined" ở trang chủ, Đời sống, Cộng đồng, Tôi, Cài đặt, danh sách tin, trang tin`, async (x) => {
     const keys = Object.keys(x.app.words.vi);
     for (const user of [null, WHO.minh]) {
-      const page = await x.open('#/', { lang: 'id', user });
+      const page = await x.open('#/', { lang: L, user });
       for (const [name, hash] of PAGES) {
         if (hash !== '#/') await x.go(page, hash);
-        x.same(await htmlLang(page), 'id', `${name}: <html lang>`);
+        x.same(await htmlLang(page), L, `${name}: <html lang>`);
         x.same(await page.evaluate(leaks, keys), [], `${name}${user ? ' (đã đăng nhập)' : ' (khách)'}`);
       }
-      x.same(await navText(page), navOf(x, 'id'), 'Thanh dưới');
+      x.same(await navText(page), navOf(x, L), 'Thanh dưới');
     }
   }],
-  ['tiếng Indonesia ở màn 360 và 320 px: chữ dài không làm tràn thanh dưới, nút chính và trang', async (x) => {
+  [`tiếng ${N} ở màn 360 và 320 px: chữ dài không làm tràn thanh dưới, nút chính và trang`, async (x) => {
     const bad = [];
     for (const width of [360, 320]) {
-      const page = await x.open('#/', { lang: 'id', user: WHO.minh, width });
+      const page = await x.open('#/', { lang: L, user: WHO.minh, width });
       for (const [name, hash] of [...PAGES, ['Đăng tin', '#/dang-tin?cach=tu-dien'], ['Thông báo', '#/thong-bao'], ['Hồ sơ', '#/tai-khoan/ho-so']]) {
         if (hash !== '#/') await x.go(page, hash);
         await page.evaluate(fontsReady);
@@ -136,6 +141,7 @@ export default [
       const sheet = await page.evaluate(() => { const wide = document.documentElement.clientWidth; return [...document.querySelectorAll('#sheet[open] *')].filter((e) => e.checkVisibility() && !e.closest('svg')).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 2 && (r.right > wide + 1 || r.left < -1)).map(([e]) => `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 30)}"`).slice(0, 3); });
       for (const line of sheet) bad.push(`${width}px bảng chọn ngôn ngữ: ${line} lòi ra ngoài`);
     }
-    x.same(bad, [], 'Bố cục tiếng Indonesia');
+    x.same(bad, [], `Bố cục tiếng ${N}`);
   }],
+  ]),
 ];

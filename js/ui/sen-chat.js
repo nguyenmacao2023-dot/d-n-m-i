@@ -127,7 +127,7 @@ async function reply(text, { onWait, onText, spoken } = {}) {
   const rows = local && !chatty && !how ? await soon(local.rowsFor(heard)) ?? (local.aboutList(heard) ? history.at(-1)?.rows : null) : !local && history.at(-1)?.rows?.items.length ? history.at(-1).rows : null; // tiếng khác: không đoán được câu nối, cứ gửi lại danh sách vừa hiện
   const { facts: docs = '', sources: all = [] } = ((local || rows) && !chatty && await import('../services/sen-tra.js').then((m) => m.documents(heard, lately, rows)).catch(() => null)) || {};
   const sources = all.filter((s) => !s.row);
-  const body = { messages: sent, lang, now: facts?.todayFacts(local ? heard : '', spoke), ...(spoke && { tongue: spoke }), ...(spoken && { spoken }) };
+  const body = { messages: sent, lang, now: facts?.todayFacts(local ? heard : '', spoke ?? (TONGUES.includes(lang) ? lang : null)), ...(spoke && { tongue: spoke }), ...(spoken && { spoken }) };
   let ai;
   try { ai = await askAgain({ ...body, ...(docs && { docs }) }, { onText: onText && ((part) => onText(readSounds(part))), ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {
     // AI bận hay hết lượt: tán gẫu thì có câu soạn sẵn, câu hỏi thì đưa bài hay dữ liệu gần đúng nhất đang có trong ứng dụng.

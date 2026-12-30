@@ -41,15 +41,15 @@ test('ngôn ngữ của máy đưa về đúng ngôn ngữ của app', async () 
     [['vi-VN'], 'vi'], [['vi'], 'vi'],
     [['zh-CN'], 'zh-CN'], [['zh-HK'], 'zh-CN'], [['zh-TW'], 'zh-CN'], [['zh-MO'], 'zh-CN'], [['zh-Hant-HK'], 'zh-CN'], [['zh'], 'zh-CN'],
     [['id-ID'], 'id'], [['id'], 'id'], [['in-ID'], 'id'], [['ms-MY'], 'id'], [['ms'], 'id'],
-    [['fil-PH'], 'en'], [['tl-PH'], 'en'], [['en-PH'], 'en'], [['en-US'], 'en'],
+    [['fil-PH'], 'tl'], [['tl-PH'], 'tl'], [['en-PH'], 'en'], [['en-US'], 'en'],
     [['pt-PT'], 'en'], [['ja-JP'], 'en'], [['th'], 'en'], [[], 'en'], [[''], 'en'],
-    [['pt-PT', 'id-ID', 'en'], 'id'], [['ja', 'zh-TW'], 'zh-CN'], [['fil-PH', 'vi-VN'], 'en'], [['ID_id'], 'id'],
+    [['pt-PT', 'id-ID', 'en'], 'id'], [['ja', 'zh-TW'], 'zh-CN'], [['fil-PH', 'vi-VN'], 'tl'], [['ID_id'], 'id'],
   ];
   for (const [tags, want] of cases) assert.equal(fromDevice(tags), want, tags.join());
 });
 
 test('máy mới tinh: theo ngôn ngữ của máy, và lựa chọn "theo máy" được ghi lại', async () => {
-  for (const [tags, want] of [[['id-ID'], 'id'], [['zh-HK'], 'zh-CN'], [['fil-PH', 'en-PH'], 'en'], [['vi-VN'], 'vi'], [['ko-KR'], 'en']]) {
+  for (const [tags, want] of [[['id-ID'], 'id'], [['zh-HK'], 'zh-CN'], [['fil-PH', 'en-PH'], 'tl'], [['vi-VN'], 'vi'], [['ko-KR'], 'en']]) {
     assert.equal(early({}, tags), want, `som ${tags}`);
     const a = await app({}, tags);
     assert.equal(a.lang, want, `i18n ${tags}`);
@@ -60,7 +60,7 @@ test('máy mới tinh: theo ngôn ngữ của máy, và lựa chọn "theo máy"
 });
 
 test('người đã tự chọn thì giữ lựa chọn, dù máy để tiếng khác', async () => {
-  for (const mine of ['vi', 'zh-CN', 'en', 'id']) {
+  for (const mine of ['vi', 'zh-CN', 'en', 'id', 'tl']) {
     const items = { 'ctm17:lang': JSON.stringify(mine), 'ctm17:theme': '"auto"' };
     assert.equal(early(items, ['id-ID']), mine);
     assert.equal(early(items, ['zh-TW']), mine);
@@ -81,7 +81,7 @@ test('máy cũ chưa từng lưu ngôn ngữ (tiếng Việt mặc định ngày
 
 test('chọn "Theo ngôn ngữ của máy": mỗi lần mở đều theo máy, kể cả khi máy đổi ngôn ngữ', async () => {
   const items = { 'ctm17:lang': '"auto"', 'ctm17:theme': '"dark"' };
-  for (const [tags, want] of [[['id-ID'], 'id'], [['zh-MO'], 'zh-CN'], [['vi-VN'], 'vi'], [['tl'], 'en']]) {
+  for (const [tags, want] of [[['id-ID'], 'id'], [['zh-MO'], 'zh-CN'], [['vi-VN'], 'vi'], [['tl'], 'tl']]) {
     assert.equal(early(items, tags), want);
     assert.equal((await app(items, tags)).lang, want);
   }

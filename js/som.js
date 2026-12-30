@@ -21,11 +21,11 @@
   let said = null;
   let isOld = false;
   try { said = localStorage.getItem('ctm17:lang'); isOld = Object.keys(localStorage).some((k) => k.startsWith('ctm17:')); } catch { /* theo máy */ }
-  const mine = { '"vi"': 'vi', '"zh-CN"': 'zh-CN', '"en"': 'en', '"id"': 'id' }[said];
+  const mine = { '"vi"': 'vi', '"zh-CN"': 'zh-CN', '"en"': 'en', '"id"': 'id', '"tl"': 'tl' }[said];
   const byDevice = () => {
     for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
       const code = String(tag).toLowerCase().split(/[-_]/)[0];
-      const to = { vi: 'vi', zh: 'zh-CN', id: 'id', in: 'id', ms: 'id', en: 'en', fil: 'en', tl: 'en' }[code];
+      const to = { vi: 'vi', zh: 'zh-CN', id: 'id', in: 'id', ms: 'id', en: 'en', fil: 'tl', tl: 'tl' }[code];
       if (to) return to;
     }
     return 'en';

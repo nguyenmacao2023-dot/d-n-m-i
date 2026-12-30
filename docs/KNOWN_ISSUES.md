@@ -163,6 +163,17 @@ Chưa sửa, không phải lộ người viết:
 | `authors_private`: người để hồ sơ riêng tư mà đăng tin rao thì khách thấy "Thành viên" thay cho tên | Giữ; muốn hiện tên thì để hồ sơ công khai |
 | `listing_sort_indexes`: sắp "mới nhất" hỏi `published_at.desc,id` trong khi chỉ mục sẵn có `listings_new_idx` xếp `id desc`, nên Postgres vẫn phải xếp thêm một bước nhỏ | Chưa đụng tới; nếu cần thì đổi chỉ mục, không đổi câu hỏi |
 
+## Tiếng Filipino (30/12/2026, nhánh `claude/sen-het-doan`)
+
+Ngôn ngữ thứ năm `tl`, làm theo đúng cách của tiếng Indonesia ở mục dưới.
+
+- **Bản tiếng Filipino (`js/i18n/tl.js`) là máy dịch từ bản tiếng Anh, chưa có người bản xứ rà soát.** Viết kiểu Taglish đời thường (post, chat, save giữ tiếng Anh).
+- Máy để `fil` hoặc `tl` thì lần đầu mở ra tiếng Filipino (trước đây ra tiếng Anh).
+- Dữ liệu dài (luật, địa điểm, cơ quan, xe buýt, sự kiện) và trang Quyền riêng tư: xem bản tiếng Anh, như tiếng Indonesia.
+- **Thông báo đẩy chưa có chữ tiếng Filipino**: máy tiếng Filipino đăng ký là `en` và nhận thông báo tiếng Anh. Muốn có thì thêm bộ chữ `tl` vào `supabase/functions/push/index.ts`, `sw.js` và mở ràng buộc database như `push_lang_id.sql`.
+- Edge Function `dich` và `sen` phải cài lại để nhận `tl` (staging đã cài; web chính chưa).
+- Giọng đọc và nghe của Sen dùng mã `fil-PH`: máy nào không có giọng này thì trình duyệt tự chọn giọng khác hoặc không đọc.
+
 ## Tiếng Indonesia và ngôn ngữ theo máy (30/12/2026, nhánh `claude/ngon-ngu-id`)
 
 - **Bản tiếng Indonesia là máy dịch, chưa có người bản xứ rà soát** (`js/i18n/id.js`, 4.158 khóa và 214 từ cố định; chữ của thông báo đẩy trong `supabase/functions/push/index.ts` và `sw.js`). Xưng hô "kamu", câu ngắn. Cần một người Indonesia đọc lại trước khi quảng bá, nhất là phần pháp luật, giấy tờ, chuyển tiền và lời cảnh báo an toàn.
