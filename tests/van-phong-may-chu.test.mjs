@@ -28,6 +28,11 @@ test('hỏi mèo: kiểm tra quản trị viên, đếm lượt, rồi mới g�
   assert.deepEqual(messages.map((m) => m.role), ['system', 'user', 'user']);
   assert.match(messages[0].content, /Phở \[số\]/); assert.doesNotMatch(messages[0].content, /62345678/);
 });
+test('hỏi mèo: số điện thoại chủ chợ dán vào câu hỏi và các câu trước cũng được che, giá giữ nguyên', async () => {
+  reset();
+  await call({ ...question, question: 'Số 6655 1203 hay khong chin mot hai ba bon nam sau bay tam có lừa không, tin giá 2.500.000?', past: [{ role: 'user', content: 'người này gọi sáu sáu năm năm một hai không ba' }, { role: 'assistant', content: 'Số +84 912 345 678 lạ nha.' }] });
+  assert.deepEqual(ai()[0].body.messages.slice(1).map((m) => m.content), ['người này gọi [số]', 'Số [số] lạ nha.', 'Số [số] hay [số] có lừa không, tin giá 2.500.000?']);
+});
 test('không phải quản trị viên, hết lượt, mèo lạ: không tốn AI', async () => {
   reset(); db.admin_office = 403; assert.equal((await call(question))[0], 403); assert.equal(ai().length, 0);
   reset(); db.account_throttle = false; assert.equal((await call(question))[0], 429); assert.equal(ai().length, 0);

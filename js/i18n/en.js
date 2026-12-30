@@ -149,6 +149,8 @@ export default {
   'quick.verdict.reject': 'Do not post. See the reasons below.',
   'quick.askThem': 'Draft message to the poster:',
   'quick.aiFailed': 'Sen was busy and only guessed from the text. Please check carefully.',
+  'quick.stillWriting': 'Sen is still writing this post and should finish in a minute or two. Go back to the list and open it again later.',
+  'quick.rewriteFailed': 'Sen could not rewrite it this time. The text below is still the earlier draft; ask again or edit it yourself.',
   'quick.photosLoading': 'Loading photos…',
   'quick.photosFailed': 'Photos did not load.',
   'quick.photosAgain': 'Try again',

@@ -5,6 +5,7 @@
 // Đổi nơi gọi thì sửa cả trang Quyền riêng tư.
 // Kiến thức nằm ở kien-thuc.ts, sinh từ chữ hướng dẫn của ứng dụng: node tools/sen-kien-thuc.mjs
 import { HOW_TO, KNOWLEDGE, LAW, OFFICES, PLACES, TOPIC_IDS } from "./kien-thuc.ts";
+import { hideNumbers } from "../../../js/core/che-so.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -200,7 +201,8 @@ Deno.serve(async (req) => {
   // Chỉ nhận vài lượt gần nhất, cắt ngắn từng câu: giữ tiền mỗi lượt gọi trong giới hạn.
   const messages = (Array.isArray(input?.messages) ? input.messages.slice(-13) : [])
     .filter((m: { role?: unknown; content?: unknown }) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .map((m: { role: "user" | "assistant"; content: string }) => ({ role: m.role, content: m.content.slice(0, m.role === "user" ? 500 : 1500) }));
+    // Web đã che số điện thoại, số tài khoản; che lại ở đây cho bản web cũ và người gọi thẳng hàm. Giá tiền, ngày tháng được giữ.
+    .map((m: { role: "user" | "assistant"; content: string }) => ({ role: m.role, content: hideNumbers(m.content.slice(0, m.role === "user" ? 500 : 1500)) }));
   while (messages[0]?.role === "assistant") messages.shift();
   if (!token || messages.at(-1)?.role !== "user") return answer(400, { code: "bad_request" });
   if (!KEY) return answer(503, { code: "not_ready" });

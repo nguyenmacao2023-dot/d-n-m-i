@@ -7,6 +7,7 @@ import { askSen, wakeSen } from '../services/supabase.js';
 import { TOPICS, topicSteps } from '../data/guide.js';
 import { quickTopic, sayAgain } from '../core/sen-nhanh.js';
 import { readSounds, emptyPromise, withoutDenial } from '../core/sen-loi.js';
+import { hideNumbers } from '../core/che-so.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canPhoneSpeak, setPace } from './speak.js';
 import { wakeVoice } from './giong-sen.js';
@@ -80,8 +81,8 @@ async function reply(text, { onWait, onText, spoken } = {}) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
   }
-  // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
-  const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
+  // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời. Số điện thoại, số tài khoản lỡ gõ ra (kể cả đọc bằng chữ) cũng được che trước khi gửi.
+  const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : hideNumbers(m.content) }));
   onWait?.();
   // Bài pháp luật, thủ tục, địa điểm… đúng chuyện đang hỏi thì gửi kèm, để AI trả lời theo đó.
   const lately = history.findLast((m) => m.role === 'user')?.content;

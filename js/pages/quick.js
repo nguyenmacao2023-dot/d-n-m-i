@@ -40,12 +40,16 @@ export function mountMine(box) {
   closePush('ask');
   let timer = 0;
   let tries = 0;
+  let going = true; // còn đang hỏi máy chủ xem Sen viết xong chưa
+  const answered = new Set(); // tin vừa trả lời ở đây: Sen viết lại
+  // Máy chủ chỉ viết tin mới gửi hoặc mới được trả lời trong 10 phút; tin cũ hơn mà chưa có bản viết thì chỉ còn chờ người duyệt.
+  const writing = (r) => !r.draft && going && (answered.has(r.id) || Date.now() - Date.parse(r.created_at) < 600000);
   const item = (r) => {
     const made = r.draft && missingOf(r);
     // Bot đã hỏi thành câu thì chỉ hiện câu đó: lời của form ("Hãy chọn…") vô nghĩa ở nơi chỉ có một ô trả lời.
     const asks = made && !made.ai.skipped ? (made.ai.askMessage ? [made.ai.askMessage] : Object.values(made.errors)) : [];
     return html`<article class="card admin-card" data-mine="${r.id}" style="margin-bottom:12px"><p><b>${approvedText(r.body)?.title || made?.ai.values.title || r.body.slice(0, 80) || t('quick.shot')}</b></p>
-      <p class="muted small">${timeAgo(r.created_at)} · ${t(r.draft ? 'quick.mineWaiting' : 'quick.mineWriting')}</p>
+      <p class="muted small">${timeAgo(r.created_at)} · ${t(writing(r) ? 'quick.mineWriting' : 'quick.mineWaiting')}</p>
       ${asks.length > 0 && r.answers < 3 && html`<form class="form" data-answer="${r.id}"><p class="notice"><span><b>${t('quick.botAsks')}</b><br>${asks.map((a) => html`${a}<br>`)}</span></p>
         <label class="field"><span>${t('quick.reply')}</span><textarea name="answer" rows="2" maxlength="500" required></textarea></label>
         <button class="btn btn-primary btn-block" type="submit">${t('quick.replySend')}</button>
@@ -57,10 +61,12 @@ export function mountMine(box) {
   const load = async () => {
     const rows = await myQuick().catch(() => []);
     if (!box.isConnected) return;
+    // Hai phút mà Sen chưa viết xong (hỏng, hết lượt, đang tắt) thì thôi hỏi và thôi ghi "đang viết": tin vẫn nằm chờ người duyệt.
+    going = rows.some((r) => !r.draft) && tries < 24;
     // Đang gõ dở thì không vẽ lại, kẻo mất chữ.
     if (![...box.querySelectorAll('textarea')].some((x) => x.value)) box.innerHTML = rows.length ? String(html`<h2 class="quick-group">${t('quick.mine')} (${rows.length})</h2>${rows.map(item)}`) : '';
     clearTimeout(timer);
-    if (rows.some((r) => !r.draft) && tries++ < 24) timer = setTimeout(load, 5000);
+    if (going) { tries += 1; timer = setTimeout(load, 5000); }
   };
   box.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -71,6 +77,7 @@ export function mountMine(box) {
     button.disabled = true;
     try {
       await answerQuick(form.dataset.answer, answer);
+      answered.add(form.dataset.answer);
       writeMine();
       form.elements.answer.value = '';
       toast(t('quick.replySent'));

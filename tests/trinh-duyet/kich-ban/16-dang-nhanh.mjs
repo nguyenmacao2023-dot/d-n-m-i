@@ -129,4 +129,29 @@ export default [
     await x.go(page, '#/dang-nhanh');
     x.same(await page.inputValue('[data-quick] [name=body]'), '', 'Gửi rồi mà còn chữ cũ');
   }],
+  ['máy chủ đang viết ngầm tin vừa gửi: trang duyệt báo "đang viết" và mời quay lại, không hiện form trống', async (x) => {
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'Thanh lý nồi cơm còn mới', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString() });
+    x.s.state.writing = true;
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.locator('[data-still-writing]').waitFor();
+    x.same([await page.locator('[data-still-writing]').innerText(), await page.locator('[data-post]').count(), await page.locator('a[href="#/duyet-tin"]').count() > 0], [x.t('quick.stillWriting'), 0, true], 'Trang báo đang viết');
+    // Viết xong thì mở lại là có bản viết.
+    x.s.state.writing = false;
+    await x.go(page, '#/duyet-tin');
+    await x.go(page, `#/dang-tin?nhanh=${x.s.quick[0].id}`);
+    await page.locator('[data-post] [name=title]').waitFor();
+    x.same(await page.inputValue('[data-post] [name=title]'), 'Thanh lý nồi cơm điện còn mới', 'Viết xong mà không có bản viết');
+  }],
+  ['nhờ viết lại mà AI hỏng: giữ bản cũ và nói rõ là chưa viết lại được', async (x) => {
+    const old = { verdict: 'ready', ask_message: '', category: 'thanh-ly', title: 'Bản cũ: nồi cơm', description: 'Nồi cơm còn mới.', price: '100', currency: 'MOP', area: 'taipa', attributes: [], warnings: [] };
+    x.s.quick.push({ id: crypto.randomUUID(), body: 'Thanh lý nồi cơm còn mới', phone: '66123456', images: [], shots: [], created_at: new Date().toISOString(), draft: old });
+    const page = await x.open(`#/dang-tin?nhanh=${x.s.quick[0].id}`, { user: WHO.sep });
+    await page.locator('[data-post] [name=title]').waitFor();
+    x.same(await page.locator('[data-stale]').count(), 0, 'Chưa nhờ viết lại mà đã báo hỏng');
+    x.s.state.aiDown = true;
+    x.allow(/502/);
+    await page.click('[data-rewrite]');
+    await page.locator('[data-stale]').waitFor();
+    x.same([await page.locator('[data-stale]').innerText(), await page.inputValue('[data-post] [name=title]')], [x.t('quick.rewriteFailed'), 'Bản cũ: nồi cơm'], 'Viết lại hỏng');
+  }],
 ];

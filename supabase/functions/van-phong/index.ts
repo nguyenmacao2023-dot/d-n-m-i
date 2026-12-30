@@ -274,13 +274,13 @@ Deno.serve(async (req) => {
     if (facts.cats?.[input.desk]?.on === false) return answer(409, { code: "resting" });
     if (await inside("account_throttle", { p_key: "van-phong:all", p_max: DAILY, p_seconds: 86400 }) !== true) return answer(429, { code: "limit" });
     const recent = await fetch(`${URL_}/rest/v1/listings?select=title,category_id,price,currency,area&status=eq.published&is_hidden=eq.false&order=published_at.desc&limit=30`, { headers: { apikey: ANON, authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) }).then((r) => r.ok ? r.json() : []);
-    const past: Message[] = (Array.isArray(input.past) ? input.past : []).slice(-6).filter((m: Message) => ["user", "assistant"].includes(m?.role) && typeof m.content === "string").map((m: Message) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    const past: Message[] = (Array.isArray(input.past) ? input.past : []).slice(-6).filter((m: Message) => ["user", "assistant"].includes(m?.role) && typeof m.content === "string").map((m: Message) => ({ role: m.role, content: hide(m.content.slice(0, 2000)) }));
     const data = { ...facts, tin_dang_nghi: (odd ?? []).map((o: { title: string; why: string; note: string }) => ({ tieu_de: hide(o.title), ly_do: o.why, ghi_chu: o.note })), tin_dang_hien: recent.map((l: { title: string }) => ({ ...l, title: hide(l.title) })) };
     const text = await think([
       { role: "system", content: `${MARKET}\nBạn là một chú mèo trong đội văn phòng của chợ, giữ việc ${CATS[input.desk]}\n${RULES}
 Ý nghĩa số liệu: gate tin chờ duyệt; reports báo cáo đang mở; host đơn xin mở sạp; suspects tin đáng nghi; shop tin đang hiện; posts tin mới hôm nay; people người mới hôm nay; tidy tin sắp hết hạn trong 5 ngày; wait tổng việc chờ; missed số lần web hỏng và jobs số việc tự động lỗi trong 24 giờ; sen, help, brain số lượt AI; spots nơi chờ duyệt lên bản đồ; tips lời mách chờ duyệt; old nơi lâu chưa kiểm tra lại; near số người đang chia sẻ Quanh đây; held lời nhắn đang bị giữ; press số bài Phóng viên hôm nay; cats bé nào đang bật; db, files số byte.
 <so_lieu>\n${JSON.stringify(data).slice(0, 9000)}\n</so_lieu>` },
-      ...past, { role: "user", content: question },
+      ...past, { role: "user", content: hide(question) }, // chủ chợ có dán số của ai vào câu hỏi thì số đó cũng không tới AI
     ], 1200);
     return answer(200, { text });
   } catch (error) {

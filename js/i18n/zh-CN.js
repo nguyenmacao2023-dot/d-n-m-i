@@ -149,6 +149,8 @@ export default {
   'quick.verdict.reject': '不建议发布，原因见下。',
   'quick.askThem': '可发给发帖人的询问信息：',
   'quick.aiFailed': '小莲正忙，只根据文字猜了一下，请仔细检查。',
+  'quick.stillWriting': '小莲还在写这条信息，大约一两分钟就好。请先回到列表，稍后再打开。',
+  'quick.rewriteFailed': '小莲这次没能重写。下面仍是之前的草稿，请再点一次重写或自己修改。',
   'quick.photosLoading': '正在加载图片…',
   'quick.photosFailed': '图片加载失败。',
   'quick.photosAgain': '重新加载',

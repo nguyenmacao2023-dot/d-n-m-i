@@ -81,7 +81,7 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 ## Đợt soát thứ ba (tối 29/12), đã lên web thật
 - **Tài khoản:** phiên hỏng hay giờ máy sai từng làm app báo "đã xóa tài khoản" khi chưa xóa. Đổi tài khoản ở tab khác thì biểu mẫu cũ xóa hay sửa nhầm người mới. "Xóa dữ liệu trên máy" để nguyên chia sẻ vị trí và không đăng xuất thật.
 - **Hàm `account`:** đứt mạng lúc khôi phục làm mất mã khôi phục (cần deploy lại).
-- **Số điện thoại đọc bằng chữ** giờ bị che trước khi gửi cho AI (chữ không dấu và "mươi" thì chưa).
+- **Số điện thoại đọc bằng chữ** giờ bị che trước khi gửi cho AI (chữ không dấu và "mươi": xem đợt 30/12 bên dưới).
 - **Mạng chập chờn:** xóa bài, xóa tài khoản không còn để sót ảnh, bản nháp; trang tải hỏng trên Safari có đường tải lại (mới mô phỏng, chưa thử máy thật).
 - **AI viết tin** dùng Claude tự dừng ở 130 giây.
 - **Tiếng Trung, tiếng Anh:** tỷ giá "3.180đ" đọc thành số lẻ; vài câu lệch nghĩa.
@@ -128,9 +128,20 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 - **Huy hiệu xác minh:** đổi địa chỉ, ghim, số điện thoại hay nghề vẫn giữ dấu ✔; chỉ đổi tên mới mất.
 - **Tỷ giá** đang viết số kiểu Anh (`4,770,000`) trong khi phần còn lại viết kiểu Việt (`3.180đ`).
 
+## Các bé AI: che số và chờ AI (30/12), đã sửa trên nhánh, CHƯA lên web thật
+- **Số điện thoại gõ không dấu hoặc đọc theo chục** ("khong chin mot hai…", "sáu mươi sáu năm mươi lăm…", "linh ba") giờ được che (`js/core/che-so.js`). Bảng ví dụ nên che và không được che nằm trong `tests/che-so.test.mjs`.
+- **Mọi đường gửi chữ người dùng cho AI đều che số ở máy chủ:** `sen` (trước đây không che), `viet-giup` (trước đây chỉ web che), `van-phong` (thêm câu hỏi của chủ chợ), `dich` (số được cất thành `[#1]` rồi đặt lại vào bản dịch). Web cũng che trước khi gửi cho Sen.
+- **`viet-tin` (Đăng nhanh) cố ý không che:** AI phải đọc số điện thoại trong bài và trong ảnh chụp để điền ô liên hệ; trang Quyền riêng tư đã nói rõ.
+- **Trang duyệt chờ AI 145 giây:** hàm `viet-tin` giờ tính giờ từ lúc nhận yêu cầu (trước chỉ tính từ lúc gọi AI), viết và soát xong trong 120 giây, mọi lượt hỏi database có hạn. Chỉ lấy đúng tin được hỏi thay vì cả danh sách chờ kèm ảnh.
+- **Mở tin mà máy chủ đang viết ngầm:** trang duyệt báo "Sen đang viết tin này", không trả tiền viết lần hai.
+- **Nhờ viết lại mà AI hỏng:** trước hiện lại bản cũ như thể đã viết lại; giờ nói rõ.
+- **Người gửi:** tin gửi đã lâu mà AI chưa viết thì ghi "Đang chờ duyệt", không ghi "Sen đang viết giúp bạn…" mãi.
+
+Để có tác dụng: deploy lại `viet-tin`, `viet-giup`, `van-phong`, `sen`, `dich`. Web mới chạy được với hàm cũ và ngược lại.
+
+Che số còn sót: đọc theo trăm ("chín trăm mười hai"), "chục"; tiếng Anh, chữ Hán ("六六五五…"); chữ O thay số 0, số toàn chiều rộng (６６５５); số ngắt qua hai dòng hoặc chen chữ khác vào giữa; số không dấu chỉ có 7 chữ số; dưới bốn chữ số đọc bằng chữ lẫn với số ("66 nam nam 1407"); số nằm trong ảnh.
+
 ## Còn lại, chưa làm
-- Gọi AI bằng Claude (`ANTHROPIC_API_KEY`) vẫn có thể lâu hơn 145 giây mà trang quản trị chờ.
-- Số điện thoại đọc bằng chữ trong nội dung người dùng gõ vẫn tới AI.
 - Gửi lại "đăng nhanh" sau khi mất câu trả lời tạo hai tin chờ (cần đổi database).
 - Trên iPhone, tải lại một phần lỗi có thể không ăn; chưa có máy để thử.
 - Chưa thử bản sửa nào trên điện thoại thật; mọi kiểm thử chạy với máy chủ giả.

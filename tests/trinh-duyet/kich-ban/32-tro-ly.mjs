@@ -26,6 +26,16 @@ export default [
     x.same(await page.locator('#sheet .sen-form, #sheet [data-mic]').count(), 0, 'Khách không được gửi câu hỏi');
     x.same(await page.locator('#sheet .sen-chat [data-action=quick-login]').count(), 1, 'Thiếu nút đăng nhập nhanh');
   }],
+  ['số điện thoại lỡ gõ cho Sen (kể cả đọc bằng chữ, không dấu) được che trước khi gửi máy chủ; trên màn hình vẫn đủ chữ', async (x) => {
+    x.s.state.sen = { reply: 'Sen không cần số của bạn đâu nha.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    const typed = 'luu giup so cua chi minh sau sau nam nam mot hai khong ba voi 0912 345 678 nha Sen';
+    await ask(page, typed);
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'luu giup so cua chi minh [số] voi [số] nha Sen', 'Số tới máy chủ');
+    x.same(await page.locator('#sheet .sen-me').last().innerText(), typed, 'Chữ người dùng thấy');
+  }],
   ['gõ câu hỏi: nhận câu trả lời, mở đúng trang; mở lại vẫn còn', async (x) => {
     x.s.state.sen = { reply: 'Bạn bấm mục Đời sống.\nRồi bấm Xe buýt. <img src=x>', topic: 'bus' };
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
