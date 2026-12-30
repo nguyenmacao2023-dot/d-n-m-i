@@ -18,7 +18,11 @@ export async function storePage({ id }, query) {
   const page = pageNumber(query.page);
   const store = getStore(id);
   // Nhà trọ thì lấy hết tin một lượt để gom phòng theo nhà.
-  const listings = store.then((x) => searchListings({ storeId: id, page, ...(hasShops && x && tradeOf(x.storeType) === 'rent' && { pageSize: 100 }) }));
+  // Hỏi tin cùng lúc với cửa hàng, không đợi biết loại cửa hàng: bớt một lượt đi về tới máy chủ. Chỉ nhà trọ mới phải hỏi lại.
+  const first = /^[\da-f-]{36}$/i.test(id) ? searchListings({ storeId: id, page }) : null;
+  first?.catch(() => {});
+  const isRent = (x) => hasShops && x && tradeOf(x.storeType) === 'rent';
+  const listings = store.then((x) => (first && !isRent(x) ? first : searchListings({ storeId: id, page, ...(isRent(x) && { pageSize: 100 }) })));
   listings.catch(() => {});
   const s = await store;
   if (!s) return { title: t('store.notFound'), nav: 'explore', body: html`${topBar({ title: t('store.label') })}${notFound(t('store.notFound'), t('store.notFoundText'))}` };

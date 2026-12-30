@@ -9,7 +9,7 @@ import { marked } from '../ranking.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { tradeOf } from '../../data/trades.js';
 import { pageNumber } from '../../core/router.js';
-import { visit } from '../../core/fresh.js';
+import { visit, keepRows } from '../../core/fresh.js';
 import { closePush } from '../push.js';
 import * as api from '../supabase.js';
 import { getUser, requireUser, onSessionChange } from '../session.js';
@@ -223,7 +223,9 @@ export async function searchListings(o = {}) {
     return { again: true };
   });
   if (!rows) return searchListings(o);
-  return { items: await toListings(rows), total, hasMore: total > rows.length && end < ALL };
+  const items = await toListings(rows);
+  keepRows(items, getUser()?.id ?? ''); // bấm vào một tin trong danh sách thì có ngay để vẽ
+  return { items, total, hasMore: total > rows.length && end < ALL };
 }
 
 /** Phòng trọ đang đăng cho Bản đồ người Việt. Chỉ dùng chỗ mà chính tin đó đã công khai, và chỉ để biết phòng thuộc khu nào. */

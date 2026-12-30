@@ -2,7 +2,7 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
-import { CONFIG, ENVIRONMENT, isDemo, hasFeature } from './core/config.js';
+import { CONFIG, ENVIRONMENT, SUPABASE_URL, isDemo, hasFeature } from './core/config.js';
 import { readStore, writeStore } from './core/storage.js';
 import { applyMode } from './core/mode.js';
 import { watchTheme } from './core/theme.js';
@@ -213,6 +213,9 @@ document.addEventListener('pointerdown', (e) => {
   if (hash && hash !== hashNow() && AHEAD.test(hash)) aheadTimer = setTimeout(loadAhead, e.pointerType === 'mouse' ? 0 : 50, hash);
 });
 ['pointercancel', 'scroll'].forEach((name) => document.addEventListener(name, () => clearTimeout(aheadTimer), { passive: true, capture: true }));
+// Liên kết vừa bấm mờ đi ngay, để người dùng biết máy đã nhận trong lúc chờ máy chủ ở xa trả lời.
+let tapped = null;
+document.addEventListener('click', (e) => { tapped = e.target.closest?.('#main a[href^="#/"]') ?? null; }, true);
 
 let run = 0;
 let shownPath = null;
@@ -316,6 +319,8 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   const again = samePage;
   if (shot) { paint(shot.view, shot.body, { hash, path, content: shot.content, samePage: false, scrollTo }); samePage = true; }
   else if (!samePage) { const tab = NAV.find((x) => x[1].split('?')[0] === `#${path}`); if (tab) paintNav(tab[0]); }
+  const pressed = !shot && !samePage && tapped?.isConnected && tapped.getAttribute('href') === hash ? tapped : null;
+  pressed?.classList.add('dang-mo');
   const slow = setTimeout(() => { if (mine !== run) return; if (!samePage) paintSkeleton(path); else if (again) main.setAttribute('aria-busy', 'true'); }, samePage ? 150 : 90); // trang đang xem thì chỉ làm mờ danh sách
   let view;
   const wasIn = Boolean(getUser());
@@ -344,6 +349,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
     view = { title: t('page.error'), nav: NAV.find((x) => x[1] === `#${path}`)?.[0] ?? null, body: html`${topBar({ title: t('page.error') })}${errorState(error)}`, failed: true };
   } finally {
     clearTimeout(slow);
+    pressed?.classList.remove('dang-mo');
     if (mine === run) main.removeAttribute('aria-busy');
   }
   if (mine !== run) return; // người dùng đã chuyển sang trang khác
@@ -375,6 +381,13 @@ document.addEventListener('click', (e) => {
   if (!gate || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
   openGate(t(gate[1]), () => navigate(href), href);
+});
+// Bấm một tab ở thanh dưới: tô mục đó ngay trong chính lượt bấm, trước khi trang mới (có khi nặng, máy yếu vẽ mất cả trăm mili giây) kịp vẽ. Đứng sau đoạn hỏi tài khoản ở trên: khách bị hỏi thì không tô.
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest?.('#nav a:not(.nav-post)');
+  if (!tab || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  tab.setAttribute('aria-current', 'page');
 });
 document.addEventListener('submit', (e) => {
   if (!e.target.matches('[data-search]')) return;
@@ -441,5 +454,29 @@ onPing(async ({ event, conversationId }) => {
 });
 
 // Trang chủ hiện xong và máy rảnh mới tải sẵn các trang hay mở tiếp: bấm vào là có ngay, kể cả khi mạng vừa rớt. Người bật tiết kiệm dữ liệu thì thôi.
-const warm = () => ['listing', 'store', 'post-view', 'person', 'account', 'chat', 'post'].reduce((before, name) => before.then(() => import(`./pages/${name}.js`)).catch(() => {}), Promise.resolve()).then(readyCalls);
-if (!navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(warm), document.readyState === 'complete' ? 1500 : 3000);
+// Máy chủ dữ liệu ở xa, mỗi lượt hỏi mất cả nhịp: lúc máy rảnh, hỏi sẵn các tab của thanh dưới và giữ như một bản vừa xem (core/fresh.js).
+// Bấm vào là hiện ngay rồi mới làm mới, theo đúng luật của bản giữ lại: đúng người, đúng khu vực, chưa có lượt ghi nào chen vào. "Sống ở Macao" không hỏi máy chủ nên bỏ qua.
+async function readyTabs() {
+  for (const [key, href] of NAV) {
+    const mark = stamp();
+    if (key === 'living' || document.visibilityState !== 'visible' || !run || hashNow() === href || recallShot(href, who())) continue;
+    const { path, query } = parseHash(href);
+    const found = match(path);
+    const view = await Promise.resolve().then(() => found.page(found.params, query)).catch(() => null);
+    const body = view && !view.failed && mark === stamp() ? String(view.body) : '';
+    if (body) keepShot(href, { hash: href, who: who(), view, body, content: body });
+  }
+}
+const idle = (fn) => (window.requestIdleCallback ?? setTimeout)(fn);
+const warm = () => ['listing', 'store', 'post-view', 'person', 'account', 'chat', 'post'].reduce((before, name) => before.then(() => import(`./pages/${name}.js`)).catch(() => {}), Promise.resolve()).then(readyCalls).then(readyTabs);
+const isSaving = () => navigator.connection?.saveData;
+if (!isSaving()) setTimeout(() => idle(warm), document.readyState === 'complete' ? 1500 : 3000);
+// Để app dưới nền một lúc thì đường nối tới máy chủ đã đóng và các bản giữ đã cũ: vừa quay lại là bắt tay nối sẵn (không gửi dữ liệu gì) và hỏi lại các tab đã hết hạn.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { hiddenAt = Date.now(); return; }
+  if (!SUPABASE_URL || isDemo || Date.now() - hiddenAt < 60000) return;
+  document.querySelector('link[rel=preconnect]')?.remove();
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'preconnect', href: SUPABASE_URL, crossOrigin: 'anonymous' }));
+  if (!isSaving()) idle(readyTabs);
+});
