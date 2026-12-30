@@ -192,7 +192,7 @@ test('nơi bán báo đang quá nhiều lượt: chờ chút rồi gọi lại',
   assert.equal((await ask()).reply, 'Được rồi');
 });
 
-test('mục lục cách dùng: chỉ gửi khi trò chuyện tiếng Việt, vì các bước soạn sẵn chỉ có tiếng Việt', async () => {
+test('mục lục cách dùng gửi cho mọi thứ tiếng; người hỏi tiếng khác thì dặn trả lời đúng tiếng đó, câu tra vẫn tiếng Việt', async () => {
   reset();
   await ask();
   const system = () => JSON.parse(calls[1].init.body).messages[0].content;
@@ -201,8 +201,30 @@ test('mục lục cách dùng: chỉ gửi khi trò chuyện tiếng Việt, vì
   // Mã trong lời dặn mẫu phải là mã có thật.
   const codes = new Set([...system().matchAll(/^([a-z-]+): \S/gm)].map((m) => m[1]));
   for (const [, code] of system().matchAll(/look"?:? "cách: ([a-z-]+)"/g)) assert.ok(codes.has(code), code);
+  assert.doesNotMatch(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/);
   await ask(undefined, { lang: 'en' });
+  assert.match(system(), /\nsua-tin: /);
+  assert.match(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT[^]*look và offer LUÔN viết bằng tiếng Việt/);
+  assert.match(system(), /Trả lời bằng English, trừ khi/);
+  // Ứng dụng tiếng Việt mà người hỏi gõ tiếng Tagalog, Indonesia, Trung: theo tiếng họ gõ.
+  for (const [tongue, name] of [['tl', /Trả lời bằng tiếng Tagalog \(Filipino\)/], ['id', /Trả lời bằng Bahasa Indonesia/], ['zh', /Trả lời bằng tiếng Trung/], ['en', /Trả lời bằng tiếng Anh/]]) {
+    await ask(undefined, { tongue });
+    assert.match(system(), name, tongue);
+    assert.match(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/, tongue);
+  }
+  // AI tự báo tiếng của người hỏi; chỉ nhận mã có trong danh sách.
+  model = says(JSON.stringify({ reply: 'Halo!', topic: '', look: '', offer: '', use: [], lang: 'id' }));
+  assert.equal((await ask()).lang, 'id');
+  assert.match(system(), /Câu cuối của người hỏi không phải tiếng Việt/);
+  model = says(JSON.stringify({ reply: 'Chào!', topic: '', look: '', offer: '', use: [], lang: 'vi' }));
+  assert.equal((await ask()).lang, undefined);
+  // Lượt kể lại: lời dặn riêng, ngắn, không kèm mục lục.
+  await ask(undefined, { tongue: 'id', docs: 'LƯỢT KỂ LẠI. KẾT QUẢ TRA TRONG ỨNG DỤNG: …\n[1] Kết quả tra\nDạ, giờ chưa có tin nào đang mở ạ.' });
+  assert.match(system(), /kể lại ĐỦ nội dung mục \[1\] bằng Bahasa Indonesia[^]*giờ chưa có tin nào đang mở/);
   assert.doesNotMatch(system(), /\nsua-tin: /);
+  assert.ok(system().length < 2500);
+  await ask(undefined, { tongue: 'xx' });
+  assert.doesNotMatch(system(), /NGƯỜI HỎI KHÔNG DÙNG TIẾNG VIỆT/);
 });
 
 /* ----- GPT giữ chỗ cuối, bằng khóa riêng ----- */

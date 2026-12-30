@@ -752,6 +752,8 @@ export default {
   'sen.data.openEvents': 'Xem hết sự kiện',
   'sen.data.news': 'Dạ Báo Mèo có mấy bài mới nè:',
   'sen.data.openNews': 'Mở Báo Mèo',
+  'sen.data.newsOn': 'Dạ Báo Mèo có mấy bài nhắc tới “{q}” nè:',
+  'sen.data.noneNews': 'Dạ Báo Mèo chưa có bài nào nhắc tới “{q}”. Bạn mở Báo Mèo xem tin mới nhất nha.',
   'sen.data.forecast': 'Dạ dự báo ở Macao nè:',
   'sen.data.rainy': 'có mưa',
   'sen.data.noStorm': 'Dạ giờ không có cảnh báo bão hay mưa lớn nào ạ.',

@@ -752,6 +752,8 @@ export default {
   'sen.data.openEvents': 'See all events',
   'sen.data.news': 'New from Cat News:',
   'sen.data.openNews': 'Open Cat News',
+  'sen.data.newsOn': 'Cat News articles that mention “{q}”:',
+  'sen.data.noneNews': 'Cat News has no article that mentions “{q}” yet. Open Cat News to see the latest.',
   'sen.data.forecast': 'Macao forecast:',
   'sen.data.rainy': 'rain',
   'sen.data.noStorm': 'There is no typhoon or rainstorm warning right now.',
