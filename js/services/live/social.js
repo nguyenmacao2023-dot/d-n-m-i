@@ -33,7 +33,8 @@ export async function getPerson(id) {
   const isFollowed = follows.has(id);
   const mark = { canBlock: Boolean(getUser()) && !isMe, isBlocked: blocks.has(id) };
   if (p) return { id, displayName: p.display_name, avatar: id === PRESS_ID ? CAT_FACE : personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count, ...mark };
-  return name ? { id, displayName: name.display_name, role: name.role, isPublic: false, isMe, isFollowed, ...mark } : null;
+  // Khách: database không đưa tên của hồ sơ riêng tư và của người chưa có gì công khai (authors_private.sql), nên trang mời đăng nhập.
+  return name ? { id, displayName: name.display_name ?? t('member'), role: name.role, isPublic: false, isMe, isFollowed, needsSignIn: name.display_name == null && !getUser(), ...mark } : null;
 }
 /** Chặn hoặc bỏ chặn. Luôn gửi lên máy chủ, không dựa vào danh sách đang nhớ: có thể vừa chặn ở máy khác. */
 export async function setBlocked(id, on) {
