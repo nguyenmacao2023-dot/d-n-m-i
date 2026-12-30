@@ -687,6 +687,7 @@ export default {
   'filter.open': 'Đang mở cửa',
   'filter.map': 'Có bản đồ',
   'filter.all': 'Tất cả',
+  'filter.payMonth': 'Lương theo giờ, ngày, tuần được quy ra tháng để so sánh: 8 giờ một ngày, 26 ngày một tháng. Chọn “Lương tính theo” trong bộ lọc thì so đúng số ghi trên tin.',
   'filter.priceFrom': 'Giá từ',
   'filter.priceTo': 'Đến',
   'field.currency': 'Loại tiền',

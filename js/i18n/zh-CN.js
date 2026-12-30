@@ -687,6 +687,7 @@ export default {
   'filter.open': '营业中',
   'filter.map': '有地图',
   'filter.all': '全部',
+  'filter.payMonth': '按小时、按天、按周的工资已折算为月薪来比较：每天 8 小时，每月 26 天。在筛选中选择“工资按”后，则按帖子上的数字比较。',
   'filter.priceFrom': '最低价',
   'filter.priceTo': '最高价',
   'field.currency': '货币',

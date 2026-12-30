@@ -70,6 +70,9 @@ goc=co_merchant; db=da_du; fresh; for f in near_say_safe no_cu boost_4h quick_po
 goc=da_du; db=soat_loi_1230; echo "--- $db"; try_one
 for f in quanh_day ban_do_dong near_say_safe no_cu boost_4h quick_posts_skip quick_posts_place; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # bản vá không làm hỏng bài thử cũ
 goc=da_du; db=quick_posts_resend; echo "--- $db"; try_one
+# Lương quy về tháng (chưa áp dụng ở đâu): chạy trên bản có tìm kiếm đã lưu, vì nó thay hàm fits_search.
+goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
+for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ
 goc=$goc_cu
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done

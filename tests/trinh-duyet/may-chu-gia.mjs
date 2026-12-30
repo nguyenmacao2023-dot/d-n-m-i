@@ -21,7 +21,7 @@ const COLUMNS = Object.fromEntries(Object.entries({
   profiles: 'id display_name avatar_url bio is_public follower_count following_count preferred_currency created_at',
   public_authors: 'id display_name avatar_url is_public role',
   stores: 'id owner_id name store_type description logo_url cover_url area address latitude longitude opening_hours is_verified follower_count phone whatsapp zalo_url messenger_url facebook_url tiktok_url website_url is_hidden created_at area_only today_note today_at price_list gallery verify_asked_at boost_until boost_day', // supabase/proposals/merchant_pages.sql
-  listings: 'id owner_id store_id category_id title description price currency price_unit price_group area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
+  listings: 'id owner_id store_id category_id title description price currency price_unit price_group pay_month area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
   listing_images: 'listing_id storage_path sort_order', favorites: 'user_id listing_id created_at', store_follows: 'user_id store_id created_at', user_follows: 'follower_id following_id created_at',
   posts: 'id author_id post_type topic content listing_id visibility status like_count comment_count created_at edited_at search_text', post_media: 'post_id storage_path sort_order', post_likes: 'user_id post_id created_at',
   post_comments: 'id post_id parent_id author_id content status client_id created_at', notifications: 'id recipient_id actor_id type post_id comment_id read_at created_at',
@@ -104,12 +104,14 @@ export function createServer({ categories = {} } = {}) {
     if (table === 'saved_searches' && !state.hasSearches) throw new DbError('PGRST205', 'Could not find the table', 404);
     if (NEED_LOGIN.has(table) && !me) throw new DbError('42501', `permission denied for table ${table}`, 401);
     const all = table === 'public_authors' ? db.profiles.map((p) => ({ id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) })) : db[table];
-    return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
+    return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, pay_month: payMonth(r), search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
       : table === 'posts' ? { ...r, search_text: fold(r.content) } : r));
   }
 
   /* ---- Đọc tham số PostgREST ---- */
-  const cell = (table, row, column) => readColumn(row, column, (name) => COLUMNS[table].has(name));
+  /* Cột pay_month của supabase/proposals/salary_unit.sql: lương tin việc làm quy về một tháng. state.hasPayMonth = false: database chưa chạy tệp đó (như Production lúc này), hỏi tới cột là lỗi. */
+  const payMonth = (r) => (r.category_id !== 'viec-lam' || r.price === null ? null : Math.round(r.price * ({ 'giờ': 208, 'ngày': 26, 'tuần': 52 / 12 }[r.category_data?.payPer] ?? 1) * 100) / 100);
+  const cell = (table, row, column) => { if (column === 'pay_month' && !state.hasPayMonth) throw new DbError('42703', 'column listings.pay_month does not exist', 400); return readColumn(row, column, (name) => COLUMNS[table].has(name)); };
   const valueOf = (table, row, column) => cell(table, row, column).value;
   const sorted = (table, rows, order) => {
     const keys = order.split(',').map((x) => { const [column, dir = 'asc', extra] = x.split('.'); if (extra || !['asc', 'desc'].includes(dir)) throw new Unsupported(`order=${order}`); return [column, dir === 'asc' ? 1 : -1]; });
@@ -626,7 +628,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };

@@ -687,6 +687,7 @@ export default {
   'filter.open': 'Open now',
   'filter.map': 'On map',
   'filter.all': 'All',
+  'filter.payMonth': 'Hourly, daily and weekly pay is converted to a month for comparison: 8 hours a day, 26 days a month. Choose “Pay is per” in the filters to compare the figures as posted.',
   'filter.priceFrom': 'Price from',
   'filter.priceTo': 'To',
   'field.currency': 'Currency',
