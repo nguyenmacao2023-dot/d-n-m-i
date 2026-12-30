@@ -577,6 +577,7 @@ export default {
   'sen.xe.dayRest': 'On {day}, bus {n} does not run.',
   'sen.xe.dayYes': 'Yes, on {day} take bus {n} from {from} to {to}:',
   'sen.xe.bridge': 'Yes, bus {n} runs from {a} to {b}, so it crosses a bridge.',
+  'sen.xe.bridgeName': 'The official stop list does not say which bridge it uses, so Sen cannot tell for sure.',
   'sen.xe.noBridge': 'No, bus {n} only runs in {a}.',
   'sen.xe.sides': 'the Macao peninsula|Taipa|Coloane|Taipa and Coloane',
   'sen.xe.notice': 'Bus {n} has this notice:',

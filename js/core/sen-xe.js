@@ -121,6 +121,7 @@ const LINE_ASKS = [
   ['late', `# ${LATE} ${RUNS}|# ${RUNS}${LATE} ?(?:khong)?|${LATE} (?:thi )?(?:co |con )?# ${RUNS}`],
   ['ends', '# (?:(?:bat dau|khoi hanh|xuat phat)(?: chay| di)? (?:tu|o)|(?:chay|di) tu) (?:dau|cho nao|tram nao|ben nao)|# (?:co )?(?:tram|ben) (?:dau|cuoi)(?: (?:va|voi|den|toi))? (?:tram |ben )?(?:dau|cuoi)(?: (?:la|o|nam))*(?: (?:tram |cho )?(?:dau|gi|nao))?|# (?:(?:co|la|chay|di|xe|tuyen) )*vong(?: tron)?(?: (?:hay|hoac)(?: la)? (?:(?:di|chay) )?(?:thang|mot chieu|hai chieu))?(?: khong)?'],
   ['back', '# (?:co )?(?:(?:chay|di) )?(?:quay lai|nguoc lai|quay ve|quay dau|ve lai)(?: khong)?'],
+  ['bridgeName', '# (?:(?:co|chay|di|ngang|bang) )*qua cau (?:nao|gi|ten gi)(?: (?:vay|the))?'],
   ['bridge', '# (?:(?:co|chay|di|ngang|bang) )*qua (?:cau|bien)(?: (?:nao|khong|hay khong))*'],
   ['stops', '(?:(?:lo trinh|thong tin|tim|coi|xem|ve|cua) )*#|# (?:la )?(?:xe )?(?:di|chay) dau|# (?:(?:la|chay|di|xe) )*tu dau (?:den|toi|ve|qua|ra) dau|# (?:(?:co|chay|di|ghe|dung|qua|ngang|gan|may|nhung|cac) )+(?:song(?: bai)?|casino|khach san|truong(?: hoc)?|khu|cho|benh vien|duong) (?:nao|gi)(?: khong)?'],
   ['fare', '(?:(?:di|ngoi|len) )?(?:(?:gia|tien|ve|phi|cua) )*# (?:(?:thi|gia|ve|tien|het|mat|ton|la|tra|phai|(?:mot|1) luot|(?:mot|1) chuyen) )*(?:bao nhieu|may (?:dong|tien|mop|pataca))(?: tien)?(?: (?:mot|1) (?:luot|chuyen|lan|nguoi))?'],

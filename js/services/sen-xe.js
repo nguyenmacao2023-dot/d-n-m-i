@@ -227,11 +227,11 @@ async function routeAnswer(bus, asked, now) {
   if (first === 'back') return said(d1 ? t('sen.xe.back', { n: id, way: wayText(route, 1), k: d1.stops.length }) : t(route.loop ? 'sen.xe.backLoop' : 'sen.xe.backNone', { n: id, from: lineEnd(d0.from), way: wayText(route, 0) }), [routeCard(route, d1 ? 1 : 0)]);
   if (first === 'ends') return said(route.loop ? t('sen.xe.endsLoop', { n: id, from: named(d0.stops[0]), id: d0.stops[0].id }) : t('sen.xe.ends', { n: id, a: named(d0.stops[0]), ai: d0.stops[0].id, b: named(d0.stops.at(-1)), bi: d0.stops.at(-1).id }), card);
   if (first === 'live') return said([t('sen.xe.live'), hourLine(route, now)], card);
-  if (first === 'bridge') {
+  if (first === 'bridge' || first === 'bridgeName') {
     const on = sidesOf(route);
     const sides = t('sen.xe.sides').split('|');
     const south = on.has('T') && on.has('C') ? sides[3] : on.has('C') ? sides[2] : sides[1];
-    return said(on.has('M') && on.size > 1 ? t('sen.xe.bridge', { n: id, a: sides[0], b: south }) : t('sen.xe.noBridge', { n: id, a: on.has('M') ? sides[0] : south }), card);
+    return said(on.has('M') && on.size > 1 ? [t('sen.xe.bridge', { n: id, a: sides[0], b: south }), first === 'bridgeName' && t('sen.xe.bridgeName')] : t('sen.xe.noBridge', { n: id, a: on.has('M') ? sides[0] : south }), card);
   }
   if (first === 'changes') { const list = changesFor(id, isoOf(now.day)); return said(list.length ? [t('sen.xe.notice', { n: id }), ...list.map((c) => c.text)] : t('sen.xe.noNotice', { n: id }), card); }
   if (['every', 'now', 'long', 'hours'].includes(first)) {
