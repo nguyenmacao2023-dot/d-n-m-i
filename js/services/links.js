@@ -36,3 +36,22 @@ export const withRef = (text, url) => [text.trim(), url].filter(Boolean).join('\
 /* Một dòng xem trước (hộp thư, câu trả lời dưới bài): đoạn đầu có thể đã cắt ngang link, nên chỉ xét tên máy và đầu đường dẫn. */
 const OURS = new RegExp(`https?://(?:${Object.keys(HOSTS).map((h) => h.replace(/[.[\]]/g, '\\$&')).join('|')})(?::\\d+)?/(?:#/)?(?:${KINDS.join('|')})/\\S*`, 'g');
 export const plainRef = (text, label) => { const s = String(text ?? ''); return s.search(OURS) < 0 ? s : s.replace(OURS, label).replace(/\s+/g, ' ').trim(); };
+
+/** Cắt đoạn chữ thành các phần: chữ thường và link về chính web này (bấm được, mở ngay trong ứng dụng). Link ngoài vẫn chỉ là chữ. */
+export function splitLinks(text) {
+  const whole = String(text ?? ''), parts = [];
+  let from = 0;
+  for (const found of whole.matchAll(URLS)) {
+    const token = found[0].replace(TAIL, '');
+    let url;
+    try { url = new URL(token); } catch { continue; }
+    if (!Object.hasOwn(HOSTS, url.hostname) || url.username || url.password || url.port) continue;
+    const hash = url.hash.startsWith('#/') ? url.hash : url.pathname === '/' && !url.search && !url.hash ? '#/' : '';
+    if (!hash || /[<>"'`\s]/.test(hash)) continue;
+    if (found.index > from) parts.push({ text: whole.slice(from, found.index) });
+    parts.push({ hash });
+    from = found.index + token.length;
+  }
+  if (from < whole.length) parts.push({ text: whole.slice(from) });
+  return parts;
+}

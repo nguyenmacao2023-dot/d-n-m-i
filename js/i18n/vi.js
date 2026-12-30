@@ -1931,6 +1931,7 @@ export default {
   'chat.noneText': 'Vào trang cá nhân của ai đó, hoặc mở một tin đăng, rồi bấm “Nhắn tin”.',
   'chat.listingGone': 'Tin không còn hiển thị',
   'chat.seen': 'Đã xem',
+  'chat.openPage': 'Mở trang này',
   'chat.sent': 'Đã gửi',
   'chat.sending': 'Đang gửi…',
   'chat.notSent': 'Chưa gửi được. Kiểm tra mạng rồi thử lại.',
