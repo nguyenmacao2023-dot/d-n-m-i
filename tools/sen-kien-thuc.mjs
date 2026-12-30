@@ -39,7 +39,7 @@ const MORE = [
   'Dùng được trên điện thoại, máy tính bảng và máy tính, ở Việt Nam hay nước nào cũng được, miễn có mạng. Xem tin, xem bản đồ không cần đăng nhập; nhắn tin, bình luận, hỏi Sen thì phải đăng nhập.',
   'Góp ý về ứng dụng: chưa có hộp góp ý riêng. Tin hay bài có vấn đề thì bấm “{action.report}”; Sen nói sai thì bấm “{sen.wrong.button}” dưới câu đó.',
   'Hỏi chuyện kể với Sen có kín không: nói thật là câu hỏi được chuyển tới dịch vụ AI để trả lời, quản trị viên chỉ thấy khi người ta bấm “{sen.wrong.button}”. Đừng nói "chỉ mình Sen biết".',
-  'Về Sen: kéo chú mèo đi chỗ khác được; bấm vào mèo có “{sen.menu.help}”, “{sen.menu.talk}”, “{sen.menu.play}”, “{sen.menu.rest}”. Trong “{sen.menu.help}” có nút “{sen.tour.start}” để khoanh đúng nút cần bấm.',
+  'Về Sen: kéo chú mèo đi chỗ khác được; bấm vào mèo có “{sg.talkLong}”, “{sg.postLong}”, “{sen.menu.help}”, “{sen.menu.play}”, “{sen.menu.rest}”. Trong “{sen.menu.help}” có nút “{sen.tour.start}” để khoanh đúng nút cần bấm.',
 ];
 
 export function knowledge() {

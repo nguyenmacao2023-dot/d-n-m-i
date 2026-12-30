@@ -373,15 +373,11 @@
 /* Trang có biểu mẫu: mèo nép như lúc đang gõ, để không che nút Lưu. Đang được kéo đi (is-carried) thì theo ngón tay. */
 .sen.is-tucked .sen-pet, body:has(#main form.form) .sen:not(.is-carried) .sen-pet { top: 76px !important; bottom: auto !important; width: 56px; height: 56px; }
 .sen-mic { position: fixed; z-index: 20; right: calc(var(--safe-x) + 58px); bottom: calc(var(--nav-h) + var(--safe-b) + 80px); width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; background: #d92d36; font-size: 19px; cursor: pointer; box-shadow: 0 0 0 4px rgb(229 72 77 / .3); }
-.sen-mic[hidden], .sen-bubble[hidden], .sen-shade[hidden], .sen-menu[hidden] { display: none; }
+.sen-mic[hidden], .sen-bubble[hidden] { display: none; }
 .sen-bubble { position: fixed; z-index: 21; max-width: min(290px, calc(100vw - 20px)); max-height: 45dvh; overflow-y: auto; padding: 10px 14px; border: 2px solid #f8a94a; border-radius: 18px; background: var(--surface); color: var(--text); font-size: 16px; line-height: 1.45; box-shadow: 0 8px 22px rgb(0 0 0 / .2); }
 .sen-bubble p { margin: 0; }
 .sen-bubble .btn { display: inline-flex; margin: 8px 8px 0 0; }
 .sen-said { white-space: pre-line; }
-.sen-shade { position: fixed; z-index: 22; inset: 0; background: rgb(6 24 40 / .38); }
-.sen-menu { position: fixed; z-index: 23; display: flex; flex-direction: column; gap: 10px; padding: 6px; align-items: flex-end; max-height: 80dvh; overflow-y: auto; }
-.sen-menu button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 18px 6px 8px; border: 0; border-radius: 28px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; box-shadow: 0 6px 18px rgb(0 0 0 / .25); cursor: pointer; }
-.sen-menu i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); font-style: normal; font-size: 20px; }
 /* Trong bảng trượt */
 .sen-stage { width: 130px; margin: 0 auto 6px; }
 .sen-stage svg, .sen-face svg, .sen-actor svg { display: block; width: 100%; height: auto; }

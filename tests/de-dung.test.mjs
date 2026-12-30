@@ -35,7 +35,7 @@ test('hai hàng lọc của một danh mục không cùng gọi nút đầu là 
   }
   const page = read('js/pages/browse.js');
   assert.match(page, /chipLink\(t\('filter\.anyType'\)/);
-  assert.match(page, /\[\['', t\('need\.both'\)\]/);
+  assert.match(page, /\[\[\{ \[v\.key\]: '' \}, t\('need\.both'\)\]/);
 });
 
 test('hướng dẫn gọi nút nhắn tin bằng đúng chữ trên nút ở trang tin', async () => {

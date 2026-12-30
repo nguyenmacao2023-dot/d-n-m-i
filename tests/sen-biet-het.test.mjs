@@ -31,6 +31,7 @@ const NOT_FOR_SEN = {
   '/duyet-tin': 'trang của quản trị viên',
   '/van-phong': 'trang của quản trị viên',
   '/quan-tri': 'trang của quản trị viên',
+  '/phien-dich': 'trang chờ của Nói hộ, đang làm ở nhánh khác; có trang thật thì bỏ dòng này và dạy Sen',
 };
 // Công tắc Sen không cần nhắc tên, mỗi cái một lý do.
 const FLAGS_NOT_FOR_SEN = {

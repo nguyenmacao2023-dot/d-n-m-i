@@ -68,7 +68,7 @@ export default [
     const at = await page.locator('.sen-pet').boundingBox();
     x.ok(at.x + at.width > 360 && at.y < 120, `Mèo chưa nép lên mép: ${JSON.stringify(at)}`);
     await page.mouse.click(at.x + 10, at.y + 30);
-    await page.locator('.sen-menu [data-sen=help]').waitFor();
+    await page.locator('#sheet [data-sen=help]').waitFor();
     await page.keyboard.press('Escape');
     await page.mouse.move(at.x + 10, at.y + 30);
     await page.mouse.down();

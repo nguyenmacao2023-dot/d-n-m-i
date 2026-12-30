@@ -66,6 +66,10 @@ route('/ty-gia', ratesPage);
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
 route('/chia-tien', later('./pages/split.js', 'splitPage'));
 route('/giay-to', later('./pages/papers.js', 'papersPage'));
+// Bố cục "Sen giúp bạn": lộ trình tuần đầu, lịch ca, và trang chờ của phiên dịch (trang thật làm sau, cờ phienDich).
+route('/tuan-dau', later('./pages/tuan-dau.js', 'weekPage'));
+route('/lich-ca', later('./pages/lich-ca.js', 'shiftsPage'));
+route('/phien-dich', later('./pages/phien-dich.js', 'interpretPage'));
 route('/so-gui-tien', later('./pages/remit.js', 'remitPage'));
 route('/cau-noi', later('./pages/phrases.js', 'phrasesPage'));
 route('/lich', later('./pages/calendar.js', 'calendarPage'));
@@ -147,9 +151,11 @@ const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
 const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
 // Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
-const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
-// Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
-const FAB = ['home', 'living', 'explore', 'profile'];
+const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao|tuan-dau|lich-ca|phien-dich|chup-la-hieu|viet-thu)(?![a-z-])/;
+// Nút Đăng tin nổi ở các trang dạo xem tin (Chợ, danh mục, danh sách Mua bán, trang của mục Cộng đồng). Đời sống, Tôi, Tất cả chức năng và danh sách cửa hàng
+// không liên quan tới đăng tin: ở đó nút chỉ che nội dung. Trang có ô nhập hoặc thanh hành động cũng không có nút.
+const FAB = ['home', 'explore'];
+const NO_FAB = /^#\/(danh-muc|cua-hang)(\?.*)?$/;
 
 // Có Sen viết giúp thì nút Đăng vào thẳng trang Đăng tin; chưa có thì mở bảng chọn loại (mở trong thẻ mới vẫn tới trang Đăng tin).
 nav.addEventListener('click', (e) => {
@@ -164,7 +170,7 @@ const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
   // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
-  const fab = FAB.includes(active) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
     && !main.querySelector('form.form'); // trang có biểu mẫu (sửa tin, hồ sơ, cửa hàng, xóa tài khoản...): che nút Lưu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);

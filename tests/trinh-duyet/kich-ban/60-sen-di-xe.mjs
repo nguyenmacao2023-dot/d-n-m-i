@@ -5,7 +5,7 @@ const BESIDE_LISBOA = { latitude: 22.1909, longitude: 113.5439 };
 const talk = async (x, options = {}) => {
   const page = await x.open('#/', { user: WHO.minh, ...options });
   await page.click('.sen-pet');
-  await page.click('.sen-menu [data-sen=talk]');
+  await page.click('#sheet [data-sen=talk]');
   await page.locator('.sen-form').waitFor();
   return page;
 };

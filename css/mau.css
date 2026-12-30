@@ -744,12 +744,10 @@
 .market > .more-tiles { margin-top: 14px; }
 .more-tiles .gems { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px; }
 [data-mode='advanced'] .more-tiles .gem { --s: 44px; }
-.qk.is-sen { display: flex; align-items: center; gap: 10px; padding: 10px 12px; } .qk.is-sen img { flex: none; } .qk.is-sen > div { flex: 1; min-width: 0; } .qk.is-sen .btn { flex: none; min-height: 46px; padding: 0 14px 0 10px; }
-.qk.is-sen h2 { display: block; font-size: 15.5px; }
 .latest-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 12px; }
 .latest-tabs button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); font-size: 14px; font-weight: 600; } .latest-tabs [aria-pressed=true] { border-color: transparent; background: var(--gg); color: #2a1b00; }
 .market [data-listings] { margin-top: 18px; } .market .spots { margin: 16px 0 0; }
-@media (max-width: 359px) { .big-tiles a { padding: 10px 8px; } .big-tiles b { font-size: 14px; } .qk.is-sen img { display: none; } }
+@media (max-width: 359px) { .big-tiles a { padding: 10px 8px; } .big-tiles b { font-size: 14px; } }
 @media (min-width: 700px) { .big-tiles a { min-height: 120px; padding: 16px; } .home-map-pic { height: 210px; } .home-map-go { grid-template-columns: repeat(2, minmax(0, 260px)); } }
 .post-sheet { padding-bottom: 8px; }
 .post-sheet .qp-types { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

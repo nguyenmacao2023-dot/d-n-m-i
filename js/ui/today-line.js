@@ -10,6 +10,7 @@ import { watchWeather, degrees, warningBar } from './today.js';
 import { say } from './lunar-text.js';
 import { formatPrice } from '../core/format.js';
 import { civicPhoto } from '../data/civic-photos.js';
+import { tinKhan, stormNow } from './tin-khan.js';
 
 export const tempText = () => { const { data, status } = getWeather(); return data ? degrees(data.temp) : status === 'loading' ? '…' : t('tl.noTemp'); };
 /** 1 MOP đổi ra bao nhiêu đồng, theo nguồn tỷ giá của trang; chưa có thì trả chuỗi rỗng. */
@@ -36,6 +37,9 @@ const row = () => html`${icon('m-news')}<span>${t('tl.today')}: ${[tempText(), m
 /** Cảnh báo bão, mưa lớn đang có hiệu lực; không có thì không hiện gì. */
 export const weatherAlert = () => html`<div class="tl-alert" data-today-line="alert" role="status">${warningBar(getWeather())}</div>`;
 
+/** Chỗ của băng báo khẩn dưới ô tìm kiếm (ui/tin-khan.js): trống cho tới khi có tin. */
+export const urgentLine = () => html`<div class="tl-khan" data-today-line="khan" role="status">${tinKhan(stormNow())}</div>`;
+
 /** Thẻ lớn của trang Sống ở Macao, kiểu Nâng cao: thời tiết, sáu ngày tới, tỷ giá. */
 const DAYS = 6;
 const two = (n) => String(n).padStart(2, '0');
@@ -52,7 +56,7 @@ function city() {
 export const cityCard = () => html`<section class="city" aria-label="${t('home.today')}"><img src="${civicPhoto('dd-wynn').src}" alt="" decoding="async"><a class="city-link" href="#/thoi-tiet" aria-label="${t('weather.short')}"></a><div data-today-line="city">${city()}</div></section>`;
 
 let boxes = [];
-const VIEW = { chips, row, city, alert: () => warningBar(getWeather()) };
+const VIEW = { chips, row, city, alert: () => warningBar(getWeather()), khan: () => tinKhan(stormNow()) };
 const isShown = () => boxes.some((b) => b.isConnected);
 function paint() {
   boxes.filter((b) => b.isConnected).forEach((b) => { const next = String(VIEW[b.dataset.todayLine]()); if (b.dataset.html !== next) { b.innerHTML = next; b.dataset.html = next; } });

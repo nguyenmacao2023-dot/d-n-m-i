@@ -16,7 +16,7 @@ const faults = () => {
   }
   return bad;
 };
-const menu = async (page, id) => { await page.click('.sen-pet'); await page.click(`.sen-menu [data-sen=${id}]`); };
+const menu = async (page, id) => { await page.click('.sen-pet'); await page.click(`#sheet [data-sen=${id}]`); };
 const box = (page) => page.locator('.sen-pet').boundingBox();
 async function drag(page, x, y) {
   const r = await box(page);
@@ -71,7 +71,7 @@ export default [
     const at = await box(page);
     x.ok(at.x + at.width > 360 + 15, `Nép chưa tới nửa người: ${JSON.stringify(at)}`);
     await page.mouse.click(350, at.y + at.height / 2); // phần còn ló ra vẫn bấm được
-    x.same(await page.locator('.sen-menu button:visible').count(), 4, 'Bấm mèo đang nép');
+    x.ok(await page.locator('#sheet[open] .sen-row').count() >= 2, 'Bấm mèo đang nép');
     await page.keyboard.press('Escape');
     // Cuộn hết trang: dưới chân mèo không còn thẻ nào thì mèo ra lại. Trang ngắn thì thêm khoảng trống cho cuộn được.
     await page.evaluate(() => { document.querySelector('#main').style.minHeight = '2400px'; scrollTo(0, 99999); });
@@ -96,14 +96,14 @@ export default [
     await x.go(page, '#/ban-do');
     await x.until(async () => await page.locator('.sen-pet:visible').count() === 0, 'Bản đồ'); // máy bận thì mèo ẩn chậm một nhịp
   }],
-  ['bấm mèo hiện bốn lựa chọn, Escape đóng; kéo đi thì nhớ chỗ, không bật bảng', async (x) => {
+  ['bấm mèo mở bảng Sen giúp gì, Escape đóng; kéo đi thì nhớ chỗ, không bật bảng', async (x) => {
     const page = await x.open('#/', { user: WHO.sep });
     await page.click('.sen-pet');
-    x.same(await page.locator('.sen-menu button:visible').count(), 4, 'Số lựa chọn');
+    x.same(await page.locator('#sheet[open] [data-sen]').evaluateAll((all) => ['talk', 'post', 'help', 'play', 'rest'].filter((id) => !all.some((e) => e.dataset.sen === id))), [], 'Việc có sẵn phải đủ trong bảng');
     await page.keyboard.press('Escape');
-    x.same(await page.locator('.sen-menu:visible').count(), 0, 'Không đóng được');
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Không đóng được');
     await drag(page, 40, 300);
-    x.same(await page.locator('.sen-menu:visible').count(), 0, 'Kéo mà lại mở bảng chọn');
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Kéo mà lại mở bảng chọn');
     const at = await box(page);
     x.ok(at.x < 20 && at.y > 200 && at.y < 360, `Sau khi thả: ${JSON.stringify(at)}`);
     await page.reload();
@@ -131,7 +131,7 @@ export default [
     await page.locator('.sen.is-resting').waitFor({ state: 'attached' });
     await page.locator('.sen-pet').click({ position: { x: 10, y: 30 } });
     await x.until(async () => await page.locator('.sen.is-resting').count() === 0, 'Chạm mà không dậy');
-    x.same(await page.locator('.sen-menu:visible').count(), 0, 'Chạm để đánh thức không mở bảng chọn');
+    x.same(await page.locator('#sheet[open]').count(), 0, 'Chạm để đánh thức không mở bảng chọn');
   }],
   ['hỗ trợ: mở hướng dẫn và đi tới đúng trang', async (x) => {
     const page = await x.open('#/');

@@ -4,7 +4,7 @@ import { TOURS } from '../../../js/data/tours.js';
 
 const begin = async (page, id) => {
   await page.click('.sen-pet');
-  await page.click('.sen-menu [data-sen=help]');
+  await page.click('#sheet [data-sen=help]');
   await page.locator('#sheet .guide').waitFor();
   if (!(await page.locator(`#sheet [data-topic=${id}][open]`).count())) await page.click(`#sheet [data-topic=${id}] summary`);
   await page.click(`#sheet [data-tour=${id}]`);
@@ -84,7 +84,7 @@ export default [
   ['đứng ở trang Xe buýt thì Hỗ trợ mở sẵn việc xem xe buýt', async (x) => {
     const page = await x.open('#/xe-buyt');
     await page.click('.sen-pet');
-    await page.click('.sen-menu [data-sen=help]');
+    await page.click('#sheet [data-sen=help]');
     await page.locator('#sheet [data-topic=bus][open]').waitFor();
   }],
 ];
