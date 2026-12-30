@@ -6,6 +6,7 @@ import { getUser } from '../services/session.js';
 import { askSen, wakeSen } from '../services/supabase.js';
 import { TOPICS, LABELS } from '../data/guide.js';
 import { quickTopic, sayAgain, isSmallTalk } from '../core/sen-nhanh.js';
+import { hideNumbers } from '../core/che-so.js';
 import { TOURS } from '../data/tours.js';
 import { speak, speakText, speakButton, canSpeak, setPace } from './speak.js';
 
@@ -75,8 +76,8 @@ export async function askQuestion(text, { onWait, onText } = {}) {
     history.push({ role: 'user', content: text }, { role: 'assistant', ...quick });
     return history.at(-1);
   }
-  // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời.
-  const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : m.content }));
+  // Câu có hạn giấy tờ của người dùng ở lại trên máy: AI chỉ thấy là đã trả lời. Số điện thoại, số tài khoản lỡ gõ ra (kể cả đọc bằng chữ) cũng được che trước khi gửi.
+  const sent = [...history, { role: 'user', content: text }].slice(-13).map((m) => ({ role: m.role, content: m.private ? t('sen.private') : hideNumbers(m.content) }));
   onWait?.();
   let ai;
   try { ai = await askAgain({ messages: sent, lang, now: facts?.todayFacts() }, { onText, ...(chatty && { firstBy: CHAT_WAIT }) }); } catch (error) {

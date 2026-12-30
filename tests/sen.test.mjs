@@ -124,3 +124,14 @@ test('AI im quá 3,5 giây: gọi thêm model dự phòng, bên nào có chữ t
   assert.equal(calls[1].init.signal.aborted, true);
   assert.equal(calls[2].init.signal.aborted, false);
 });
+
+test('số điện thoại, số tài khoản người dùng lỡ gõ không tới AI, kể cả bản web cũ không tự che; giá tiền giữ nguyên', async () => {
+  reset();
+  await ask([
+    { role: 'user', content: 'so minh la sau sau nam nam mot hai khong ba' },
+    { role: 'assistant', content: 'Dạ, quán Phở Việt gọi 6655 1203 nha.' },
+    { role: 'user', content: 'chuyen khoan 0451 000 234 567 hay goi sáu mươi sáu năm mươi lăm mười hai không ba, phong 2800 coc 5.000.000' },
+  ]);
+  const sent = JSON.parse(calls[1].init.body).messages.slice(1).map((m) => m.content);
+  assert.deepEqual(sent, ['so minh la [số]', 'Dạ, quán Phở Việt gọi [số] nha.', 'chuyen khoan [số] hay goi [số], phong 2800 coc 5.000.000']);
+});
