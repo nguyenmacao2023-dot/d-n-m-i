@@ -42,6 +42,6 @@ export async function personPage({ id }, query = {}) {
         ${p.canBlock && !p.isBlocked && blockButton({ id, name: p.displayName }, { cls: 'text-btn person-block', label: t('chat.block') })}
         ${p.isMe && html`<a class="btn btn-small btn-quiet" href="#/tai-khoan/cai-dat">${t('person.privacy')}</a>`}
         ${p.avatar && !p.isMe && !isDemo && getUser()?.role === 'admin' && html`<button class="btn btn-small btn-quiet" data-action="ask-drop-avatar" data-id="${id}" data-name="${p.displayName}">${icon('trash-2')}${t('admin.dropAvatar')}</button>`}</section>
-      ${hidden ? emptyState({ iconName: 'lock', title: t('person.private'), text: t('person.privateText') }) : content()}`,
+      ${hidden ? emptyState(p.needsSignIn ? { iconName: 'lock', title: t('person.signIn'), text: t('person.signInText') } : { iconName: 'lock', title: t('person.private'), text: t('person.privateText') }) : content()}`,
   };
 }

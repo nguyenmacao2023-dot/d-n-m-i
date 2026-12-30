@@ -132,8 +132,12 @@ export function createServer({ categories = {} } = {}) {
   const listingOf = (x) => db.listings.find((l) => l.id === x);
   const canViewPost = (p, me) => Boolean(p) && (isAdmin(me) || (p.author_id === me && p.status !== 'deleted') || (p.status === 'published' && (p.post_type === 'listing' ? shown(listingOf(p.listing_id)) : p.visibility === 'public' ? profile(p.author_id)?.is_public : p.visibility === 'followers' && db.user_follows.some((f) => f.follower_id === me && f.following_id === p.author_id))));
   const inTalk = (c, me) => Boolean(me) && [c?.buyer_id, c?.seller_id].includes(me);
+  // supabase/proposals/authors_private.sql: khách chỉ thấy tên, ảnh, vai trò của người có hồ sơ công khai VÀ đang có nội dung khách xem được.
+  const guestSees = (id) => Boolean(profile(id)?.is_public) && (db.listings.some((l) => l.owner_id === id && shown(l)) || db.posts.some((p) => p.author_id === id && p.post_type === 'community' && p.status === 'published' && p.visibility === 'public')
+    || db.stores.some((x) => x.owner_id === id && !x.is_hidden) || db.post_comments.some((c) => c.author_id === id && c.status === 'published' && canViewPost(db.posts.find((p) => p.id === c.post_id), null)));
+  const named = (id, me) => Boolean(me) || !state.hasPrivateAuthors || guestSees(id);
   const READ = {
-    profiles: (r, me) => r.is_public || r.id === me || isAdmin(me), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
+    profiles: (r, me) => (r.is_public && named(r.id, me)) || r.id === me || isAdmin(me), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
     listings: (r, me) => shown(r) || r.owner_id === me || isAdmin(me), listing_images: (r, me) => READ.listings(listingOf(r.listing_id), me),
     favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
@@ -147,7 +151,7 @@ export function createServer({ categories = {} } = {}) {
     if (!COLUMNS[table]) throw new Unsupported(`bảng ${table}`);
     if (table === 'saved_searches' && !state.hasSearches) throw new DbError('PGRST205', 'Could not find the table', 404);
     if (NEED_LOGIN.has(table) && !me) throw new DbError('42501', `permission denied for table ${table}`, 401);
-    const all = table === 'public_authors' ? db.profiles.map((p) => ({ id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) })) : db[table];
+    const all = table === 'public_authors' ? db.profiles.map((p) => (named(p.id, me) ? { id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) } : { id: p.id, display_name: null, avatar_url: null, is_public: p.is_public, role: 'user' })) : db[table];
     return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, pay_month: payMonth(r), search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
       : table === 'posts' ? { ...r, search_text: fold(r.content) } : r));
   }
@@ -452,7 +456,15 @@ export function createServer({ categories = {} } = {}) {
       const values = Object.fromEntries(Object.entries(p_data).map(([k, v]) => [k, v ?? null]));
       values.area_only ??= old?.area_only ?? false;
       if (values.area_only) { values.latitude = null; values.longitude = null; }
-      if (old) { if (old.name !== p_data.name) { old.is_verified = false; old.boost_until = null; } Object.assign(old, values); } else addStore({ ...values, id: p_id, owner_id: me });
+      if (old) {
+        // supabase/proposals/badge_reset.sql: không chỉ đổi tên, đổi nghề, số, khu, địa chỉ hay dời, bỏ ghim đang có cũng mất dấu. Quản trị viên sửa thì giữ.
+        const digits = (v) => String(v ?? '').replace(/\D/g, ''); const text = (v) => String(v ?? '').trim();
+        const address = (r) => (r.area_only ? '' : text(r.address));
+        const risky = old.name !== p_data.name || (state.hasBadgeReset && (text(old.store_type) !== text(values.store_type) || digits(old.phone) !== digits(values.phone) || digits(old.whatsapp) !== digits(values.whatsapp)
+          || (old.area ?? null) !== (values.area ?? null) || address(old) !== address(values) || (old.latitude != null && (old.latitude !== values.latitude || old.longitude !== values.longitude))));
+        if (risky && !isAdmin(me)) { old.is_verified = false; old.boost_until = null; }
+        Object.assign(old, values);
+      } else addStore({ ...values, id: p_id, owner_id: me });
       return null;
     },
     set_store_verified({ p_store, p_verified }, me) {
@@ -854,7 +866,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasBadgeReset: false, hasPrivateAuthors: false, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: badge_reset.sql và authors_private.sql chưa chạy ở đâu nên mặc định tắt; chạy trên Production rồi thì đổi thành true. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };

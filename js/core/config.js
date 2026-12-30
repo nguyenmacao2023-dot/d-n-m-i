@@ -43,8 +43,9 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql); chưa có thì ẩn nút và mục Sen nói sai trong Quản trị.
    giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.
    quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt.
-   luongThang: salary_unit.sql (cột pay_month), CHƯA chạy ở đâu. Bật thì Việc làm xếp và lọc theo lương quy về một tháng; tắt thì so thẳng số người đăng ghi, như trước. Chạy SQL trước, bật sau. */
-const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false };
+   luongThang: salary_unit.sql (cột pay_month), CHƯA chạy ở đâu. Bật thì Việc làm xếp và lọc theo lương quy về một tháng; tắt thì so thẳng số người đăng ghi, như trước. Chạy SQL trước, bật sau.
+   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên). Chưa chạy ở đâu; chạy trên Production rồi mới bật, để biểu mẫu sửa cửa hàng báo trước đúng điều database sẽ làm. */
+const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 
 /** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
@@ -69,6 +70,8 @@ export const isDemo = readStore('demo', false) === true;
 export const canTryDemo = !isDemo && ENVIRONMENT === 'staging';
 /** Trang cửa hàng theo nghề, cho nổi và số liệu cần database thật đã chạy merchant_pages.sql. */
 export const hasShops = !isDemo && hasFeature('quanHang');
+/** Dấu xác minh mất cả khi đổi số điện thoại, địa chỉ, ghim, nghề (badge_reset.sql). */
+export const strictBadge = !isDemo && hasFeature('gioDau');
 
 export const CURRENCIES = ['MOP', 'VND', 'HKD', 'CNY', 'USD'];
 

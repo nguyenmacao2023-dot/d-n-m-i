@@ -26,3 +26,6 @@ create schema net;
 create table net.sent (id bigint generated always as identity, url text, body jsonb, headers jsonb);
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000) returns bigint language sql as $$
   insert into net.sent (url, body, headers) values ($1, $2, $4) returning id $$;
+-- Cột của Supabase mà anonymous_posts.sql dùng tới: tài khoản chung "Người dùng ẩn danh" và người tải tệp lên.
+alter table auth.users add column instance_id uuid, add column aud text, add column role text, add column created_at timestamptz, add column updated_at timestamptz;
+alter table storage.objects add column owner_id text;

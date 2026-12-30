@@ -15,10 +15,15 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | 5 | `supabase/proposals/block_scope.sql`: hai người đã chặn nhau thì không theo dõi, không bình luận bài của nhau; chặn là tự bỏ theo dõi. Chủ dự án quyết định ngày 25/12/2026. **Đã chạy trên staging và Production** cùng ngày (`v17_block_scope`), không chạy lại | Lượt thích, theo dõi cửa hàng và bình luận cũ không đổi. | `block_scope_test.sql`: 14/14; `18-chan.mjs`: 6/6 | `block_scope_rollback.sql`, không trả lại lượt theo dõi đã bỏ |
 | 6 | `supabase/proposals/search_words.sql` (4-2 phần 2): tìm được theo nghề, hãng, tuyến gửi hàng, nhà mạng, tên địa điểm. **Đã chạy trên staging và Production** ngày 25/12/2026 (`v17_search_words`), không chạy lại | Không cần đổi mã ứng dụng | `search_words_test.sql`: 7/7 | `search_words_rollback.sql` |
 | 6b | `supabase/proposals/saved_searches.sql`: báo khi có tin mới hợp với tìm kiếm đã lưu. **Đã chạy trên staging và Production** ngày 25/12/2026 (`v17_saved_searches`), không chạy lại | Một bảng, một loại thông báo và một việc chạy mỗi 10 phút từ 8:00 tới 22:50 | `saved_searches_test.sql`: 40/40; 3.000 tìm kiếm mỗi lượt là mức trên | `saved_searches_rollback.sql` (loại thông báo mới còn lại trong kiểu dữ liệu, không ảnh hưởng gì) |
-| 7 | 9-2: chỉ mục cho sắp theo giá và theo lượt lưu | Chưa gấp: chỉ thấy chậm khi có nhiều nghìn tin | `explain analyze` trên staging | `drop index` |
+| 7 | `supabase/proposals/listing_sort_indexes.sql` (9-2): ba chỉ mục đúng theo ba kiểu sắp xếp của `js/services/live/marketplace.js` (giá tăng, giá giảm, nhiều lượt lưu). **Chưa chạy ở đâu** | Người dùng không thấy gì khác; chưa gấp, chỉ thấy chậm khi có nhiều nghìn tin. Khóa ghi bảng tin trong lúc tạo (dưới một giây với vài nghìn tin). Phần đếm tổng số tin vẫn đọc hết các tin khớp | `listing_sort_indexes_test.sql`: 6 câu hỏng khi chưa vá, 7/7 khi đã vá (gieo 6.000 tin, kế hoạch chạy đi theo chỉ mục, không còn bước xếp). Trên staging chạy lại `explain analyze` | `listing_sort_indexes_rollback.sql` |
 | 8 | `supabase/proposals/near_say_safe.sql`: chặn làm ẩn lượt chia sẻ Quanh đây của người khác. **Đã chạy trên staging** ngày 28/12/2026, chờ duyệt Production. **Nên chạy trước tiên** | Chỉ thay hàm `near_say` | `near_say_safe_test.sql`: 7/7 | `near_say_safe_rollback.sql` |
 | 9 | Gọi thoại: đặt khóa cho Edge Function `turn` (hàm đã cài trên Production ngày 25/12/2026): `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Chưa có thì hai máy ở mạng chặn nối thẳng (4G, VPN) không gọi được. Chủ dự án phải có tài khoản Cloudflare | Gọi giữa hai mạng 4G khác nhau | Xóa khóa hoặc xóa hàm, ứng dụng quay về nối thẳng |
-| 10 | `supabase/proposals/salary_unit.sql`: cột `pay_month`, lương tin việc làm quy về một tháng, để xếp và lọc lương có tính đơn vị. **Chưa chạy ở đâu.** Thứ tự: chạy trên staging, thử trang Việc làm trên bản Preview, chạy trên Production, rồi mới đổi `luongThang: true` trong `LIVE_READY` (`js/core/config.js`) và sửa dòng kiểm cờ trong `tests/luong-thang.test.mjs`. **Chủ dự án quyết cách quy đổi** (đang lấy số mặc định của trang Tính lương): 1 giờ × 208, 1 ngày × 26, 1 tuần × 52/12, tin cũ không ghi đơn vị coi là lương tháng | Việc làm, khi xếp theo lương hoặc lọc khoảng lương mà chưa chọn "Lương tính theo": so theo tháng, có dòng giải thích. Chuông báo tin của tìm kiếm lưu sau đó cũng so theo tháng; tìm kiếm lưu từ trước giữ cách cũ. Thêm cột phải viết lại bảng `listings`, nên chạy lúc vắng. Bản Preview chưa có cột thì tự dùng cách cũ, không báo lỗi | `salary_unit_test.sql`: 13/13; `tests/luong-thang.test.mjs`; `9-viec-lam.mjs` | Tắt `luongThang` trước, rồi `salary_unit_rollback.sql` |
+| 10 | `supabase/proposals/badge_reset.sql`: quán đã xác minh đổi số điện thoại, số WhatsApp, địa chỉ, khu, nghề, hoặc dời hay bỏ ghim đang có thì mất dấu ✔, như đổi tên vẫn làm. Ghim lần đầu, sửa mô tả, giờ, ảnh, bảng giá, viết lại số khác kiểu thì giữ. Quản trị viên sửa thì giữ. **Chưa chạy ở đâu.** Chạy sau `merchant_pages.sql` | Chủ quán đổi các ô trên sẽ phải xin xác minh lại; không có thông báo riêng (đổi tên cũng không có), biểu mẫu báo trước dưới ô tên khi bật cờ `gioDau`. Dấu đang có giữ nguyên tới lần sửa kế tiếp. Lượt nổi trên bản đồ tắt theo | `badge_reset_test.sql`: 12 câu hỏng khi chưa vá, 24/24 khi đã vá; `57-dau-xac-minh.mjs`: 6/6 | `badge_reset_rollback.sql`; quán đã mất dấu không tự có lại |
+| 11 | `supabase/proposals/authors_private.sql`: khách chưa đăng nhập chỉ đọc được tên, ảnh, vai trò của người có hồ sơ công khai VÀ đang có tin, bài, bình luận công khai hoặc cửa hàng; trước là tên và vai trò của mọi tài khoản. **Chưa chạy ở đâu.** Bản web có sẵn chữ thay thế phải lên trước | Người đã đăng nhập không thấy gì khác. Khách thấy tin của hồ sơ riêng tư dưới tên "Thành viên"; trang hồ sơ của người riêng tư hoặc chưa đăng gì mời đăng nhập. Mỗi tin trong danh sách của khách thêm vài câu hỏi có chỉ mục | `authors_private_test.sql`: 11 câu hỏng khi chưa vá, 24/24 khi đã vá; 17 tệp thử gốc chạy lại đạt; `58-ten-thanh-vien.mjs`: 5/5 | `authors_private_rollback.sql` |
+| 12 | `supabase/proposals/anonymous_posts.sql` (đăng ẩn danh; staging đã có, **Production chưa**). Giờ đã có bài thử và tệp hoàn tác | Như mô tả ở mục "Ẩn danh và AI" bên dưới | `anonymous_posts_test.sql`: 61/61, gồm soát mọi cột trong `public` xem có lộ mã người viết | `anonymous_posts_rollback.sql`: mất bảng ghi người viết thật; nội dung ẩn danh giữ lại dưới tên chung. Tắt cờ `anDanh` trước |
+| 13 | `supabase/proposals/anonymous_posts_kin.sql`: bật RLS cho `private.anon_authors`; cất mã chống gửi trùng của bình luận ẩn danh khỏi cột ai cũng đọc được (chỗ lộ thật); hạn mức ảnh cho thư mục chung. **Chưa chạy ở đâu.** Chạy ngay sau dòng 12 | Người dùng không thấy gì khác. Mỗi người tối đa 120 ảnh trong các tin ẩn danh, 40 ảnh mỗi giờ | `anonymous_posts_kin_test.sql`: 10 câu hỏng khi chưa vá, 17/17 khi đã vá | `anonymous_posts_kin_rollback.sql`, chạy trước tệp hoàn tác của dòng 12 |
+| 14 | `supabase/proposals/quick_posts_resend.sql`: gửi lại Đăng nhanh sau khi mất câu trả lời không tạo tin chờ trùng. **Chưa chạy ở đâu.** Chạy sau `quick_posts_account.sql` | Cùng người, nội dung và ảnh y hệt trong 10 phút thì bỏ lần sau, vẫn báo đã nhận | `quick_posts_resend_test.sql`: 2 câu hỏng khi chưa vá, 8/8 khi đã vá | `quick_posts_resend_rollback.sql` |
+| 15 | `supabase/proposals/salary_unit.sql`: cột `pay_month`, lương tin việc làm quy về một tháng, để xếp và lọc lương có tính đơn vị. **Chưa chạy ở đâu.** Thứ tự: chạy trên staging, thử trang Việc làm trên bản Preview, chạy trên Production, rồi mới đổi `luongThang: true` trong `LIVE_READY` (`js/core/config.js`) và sửa dòng kiểm cờ trong `tests/luong-thang.test.mjs`. **Chủ dự án quyết cách quy đổi** (đang lấy số mặc định của trang Tính lương): 1 giờ × 208, 1 ngày × 26, 1 tuần × 52/12, tin cũ không ghi đơn vị coi là lương tháng | Việc làm, khi xếp theo lương hoặc lọc khoảng lương mà chưa chọn "Lương tính theo": so theo tháng, có dòng giải thích. Chuông báo tin của tìm kiếm lưu sau đó cũng so theo tháng; tìm kiếm lưu từ trước giữ cách cũ. Thêm cột phải viết lại bảng `listings`, nên chạy lúc vắng. Bản Preview chưa có cột thì tự dùng cách cũ, không báo lỗi | `salary_unit_test.sql`: 13/13; `tests/luong-thang.test.mjs`; `9-viec-lam.mjs` | Tắt `luongThang` trước, rồi `salary_unit_rollback.sql` |
 
 ## 2. Cần chủ dự án quyết định
 
@@ -106,5 +111,54 @@ Mã: `js/services/install.js`, `js/ui/install-bar.js`, `js/core/device.js`. Bài
 
 - Đăng tin nhanh đã bật trên web chính. Quản trị viên phải tự mở `#/duyet-tin` để xem: có số đỏ ở trang Tôi và trang Quản trị. Thông báo đẩy khi có tin chờ mới đã viết (`quick_posts_push.sql`, hàm `push`), chỉ có tác dụng trên database đã chạy tệp đó và trên máy quản trị viên đã bật thông báo; không chạy trong bản app Android thử nghiệm. Hàng chờ nhận tối đa 100 tin hoặc 150 MB ảnh, một số điện thoại 5 tin một ngày, tin không ghi số tổng cộng 30 tin một ngày; ai đó cố tình gửi rác vẫn có thể làm đầy hàng chờ, khi đó khách khác thấy báo gửi quá nhiều cho tới lúc dọn.
 - Đăng ẩn danh đang ẩn trên web chính vì Production chưa có bảng và hàm; xem `LIVE_READY` trong `js/core/config.js` và mục Production trong [HANDOVER.md](HANDOVER.md). Cần chủ dự án duyệt riêng việc chạy SQL.
-- `anonymous_posts.sql` sửa các hàm và chính sách đang dùng (bình luận, lượt thích, báo cáo, tin đăng) và chưa có tệp hoàn tác: phải viết tệp hoàn tác và thử trên staging trước.
-- Bảng `private.anon_authors` (giữ người đăng thật) chưa bật RLS. Quyền của `anon` và `authenticated` đã bị thu hồi và lược đồ `private` không mở ra API, nhưng nên bật thêm: `alter table private.anon_authors enable row level security;`
+- `anonymous_posts.sql` sửa các hàm và chính sách đang dùng (bình luận, lượt thích, báo cáo, tin đăng). Từ 30/12/2026 đã có `anonymous_posts_test.sql` và `anonymous_posts_rollback.sql`, chạy trong `run_local.sh`; chưa thử tệp hoàn tác trên staging.
+- Bảng `private.anon_authors` (giữ người đăng thật) chưa bật RLS trên staging. `anonymous_posts_kin.sql` bật, cùng hai chỗ bịt khác; xem mục "Đợt chuẩn bị database 30/12/2026" ở cuối tệp.
+
+## Đợt chuẩn bị database 30/12/2026 (chưa chạy ở đâu)
+
+Sáu tệp trong `supabase/proposals`, mỗi tệp có bài thử và tệp hoàn tác, chạy trong `supabase/tests/run_local.sh`: dòng 7 và 10 tới 14 của bảng ở mục 1. Không tệp nào cần cài lại Edge Function.
+
+### Thứ tự nên làm
+
+Staging trước, thử tay, rồi Production. Mỗi tệp chạy trong một giao dịch (`anonymous_posts.sql` không tự mở giao dịch: bọc `begin; … commit;`).
+
+1. `listing_sort_indexes.sql`. Kiểm: `explain analyze` ba câu ghi ở đầu tệp.
+2. `quick_posts_resend.sql`.
+3. Đưa bản web của nhánh này lên trước các bước sau (chữ thay thế "Thành viên" và trang mời đăng nhập phải có sẵn khi database bắt đầu giấu tên).
+4. `badge_reset.sql`. Trên Production: chạy xong thì đổi `gioDau` thành `true` trong `LIVE_READY` rồi đẩy mã. Bản Preview hiện lời báo mới ngay cả khi staging chưa chạy tệp.
+5. `authors_private.sql`. Kiểm ngay bằng khóa công khai, không đăng nhập: `/rest/v1/public_authors?select=display_name,role&display_name=not.is.null` chỉ còn người có nội dung công khai; `/rest/v1/listings?select=id,owner:public_authors!listings_owner_profile_fkey(display_name)&limit=3` vẫn trả về (PostgREST phải còn nhận ra quan hệ của view sau khi đổi; **chưa thử được ở máy làm việc**, Postgres tạm không có PostgREST). Hỏng thì chạy tệp hoàn tác.
+6. Đăng ẩn danh. Staging: kiểm `select to_regclass('private.anon_authors')` khác trống rồi chỉ chạy `anonymous_posts_kin.sql`. Production: `anonymous_posts.sql` rồi `anonymous_posts_kin.sql` liền nhau, rồi đổi `anDanh` thành `true`, đẩy mã và thử ngay một bài, một bình luận, một tin ẩn danh (bản Preview dùng staging nên không thử trước được trên Production; hỏng thì tắt cờ lại).
+
+Sau khi một tệp đã chạy trên cả hai nơi: đổi mặc định `hasBadgeReset`, `hasPrivateAuthors` trong `tests/trinh-duyet/may-chu-gia.mjs` thành `true`; với `authors_private` sửa thêm bài "hồ sơ công khai và riêng tư: người lạ thấy gì" (`2-tai-khoan.mjs`, khách sẽ thấy lời mời đăng nhập), mục "khách thấy ảnh của hồ sơ công khai" (`95_avatars_test.sql`) và danh sách hàm ở `99g_ma_tran_quyen_test.sql` (thêm `guest_sees_author`).
+
+### Đăng ẩn danh: đã soát những đường nào có thể lộ người viết
+
+| Đường | Kết quả |
+| --- | --- |
+| Bảng và view trong `public` (bài, bình luận, tin, thông báo, `public_authors`, `feed_items`…) | Không cột nào người khác đọc được chứa mã người viết; bài thử quét mọi cột bằng tài khoản thường và khách |
+| Thông báo và lời đẩy tới điện thoại | Gửi tới người viết thật, người làm nên tin ghi là tài khoản chung; `push_job` không mang mã hay tên thật |
+| Báo cáo | Chỉ quản trị viên thấy người viết thật, có ghi "(đăng ẩn danh)" |
+| Chặn | Chỉ xét với người đứng tên, nên không dò được bằng cách chặn thử rồi bình luận |
+| Mã bài, mã bình luận, tên tệp ảnh | Ngẫu nhiên, không mang giờ hay mã tài khoản. Ảnh buộc nằm trong thư mục chung; người khác không liệt kê được tệp |
+| **Mã chống gửi trùng của bình luận** (`client_id`) | **Lộ thật**, xem đầu tệp `anonymous_posts_kin.sql`. Đã bịt ở tệp đó. Chiều ngược lại (gửi ẩn danh, mất câu trả lời, bỏ tích rồi gửi lại) còn sinh hai câu giống hệt, một ẩn danh một đứng tên: chưa sửa, cần đổi `js/pages/post-view.js` |
+| `private.anon_authors` chưa bật RLS | Bịt ở `anonymous_posts_kin.sql` |
+| Xóa tài khoản | Bài và tin ẩn danh của người đó biến mất, bình luận thành "đã xóa" đúng lúc tài khoản mất: ai để ý cả hai việc thì đoán được. **Chưa sửa**, cần chủ dự án chọn (xem dưới) |
+| Số điện thoại trên tin ẩn danh | Ai gọi cũng biết số; trùng với số ở tin đứng tên thì nối được. Ứng dụng đã ghi rõ điều này ở biểu mẫu |
+| Giờ đăng | Bài ẩn danh và bài đứng tên của một người đăng sát giờ nhau thì đoán được; không tránh được bằng database |
+
+Chưa sửa, không phải lộ người viết:
+- Xóa tài khoản không xóa ảnh của các tin ẩn danh người đó đã đăng (tệp nằm trong thư mục chung, hàm `account` chỉ dọn thư mục riêng). Tin thì mất, tệp còn và ai có địa chỉ vẫn mở được. Cần sửa hàm `account` (xóa tệp có `owner_id` là người đó trong thư mục chung) và cài lại.
+- Tin "Cần tìm" đăng ẩn danh không nhận được gợi ý tin (`listing_offers.sql`): lời báo gửi tới tài khoản chung, người đăng thật không xem được danh sách gợi ý.
+- Người viết không sửa được bình luận ẩn danh, không xem lại được bài ẩn danh của mình khi bài bị ẩn.
+- Chủ tin ẩn danh tự xem số điện thoại của tin mình thì bị tính vào mức 60 lượt xem số mỗi giờ.
+
+### Cần chủ dự án quyết định
+
+| Câu hỏi | Gợi ý |
+| --- | --- |
+| Quản trị viên xem được người viết thật của **mọi** bài và tin ẩn danh ngay trên trang (`admin_anon_author`), không cần có báo cáo và không ghi lại ai đã xem. Lời nhắn ở biểu mẫu bài viết lại ghi "quản trị viên vẫn biết khi có báo cáo" | Hoặc sửa lời nhắn cho đúng, hoặc chỉ cho tra khi nội dung đang bị báo cáo |
+| Xóa tài khoản: xóa luôn nội dung ẩn danh (đang làm, có thể bị đoán ra) hay để lại dưới tên chung (không ai xóa được nữa)? | Giữ như đang làm; người xóa tài khoản muốn nội dung của mình mất |
+| `badge_reset`: ghim vị trí **lần đầu** không làm mất dấu, để quán đã xác minh ghim rồi cho nổi được ngay. Đổi khu và số WhatsApp cũng tính là thay đổi rủi ro | Giữ như đã viết |
+| `authors_private`: người để hồ sơ riêng tư mà đăng tin rao thì khách thấy "Thành viên" thay cho tên | Giữ; muốn hiện tên thì để hồ sơ công khai |
+| `listing_sort_indexes`: sắp "mới nhất" hỏi `published_at.desc,id` trong khi chỉ mục sẵn có `listings_new_idx` xếp `id desc`, nên Postgres vẫn phải xếp thêm một bước nhỏ | Chưa đụng tới; nếu cần thì đổi chỉ mục, không đổi câu hỏi |
+
