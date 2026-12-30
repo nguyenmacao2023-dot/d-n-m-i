@@ -119,7 +119,7 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 - **Tiếng Trung phồn thể:** app mới có giản thể, nhiều người Macao đọc phồn thể.
 - **Trang quyền riêng tư và tên thành viên:** khách chưa đăng nhập đọc được tên hiển thị và vai trò của mọi thành viên, kể cả hồ sơ riêng tư (view `public_authors`). Tên đăng nhập bằng Google/Facebook thường là tên thật.
 - **Tem dán cửa:** nơi trên bản đồ không phải quán cũng in dòng "Quán đã có mặt…".
-- **Số liệu pháp lý:** từ 1/1/2027 bài thuế lương trong app thành số liệu năm cũ, chưa có bản 2027. Giờ mở cửa các quán đêm sẽ ngừng hiện sau 30 ngày kể từ 25/12 nếu không kiểm lại.
+- **Số liệu pháp lý:** bài thuế lương 2027 đã viết ngày 30/12/2026 theo văn bản Hội Lập pháp thông qua, chưa có số luật vì luật chưa đăng Công báo: đăng rồi cần bổ sung. Giờ mở cửa 32 quán đêm đã đối chiếu lại ngày 30/12 và sẽ ngừng hiện sau 29/01/2027 nếu không kiểm lại; 11 quán chưa đối chiếu được.
 - **Huy hiệu xác minh:** đổi địa chỉ, ghim, số điện thoại hay nghề vẫn giữ dấu ✔; chỉ đổi tên mới mất.
 - **Tỷ giá** đang viết số kiểu Anh (`4,770,000`) trong khi phần còn lại viết kiểu Việt (`3.180đ`).
 

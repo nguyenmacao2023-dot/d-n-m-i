@@ -66,12 +66,13 @@ export default [
     await page.locator('#main [data-previews] img').first().waitFor();
     x.same(await page.locator('#main [data-cover], #main .is-cover').count(), 0, 'Nút ảnh bìa');
   }],
-  ['bài thuế năm 2026: trong năm ghi đang áp dụng, sang 2027 ghi số liệu năm cũ, có lời nhắc và xếp cuối', async (x) => {
+  ['bài thuế năm 2026: trong năm ghi đang áp dụng, sang 2027 ghi số liệu năm cũ, có lời nhắc, có lối sang bài 2027 và xếp cuối', async (x) => {
     for (const [now, status, notes] of [['2026-12-31T15:59:00Z', 'active', 0], ['2026-12-31T16:01:00Z', 'past', 1]]) { // nửa đêm ở Macao là 16:00 UTC
       const page = await x.open('#/');
       await page.clock.setFixedTime(new Date(now));
       await x.go(page, '#/phap-luat/thue-luong-2026');
       x.same([await page.locator('.law-top .law-status').innerText(), await page.getByText(x.t('law.pastNote', { date: '31/12/2026' })).count()], [x.t(`law.status.${status}`), notes], now);
+      x.ok(has(await page.locator('#main a[href="#/phap-luat/thue-luong-2027"]').innerText(), x.t('law.pastNext', { title: 'Thuế lương năm 2027' })), `${now}: thiếu lối sang bài năm 2027`);
       await x.go(page, '#/phap-luat?loai=tax');
       x.ok(has(await main(page, '.law-list').innerText(), x.t(`law.status.${status}`)), `${now}: danh sách không ghi trạng thái`);
     }

@@ -164,6 +164,20 @@ test('pháp luật: bài chỉ nói về một năm hết hạn thì ghi số li
   for (const newest of [false, true]) assert.equal(L.listArticles('2027-01-01', { newest }).at(-1).id, 'thue-luong-2026');
   assert.deepEqual(L.listArticles('2027-01-01').filter((a) => a.status === 'past').map((a) => a.id), ['thue-luong-2026']);
 });
+test('pháp luật: bài thuế năm 2027 nối tiếp bài 2026; bài năm cũ dẫn sang bài năm sau', () => {
+  const by = (day) => L.getArticle('thue-luong-2027', day).status;
+  assert.deepEqual(['2026-12-30', '2027-01-01', '2027-12-31', '2028-01-01'].map(by), ['soon', 'active', 'active', 'past']);
+  assert.ok(L.getArticle('thue-luong-2027', '2026-12-30').fresh, 'ngày thông qua trong 30 ngày thì có nhãn Mới');
+  // Đúng ngày bài 2026 thành số liệu năm cũ thì bài 2027 phải đang áp dụng, không để trống một ngày nào.
+  assert.deepEqual(['thue-luong-2026', 'thue-luong-2027'].map((id) => L.getArticle(id, '2027-01-01').status), ['past', 'active']);
+  for (const a of L.ALL.filter((x) => x.next)) {
+    const next = L.ALL.find((x) => x.id === a.next);
+    assert.ok(next, `${a.id}: bài kế tiếp không có`);
+    assert.ok(a.until && next.until > a.until && next.topic === a.topic && next.country === a.country, a.id);
+    assert.ok(next.from.some(([day]) => day > a.until), `${a.id}: bài kế tiếp phải bắt đầu sau khi bài này hết hạn`);
+  }
+  assert.equal(L.getArticle('thue-luong-2026', '2027-01-01').next, 'thue-luong-2027');
+});
 test('pháp luật: mỗi bài đủ ba thứ tiếng, có nước áp dụng, ngày kiểm tra và nguồn chính phủ đúng nước đó', () => {
   const SITES = { mo: /^https:\/\/([a-z]+\.)*gov\.mo\//, vn: /^https:\/\/([a-z]+\.)*(chinhphu|baochinhphu|bocongan\.gov)\.vn\// };
   assert.equal(new Set(L.ALL.map((a) => a.id)).size, L.ALL.length);

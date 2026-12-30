@@ -79,18 +79,20 @@ export async function lawPage() {
   };
 }
 
-const sourceLang = (url) => (/\/\/([\w-]+\.)*(chinhphu|gov)\.vn\/|baochinhphu\.vn/.test(url) ? 'law.inVietnamese' : /\/zh[-_]/.test(url) ? 'law.inChinese' : 'law.inEnglish');
+const sourceLang = (url) => (/\/\/([\w-]+\.)*(chinhphu|gov)\.vn\/|baochinhphu\.vn/.test(url) ? 'law.inVietnamese' : /\/zh[-_]|_cn\.asp/.test(url) ? 'law.inChinese' : 'law.inEnglish');
 const shortUrl = (url) => { const text = url.replace('https://', ''); return text.length > 70 ? `${text.slice(0, 67)}…` : text; };
 export async function lawArticlePage({ id }) {
   const a = getArticle(id, today());
   if (!a) return { title: t('dc.law.title'), nav: 'home', body: html`${topBar({ title: t('dc.law.title'), back: `#${PATH}` })}${notFound(t('law.none'), t('law.noneText'))}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const part = (title, content) => html`<section><h3>${title}</h3>${content}</section>`;
+  const next = a.next ? getArticle(a.next, today()) : null; // bài của năm kế tiếp, nếu đã viết
   return {
     title: a.title, nav: 'home',
     body: html`${topBar({ title: t(`news.tag.${a.topic}`), back: buildHash(PATH, { nuoc: COUNTRIES[a.country] }), actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<article class="dp law-page">
       <p class="law-top">${place(a.country)}${status(a)}</p><h2 class="law-title">${a.title}</h2>
       ${a.status === 'past' && html`<p class="notice">${icon('info')}<span>${t('law.pastNote', { date: formatDate(a.until) })}</span></p>`}
+      ${next && html`<a class="nw-sum" href="#${PATH}/${next.id}">${icon('file-text')}${t('law.pastNext', { title: next.title })}</a>`}
       <div class="card law-body">${part(t('law.change'), html`<p>${a.change}</p>`)}${part(t('law.who'), html`<p>${a.who}</p>`)}${part(t('law.todo'), html`<ul>${a.todo.map((x) => html`<li>${x}</li>`)}</ul>`)}</div>
       <dl class="facts card law-facts">${fact(t('law.place'), t(`law.in.${a.country}`))}${fact(t('law.agency'), agencyName(a.agency))}${fact(t('law.number'), a.law)}${fact(t('law.issued'), a.issued ? formatDate(a.issued) : t('law.noIssued'))}${fact(t('law.updated'), a.updated && formatDate(a.updated))}
         ${a.from.map(([day, note]) => fact(t('law.from', { date: formatDate(day) }), note))}${fact(t('law.checked'), formatDate(a.checked))}</dl>
