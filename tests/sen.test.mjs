@@ -260,15 +260,21 @@ console.info = () => {}; // máy chủ ghi tên model và số mili giây
 const never = () => new Response(new ReadableStream({ start() {} })); // nhận câu hỏi rồi im
 const timed = async (run) => { const began = performance.now(); return { got: await run(), ms: performance.now() - began }; };
 
-test('GPT im: chừng 2 giây là gọi thêm GLM; câu sau, GPT vừa chậm nên gọi GLM gần như ngay', () => withGpt(async () => {
+test('GPT im: chưa tới 3 giây là gọi thêm GLM; câu sau, GPT vừa chậm nên gọi GLM gần như ngay', () => withGpt(async () => {
   model = byModel(never);
   const first = await timed(() => ask());
   assert.equal(first.got.reply, 'GLM trả lời');
-  assert.ok(first.ms > 1500 && first.ms < 2600, `lần đầu ${Math.round(first.ms)} ms`);
+  assert.ok(first.ms > 2600 && first.ms < 3000, `lần đầu ${Math.round(first.ms)} ms`);
   const second = await timed(() => ask());
   assert.equal(second.got.reply, 'GLM trả lời');
   assert.ok(second.ms < 1400, `lần sau ${Math.round(second.ms)} ms`);
-  // GPT khỏe lại thì vẫn trả lời, vì nó được hỏi trước.
+  // GPT khỏe lại (chữ đầu ra sau 1,7 giây như thường ngày) mà vẫn về trước: thôi coi là chậm, câu sau khỏi gọi thừa GLM.
+  const slow = (text, wait) => () => new Response(new ReadableStream({ async start(c) { await new Promise((r) => setTimeout(r, wait)); c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`)); c.close(); } }));
+  model = () => (sent().model.startsWith('gpt-') ? slow('{"reply":"GPT đây"}', 1000) : slow('{"reply":"GLM trả lời"}', 3000))();
+  assert.equal((await ask()).reply, 'GPT đây');
+  assert.equal(used().length, 2);
+  assert.equal((await ask()).reply, 'GPT đây');
+  assert.equal(used().length, 1);
   model = byModel(says('{"reply":"GPT đây"}'));
   assert.equal((await ask()).reply, 'GPT đây');
   assert.equal(used().length, 1);
@@ -280,7 +286,7 @@ test('câu nói: dặn AI đoán theo âm, kèm các cách nghe khác, hỏi l�
   await ask(undefined, { spoken: ['đi tay ba "xe" nào', 7, 'x'.repeat(900)] });
   assert.match(system(), /máy chép lại từ giọng nói/);
   assert.match(system(), /đi tay ba xe nào/);
-  assert.match(system(), /Ý bạn là/);
+  assert.match(system(), /đoán được là hỏi gì, thì CẤM hỏi lại/, 'câu rõ mà hỏi lại "Ý bạn là…" thì còn bực hơn (thử thật 30/12/2026)');
   assert.ok(!system().includes('x'.repeat(201)), 'cách nghe dài phải cắt bớt');
   await ask(undefined, { spoken: [] });
   assert.match(system(), /máy chép lại từ giọng nói/);
