@@ -50,7 +50,7 @@ test('loại thông báo mới có chữ ở ứng dụng và ở hàm push, cù
   const push = read('supabase/functions/push/index.ts');
   const text = vi['notif.listing_match'];
   assert.ok(text && push.includes(`listing_match: "${text}"`));
-  assert.equal(push.match(/listing_match: "/g).length, 4, 'đủ bốn ngôn ngữ');
+  assert.equal(push.match(/listing_match: "/g).length, 5, 'đủ năm ngôn ngữ');
   assert.match(push, /listing_match: \(j\) => `#\/tin\/\$\{j\.listing\}`/);
   assert.match(read('js/services/live/marketplace.js'), /LISTING_NOTICES = \[[^\]]*'listing_match'/);
 });
