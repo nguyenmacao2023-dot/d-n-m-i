@@ -170,3 +170,20 @@ test('ô Địa điểm: bỏ tên do liên kết điền, giữ chữ tự gõ;
   assert.deepEqual([left(link), left(`${link}, gần chợ`), left(`Gần chợ, ${link}`), left('Rua Almirante Sergio 12'), left('Số nhà 12')], ['', 'gần chợ', 'Gần chợ', '', '']);
   assert.deepEqual([left('Gần chợ Đỏ, Macao'), left('Gần chợ Đỏ', ''), left('海邊新街', '沙梨頭海邊街12號'), left('紅街市', '沙梨頭海邊街12號')], ['Gần chợ Đỏ, Macao', 'Gần chợ Đỏ', '', '紅街市']);
 });
+
+test('nháp khi sửa tin: ảnh ghi bằng số thứ tự, không ghi ảnh; nháp cũ, nháp hỏng hay ảnh của tin đã đổi thì dùng ảnh của tin', async () => {
+  const { photoDraft, photosFromDraft } = await import('../js/core/draft.js');
+  const posted = ['https://x.test/a.jpg', 'https://x.test/b.jpg', 'data:image/jpeg;base64,AAAA']; // bản xem thử giữ ảnh đã đăng dưới dạng data:
+  const draft = photoDraft(posted, [posted[2], 'data:image/jpeg;base64,MOI', posted[0]]);
+  assert.deepEqual([draft.photoOrder, draft.newPhotos], [[2, 0], 1]);
+  assert.ok(!JSON.stringify(draft).includes('x.test') && !JSON.stringify(draft).includes('base64'), 'nháp không chứa ảnh hay đường dẫn');
+  assert.deepEqual(photosFromDraft(posted, draft), { photos: [posted[2], posted[0]], note: 'new' });
+  assert.deepEqual(photosFromDraft(posted, photoDraft(posted, [posted[1], posted[0], posted[2]])), { photos: [posted[1], posted[0], posted[2]], note: 'kept' });
+  assert.deepEqual(photosFromDraft(posted, photoDraft(posted, [])), { photos: [], note: 'kept' });
+  assert.deepEqual(photosFromDraft(posted, photoDraft(posted, posted)), { photos: posted, note: '' });
+  const other = { photos: null, note: 'posted' };
+  assert.deepEqual(photosFromDraft(posted, { title: 'nháp trước khi có phần ảnh' }), other);
+  assert.deepEqual(photosFromDraft(posted.slice(0, 2), draft), other, 'tin đã bớt ảnh ở nơi khác');
+  assert.deepEqual(photosFromDraft([posted[1], posted[0], posted[2]], draft), other, 'tin đã đổi thứ tự ảnh ở nơi khác');
+  for (const photoOrder of [[0, 0], [3], [-1], ['0'], [0.5], 'abc', null]) assert.deepEqual(photosFromDraft(posted, { ...draft, photoOrder }), other, JSON.stringify(photoOrder));
+});

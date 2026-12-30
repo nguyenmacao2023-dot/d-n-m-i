@@ -49,7 +49,7 @@ Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_securi
 | | 91 câu tiếng Quảng Đông mới đối chiếu phiên âm bằng máy, chưa có người nói tiếng Quảng Đông duyệt; nút nghe chưa thử trên điện thoại thật | Nên nhờ một người đọc lại, trước hết là nhóm Khám bệnh và Khi gặp chuyện |
 | | Nhắc hạn giấy tờ chỉ hiện khi mở ứng dụng; đổi máy thì không theo sang | Có nút đưa vào lịch của máy. Muốn tự gửi thông báo thì phải lưu lên database, cần duyệt riêng. Tệp lịch chưa thử trên iPhone và Android thật |
 | | Số tin trọ trên bản đồ gộp cả tin cho thuê và tin cần thuê | Giống tin việc làm (gộp tuyển người và tìm việc); trong danh sách có nhãn và bộ lọc |
-| | Nháp khi sửa tin không giữ ảnh vừa thêm hoặc vừa đổi thứ tự | Trang nói rõ điều này khi mở lại |
+| | Nháp khi sửa tin không giữ ảnh vừa thêm. Thứ tự ảnh và ảnh đã bỏ thì giữ được từ 30/12/2026 (`photoDraft` trong `js/core/draft.js`) | Nháp nằm trong bộ nhớ vài MB của trình duyệt và ở lại trên máy, nên không chứa ảnh. Muốn giữ ảnh mới phải tải ảnh lên máy chủ ngay lúc chọn và có việc dọn ảnh bỏ dở, cần duyệt riêng. Trang nói rõ ảnh mới cần chọn lại |
 | | Trang Tính lương không ghi hệ số làm thêm theo luật, người dùng tự nhập theo hợp đồng | Chưa mở được văn bản Luật 7/2008 để kiểm. Xem [CONG-CU.md](CONG-CU.md) |
 | | Đang gọi mà đổi từ Wi-Fi sang 4G thì cuộc gọi dừng sau 15 giây, phải gọi lại | Muốn tự nối tiếp phải gửi lời mời lần hai, cần đổi database |
 | 10-10 | Trang chủ xê dịch lần mở đầu do đổi phông chữ | Nghi vấn, cần máy thật |

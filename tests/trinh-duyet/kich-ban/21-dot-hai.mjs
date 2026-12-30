@@ -50,6 +50,61 @@ export default [
     x.same([row(x, TIN.xe).title, await stored(page, 'listing-edit')], ['Xe đạp điện đã đổi tên', []], 'Sau khi lưu');
   }],
 
+  ['sửa tin dở, chỉ đổi ảnh: mở lại còn thứ tự ảnh và ảnh đã bỏ, lưu đúng thứ tự đó; ảnh mới thêm không nằm trong nháp và trang nói rõ phải chọn lại', async (x) => {
+    give(x, 4);
+    const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.lan });
+    const note = (key) => page.getByText(`${x.t('draft.editRestored')} ${x.t(`draft.editPhotos.${key}`)}`).waitFor();
+    const reopen = async () => { await x.go(page, '#/'); await page.reload(); await x.go(page, `#/tin/${TIN.xe}/sua`); await form(page).waitFor(); return form(page); };
+    let f = await openEdit(page, TIN.xe);
+    await f.locator('[data-earlier="3"]').click(); // 1 2 4 3
+    await f.locator('[data-remove="0"]').click(); // 2 4 3
+    x.same(await order(f), [2, 4, 3], 'Trước khi rời trang');
+    f = await reopen();
+    x.same(await order(f), [2, 4, 3], 'Mở lại phần sửa dở');
+    await note('kept');
+    x.same(await f.locator('[name=title]').inputValue(), row(x, TIN.xe).title, 'Chữ không đổi');
+    await f.locator('.pick input').setInputFiles({ name: 'moi.png', mimeType: 'image/png', buffer: PNG });
+    await x.until(async () => (await f.locator('[data-previews] img').count()) === 4, 'Chưa thêm được ảnh mới');
+    const kept = (await stored(page, 'listing-edit')).join('');
+    x.ok(kept.includes('"newPhotos":1') && kept.includes('"photoOrder":[1,3,2]'), `Nháp phải ghi thứ tự ảnh cũ và đếm ảnh mới: ${kept.slice(-200)}`);
+    x.ok(!kept.includes('data:') && !kept.includes('bia-'), 'Nháp không được chứa ảnh hay đường dẫn ảnh');
+    f = await reopen();
+    await note('new');
+    x.same(await order(f), [2, 4, 3], 'Ảnh mới thêm không còn, thứ tự ảnh cũ vẫn giữ');
+    const n = saves(x).length;
+    await f.locator('[type=submit]').click();
+    await x.until(async () => saves(x).length > n && !await form(page).count(), 'Chưa lưu được');
+    x.same([saves(x).at(-1).body.p_images, await stored(page, 'listing-edit')], [[2, 4, 3].map(pathOf), []], 'Thứ tự gửi lên, và lưu xong thì hết nháp');
+  }],
+
+  ['sửa tin dở mà ảnh của tin đã đổi ở máy khác: mở lại chữ đang sửa, ảnh theo tin đã đăng; đổi ảnh rồi trả về như cũ thì không giữ nháp', async (x) => {
+    give(x, 3);
+    const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.lan });
+    let f = await openEdit(page, TIN.xe);
+    await f.locator('[data-earlier="1"]').click(); // 2 1 3
+    await x.go(page, '#/');
+    x.same((await stored(page, 'listing-edit')).length, 1, 'Chỉ đổi thứ tự ảnh cũng phải giữ nháp');
+    await x.go(page, `#/tin/${TIN.xe}/sua`);
+    f = form(page);
+    await f.waitFor();
+    x.same(await order(f), [2, 1, 3], 'Mở lại');
+    await f.locator('[data-earlier="1"]').click(); // về 1 2 3
+    await put(f, 'title', 'Xe đạp điện gõ dở');
+    await x.go(page, '#/');
+    give(x, 2); // máy khác bỏ một ảnh
+    await x.go(page, `#/tin/${TIN.xe}/sua`);
+    f = form(page);
+    await page.getByText(`${x.t('draft.editRestored')} ${x.t('draft.editPhotos.posted')}`).waitFor();
+    x.same([await f.locator('[name=title]').inputValue(), await order(f)], ['Xe đạp điện gõ dở', [1, 2]], 'Chữ sửa dở và ảnh của tin');
+    await page.locator('[data-discard]').click();
+    await x.until(async () => await form(page).locator('[name=title]').inputValue().catch(() => '') === row(x, TIN.xe).title, 'Chưa bỏ được phần sửa dở');
+    f = form(page);
+    await f.locator('[data-earlier="1"]').click();
+    await f.locator('[data-earlier="1"]').click();
+    await x.go(page, '#/');
+    x.same(await stored(page, 'listing-edit'), [], 'Ảnh đã trả về như tin đã đăng mà vẫn giữ nháp');
+  }],
+
   ['sửa tin dở: bỏ phần sửa thì về đúng tin đã đăng; tin đã sửa ở máy khác hoặc tin khác thì không mở nháp cũ', async (x) => {
     const page = await x.open(`#/tin/${TIN.xe}`, { user: WHO.lan });
     const before = row(x, TIN.xe).title;
