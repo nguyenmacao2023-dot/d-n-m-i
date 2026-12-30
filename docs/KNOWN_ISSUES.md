@@ -173,7 +173,7 @@ Tin rao, bài viết cộng đồng và bình luận tự hiện bằng ngôn ng
 - **Để bật trên web chính**: cài hàm `dich-cong` (verify_jwt tắt, khách cũng đọc), rồi đổi `dichCong: true` trong `js/core/config.js`.
 - **Nên chạy `supabase/proposals/dich_cong.sql`** (đã chạy trên staging 30/12/2026, chưa chạy trên Production): kho bản dịch dùng chung. Chưa có thì mỗi máy gọi AI một lần cho mỗi nội dung; có rồi thì mỗi nội dung chỉ dịch một lần cho mỗi ngôn ngữ.
 - Giới hạn: 120 lượt một giờ cho mỗi địa chỉ mạng, 3.000 lượt một ngày cả web (`DICH_CONG_DAILY`). Hết lượt thì nội dung hiện bản gốc.
-- Lời giới thiệu cửa hàng cũng tự dịch (loại `store`); tên cửa hàng là tên riêng nên để nguyên. Kho dùng chung trên staging tạo từ bản đầu chưa nhận loại `store`: chạy lại `dich_cong.sql` (chạy nhiều lần được) thì mới cất bản dịch cửa hàng, chưa chạy thì vẫn dịch nhưng không cất.
+- Lời giới thiệu cửa hàng cũng tự dịch (loại `store`); tên cửa hàng là tên riêng nên để nguyên. Kho dùng chung trên staging đã nới để nhận loại `store` (30/12/2026).
 - Chưa dịch: ghi chú địa điểm, bình luận có gắn thẻ liên kết, bài chỉ bạn bè xem, tin đã ẩn. Thẻ tin trong danh sách đổi tiêu đề nhưng không có nút; mở tin ra mới có nút xem bản gốc.
 
 ## Tiếng Filipino (30/12/2026, nhánh `claude/sen-het-doan`)
