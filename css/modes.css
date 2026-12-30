@@ -3,7 +3,7 @@
 .theme-fade body, .theme-fade body * { transition: background-color 1.2s, color 1.2s, border-color 1.2s !important; }
 
 /* Nút Đăng tin nổi trên thanh dưới */
-.bottom-nav a.nav-post { position: absolute; right: max(14px, var(--safe-x)); bottom: calc(100% + 12px); flex-direction: row; gap: 6px; min-height: 50px; padding: 0 20px 0 16px; border-radius: 25px; background: var(--cta); color: var(--on-cta); font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / .28); }
+.bottom-nav a.nav-post { position: absolute; right: max(14px, var(--safe-x)); bottom: calc(100% + 12px); flex-direction: row; gap: 6px; min-height: 50px; padding: 0 20px 0 16px; border-radius: 25px; background: var(--cta); color: var(--on-cta); font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / .28); }
 .bottom-nav a.nav-post .icon { width: 22px; height: 22px; }
 .has-fab #main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
 .has-fab .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }

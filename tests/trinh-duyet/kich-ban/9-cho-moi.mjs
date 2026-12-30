@@ -66,7 +66,7 @@ export default [
       await x.ready(page);
       await shows(x, page, [key], `Tải lại trang khi đang lọc ${label}`);
     }
-    await chip(x, page, x.t('filter.all')).click();
+    await chip(x, page, x.t('filter.anyType')).click();
     await shows(x, page, all, 'Bỏ lọc');
   }],
   ['lọc trong bảng Bộ lọc: tiện nghi, điện nước, ngày vào ở, kết hợp nhau; tin không ghi ngày không hiện', async (x) => {

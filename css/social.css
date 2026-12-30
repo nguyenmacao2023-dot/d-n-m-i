@@ -234,7 +234,7 @@
 .bubble.is-mine { align-self: flex-end; padding-right: 0; text-align: right; }
 .bubble p { display: inline-block; padding: 9px 13px; border-radius: 4px 16px 16px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.is-mine p { border-radius: 16px 4px 16px 16px; background: var(--accent-soft); border-color: var(--accent-line); }
-.bubble small { display: block; margin-top: 2px; color: var(--text-2); font-size: 13px; }
+.bubble small { display: block; margin-top: 2px; color: var(--text-2); font-size: 14px; }
 /* Dịch tin nhắn: nút cạnh giờ gửi, bản dịch ngay dưới bản gốc */
 .bubble-foot { display: flex; align-items: center; gap: 6px; }
 .bubble-foot small { margin-top: 0; }

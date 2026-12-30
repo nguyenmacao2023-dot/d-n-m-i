@@ -1,5 +1,5 @@
 // Trợ lý "Sen": chú mèo nhỏ nổi trên màn hình. Kéo đi đâu cũng được (nhớ chỗ), bấm vào hiện 4 lựa chọn: Hỗ trợ, Nói chuyện, Chơi, Cho nghỉ.
-// Không che chỗ đang làm: nép sang bên khi gõ chữ, không đè nút Đăng và thanh dưới, ẩn ở trang có thanh hành động, ô soạn tin, bản đồ.
+// Không che chỗ đang làm: nép sang bên khi gõ chữ hoặc khi đang đứng đè lên chữ, nút, ảnh; không đè nút Đăng và thanh dưới; ẩn ở trang có thanh hành động, ô soạn tin, bản đồ.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
@@ -46,6 +46,38 @@ function place() {
   if (at.left) pet.style.right = 'auto';
   pet.style.bottom = `${Math.min(Math.max(at.bottom, lowest(at.left)), Math.max(lowest(at.left), innerHeight - 160))}px`;
 }
+
+/* ----- không che chữ và nút ----- */
+// Chỗ mèo đứng mà bên dưới có chữ, nút hay ảnh thì mèo nép nửa người ra mép màn hình (is-aside); cuộn tới chỗ trống thì ra lại.
+const BUSY = 'a, button, input, select, textarea, summary, label, [role=button], [role=switch], img, svg, video, canvas';
+const PRESS = 'a, button, input, select, textarea, summary, [role=button], [role=switch]';
+const covered = (el) => Boolean(el.closest(BUSY)) || [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+/** Chỗ `r` có đè lên nút, liên kết (so khung, nút nhỏ cũng không sót) hoặc chữ, ảnh (dò 9 điểm) của trang không. */
+function busyAt(r) {
+  for (const e of document.querySelectorAll(`#main :is(${PRESS})`)) {
+    const b = e.getBoundingClientRect();
+    if (b.width && b.left < r.right - 2 && b.right > r.left + 2 && b.top < r.bottom - 2 && b.bottom > r.top + 2 && e.checkVisibility?.({ visibilityProperty: true }) !== false) return true;
+  }
+  for (const x of [r.left + 8, r.left + r.width / 2, r.right - 8]) for (const y of [r.top + 8, r.top + r.height / 2, r.bottom - 8]) {
+    const under = document.elementsFromPoint(x, y).find((e) => !wrap.contains(e));
+    if (under && covered(under)) return true;
+  }
+  return false;
+}
+function dodge() {
+  if (!pet.getClientRects().length || dragging || wrap.classList.contains('is-stroll')) return;
+  // Đo chỗ mèo đứng khi ra hẳn ngoài: tạm bỏ nép, tắt chuyển động để số đo không dính vị trí đang trượt.
+  const was = wrap.classList.contains('is-aside');
+  pet.style.transition = 'none';
+  wrap.classList.remove('is-aside');
+  const busy = resting || wrap.classList.contains('is-tucked') ? was : busyAt(pet.getBoundingClientRect());
+  wrap.classList.toggle('is-aside', busy);
+  pet.getBoundingClientRect(); // chốt vị trí trước khi bật lại chuyển động
+  pet.style.transition = '';
+  if (busy !== was && !bubble.hidden) besides(bubble);
+}
+let dodgeTimer;
+const dodgeSoon = () => { clearTimeout(dodgeTimer); dodgeTimer = setTimeout(dodge, 160); };
 
 /* ----- lời nói ----- */
 function besides(el) {
@@ -146,6 +178,7 @@ function draggable() {
     writeStore('senSpot', { left: r.left + r.width / 2 < innerWidth / 2, bottom: innerHeight - r.bottom });
     place();
     act('walk', 1200);
+    dodgeSoon();
   };
   pet.addEventListener('pointerup', drop);
   pet.addEventListener('pointercancel', drop);
@@ -188,8 +221,12 @@ export function initBuddy() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(true); });
   const sheet = document.getElementById('sheet');
   sheet.addEventListener('close', stopSpeaking);
-  window.addEventListener('hashchange', () => { closeMenu(); stopSpeaking(); wrap.classList.remove('is-tucked'); requestAnimationFrame(place); });
-  window.addEventListener('resize', () => { closeMenu(); place(); });
+  window.addEventListener('hashchange', () => { closeMenu(); stopSpeaking(); wrap.classList.remove('is-tucked'); requestAnimationFrame(place); dodgeSoon(); });
+  window.addEventListener('resize', () => { closeMenu(); place(); dodgeSoon(); });
+  // Trang cuộn hoặc vẽ thêm nội dung: xem lại mèo có đang đè lên chữ, nút không.
+  addEventListener('scroll', dodgeSoon, { passive: true, capture: true });
+  new MutationObserver(dodgeSoon).observe(document.getElementById('main'), { childList: true, subtree: true });
+  dodgeSoon();
 
   // Đang gõ chữ trên trang thì nép sang mép, xong lại ra.
   document.addEventListener('focusin', (e) => { if (e.target.matches(TYPING) && !e.target.closest('dialog')) { wrap.classList.add('is-tucked'); hush(); } });
@@ -201,7 +238,7 @@ export function initBuddy() {
   const toast = document.getElementById('toast');
   new MutationObserver(() => { if (toast.classList.contains('show') && toast.dataset.kind === 'ok') act('jump', 1800); }).observe(toast, { attributes: true, attributeFilter: ['class'] });
   // Thỉnh thoảng lon ton một chút.
-  setInterval(() => { if (!document.hidden && pose() === 'idle' && menu.hidden) { wrap.classList.add('is-stroll'); mood = 'walk'; moodUntil = performance.now() + 2400; setTimeout(() => wrap.classList.remove('is-stroll'), 1200); } }, 30000);
+  setInterval(() => { if (!document.hidden && pose() === 'idle' && menu.hidden && !wrap.classList.contains('is-aside')) { wrap.classList.add('is-stroll'); mood = 'walk'; moodUntil = performance.now() + 2400; setTimeout(() => wrap.classList.remove('is-stroll'), 1200); } }, 30000);
 
   // Chào một lần mỗi lượt mở.
   if (!resting) {

@@ -126,7 +126,7 @@
 .vm-kind .is-open, .vm .is-open { color: var(--ok); } .vm-kind .is-closed { color: var(--bad); }
 .vm-where { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 14px; font-weight: 600; }
 .vm-where .icon { flex: none; width: 15px; height: 15px; }
-.vm-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; background: #e9eff3; color: #33445b; font-size: 13px; font-weight: 600; line-height: 1.6; }
+.vm-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; background: #e9eff3; color: #33445b; font-size: 14px; font-weight: 600; line-height: 1.6; }
 .vm-status .icon { flex: none; width: 13px; height: 13px; }
 .vm-status.is-owner { background: #d5f1e2; color: #07593a; } .vm-status.is-checked { background: #dfeeff; color: #174d8c; } .vm-status.is-demo { background: #fdebc8; color: #6e4300; }
 .vm-status.is-community { background: #efe8fb; color: #51328a; } .vm-status.is-sug-pending { background: #fdebc8; color: #6e4300; } .vm-status.is-sug-approved { background: #d5f1e2; color: #07593a; }

@@ -54,7 +54,7 @@ export function needSwitch(category, path, query) {
   if (category && !category.variant) return '';
   const v = category?.variant;
   const own = v && category.fields.find((f) => f.key === v.key).fallback;
-  const [key, options] = v ? [v.key, [['', t('filter.all')], [own, term(own)], [v.value, term(v.value)]]] : ['can', [['', t('filter.all')], ['1', t('need.wanted')]]];
+  const [key, options] = v ? [v.key, [['', t('need.both')], [own, term(own)], [v.value, term(v.value)]]] : ['can', [['', t('filter.all')], ['1', t('need.wanted')]]];
   return html`<nav class="need-switch" aria-label="${t('need.label')}">${options.map(([value, label]) => html`<a data-replace href="${buildHash(path, { ...query, page: '', [key]: value })}" ${(query[key] ?? '') === value ? html`aria-current="true"` : ''}>${label}</a>`)}</nav>`;
 }
 /** Mỗi bộ lọc đang bật một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
@@ -237,7 +237,7 @@ export async function categoryPage({ slug }, query) {
         : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
       ${categoryNotes(category)}
       ${chips && html`<nav class="chips chips-scroll" aria-label="${t('filter.byType')}">
-        ${[chipLink(t('filter.all'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
+        ${[chipLink(t('filter.anyType'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}
       ${needSwitch(category, path, query)}
       <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>

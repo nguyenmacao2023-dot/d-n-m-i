@@ -47,7 +47,7 @@ const DEFINITIONS = [
       { key: 'dishType', label: 'Loại món', type: 'select', options: ['Phở & Bún', 'Cơm & Xôi', 'Bánh mì & Cuốn', 'Chè & Đồ uống'], required: true, filter: true, chips: true },
       { key: 'tags', label: 'Đặc điểm món', type: 'text', placeholder: 'Ví dụ: Không cay, Ăn sáng', hint: 'Cách nhau bằng dấu phẩy', list: true },
     ] },
-  { slug: 'tim-tro', name: 'Tìm trọ', icon: '🏠', availability: ['Còn phòng', 'Đã thuê'], priceLabel: 'Giá thuê', noFree: true,
+  { slug: 'tim-tro', name: 'Phòng trọ', icon: '🏠', availability: ['Còn phòng', 'Đã thuê'], priceLabel: 'Giá thuê', noFree: true,
     variant: { key: 'roomKind', value: 'Cần thuê', availability: ['Đang cần thuê', 'Đã thuê được'], priceLabel: 'Giá muốn thuê' },
     fields: [
       { key: 'roomKind', label: 'Loại tin phòng trọ', type: 'select', options: ['Cho thuê', 'Cần thuê'], filter: true, fallback: 'Cho thuê', preset: 'Cho thuê' },
