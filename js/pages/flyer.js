@@ -134,12 +134,18 @@ const STICKERS = {
   async 'tem-cua-hang'(id) {
     const s = await getStore(id);
     const me = getUser();
-    return s && s.isVerified && !s.isHidden && me && (s.ownerId === me.id || me.role === 'admin') ? { url: shareUrl(`#/cua-hang/${id}`), back: `#/cua-hang/${id}` } : null;
+    return s && s.isVerified && !s.isHidden && me && (s.ownerId === me.id || me.role === 'admin') ? { url: shareUrl(`#/cua-hang/${id}`), back: `#/cua-hang/${id}`, isShop: true } : null;
   },
   async 'tem-ban-do'(id) {
     const p = await getPlace(id); // database chỉ trả nơi đã duyệt và chưa ẩn
-    return p && await canStick(p) ? { url: shareUrl(`#/ban-do/${id}`), back: `#/ban-do/${id}` } : null;
+    return p && await canStick(p) ? { url: shareUrl(`#/ban-do/${id}`), back: `#/ban-do/${id}`, isShop: SHOP_KINDS.includes(p.kind) && !p.is_home } : null;
   },
+};
+/* Nơi trên bản đồ có cả công viên, nhà thờ, hội nhóm, người làm tại nhà: chỉ các loại dưới đây mới gọi là "quán". Loại khác, kể cả loại thêm sau này, dùng chữ chung. */
+const SHOP_KINDS = ['quan-an', 'cho-viet', 'cua-hang', 'rau-thit', 'do-san', 'lam-dep', 'sua-chua'];
+const STICKER_WORDS = {
+  shop: ['Quán đã có mặt trên', '本店已登上澳門越南人社區網站', 'Quét để xem quán', '掃碼查看本店'],
+  place: ['Nơi này đã có mặt trên', '此處已登上澳門越南人社區網站', 'Quét để xem nơi này', '掃碼查看詳情'],
 };
 
 /* Chữ trên tem luôn là tiếng Việt và chữ Hán phồn thể, không theo ngôn ngữ đang chọn: người đi ngang cửa là người Việt và người Macao.
@@ -149,14 +155,15 @@ async function stickerPage(find, id) {
   const title = t('tem.title');
   if (!o) return { title, nav: null, body: html`${topBar({ title })}${notFound(title, t('tem.gone'))}` };
   const { size, d } = qrPath(o.url);
+  const [head, han, scan, scanHan] = STICKER_WORDS[o.isShop ? 'shop' : 'place'];
   return {
     title, nav: null,
     body: html`${topBar({ title, back: o.back })}<div class="flyer tem-trang">
       <div class="tem"><div class="tem-mat">
-        <div class="tem-dau" lang="vi"><p>Quán đã có mặt trên</p><p class="tem-ten"><img src="assets/brand/icon.svg" alt="">Chợ Việt Macao</p></div>
-        <p class="tem-han" lang="zh-Hant">本店已登上澳門越南人社區網站</p>
+        <div class="tem-dau" lang="vi"><p>${head}</p><p class="tem-ten"><img src="assets/brand/icon.svg" alt="">Chợ Việt Macao</p></div>
+        <p class="tem-han" lang="zh-Hant">${han}</p>
         <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${t('tem.qr')}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>
-        <p class="tem-quet"><span lang="vi">Quét để xem quán</span> · <span lang="zh-Hant">掃碼查看本店</span></p>
+        <p class="tem-quet"><span lang="vi">${scan}</span> · <span lang="zh-Hant">${scanHan}</span></p>
       </div></div>
       <button class="btn btn-primary btn-block" data-print>${icon('download')}${t('tem.print')}</button>
       <p class="muted small">${t('tem.hint')}</p>

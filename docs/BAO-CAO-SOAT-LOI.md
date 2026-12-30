@@ -118,7 +118,7 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 - **Quản trị viên xóa tài khoản:** ảnh của tin đã chuyển cho người khác (nằm trong thư mục quản trị viên) mất theo.
 - **Tiếng Trung phồn thể:** app mới có giản thể, nhiều người Macao đọc phồn thể.
 - **Trang quyền riêng tư và tên thành viên:** khách chưa đăng nhập đọc được tên hiển thị và vai trò của mọi thành viên, kể cả hồ sơ riêng tư (view `public_authors`). Tên đăng nhập bằng Google/Facebook thường là tên thật.
-- **Tem dán cửa:** nơi trên bản đồ không phải quán cũng in dòng "Quán đã có mặt…".
+- **Tem dán cửa:** đã sửa ngày 30/12/2026. Nơi trên bản đồ không thuộc các loại quán (`SHOP_KINDS` trong `js/pages/flyer.js`) hoặc là nơi làm tại nhà thì tem ghi "Nơi này đã có mặt trên…". Danh sách loại nào gọi là "quán" do chủ chợ quyết.
 - **Số liệu pháp lý:** từ 1/1/2027 bài thuế lương trong app thành số liệu năm cũ, chưa có bản 2027. Giờ mở cửa các quán đêm sẽ ngừng hiện sau 30 ngày kể từ 25/12 nếu không kiểm lại.
 - **Huy hiệu xác minh:** đổi địa chỉ, ghim, số điện thoại hay nghề vẫn giữ dấu ✔; chỉ đổi tên mới mất.
 - **Tỷ giá** đang viết số kiểu Anh (`4,770,000`) trong khi phần còn lại viết kiểu Việt (`3.180đ`).
