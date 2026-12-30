@@ -1,6 +1,6 @@
 // Sen trả lời bằng dữ liệu thật của ứng dụng: thời tiết, lễ tết, quán ăn, phòng trọ, việc làm. Đáp ngay, không qua AI.
 // Chỉ tải tệp này (và các dữ liệu nặng nó dùng) khi có người trò chuyện.
-import { t, lang } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 import { dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, inDespair, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, refine, countdownTo, sum, paperAsked, briefAsked, inboxAsked, teaseAsked, suggestAsked, saidYes } from '../core/sen-nhanh.js';
 import { getRates, refreshRates, vndPer } from './rates.js';
 import { clockIn, macaoToday as isoToday } from '../core/format.js';
@@ -18,14 +18,12 @@ import { PHRASES } from '../data/phrases.js';
 import { SOS_LINES, officesNamed, getOffice } from '../data/gov-places.js';
 import { TASKS } from '../data/gov-tasks.js';
 import { nearVi } from '../core/jyutping.js';
-import { fold } from '../core/format.js';
+import { fold, formatPrice as formatNumber } from '../core/format.js';
 import { readPapers } from '../core/mine.js';
 import { paperState } from '../core/papers.js';
 import { paperName, paperLeft } from '../ui/papers.js';
 
-// Số viết theo ngôn ngữ đang dùng: giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
-const number = new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
-const formatNumber = (n) => number.format(n);
+// Số viết theo ngôn ngữ đang dùng (formatPrice, cùng một hàm với giá trên tin và thẻ tỷ giá): giọng tiếng Việt đọc "2,000" thành "hai phẩy không".
 function position() {
   return new Promise((done) => {
     if (!navigator.geolocation) return done(null);

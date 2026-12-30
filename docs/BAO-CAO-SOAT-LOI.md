@@ -121,7 +121,7 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 - **Tem dán cửa:** đã sửa ngày 30/12/2026. Nơi trên bản đồ không thuộc các loại quán (`SHOP_KINDS` trong `js/pages/flyer.js`) hoặc là nơi làm tại nhà thì tem ghi "Nơi này đã có mặt trên…". Danh sách loại nào gọi là "quán" do chủ chợ quyết.
 - **Số liệu pháp lý:** từ 1/1/2027 bài thuế lương trong app thành số liệu năm cũ, chưa có bản 2027. Giờ mở cửa các quán đêm sẽ ngừng hiện sau 30 ngày kể từ 25/12 nếu không kiểm lại.
 - **Huy hiệu xác minh:** đổi địa chỉ, ghim, số điện thoại hay nghề vẫn giữ dấu ✔; chỉ đổi tên mới mất.
-- **Tỷ giá** đang viết số kiểu Anh (`4,770,000`) trong khi phần còn lại viết kiểu Việt (`3.180đ`).
+- **Tỷ giá:** đã sửa ngày 30/12/2026. Thẻ và trang tỷ giá viết số theo ngôn ngữ đang chọn, như giá trên tin: tiếng Việt `4.770.000` và `1.500,5`; tiếng Trung, tiếng Anh `4,770,000` và `1,500.5`. Gõ kiểu nào ô cũng hiểu như trước. Tính lương, Chia tiền phòng, So chỗ gửi tiền và các ô số khi đăng tin vẫn viết `9,000` ở mọi ngôn ngữ; muốn đổi nốt thì phải sửa cả ô nhập (`js/ui/amount-input.js`) và các bài thử đang ghi kiểu số đó.
 
 ## Còn lại, chưa làm
 - Gọi AI bằng Claude (`ANTHROPIC_API_KEY`) vẫn có thể lâu hơn 145 giây mà trang quản trị chờ.
