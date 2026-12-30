@@ -158,6 +158,9 @@ if (hasFeature('sangNay')) route('/sang-nay', later('./pages/sang-nay.js', 'morn
 if (isDemo || hasFeature('thucDon')) route('/thuc-don', later('./pages/thuc-don.js', 'menuHomePage'));
 if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don', later('./pages/thuc-don.js', 'menuPage'));
 if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don/sua', later('./pages/thuc-don.js', 'menuEditPage'));
+// Mục tiêu của tôi và Macao của tôi: chạy hoàn toàn trên máy; theo cờ mucTieu, macaoCuaToi trong js/core/config.js.
+if (hasFeature('mucTieu')) route('/muc-tieu', later('./pages/muc-tieu.js', 'goalPage'));
+if (hasFeature('macaoCuaToi')) route('/macao-cua-toi', later('./pages/macao-cua-toi.js', 'myMacaoPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
@@ -169,7 +172,7 @@ const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
 const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
 // Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
-const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao|tuan-dau|lich-ca|phien-dich|chup-la-hieu|viet-thu|tieng-quang-moi-ngay|thiep|sang-nay)(?![a-z-])/;
+const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao|tuan-dau|lich-ca|phien-dich|chup-la-hieu|viet-thu|tieng-quang-moi-ngay|thiep|sang-nay|muc-tieu|macao-cua-toi)(?![a-z-])/;
 // Nút Đăng tin nổi ở các trang dạo xem tin (Chợ, danh mục, danh sách Mua bán, trang của mục Cộng đồng). Đời sống, Tôi, Tất cả chức năng và danh sách cửa hàng
 // không liên quan tới đăng tin: ở đó nút chỉ che nội dung. Trang có ô nhập hoặc thanh hành động cũng không có nút.
 const FAB = ['home', 'explore'];

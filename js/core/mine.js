@@ -1,7 +1,8 @@
-// Những gì giữ riêng trên máy này (riêng tìm kiếm có bật chuông thì có thêm một bản trong tài khoản, xem services/searches.js): tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền, ghi chú riêng cho từng tin. Không gửi đi đâu.
+// Những gì giữ riêng trên máy này (riêng tìm kiếm có bật chuông thì có thêm một bản trong tài khoản, xem services/searches.js): tin vừa xem, tìm kiếm đã lưu, bảng chia tiền phòng, hạn giấy tờ, bảng so chỗ gửi tiền, mục tiêu gửi tiền về, ghi chú riêng cho từng tin. Không gửi đi đâu.
 // Tách theo người đăng nhập, để hai người dùng chung một máy không thấy của nhau.
 import { readStore, writeStore } from './storage.js';
 import { touch } from './fresh.js';
+import { cleanGoal } from './muc-tieu.js';
 import { getUser } from '../services/session.js';
 
 const LIMIT = { seen: 30, searches: 10, papers: 20, notes: 200, senNotes: 5 };
@@ -49,6 +50,10 @@ export const MAX_PAPERS = LIMIT.papers;
 export const readPapers = () => list('papers').filter((p) => typeof p?.id === 'string' && /^\d{4}-\d\d-\d\d$/.test(p.date) && !Number.isNaN(Date.parse(p.date))).map((p) => ({ id: p.id, kind: String(p.kind), date: p.date, name: String(p.name ?? '') })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 export const writePapers = (all) => writeStore(keyOf('papers'), all);
 
+/* Mục tiêu của tôi: một mục tiêu và sổ các lần gửi về (core/muc-tieu.js). null là chưa đặt hoặc đã xóa. */
+export const readGoal = () => cleanGoal(readStore(keyOf('goal'), null));
+export const writeGoal = (goal) => writeStore(keyOf('goal'), goal);
+
 /* Ghi chú riêng cho tin: { id, text }, mới sửa đứng đầu. Quá 200 thì bỏ cái cũ nhất. */
 export const NOTE_LENGTH = 500;
 export const MAX_NOTES = LIMIT.notes;
@@ -75,4 +80,4 @@ export function addSenNote(text) {
 export const clearSenNotes = () => writeStore(keyOf('senNotes'), []);
 
 /** Xóa tài khoản: không để lại gì của người đó trên máy. */
-export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit', 'notes', 'senNotes'].forEach((name) => writeStore(keyOf(name, userId), null));
+export const clearMine = (userId) => ['seen', 'searches', 'split', 'papers', 'remit', 'notes', 'senNotes', 'goal'].forEach((name) => writeStore(keyOf(name, userId), null));
