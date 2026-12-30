@@ -4,7 +4,7 @@ import { html, setInvalid } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { formatDateTime, timeAgo, NUMBER_LOCALE } from '../core/format.js';
 import { readAmount, writeAmount, amountError, MAX_AMOUNT } from '../core/amount.js';
-import { FOREIGN, HOME, SOURCE, vndPer, rate, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
+import { FOREIGN, HOME, SOURCE, homeCode, saveHome, vndPer, rate, getRates, checkRates, refreshRates, retryAfterOnline, onRates } from '../services/rates.js';
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 
@@ -12,9 +12,9 @@ const SYMBOL = { MOP: 'P', HKD: 'HK$', CNY: '¥', USD: '$' };
 const prefs = readStore('ratesView', {});
 // amount: kết quả đọc ô người dùng gõ. Ô VND luôn được tính từ đây.
 // Mọi số trên thẻ viết theo ngôn ngữ đang dùng, như giá trên tin: tiếng Việt 3.180,5 và 4.770.000; tiếng Trung, tiếng Anh 3,180.5 và 4,770,000.
-// to: tiền nhận ở quê nhà. Mặc định tiền Việt; người Philippines, Indonesia chọn peso, rupiah một lần là máy nhớ.
-const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', to: HOME.includes(prefs.to) ? prefs.to : 'VND', open: prefs.open === true, amount: readAmount('100', true) };
-const remember = () => writeStore('ratesView', { code: view.code, to: view.to, open: view.open });
+// to: tiền nhận ở quê nhà (homeCode): theo lựa chọn đã nhớ, chưa chọn thì theo ngôn ngữ giao diện.
+const view = { code: FOREIGN.includes(prefs.code) ? prefs.code : 'MOP', to: homeCode(), open: prefs.open === true, amount: readAmount('100', true) };
+const remember = () => writeStore('ratesView', { ...readStore('ratesView', null), code: view.code, open: view.open });
 const homeValue = (data, code) => new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: code === 'PHP' ? 2 : 0 }).format(rate(data, 'MOP', code));
 
 const boardValue = (data, code) => new Intl.NumberFormat(NUMBER_LOCALE, vndPer(data, code) < 10000 ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(vndPer(data, code));
@@ -136,6 +136,7 @@ async function onRefresh() {
 /** full: trang tỷ giá riêng, phần chi tiết luôn mở. */
 export function mountRates(root, full = false) {
   always = full;
+  view.to = homeCode(); // có thể vừa đổi ở Tính lương hay So chỗ gửi tiền
   card = root.querySelector('[data-rates]');
   card.addEventListener('click', (e) => {
     const el = e.target.closest('button');
@@ -151,7 +152,7 @@ export function mountRates(root, full = false) {
   card.addEventListener('compositionend', (e) => { if (e.target.dataset.amount === 'foreign') onAmount(e.target); });
   card.addEventListener('change', (e) => {
     if (e.target.matches('[data-currency]')) { view.code = e.target.value; remember(); paint(); }
-    if (e.target.matches('[data-home]')) { view.to = e.target.value; remember(); paint(); }
+    if (e.target.matches('[data-home]')) { view.to = e.target.value; saveHome(view.to); paint(); }
     // Rời ô: viết lại số hợp lệ theo ngôn ngữ đang dùng (1.500,50 hoặc 1,500.50). Số sai giữ nguyên để người dùng tự sửa.
     if (e.target.dataset.amount === 'foreign') paintConverter(getRates().data, false);
   });

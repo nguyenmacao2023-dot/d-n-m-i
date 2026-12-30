@@ -38,6 +38,6 @@ export function splitBill({ rent = 0, bills = 0 }, days) {
   return days.map((_, i) => ({ rent: rents[i], bills: shared[i], total: Math.round((rents[i] + shared[i]) * STEP) / STEP }));
 }
 
-/** Tiền Việt người nhà nhận được ở từng nơi, nhiều nhất lên trước. amount là tất cả số tiền bỏ ra, phí trừ vào đó trước khi đổi. places: [{ name, rate, fee }]; nơi chưa có tỷ giá hoặc phí ăn hết tiền thì bỏ qua. */
-export const compareRemit = (amount, places) => places.filter((p) => p.rate > 0 && p.fee >= 0 && p.fee < amount)
-  .map((p) => ({ ...p, vnd: Math.floor(Math.round((amount - p.fee) * p.rate * 100) / 100) })).sort((a, b) => b.vnd - a.vnd);
+/** Tiền người nhà nhận được ở từng nơi (got), nhiều nhất lên trước. decimals: số lẻ của tiền quê nhà (peso 2, tiền Việt và rupiah 0). amount là tất cả số tiền bỏ ra, phí trừ vào đó trước khi đổi. places: [{ name, rate, fee }]; nơi chưa có tỷ giá hoặc phí ăn hết tiền thì bỏ qua. */
+export const compareRemit = (amount, places, decimals = 0) => places.filter((p) => p.rate > 0 && p.fee >= 0 && p.fee < amount)
+  .map((p) => ({ ...p, got: Math.floor(Math.round((amount - p.fee) * p.rate * 100) / 10 ** (2 - decimals)) / 10 ** decimals })).sort((a, b) => b.got - a.got);

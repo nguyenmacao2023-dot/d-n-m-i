@@ -79,8 +79,9 @@ test('tệp lịch: đủ ngày đầu cuối, có chuông, ghép lại dòng g�
 
 test('so chỗ gửi tiền: trừ phí trước khi đổi, xếp nhiều nhất lên trước, bỏ nơi chưa đủ số', () => {
   const list = compareRemit(1000, [{ name: 'A', rate: 3200, fee: 30 }, { name: 'B', rate: 3150, fee: 0 }, { name: 'C', rate: 0, fee: 0 }, { name: 'D', rate: 9999, fee: 1000 }]);
-  assert.deepEqual(list.map((r) => [r.name, r.vnd]), [['B', 3150000], ['A', 3104000]]);
-  assert.equal(compareRemit(0.3, [{ rate: 10, fee: 0 }])[0].vnd, 3, 'không hụt một đồng vì số lẻ của máy');
+  assert.deepEqual(list.map((r) => [r.name, r.got]), [['B', 3150000], ['A', 3104000]]);
+  assert.equal(compareRemit(0.3, [{ rate: 10, fee: 0 }])[0].got, 3, 'không hụt một đồng vì số lẻ của máy');
+  assert.equal(compareRemit(1000, [{ rate: 7.135, fee: 30 }], 2)[0].got, 6920.95, 'peso giữ hai số lẻ');
   assert.deepEqual(compareRemit(100, []), []);
 });
 

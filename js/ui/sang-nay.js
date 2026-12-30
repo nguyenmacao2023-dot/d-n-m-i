@@ -13,7 +13,7 @@ import { areaName } from '../core/config.js';
 import { isSeeking } from '../data/goi-y.js';
 import { eventsFrom } from '../data/holidays.js';
 import { getWeather, getForecast, checkWeather, onWeather, codeOf, skyOf } from '../services/weather.js';
-import { FOREIGN, HOME, getRates, checkRates, onRates } from '../services/rates.js';
+import { FOREIGN, getRates, checkRates, onRates, homeCode } from '../services/rates.js';
 import { searchListings } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { getArea } from './actions.js';
@@ -77,7 +77,8 @@ function ratesNow() {
   const history = keepRateDay(before, data);
   if (JSON.stringify(history) !== JSON.stringify(before)) writeStore(RATE_DAYS, history);
   const view = readStore('ratesView', {}); // đồng tiền người dùng đã chọn ở trang Tỷ giá (ui/rates.js)
-  return { code: FOREIGN.includes(view?.code) ? view.code : 'MOP', to: HOME.includes(view?.to) && data.rates[view.to] > 0 ? view.to : 'VND', today: { d: macaoDay(data.updatedAt), r: data.rates }, updatedAt: data.updatedAt, history };
+  const home = homeCode();
+  return { code: FOREIGN.includes(view?.code) ? view.code : 'MOP', to: data.rates[home] > 0 ? home : 'VND', today: { d: macaoDay(data.updatedAt), r: data.rates }, updatedAt: data.updatedAt, history };
 }
 function shiftNow(today) {
   const days = cleanBook(readStore('lich-ca', null)?.days);
