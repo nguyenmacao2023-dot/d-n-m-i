@@ -22,6 +22,9 @@ Việc còn lại và thứ tự áp dụng: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 | --- | --- | --- |
 | Vừa | Người bị chặn vẫn bình luận, theo dõi, làm điện thoại người chặn reo | `supabase/proposals/block_scope.sql`: đã chạy trên staging và Production ngày 25/12/2026 |
 | Thấp | Tệp trong thư mục con làm xóa tài khoản luôn lỗi | Sửa trong `supabase/functions/account/index.ts` (28/12/2026); cần triển khai lại hàm trên Production |
+| Vừa | Khách đọc được tên và vai trò của mọi thành viên qua `public_authors`, kể cả hồ sơ riêng tư | `supabase/proposals/authors_private.sql`, chưa chạy ở đâu |
+| Vừa | Quán đã xác minh đổi số điện thoại, địa chỉ, ghim, nghề vẫn giữ dấu ✔ | `supabase/proposals/badge_reset.sql`, chưa chạy ở đâu |
+| Vừa (chỉ staging, nơi đã có đăng ẩn danh) | Bình luận ẩn danh gửi lại sau một lần gửi đứng tên mang cùng mã `client_id`, cột ai cũng đọc được; `private.anon_authors` chưa bật RLS | `supabase/proposals/anonymous_posts_kin.sql`, chưa chạy ở đâu |
 | Thấp | Tin bị ẩn: chủ xóa rồi đăng lại được | Chưa có; cần quyết định có chặn xóa như cửa hàng không |
 
 ## Trước khi áp dụng
