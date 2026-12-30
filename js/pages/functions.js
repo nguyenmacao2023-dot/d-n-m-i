@@ -12,6 +12,7 @@ import { cityCard, weatherAlert, mountTodayLine } from '../ui/today-line.js';
 import { gemLink, pageHead } from '../ui/sketch.js';
 import { senHelp, senTile } from '../ui/sen-giup.js';
 import { weekCard, mountWeekCard } from '../ui/tuan-dau.js';
+import { morningEntry, mountMorningEntry } from '../ui/sang-nay.js';
 import { clockIn } from '../core/format.js';
 import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
@@ -49,7 +50,8 @@ const toolTiles = () => [
   tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
   hasFeature('quangMoiNgay') && tile({ href: '#/tieng-quang-moi-ngay' }, badge('volume-2', 'green'), t('tq.title')),
   tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
-  tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short'))];
+  tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
+  hasFeature('sangNay') && tile({ href: '#/sang-nay' }, badge('m-sun', 'gold'), t('sn.title'))];
 
 /* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Ô có phần tử thứ năm là tên cờ: chỉ hiện khi tính năng đó đã mở. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
 const LIVING = [
@@ -67,6 +69,7 @@ export async function livingPage() {
   return {
     title: t('nav.living'), nav: 'living',
     body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
+      ${hasFeature('sangNay') && morningEntry()}
       ${cityCard()}${weatherAlert()}
       ${weekCard()}
       ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
@@ -75,6 +78,7 @@ export async function livingPage() {
     mount(root) {
       mountTodayLine(root);
       mountWeekCard(root);
+      mountMorningEntry(root);
       const clock = root.querySelector('[data-clocks]');
       const timer = setInterval(() => { if (clock.isConnected) clock.innerHTML = String(clocks()); else clearInterval(timer); }, 15000);
     },
