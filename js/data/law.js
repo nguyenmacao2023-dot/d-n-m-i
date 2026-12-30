@@ -1,6 +1,6 @@
 // Bài tóm tắt pháp luật và thủ tục, viết lại từ trang chính thức của cơ quan Macao. Đây KHÔNG phải nguyên văn và không phải tư vấn pháp lý.
 // Quy tắc: mỗi ý phải có trong trang nguồn đã đọc; `checked` là ngày đọc nguồn; đổi luật thì sửa bài cũ, không viết bài thứ hai trái nhau. Xem docs/KHAM-PHA-MACAO.md.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { ARTICLES_VN } from './law-vn.js';
 import { ARTICLES_LIFE } from './law-doi-song.js';
 import { ARTICLES_ASKED } from './law-hay-hoi.js';

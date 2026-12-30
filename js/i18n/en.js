@@ -1534,6 +1534,8 @@ export default {
   'account.demoBio': 'Sample account for trying out the app.',
   'notif.available': '{name} is available now.',
   'lang.note': 'Posts, product names and shop names stay as their authors wrote them.',
+  'lang.auto': 'Follow my phone\'s language',
+  'lang.autoNow': 'Your phone is set to {device}, so the app uses {name}.',
   'rates.title': 'Reference rates',
   'rates.refresh': 'Refresh rates',
   'rates.loading': 'Loading rates…',

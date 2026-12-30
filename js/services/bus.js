@@ -1,6 +1,6 @@
 // Tuyến và trạm xe buýt Macao: tải assets/data/bus.json một lần khi mở trang, rồi tìm ngay trên máy.
 // Đây là giờ THEO LỊCH. Không có vị trí xe hay phút chờ thật, nên không hàm nào ở đây được tính "còn mấy phút".
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { fold } from '../core/format.js';
 import { NAMES } from '../data/bus-names.js';
 import { PERIODS, CHANGES, toTraditional } from '../data/bus-text.js';

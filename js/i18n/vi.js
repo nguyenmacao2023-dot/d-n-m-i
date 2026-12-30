@@ -1534,6 +1534,8 @@ export default {
   'account.demoBio': 'Tài khoản mẫu để xem thử giao diện.',
   'notif.available': '{name} đang còn món.',
   'lang.note': 'Bài viết, tên hàng và tên cửa hàng giữ nguyên như người đăng đã viết.',
+  'lang.auto': 'Theo ngôn ngữ của máy',
+  'lang.autoNow': 'Máy đang để {device}, nên app dùng {name}.',
   'rates.title': 'Tỷ giá tham khảo',
   'rates.refresh': 'Làm mới tỷ giá',
   'rates.loading': 'Đang tải tỷ giá…',

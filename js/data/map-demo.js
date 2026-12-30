@@ -1,7 +1,7 @@
 // DỮ LIỆU THỬ NGHIỆM cho Bản đồ Macao. Không nơi nào dưới đây có thật; tọa độ chỉ là điểm bất kỳ trong khu vực.
 // Chỉ hiện ở máy lập trình, bản Preview và chế độ Xem thử (xem showDemo trong js/services/vn-map.js), luôn kèm nhãn "Dữ liệu thử nghiệm".
 // Không ghi số điện thoại, đánh giá hay dấu xác minh ở đây.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 const at = { vi: 0, 'zh-CN': 1, en: 2 }[lang] ?? 0;
 const row = (id, kind, area, lat, lng, name, about, more = {}) => ({ id: `mau-${id}`, kind, area, lat, lng, name: name[at], about: about[at], address: '', ...more });
 export const DEMO_PLACES = [

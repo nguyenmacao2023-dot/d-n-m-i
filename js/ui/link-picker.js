@@ -1,5 +1,5 @@
 // Bảng "Bạn muốn giới thiệu gì?": chọn một mục trong chợ để gắn vào bình luận hoặc tin nhắn. Gắn được của mình và của người khác.
-import { t, term, lang } from '../core/i18n.js';
+import { t, term, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html } from '../core/html.js';
 import { areaName } from '../core/config.js';
 import { fold, wordsOf } from '../core/format.js';
