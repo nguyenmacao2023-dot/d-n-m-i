@@ -1,15 +1,17 @@
-// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi), tem dán cửa (#/to-roi/tem-cua-hang/:id, #/to-roi/tem-ban-do/:id) và trang mời bạn bè (#/moi-ban-be).
+// Tờ rơi có mã QR (#/to-roi/tin/:id, #/to-roi/cua-hang/:id, #/to-roi/ung-dung/moi), tem dán cửa (#/to-roi/tem-cua-hang/:id, #/to-roi/tem-ban-do/:id), tờ mời quán (#/to-roi/moi-quan/:id) và trang mời bạn bè (#/moi-ban-be).
 // Tờ rơi vẽ ngay trên máy, không gửi gì đi đâu. Trong ảnh không có số điện thoại, tên địa điểm hay vị trí ghim của tin.
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { qrPath } from '../core/qr.js';
 import { wrap } from '../core/ngat-dong.js';
-import { areaName } from '../core/config.js';
+import { areaName, isDemo } from '../core/config.js';
 import { getCategory, isWanted } from '../data/categories.js';
 import { getListing, getStore } from '../services/marketplace.js';
 import { installState } from '../services/install.js';
 import { getPlace, canStick } from '../services/places.js';
 import { getUser } from '../services/session.js';
+import { canClaim, claimState } from '../services/quan.js';
+import { demoPlaces, fromPlace } from '../services/vn-map.js';
 import { shareUrl } from '../ui/actions.js';
 import { plainPrice } from '../ui/advert.js';
 import { icon } from '../ui/icons.js';
@@ -157,8 +159,44 @@ async function stickerPage(find, id) {
   };
 }
 
+/* Tờ mời quán: quản trị viên in ra, mang tới một quán đã có trên bản đồ nhưng chưa có chủ trên web. Mã QR dẫn tới trang của quán, ở đó có nút "Đây là quán của tôi".
+   Chữ luôn là tiếng Việt và tiếng Trung giản thể, không theo ngôn ngữ đang chọn: chủ quán là người Việt hoặc người Hoa. Chỉ có tên quán và mã QR, không có số điện thoại hay địa chỉ. */
+const INVITE_WORDS = {
+  vi: ['Quán của anh chị đã có trang trên', 'Quét mã để xem trang của quán.', 'Bấm “Đây là quán của tôi” để nhận quán: sửa thông tin, thêm ảnh, xem bao nhiêu khách ghé. Miễn phí.'],
+  zh: ['贵店已登上澳门越南人社区网站', '扫码查看贵店的页面。', '点击“这是我的店”即可免费认领：更新资料、添加照片、查看有多少顾客浏览。'],
+};
+async function invitePlacePage(id) {
+  const title = t('invq.title');
+  const gone = (text) => ({ title, nav: null, body: html`${topBar({ title, back: `#/ban-do/${id}` })}${notFound(title, text)}` });
+  if (!isDemo && getUser()?.role !== 'admin') return gone(t('invq.only'));
+  const row = demoPlaces().find((x) => x.id === id) ?? await getPlace(id).then((x) => x && fromPlace(x));
+  if (!row || !canClaim(row)) return gone(t('invq.gone'));
+  if ((await claimState(id))?.claimed) return gone(t('invq.taken'));
+  const url = shareUrl(`#/ban-do/${id}`);
+  const { size, d } = qrPath(url);
+  const [vi, zh] = [INVITE_WORDS.vi, INVITE_WORDS.zh];
+  return {
+    title, nav: null,
+    body: html`${topBar({ title, back: `#/ban-do/${id}` })}<div class="flyer to-moi-trang">
+      <div class="to-moi"><div class="to-moi-mat">
+        <p class="to-moi-dau"><img src="assets/brand/icon.svg" alt="">Chợ Việt Macao</p>
+        <p class="to-moi-ten">${row.name}</p>
+        <p class="to-moi-loi" lang="vi">${vi[0]} <b>Chợ Việt Macao</b></p>
+        <p class="to-moi-loi" lang="zh-Hans">${zh[0]}</p>
+        <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${t('tem.qr')}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>
+        <div class="to-moi-cach"><p lang="vi"><b>${vi[1]}</b> ${vi[2]}</p><p lang="zh-Hans"><b>${zh[1]}</b>${zh[2]}</p></div>
+        <p class="to-moi-meo"><img src="assets/brand/sen-chao.svg" alt=""><span>${new URL(url).host}</span></p>
+      </div></div>
+      <button class="btn btn-primary btn-block" data-print>${icon('download')}${t('invq.print')}</button>
+      <p class="muted small">${t('invq.hint')}</p>
+      <button class="btn btn-quiet btn-block" data-action="copy" data-text="${url}">${icon('copy')}${t('share.copy')}</button></div>`,
+    mount(root) { root.querySelector('[data-print]').addEventListener('click', () => window.print()); },
+  };
+}
+
 let last = '';
 export async function flyerPage({ kind, id }) {
+  if (kind === 'moi-quan') return invitePlacePage(id);
   if (Object.hasOwn(STICKERS, kind)) return stickerPage(STICKERS[kind], id);
   const o = Object.hasOwn(SOURCES, kind) ? await SOURCES[kind](id) : null;
   if (!o) return { title: t('flyer.title'), nav: null, body: html`${topBar({ title: t('flyer.title') })}${notFound(t('flyer.title'), t('flyer.gone'))}` };

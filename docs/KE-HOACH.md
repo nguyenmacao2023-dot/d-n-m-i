@@ -181,6 +181,14 @@ File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lê
 - Tin bị ẩn, đã bán hoặc hết hạn thì lời báo tự gỡ. Đã chặn nhau thì không báo.
 - Quản trị viên mở trang cửa hàng, bấm **Cấp huy hiệu xác minh** sau khi tự kiểm tra chủ, số điện thoại, địa chỉ; gỡ ở cùng chỗ. Quyền được kiểm tra ở máy chủ, chủ cửa hàng không tự cấp được. Đổi tên cửa hàng thì huy hiệu tự mất.
 
+## Trang quán làm sẵn (30/12/2026)
+
+- **Quán của bạn tuần này** (`#/quan-cua-toi/tuan`, cờ `baoCaoQuan`, đã bật): lượt xem, bấm gọi, hỏi đường của 7 ngày và hơn kém 7 ngày trước, đọc từ bảng `store_stats` đã có. Dưới 5 lượt xem thì không hiện con số, chỉ cách có thêm khách. "Sen gợi ý" là chữ soạn sẵn theo luật trong `js/core/bao-cao-quan.js`, không dùng AI.
+- **Khách đọc bằng tiếng gì** (cờ `ngonNguKhach`, còn tắt): cần `supabase/proposals/bao_cao_quan.sql` (thêm cột `store_stats.langs` và hàm `log_store_lang`; chỉ con số gộp theo ngày, không ghi ai đã xem).
+- **Nhận quán** (`#/nhan-quan/:id`, cờ `nhanQuan`, còn tắt): cần `supabase/proposals/nhan_quan.sql`. Chủ quán gửi số điện thoại của quán, quản trị viên gọi xác nhận rồi duyệt ở Quản trị → Đơn xin. Không tự gắn. Cùng cờ: **tờ mời quán** (`#/to-roi/moi-quan/:id`) để quản trị viên in mang tới quán.
+- **Chưa làm: tự gửi báo cáo mỗi sáng thứ Hai.** Cách nối về sau: (1) một hàm `private.store_week_push()` chạy bằng `pg_cron` như `v17-expire-listings` (`cron.schedule('v17-store-week', '0 1 * * 1', ...)`, tức 9 giờ sáng thứ Hai giờ Macao), với mỗi cửa hàng chưa ẩn có từ 5 lượt xem trong 7 ngày thì thêm một dòng thông báo loại mới (ví dụ `store_week`) cho chủ quán; (2) thêm chữ của loại đó vào `WORDS` trong `supabase/functions/push/index.ts` (không có thì không được đẩy) và trong trang Thông báo, bấm vào thì mở `#/quan-cua-toi/tuan?quan=<id>`; (3) quán dưới ngưỡng thì không gửi, để khỏi báo "tuần này 2 người xem". Cần một đề xuất database riêng có bài thử, chưa viết.
+- Chưa có thông báo cho người gửi khi yêu cầu nhận quán được duyệt hay bị từ chối: họ mở lại trang nhận quán để xem.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người

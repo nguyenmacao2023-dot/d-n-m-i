@@ -149,6 +149,9 @@ if (hasFeature('luaDao')) route('/kiem-tra-lua-dao', later('./pages/lua-dao.js',
 if (hasFeature('quangMoiNgay')) route('/tieng-quang-moi-ngay', later('./pages/tieng-quang.js', 'quangPage'));
 // Thiệp của Sen: chạy hoàn toàn trên máy; lối vào theo cờ thiepSen trong js/core/config.js.
 route('/thiep', later('./pages/thiep.js', 'thiepPage'));
+// Trang quán làm sẵn: báo cáo tuần của chủ cửa hàng (cờ baoCaoQuan) và "Nhận quán" cho nơi trên bản đồ chưa có chủ (cờ nhanQuan). Tờ mời quán nằm ở #/to-roi/moi-quan/:id.
+if (hasFeature('baoCaoQuan')) route('/quan-cua-toi/tuan', later('./pages/quan.js', 'weekPage'));
+if (hasFeature('nhanQuan')) route('/nhan-quan/:id', later('./pages/quan.js', 'claimPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();

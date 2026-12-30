@@ -51,11 +51,17 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    luaDao: trang Kiểm tra lừa đảo (#/kiem-tra-lua-dao); scam_reports.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật; tắt thì ẩn trang, mọi lối vào và mục duyệt trong Quản trị.
    quangMoiNgay: trang Tiếng Quảng mỗi ngày (#/tieng-quang-moi-ngay), chạy hoàn toàn trên máy người dùng, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
    thiepSen: trang Thiệp của Sen (#/thiep), vẽ thiệp chúc bằng canvas ngay trên máy, không cần database nên bật sẵn; tắt thì ẩn mọi lối vào. */
-const LIVE_READY = { dichCong: false, dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false, quangMoiNgay: true, thiepSen: true };
+const LIVE_READY = { dichCong: false, dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: false, nhanQuan: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 /* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
    baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật. */
 Object.assign(LIVE_READY, { baoBao: false });
+
+/* Trang quán làm sẵn và báo cáo tuần: ba cờ cuối của LIVE_READY.
+   baoCaoQuan: trang "Quán của bạn tuần này" (#/quan-cua-toi/tuan) cho chủ cửa hàng: lượt xem, bấm gọi, hỏi đường 7 ngày, so với 7 ngày trước, và Sen gợi ý soạn sẵn.
+     Chỉ đọc store_stats của merchant_pages.sql (đã có trên Production ngày 28/12/2026) nên bật sẵn.
+   ngonNguKhach: phần "Khách đọc bằng tiếng gì" của trang đó; cần bao_cao_quan.sql (thêm cột langs và hàm log_store_lang), CHƯA chạy ở đâu. Tắt thì trang vẫn đủ ba con số, chỉ thiếu phần này.
+   nhanQuan: nút "Đây là quán của tôi" ở nơi trên bản đồ chưa có chủ, mục duyệt trong Quản trị và tờ mời quán; cần nhan_quan.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật. */
 
 /** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
 export const paysByMonth = (category) => category === 'viec-lam' && hasPayMonth && hasFeature('luongThang');

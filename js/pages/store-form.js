@@ -8,6 +8,7 @@ import { navigate, goBack, refresh } from '../core/router.js';
 import { getUser, loadProfile, canOpenStore, AuthRequiredError } from '../services/session.js';
 import { getStore, listMyStores, saveStore } from '../services/marketplace.js';
 import { validateStore, readPin, LIMITS, STORE_TYPES, STORE_LINKS } from '../services/rules.js';
+import { hasWeekReport } from '../services/quan.js';
 import { openLogin } from '../ui/auth.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
@@ -33,7 +34,7 @@ export async function myStoresPage() {
   return page(html`<div class="row-list">${stores.map((s) => html`<div class="managed"><article class="store-row">${storeAvatar(s)}
       <div class="store-row-body"><h2><a class="stretched" href="#/cua-hang/${s.id}">${storeName(s)}</a></h2><p>${term(s.storeType)}${s.isOpen !== null && ' · '}${openState(s)}</p></div></article>
       ${s.isHidden && notice(t('store.hidden'))}
-      <div class="managed-actions"><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}</div></div>`)}</div>
+      <div class="managed-actions"><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}${!s.isHidden && hasWeekReport() && html`<a class="btn btn-small btn-quiet" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('sparkles')}${t('bq.link')}</a>`}</div></div>`)}</div>
     ${can && (stores.length < LIMITS.stores ? html`<a class="btn btn-primary btn-block" href="#/mo-cua-hang">${icon('plus')}${t('store.open')}</a>` : notice(t('store.limit')))}`);
 }
 

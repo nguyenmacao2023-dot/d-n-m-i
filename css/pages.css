@@ -711,3 +711,82 @@ p.store-place { cursor: default; }
 .thiep-do .btn { flex: 1 1 130px; min-height: 48px; }
 .thiep-do [aria-disabled=true] { opacity: .6; }
 .thiep > .btn-block { margin-top: 10px; }
+/* Trang quán làm sẵn: báo cáo tuần của chủ cửa hàng (.bq), nhận quán (.cl) và tờ mời quán (.to-moi). Khối riêng để gộp nhánh cho êm. */
+.bq, .cl { display: grid; gap: 12px; max-width: 560px; margin: 0 auto; }
+.bq > *, .cl > * { margin-top: 0; margin-bottom: 0; min-width: 0; }
+.bq { --c0: #08764d; --c1: #b7791f; --c2: #2b6cd9; --c3: #c2410c; --c4: #7c3aed; }
+:root[data-dark] .bq { --c0: #4fd1a1; --c1: #f2c14e; --c2: #7fb0ff; --c3: #ff9d6b; --c4: #c4a5ff; }
+.bq-pick { margin-bottom: 0; }
+.bq-hero { display: flex; align-items: center; gap: 12px; }
+.bq-hero img { flex: none; width: 76px; height: 76px; }
+.bq-hero > div { min-width: 0; }
+.bq-hero h2 { font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.bq-shop { color: var(--text-2); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.bq-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bq-nums div { display: flex; flex-direction: column; gap: 2px; padding: 12px 6px; border: 1px solid var(--line); border-radius: var(--radius, 16px); background: var(--surface); text-align: center; }
+.bq-nums dt { order: 2; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.bq-nums dd { order: 1; margin: 0; }
+.bq-nums dd b { color: var(--accent); font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.bq-nums .bq-delta { order: 3; margin-top: 4px; color: var(--text-2); font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.bq-nums .bq-up { color: var(--accent); font-weight: 600; }
+.bq-days { display: flex; align-items: flex-end; gap: 6px; height: 56px; padding: 0 4px; }
+.bq-days i { flex: 1; min-width: 0; border-radius: 4px 4px 0 0; background: var(--accent); opacity: .85; }
+.bq-days i:last-child { opacity: 1; }
+.bq-days-note { margin-top: -6px; font-size: 14px; text-align: center; }
+.bq-langs, .bq-tips, .bq-grow, .cl-how, .cl-ask { display: grid; gap: 10px; padding: 14px 16px; }
+.bq-langs h2, .bq-tips h2, .bq-grow h2, .cl-how h2, .cl-ask h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.bq-bar { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 7px; }
+.bq-bar i { min-width: 4px; }
+.bq-c0 { background: var(--c0); } .bq-c1 { background: var(--c1); } .bq-c2 { background: var(--c2); } .bq-c3 { background: var(--c3); } .bq-c4 { background: var(--c4); }
+.bq-langs ul { display: grid; gap: 6px; }
+.bq-langs li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; }
+.bq-langs li i { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.bq-langs li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bq-langs li b { font-variant-numeric: tabular-nums; }
+.bq-note, .cl-note { font-size: 14px; }
+.bq-tips { border-left: 5px solid var(--accent); }
+.bq-tips ul { display: grid; gap: 14px; }
+.bq-tips li { display: grid; gap: 8px; min-width: 0; }
+.bq-tips li p { font-size: 16px; overflow-wrap: anywhere; }
+.bq-tips li + li { padding-top: 14px; border-top: 1px solid var(--line); }
+.bq-grow p { color: var(--text-soft); font-size: 16px; }
+.bq-grow ol, .cl-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; list-style: decimal; font-size: 16px; }
+.bq-grow li, .cl-steps li { padding-left: 2px; overflow-wrap: anywhere; }
+.bq .btn-block, .cl .btn-block, .cl-ask .btn-block { margin-top: 0; }
+.bq-stats-link { margin-top: 8px; }
+.cl-place { display: grid; gap: 2px; padding: 14px 16px; color: inherit; }
+.cl-place b { font-size: 18px; overflow-wrap: anywhere; }
+.cl-place span { font-size: 14px; overflow-wrap: anywhere; }
+.cl-how h2 .icon { color: var(--accent); }
+.cl-how > p { color: var(--text-soft); font-size: 16px; }
+.cl .form { display: grid; gap: 14px; }
+.cl-ask { margin: 12px 0; }
+.cl-ask > p { display: flex; gap: 8px; min-width: 0; font-size: 16px; }
+.cl-ask > p .icon { margin-top: 2px; color: var(--accent); }
+.cl-ask > p.muted { display: block; font-size: 15px; }
+.claim-card dl { display: grid; gap: 4px; margin: 8px 0; font-size: 15px; }
+.claim-card dl div { display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.claim-card dt { color: var(--text-2); }
+.claim-card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.claim-card .field { margin: 8px 0; }
+/* Tờ mời quán: khổ A5 đứng (in ở bề ngang 140mm thì 1cqw là 1,4mm). Màu cố định, không theo giao diện tối, như tem dán cửa. */
+.to-moi { container-type: inline-size; width: 100%; max-width: 140mm; margin: 0 auto; }
+.to-moi-mat { display: flex; flex-direction: column; align-items: center; gap: 2.6cqw; overflow: hidden; padding: 0 0 4cqw; border: 1.4cqw solid #08764d; border-radius: 5cqw; background: #fff; color: #13233a; text-align: center; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.to-moi-mat p { margin: 0; padding: 0 5cqw; overflow-wrap: anywhere; }
+.to-moi-mat .to-moi-dau { display: flex; align-items: center; justify-content: center; gap: 2cqw; align-self: stretch; padding: 3cqw 2cqw; border-bottom: 1.2cqw solid #ffc93c; background: #08764d; color: #fff; font-size: 6cqw; font-weight: 700; }
+.to-moi-dau img { width: 8cqw; height: 8cqw; }
+.to-moi-mat .to-moi-ten { margin-top: 1cqw; font-size: 8.4cqw; font-weight: 700; line-height: 1.2; }
+.to-moi-loi { font-size: 4.4cqw; }
+.to-moi-loi[lang^=zh], .to-moi-cach [lang^=zh] { font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; }
+.to-moi-loi b { color: #08764d; }
+.to-moi-mat svg { flex: none; width: 46cqw; height: 46cqw; margin: 1cqw 0; }
+.to-moi-cach { display: grid; gap: 2cqw; font-size: 3.9cqw; }
+.to-moi-cach b { color: #08764d; }
+.to-moi-mat .to-moi-meo { display: flex; align-items: center; justify-content: center; gap: 2cqw; color: #33445b; font-size: 3.4cqw; font-weight: 600; }
+.to-moi-meo img { width: 11cqw; height: 11cqw; }
+@media print {
+  body:has(.to-moi) > :not(#main), #main:has(.to-moi) > :not(.to-moi-trang), .to-moi-trang > :not(.to-moi) { display: none !important; }
+  html:has(.to-moi), body:has(.to-moi) { min-height: 0; margin: 0; padding: 0; background: #fff; }
+  #main:has(.to-moi), .to-moi-trang { display: block; min-height: 0; max-width: none; margin: 0; padding: 0; }
+  .to-moi { width: 140mm; max-width: none; margin: 0; break-inside: avoid; }
+}

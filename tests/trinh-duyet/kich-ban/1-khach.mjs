@@ -70,8 +70,8 @@ export default [
       await page.locator('#sheet[open]').waitFor({ state: 'detached' });
       x.same(await page.evaluate(() => location.hash), hash, `Đóng bảng mời thì phải ở nguyên trang (${action})`);
     }
-    // log_store_hit chỉ đếm lượt xem cửa hàng cho chủ quán, không ghi gì dưới tên khách.
-    x.same(x.s.log.filter((r) => ['POST', 'PATCH', 'DELETE'].includes(r.method) && !/rpc\/(listing_contact|log_store_hit)|auth\/v1/.test(r.path)).map((r) => r.path), [], 'Khách không được gửi yêu cầu ghi');
+    // log_store_hit chỉ đếm lượt xem cửa hàng cho chủ quán, không ghi gì dưới tên khách. log_store_lang cũng vậy: chỉ cộng một vào ngôn ngữ giao diện đang dùng.
+    x.same(x.s.log.filter((r) => ['POST', 'PATCH', 'DELETE'].includes(r.method) && !/rpc\/(listing_contact|log_store_hit|log_store_lang)|auth\/v1/.test(r.path)).map((r) => r.path), [], 'Khách không được gửi yêu cầu ghi');
   }],
   ['bấm Tin nhắn ở thanh dưới: mời đăng nhập rồi đi tiếp; bấm Đăng tin thì chọn cách đăng rồi mở biểu mẫu ngay', async (x) => {
     const page = await x.open('#/');
