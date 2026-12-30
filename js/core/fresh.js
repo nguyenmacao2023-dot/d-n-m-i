@@ -21,3 +21,16 @@ export function recallShot(hash, who) {
   const shot = shots.get(hash);
   return shot && shot.writes === writes && shot.who === who && Date.now() - shot.at < MAX_AGE ? shot : null;
 }
+
+// Tin rao vừa hiện trong một danh sách: bấm vào thì trang tin vẽ ngay bằng bản này trong lúc hỏi bản mới (pages/listing.js).
+// Cùng luật với bản giữ lại: có lượt ghi chen vào, đổi người hoặc quá hạn thì thôi. Lấy ra là hết, không dùng hai lần.
+const rows = new Map();
+export function keepRows(list, who) {
+  for (const row of list) { rows.delete(row.id); rows.set(row.id, { row, who, writes, at: Date.now() }); }
+  while (rows.size > 200) rows.delete(rows.keys().next().value);
+}
+export function takeRow(id, who) {
+  const kept = rows.get(id);
+  rows.delete(id);
+  return kept && kept.writes === writes && kept.who === who && Date.now() - kept.at < MAX_AGE ? kept.row : null;
+}

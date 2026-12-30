@@ -85,3 +85,18 @@ test('trang nào gắn sự kiện thẳng vào root dùng chung cũng phải k�
     });
   }
 });
+
+test('nối sẵn tới máy chủ dữ liệu: mỗi địa chỉ chính thức đúng database của nó như js/core/config.js, địa chỉ khác không nối đâu cả', async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+  const { HOSTS, databaseFor } = await import('../js/core/config.js');
+  const linked = (hostname) => {
+    const added = [];
+    vm.runInNewContext(script, { document: { documentElement: { dataset: {} }, head: { append: (l) => added.push(l) }, createElement: () => ({}) }, localStorage: { getItem: () => null }, location: { hostname }, Intl, Object, navigator: { languages: ['vi'] } });
+    return added;
+  };
+  for (const host of [...Object.keys(HOSTS).filter((h) => h.endsWith('.vercel.app')), 'd-n-m-i-git-main-nguyenmacao.vercel.app', 'd-n-m-i-tau.vercel.app.gia-mao.com', 'example.com']) {
+    const { url } = databaseFor(host);
+    assert.deepEqual(linked(host).map((l) => [l.rel, l.href, l.crossOrigin]), url ? [['preconnect', url, 'anonymous']] : [], host);
+  }
+  assert.deepEqual(linked('localhost'), [], 'máy lập trình không cần nối sẵn');
+});
