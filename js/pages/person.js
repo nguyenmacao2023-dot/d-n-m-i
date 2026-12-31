@@ -1,6 +1,6 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
-import { isDemo, PRESS_ID } from '../core/config.js';
+import { isDemo, PRESS_ID, SUPPORT_ID } from '../core/config.js';
 import { icon } from '../ui/icons.js';
 import { getUser } from '../services/session.js';
 import { formatDate, formatNumber } from '../core/format.js';
@@ -12,6 +12,8 @@ import { postCard, followAuthor, blockButton } from '../ui/social.js';
 
 /** Hai tab Tin đang đăng và Bài viết, mỗi tab tải từng phần. Không chọn tab thì mở tab có nội dung, ưu tiên tin đăng. */
 export async function personPage({ id }, query = {}) {
+  // Mã QR và link đã phát đi trỏ tới hồ sơ này: người lạ cần thấy chỗ hỏi và các mục, không phải một hồ sơ trống. Chủ tài khoản và quản trị viên vẫn xem hồ sơ thật.
+  if (id === SUPPORT_ID && !query.tab && getUser()?.role !== 'admin') return (await import('./ho-tro.js')).supportPage();
   const path = `/nguoi-dung/${id}`;
   const pageOf = (tab) => (query.tab === tab ? pageNumber(query.page) : 1);
   // Gọi cùng lúc; hồ sơ không có hoặc đang ẩn thì bỏ các phần này.

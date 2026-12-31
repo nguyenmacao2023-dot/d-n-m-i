@@ -26,7 +26,7 @@ const lasted = (s) => (s < 60 ? t('call.lastedS', { s }) : t('call.lasted', { m:
 const call = (m) => html`<div class="bubble-call ${!m.call.seconds && !m.isMine ? 'is-missed' : ''}">${icon('m-phone')}<span><b>${t(m.call.seconds ? 'call.voice' : m.isMine ? 'call.sentNoAnswer' : 'call.missed')}</b>${m.call.seconds > 0 && html`<small>${lasted(m.call.seconds)}</small>`}</span></div>`;
 /* Link của chính web trong tin thì thành thẻ, phần chữ còn lại giữ nguyên. */
 // Link về chính web (ví dụ trợ lý hỗ trợ chỉ tới một mục) thành nút mang tên của mục đó; địa chỉ dài không hiện ra.
-const PAGE_NAMES = { '/xe-buyt': 'open.bus', '/ty-gia': 'rates.title', '/phap-luat': 'dc.law.title', '/co-quan': 'dc.offices.title', '/cua-hang': 'stores.title', '/dang-tin': 'nav.post', '/tuan-dau': 'td.title', '/': 'nav.home' };
+const PAGE_NAMES = { '/xe-buyt': 'open.bus', '/ty-gia': 'rates.title', '/phap-luat': 'dc.law.title', '/co-quan': 'dc.offices.title', '/cua-hang': 'stores.title', '/dang-tin': 'nav.post', '/tuan-dau': 'td.title', '/ho-tro': 'support.title', '/': 'nav.home' };
 const pageName = (hash) => {
   const path = hash.slice(1).split('?')[0].replace(/(.)\/$/, '$1');
   if (path.startsWith('/phap-luat/')) return t('dc.law.title');

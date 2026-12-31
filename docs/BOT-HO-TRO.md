@@ -72,6 +72,14 @@ Vòng ba (31/12/2026), đã sửa thêm:
 - Khách hỏi hai chuyện thì được hai nút, mỗi nút một chuyện.
 - Khách kể chuyện khó khăn: câu đầu tiên là câu thông cảm.
 
+## Trang Hỗ trợ (`#/ho-tro`)
+
+- Nơi người mới tới từ mã QR hoặc link Facebook: chọn ngôn ngữ, tám ô xem ngay không cần tài khoản, bốn câu hỏi soạn sẵn và nút nhắn tin. Mã: `js/pages/ho-tro.js`.
+- Mã QR và link cũ (trỏ tới hồ sơ tài khoản hỗ trợ) tự mở trang này, **không phải in lại**. Quản trị viên vẫn thấy hồ sơ thật.
+- Câu soạn sẵn chỉ nằm trong ô nhắn, người dùng tự bấm gửi.
+- Đổi tài khoản hỗ trợ: sửa `SUPPORT_ID` trong `js/core/config.js` (mỗi database một mã).
+- Chưa có bot trên bản chính thì trang vẫn dùng được, tin nhắn tới thẳng hộp thư của bạn. Lúc đó khách vẫn bị giới hạn 2 tin mở đầu, cho tới khi chạy `bot_ho_tro_mo_dau.sql`.
+
 ## Nhật ký khi trục trặc
 
 Supabase > Edge Functions > `bao-chu` > Logs: `bao-chu bot_job 404` (chưa chạy tệp database), `bao-chu bot ai 4xx/5xx` (AI lỗi), `bao-chu bot_say 4xx/5xx` (không gửi được câu trả lời; thường do tài khoản quản trị viên bị khách chặn hoặc gửi quá nhanh).

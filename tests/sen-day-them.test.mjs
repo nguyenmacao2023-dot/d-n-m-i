@@ -105,7 +105,7 @@ const FACTS = [
   ['gửi tin nhắn rồi mà muốn sửa lại chữ', 'thu-hoi', /chưa thu hồi/], ['viết thêm giới thiệu về mình', 'doi-ten-anh', /Giới thiệu/], ['gửi chỗ mới mấy bữa chưa thấy hiện', 'them-cho', /duyệt/],
   ['sao tìm trên bản đồ không thấy quán em', 'len-ban-do', /xác minh/i], ['quán em nằm trong ngõ, ghim sao cho đúng', 'len-ban-do', /ghim/], ['bấm chỉ đường nhảy qua google map', 'chi-duong', /Google Maps/],
   ['sửa giờ mở cửa của một quán trên bản đồ', 'sai-dia-diem', /sai/], ['số điện thoại quán đó gọi không được', 'sai-dia-diem', /sai/], ['không cho hiện nội dung tin nhắn ở màn hình khóa', 'thong-bao', /màn hình khóa/],
-  ['bé phóng viên là người thật hả', 'bao-meo', /AI/], ['báo mèo là cái gì vậy', 'bao-meo', /AI/], ['thổ địa là gì', 'them-cho', /bản đồ/], ['góp ý cho app ở đâu', 'gap-quan-tri', /chưa có/],
+  ['bé phóng viên là người thật hả', 'bao-meo', /AI/], ['báo mèo là cái gì vậy', 'bao-meo', /AI/], ['thổ địa là gì', 'them-cho', /bản đồ/], ['góp ý cho app ở đâu', 'gap-quan-tri', /không có số điện thoại/],
   ['cần tìm người giữ em bé, viết ở chỗ nào', 'tin-can', /Đăng tin/i], ['đăng tin tìm đồ rơi', 'tin-can', /Đăng tin/i], ['đăng tìm bạn cùng phòng', 'tin-can', /Đăng tin/i], ['khách bấm vô link tin nó báo không còn', 'gia-han-tin', /60 ngày/],
   ['một ngày nổi được mấy lần', 'cho-noi', /một lượt/], ['đặt chuông báo phòng rồi mà không thấy báo', 'bao-tin-moi', /3 tiếng/], ['xem mấy cái chuông mình đã đặt', 'bao-tin-moi', /./], ['ai thấy em đang ở quán này', 'quanh-day', /./],
   ['dán nguyên bài cũ vô rồi nó tự chia ra hả', 'dang-ho', /tự chia/],

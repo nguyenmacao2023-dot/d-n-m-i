@@ -64,6 +64,7 @@ route('/danh-muc', functionsPage);
 route('/song-o-macao', livingPage);
 route('/danh-muc/:slug', categoryPage);
 route('/ty-gia', ratesPage);
+route('/ho-tro', later('./pages/ho-tro.js', 'supportPage'));
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
 route('/chia-tien', later('./pages/split.js', 'splitPage'));
 route('/giay-to', later('./pages/papers.js', 'papersPage'));
