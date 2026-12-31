@@ -1,8 +1,8 @@
 // So chỗ gửi tiền (#/so-gui-tien): nhập tỷ giá và phí từng nơi, xem nơi nào về tay nhiều tiền Việt nhất. Không giới thiệu nơi nào; số do người dùng nhập.
 import { t } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
-import { readPrice, amountError } from '../core/amount.js';
-import { formatNumber } from '../core/format.js';
+import { localPrice as readPrice, localText, amountError } from '../core/amount.js';
+import { formatPrice as formatNumber } from '../core/format.js';
 import { compareRemit } from '../core/pay.js';
 import { readRemit, writeRemit } from '../core/mine.js';
 import { FOREIGN, getRates, checkRates, onRates, toVnd } from '../services/rates.js';
@@ -20,8 +20,8 @@ const placeRow = (p, i, n, currency) => html`<fieldset class="remit-place" data-
   <div class="field-row two">${money('rate', t('remit.rate', { currency }), p.rate, i)}${money('fee', t('remit.fee', { currency }), p.fee, i)}</div></fieldset>`;
 const clean = (saved) => {
   const text = (v) => (typeof v === 'string' ? v.slice(0, 40) : '');
-  const places = (Array.isArray(saved?.places) ? saved.places : []).slice(0, MAX).map((p) => ({ name: text(p?.name), rate: text(p?.rate), fee: text(p?.fee) }));
-  return { amount: text(saved?.amount), currency: FOREIGN.includes(saved?.currency) ? saved.currency : 'MOP', places: places.length >= 2 ? places : [EMPTY, EMPTY] };
+  const places = (Array.isArray(saved?.places) ? saved.places : []).slice(0, MAX).map((p) => ({ name: text(p?.name), rate: localText(text(p?.rate)), fee: localText(text(p?.fee)) }));
+  return { amount: localText(text(saved?.amount)), currency: FOREIGN.includes(saved?.currency) ? saved.currency : 'MOP', places: places.length >= 2 ? places : [EMPTY, EMPTY] };
 };
 
 let paint = () => {};
@@ -31,7 +31,7 @@ export async function remitPage() {
   const start = clean(readRemit());
   return {
     title: t('remit.title'), nav: 'home',
-    body: html`${topBar({ title: t('remit.title') })}
+    body: html`${topBar({ title: t('remit.short') })}
       <form class="form card tool-form" novalidate data-remit>
         <div class="field-row"><label class="field" data-field="amount"><span>${t('remit.amount')}</span><input name="amount" type="text" inputmode="decimal" autocomplete="off" maxlength="20" value="${start.amount}" aria-describedby="err-amount"><em class="error" id="err-amount"></em></label>
           <label class="field"><span>${t('field.currency')}</span><select name="currency">${FOREIGN.map((c) => html`<option ${c === start.currency ? 'selected' : ''}>${c}</option>`)}</select></label></div>
@@ -52,15 +52,15 @@ export async function remitPage() {
         const v = read();
         const { data } = getRates();
         const amount = readPrice(v.amount);
-        check(form.elements.amount, 'err-amount', amountError(amount.error));
+        check(form.elements.amount, 'err-amount', amountError(amount.error, '', true));
         const usual = data ? toVnd(data, v.currency, 1) : 0;
         const rows = v.places.map((p, i) => {
           const el = box.children[i];
           const rate = readPrice(p.rate);
           const fee = readPrice(p.fee);
           const isFar = Boolean(usual && rate.value > 0 && Math.abs(rate.value / usual - 1) > FAR);
-          check(el.querySelector('[name=rate]'), `err-rate-${i}`, amountError(rate.error) || (isFar ? t('remit.far', { rate: formatNumber(Math.round(usual)) }) : ''));
-          check(el.querySelector('[name=fee]'), `err-fee-${i}`, amountError(fee.error) || (amount.value && fee.value >= amount.value ? t('remit.feeBig') : ''));
+          check(el.querySelector('[name=rate]'), `err-rate-${i}`, amountError(rate.error, '', true) || (isFar ? t('remit.far', { rate: formatNumber(Math.round(usual)) }) : ''));
+          check(el.querySelector('[name=fee]'), `err-fee-${i}`, amountError(fee.error, '', true) || (amount.value && fee.value >= amount.value ? t('remit.feeBig') : ''));
           return { name: nameOf(p, i), rate: rate.value ?? 0, fee: fee.value ?? 0, isBad: Boolean(rate.error || fee.error) };
         });
         const out = root.querySelector('[data-result]');

@@ -18,8 +18,8 @@ if (LANG) {
   set('fetch', async () => { throw new TypeError('bài thử không gọi mạng'); });
   console.warn = () => {};
   await (await import('../js/core/i18n.js')).loadLanguage();
-  const { readAmount, writeAmount, amountError } = await import('../js/core/amount.js');
-  const { formatPrice } = await import('../js/core/format.js');
+  const { readAmount, writeAmount, amountError, localAmount, localText } = await import('../js/core/amount.js');
+  const { formatPrice, formatDistance, formatTenth } = await import('../js/core/format.js');
   const { dataAnswer } = await import('../js/services/sen-du-lieu.js');
   const typed = ['1500.5', '1.500,5', '1,500.5', '4770000', '0.0774', '0,5', '12', '1 234 567,89'];
   const values = [0, 0.4, 0.0774, 12, 999.99, 1000, 1234.5, 4770000, 999999999999];
@@ -32,6 +32,9 @@ if (LANG) {
     plainStyle: [readAmount('1500.5').text, writeAmount(1234.5, 2), writeAmount(4770000, 0), amountError('tooLarge')],
     max: amountError('tooLarge', 'VND', true),
     price: formatPrice(3180),
+    tool: [localAmount('9000').text, localText('9000'), localText('1234.5'), localText(''), readAmount(localAmount('1234.5').text).value],
+    far: [formatDistance(3), formatDistance(456), formatDistance(1234)],
+    tenth: formatTenth(21),
     sen: [(await dataAnswer('500 pataca bằng bao nhiêu tiền việt'))?.content, (await dataAnswer('2 triệu bằng bao nhiêu mop'))?.content],
   }));
   process.exit(0);
@@ -70,4 +73,15 @@ for (const lang of ['en', 'zh-CN']) {
 }
 test('ô nhập của Tính lương, Chia tiền, đăng tin không đổi: không bật local thì vẫn 1,500.50 ở mọi ngôn ngữ', () => {
   for (const lang of ['vi', 'en']) assert.deepEqual(run(lang).plainStyle.slice(0, 3), ['1,500.5', '1,234.50', '4,770,000'], lang);
+});
+
+test('Công cụ tiền, quãng đường, nhiệt độ: số viết đúng kiểu của năm ngôn ngữ; tiếng Indonesia dùng dấu chấm như tiếng Việt', () => {
+  for (const lang of ['vi', 'id', 'zh-CN', 'en', 'tl']) {
+    const r = run(lang);
+    const dot = ['vi', 'id'].includes(lang);
+    assert.deepEqual(r.tool, dot ? ['9.000', '9.000', '1.234,5', '', 1234.5] : ['9,000', '9,000', '1,234.5', '', 1234.5], lang);
+    assert.deepEqual(r.far, ['10 m', '460 m', dot ? '1,2 km' : '1.2 km'], lang);
+    assert.equal(r.tenth, dot ? '21,0' : '21.0', lang);
+    assert.ok(r.back && r.read.every(([, , same]) => same), `${lang}: số viết lại phải đọc ra đúng giá trị cũ`);
+  }
 });

@@ -13,7 +13,7 @@ export const MAX_AMOUNT = 999999999999;
 const DECIMAL = /^(?:\d{1,2})$/;
 const DECIMAL_BELOW_ONE = /^\d{1,4}$/;
 const WHOLE = /^\d+$/;
-const MARKS = NUMBER_LOCALE === 'vi-VN' ? ['.', ','] : [',', '.']; // dấu ngăn hàng nghìn và dấu phần lẻ của ngôn ngữ đang dùng
+const MARKS = NUMBER_LOCALE !== 'en-US' ? ['.', ','] : [',', '.']; // dấu ngăn hàng nghìn và dấu phần lẻ của ngôn ngữ đang dùng
 const group = (digits, mark) => digits.replace(/\B(?=(\d{3})+$)/g, mark);
 const isGrouped = (text, mark) => text.split(mark).every((part, i) => (i ? /^\d{3}$/ : /^[1-9]\d{0,2}$/).test(part));
 
@@ -39,13 +39,14 @@ function split(text) {
 /**
  * @returns {{value: number|null, text: string, plain: string, error: ''|'negative'|'invalid'|'unclear'}}
  * value null khi để trống hoặc có lỗi. text: viết lại theo kiểu của ứng dụng (1,500.50).
+ * bare: như text nhưng không có dấu ngăn hàng nghìn (1500.50), để hiện trong ô đang sửa.
  * plain: ngăn hàng nghìn bằng khoảng trắng (1 500.50) để nhắc lại cho người dùng mà không gây hiểu nhầm dấu.
  * local: text và plain viết theo ngôn ngữ đang dùng (tiếng Việt 1.500,50 và 1 500,50). Cách viết nào cũng đọc lại được bằng chính hàm này.
  */
 export function readAmount(input, local = false) {
   // NFKC đổi chữ số và dấu toàn khổ của bàn phím tiếng Trung, cùng khoảng trắng đặc biệt, về dạng thường.
   const raw = String(input).normalize('NFKC').replace(/。/g, '.').trim();
-  const fail = (error) => ({ value: null, text: raw, plain: '', error });
+  const fail = (error) => ({ value: null, text: raw, bare: raw, plain: '', error });
   if (!raw) return fail('');
   if (/^[-−–]\s*[\d.,]*$/.test(raw)) return fail('negative');
   if (/[^\d., ]/.test(raw)) return fail('invalid');
@@ -55,15 +56,21 @@ export function readAmount(input, local = false) {
   const fraction = parts.fraction ? `.${parts.fraction}` : '';
   const [mark, point] = local ? MARKS : [',', '.'];
   const shown = fraction.replace('.', point);
-  return { value: Number(whole + fraction), text: group(whole, mark) + shown, plain: group(whole, '\u00a0') + shown, error: '' };
+  return { value: Number(whole + fraction), text: group(whole, mark) + shown, bare: whole + shown, plain: group(whole, '\u00a0') + shown, error: '' };
 }
 
 /** Giá tin và giá trong bộ lọc: đọc bằng readAmount, thêm mức tối đa và chỉ nhận tới hai số lẻ vì giá được lưu tới hai số lẻ. */
-export function readPrice(input) {
-  const amount = readAmount(input ?? '');
+export function readPrice(input, local = false) {
+  const amount = readAmount(input ?? '', local);
   const error = amount.value > MAX_AMOUNT ? 'tooLarge' : amount.value !== null && Number(amount.value.toFixed(2)) !== amount.value ? 'unclear' : amount.error;
   return error ? { ...amount, value: null, error } : amount;
 }
+
+/** Hai hàm đọc cho ô số của các trang công cụ: chữ viết lại theo ngôn ngữ đang dùng. */
+export const localAmount = (input) => readAmount(input ?? '', true);
+export const localPrice = (input) => readPrice(input, true);
+/** Số đã lưu trên máy (có thể theo kiểu 9,000 của bản cũ) viết lại theo ngôn ngữ đang dùng; chữ không đọc được thì giữ nguyên. */
+export const localText = (saved) => localAmount(saved).text;
 
 export const amountError = (error, unit = '', local = false) => (error ? t(`rates.error.${error}`, { max: `${writeAmount(MAX_AMOUNT, 0, local)}${unit && ` ${unit}`}` }) : '');
 
