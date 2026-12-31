@@ -10,7 +10,7 @@ import { isDemo } from '../core/config.js';
 import { navigate } from '../core/router.js';
 import { MENU_LANGS, MENU_LANG_NAMES, MENU_CURRENCIES, MAX_ROWS, MAX_NAME, MAX_MENU_PHOTOS, MAX_MENU_PHOTO_CHARS, priceLabel, dishCount } from '../core/thuc-don.js';
 import { getStore, listMyStores } from '../services/marketplace.js';
-import { getUser, onSessionChange } from '../services/session.js';
+import { getUser, canOpenStore, onSessionChange } from '../services/session.js';
 import { getMenu, scanMenu, saveMenu, dropMenu } from '../services/thuc-don.js';
 import { directionsUrl } from '../ui/actions.js';
 import { icon } from '../ui/icons.js';
@@ -30,7 +30,7 @@ export async function menuHomePage() {
   const sample = isDemo && html`<a class="btn btn-quiet btn-block" href="#/cua-hang/pho-viet-nam/thuc-don">${icon('eye')}${t('tdon.sampleLink')}</a>`;
   if (!getUser()) return page(html`${guestState(t('tdon.guest'))}${sample}`);
   const stores = await listMyStores();
-  if (!stores.length) return page(html`${emptyState({ iconName: 'store', title: t('store.none'), text: t('tdon.needStore'), action: html`<a class="btn btn-primary" href="#/tai-khoan/cua-hang">${t('store.mine')}</a>` })}${sample}`);
+  if (!stores.length) return page(html`${emptyState({ iconName: 'store', title: t('store.none'), text: t('tdon.needStore'), action: html`<a class="btn btn-primary" href="${canOpenStore() ? '#/mo-cua-hang' : '#/xin-lam-thuong-gia'}">${t(canOpenStore() ? 'store.open' : 'merchant.title')}</a>` })}${sample}`);
   const menus = await Promise.all(stores.map((s) => getMenu(s.id).catch(() => null)));
   return page(html`<div class="row-list">${stores.map((s, i) => html`<div class="managed" data-menu-store="${s.id}"><article class="store-row">${storeAvatar(s)}
       <div class="store-row-body"><h2>${storeName(s)}</h2><p>${term(s.storeType)}${menus[i] && html` · ${t('tdon.count', { n: dishCount(menus[i]) })}`}</p></div></article>

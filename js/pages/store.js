@@ -48,7 +48,7 @@ export async function storePage({ id }, query) {
       ${hasShops && mine && !s.isHidden && shopOwner(s, week)}
       ${hasShops && shopPrices(s)}
       ${hasShops && shopPhotos(s)}
-      ${menu && html`<section class="block td" data-store-menu><div class="block-head"><h2>${t('tdon.short')}</h2></div>${menuCard(menu, { code: startLang(), limit: 6 })}
+      ${menu && html`<section class="block td" data-store-menu><div class="block-head"><h2>${t(hasShops && s.prices?.length ? 'tdon.title' : 'tdon.short')}</h2></div>${menuCard(menu, { code: startLang(), limit: 6 })}
         <a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/thuc-don">${icon('utensils')}${t('tdon.seeAll', { n: dishCount(menu) })}</a></section>`}
       ${menuOn() && mine && !s.isHidden && html`<nav class="card menu-list" aria-label="${t('tdon.title')}"><a href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}<span>${t(menu ? 'tdon.edit' : 'tdon.title')}</span>${icon('chevron-right')}</a>
         ${menu && html`<a href="#/to-roi/thuc-don/${s.id}">${icon('qr-code')}<span>${t('tdon.qr')}</span>${icon('chevron-right')}</a>`}</nav>`}

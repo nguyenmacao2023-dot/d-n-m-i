@@ -1003,7 +1003,7 @@ export default {
   'filter.active': 'Filter yang aktif',
   'filter.inArea': 'Iklan di {area}',
   'filter.remove': 'Hapus filter {name}',
-  'feed.noMatch': 'Tidak ada postingan yang cocok',
+  'feed.noMatch': 'Tidak ada hasil yang cocok',
   'feed.noMatchText': 'Tidak ada hasil untuk “{q}” di bagian ini.',
   'search.clear': 'Hapus pencarian',
   'filter.tryOther': 'Coba kurangi filter atau pilih kategori lain.',
@@ -1478,7 +1478,7 @@ export default {
   'free.giveNote': 'Iklan akan tertulis “Gratis”. Jangan memungut biaya apa pun dari penerima.',
   'free.want': 'Saya mau',
   'free.wantText': 'Halo, saya mau “{title}”. Barangnya masih ada?',
-  'free.markGiven': 'Tandai sudah diberikan',
+  'free.markGiven': 'Sudah diberikan, turunkan iklan',
   'room.now': 'Bisa langsung ditempati',
   'room.from': 'Bisa ditempati mulai {date}',
   'room.utilities': 'Listrik dan air: {how}',
@@ -1664,8 +1664,8 @@ export default {
   'listing.edit': 'Edit iklan',
   'listing.cannotEdit': 'Iklan ini tidak bisa diedit',
   'listing.manageShort': 'Kelola',
-  'listing.markAs': 'Ubah menjadi “{status}”',
-  'listing.markSold': 'Tandai terjual atau selesai',
+  'listing.markAs': 'Ubah menjadi “{status}”, iklan tetap tampil',
+  'listing.markSold': 'Terjual atau selesai, turunkan iklan',
   'listing.hide': 'Sembunyikan sementara',
   'listing.republish': 'Pasang lagi',
   'listing.now.sold': 'Ditandai selesai. Iklan tidak lagi tampil untuk orang lain.',
@@ -3429,7 +3429,7 @@ export default {
   'hr.tag': 'Komunitas orang Vietnam',
   'hr.label': 'Jelajahi Macao menurut waktu, geser ke samping untuk melihat waktu lain',
   'hr.pick': 'Pilih waktu',
-  'hr.go': 'Lihat sekarang',
+  'hr.go': 'Lihat',
   'hr.hello.morning': 'Selamat pagi',
   'hr.hello.afternoon': 'Selamat sore',
   'hr.hello.evening': 'Selamat malam',
@@ -4152,7 +4152,7 @@ export default {
   'shop.food.prices': 'Menu',
   'shop.food.hint': 'Contoh: Hari ini ada bun cha',
   'shop.food.photos': 'Menu di tempat ini',
-  'shop.food.action': 'Hubungi tempat ini',
+  'shop.food.action': 'Hubungi',
   'shop.sew.prices': 'Daftar harga',
   'shop.sew.hint': 'Contoh: Sedang menerima pesanan, ambil setelah 2 hari',
   'shop.sew.photos': 'Hasil kerja',
@@ -5073,6 +5073,10 @@ export default {
   'lg.dropped': 'Laporan dihapus',
   'lg.about': 'Angka ini dilaporkan sendiri dan tidak bisa kami periksa; hanya untuk gambaran. Kalau yang melapor masih sedikit, angkanya belum bisa dipercaya. Situs ini tidak menyebut nama majikan atau perusahaan, dan baru menampilkan kelompok yang punya {n} laporan.',
   'lg.aboutDemo': 'Mode coba: ini ANGKA CONTOH buatan aplikasi, bukan gaji nyata siapa pun. Di situs asli, angka dilaporkan sendiri, hanya untuk gambaran, dan kelompok baru tampil setelah {n} orang melapor.',
+
+  /* Soát trang Chợ */
+  'preview.noTitle': '(Belum ada judul)',
+  'feed.tryListings': 'Cari di iklan',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
