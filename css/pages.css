@@ -154,7 +154,9 @@
 .managed .notice { margin: 0; }
 .managed .renew { width: 100%; margin: 0; }
 .managed .renew-date { margin: 0; justify-self: start; }
+.managed:has(> .renew-date) { grid-template-columns: minmax(96px, 1fr) auto; align-items: center; column-gap: 10px; } .managed:has(> .renew-date) > .btn { min-width: 0; min-height: 44px; line-height: 1.25; white-space: normal; } .managed:has(> .renew-date) > .row-card { grid-column: 1 / -1; } /* ngày hết hạn và nút Quản lý chung một dòng */
 .managed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.managed-actions.is-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .managed-actions.is-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } .managed-actions.is-grid .btn { min-width: 0; min-height: 44px; padding-inline: 8px; line-height: 1.25; white-space: normal; }
 .managed .btn .icon { width: 15px; }
 .notif-list { overflow: hidden; }
 .notif-list a { display: flex; gap: 12px; padding: 14px; }
@@ -197,6 +199,13 @@
   .contact-row:has(.icon-btn) > div { flex-basis: calc(100% - 60px); }
   .contact-row > div { overflow-wrap: break-word; }
   .contact-row > div + .icon-btn { margin-left: auto; }
+}
+@media (max-width: 479px) { /* cỡ Rất to: mỗi dòng liên hệ còn bằng máy rộng 288px, tên và địa chỉ phải có hàng riêng */
+  html[data-chu=rat-to] :is(.store-head, .store-row):has(> .btn) { flex-wrap: wrap; } /* tên quán dài không còn bị ép thành cột một chữ */
+  html[data-chu=rat-to] :is(.store-head, .store-row):has(> .btn) > div { flex: 1 1 calc(100% - 80px); }
+  html[data-chu=rat-to] :is(.store-head, .store-row) > .btn { flex: 1 1 100%; }
+  html[data-chu=rat-to] .contact-row:has(.icon-btn) { flex-wrap: wrap; justify-content: flex-end; }
+  html[data-chu=rat-to] .contact-row:has(.icon-btn) > div { flex-basis: calc(100% - 60px); overflow-wrap: break-word; }
 }
 @media (max-width: 350px) {
   .row-card { grid-template-columns: 96px minmax(0, 1fr); }
@@ -637,6 +646,7 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .tag-want { background: #a4480a; color: #fff; }
 .need-switch { display: flex; gap: 4px; margin: 10px 0; padding: 4px; border-radius: 14px; background: var(--surface-2); }
 .need-switch a { flex: 1 1 0; display: grid; place-items: center; min-height: 40px; padding: 4px 6px; border-radius: 11px; color: var(--text-2); font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
+html[data-chu] .need-switch a, :root[lang=tl] .need-switch a { flex: 1 1 auto; padding-inline: 4px; } html[data-chu] .need-switch { gap: 0; padding: 3px; }
 .need-switch [aria-current] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
 .qp-need { display: grid; gap: 8px; margin-top: 12px; padding: 12px 6px 0; border-top: 1px solid var(--line); } .qp-need-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14.5px; }
 .no-photo-note:has(+ .tag-want) { display: none; }
