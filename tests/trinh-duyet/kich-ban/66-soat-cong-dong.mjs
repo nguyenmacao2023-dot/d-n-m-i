@@ -80,6 +80,9 @@ export default [
       const [wide, out] = await page.evaluate(() => [document.querySelector('.chat-write textarea').getBoundingClientRect().width, [...document.querySelectorAll('[data-tools] > *')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth || r.left < 0; }).length]);
       x.ok(wide >= 118, `Ô gõ chỉ rộng ${wide}px, ${lang}`);
       x.same(out, 0, `Nút công cụ nằm ngoài màn hình, ${lang}`);
+      await page.locator('[data-tools] button').last().click();
+      await page.locator('#sheet .place-pick').waitFor();
+      x.ok(await page.evaluate(() => { const e = document.querySelector('#sheet'); return e.scrollWidth <= e.clientWidth && document.querySelector('#sheet .place-pick .btn').getBoundingClientRect().right <= document.querySelector('#sheet .sheet-head').getBoundingClientRect().right + 1; }), `Bảng gửi vị trí tràn mép phải, ${lang}`);
       await page.context().close();
     }
   }],
@@ -119,5 +122,14 @@ export default [
     await page.locator('.post-page').waitFor();
     await page.waitForTimeout(400);
     x.same(await page.evaluate(() => scrollY), 0, 'Chỗ cuộn sau khi đăng');
+  }],
+  ['tạo mã khôi phục sai mật khẩu: lời báo lỗi hiện màu lỗi, không lẫn với chữ thường', async (x) => {
+    x.allow(/400/);
+    const page = await x.open('#/ma-khoi-phuc', { user: WHO.lan });
+    await page.locator('#main input[type=password]').fill('saimatkhau');
+    await page.locator('#main form .btn-primary').click();
+    const box = page.locator('#main form .error[role=alert]').last();
+    await x.until(async () => (await box.textContent()).trim(), 'Không báo lỗi');
+    x.same(await box.evaluate((e) => { const i = document.createElement('i'); i.style.color = 'var(--bad)'; e.after(i); const same = getComputedStyle(i).color === getComputedStyle(e).color; i.remove(); return [same, getComputedStyle(e).fontStyle]; }), [true, 'normal'], 'Màu và kiểu chữ lời báo');
   }],
 ];

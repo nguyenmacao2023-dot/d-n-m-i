@@ -338,6 +338,9 @@
 .place-pick { display: grid; gap: 12px; }
 .place-pick .bus-to { margin: 0; }
 .place-form { display: grid; gap: 12px; }
+.place-pick { grid-template-columns: minmax(0, 1fr); }
+.place-pick > .btn { white-space: normal; }
+.chat-hint small { font-size: 14px; }
 .place-form .map { height: 180px; }
 .feed-tabs.person-tabs { top: 60px; margin-bottom: 12px; }
 .person-stores { margin: 0 0 6px; }

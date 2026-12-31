@@ -43,4 +43,5 @@ html[data-chu] .chat-row h3 { flex-wrap: wrap; gap: 0 10px; }
 html[data-chu] .chat-row h3 a { flex: 1 1 auto; max-width: 100%; }
 html[data-chu] .chat-write .chat-tool { width: 35px; }
 html[data-chu] .thread .chat-write textarea { margin: 0 2px; padding-inline: 11px; }
-html[data-chu] .comment-bar form > .chat-tools { flex-wrap: wrap; }
+html[data-chu] .comment-bar form > .chat-tools { gap: 5px; }
+html[data-chu] .chat-tools .chat-tool { width: 46px; }
