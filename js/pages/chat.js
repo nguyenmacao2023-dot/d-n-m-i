@@ -2,7 +2,8 @@
 import { demoInbox, demoThread } from './chat-demo.js';
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
-import { isDemo } from '../core/config.js';
+import { isDemo, SUPPORT_ID } from '../core/config.js';
+import { SUPPORT_ASKS } from './ho-tro.js';
 import { clockIn, formatDate, timeAgo } from '../core/format.js';
 import { icon } from '../ui/icons.js';
 import { getUser, AuthRequiredError } from '../services/session.js';
@@ -107,7 +108,8 @@ let kept = null; // mục đang chờ gửi kèm: { key: mã cuộc trò chuyệ
 
 /* Phần dưới khung chat đổi theo trạng thái giữa hai người. */
 const mode = (c) => (c.isBlocked ? 'blocked' : ['request', 'declined', 'closed'].includes(c.state) ? c.state : c.left === 0 ? 'locked' : c.state === 'open' ? 'open' : 'first');
-const firstNote = (c) => (c.left === FIRST_LIMIT ? t('chat.firstNote', { n: FIRST_LIMIT }) : t('chat.firstLeft', { n: FIRST_LIMIT - c.left, max: FIRST_LIMIT }));
+// Nhắn cho hỗ trợ thì không phải chờ chấp nhận (bot_ho_tro_mo_dau.sql): thay lời báo giới hạn bằng lời dặn an toàn.
+const firstNote = (c) => (c.otherId === SUPPORT_ID ? t('support.safe') : c.left === FIRST_LIMIT ? t('chat.firstNote', { n: FIRST_LIMIT }) : t('chat.firstLeft', { n: FIRST_LIMIT - c.left, max: FIRST_LIMIT }));
 const tool = (name, label, attrs = '') => html`<button type="button" class="chat-tool" ${raw(attrs)} aria-label="${label}" title="${label}">${icon(name)}</button>`;
 const fileTool = (name, label, attrs) => html`<label class="chat-tool" title="${label}">${icon(name)}<input type="file" ${raw(attrs)} aria-label="${label}"></label>`;
 const composer = (c) => html`<form data-chat-form>
@@ -428,6 +430,7 @@ function mountThread(root, start, first, draft) {
     if (price) price.innerHTML = String(priceText(l));
     if (!c.isSeller && !rows.some((m) => m.isMine) && ['first', 'open'].includes(mode(c))) { asks = questionsFor(l); drawAsks(); }
   }).catch(() => {});
+  if (c.otherId === SUPPORT_ID && !draft) asks = SUPPORT_ASKS;
   paint(true);
   seen();
   if (navigator.onLine) waiting.filter((m) => !m.refused).forEach((m) => deliver(c.id, m));

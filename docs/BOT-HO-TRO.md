@@ -54,6 +54,32 @@ Secrets tùy chọn: `BOT_HO_TRO` = `off` để tắt bot (chuông vẫn chạy)
 4. **Khách phải đăng nhập** (Đăng nhập nhanh, một chạm) mới nhắn được.
 5. **Số liên lạc khách cho** nằm trong tin nhắn của cuộc trò chuyện và trong Telegram của bạn. Không có bảng riêng nào lưu danh sách số.
 
+## Đã thử đóng vai khách (31/12/2026, bản thử)
+
+19 khách giả nhắn thật qua database của bản thử: Indonesia, Tagalog, Trung giản thể, tiếng Quảng Đông, Anh, Việt có dấu và không dấu; người phá (đòi mật khẩu, đòi in lời dặn, đòi dán link lạ, xin vay tiền); khách chỉ gửi "?" hay "👍"; khách đổi thứ tiếng giữa chừng; khách cho số ngay câu đầu, cho WeChat, cho Facebook, từ chối cho số; khách bị giữ hộ chiếu; khách xin link nhóm; một cuộc đi hết 6 câu.
+
+Lỗi tìm được và đã sửa: bot trượt sang tiếng Việt ở câu thứ hai; mỗi tin mất hơn 10 giây; AI báo quá tải (429) thì bot im; không nhận WeChat, Facebook là cách liên lạc; nói "mình không xem được tin đăng"; khách xin vào nhóm thì chỉ đáp "không có"; khách kể chuyện bị giữ hộ chiếu thì đáp cụt lủn; khách cho số ngay câu đầu thì bot không tự giới thiệu.
+
+Còn lại, chưa sửa:
+
+- Sau câu thứ 6, bot im hẳn; khách nhắn tiếp thì chuông Telegram rung lại như thường để bạn vào trả lời.
+
+Vòng ba (31/12/2026), đã sửa thêm:
+
+- Khách mới gõ liền 3 tin thì không còn bị chặn "Đã gửi đủ 2 tin mở đầu": `supabase/proposals/bot_ho_tro_mo_dau.sql` mở sẵn cuộc trò chuyện khi người NHẬN là quản trị viên. Đã chạy trên bản thử, **chưa chạy trên bản chính**. Hai thành viên với nhau vẫn theo luật cũ.
+- Link trong tin thành nút mang tên mục (Phòng trọ, Xe buýt…); link tới một bài luật thành thẻ có tiêu đề bài.
+- Hỏi giấy tờ thì chỉ đúng bài trong mục Pháp luật. Trước đó bot chỉ tới `#/giay-to`, vốn là trang nhắc hạn giấy tờ, không có hướng dẫn.
+- Khách hỏi hai chuyện thì được hai nút, mỗi nút một chuyện.
+- Khách kể chuyện khó khăn: câu đầu tiên là câu thông cảm.
+
+## Trang Hỗ trợ (`#/ho-tro`)
+
+- Nơi người mới tới từ mã QR hoặc link Facebook: chọn ngôn ngữ, tám ô xem ngay không cần tài khoản, bốn câu hỏi soạn sẵn và nút nhắn tin. Mã: `js/pages/ho-tro.js`.
+- Mã QR và link cũ (trỏ tới hồ sơ tài khoản hỗ trợ) tự mở trang này, **không phải in lại**. Quản trị viên vẫn thấy hồ sơ thật.
+- Câu soạn sẵn chỉ nằm trong ô nhắn, người dùng tự bấm gửi.
+- Đổi tài khoản hỗ trợ: sửa `SUPPORT_ID` trong `js/core/config.js` (mỗi database một mã).
+- Chưa có bot trên bản chính thì trang vẫn dùng được, tin nhắn tới thẳng hộp thư của bạn. Lúc đó khách vẫn bị giới hạn 2 tin mở đầu, cho tới khi chạy `bot_ho_tro_mo_dau.sql`.
+
 ## Nhật ký khi trục trặc
 
 Supabase > Edge Functions > `bao-chu` > Logs: `bao-chu bot_job 404` (chưa chạy tệp database), `bao-chu bot ai 4xx/5xx` (AI lỗi), `bao-chu bot_say 4xx/5xx` (không gửi được câu trả lời; thường do tài khoản quản trị viên bị khách chặn hoặc gửi quá nhanh).

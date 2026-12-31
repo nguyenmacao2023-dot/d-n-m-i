@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 const TOKEN = '123456789:AAbbCCddEEffGGhhIIjjKKllMMnnOOppQQr';
-const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa-ai', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '5550001, -100222333 , khong-phai-so', SITE_URL: 'https://cho.example/', BELL_QUIET: 'off', BOT_HO_TRO: 'off', BELL_ALL_DAY: '120' };
+const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa-ai', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '5550001, -100222333 , khong-phai-so', SITE_URL: 'https://cho.example/', BELL_QUIET: 'off', AI_RETRY_MS: '0', BOT_HO_TRO: 'off', BELL_ALL_DAY: '120' };
 const handlers = [];
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handlers.push(h); } };
 registerHooks({ load: (url, context, next) => (/\/functions\/bao-chu\/index\.ts(\?|$)/.test(url) ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
