@@ -9,6 +9,8 @@ import { metres } from '../services/bus.js';
 import { loadDirectory } from '../services/noi.js';
 import { zoneOf, findZone, zoneName, kindIcon, emptyZones, allPlaces } from '../services/vn-map.js';
 import { reviewSpot, showTip, dropTip, askText, SUGGEST_KINDS, PLACE_LIMITS } from '../services/places.js';
+import { listSpoken } from '../services/noi-tieng.js';
+import { TONGUE_NAMES } from './noi-tieng.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { openMap } from './directions.js';
 import { icon } from './icons.js';
@@ -29,7 +31,7 @@ const card = (p, hints) => { const zone = findZone(zoneOf(p)); return html`<arti
   <p class="muted small">${icon(kindIcon(p.kind))} ${p.kindText || t(`vm.kind.${p.kind}`)} · ${zone ? `${zoneName(zone)}, ` : ''}${areaName(p.area)} · ${timeAgo(p.createdAt)}</p><h3>${p.name}</h3>
   <div class="spot-pics">${p.photo && photo(p.photo, p.name)}${mini(p)}</div>
   ${p.isMine && html`<p class="notice">🧵 <span>${t(p.isHome ? 'land.selfHome' : 'land.self')}</span></p>`}
-  <blockquote>${p.address || (!p.isHome && html`<i>${t('land.noAddress')}</i>`)}${p.about && html`<br>${p.about}`}${p.price && html`<br>${t('land.price')}: ${p.price}`}${p.hours && html`<br>${t('land.hours')}: ${p.hours}`}<footer>${p.displayName}</footer></blockquote>
+  <blockquote>${p.address || (!p.isHome && html`<i>${t('land.noAddress')}</i>`)}${p.about && html`<br>${p.about}`}${p.price && html`<br>${t('land.price')}: ${p.price}`}${p.hours && html`<br>${t('land.hours')}: ${p.hours}`}${p.tongues?.length > 0 && html`<br><span data-said-tongues>${t('ntb.admin', { list: p.tongues.map((x) => TONGUE_NAMES[x]).join(', ') })}</span>`}<footer>${p.displayName}</footer></blockquote>
   ${p.reports > 0 && html`<p class="notice notice-warn">${icon('flag')}<span>${t('land.reported', { n: p.reports })}${p.reportText && ` “${p.reportText}”`}</span></p>`}
   ${p.ask && html`<p class="notice">${icon('message-circle')}<span>${t('land.asking', { ask: askText(p.ask) })}</span></p>`}
   ${note(hints)}
@@ -43,6 +45,9 @@ export async function spotReview({ places, tips }, query) {
   const tab = TABS.includes(query.xem) ? query.xem : 'cho';
   await loadDirectory().catch((error) => console.warn(error));
   const known = allPlaces([], []);
+  // Tiếng người mách đã tick (cờ noiTieng): quản trị viên thấy ngay trên thẻ, duyệt nơi đó thì các tiếng hiện ra cùng lúc.
+  const said = await listSpoken();
+  for (const p of places) p.tongues = said.pending[p.id] ?? said.spoken[p.id] ?? [];
   const mine = places.map((p) => ({ ...p, source: 'place' }));
   const groups = { cho: places.filter((p) => p.status === 'pending'), len: places.filter((p) => p.status === 'approved' && !p.reports).sort((a, b) => b.isOld - a.isOld), sai: places.filter((p) => p.reports > 0) };
   const count = { cho: groups.cho.length + tips.length, len: groups.len.filter((p) => p.isOld).length, sai: groups.sai.length };

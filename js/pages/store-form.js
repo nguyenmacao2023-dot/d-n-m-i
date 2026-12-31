@@ -7,6 +7,8 @@ import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
 import { getUser, loadProfile, canOpenStore, AuthRequiredError } from '../services/session.js';
 import { getStore, listMyStores, saveStore } from '../services/marketplace.js';
+import { tonguesOf, saveTongues } from '../services/noi-tieng.js';
+import { tongueTicks, readTicks } from '../ui/noi-tieng.js';
 import { validateStore, readPin, LIMITS, STORE_TYPES, STORE_LINKS } from '../services/rules.js';
 import { hasWeekReport } from '../services/quan.js';
 import { openLogin } from '../ui/auth.js';
@@ -54,7 +56,7 @@ const EMPTY_WEEK = () => Array.from({ length: 7 }, () => []);
 const valuesOf = (s) => ({ areaOnly: s.areaOnly, name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
 
 const opened = new Set(); // mã những cửa hàng đã mở xong trong lần mở trang này
-function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false, jump = '' }) {
+function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false, jump = '', tongues = [] }) {
   // Loại do bản cũ hoặc API ghi mà không có trong danh sách thì vẫn giữ.
   const types = [...new Set([...STORE_TYPES, v.storeType].filter(Boolean))].map((x) => [x, term(x)]);
   return {
@@ -77,6 +79,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
         ${field('phone', t('contact.phone'), input('phone', v.phone, { type: 'tel', max: 20 }), { required: true })}
         ${field('whatsapp', 'WhatsApp', input('whatsapp', v.whatsapp, { type: 'tel', max: 20 }), { hint: t('store.waHint') })}
         ${STORE_LINKS.map((l) => field(l.key, l.label, input(l.key, v[l.key], { placeholder: l.example, mode: 'url' }), { hint: l.key === 'zalo' ? t('store.zaloHint') : '' }))}</fieldset>
+      ${tongueTicks(tongues)}
       ${isDemo && notice(t('form.preview'))}
       <button class="btn btn-primary btn-block" type="submit">${t(store ? 'post.saveChanges' : 'store.open')}</button>
       ${store && !store.isHidden && html`<button class="btn btn-quiet btn-block is-danger" type="button" data-action="ask-delete-store" data-id="${store.id}" data-name="${store.name}">${icon('trash-2')}${t('store.delete')}</button>`}</form>`,
@@ -175,6 +178,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
         button.textContent = t([data.logo, data.cover].some((src) => src?.startsWith('data:')) && !isDemo ? 'form.uploading' : 'form.saving');
         try {
           const id = await saveStore(data, store?.id);
+          await saveTongues('store', id, readTicks(form)); // cờ noiTieng tắt hoặc máy chủ chưa có thì không làm gì; hỏng cũng không làm hỏng việc lưu cửa hàng
           saved = true;
           clearTimeout(timer);
           if (store) { toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/cua-hang/${id}`); } else { opened.add(id); clearDraft('store'); toast(t('store.opened')); if (form.isConnected) navigate(`#/cua-hang/${id}`); }
@@ -208,5 +212,5 @@ export async function editStorePage({ id }, query = {}) {
   if (!user) return page(guestState(t('store.guest')));
   const store = await getStore(id);
   if (store?.ownerId !== user.id) return page(notFound(t('store.cannotEdit'), t('error.ownStoreOnly')));
-  return storeForm({ title, user, store, values: valuesOf(store), jump: query.muc === 'anh-bia' ? 'cover' : '' });
+  return storeForm({ title, user, store, values: valuesOf(store), jump: query.muc === 'anh-bia' ? 'cover' : '', tongues: await tonguesOf('store', store.id) });
 }

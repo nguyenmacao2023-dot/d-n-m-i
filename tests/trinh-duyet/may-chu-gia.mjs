@@ -85,6 +85,8 @@ export function createServer({ categories = {} } = {}) {
   const PRESS = '00000000-0000-4000-8000-0000000000c1';
   const near = []; const tips = []; const snap = (v, step) => Math.round(v / step) * step;
   const boss = (me) => { if (roleOf(me) !== 'admin') throw new DbError('42501'); };
+  const tonguesOn = () => { if (!state.hasTongues) throw new DbError('PGRST202', 'Could not find the function'); };
+  const setTongues = (id, list) => { const clean = ['vi', 'id', 'tl', 'en', 'zh'].filter((x) => (list ?? []).includes(x)); if ((list ?? []).some((x) => !['vi', 'id', 'tl', 'en', 'zh'].includes(x))) throw new DbError('22023'); if (clean.length) state.tongues[id] = clean; else delete state.tongues[id]; return clean; };
   const claimsOn = () => { if (!state.hasClaims) throw new DbError('PGRST202', 'Could not find the function'); };
   /* Cửa hàng gắn với một yêu cầu nhận quán: cửa hàng đã chọn, không thì cửa hàng đầu tiên chưa ẩn của người đó (private.claim_store). */
   const claimStore = (c) => (db.stores.find((s) => s.id === c.store_id && s.owner_id === c.user_id && !s.is_hidden) ?? db.stores.find((s) => s.owner_id === c.user_id && !s.is_hidden))?.id ?? null;
@@ -516,6 +518,33 @@ export function createServer({ categories = {} } = {}) {
       row.langs = { ...row.langs, [p_lang]: (row.langs?.[p_lang] ?? 0) + 1 };
       return null;
     },
+    // supabase/proposals/noi_tieng.sql: tiếng nói được ở cửa hàng và ở nơi bà con mách. hasTongues = false: database chưa chạy tệp đó.
+    spoken_list(_, me) {
+      tonguesOn();
+      const of = (id) => state.tongues[id] ?? [];
+      return { stores: db.stores.filter((x) => !x.is_hidden && of(x.id).length).map((x) => ({ id: x.id, tongues: of(x.id) })),
+        places: db.places.filter((x) => of(x.id).length && !x.is_hidden && (x.status === 'approved' || (x.status === 'pending' && roleOf(me) === 'admin'))).map((x) => ({ id: x.id, tongues: of(x.id), pending: x.status !== 'approved' })) };
+    },
+    spoken_at({ p_kind, p_id }, me) {
+      tonguesOn();
+      const row = p_kind === 'store' ? db.stores.find((x) => x.id === p_id) : db.places.find((x) => x.id === p_id);
+      if (!row) return [];
+      const mine = p_kind === 'store' ? row.owner_id === me : row.user_id === me;
+      const open = p_kind === 'store' ? !row.is_hidden : row.status === 'approved' && !row.is_hidden;
+      return open || mine || roleOf(me) === 'admin' ? state.tongues[p_id] ?? [] : [];
+    },
+    set_store_tongues({ p_store, p_tongues }, me) {
+      tonguesOn();
+      const row = db.stores.find((x) => x.id === p_store);
+      if (!me || !row || (row.owner_id !== me && roleOf(me) !== 'admin')) throw new DbError('42501');
+      return setTongues(p_store, p_tongues);
+    },
+    set_place_tongues({ p_place, p_tongues }, me) {
+      tonguesOn();
+      const row = db.places.find((x) => x.id === p_place);
+      if (!me || !row || !(roleOf(me) === 'admin' || (row.user_id === me && row.status === 'pending'))) throw new DbError('42501');
+      return setTongues(p_place, p_tongues);
+    },
     // supabase/proposals/nhan_quan.sql: nhận một nơi trên bản đồ. hasClaims = false: database chưa chạy tệp đó.
     claim_state({ p_place }, me) {
       claimsOn();
@@ -830,7 +859,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['scam_check', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state']);
+  const PUBLIC_RPC = new Set(['scam_check', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state', 'spoken_list', 'spoken_at']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
@@ -990,7 +1019,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, /* hasLangs, hasClaims: bao_cao_quan.sql và nhan_quan.sql; đặt false để thử web chạy trên database chưa có hai tệp đó */ hasBadgeReset: false, hasPrivateAuthors: false, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: badge_reset.sql và authors_private.sql chưa chạy ở đâu nên mặc định tắt; chạy trên Production rồi thì đổi thành true. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, hasTongues: true, tongues: {}, /* hasLangs, hasClaims, hasTongues: bao_cao_quan.sql, nhan_quan.sql và noi_tieng.sql; đặt false để thử web chạy trên database chưa có các tệp đó. tongues: tiếng đã tick theo mã cửa hàng hoặc mã nơi */ hasBadgeReset: false, hasPrivateAuthors: false, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: badge_reset.sql và authors_private.sql chưa chạy ở đâu nên mặc định tắt; chạy trên Production rồi thì đổi thành true. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };
