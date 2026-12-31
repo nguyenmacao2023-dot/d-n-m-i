@@ -1,6 +1,6 @@
 // Cỡ chữ tự chọn trong Cài đặt (js/core/text-size.js, css/modes.css).
 const zoomOf = (page, pick = '#main') => page.evaluate((s) => Number(getComputedStyle(document.querySelector(s)).zoom), pick);
-const pages = ['#/', '#/cho/viec-lam', '#/song', '#/cong-dong', '#/ban-do', '#/tai-khoan/cai-dat'];
+const pages = ['#/', '#/danh-muc/viec-lam', '#/song-o-macao', '#/kham-pha', '#/ban-do', '#/tai-khoan/cai-dat'];
 
 export default [
   ['Cài đặt: chọn To, Rất to thì nội dung phóng lên, thanh dưới giữ cỡ; tải lại vẫn giữ; chọn Thường thì về như cũ', async (x) => {
