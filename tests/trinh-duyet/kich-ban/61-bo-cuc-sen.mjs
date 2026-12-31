@@ -22,7 +22,7 @@ export default [
     await page.click('#sheet [data-sen=dich]');
     await page.waitForFunction(() => location.hash === '#/phien-dich');
     await page.locator('#main h1').waitFor();
-    x.same(await page.locator('#sheet[open]').count(), 0, 'Sang trang thì bảng đóng');
+    await x.until(async () => await page.locator('#sheet[open]').count() === 0, 'Sang trang thì bảng phải đóng');
     // Việc mèo tự làm: bấm Hỏi Sen mở khung trò chuyện như trước.
     await page.click('.sen-pet');
     await page.click('#sheet [data-sen=talk]');
