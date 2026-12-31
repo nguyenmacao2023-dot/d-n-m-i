@@ -80,7 +80,8 @@ const MESSAGES = {
   weak_password: 'auth.error.weak', same_password: 'auth.error.same', email_address_invalid: 'auth.error.email', validation_failed: 'auth.error.email', email_address_not_authorized: 'auth.error.mail',
   username_taken: 'auth.error.taken', username_invalid: 'auth.error.nameForm', password_short: 'auth.error.short', password_long: 'auth.error.long', password_weak: 'auth.error.weak', password_wrong: 'auth.error.password', recovery_wrong: 'auth.error.recovery', too_many: 'auth.error.limit', sign_in_again: 'delete.again', last_admin: 'delete.lastAdmin',
   over_email_send_rate_limit: 'auth.error.mailLimit', over_request_rate_limit: 'auth.error.limit', signup_disabled: 'auth.error.closed', email_provider_disabled: 'auth.error.closed', user_banned: 'auth.error.banned',
-  CB031: 'error.listingGone', CB001: 'error.blockedPerson', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', CB008: 'saved.tellFull', CB009: 'offer.already', CB010: 'offer.cannot', CB012: 'shop.boost.unverified', CB013: 'shop.boost.used', CB014: 'shop.boost.needPin', PT429: 'chat.error.fast', P0002: 'error.notFound',
+  store_full: 'video.storeFull', your_space: 'video.mySpace', bad_video: 'video.bad', not_uploaded: 'video.failed', video_failed: 'video.failed',
+  CB031: 'error.listingGone', CB001: 'error.blockedPerson', CB003: 'chat.error.wait', CB004: 'chat.error.textFirst', PGRST202: 'error.notReady', CB002: 'store.limit', CB008: 'saved.tellFull', CB009: 'offer.already', CB010: 'offer.cannot', CB012: 'shop.boost.unverified', CB013: 'shop.boost.used', CB014: 'shop.boost.needPin', CB015: 'attach.limit', PT429: 'chat.error.fast', P0002: 'error.notFound',
   23514: 'error.invalid', '22P02': 'error.invalid', 22001: 'error.invalid', 42501: 'error.denied', 413: 'image.size', 415: 'image.type',
 };
 const messageFor = (status, code) => t(MESSAGES[code] ?? (status === 429 ? 'auth.error.limit' : status === 401 || status === 403 ? 'error.denied' : status >= 500 ? 'error.server' : 'error.generic'), { n: MIN_PASSWORD });
@@ -264,7 +265,7 @@ export async function readEmailLink(hash, askSwitch = async () => false) {
 /* Bảng dữ liệu (PostgREST). params: mảng [tên, giá trị] để một cột có thể lọc nhiều lần. */
 const queryOf = (params) => params.filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
 // Lượt ghi nào cũng làm các trang đang giữ lại hết giá trị (core/fresh.js). Các lệnh chỉ đọc thì không.
-const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|accepts_calls|incoming_call|call_state|admin_\w+)$/;
+const READS = /^\/rest\/v1\/rpc\/(unread_messages|my_conversations|my_account|listing_contact|accepts_calls|incoming_call|call_state|admin_\w+|near_list|near_story|tips_of|spot_people|shots|my_spots|my_places|my_quick_posts|my_offers|my_anon|offer_state|sen_wrong_list|scam_admin_list|press_posts|quick_lesson_stats|mark_conversation_read|log_store_hit|save_push_device)$/; // ba lệnh cuối chỉ ghi sổ việc đã xem và máy nhận thông báo, không đổi nội dung trang nào đang giữ
 const write = (path, options) => authed(path, options).finally(() => { if (!READS.test(path)) touch(); });
 export async function select(table, params) { return (await authed(`/rest/v1/${table}?${queryOf(params)}`)).data; }
 export async function selectCounted(table, params) {
@@ -284,7 +285,7 @@ export const rpc = async (name, args, options) => (await write(`/rest/v1/rpc/${n
 /** Khóa công khai để trình duyệt đăng ký nhận thông báo đẩy. */
 export const pushKey = async () => (await send('/functions/v1/push', { method: 'POST', body: { kind: 'key' } })).data.key;
 
-/** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. */
+/** AI viết bài từ tin đăng nhanh (functions/viet-tin), chỉ quản trị viên. Hàm tự bỏ cuộc sau 120 giây (ADMIN_TOTAL), cộng 15 giây tách tin: 145 giây ở đây phải dài hơn thế. */
 export const writePost = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 145000 })).data;
 
 /** AI viết giúp người đăng (functions/viet-giup), cần đăng nhập. */
@@ -299,6 +300,9 @@ export async function askSen(body, { onText = () => {}, firstBy } = {}) {
 /** Đánh thức hàm Sen trước khi người ta kịp hỏi. */
 export const wakeSen = () => authed('/functions/v1/sen', { method: 'POST', body: { warm: true }, timeout: 8000 }).catch(() => {});
 export const writeHelp = async (body) => (await authed('/functions/v1/viet-giup', { method: 'POST', body, timeout: 90000 })).data;
+/** "Chụp là hiểu" (functions/doc-giay) và "Viết giúp thư" (functions/viet-thu), cần đăng nhập. Hai hàm tự bỏ cuộc sau 75 và 60 giây. */
+export const readPaper = async (body, stop) => (await authed('/functions/v1/doc-giay', { method: 'POST', body, ...(stop ? { stop } : { timeout: 90000 }) })).data;
+export const writeLetter = async (body) => (await authed('/functions/v1/viet-thu', { method: 'POST', body, timeout: 75000 })).data;
 /** Quản trị viên nhờ AI nhìn lại ảnh đã cắt của một tin chờ (functions/viet-tin). */
 export const checkPhotos = async (body) => (await authed('/functions/v1/viet-tin', { method: 'POST', body, timeout: 40000 })).data;
 
@@ -306,6 +310,8 @@ export const checkPhotos = async (body) => (await authed('/functions/v1/viet-tin
 export const askOffice = async (body) => (await authed('/functions/v1/van-phong', { method: 'POST', body: { kind: 'ask', ...body }, timeout: 60000 })).data;
 
 /** Mã dùng tạm cho máy chủ trung chuyển cuộc gọi (functions/turn). */
+/** Cấp đường dẫn ký sẵn cho video (functions/video). Xem thì khách cũng gọi được. */
+export const video = async (body) => (await authed('/functions/v1/video', { method: 'POST', body, timeout: 20000 })).data;
 export const relayKeys = async () => (await authed('/functions/v1/turn', { method: 'POST', body: {}, timeout: 5000 })).data;
 
 /* Tệp ảnh */
@@ -342,3 +348,5 @@ export async function signFiles(bucket, paths, seconds) {
   const { data } = await authed(`/storage/v1/object/sign/${bucket}`, { method: 'POST', body: { paths, expiresIn: seconds } });
   return new Map(data.filter((f) => f.signedURL).map((f) => [f.path, `${SUPABASE_URL}/storage/v1${f.signedURL}`]));
 }
+/** "Thực đơn nhiều thứ tiếng" (functions/thuc-don): chủ quán gửi ảnh tờ thực đơn, cần đăng nhập. Hàm tự bỏ cuộc sau 75 giây. */
+export const readMenu = async (body, stop) => (await authed('/functions/v1/thuc-don', { method: 'POST', body, stop })).data;

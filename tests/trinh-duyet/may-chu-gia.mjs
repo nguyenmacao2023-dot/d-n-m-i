@@ -4,6 +4,7 @@
 // Đây KHÔNG phải bằng chứng RLS thật đúng: phần đó do supabase/tests kiểm trên Postgres.
 import { randomUUID } from 'node:crypto';
 import { Unsupported, compare, readColumn, parseFilter, parseLogic } from './bo-loc.mjs';
+import { summarize, readReport, JOBS, JOB_AREAS } from '../../js/core/luong-nghe.js'; // phép tính gộp của Lương thật của nghề mình: bộ giả và chế độ Xem thử dùng chung, database thật tính bằng SQL
 
 export const PRODUCTION = 'oblkqkabncxrkmldsckv.supabase.co';
 export const STAGING = 'orxwmpcytgmdqzpwbwqy.supabase.co';
@@ -11,9 +12,14 @@ export const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}
 const DAY = 86400000;
 const iso = (ms) => new Date(ms).toISOString().replace('Z', '+00:00');
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+/** Mã khôi phục của mọi tài khoản có sẵn, và mã mới máy chủ giả phát ra. Mỗi mã chỉ dùng được một lần. */
+export const CODE = 'MACAU-KHP2H-UC345-SEN67';
+export const NEW_CODE = 'ABCDE-FGHIJ-KLMNO-PQRST';
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 class DbError extends Error { constructor(code, message = code, status = null) { super(message); this.code = code; this.status = status; } }
+const scamPhone = (text) => { const v = String(text ?? '').replace(/[\s.()-]/g, ''); if (!/^\+(853\d{8}|84[1-9]\d{8,9}|86[1-9]\d{9,10}|852[2-9]\d{7})$/.test(v)) throw new DbError('22023'); return v; };
+const scamHint = (phone) => `${/^\+(?:853|852|84|86)/.exec(phone)[0]} •••${phone.slice(-3)}`;
 const STATUS = { 23505: 409, 42501: 403, PT429: 429, PGRST202: 404 };
 
 /* Cột có thật của từng bảng (supabase/schema.sql và migrations). Hỏi cột khác là lỗi. */
@@ -21,14 +27,16 @@ const COLUMNS = Object.fromEntries(Object.entries({
   profiles: 'id display_name avatar_url bio is_public follower_count following_count preferred_currency created_at',
   public_authors: 'id display_name avatar_url is_public role',
   stores: 'id owner_id name store_type description logo_url cover_url area address latitude longitude opening_hours is_verified follower_count phone whatsapp zalo_url messenger_url facebook_url tiktok_url website_url is_hidden created_at area_only today_note today_at price_list gallery verify_asked_at boost_until boost_day', // supabase/proposals/merchant_pages.sql
-  listings: 'id owner_id store_id category_id title description price currency price_unit price_group area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
+  listings: 'id owner_id store_id category_id title description price currency price_unit price_group pay_month area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
   listing_images: 'listing_id storage_path sort_order', favorites: 'user_id listing_id created_at', store_follows: 'user_id store_id created_at', user_follows: 'follower_id following_id created_at',
   posts: 'id author_id post_type topic content listing_id visibility status like_count comment_count created_at edited_at search_text', post_media: 'post_id storage_path sort_order', post_likes: 'user_id post_id created_at',
   post_comments: 'id post_id parent_id author_id content status client_id created_at', notifications: 'id recipient_id actor_id type post_id comment_id read_at created_at',
   reports: 'id reporter_id target_type target_id reason details status created_at', user_blocks: 'blocker_id blocked_id created_at',
   messages: 'id conversation_id sender_id body image_path media_path media_kind media_seconds place read_at created_at client_id',
-  merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
+  merchant_requests: 'id user_id shop_name about status reply created_at', store_stats: 'store_id day views contacts directions langs', places: 'id user_id name kind about area address latitude longitude checked_at status reply created_at photo ask seen_at kind_text price hours owner_id is_home',
   saved_searches: 'user_id hash rule created_at', // supabase/proposals/saved_searches.sql
+  thuc_don: 'store_id currency items checked_at updated_at', // supabase/proposals/thuc_don.sql
+  videos: 'id owner_id listing_id post_id key mime size seconds ready created_at', // supabase/proposals/video.sql
 }).map(([table, list]) => [table, new Set(list.split(' '))]));
 
 /* Quan hệ để nhúng: [bảng đích, cột ở bảng này, cột ở bảng đích, nhiều dòng?] */
@@ -42,10 +50,11 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files'].map((t) => [t, []]));
-  const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, acceptsCalls }
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes', 'place_claims', 'luong_nghe'].map((t) => [t, []]));
+  const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, code, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
+  const partner = new Map(); // access token -> refresh token của cùng phiên
   const sockets = new Set();
   const unsupported = [];
   const log = [];
@@ -56,7 +65,7 @@ export function createServer({ categories = {} } = {}) {
   /* ---- Người dùng ---- */
   const roleOf = (user) => accounts.get(user)?.role ?? 'user';
   function addUser({ id: user = randomUUID(), username, password = `mat-khau-${username}`, name, role = 'user', isPublic = true, bio = '' }) {
-    accounts.set(user, { username, password, role, email: `${username}@tai-khoan.test`, hasRecovery: true, acceptsCalls: true });
+    accounts.set(user, { username, password, role, email: `${username}@tai-khoan.test`, hasRecovery: true, code: CODE, acceptsCalls: true });
     db.profiles.push({ id: user, display_name: name ?? username, avatar_url: null, bio, is_public: isPublic, follower_count: 0, following_count: 0, preferred_currency: 'MOP', created_at: iso(Date.now() - 40 * DAY) });
     return user;
   }
@@ -66,6 +75,7 @@ export function createServer({ categories = {} } = {}) {
     const again = `gia-lam-moi-${randomUUID()}`;
     tokens.set(access, user);
     refreshTokens.set(again, user);
+    partner.set(access, again);
     const a = accounts.get(user);
     return { access_token: access, refresh_token: again, expires_in: 3600, token_type: 'bearer', user: { id: user, email: a.email, app_metadata: { username: a.username, providers: ['email'] } } };
   }
@@ -77,11 +87,53 @@ export function createServer({ categories = {} } = {}) {
   const PRESS = '00000000-0000-4000-8000-0000000000c1';
   const near = []; const tips = []; const snap = (v, step) => Math.round(v / step) * step;
   const boss = (me) => { if (roleOf(me) !== 'admin') throw new DbError('42501'); };
+  const tonguesOn = () => { if (!state.hasTongues) throw new DbError('PGRST202', 'Could not find the function'); };
+  const setTongues = (id, list) => { const clean = ['vi', 'id', 'tl', 'en', 'zh'].filter((x) => (list ?? []).includes(x)); if ((list ?? []).some((x) => !['vi', 'id', 'tl', 'en', 'zh'].includes(x))) throw new DbError('22023'); if (clean.length) state.tongues[id] = clean; else delete state.tongues[id]; return clean; };
+  const claimsOn = () => { if (!state.hasClaims) throw new DbError('PGRST202', 'Could not find the function'); };
+  /* Cửa hàng gắn với một yêu cầu nhận quán: cửa hàng đã chọn, không thì cửa hàng đầu tiên chưa ẩn của người đó (private.claim_store). */
+  const claimStore = (c) => (db.stores.find((s) => s.id === c.store_id && s.owner_id === c.user_id && !s.is_hidden) ?? db.stores.find((s) => s.owner_id === c.user_id && !s.is_hidden))?.id ?? null;
   const posts = () => db.posts.filter((p) => p.author_id === PRESS).map((p) => ({ id: p.id, text: p.content, created_at: p.created_at, like_count: 0, comment_count: 0 })).reverse();
   const palOf = (x, me) => x.pals?.find((p) => p.user_id === me)?.state ?? '';
   const exactNear = (x, me) => x.is_live && !x.is_paused && (x.user_id === me || x.is_open || palOf(x, me) === 'yes');
   const canNear = (x, me) => x.user_id === me || (!x.held && !blocked(x.user_id, me) && (x.is_all || palOf(x, me) === 'yes' || !x.is_pick && db.user_follows.some((f) => f.follower_id === me && f.following_id === x.user_id)));
   const nearOf = (x, me) => { const n = near.find((y) => y.id === x); if (!n || !canNear(n, me)) throw new DbError('P0002'); return n; };
+
+  /* supabase/functions/account: checkPassword. Trả về mã lỗi hoặc null. */
+  const COMMON = ['12345678', '123456789', '1234567890', '11111111', '00000000', '88888888', 'password', 'matkhau', 'qwertyui', 'abc12345', 'abcd1234', 'iloveyou'];
+  function passwordProblem(value, name) {
+    const password = typeof value === 'string' ? value : '';
+    if ([...password].length < 8) return 'password_short';
+    if (Buffer.byteLength(password) > 72) return 'password_long';
+    const low = password.toLowerCase();
+    return (name.length > 4 ? low.includes(name) : low === name) || new Set(low).size < 3 || COMMON.some((c) => low === c || low === `${c}123`) ? 'password_weak' : null;
+  }
+  /** Xóa tài khoản: mọi dòng có dấu vết của người đó mất theo (on delete cascade), số đếm của người khác được tính lại, tệp trong kho bị xóa. Xem supabase/tests/90_delete_account_test.sql. */
+  function dropUser(user) {
+    revoke(user);
+    accounts.delete(user);
+    const mine = db.listings.filter((l) => l.owner_id === user).map((l) => l.id);
+    const shops = db.stores.filter((x) => x.owner_id === user).map((x) => x.id);
+    const talks = db.conversations.filter((c) => inTalk(c, user)).map((c) => c.id);
+    db.favorites.filter((f) => f.user_id === user).forEach((f) => { const l = listingOf(f.listing_id); if (l) l.favorite_count -= 1; });
+    db.store_follows.filter((f) => f.user_id === user).forEach((f) => { const x = db.stores.find((y) => y.id === f.store_id); if (x) x.follower_count -= 1; });
+    db.user_follows.filter((f) => [f.follower_id, f.following_id].includes(user)).forEach((f) => { if (f.follower_id === user) profile(f.following_id).follower_count -= 1; else profile(f.follower_id).following_count -= 1; });
+    db.post_likes.filter((k) => k.user_id === user).forEach((k) => { const p = db.posts.find((y) => y.id === k.post_id); if (p) p.like_count -= 1; });
+    const said = db.post_comments.filter((c) => c.author_id === user).map((c) => c.id);
+    db.post_comments.filter((c) => (said.includes(c.id) || said.includes(c.parent_id)) && c.status === 'published').forEach((c) => { const p = db.posts.find((y) => y.id === c.post_id); if (p) p.comment_count -= 1; });
+    db.post_comments = db.post_comments.filter((c) => !said.includes(c.id) && !said.includes(c.parent_id));
+    dropPosts((p) => p.author_id === user || mine.includes(p.listing_id));
+    for (const t of ['favorites', 'listing_images', 'contacts']) db[t] = db[t].filter((x) => !mine.includes(x.listing_id));
+    db.listings = db.listings.filter((l) => l.owner_id !== user);
+    db.stores = db.stores.filter((x) => x.owner_id !== user);
+    for (const t of ['store_follows', 'store_stats']) db[t] = db[t].filter((x) => !shops.includes(x.store_id));
+    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['luong_nghe', 'user_id'], ['pairs', 'a', 'b']]) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
+    const sent = db.messages.filter((m) => talks.includes(m.conversation_id)).flatMap((m) => [m.image_path, m.media_path]); // tệp người kia gửi trong các cuộc đó cũng không còn ai xem được
+    db.files = db.files.filter((f) => !(['chat-images', 'chat-media'].includes(f.bucket) && sent.includes(f.path)));
+    db.messages = db.messages.filter((m) => !talks.includes(m.conversation_id));
+    db.conversations = db.conversations.filter((c) => !talks.includes(c.id));
+    db.files = db.files.filter((f) => f.owner !== user);
+    db.profiles = db.profiles.filter((p) => p.id !== user);
+  }
 
   /* ---- Ai xem được dòng nào ---- */
   const isAdmin = (me) => roleOf(me) === 'admin';
@@ -89,13 +141,19 @@ export function createServer({ categories = {} } = {}) {
   const listingOf = (x) => db.listings.find((l) => l.id === x);
   const canViewPost = (p, me) => Boolean(p) && (isAdmin(me) || (p.author_id === me && p.status !== 'deleted') || (p.status === 'published' && (p.post_type === 'listing' ? shown(listingOf(p.listing_id)) : p.visibility === 'public' ? profile(p.author_id)?.is_public : p.visibility === 'followers' && db.user_follows.some((f) => f.follower_id === me && f.following_id === p.author_id))));
   const inTalk = (c, me) => Boolean(me) && [c?.buyer_id, c?.seller_id].includes(me);
+  // supabase/proposals/authors_private.sql: khách chỉ thấy tên, ảnh, vai trò của người có hồ sơ công khai VÀ đang có nội dung khách xem được.
+  const guestSees = (id) => Boolean(profile(id)?.is_public) && (db.listings.some((l) => l.owner_id === id && shown(l)) || db.posts.some((p) => p.author_id === id && p.post_type === 'community' && p.status === 'published' && p.visibility === 'public')
+    || db.stores.some((x) => x.owner_id === id && !x.is_hidden) || db.post_comments.some((c) => c.author_id === id && c.status === 'published' && canViewPost(db.posts.find((p) => p.id === c.post_id), null)));
+  const named = (id, me) => Boolean(me) || !state.hasPrivateAuthors || guestSees(id);
   const READ = {
-    profiles: (r, me) => r.is_public || r.id === me || isAdmin(me), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
+    profiles: (r, me) => (r.is_public && named(r.id, me)) || r.id === me || isAdmin(me), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
     listings: (r, me) => shown(r) || r.owner_id === me || isAdmin(me), listing_images: (r, me) => READ.listings(listingOf(r.listing_id), me),
     favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
     notifications: (r, me) => r.recipient_id === me, reports: (r, me) => r.reporter_id === me, user_blocks: (r, me) => r.blocker_id === me, messages: (r, me) => inTalk(db.conversations.find((c) => c.id === r.conversation_id), me),
     store_stats: (r, me) => isAdmin(me) || db.stores.some((x) => x.id === r.store_id && x.owner_id === me),
+    videos: (r, me) => READ.listings(listingOf(r.listing_id) ?? {}, me) || canViewPost(db.posts.find((p) => p.id === r.post_id), me),
+    thuc_don: (r, me) => READ.stores(db.stores.find((x) => x.id === r.store_id) ?? { is_hidden: true }, me),
     saved_searches: (r, me) => r.user_id === me, merchant_requests: (r, me) => r.user_id === me, places: (r) => r.status === 'approved' && !r.is_hidden,
   };
   const NEED_LOGIN = new Set(['favorites', 'store_follows', 'user_follows', 'post_likes', 'notifications', 'reports', 'user_blocks', 'messages', 'merchant_requests', 'saved_searches']);
@@ -103,13 +161,17 @@ export function createServer({ categories = {} } = {}) {
     if (!COLUMNS[table]) throw new Unsupported(`bảng ${table}`);
     if (table === 'saved_searches' && !state.hasSearches) throw new DbError('PGRST205', 'Could not find the table', 404);
     if (NEED_LOGIN.has(table) && !me) throw new DbError('42501', `permission denied for table ${table}`, 401);
-    const all = table === 'public_authors' ? db.profiles.map((p) => ({ id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) })) : db[table];
-    return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
+    const all = table === 'public_authors' ? db.profiles.map((p) => (named(p.id, me) ? { id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) } : { id: p.id, display_name: null, avatar_url: null, is_public: p.is_public, role: 'user' })) : db[table];
+    return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, pay_month: payMonth(r), search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
       : table === 'posts' ? { ...r, search_text: fold(r.content) } : r));
   }
 
   /* ---- Đọc tham số PostgREST ---- */
-  const cell = (table, row, column) => readColumn(row, column, (name) => COLUMNS[table].has(name));
+  /* Cột pay_month của supabase/proposals/salary_unit.sql: lương tin việc làm quy về một tháng. state.hasPayMonth = false: database chưa chạy tệp đó (như Production lúc này), hỏi tới cột là lỗi. */
+  const payMonth = (r) => (r.category_id !== 'viec-lam' || r.price === null ? null : Math.round(r.price * ({ 'giờ': 208, 'ngày': 26, 'tuần': 52 / 12 }[r.category_data?.payPer] ?? 1) * 100) / 100);
+  const cell = (table, row, column) => { if (column === 'pay_month' && !state.hasPayMonth) throw new DbError('42703', 'column listings.pay_month does not exist', 400);
+    if (table === 'store_stats' && column === 'langs' && !state.hasLangs) throw new DbError('42703', 'column store_stats.langs does not exist', 400); /* bao_cao_quan.sql chưa chạy */
+    return readColumn(row, column, (name) => COLUMNS[table].has(name)); };
   const valueOf = (table, row, column) => cell(table, row, column).value;
   const sorted = (table, rows, order) => {
     const keys = order.split(',').map((x) => { const [column, dir = 'asc', extra] = x.split('.'); if (extra || !['asc', 'desc'].includes(dir)) throw new Unsupported(`order=${order}`); return [column, dir === 'asc' ? 1 : -1]; });
@@ -232,6 +294,8 @@ export function createServer({ categories = {} } = {}) {
     const post = db.posts.find((p) => p.id === body.post_id);
     if (!canViewPost(post, me)) throw new DbError('42501');
     if (db.post_comments.some((c) => c.author_id === me && c.client_id === body.client_id)) throw new DbError('23505');
+    const linked = (text) => /https?:\/\/[^/\s]+\/(#\/)?(tin|cua-hang|bai|dia-diem|co-quan|su-kien|phap-luat|ban-do|xe-buyt\/tuyen)\//.test(text); // link_limit.sql
+    if (linked(body.content) && db.post_comments.filter((c) => c.post_id === body.post_id && c.author_id === me && c.status === 'published' && linked(c.content)).length >= 3) throw new DbError('CB015');
     const parent = body.parent_id && db.post_comments.find((c) => c.id === body.parent_id && c.post_id === post.id && !c.parent_id && c.status === 'published');
     if (body.parent_id && !parent) throw new DbError('23514');
     if (blocked(me, post.author_id) || (parent && blocked(me, parent.author_id))) throw new DbError('CB001');
@@ -267,7 +331,7 @@ export function createServer({ categories = {} } = {}) {
   function remove(table, params, me) {
     if (!DELETABLE[table]) throw new Unsupported(`xóa ${table}`);
     if (!me) throw new DbError('42501', 'permission denied', 401);
-    const hit = query(table, [...params, [DELETABLE[table], `eq.${me}`]], me);
+    const hit = query(table, [...params, [DELETABLE[table], `eq.${me}`], ...(table === 'merchant_requests' ? [['status', 'eq.pending']] : [])], me); // đơn đã duyệt hay bị từ chối thì không rút được
     const key = TABLE_KEYS[table] ?? (COLUMNS[table].has('id') ? ['id'] : ['user_id']);
     const gone = db[table].filter((r) => hit.raw.some((x) => key.every((k) => x[k] === r[k])));
     db[table] = db[table].filter((r) => !gone.includes(r));
@@ -278,6 +342,8 @@ export function createServer({ categories = {} } = {}) {
       if (table === 'post_likes') { const p = db.posts.find((x) => x.id === r.post_id); if (p) p.like_count -= 1; forget((n) => n.type === 'like' && n.post_id === r.post_id && n.actor_id === me); }
       if (table === 'listings') { for (const t of ['favorites', 'listing_images', 'contacts']) db[t] = db[t].filter((x) => x.listing_id !== r.id); db.conversations.forEach((c) => { if (c.listing_id === r.id) c.listing_id = null; }); dropPosts((p) => p.listing_id === r.id); }
       if (table === 'posts') dropPosts((p) => p.id === r.id, [r]);
+      if (table === 'merchant_requests') requestChanged({ user_id: r.user_id }, me);
+      if (table === 'stores') for (const t of ['store_follows', 'store_stats']) db[t] = db[t].filter((x) => x.store_id !== r.id);
       if (table === 'stores') db.listings.forEach((l) => { if (l.store_id === r.id) { const before = { ...l }; l.store_id = null; stampListing(l, before); } });
     }
     return hit.rows;
@@ -311,6 +377,33 @@ export function createServer({ categories = {} } = {}) {
       unread: mine.filter((m) => m.sender_id !== me && !m.read_at).length, is_blocked: iBlock, state, left_count: state === 'new' ? 2 : state === 'waiting' ? Math.max(2 - p.sent, 0) : null, last_kind: last?.image_path ? 'image' : last?.place ? 'place' : last?.media_kind ?? null };
   }
   const hits = new Set();
+  const ROLES = ['user', 'merchant', 'admin'];
+  /* Nội dung đứng sau một báo cáo: { owner, content, hidden, post, listing }, hoặc null khi đã mất. */
+  const REPORTED = {
+    listing: (x) => { const l = listingOf(x); return l && { owner: l.owner_id, content: l.title, hidden: l.is_hidden, listing: l.id }; },
+    post: (x) => { const p = db.posts.find((y) => y.id === x); return p && { owner: p.author_id, content: p.content, hidden: p.status === 'hidden', post: p.id, listing: p.listing_id }; },
+    comment: (x) => { const c = db.post_comments.find((y) => y.id === x); const p = c && db.posts.find((y) => y.id === c.post_id); return p && { owner: c.author_id, content: c.content, hidden: c.status === 'hidden', post: p.id, listing: p.listing_id }; },
+    profile: (x) => { const f = profile(x); return f && { owner: f.id, content: f.display_name }; },
+    store: (x) => { const row = db.stores.find((y) => y.id === x); return row && { owner: row.owner_id, content: [row.name, row.description].filter(Boolean).join(': '), hidden: row.is_hidden }; },
+    place: (x) => { const c = db.places.find((y) => y.id === x); return c && { owner: c.user_id, content: [c.name, c.address].filter(Boolean).join(': '), hidden: Boolean(c.is_hidden) }; },
+    message: (x) => { const m = db.messages.find((y) => y.id === x); return m && { owner: m.sender_id, content: m.body }; },
+    conversation: (x, r) => { const v = db.conversations.find((y) => y.id === x); return v && { owner: v.buyer_id === r.reporter_id ? v.seller_id : v.buyer_id, content: v.listing_title }; },
+  };
+  /* private.on_merchant_request: báo mọi quản trị viên khi có đơn, gỡ lời báo đó khi đơn đã xong, rồi báo kết quả cho người xin. row.status trống: đơn vừa bị rút. */
+  function requestChanged(row, actor) {
+    forget((n) => n.actor_id === row.user_id && n.type === 'merchant_request');
+    if (!row.status) return;
+    forget((n) => n.recipient_id === row.user_id && ['merchant_approved', 'merchant_rejected'].includes(n.type));
+    if (row.status === 'pending') [...accounts].filter(([user, a]) => a.role === 'admin' && user !== row.user_id).forEach(([user]) => notify(user, row.user_id, 'merchant_request'));
+    else if (actor) notify(row.user_id, actor, `merchant_${row.status}`);
+  }
+  /* Phần chat đi kèm một báo cáo: đúng tin bị báo cáo, hoặc 20 tin cuối tính tới lúc báo cáo. */
+  const chatAccess = []; // private.chat_access_log
+  const reportedMessages = (r) => (r.target_type === 'message' ? db.messages.filter((m) => m.id === r.target_id) : db.messages.filter((m) => m.conversation_id === r.target_id && m.created_at <= r.created_at).slice(-20));
+  /* private.can_view_chat_image: hai người trong cuộc; quản trị viên chỉ sau khi đã mở báo cáo còn mở bằng admin_report_chat. */
+  const canViewChatFile = (name, me) => db.messages.some((m) => [m.image_path, m.media_path].includes(name) && inTalk(db.conversations.find((c) => c.id === m.conversation_id), me))
+    || (isAdmin(me) && db.reports.some((r) => ['open', 'reviewing'].includes(r.status) && ['conversation', 'message'].includes(r.target_type) && chatAccess.some((a) => a.report === r.id && a.admin === me) && reportedMessages(r).some((m) => [m.image_path, m.media_path].includes(name))));
+  const CHAT_BUCKETS = { 'chat-images': 60, 'chat-media': 30 }; // số tệp mỗi người được tải lên trong một giờ (mọi tệp của bộ giả đều vừa tải)
   const RPC = {
     login_handle: ({ p_username }) => `${p_username.trim().toLowerCase()}@tai-khoan.test`,
     my_account: (_, me) => (me ? [{ username: accounts.get(me).username, role: roleOf(me), has_recovery: accounts.get(me).hasRecovery }] : []),
@@ -340,6 +433,18 @@ export function createServer({ categories = {} } = {}) {
       (p_images ?? []).forEach((path, i) => db.post_media.push({ post_id: p_id, storage_path: path, sort_order: i }));
       return null;
     },
+    video_detach({ p_listing, p_post }, me) {
+      if (!(listingOf(p_listing)?.owner_id === me || db.posts.some((p) => p.id === p_post && p.author_id === me))) throw new DbError('42501');
+      for (const v of db.videos) if ((p_listing && v.listing_id === p_listing) || (p_post && v.post_id === p_post)) Object.assign(v, { listing_id: null, post_id: null });
+      return null;
+    },
+    video_attach({ p_video, p_listing, p_post }, me) {
+      const v = db.videos.find((x) => x.id === p_video && x.owner_id === me && x.ready && !x.listing_id && !x.post_id);
+      if (!v) throw new DbError('42501');
+      RPC.video_detach({ p_listing, p_post }, me);
+      Object.assign(v, { listing_id: p_listing, post_id: p_post });
+      return null;
+    },
     my_anon: (_, me) => [...(db.anon ?? new Map())].filter(([, u]) => u === me).map(([id]) => ({ id })),
     save_anon_post({ p_id, p_topic, p_content }, me) { if (!p_content?.trim()) throw new DbError('23514'); addPost({ id: p_id, author_id: '00000000-0000-4000-8000-00000000a0a0', topic: p_topic, content: p_content.trim() }); (db.anon ??= new Map()).set(p_id, me); return null; },
     add_anon_comment({ p_post, p_parent, p_content, p_client }, me) { const id = randomUUID(); db.post_comments.push({ id, post_id: p_post, author_id: '00000000-0000-4000-8000-00000000a0a0', parent_id: p_parent, content: p_content, status: 'published', client_id: p_client, created_at: now(), edited_at: null }); db.posts.find((p) => p.id === p_post).comment_count += 1; (db.anon ??= new Map()).set(id, me); return id; },
@@ -363,13 +468,22 @@ export function createServer({ categories = {} } = {}) {
       const values = Object.fromEntries(Object.entries(p_data).map(([k, v]) => [k, v ?? null]));
       values.area_only ??= old?.area_only ?? false;
       if (values.area_only) { values.latitude = null; values.longitude = null; }
-      if (old) { if (old.name !== p_data.name) { old.is_verified = false; old.boost_until = null; } Object.assign(old, values); } else addStore({ ...values, id: p_id, owner_id: me });
+      if (old) {
+        // supabase/proposals/badge_reset.sql: không chỉ đổi tên, đổi nghề, số, khu, địa chỉ hay dời, bỏ ghim đang có cũng mất dấu. Quản trị viên sửa thì giữ.
+        const digits = (v) => String(v ?? '').replace(/\D/g, ''); const text = (v) => String(v ?? '').trim();
+        const address = (r) => (r.area_only ? '' : text(r.address));
+        const risky = old.name !== p_data.name || (state.hasBadgeReset && (text(old.store_type) !== text(values.store_type) || digits(old.phone) !== digits(values.phone) || digits(old.whatsapp) !== digits(values.whatsapp)
+          || (old.area ?? null) !== (values.area ?? null) || address(old) !== address(values) || (old.latitude != null && (old.latitude !== values.latitude || old.longitude !== values.longitude))));
+        if (risky && !isAdmin(me)) { old.is_verified = false; old.boost_until = null; }
+        Object.assign(old, values);
+      } else addStore({ ...values, id: p_id, owner_id: me });
       return null;
     },
     set_store_verified({ p_store, p_verified }, me) {
       if (roleOf(me) !== 'admin') throw new DbError('42501');
-      const row = db.stores.find((x) => x.id === p_store);
+      const row = db.stores.find((x) => x.id === p_store && !(p_verified && x.is_hidden)); // cửa hàng đang bị ẩn thì không cấp huy hiệu được
       if (!row) throw new DbError('P0002');
+      if (p_verified && !row.is_verified && row.owner_id !== me) notify(row.owner_id, me, 'store_verified');
       row.is_verified = Boolean(p_verified);
       if (row.is_verified) row.verify_asked_at = null; else row.boost_until = null;
       return null;
@@ -390,8 +504,94 @@ export function createServer({ categories = {} } = {}) {
       if (hits.has(who)) return null;
       hits.add(who);
       let row = db.store_stats.find((r) => r.store_id === p_store && r.day === day);
-      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0 });
+      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0, langs: {} });
       row[column] += 1;
+      return null;
+    },
+    // supabase/proposals/bao_cao_quan.sql: ngôn ngữ giao diện của người xem, mỗi người một lần mỗi ngày. hasLangs = false: database chưa chạy tệp đó.
+    log_store_lang({ p_store, p_lang }, me) {
+      if (!state.hasLangs) throw new DbError('PGRST202', 'Could not find the function');
+      if (!['vi', 'zh-CN', 'en', 'id', 'tl'].includes(p_lang) || !db.stores.some((x) => x.id === p_store && !x.is_hidden && x.owner_id !== me)) return null;
+      const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+      const who = `${p_store}|lang|${day}|${me ?? 'khách'}`;
+      if (hits.has(who)) return null;
+      hits.add(who);
+      let row = db.store_stats.find((r) => r.store_id === p_store && r.day === day);
+      if (!row) db.store_stats.push(row = { store_id: p_store, day, views: 0, contacts: 0, directions: 0, langs: {} });
+      row.langs = { ...row.langs, [p_lang]: (row.langs?.[p_lang] ?? 0) + 1 };
+      return null;
+    },
+    // supabase/proposals/noi_tieng.sql: tiếng nói được ở cửa hàng và ở nơi bà con mách. hasTongues = false: database chưa chạy tệp đó.
+    spoken_list(_, me) {
+      tonguesOn();
+      const of = (id) => state.tongues[id] ?? [];
+      return { stores: db.stores.filter((x) => !x.is_hidden && of(x.id).length).map((x) => ({ id: x.id, tongues: of(x.id) })),
+        places: db.places.filter((x) => of(x.id).length && !x.is_hidden && (x.status === 'approved' || (x.status === 'pending' && roleOf(me) === 'admin'))).map((x) => ({ id: x.id, tongues: of(x.id), pending: x.status !== 'approved' })) };
+    },
+    spoken_at({ p_kind, p_id }, me) {
+      tonguesOn();
+      const row = p_kind === 'store' ? db.stores.find((x) => x.id === p_id) : db.places.find((x) => x.id === p_id);
+      if (!row) return [];
+      const mine = p_kind === 'store' ? row.owner_id === me : row.user_id === me;
+      const open = p_kind === 'store' ? !row.is_hidden : row.status === 'approved' && !row.is_hidden;
+      return open || mine || roleOf(me) === 'admin' ? state.tongues[p_id] ?? [] : [];
+    },
+    set_store_tongues({ p_store, p_tongues }, me) {
+      tonguesOn();
+      const row = db.stores.find((x) => x.id === p_store);
+      if (!me || !row || (row.owner_id !== me && roleOf(me) !== 'admin')) throw new DbError('42501');
+      return setTongues(p_store, p_tongues);
+    },
+    set_place_tongues({ p_place, p_tongues }, me) {
+      tonguesOn();
+      const row = db.places.find((x) => x.id === p_place);
+      if (!me || !row || !(roleOf(me) === 'admin' || (row.user_id === me && row.status === 'pending'))) throw new DbError('42501');
+      return setTongues(p_place, p_tongues);
+    },
+    // supabase/proposals/nhan_quan.sql: nhận một nơi trên bản đồ. hasClaims = false: database chưa chạy tệp đó.
+    claim_state({ p_place }, me) {
+      claimsOn();
+      const ok = db.place_claims.find((c) => c.place_id === p_place && c.status === 'approved');
+      const mine = me ? db.place_claims.filter((c) => c.place_id === p_place && c.user_id === me).at(-1) : null;
+      return { claimed: Boolean(ok) || db.places.some((p) => p.id === p_place && p.owner_id), store_id: ok ? claimStore(ok) : null, mine: mine ? { status: mine.status, reply: mine.reply, created_at: mine.created_at } : null };
+    },
+    claim_place({ p_place, p_phone, p_note = '', p_store = null }, me) {
+      claimsOn();
+      if (!me) throw new DbError('42501');
+      const phone = String(p_phone ?? '').replace(/[\s.()-]/g, '');
+      if (!/^\+?\d{8,15}$/.test(phone) || (p_note ?? '').trim().length > 300) throw new DbError('22023');
+      const place = db.places.find((p) => p.id === p_place && p.status === 'approved' && !p.is_hidden);
+      if (!place) throw new DbError('P0002');
+      if (place.owner_id || db.place_claims.some((c) => c.place_id === p_place && c.status === 'approved')) throw new DbError('CB031');
+      if (p_store && !db.stores.some((s) => s.id === p_store && s.owner_id === me)) throw new DbError('42501');
+      if (db.place_claims.some((c) => c.place_id === p_place && c.user_id === me && c.status === 'pending')) throw new DbError('23505');
+      if (db.place_claims.filter((c) => c.user_id === me && Date.parse(c.created_at) > Date.now() - 86400000).length >= 3) throw new DbError('PT429');
+      db.place_claims.push({ id: randomUUID(), place_id: p_place, user_id: me, store_id: p_store, phone, note: (p_note ?? '').trim(), status: 'pending', reply: '', created_at: now() });
+      return null;
+    },
+    drop_claim({ p_place }, me) {
+      claimsOn();
+      const i = db.place_claims.findIndex((c) => c.place_id === p_place && c.user_id === me && c.status === 'pending');
+      if (i < 0) throw new DbError('P0002');
+      db.place_claims.splice(i, 1);
+      return null;
+    },
+    admin_claims(_, me) {
+      claimsOn(); boss(me);
+      return db.place_claims.filter((c) => c.status === 'pending').map((c) => { const p = db.places.find((x) => x.id === c.place_id); const store = db.stores.find((s) => s.id === claimStore(c));
+        return { id: c.id, place_id: c.place_id, place_name: p.name, kind: p.kind, area: p.area, address: p.address, user_id: c.user_id, display_name: profile(c.user_id)?.display_name ?? null, phone: c.phone, note: c.note, created_at: c.created_at,
+          store_id: store?.id ?? null, store_name: store?.name ?? null, same: db.place_claims.filter((o) => o.place_id === c.place_id && o.status === 'pending').length }; });
+    },
+    review_claim({ p_id, p_approve, p_reply = '' }, me) {
+      claimsOn(); boss(me);
+      if (typeof p_approve !== 'boolean') throw new DbError('22023');
+      const c = db.place_claims.find((x) => x.id === p_id && x.status === 'pending');
+      if (!c) throw new DbError('P0002');
+      if (!p_approve) { Object.assign(c, { status: 'rejected', reply: (p_reply ?? '').trim().slice(0, 300) }); return null; }
+      if (db.places.some((p) => p.id === c.place_id && p.owner_id) || db.place_claims.some((x) => x.place_id === c.place_id && x.status === 'approved')) throw new DbError('CB031');
+      if (c.user_id !== me && roleOf(c.user_id) === 'user') RPC.set_user_role({ p_user: c.user_id, p_role: 'merchant' }, me);
+      Object.assign(c, { status: 'approved', reply: '', store_id: claimStore(c) });
+      db.place_claims.filter((x) => x.place_id === c.place_id && x.status === 'pending').forEach((x) => { x.status = 'rejected'; });
       return null;
     },
     boost_store({ p_store }, me) {
@@ -411,7 +611,16 @@ export function createServer({ categories = {} } = {}) {
       row.boost_until = null;
       return null;
     },
-    request_merchant({ p_shop, p_about }, me) { const old = db.merchant_requests.find((r) => r.user_id === me); if (roleOf(me) !== 'user' || old?.status === 'pending') return false; db.merchant_requests = db.merchant_requests.filter((r) => r !== old); db.merchant_requests.push({ id: randomUUID(), user_id: me, shop_name: p_shop, about: p_about, status: 'pending', reply: '', created_at: now() }); return true; },
+    request_merchant({ p_shop, p_about }, me) {
+      const old = db.merchant_requests.find((r) => r.user_id === me);
+      if (roleOf(me) !== 'user') return false;
+      if (old?.status === 'pending') return old.shop_name === p_shop.trim() && old.about === p_about.trim(); // gửi lại y hệt sau khi mất mạng vẫn là một đơn
+      if (p_shop.trim().length < 2 || p_shop.trim().length > 80 || p_about.trim().length < 10 || p_about.trim().length > 500) throw new DbError('23514');
+      db.merchant_requests = db.merchant_requests.filter((r) => r !== old);
+      db.merchant_requests.push({ id: randomUUID(), user_id: me, shop_name: p_shop.trim(), about: p_about.trim(), status: 'pending', reply: '', created_at: now() });
+      requestChanged(db.merchant_requests.at(-1), me);
+      return true;
+    },
     start_conversation({ p_listing }, me) {
       const old = db.conversations.find((c) => c.listing_id === p_listing && c.buyer_id === me);
       if (old) return old.id;
@@ -451,6 +660,7 @@ export function createServer({ categories = {} } = {}) {
           p.sent += 1;
         }
       }
+      if ((p_image && !db.files.some((f) => f.bucket === 'chat-images' && f.path === p_image)) || (p_media && !db.files.some((f) => f.bucket === 'chat-media' && f.path === p_media))) throw new DbError('22023', 'Chưa có tệp này trong kho');
       if (!p_body?.trim() && !p_image && !p_media && !p_place) throw new DbError('23514');
       const m = { id: randomUUID(), conversation_id: c.id, sender_id: me, body: (p_body ?? '').trim(), client_id: p_client_id, image_path: p_image, media_path: p_media, media_kind: p_kind, media_seconds: p_seconds, place: p_place, read_at: null, created_at: now() };
       db.messages.push(m);
@@ -469,10 +679,169 @@ export function createServer({ categories = {} } = {}) {
     answer_call: ({ p_id, p_answer }, me) => { const k = calls.find((x) => x.id === p_id && x.to === me && x.status === 'ringing'); if (!k) return false; k.status = 'active'; k.answer = state.sdp(p_answer); ping(k.from, 'call', k.conversation_id, p_id); return true; },
     end_call: ({ p_id }, me) => { const k = calls.find((x) => x.id === p_id && [x.from, x.to].includes(me)); if (k && k.status !== 'ended') { k.status = 'ended'; ping(k.from === me ? k.to : k.from, 'call', k.conversation_id, p_id); } return null; },
     my_places: (_, me) => db.places.filter((p) => p.user_id === me).map(({ id: x, name, kind, status, reply, created_at }) => ({ id: x, name, kind, status, reply, created_at })),
-    admin_reports: ({ p_open }) => db.reports.filter((r) => ['open', 'reviewing'].includes(r.status) === p_open).map((r) => ({ ...r, reporter_name: profile(r.reporter_id).display_name, owner_id: null, owner_name: null, content: null, is_hidden: null, post_id: null, listing_id: null })),
-    admin_members: ({ p_query }) => db.profiles.filter((p) => fold(p.display_name).includes(fold(p_query))).map((p) => ({ id: p.id, display_name: p.display_name, username: accounts.get(p.id).username, role: roleOf(p.id), created_at: p.created_at })),
-    admin_merchant_requests: () => db.merchant_requests.filter((r) => r.status === 'pending').map((r) => ({ id: r.id, user_id: r.user_id, display_name: profile(r.user_id).display_name, username: accounts.get(r.user_id).username, joined_at: profile(r.user_id).created_at, shop_name: r.shop_name, about: r.about, created_at: r.created_at })),
+    // supabase/migrations/20261224030000_v17_places.sql: nội dung bị báo cáo đã mất thì các cột về nó đều trống.
+    admin_reports: ({ p_open = true }) => db.reports.filter((r) => ['open', 'reviewing'].includes(r.status) === p_open).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100).map((r) => {
+      const x = REPORTED[r.target_type]?.(r.target_id, r) ?? null;
+      return { id: r.id, target_type: r.target_type, target_id: r.target_id, reason: r.reason, details: r.details, status: r.status, created_at: r.created_at, reporter_name: profile(r.reporter_id)?.display_name ?? null,
+        owner_id: x?.owner ?? null, owner_name: profile(x?.owner)?.display_name ?? null, content: x ? x.content?.slice(0, 200) ?? null : null, is_hidden: x?.hidden ?? null, post_id: x?.post ?? null, listing_id: x?.listing ?? null };
+    }),
+    review_report({ p_report, p_status }, me) {
+      boss(me);
+      if (!['open', 'reviewing', 'resolved', 'dismissed'].includes(p_status)) throw new DbError('22P02');
+      const r = db.reports.find((x) => x.id === p_report);
+      if (!r) throw new DbError('P0002');
+      r.status = p_status;
+      return null;
+    },
+    // supabase/proposals/audit_fixes.sql (đã áp dụng): bỏ ẩn cửa hàng chỉ hiện lại những tin bị ẩn theo cửa hàng.
+    moderate_content({ p_type, p_id, p_hidden }, me) {
+      boss(me);
+      const status = p_hidden ? 'hidden' : 'published';
+      const hideListing = (l, more) => { const was = shown(l); Object.assign(l, more); if (was && !shown(l)) forget((n) => n.type === 'listing_new' && n.post_id === db.posts.find((p) => p.listing_id === l.id)?.id); };
+      let found;
+      if (p_type === 'post') { found = db.posts.find((p) => p.id === p_id && p.post_type === 'community' && p.status !== 'deleted'); if (found) found.status = status; }
+      else if (p_type === 'comment') { found = db.post_comments.find((c) => c.id === p_id && c.status !== 'deleted'); if (found) found.status = status; }
+      else if (p_type === 'listing') { found = listingOf(p_id); if (found) hideListing(found, { is_hidden: Boolean(p_hidden), hidden_by_store: false }); }
+      else if (p_type === 'store') {
+        found = db.stores.find((x) => x.id === p_id);
+        const own = db.listings.filter((l) => l.store_id === p_id);
+        if (p_hidden) own.filter((l) => !l.is_hidden).forEach((l) => hideListing(l, { is_hidden: true, hidden_by_store: true })); else own.filter((l) => l.hidden_by_store).forEach((l) => hideListing(l, { is_hidden: false, hidden_by_store: false }));
+        if (found) found.is_hidden = Boolean(p_hidden);
+      } else if (p_type === 'avatar') { found = p_hidden && profile(p_id); if (found) found.avatar_url = null; }
+      else if (p_type === 'place') { found = db.places.find((x) => x.id === p_id && x.status === 'approved'); if (found) found.is_hidden = Boolean(p_hidden); }
+      else throw new DbError('22023');
+      if (!found) throw new DbError('P0002');
+      return null;
+    },
+    // supabase/migrations/20261222236000_v17_merchant_requests.sql
+    set_user_role({ p_user, p_role }, me) {
+      boss(me);
+      if (p_user === me) throw new DbError('42501', 'Không tự đổi vai trò của mình');
+      if (p_role !== null && !['user', 'merchant', 'admin'].includes(p_role)) throw new DbError('22P02');
+      if (p_role === null || !profile(p_user)) throw new DbError('P0002');
+      if (roleOf(p_user) === p_role) return null;
+      accounts.get(p_user).role = p_role;
+      const waiting = db.merchant_requests.find((r) => r.user_id === p_user && r.status === 'pending');
+      if (p_role !== 'user' && waiting) { waiting.status = 'approved'; requestChanged(waiting, me); } // cấp vai trò ngoài trang đơn thì đơn đang chờ coi như đã duyệt
+      return null;
+    },
+    review_merchant_request({ p_id, p_approve, p_reply = '' }, me) {
+      boss(me);
+      if (typeof p_approve !== 'boolean') throw new DbError('22023');
+      const r = db.merchant_requests.find((x) => x.id === p_id && x.status === 'pending');
+      if (!r) throw new DbError('P0002');
+      if (!p_approve && (p_reply ?? '').trim().length > 300) throw new DbError('23514');
+      if (p_approve && roleOf(r.user_id) === 'user') RPC.set_user_role({ p_user: r.user_id, p_role: 'merchant' }, me);
+      if (r.status !== 'pending') return null;
+      Object.assign(r, { status: p_approve ? 'approved' : 'rejected', reply: p_approve ? '' : (p_reply ?? '').trim() });
+      requestChanged(r, me);
+      return null;
+    },
+    admin_members: ({ p_query = '' }) => db.profiles.filter((p) => fold(p.display_name).includes(fold(p_query.trim())) || accounts.get(p.id).username.includes(p_query.trim().toLowerCase()))
+      .sort((a, b) => ROLES.indexOf(roleOf(b.id)) - ROLES.indexOf(roleOf(a.id)) || b.created_at.localeCompare(a.created_at)).slice(0, 50).map((p) => ({ id: p.id, display_name: p.display_name, username: accounts.get(p.id).username, role: roleOf(p.id), created_at: p.created_at })),
+    admin_merchant_requests: () => db.merchant_requests.filter((r) => r.status === 'pending' && roleOf(r.user_id) === 'user').sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(0, 100).map((r) => ({ id: r.id, user_id: r.user_id, display_name: profile(r.user_id).display_name, username: accounts.get(r.user_id).username, joined_at: profile(r.user_id).created_at, shop_name: r.shop_name, about: r.about, created_at: r.created_at })),
+    // supabase/migrations/20261224020000_v17_message_requests.sql: chỉ khi báo cáo còn mở; mỗi lần mở được ghi lại, ghi rồi kho mới cho quản trị viên xem tệp.
+    admin_report_chat({ p_report }, me) {
+      boss(me);
+      const r = db.reports.find((x) => x.id === p_report && ['conversation', 'message'].includes(x.target_type) && ['open', 'reviewing'].includes(x.status));
+      if (!r) throw new DbError('P0002');
+      chatAccess.push({ admin: me, report: r.id });
+      return reportedMessages(r).map((m) => ({ sender_name: profile(m.sender_id).display_name, body: m.body, created_at: m.created_at, image_path: m.image_path, media_path: m.media_path, media_kind: m.media_kind, media_seconds: m.media_seconds, place: m.place }));
+    },
     admin_places: () => [],
+    report_sen({ p_question, p_answer, p_note }, me) { if (state.wrongLimit) throw new DbError('PT429'); const [question, answer, note] = [p_question, p_answer, p_note].map((x) => (x ?? '').trim()); if (!question || !answer || question.length > 500 || answer.length > 1500 || note.length > 300) throw new DbError('22023'); db.sen_wrong.push({ id: randomUUID(), user_id: me, question, answer, note: note || null, created_at: new Date().toISOString() }); return null; },
+    sen_wrong_list(_, me) { if (!isAdmin(me)) throw new DbError('42501'); return db.sen_wrong.map(({ user_id: _by, ...r }) => r).reverse(); },
+    sen_wrong_done({ p_id }, me) { if (!isAdmin(me)) throw new DbError('42501'); db.sen_wrong = db.sen_wrong.filter((r) => r.id !== p_id); return null; },
+    // Thực đơn nhiều thứ tiếng, theo supabase/proposals/thuc_don.sql: chỉ chủ cửa hàng, phải xác nhận đã kiểm, đúng khuôn.
+    save_thuc_don({ p_store, p_currency, p_items, p_checked }, me) {
+      if (!me || !db.stores.some((x) => x.id === p_store && x.owner_id === me)) throw new DbError('42501');
+      const names = (t) => t && typeof t === 'object' && Object.keys(t).sort().join() === 'en,id,tl,vi,zh-CN' && Object.values(t).every((v) => typeof v === 'string' && v.length <= 80 && !/[<>]/.test(v));
+      const good = Array.isArray(p_items) && p_items.length >= 1 && p_items.length <= 60 && p_items.some((r) => r?.k === 'm') && p_items.every((r) => r && ['m', 'g'].includes(r.k) && typeof r.n === 'string' && r.n.trim() && r.n.length <= 80 && !/[<>]/.test(r.n)
+        && (r.p === null || (r.k === 'm' && typeof r.p === 'number' && r.p > 0 && r.p <= 99999999)) && (r.heo === undefined || (r.k === 'm' && r.heo === true)) && names(r.t) && Object.keys(r).every((k) => ['k', 'n', 'p', 't', 'heo'].includes(k)));
+      if (p_checked !== true || !['MOP', 'HKD', 'CNY', 'VND', 'USD'].includes(p_currency) || !good) throw new DbError('22023');
+      db.thuc_don = db.thuc_don.filter((x) => x.store_id !== p_store);
+      db.thuc_don.push({ store_id: p_store, currency: p_currency, items: p_items, checked_at: now(), updated_at: now() });
+      return null;
+    },
+    delete_thuc_don({ p_store }, me) {
+      if (!me || !db.stores.some((x) => x.id === p_store && x.owner_id === me)) throw new DbError('42501');
+      db.thuc_don = db.thuc_don.filter((x) => x.store_id !== p_store);
+      return null;
+    },
+    // Kiểm tra lừa đảo, theo supabase/proposals/scam_reports.sql. Bộ giả giữ số nguyên văn trong `phone` để bài thử soi được; database thật chỉ lưu mã băm.
+    scam_check({ p_phone }, me) {
+      const phone = scamPhone(p_phone);
+      if (state.scamLimit) throw new DbError('PT429');
+      const ok = db.scam_reports.filter((r) => r.phone === phone && r.status === 'approved' && Date.parse(r.created_at) > Date.now() - 90 * 86400000);
+      const count = new Set(ok.map((r) => r.user_id)).size;
+      const tally = Object.entries(ok.reduce((n, r) => ({ ...n, [r.kind]: (n[r.kind] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
+      return { count: count >= 3 ? count : 0, kinds: count >= 3 ? tally : [], days: 90, mine: Boolean(me) && db.scam_reports.some((r) => r.phone === phone && r.user_id === me) };
+    },
+    scam_report({ p_phone, p_kind, p_details }, me) {
+      if (!me) throw new DbError('42501');
+      const phone = scamPhone(p_phone); const details = (p_details ?? '').trim();
+      if (!['coc', 'phi-viec', 'giay-to', 'chuyen-khoan', 'hang', 'khac'].includes(p_kind) || details.length < 10 || details.length > 500) throw new DbError('22023');
+      if (db.scam_reports.some((r) => r.phone === phone && r.user_id === me)) throw new DbError('23505');
+      db.scam_reports.push({ id: randomUUID(), phone, phone_hint: scamHint(phone), user_id: me, kind: p_kind, details, status: 'pending', created_at: now() });
+      return null;
+    },
+    scam_dispute({ p_phone, p_note }, me) {
+      if (!me) throw new DbError('42501');
+      const phone = scamPhone(p_phone); const note = (p_note ?? '').trim();
+      if (note.length < 10 || note.length > 500) throw new DbError('22023');
+      if (!db.scam_disputes.some((d) => d.phone === phone && d.user_id === me)) db.scam_disputes.push({ id: randomUUID(), phone, phone_hint: scamHint(phone), user_id: me, note, status: 'open', created_at: now() });
+      return null;
+    },
+    scam_admin_list(_, me) {
+      if (!isAdmin(me)) throw new DbError('42501');
+      const nameOf = (u) => db.profiles.find((x) => x.id === u)?.display_name ?? null;
+      const of = (phone, status) => db.scam_reports.filter((r) => r.phone === phone && (!status || r.status === status)).length;
+      return {
+        reports: db.scam_reports.filter((r) => r.status !== 'rejected').sort((a, b) => b.status.localeCompare(a.status) || a.created_at.localeCompare(b.created_at))
+          .map((r) => ({ id: r.id, phone_hint: r.phone_hint, kind: r.kind, details: r.details, status: r.status, created_at: r.created_at, user_id: r.user_id, reporter_name: nameOf(r.user_id), same: of(r.phone), approved: of(r.phone, 'approved') })),
+        disputes: db.scam_disputes.filter((d) => d.status === 'open').map((d) => ({ id: d.id, phone_hint: d.phone_hint, note: d.note, created_at: d.created_at, user_id: d.user_id, sender_name: nameOf(d.user_id), approved: of(d.phone, 'approved'), pending: of(d.phone, 'pending') })),
+      };
+    },
+    scam_review({ p_id, p_approve }, me) {
+      if (!isAdmin(me)) throw new DbError('42501');
+      const r = db.scam_reports.find((x) => x.id === p_id);
+      if (!r) throw new DbError('P0002');
+      r.status = p_approve ? 'approved' : 'rejected';
+      return null;
+    },
+    scam_resolve({ p_dispute, p_remove }, me) {
+      if (!isAdmin(me)) throw new DbError('42501');
+      const d = db.scam_disputes.find((x) => x.id === p_dispute && x.status === 'open');
+      if (!d) throw new DbError('P0002');
+      d.status = 'closed';
+      if (p_remove) db.scam_reports.filter((r) => r.phone === d.phone).forEach((r) => { r.status = 'rejected'; });
+      return null;
+    },
+    // Lương thật của nghề mình, theo supabase/proposals/luong_nghe.sql. state.newUsers: các tài khoản coi như mới tạo chưa đủ 24 giờ (bản báo chưa được tính). state.luongLimit: giả hết lượt.
+    luong_bao({ p_job, p_area, p_pay, p_meals, p_housing, p_overtime, p_fee = null, ...more }, me) {
+      if (!me) throw new DbError('42501');
+      const { data, errors } = readReport({ job: p_job, area: p_area, pay: p_pay, meals: p_meals, housing: p_housing, overtime: p_overtime, fee: p_fee ?? '' });
+      if (Object.keys(more).length) throw new DbError('PGRST202'); // hàm thật không có tham số nào khác
+      if (Object.keys(errors).length || [p_pay, p_fee].some((n) => n !== null && !Number.isInteger(n)) || [p_meals, p_housing, p_overtime].some((b) => typeof b !== 'boolean')) throw new DbError('22023');
+      if (state.luongLimit) throw new DbError('PT429');
+      db.luong_nghe = [...db.luong_nghe.filter((r) => !(r.user_id === me && r.job === data.job)), { user_id: me, ...data }];
+      return null;
+    },
+    luong_xoa({ p_job }, me) {
+      if (!me) throw new DbError('42501');
+      if (!db.luong_nghe.some((r) => r.user_id === me && r.job === p_job)) throw new DbError('P0002');
+      db.luong_nghe = db.luong_nghe.filter((r) => !(r.user_id === me && r.job === p_job));
+      return null;
+    },
+    luong_cua_toi(_, me) {
+      if (!me) throw new DbError('42501');
+      return db.luong_nghe.filter((r) => r.user_id === me).sort((a, b) => a.job.localeCompare(b.job)).map(({ user_id: by, ...r }) => ({ ...r, counted: !(state.newUsers ?? []).includes(by) }));
+    },
+    luong_xem({ p_job, p_area = null }, me) {
+      if (!JOBS.includes(p_job) || (p_area !== null && !JOB_AREAS.includes(p_area))) throw new DbError('22023');
+      if (state.luongLimit) throw new DbError('PT429');
+      return summarize(db.luong_nghe.map((r) => ({ ...r, userId: r.user_id, accountAt: (state.newUsers ?? []).includes(r.user_id) ? new Date().toISOString() : '2026-01-01T00:00:00.000Z' })), { job: p_job, area: p_area, me });
+    },
     admin_office() { // số thật do Postgres đếm, xem supabase/proposals/office_test.sql
       const live = db.listings.filter((l) => l.status === 'published' && !l.is_hidden); const today = (at) => Date.parse(at) > Date.now() - 3600000;
       const odd = live.filter((l) => /chuyển khoản trước/i.test(l.description) && !db.office_ok?.includes(l.id)).map((l) => ({ id: l.id, title: l.title, why: 'prepay', mark: 'm1', note: '' }));
@@ -499,6 +868,14 @@ export function createServer({ categories = {} } = {}) {
       if (p_result === 'ask') p.ask = p_reply; else if (p_result === 'hide' || p_result === 'show') p.is_hidden = p_result === 'hide'; else if (p_result === 'seen') { p.seen_at = now(); p.is_old = false; } else { p.status = p_result === 'rejected' ? 'rejected' : 'approved'; p.reply = p_reply; if (p_result === 'checked') p.checked_at = now(); }
       return null;
     },
+    add_shot({ p_id, p_place, p_name, p_path }, me) { // anh_noi.sql
+      if (!me || !p_path.startsWith(`${me}/`) || !db.files.some((f) => f.bucket === 'listing-images' && f.path === p_path)) throw new DbError('42501');
+      if (!db.shots.some((x) => x.id === p_id)) db.shots.push({ id: p_id, place_id: p_place, place_name: p_name, user_id: me, path: p_path, is_shown: false, created_at: now() }); return null;
+    },
+    shots: () => db.shots.filter((x) => x.is_shown).map((x) => ({ place_id: x.place_id, path: x.path })),
+    admin_shots: (_, me) => { boss(me); return db.shots.filter((x) => !x.is_shown).map((x) => ({ id: x.id, place_id: x.place_id, place_name: x.place_name, path: x.path, display_name: profile(x.user_id).display_name, created_at: x.created_at })); },
+    show_shot({ p_id }, me) { boss(me); const x = db.shots.find((y) => y.id === p_id); if (!x) throw new DbError('P0002'); db.shots = db.shots.filter((y) => y === x || y.place_id !== x.place_id || !y.is_shown); x.is_shown = true; return null; },
+    drop_shot({ p_id }, me) { const x = db.shots.find((y) => y.id === p_id && (y.user_id === me || isAdmin(me))); if (!x) throw new DbError('P0002'); db.shots = db.shots.filter((y) => y !== x); return null; },
     add_tip({ p_id, p_place, p_name, p_body }, me) { tips.push({ id: p_id, place_id: p_place, place_name: p_name, body: p_body, user_id: me, status: 'pending', created_at: now() }); return null; },
     tips_of: ({ p_place }, me) => tips.filter((x) => x.place_id === p_place && x.status === 'approved').map((x) => ({ id: x.id, body: x.body, display_name: profile(x.user_id).display_name, created_at: x.created_at, is_mine: x.user_id === me })),
     show_tip: ({ p_id }, me) => { boss(me); tips.find((x) => x.id === p_id).status = 'approved'; return null; },
@@ -526,7 +903,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['login_handle', 'tips_of', 'spot_people', 'log_store_hit']);
+  const PUBLIC_RPC = new Set(['scam_check', 'luong_xem', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state', 'spoken_list', 'spoken_at']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
@@ -538,9 +915,25 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/account' && ['delete', 'new-code'].includes(body?.action)) {
       if (!me) return { status: 401, json: { error_code: 'sign_in' } };
       if (body.password !== accounts.get(me).password) return { status: 400, json: { error_code: 'password_wrong' } };
-      if (body.action === 'new-code') return { json: { recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
-      revoke(me); accounts.delete(me); db.profiles = db.profiles.filter((p) => p.id !== me);
+      if (body.action === 'new-code') { Object.assign(accounts.get(me), { code: NEW_CODE, hasRecovery: true }); return { json: { recoveryCode: NEW_CODE } }; }
+      // Không để ứng dụng mất người quản trị cuối cùng. Kho ảnh hỏng (state.storageDown) thì dừng trước khi xóa, tài khoản còn nguyên để thử lại.
+      if (isAdmin(me) && [...accounts.values()].filter((a) => a.role === 'admin').length === 1) return { status: 409, json: { error_code: 'last_admin' } };
+      if (state.storageDown) return { status: 500, json: { error_code: 'server' } };
+      dropUser(me);
       return { json: { deleted: true } };
+    }
+    // Lấy lại mật khẩu bằng mã khôi phục: không nói rõ sai tên hay sai mã; mã dùng xong là hết, máy chủ phát mã mới và đuổi các máy đang đăng nhập.
+    if (path === '/functions/v1/account' && body?.action === 'recover') {
+      const name = String(body.username ?? '').trim().toLowerCase();
+      if (!/^[a-z][a-z0-9_]{2,19}$/.test(name)) return { status: 400, json: { error_code: 'username_invalid' } };
+      const weak = passwordProblem(body.password, name);
+      if (weak) return { status: 400, json: { error_code: weak } };
+      const plain = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const [user, a] = [...accounts].find(([, x]) => x.username === name && x.code && plain(x.code) === plain(body.code)) ?? [];
+      if (!user) return { status: 400, json: { error_code: 'recovery_wrong' } };
+      Object.assign(a, { password: body.password, code: NEW_CODE, hasRecovery: true });
+      revoke(user);
+      return { json: { session: openSession(user), recoveryCode: NEW_CODE } };
     }
     if (token && !me) return { status: 401, json: { code: 'PGRST301', message: 'JWT expired' } };
     let m;
@@ -552,10 +945,21 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/auth/v1/logout') { tokens.delete(token); return { status: 204 }; }
     if (path === '/auth/v1/settings') return { json: { external: state.providers ?? { google: false, facebook: false } } };
     if (path === '/auth/v1/authorize') return { status: 204 };
-    if (path === '/auth/v1/user' && method === 'PUT' && me) { accounts.get(me).password = body.password; return { json: { id: me } }; }
+    if (path === '/auth/v1/user' && method === 'PUT' && me) {
+      // Supabase Auth: mật khẩu mới phải khác mật khẩu cũ; đổi xong thì mọi phiên khác của người này bị hủy, phiên đang dùng còn.
+      if (body.password === accounts.get(me).password) return { status: 422, json: { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' } };
+      accounts.get(me).password = body.password;
+      for (const [k, v] of tokens) if (v === me && k !== token) tokens.delete(k);
+      for (const [k, v] of refreshTokens) if (v === me && k !== partner.get(token)) refreshTokens.delete(k);
+      return { json: { id: me } };
+    }
     if (path === '/auth/v1/user' && method === 'GET' && me) return { json: { id: me, email: accounts.get(me).email, app_metadata: { username: accounts.get(me).username, providers: ['email'] } } };
+    // Tự dịch nội dung công khai: mặc định trả "không cần dịch"; kịch bản đặt state.dichCong = (body) => câu trả lời để thử.
+    if (path === '/functions/v1/dich-cong') { (state.dichCongAsked ??= []).push(body); return state.dichCong ? state.dichCong(body) : { json: { same: true, from: 'vi' } }; }
     if (path === '/functions/v1/viet-tin' && body?.photos) return state.photoCheck ? { json: state.photoCheck } : { json: {} };
     if (path === '/functions/v1/viet-tin' && body?.mine) return { status: 202, json: { queued: 1 } };
+    if (path === '/functions/v1/viet-tin' && state.writing && body?.wait) return { status: 202, json: { writing: true } }; // máy chủ đang viết ngầm đúng tin này
+    if (path === '/functions/v1/viet-tin' && state.aiDown) return { status: 502, json: { code: 'ai_failed' } };
     if (path === '/functions/v1/viet-tin' && state.split) return { json: { split: state.split } };
     if (path === '/functions/v1/viet-tin') if (quick.some((r) => r.body.startsWith('Hỏi'))) return { json: { verdict: 'not_listing', ask_message: '', category: 'cho-viet', title: 'Hỏi thẻ xanh', description: 'Câu hỏi.', price: '', currency: 'MOP', area: '', attributes: [], warnings: [], crops: [] } };
     if (path === '/functions/v1/viet-tin') return { json: { verdict: 'ready', ask_message: '', posted_at: '3 phút', category: 'thanh-ly', title: 'Thanh lý nồi cơm điện còn mới', description: 'Nồi cơm còn mới, lấy tại Taipa.', price: '100', currency: 'MOP', area: 'taipa', attributes: [{ key: 'condition', value: 'Như mới' }], warnings: ['Chưa ghi dung tích nồi'], crops: quick.some((r) => r.shots.length) ? [{ shot: 0, x1: 10, y1: 10, x2: 210, y2: 210 }] : [] } };
@@ -564,22 +968,55 @@ export function createServer({ categories = {} } = {}) {
     if (path === '/functions/v1/viet-giup' && state.help === 422) return { status: 422, json: { code: 'not_listing' } };
     if (path === '/functions/v1/viet-giup') return state.help ? { json: state.help } : { status: 503, json: { code: 'not_ready' } };
     if (path === '/functions/v1/van-phong') { if (!isAdmin(me)) return { status: 403, json: { code: 'denied' } }; state.catAsked = body; return state.cat ? { json: { text: state.cat } } : { status: 503, json: { code: 'not_ready' } }; }
-    if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; if (body.warm) return { status: 204 }; state.senAsked = body; return state.sen ? { lines: [...(state.sen.reply.match(/[^]{1,9}/gu) ?? []).map((t) => ({ t })), { done: state.sen }] } : { status: 503, json: { code: 'not_ready' } }; }
+    if (path === '/functions/v1/sen') { if (!me) return { status: 401, json: { code: 'sign_in' } }; if (body.warm) return { status: 204 }; state.senAsked = body; (state.senAll ??= []).push(body); if (state.senNext?.length) state.sen = state.senNext.shift(); return state.sen ? { lines: [...(state.sen.reply.match(/[^]{1,9}/gu) ?? []).map((t) => ({ t })), { done: state.sen }] } : { status: 503, json: { code: 'not_ready' } }; }
+    // functions/video: kho thật là Supabase hoặc R2 (trình duyệt chỉ thấy một đường dẫn ký sẵn), ở đây tệp nằm trong `stored`.
+    if (path === '/functions/v1/video') {
+      if (body.action === 'view') { const v = db.videos.find((x) => x.id === body.id); return v && READ.videos(v, me) ? { json: { url: `https://acc.r2.cloudflarestorage.com/kho/${v.key}?X-Amz-Signature=gia` } } : { status: 404, json: { error_code: 'not_found' } }; }
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (body.action === 'upload') {
+        if (state.videoRefuse) return { status: 507, json: { error_code: state.videoRefuse } };
+        const id = randomUUID();
+        db.videos.push({ id, owner_id: me, listing_id: null, post_id: null, key: `${id}.mp4`, mime: body.type, size: body.size, seconds: body.seconds, ready: false, created_at: now() });
+        return { json: { id, url: `https://acc.r2.cloudflarestorage.com/kho/${id}.mp4?X-Amz-Signature=gia` } };
+      }
+      if (body.action === 'done') db.videos.find((x) => x.id === body.id).ready = true;
+      return { json: { ok: true } };
+    }
+    // ---- Chụp là hiểu và Viết giúp thư: state.paper / state.letter là { status, json } máy chủ giả trả; không đặt thì 503 như khi chưa cài secret. Lời gọi được ghi lại để kịch bản soi. ----
+    if (path === '/functions/v1/doc-giay' || path === '/functions/v1/viet-thu') {
+      const key = path.endsWith('doc-giay') ? 'paper' : 'letter';
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      (state[`${key}Asked`] ??= []).push(body);
+      return state[key] ?? { status: 503, json: { error_code: 'not_ready' } };
+    }
+    // ---- Thực đơn nhiều thứ tiếng: state.menu là { status, json } máy chủ giả trả (không đặt thì 503). Chỉ chủ cửa hàng gọi được, như hàm thật. ----
+    if (path === '/functions/v1/thuc-don') {
+      if (!me) return { status: 401, json: { error_code: 'sign_in' } };
+      if (!db.stores.some((x) => x.id === body?.store && x.owner_id === me)) return { status: 403, json: { error_code: 'not_owner' } };
+      (state.menuAsked ??= []).push(body);
+      return state.menu ?? { status: 503, json: { error_code: 'not_ready' } };
+    }
     if (path === '/functions/v1/turn') return me ? { json: state.relay } : { status: 401, json: { code: 'sign_in' } };
     if (path === '/functions/v1/account' && body?.action === 'signup') {
       if ([...accounts.values()].some((a) => a.username === body.username.toLowerCase())) return { status: 409, json: { code: 'username_taken' } };
-      return { json: { session: openSession(addUser({ username: body.username.toLowerCase(), password: body.password, name: 'Thành viên 4821' })), recoveryCode: 'ABCDE-FGHIJ-KLMNO-PQRST' } };
+      const made = addUser({ username: body.username.toLowerCase(), password: body.password, name: 'Thành viên 4821' });
+      accounts.get(made).code = NEW_CODE;
+      return { json: { session: openSession(made), recoveryCode: NEW_CODE } };
     }
     if ((m = /^\/storage\/v1\/object\/public\/([\w-]+)\/(.+)$/.exec(path)) && method === 'GET') return { image: true };
-    if ((m = /^\/storage\/v1\/object\/sign\/([\w-]+)$/.exec(path)) && method === 'POST') return { json: body.paths.map((p) => ({ path: p, signedURL: `/object/sign/${m[1]}/${p}?token=gia`, error: null })) };
+    if ((m = /^\/storage\/v1\/object\/sign\/([\w-]+)$/.exec(path)) && method === 'POST') {
+      const can = (p) => !CHAT_BUCKETS[m[1]] || (Boolean(me) && (p.startsWith(`${me}/`) || canViewChatFile(p, me))); // tệp trong chat: chỉ người trong cuộc, xem canViewChatFile
+      return { json: body.paths.map((p) => (can(p) ? { path: p, signedURL: `/object/sign/${m[1]}/${p}?token=gia`, error: null } : { path: p, signedURL: null, error: 'Either the object does not exist or you do not have access to it' })) };
+    }
     if (/^\/storage\/v1\/object\/sign\/.+/.test(path) && method === 'GET') return { image: true };
     if ((m = /^\/storage\/v1\/object\/([\w-]+)\/(.+)$/.exec(path)) && method === 'POST') {
       if (!me || !m[2].startsWith(`${me}/`)) return { status: 403, json: { statusCode: '403', message: 'row-level security' } };
       if (db.files.some((f) => f.bucket === m[1] && f.path === m[2])) return { status: 409, json: { statusCode: '409', code: 'KeyAlreadyExists' } };
+      if (db.files.filter((f) => f.bucket === m[1] && f.owner === me).length >= CHAT_BUCKETS[m[1]]) return { status: 403, json: { statusCode: '403', message: 'row-level security' } }; // can_upload_chat
       db.files.push({ bucket: m[1], path: m[2], owner: me });
       return { json: { Key: `${m[1]}/${m[2]}` } };
     }
-    if ((m = /^\/storage\/v1\/object\/([\w-]+)$/.exec(path)) && method === 'DELETE') { db.files = db.files.filter((f) => !(f.bucket === m[1] && f.owner === me && body.prefixes.includes(f.path))); return { json: [] }; }
+    if ((m = /^\/storage\/v1\/object\/([\w-]+)$/.exec(path)) && method === 'DELETE') { const sent = (f) => Boolean(CHAT_BUCKETS[f.bucket]) && db.messages.some((x) => [x.image_path, x.media_path].includes(f.path)); db.files = db.files.filter((f) => !(f.bucket === m[1] && f.owner === me && body.prefixes.includes(f.path) && !sent(f))); return { json: [] }; } // tệp đã gửi trong chat thì người gửi không xóa được
     if ((m = /^\/rest\/v1\/rpc\/(\w+)$/.exec(path)) && method === 'POST') {
       if (!RPC[m[1]]) throw new Unsupported(`hàm ${m[1]}`);
       if (!me && !PUBLIC_RPC.has(m[1])) throw new DbError('42501', 'permission denied for function', 401);
@@ -600,6 +1037,13 @@ export function createServer({ categories = {} } = {}) {
     throw new Unsupported('đường dẫn');
   }
 
+  const stored = []; // tệp đã tải lên kho video
+  async function keep(route) {
+    const request = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (request.method() === 'PUT') stored.push(request.postDataBuffer());
+    await route.fulfill(request.method() === 'GET' ? { status: 200, headers, contentType: 'video/mp4', body: stored.at(-1) ?? '' } : { status: request.method() === 'OPTIONS' ? 204 : 200, headers });
+  }
   const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
   async function handle(route) {
     const request = route.request();
@@ -626,7 +1070,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, hasTongues: true, tongues: {}, /* hasLangs, hasClaims, hasTongues: bao_cao_quan.sql, nhan_quan.sql và noi_tieng.sql; đặt false để thử web chạy trên database chưa có các tệp đó. tongues: tiếng đã tick theo mã cửa hàng hoặc mã nơi */ hasBadgeReset: false, hasPrivateAuthors: false, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: badge_reset.sql và authors_private.sql chưa chạy ở đâu nên mặc định tắt; chạy trên Production rồi thì đổi thành true. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };
@@ -695,7 +1139,7 @@ export function createServer({ categories = {} } = {}) {
 
   return {
     /** live = false: không nối được kênh báo tức thì, ứng dụng phải tự hỏi lại. */
-    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, socket, storedSession, revoke, expire, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
+    state, db, quick, lessons, accounts, unsupported, log, rings, talks: calls, addUser, addListing, addStore, addPost, handle, keep, stored, socket, storedSession, revoke, expire, shown, notify, rpc: (name, args, me) => RPC[name](args, me), insert: (table, row, me) => insert(table, row, me, false),
     /** kind: 'cut-before' đứt mạng trước khi tới máy chủ, 'cut-after' máy chủ đã ghi nhưng câu trả lời bị mất, 'slow' chậm, hoặc mã HTTP. */
     fail(match, kind, times = 1, ms = 0) { const f = { match, kind, left: times, hits: 0, ms }; faults.push(f); return f; },
     calls: (pattern) => log.filter((x) => pattern.test(`${x.method} ${x.path}`)),

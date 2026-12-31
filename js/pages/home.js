@@ -1,4 +1,4 @@
-// Trang Chợ (#/): lời chào, tìm kiếm, ba việc chính, bản đồ người Việt, năm mục phụ, đăng tin cùng Sen, rồi tới tin mới. Mọi phần khác nằm dưới tin mới.
+// Trang Chợ (#/): lời chào, tìm kiếm, băng báo khẩn (khi có), ba việc chính, Sen giúp bạn, bản đồ người Việt, năm mục phụ, rồi tới tin mới. Mọi phần khác nằm dưới tin mới.
 // Tin rao tải trong lượt đầu; cộng đồng, cửa hàng và tin tức tải sau khi trang đã hiện.
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
@@ -16,8 +16,9 @@ import { civicPhoto } from '../data/civic-photos.js';
 import { getArea } from '../ui/actions.js';
 import { dayBanner, mountDayBanner, dragTrack, bannerCredits, heroPhoto, hello } from '../ui/day-banner.js';
 import { gemGrid, secHead } from '../ui/sketch.js';
-import { todayChips, weatherAlert, mountTodayLine } from '../ui/today-line.js';
-import { senCard, quickPost, mountQuickPost, botAsks } from '../ui/post-types.js';
+import { todayChips, weatherAlert, urgentLine, mountTodayLine } from '../ui/today-line.js';
+import { quickPost, mountQuickPost, botAsks } from '../ui/post-types.js';
+import { senBlock } from '../ui/sen-giup.js';
 import { installBar } from '../ui/install-bar.js';
 import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, laterBox, fillLater, priceText, favoriteButton, storeName } from '../ui/components.js';
 import { shopCard } from './functions.js';
@@ -66,7 +67,11 @@ const LATER = {
   shops: [() => listStores({ limit: 8 }), (stores) => stores.length > 0 && html`<section class="block">${secHead(t('home.shops'), '#/cua-hang', t('list.viewAll'))}<div class="shop-strip">${stores.map(shopCard)}</div></section>`],
   news: [() => searchListings({ category: 'tin-tuc-luat', pageSize: 3 }), ({ items }) => items.length > 0 && html`<section class="block">${secHead(getCategory('tin-tuc-luat').name, '#/danh-muc/tin-tuc-luat', t('list.viewAll'))}<div class="row-list">${items.map(listingRow)}</div></section>`],
 };
-const mountLater = (root) => Object.entries(LATER).forEach(([name, [load, view]]) => { const box = root.querySelector(`[data-later=${name}]`); load().then((data) => fillLater(box, view(data)), () => {}); });
+// Máy chủ ở xa: các khối này được hỏi ngay lúc bắt đầu mở trang, cùng lượt với tin rao, không đợi vẽ xong mới hỏi. Bản giữ lại và bản mới hỏi cùng lúc thì chung một lượt.
+const flying = {};
+const loadLater = (name) => (flying[name] ??= LATER[name][0]().finally(() => { delete flying[name]; }));
+const startLater = () => Object.fromEntries(Object.keys(LATER).map((name) => { const asked = loadLater(name); asked.catch(() => {}); return [name, asked]; }));
+const mountLater = (root, ready = {}) => Object.entries(LATER).forEach(([name, [, view]]) => { const box = root.querySelector(`[data-later=${name}]`); (ready[name] ?? loadLater(name)).then((data) => fillLater(box, view(data)), () => {}); });
 
 /* Tìm kiếm đã lưu: tên có sẵn trên máy nên hiện ngay, số tin mới điền sau. */
 const HOME_SEARCHES = 4;
@@ -159,9 +164,11 @@ export async function homePage() {
   const area = getArea();
   const pending = loadListings();
   pending.catch(() => {}); // lỗi được xử lý ở mount hoặc ở dòng dưới
+  let later = startLater();
+  const asked = Date.now();
   const listings = opened ? await pending : null;
   const searches = savedSearches().slice(0, HOME_SEARCHES);
-  const card = senCard();
+  const help = senBlock(); // có khối Sen giúp bạn thì khối chọn loại bài đăng lùi xuống dưới tin mới
   const name = getUser()?.displayName?.trim();
   return {
     title: CONFIG.appName, nav: 'home',
@@ -171,16 +178,18 @@ export async function homePage() {
         <h1 class="sr-only">Chợ Việt Macao</h1>
         <p class="market-hello">${name ? t('home.hello', { name }) : t('home.helloGuest', { hello: hello() })}</p>${todayChips()}</header>
       ${searchBar({ area: { id: area, label: t('area.current', { area: area ? areaName(area) : t('area.all') }) } })}
+      ${urgentLine()}
       <div data-asks></div>
       ${mainTiles()}
+      ${help}
       ${laterBox('boosted')}
       ${mapCard()}
       ${moreTiles()}
-      ${card || quickPost()}
+      ${!help && quickPost()}
       ${weatherAlert()}
       ${paperNotice()}
       <div data-listings>${listings ?? waiting()}</div>
-      ${card && quickPost()}
+      ${help && quickPost()}
       ${searchBlock(searches)}
       ${laterBox('seen')}
       ${laterBox('talks')}
@@ -198,7 +207,8 @@ export async function homePage() {
       mountSpots(root, signal);
       mountLatest(root);
       fillCounts(root);
-      mountLater(root);
+      mountLater(root, Date.now() - asked < 60000 ? later : {}); // bản hỏi sẵn từ lâu (js/main.js) hay vẽ lại từ bản giữ thì hỏi lượt mới
+      later = {};
       if (hasFeature('quanhDay') && !isDemo) import('../ui/near-home.js').then((m) => m.fillNear(root), () => {});
       if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);
       if (listings) return;

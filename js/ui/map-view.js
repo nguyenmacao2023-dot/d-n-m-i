@@ -18,6 +18,7 @@ export const LIMIT = [[22.04, 113.44], [22.28, 113.68]];
 const CLOSE = 17; // từ mức này không gộp ghim nữa
 const NAMES = 13; // từ mức này hiện tên từng khu; xa hơn chỉ hiện bốn khu vực lớn
 const PINS = 15; // từ mức này hiện ghim thay cho tên khu
+const STOPS = 15; // từ mức này hiện chấm trạm xe buýt, xa hơn thì đè kín nhau
 const AREA_AT = { peninsula: [22.1985, 113.5445], taipa: [22.1575, 113.5575], cotai: [22.1435, 113.5635], coloane: [22.1225, 113.5650] };
 const TONES = ['#e07b39', '#4a80d4', '#2f9e70', '#cf5a90', '#b08a2e', '#8a66cc', '#2c95a3'];
 const WAIT = 9000; // nền pastel chưa hiện gì sau chừng này thì dùng ảnh nền cũ
@@ -107,6 +108,8 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
   const ground = groundOf(L, map, { images: Boolean(onSpot) && !onZone, isLive: () => live === map, onTiles });
 
   const zones = L.layerGroup().addTo(map);
+  const busStops = L.layerGroup().addTo(map);
+  let stops = [];
   const names = L.layerGroup().addTo(map);
   const pins = L.layerGroup().addTo(map);
   const people = L.layerGroup().addTo(map); // người đang chia sẻ ở Quanh đây
@@ -160,6 +163,21 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     m.getElement().setAttribute('aria-label', `${p.name}: ${t('vm.adCount', { n: p.count })}`);
     m.getElement().dataset.ad = p.id;
   };
+  /* Trạm xe buýt: chỉ vẽ trạm trong khung đang xem, nằm dưới ghim địa điểm; trạm đang chọn thì nổi lên trên. */
+  const drawStops = () => {
+    const held = document.activeElement?.dataset?.stop;
+    busStops.clearLayers();
+    if (map.getZoom() < STOPS) return;
+    const seen = map.getBounds().pad(0.15);
+    for (const s of stops.filter((x) => x.id === chosen || seen.contains([x.lat, x.lng]))) {
+      const m = L.marker([s.lat, s.lng], { keyboard: true, zIndexOffset: s.id === chosen ? 1100 : -1000, icon: L.divIcon({ className: `vm-stop ${s.id === chosen ? 'is-on' : ''}`, html: String(html`<span>${icon('bus')}</span>`), iconSize: [32, 32] }) });
+      onPress(m, () => onPick(s.id)).addTo(busStops);
+      m.getElement().setAttribute('aria-label', `${s.name} ${s.code}`);
+      m.getElement().dataset.stop = s.id;
+      if (held === s.id) m.getElement().focus({ preventScroll: true });
+    }
+  };
+  map.on('moveend', drawStops);
   const showsPins = () => !onZone || isSearching || Boolean(zone) || map.getZoom() >= PINS;
   const shapes = !onZone ? [] : ZONES.map((z, i) => {
     const shape = L.polygon(z.ring, { color: '#6d7c8b', weight: 1, dashArray: '4 3', fillColor: TONES[z.mau ?? i % TONES.length], fillOpacity: 0.16, smoothFactor: 0.6 }).addTo(zones);
@@ -206,6 +224,7 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     }
   };
   const draw = () => {
+    drawStops();
     const held = box.contains(document.activeElement) ? Object.entries(document.activeElement.dataset)[0] : null; // vẽ lại thì nút đang được chọn bằng bàn phím bị thay mới
     pins.clearLayers();
     paintZones();
@@ -251,18 +270,22 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
 
   return {
     /** Đổi bộ lọc mà mọi kết quả đều nằm ngoài khung đang xem thì đưa kết quả vào khung. */
-    show(list, areas = [], { vung = '', q = '' } = {}) {
+    show(list, areas = [], { vung = '', q = '', pins: always = false } = {}) {
       places = list.filter((p) => p.lat !== null);
       ads = areas;
       zone = vung;
-      isSearching = Boolean(q);
+      isSearching = Boolean(q) || always; // always: loại ít chỗ, hiện ghim ngay chứ không chỉ con số theo khu
       draw();
       if (places.length && !places.some((p) => map.getBounds().contains([p.lat, p.lng]))) this.fit();
     },
+    /** Bật (danh sách) hay tắt (rỗng) các trạm xe buýt. */
+    stops(list) { stops = list; drawStops(); },
+    /** Phóng đủ gần để thấy trạm, quanh điểm cho sẵn hoặc giữa khung đang xem. */
+    nearStops(at) { map.setView(at ? [at.lat, at.lng] : map.getCenter(), Math.max(map.getZoom(), 16), { animate: !calm }); },
     /** Đánh dấu một nơi; move: phóng tới đó, đặt ghim vào giữa phần không bị che. */
     pick(id, { move = false } = {}) {
       chosen = id;
-      const p = [...places, ...ads].find((x) => x.id === id);
+      const p = [...places, ...ads, ...stops].find((x) => x.id === id);
       const zoom = map.getZoom();
       const { top, bottom, left } = room();
       if (p && move) {
@@ -327,8 +350,9 @@ export async function createMap(box, { onPick, onTiles, onSpot, onZone, room = (
     home() { fitTo(MACAO); },
     start() { fitTo(START, { maxZoom: 14.25 }); },
     /** Đưa khu đang chọn, hoặc mọi nơi đang hiện, vào khung. */
-    fit() {
-      const all = [...places, ...ads];
+    fit(main = () => true) { // main: vào khung những chỗ này trước; không có chỗ nào khớp thì lấy tất cả
+      const first = places.filter(main);
+      const all = [...(first.length ? first : places), ...ads];
       const z = ZONES.find((x) => x.id === zone);
       fitTo(z ? z.ring : all.length ? L.latLngBounds(all.map((p) => [p.lat, p.lng])).pad(0.1) : MACAO, { maxZoom: z ? 16 : 14.5 }); // chỉ có một, hai chỗ thì vẫn thấy tên khu xung quanh
     },

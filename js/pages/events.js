@@ -1,5 +1,5 @@
 // Giải trí & Sự kiện (#/su-kien, #/su-kien/:key). Lịch đọc tự động từ Cục Du lịch Macao và gov.mo qua api/events.mjs.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
@@ -239,7 +239,7 @@ export async function eventPage({ id }) {
   const head = (actions = '') => topBar({ title: t('evt.title'), back: '#/su-kien', actions });
   if (!e) {
     const { status } = getEvents();
-    return { title: t('evt.title'), nav: 'home', body: html`${head()}${status === 'ok' ? notFound(t('evt.gone'), t('evt.goneText')) : emptyState({ iconName: 'wifi-off', title: t('evt.cannot'), text: t('evt.cannotText'), action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` })}` };
+    return { title: t('evt.title'), nav: 'home', body: html`${head()}${status === 'ok' ? notFound(t('evt.gone'), t('evt.goneText'), ['#/su-kien', t('evt.title')]) : emptyState({ iconName: 'wifi-off', title: t('evt.cannot'), text: t('evt.cannotText'), action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` })}` };
   }
   const today = macaoDay();
   const status = statusOf(e);

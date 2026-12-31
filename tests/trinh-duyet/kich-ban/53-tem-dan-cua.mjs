@@ -97,4 +97,17 @@ export default [
       for (const user of [WHO.lan, WHO.sep]) await refused(x, await x.open(`#/to-roi/tem-ban-do/${PLACE}`, { user }));
     }
   }],
+  ['nơi trên bản đồ không phải quán (công viên, hội nhóm, người làm tại nhà) thì tem ghi "Nơi này", không ghi "Quán"; quán ăn vẫn ghi "Quán"', async (x) => {
+    add(x);
+    const place = x.s.db.places.find((p) => p.id === PLACE);
+    const words = async () => { const page = await x.open(`#/to-roi/tem-ban-do/${PLACE}`, { user: WHO.lan }); await main(page, '.tem').waitFor(); return main(page, '.tem').innerText(); };
+    const SHOP = ['Quán đã có mặt trên', '本店已登上澳門越南人社區網站', 'Quét để xem quán', '掃碼查看本店'];
+    const PLAIN = ['Nơi này đã có mặt trên', '此處已登上澳門越南人社區網站', 'Quét để xem nơi này', '掃碼查看詳情'];
+    for (const [change, want, not, name] of [[{}, SHOP, PLAIN, 'quán ăn'], [{ kind: 'cong-vien' }, PLAIN, SHOP, 'công viên'], [{ kind: 'cong-dong' }, PLAIN, SHOP, 'hội nhóm'], [{ kind: 'loai-moi-sau-nay' }, PLAIN, SHOP, 'loại chưa biết'], [{ kind: 'quan-an', is_home: true }, PLAIN, SHOP, 'nấu tại nhà']]) {
+      Object.assign(place, change);
+      const text = await words();
+      for (const part of [...want, 'Chợ Việt Macao']) x.ok(text.includes(part), `${name}: thiếu "${part}"`);
+      for (const part of not) x.ok(!text.includes(part), `${name}: còn ghi "${part}"`);
+    }
+  }],
 ];

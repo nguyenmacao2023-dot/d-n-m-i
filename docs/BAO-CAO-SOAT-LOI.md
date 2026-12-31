@@ -1,6 +1,6 @@
 # Soát lỗi và nâng cấp, 29–30/12/2026
 
-Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao): `main` ở commit `a107489`, bốn hàm AI đã deploy lại. Riêng `soat_loi_1230.sql` **chưa áp dụng**.
+Soát trên bản `main` 3e6bfa2. Bộ thử sẵn có đều đạt trước khi soát (440 logic, 519 trình duyệt, quyền database), nên các lỗi dưới đây nằm ngoài những gì bộ thử từng chạm tới. **Đã lên web thật** tối 29/12 (giờ Macao), hai đợt: `main` ở commit `b1d456b`. `soat_loi_1230.sql` đã chạy trên **staging và Production** (29/12).
 
 ## Đã sửa
 
@@ -68,35 +68,38 @@ Deploy lại: `viet-tin`, `viet-giup`, `van-phong`, `sen`.
 - Rò bộ nhớ: mỗi lần vào ra trang Chợ giữ lại cả trang cũ.
 - Đo trang chủ lần đầu (khách): khoảng 112 yêu cầu, 790 KB. App chưa mở được khi không có mạng.
 
-## Đã viết, chưa áp dụng: `supabase/proposals/soat_loi_1230.sql`
+## Sáu lỗi database (đã áp dụng ngày 29/12): `supabase/proposals/soat_loi_1230.sql`
 1. Tách tin không còn được tính lại số lần trả lời và không vượt trần hàng chờ.
 2. Ảnh của tin được chủ chợ bàn giao bị xóa cùng tin hoặc tài khoản.
 3. Mã băm người xem cửa hàng không giữ quá 2 ngày (đúng như trang quyền riêng tư).
 4. Tin nhắn "Quanh đây" được AI kiểm lại nếu lần gọi trước hỏng.
 5. Quản trị viên bỏ được lời xin ghé xác minh.
-6. **Ảnh địa điểm đã duyệt** (đang có trên web thật): người gửi xóa tệp rồi tải ảnh khác đúng tên đó, ảnh đã duyệt đổi thành ảnh khác.
+6. **Ảnh địa điểm đã duyệt** (đã vá): người gửi xóa tệp rồi tải ảnh khác đúng tên đó, ảnh đã duyệt đổi thành ảnh khác.
 
-Áp dụng: chạy ở staging trước, theo thứ tự
-1. `select to_regclass('private.handed_images'), to_regclass('private.near_trash'), to_regclass('private.store_hits');` không cột nào được rỗng.
-2. Chạy `soat_loi_1230.sql`.
-3. Deploy lại ngay hàm `van-phong` (`verify_jwt` tắt).
-4. Kiểm `cron.job` có `v17-store-hits` và `v17-near-sweep`.
-5. Xóa thử một tin được bàn giao, ảnh phải biến mất sau vài phút.
-6. Đạt thì làm lại ở Production.
+Đã chạy ở staging trước, rồi Production; chi tiết ở hai mục dưới.
 
-Hoàn tác: `soat_loi_1230_rollback.sql`.
-
-## Đợt soát thứ ba (tối 29/12), đã sửa trên nhánh, CHƯA lên web thật
+## Đợt soát thứ ba (tối 29/12), đã lên web thật
 - **Tài khoản:** phiên hỏng hay giờ máy sai từng làm app báo "đã xóa tài khoản" khi chưa xóa. Đổi tài khoản ở tab khác thì biểu mẫu cũ xóa hay sửa nhầm người mới. "Xóa dữ liệu trên máy" để nguyên chia sẻ vị trí và không đăng xuất thật.
 - **Hàm `account`:** đứt mạng lúc khôi phục làm mất mã khôi phục (cần deploy lại).
-- **Số điện thoại đọc bằng chữ** giờ bị che trước khi gửi cho AI (chữ không dấu và "mươi" thì chưa).
+- **Số điện thoại đọc bằng chữ** giờ bị che trước khi gửi cho AI (chữ không dấu và "mươi": xem đợt 30/12 bên dưới).
 - **Mạng chập chờn:** xóa bài, xóa tài khoản không còn để sót ảnh, bản nháp; trang tải hỏng trên Safari có đường tải lại (mới mô phỏng, chưa thử máy thật).
 - **AI viết tin** dùng Claude tự dừng ở 130 giây.
 - **Tiếng Trung, tiếng Anh:** tỷ giá "3.180đ" đọc thành số lẻ; vài câu lệch nghĩa.
 - **Dịch tin nhắn** hết lượt thì nói phải đợi.
 - **Đăng nhanh gửi lại** tạo tin trùng: bản sửa viết sẵn ở `supabase/proposals/quick_posts_resend.sql`, chưa áp dụng.
 
-Để lên web: gộp vào `main`, deploy lại `viet-tin`, `van-phong`, `account`.
+Đã đưa lên: `viet-tin` v10, `van-phong` v5, `account` v8, ghim commit `b1d456b`; cả ba khởi động được, chưa thử lượt dùng thật. Bản cũ để quay lại: `viet-tin`, `van-phong` ở `a107489`, `account` ở `78575ae74f66c49e127f9cd1ba4454772c967568`.
+
+## `soat_loi_1230.sql` trên staging (29/12)
+- Đã áp dụng (`v17_soat_loi_1230`). Cả 10 hàm khớp đúng tệp; trigger, lịch `v17-store-hits` và quy tắc khóa ảnh đều có; `v17-near-sweep` chạy không lỗi.
+- Thử trong giao dịch rồi hủy: tải ảnh bình thường được, tải đè tên ảnh địa điểm bị chặn.
+- Chưa thử bằng tay trên bản staging của web. Hàm `van-phong` trên staging **chưa** deploy lại, nên lời nhắn "Quanh đây" ở staging sẽ được AI đọc lại tối đa 3 lần (không hại, chỉ tốn lượt).
+
+## `soat_loi_1230.sql` trên Production (29/12)
+- Đã áp dụng (`v17_soat_loi_1230`): sáu lỗi database ở trên đã sửa xong trên web thật.
+- Cả 10 hàm khớp đúng tệp; hai lịch tự chạy, trigger và quy tắc khóa ảnh đều có. Thử trong giao dịch rồi hủy: tải ảnh bình thường được, tải đè tên ảnh địa điểm bị chặn.
+- Nút "Bỏ lời hẹn" của quản trị giờ chạy được.
+- Hoàn tác: `supabase/proposals/soat_loi_1230_rollback.sql` (ảnh và dấu băm đã dọn thì không lấy lại).
 
 ## Nhánh `preview-ui`: soát chỉ đọc, chưa sửa (nhánh của phiên khác)
 Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa trước khi đưa lên:
@@ -106,6 +109,8 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 4. Xóa tài khoản, bài, tin không xóa video.
 5. `link_limit.sql`: đường dẫn viết hoa hoặc có `?` lọt qua giới hạn liên kết.
 6. `video.sql`: mức video mỗi ngày bị đặt lại sau 3 giờ.
+
+**Cập nhật:** đã gộp `main` và sửa cả sáu mục trên nhánh gộp (`anh_noi_khoa.sql`, `video_han_muc.sql`, `link_limit_hoa.sql`, hàm `video` và `account`, `api/giong`). Chưa chạy SQL mới, chưa triển khai hàm.
 
 ## Đã đưa lên ngày 29/12
 - **Web:** `main` đi từ `3e6bfa2` lên `a107489`, Vercel báo `READY`.
@@ -118,17 +123,48 @@ Không thấy lỗ XSS hay vượt quyền ở phần video và Sen. Nên sửa 
 - **Quản trị viên xóa tài khoản:** ảnh của tin đã chuyển cho người khác (nằm trong thư mục quản trị viên) mất theo.
 - **Tiếng Trung phồn thể:** app mới có giản thể, nhiều người Macao đọc phồn thể.
 - **Trang quyền riêng tư và tên thành viên:** khách chưa đăng nhập đọc được tên hiển thị và vai trò của mọi thành viên, kể cả hồ sơ riêng tư (view `public_authors`). Tên đăng nhập bằng Google/Facebook thường là tên thật.
-- **Tem dán cửa:** nơi trên bản đồ không phải quán cũng in dòng "Quán đã có mặt…".
-- **Số liệu pháp lý:** từ 1/1/2027 bài thuế lương trong app thành số liệu năm cũ, chưa có bản 2027. Giờ mở cửa các quán đêm sẽ ngừng hiện sau 30 ngày kể từ 25/12 nếu không kiểm lại.
+- **Tem dán cửa:** đã sửa ngày 30/12/2026. Nơi trên bản đồ không thuộc các loại quán (`SHOP_KINDS` trong `js/pages/flyer.js`) hoặc là nơi làm tại nhà thì tem ghi "Nơi này đã có mặt trên…". Danh sách loại nào gọi là "quán" do chủ chợ quyết.
+- **Số liệu pháp lý:** bài thuế lương 2027 đã viết ngày 30/12/2026 theo văn bản Hội Lập pháp thông qua, chưa có số luật vì luật chưa đăng Công báo: đăng rồi cần bổ sung. Giờ mở cửa 32 quán đêm đã đối chiếu lại ngày 30/12 và sẽ ngừng hiện sau 29/01/2027 nếu không kiểm lại; 11 quán chưa đối chiếu được.
 - **Huy hiệu xác minh:** đổi địa chỉ, ghim, số điện thoại hay nghề vẫn giữ dấu ✔; chỉ đổi tên mới mất.
-- **Tỷ giá** đang viết số kiểu Anh (`4,770,000`) trong khi phần còn lại viết kiểu Việt (`3.180đ`).
+- **Tỷ giá:** đã sửa ngày 30/12/2026. Thẻ và trang tỷ giá viết số theo ngôn ngữ đang chọn, như giá trên tin: tiếng Việt `4.770.000` và `1.500,5`; tiếng Trung, tiếng Anh `4,770,000` và `1,500.5`. Gõ kiểu nào ô cũng hiểu như trước. Ngày 31/12/2026: Tính lương, Chia tiền phòng, So chỗ gửi tiền, Lịch ca và Mục tiêu cũng viết theo ngôn ngữ. Còn ô giá khi đăng tin vẫn viết `9,000` ở mọi ngôn ngữ.
+
+## Các bé AI: che số và chờ AI (30/12), đã sửa trên nhánh, CHƯA lên web thật
+- **Số điện thoại gõ không dấu hoặc đọc theo chục** ("khong chin mot hai…", "sáu mươi sáu năm mươi lăm…", "linh ba") giờ được che (`js/core/che-so.js`). Bảng ví dụ nên che và không được che nằm trong `tests/che-so.test.mjs`.
+- **Mọi đường gửi chữ người dùng cho AI đều che số ở máy chủ:** `sen` (trước đây không che), `viet-giup` (trước đây chỉ web che), `van-phong` (thêm câu hỏi của chủ chợ), `dich` (số được cất thành `[#1]` rồi đặt lại vào bản dịch). Web cũng che trước khi gửi cho Sen.
+- **`viet-tin` (Đăng nhanh) cố ý không che:** AI phải đọc số điện thoại trong bài và trong ảnh chụp để điền ô liên hệ; trang Quyền riêng tư đã nói rõ.
+- **Trang duyệt chờ AI 145 giây:** hàm `viet-tin` giờ tính giờ từ lúc nhận yêu cầu (trước chỉ tính từ lúc gọi AI), viết và soát xong trong 120 giây, mọi lượt hỏi database có hạn. Chỉ lấy đúng tin được hỏi thay vì cả danh sách chờ kèm ảnh.
+- **Mở tin mà máy chủ đang viết ngầm:** trang duyệt báo "Sen đang viết tin này", không trả tiền viết lần hai.
+- **Nhờ viết lại mà AI hỏng:** trước hiện lại bản cũ như thể đã viết lại; giờ nói rõ.
+- **Người gửi:** tin gửi đã lâu mà AI chưa viết thì ghi "Đang chờ duyệt", không ghi "Sen đang viết giúp bạn…" mãi.
+
+Để có tác dụng: deploy lại `viet-tin`, `viet-giup`, `van-phong`, `sen`, `dich`. Web mới chạy được với hàm cũ và ngược lại.
+
+Che số còn sót: đọc theo trăm ("chín trăm mười hai"), "chục"; tiếng Anh, chữ Hán ("六六五五…"); chữ O thay số 0, số toàn chiều rộng (６６５５); số ngắt qua hai dòng hoặc chen chữ khác vào giữa; số không dấu chỉ có 7 chữ số; dưới bốn chữ số đọc bằng chữ lẫn với số ("66 nam nam 1407"); số nằm trong ảnh.
 
 ## Còn lại, chưa làm
-- Gọi AI bằng Claude (`ANTHROPIC_API_KEY`) vẫn có thể lâu hơn 145 giây mà trang quản trị chờ.
-- Số điện thoại đọc bằng chữ trong nội dung người dùng gõ vẫn tới AI.
 - Gửi lại "đăng nhanh" sau khi mất câu trả lời tạo hai tin chờ (cần đổi database).
 - Trên iPhone, tải lại một phần lỗi có thể không ăn; chưa có máy để thử.
 - Chưa thử bản sửa nào trên điện thoại thật; mọi kiểm thử chạy với máy chủ giả.
 
 ## Bộ thử tự chạy
 `.github/workflows/kiem-thu.yml` chạy cả ba bộ thử mỗi lần đẩy mã; sau khi vào `main` thì thêm mỗi ngày 09:00 giờ Macao. Nó chạy trên GitHub nên không phụ thuộc Claude. Bài hỏng cả hai lần chạy thì GitHub gửi thư; bài chỉ hỏng lần đầu được ghi là "chập chờn" trong trang của lượt chạy. Nó không tự sửa.
+
+## Staging đã cài ngày 30/12 (giờ Macao)
+- SQL: `anh_noi_khoa`, `video_han_muc`, `link_limit_hoa`. Đã thử trong giao dịch rồi hủy: gửi lại video dùng lại chỗ cũ, tải ảnh tin vẫn được.
+- Hàm: `account` v8, `video` v3, `sen` v37, `van-phong` v7, ghim commit `6ca5310`. Cả bốn khởi động được, chưa thử một lượt dùng thật.
+- Production chưa cài phần nào của mục này.
+
+## Chốt lúc 15:00 ngày 30/12 (giờ Macao)
+
+### Tình trạng
+- Web chính: `main` b1d456b. Bộ thử tự động chạy lại sáng 30/12 đạt. Nhật ký hàm Production 24 giờ qua không có lỗi máy chủ.
+- Bản xem trước: `preview-ui` 5ed397a, bộ thử đạt. Có thêm nhiều việc về Sen, xe buýt, bản đồ của một phiên Claude khác.
+- Staging: `sen` chạy đúng 5ed397a (phiên kia cài). `van-phong` còn ở 6ca5310, thiếu các bài luật mới.
+- Staging có 3 lượt `sen` lỗi 502 (quá 30 giây) lúc 21:00 ngày 29/12 ở bản cũ v30. 24 giờ qua không thấy thêm.
+
+### Còn chờ chủ dự án
+1. Đưa bản xem trước lên web chính: gộp `preview-ui` vào `main`; chạy `link_limit.sql` và `link_limit_hoa.sql` trên Production; cài hàm `sen`, `account`, `van-phong`. Các công tắc tính năng mới vẫn tắt trên web chính. Xem trên link trước, vì lần này nhiều thay đổi.
+2. Soát giao diện cho người lớn tuổi (giả lập, màn 360px), chưa sửa trên bản nào:
+   mèo Sen che nút và chữ; nút "Gọi" nhỏ; "Tìm trọ" khác "Phòng trọ" và hai nút "Tất cả"; ô đăng tin viền đứt mờ, "Khu vực" để trống;
+   hướng dẫn ghi "Chat với người bán" trong khi nút ghi "Nhắn tin"; chữ "dữ liệu trình duyệt" khó hiểu; nhiều chữ dưới 14px (nên có lựa chọn "Chữ to").
+3. Khách chưa đăng nhập bấm "Gọi" phải đăng nhập mới thấy số: giữ hay đổi.

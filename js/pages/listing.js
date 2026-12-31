@@ -1,15 +1,17 @@
 import { t, term } from '../core/i18n.js';
 import { paintAnonAuthor } from '../services/admin.js';
 import { html } from '../core/html.js';
+import { autoText } from '../ui/dich-cong.js';
 import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
 import { readPrice } from '../core/amount.js';
-import { areaName, shortAreaName, isDemo, hasShops } from '../core/config.js';
+import { areaName, shortAreaName, isDemo, hasShops, hasFeature } from '../core/config.js';
 import { formatDate, formatNumber, timeAgo } from '../core/format.js';
 import { todayHours } from '../core/hours.js';
 import { tradeOf } from '../data/trades.js';
 import { getCategory, availabilityOf, isAsked, isFree, isWanted, isOverdue, unitOf } from '../data/categories.js';
-import { buildHash } from '../core/router.js';
+import { buildHash, parseHash, refresh } from '../core/router.js';
+import { takeRow } from '../core/fresh.js';
 import { getListing, searchListings } from '../services/marketplace.js';
 import { placeUrl } from '../services/rules.js';
 import { missingTips } from '../services/quick-rules.js';
@@ -19,12 +21,13 @@ import { getUser } from '../services/session.js';
 import { noteBox } from '../ui/mine.js';
 import { getPost, getPerson } from '../services/social.js';
 import { galleryNav, mountGallery, photoButton } from '../ui/viewer.js';
+import { videoSlot } from '../ui/video.js';
 import { openDirections } from '../ui/directions.js';
 import { shareUrl } from '../ui/actions.js';
 import { justPosted, toTell, leftToReview } from '../ui/post-types.js';
 import { followAuthor } from '../ui/social.js';
 import { offerBox, mountOffers, mountOfferStrip } from '../ui/goi-y.js';
-import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, notFound, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
+import { moveInText, topBar, photo, priceText, statusLine, openState, favoriteButton, followButton, storeAvatar, storeName, listingRow, categoryNotes, scamLink, notFound, errorState, ownerStatus, laterBox, fillLater, face } from '../ui/components.js';
 
 const THUMBS = 3;
 function gallery(l, icon_) {
@@ -59,7 +62,7 @@ export function openPreview(input, images, by, { send = null } = {}) {
   // Ô chọn nhiều mà chưa chọn gì thì không hiện thành dòng trống; tin thật cũng bỏ ô đó khi lưu.
   const attributes = Object.fromEntries(Object.entries(input.attributes ?? {}).filter(([, v]) => !Array.isArray(v) || v.length));
   // Chưa chọn loại tin thì dựng theo "rao vặt" để vẫn thấy được thẻ và giá.
-  const l = { ...input, category: getCategory(input.category) ? input.category : 'rao-vat', attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
+  const l = { ...input, title: input.title?.trim() || t('preview.noTitle'), category: getCategory(input.category) ? input.category : 'rao-vat', attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
     sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' };
   const box = openSheet(t(send ? 'preview.title' : 'quick.preview'), html`<h3 class="preview-h">${t('preview.inList')}</h3>
     <div data-preview-card inert>${listingRow({ ...l, id: 'xem-truoc', store: null, favoriteCount: 0 })}</div><h3 class="preview-h">${t('preview.inside')}</h3>
@@ -101,11 +104,14 @@ function toolLink(l) {
   return '';
 }
 
+/** Tin cho thuê phòng: một dòng nhỏ sang Biên bản nhận phòng bằng ảnh, điền sẵn tên phòng. */
+const roomRecordLink = (l) => l.category === 'tim-tro' && !isWanted(l) && hasFeature('bienBanPhong') && html`<a class="text-btn tool-link" href="${buildHash('/bien-ban-phong', { phong: l.title.slice(0, 60) })}">${icon('camera')}${t('bb.fromListing')}</a>`;
+
 export function storeCard(s) {
   return html`<section class="card store-card" aria-label="${t('store.info')}">
-    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${s.storeType && `${term(s.storeType)} · `}${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
+    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${[s.storeType && term(s.storeType), s.followerCount > 0 && t('store.followers', { n: s.followerCount })].filter(Boolean).join(' · ')}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
     ${!(hasShops && !s.openingHours && tradeOf(s.storeType) === 'rent') && html`<p class="store-hours">${icon('clock')}${openState(s)}<span>${t('store.todayHours', { hours: todayHours(s.openingHours) })}</span></p>`}
-    ${s.description && html`<p class="store-desc">${s.description}</p>`}
+    ${s.description && html`<p class="store-desc" ${autoText('store', s.id, 'text', s.description, true)}>${s.description}</p>`}
     ${s.areaOnly ? html`<p class="store-place" data-area-only>${icon('map-pin')}<span>${t('store.areaOnlyPlace', { area: areaName(s.area) })}</span></p>`
       : html`<button class="store-place" data-action="location" data-id="${s.id}">${icon('map-pin')}<span>${s.address || t('store.location')}</span>${icon('chevron-right')}</button>`}
   </section>`;
@@ -115,8 +121,18 @@ export function storeCard(s) {
 const spotOf = (l) => (l.place?.lat ? { lat: l.place.lat, lng: l.place.lng, name: l.place.name || l.title } : null);
 const statusText = (l) => { const labels = availabilityOf(l); return !labels ? '' : l.available && isOverdue(l) ? t('job.overdue') : labels[l.available ? 0 : 1]; };
 
+/* Máy chủ ở xa: tin vừa thấy trong danh sách thì vẽ ngay bằng bản đó, cùng lúc hỏi bản mới. Bản mới khác thì vẽ lại; hỏi không được thì báo như mọi lần làm mới hỏng. */
+let renewed = null; // { id, at, row } bản mới vừa về, hoặc { id, at, error } hỏi bản mới không được: dành cho lần vẽ lại ngay sau đó
 export async function listingPage({ id }, query = {}) {
-  const l = await getListing(id);
+  const again = renewed?.id === id && Date.now() - renewed.at < 3000 ? renewed : null; // lần vẽ lại bị bỏ qua (đang có form mở) thì bản này không được dùng về sau
+  renewed = null;
+  const seen = again ? null : takeRow(id, getUser()?.id ?? '');
+  const redo = (next) => { if (parseHash().path === `/tin/${id}`) { renewed = { id, at: Date.now(), ...next }; refresh(); } };
+  if (seen) getListing(id).then((row) => { if (JSON.stringify(row) !== JSON.stringify(seen)) redo({ row }); }, (error) => redo({ error }));
+  // Mất mạng: giữ bản vừa thấy và báo chưa có bản mới (js/main.js). Máy chủ lỗi: trang lỗi như khi mở thẳng, không đổ cho mạng.
+  if (again?.error?.code === 'network') throw again.error;
+  if (again?.error) return { title: t('page.error'), nav: null, body: html`${topBar({ title: t('page.error') })}${errorState(again.error)}`, failed: true };
+  const l = again ? again.row : seen ?? await getListing(id);
   if (!l) return { title: t('listing.notFound'), nav: 'home', body: html`${topBar({ title: t('listing.detail') })}${notFound()}` };
   const category = getCategory(l.category);
   const s = l.store;
@@ -139,9 +155,10 @@ export async function listingPage({ id }, query = {}) {
       ${leftToReview.get(l.id) > 0 && getUser()?.role === 'admin' && html`<a class="btn btn-small btn-quiet btn-block" href="#/duyet-tin" data-next-quick>${t('quick.nextOne', { n: leftToReview.get(l.id) })}</a>`}
       ${mine && justPosted.has(l.id) && html`<section class="card posted-ok" role="status"><p><span>${icon('check')}</span><b>${t('post.done')}</b></p><small>${t(isDemo ? 'post.doneDemo' : 'post.doneText')}</small><div class="btn-row"><button class="btn btn-small btn-primary" data-action="share">${icon('share-2')}${t('action.share')}</button><a class="btn btn-small btn-quiet" href="#/dang-tin">${icon('plus')}${t('post.another')}</a></div></section>`}
       ${gallery(l, category.icon)}
+      ${videoSlot('listing', l.id)}
       <div class="detail-main">
         <section class="tin-card"><p class="tin-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="tin-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
-          <h1>${l.title}</h1>
+          <h1 ${autoText('listing', l.id, 'title', l.title)}>${l.title}</h1>
           <div class="detail-price">${priceText(l)}<span class="tin-area">${l.area && shortAreaName(l.area)}</span></div>
           <div class="tin-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="tin-posted">${posted}</p>`}</section>
         <div data-offer-strip></div>${mine && ownerStatus(l)}
@@ -150,14 +167,14 @@ export async function listingPage({ id }, query = {}) {
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
         ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
-        ${toolLink(l)}
-        <p class="detail-desc">${l.description}</p>
+        ${toolLink(l)}${roomRecordLink(l)}
+        <p class="detail-desc" ${autoText('listing', l.id, 'text', l.description || l.title, true)}>${l.description}</p>
         ${l.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
         ${l.seller && !l.proxyBy && html`<p>${t('source.seller')}: <b>${l.seller}</b></p>`}
         ${l.source && html`<p><a class="btn btn-quiet" href="${l.source}" target="_blank" rel="noopener noreferrer nofollow ugc">${t('source.open')}</a></p>`}
         ${tags.length > 0 && html`<ul class="tags">${tags.map((t) => html`<li>${t}</li>`)}</ul>`}
         ${!mine && html`<div class="for-me">${noteBox(l.id)}<a class="text-btn" href="${buildHash('/so-sanh', { chon: l.id })}">${icon('arrow-left-right')}${t('compare.with')}</a></div>`}
-        ${categoryNotes(category)}
+        ${categoryNotes(category)}${scamLink()}
         ${(s || person) && laterBox('more')}
         ${laterBox('similar')}
         <nav class="card menu-list" aria-label="${t('listing.qaReport')}">

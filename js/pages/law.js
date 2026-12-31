@@ -3,6 +3,7 @@
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
+import { onNewDay } from '../ui/qua-ngay.js';
 import { formatDate } from '../core/format.js';
 import { topBar, notFound } from '../ui/components.js';
 import { buildHash, parseHash } from '../core/router.js';
@@ -12,7 +13,7 @@ import { agencyName, newsBox, mountNews, sources, translated } from '../ui/disco
 
 const PATH = '/phap-luat';
 const COUNTRIES = { mo: '', vn: 'vn', all: 'tat-ca' }; // giá trị trên đường dẫn; Macao là mặc định
-const TOPICS = { mo: ['work', 'entry', 'papers', 'tax', 'traffic', 'scam'], vn: ['papers', 'entry', 'work', 'policy', 'tax', 'scam'] };
+const TOPICS = { mo: ['work', 'life', 'entry', 'papers', 'tax', 'traffic', 'scam'], vn: ['papers', 'entry', 'work', 'policy', 'tax', 'scam'] };
 TOPICS.all = ['work', 'entry', 'papers', 'policy', 'tax', 'traffic', 'scam'];
 const NEW_DAYS = 7;
 const FEED = ['work', 'entry', 'papers', 'scam']; // chủ đề mà /api/news?topic=law có gắn nhãn
@@ -56,8 +57,10 @@ export async function lawPage() {
   const country = Object.keys(COUNTRIES).find((k) => COUNTRIES[k] && COUNTRIES[k] === nuoc) ?? 'mo';
   const topic = TOPICS[country].includes(loai) ? loai : '';
   const newest = xep === 'moi';
-  const mine = listArticles(today(), { country: country === 'all' ? '' : country, newest });
-  const list = mine.filter((a) => !topic || a.topic === topic);
+  const cards = () => { // gọi lại khi sang ngày mới: "sắp có hiệu lực" thành "đang áp dụng"
+    const list = listArticles(today(), { country: country === 'all' ? '' : country, newest }).filter((a) => !topic || a.topic === topic);
+    return html`${list.length ? list.map(card) : html`<p class="muted nw-none">${t('law.noArticle')}</p>`}`;
+  };
   const link = (next) => buildHash(PATH, { nuoc: COUNTRIES[country], loai: topic, xep: newest ? 'moi' : '', ...next });
   const on = (yes) => (yes ? raw('aria-current="true"') : '');
   const tab = (k) => html`<a class="law-tab is-${k}" data-replace href="${link({ nuoc: COUNTRIES[k], loai: TOPICS[k].includes(topic) ? topic : '' })}" ${on(k === country)}>${k === 'all' ? t('filter.all') : t(`law.tab.${k}`)}</a>`;
@@ -70,27 +73,31 @@ export async function lawPage() {
       ${country !== 'vn' && feed(topic)}${country !== 'mo' && vnFeed(topic)}
       <section class="law-list"><div class="block-head"><h2>${t('law.guides')}</h2></div><p class="bus-hint">${t('law.guidesHint')}</p>
         <nav class="chips chips-fit" aria-label="${t('law.order')}"><a class="chip" data-replace href="${link({ xep: '' })}" ${on(!newest)}>${t('law.orderKey')}</a><a class="chip" data-replace href="${link({ xep: 'moi' })}" ${on(newest)}>${t('law.orderNew')}</a></nav>
-        ${list.length ? list.map(card) : html`<p class="muted nw-none">${t('law.noArticle')}</p>`}</section>
+        <div class="law-cards" data-laws>${cards()}</div></section>
       ${lawSources(country)}</div>`,
-    mount(root) {
+    mount(root, signal) {
+      const laws = root.querySelector('[data-laws]');
+      onNewDay(laws, signal, () => { laws.innerHTML = String(cards()); });
       mountNews(root, { topic: 'vn', item: vnItem, lead: vnLead, split: true, pick: (n) => !topic || n.tag === topic });
       ['law', 'bus'].forEach((name) => mountNews(root, { topic: name, place: place('mo'), pick: (n) => !topic || topic === 'traffic' || n.tag === topic, extra: (n) => { const a = articleOfNews(n.id, today()); return a && html`<a class="nw-sum" href="#${PATH}/${a.id}">${icon('file-text')}${t('law.readSummary')}</a>`; } }));
     },
   };
 }
 
-const sourceLang = (url) => (/\/\/([\w-]+\.)*(chinhphu|gov)\.vn\/|baochinhphu\.vn/.test(url) ? 'law.inVietnamese' : /\/zh[-_]/.test(url) ? 'law.inChinese' : 'law.inEnglish');
+const sourceLang = (url) => (/\/\/([\w-]+\.)*(chinhphu|gov)\.vn\/|baochinhphu\.vn/.test(url) ? 'law.inVietnamese' : /\/zh[-_]|_cn\.asp/.test(url) ? 'law.inChinese' : 'law.inEnglish');
 const shortUrl = (url) => { const text = url.replace('https://', ''); return text.length > 70 ? `${text.slice(0, 67)}…` : text; };
 export async function lawArticlePage({ id }) {
   const a = getArticle(id, today());
-  if (!a) return { title: t('dc.law.title'), nav: 'home', body: html`${topBar({ title: t('dc.law.title'), back: `#${PATH}` })}${notFound(t('law.none'), t('law.noneText'))}` };
+  if (!a) return { title: t('dc.law.title'), nav: 'home', body: html`${topBar({ title: t('dc.law.title'), back: `#${PATH}` })}${notFound(t('law.none'), t('law.noneText'), [`#${PATH}`, t('dc.law.title')])}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const part = (title, content) => html`<section><h3>${title}</h3>${content}</section>`;
+  const next = a.next ? getArticle(a.next, today()) : null; // bài của năm kế tiếp, nếu đã viết
   return {
     title: a.title, nav: 'home',
     body: html`${topBar({ title: t(`news.tag.${a.topic}`), back: buildHash(PATH, { nuoc: COUNTRIES[a.country] }), actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<article class="dp law-page">
       <p class="law-top">${place(a.country)}${status(a)}</p><h2 class="law-title">${a.title}</h2>
       ${a.status === 'past' && html`<p class="notice">${icon('info')}<span>${t('law.pastNote', { date: formatDate(a.until) })}</span></p>`}
+      ${next && html`<a class="nw-sum" href="#${PATH}/${next.id}">${icon('file-text')}${t('law.pastNext', { title: next.title })}</a>`}
       <div class="card law-body">${part(t('law.change'), html`<p>${a.change}</p>`)}${part(t('law.who'), html`<p>${a.who}</p>`)}${part(t('law.todo'), html`<ul>${a.todo.map((x) => html`<li>${x}</li>`)}</ul>`)}</div>
       <dl class="facts card law-facts">${fact(t('law.place'), t(`law.in.${a.country}`))}${fact(t('law.agency'), agencyName(a.agency))}${fact(t('law.number'), a.law)}${fact(t('law.issued'), a.issued ? formatDate(a.issued) : t('law.noIssued'))}${fact(t('law.updated'), a.updated && formatDate(a.updated))}
         ${a.from.map(([day, note]) => fact(t('law.from', { date: formatDate(day) }), note))}${fact(t('law.checked'), formatDate(a.checked))}</dl>

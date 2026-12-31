@@ -9,7 +9,7 @@ export default [
       x.same(await page.evaluate(() => document.documentElement.dataset.mode), 'advanced', `Đang lưu ${mode}`);
       if (mode !== 'basic') continue;
       await page.locator('#main .latest .photo-card').first().waitFor();
-      const parts = ['.market-top', '.searchbar', '.big-tiles', '.home-map', '.more-tiles', '.qk.is-sen', '.latest', '.qp', '[data-day-banner]', '.home-foot'];
+      const parts = ['.market-top', '.searchbar', '.big-tiles', '.sen-giup', '.home-map', '.more-tiles', '.latest', '.qp', '[data-day-banner]', '.home-foot'];
       const tops = await page.evaluate((all) => all.map((s) => { const e = document.querySelectorAll(`#main ${s}`); return e.length === 1 ? e[0].getBoundingClientRect().top : -1; }), parts);
       x.ok(tops.every((y, i) => y >= 0 && (i === 0 || y > tops[i - 1])), `Thứ tự: ${tops.map(Math.round)}`);
       x.same(await page.evaluate(() => ['.big-tiles a', '.more-tiles a', '.qp-types a', '.db-slide'].map((s) => document.querySelectorAll(`#main ${s}`).length)), [3, 5, 6, 3], 'Đủ các ô');
@@ -38,6 +38,8 @@ export default [
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     await page.locator('#main a[href="#/tinh-luong"]').first().waitFor({ state: 'attached' }).catch(() => {}); // máy chậm: trang chưa vẽ xong
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
+    x.same(await page.locator('#nav a.nav-post').count(), 0, 'Đời sống không có nút Đăng nổi');
+    await page.locator('#nav .nav-home').click();
     await page.locator('#nav a.nav-post').click();
     const compose = page.locator('#main [data-compose]');
     await compose.waitFor();

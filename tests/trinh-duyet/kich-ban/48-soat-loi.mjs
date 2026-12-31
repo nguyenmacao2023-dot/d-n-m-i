@@ -121,6 +121,7 @@ export default [
   }],
   ['máy chủ đăng nhập đang lỗi: thành viên hết phiên vẫn xem được tin công khai', async (x) => {
     x.allow(/Failed to load resource/);
+    x.allow(/ApiError: Máy chủ đang bận/); // phần riêng của thành viên hỏng theo máy chủ đăng nhập: app ghi nhật ký rồi vẫn hiện tin công khai
     const page = await x.open('#/tai-khoan', { user: WHO.minh });
     await page.context().route((u) => u.host === STAGING && u.pathname === '/auth/v1/token', (r) => (r.request().method() === 'OPTIONS' ? r.fallback() : r.fulfill({ status: 500, headers: CORS, json: { error_code: 'unexpected_failure' } })));
     await page.evaluate((hash) => { const a = JSON.parse(localStorage.getItem('ctm17:auth')); localStorage.setItem('ctm17:auth', JSON.stringify({ ...a, expiresAt: 0 })); location.hash = hash; }, `#/tin/${TIN.xe}`);

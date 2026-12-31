@@ -1,6 +1,7 @@
 // Mọi nút dùng chung khai báo data-action="..." và được xử lý tại đây.
 import { setThemeChoice } from '../core/theme.js';
-import { t, lang, LANGS, setLang } from '../core/i18n.js';
+import { setTextSize } from '../core/text-size.js';
+import { t, lang, LANGS, setLang, AUTO, langChoice, deviceLang, deviceTag } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
@@ -131,17 +132,22 @@ const nowFollowing = (name) => `${t('follow.nowFollowing', { name })}${isDemo ? 
 
 function openReport({ type, id }, typed = {}) {
   requireUser();
-  const el = openSheet(t('report.title'), html`<form class="form"><fieldset class="radios"><legend>${t('report.question')}</legend>
-      ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required ${k === typed.reason ? 'checked' : ''}><span>${label}</span></label>`)}</fieldset>
-    <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}">${typed.details}</textarea><em class="error"></em></label>
+  const el = openSheet(t('report.title'), html`<form class="form" novalidate><fieldset class="radios" aria-describedby="err-reason"><legend>${t('report.question')}</legend>
+      ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" ${k === typed.reason ? 'checked' : ''}><span>${label}</span></label>`)}</fieldset><em class="error" id="err-reason" role="alert"></em>
+    <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}">${typed.details}</textarea><em class="error" role="alert"></em></label>
     <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : type === 'conversation' ? 'chat.reportNote' : type === 'message' ? 'chat.reportMessageNote' : 'report.note')}</span></p>
     <button class="btn btn-primary btn-block">${t(isDemo ? 'report.save' : 'report.send')}</button></form>`);
+  const [noReason, failed] = el.querySelectorAll('.error');
+  el.querySelector('form').addEventListener('change', () => { noReason.textContent = ''; });
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = e.target.querySelector('.btn-primary');
     if (button.disabled) return;
-    button.disabled = true;
     const { reason, details } = Object.fromEntries(new FormData(e.target));
+    failed.textContent = '';
+    // Tự báo bằng chữ của ứng dụng: lời nhắc có sẵn của trình duyệt viết theo tiếng của máy, không theo tiếng đang chọn.
+    if (!reason) { noReason.textContent = t('error.chooseReason'); e.target.querySelector('[name=reason]').focus(); return; }
+    button.disabled = true;
     try {
       await reportContent({ targetType: type, targetId: id, reason, details });
       closeSheet();
@@ -150,7 +156,7 @@ function openReport({ type, id }, typed = {}) {
       // Phiên hết hạn giữa chừng thì bảng này đã bị đóng: mời đăng nhập, xong mở lại đúng báo cáo đang viết.
       if (error instanceof AuthRequiredError) openGate(t('login.social'), () => openReport({ type, id }, { reason, details }));
       else if (!e.target.isConnected) toast(error.message, 'error');
-      else { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
+      else { failed.textContent = error.message; button.disabled = false; }
     }
   });
 }
@@ -173,6 +179,11 @@ async function leave() {
   clearDrafts(); clearOutbox();
 }
 
+/** Tên thứ tiếng máy đang để, viết bằng ngôn ngữ giao diện ("Tiếng Indonesia"). Bỏ phần vùng (vi-VN thành "Tiếng Việt"), trừ tiếng Trung vì phồn thể, giản thể khác nhau. Máy không cho biết thì ghi mã. */
+function deviceName() {
+  const tag = /^zh/i.test(deviceTag) ? deviceTag : deviceTag.split(/[-_]/)[0];
+  try { return new Intl.DisplayNames([lang], { type: 'language' }).of(tag) ?? deviceTag; } catch { return deviceTag || '?'; }
+}
 const handlers = {
   back: (el) => goBack(el.dataset.fallback),
   retry: () => refresh(),
@@ -184,10 +195,14 @@ const handlers = {
     <button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button></nav>`),
   area: () => openSheet(t('area.choose'), html`<div class="option-list">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`
     <button data-action="set-area" data-id="${a.id}" aria-pressed="${String(a.id === getArea())}">${icon('map-pin')}<span>${a.name}</span>${a.id === getArea() && icon('check')}</button>`)}</div>`),
-  lang: () => openSheet(t('lang.choose'), html`<div class="option-list">${LANGS.map((l) => html`
-    <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === lang)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === lang && icon('check')}</button>`)}</div>
+  // Mục đầu là "Theo ngôn ngữ của máy": chọn thì bỏ lựa chọn tay. Dấu tích chỉ nằm ở một mục: mục Theo máy, hoặc thứ tiếng đã tự chọn.
+  lang: () => openSheet(t('lang.choose'), html`<div class="option-list">
+    <button data-action="set-lang" data-id="${AUTO}" aria-pressed="${String(langChoice === AUTO)}">${icon('smartphone')}<span>${t('lang.auto')}<small>${t('lang.autoNow', { device: deviceName(), name: LANGS.find((l) => l.id === deviceLang).name })}</small></span>${langChoice === AUTO && icon('check')}</button>
+    ${LANGS.map((l) => html`
+    <button data-action="set-lang" data-id="${l.id}" lang="${l.id}" aria-pressed="${String(l.id === langChoice)}"><b class="lang-code">${l.short}</b><span>${l.name}</span>${l.id === langChoice && icon('check')}</button>`)}</div>
     <p class="muted small">${t('lang.note')}</p>`),
   theme: async (el) => { setThemeChoice(el.dataset.id); await refresh(); },
+  textSize: async (el) => { setTextSize(el.dataset.id); await refresh(); },
   'set-lang': (el) => { setLang(el.dataset.id); closeSheet(); },
   'set-area': (el) => {
     writeStore('area', el.dataset.id);

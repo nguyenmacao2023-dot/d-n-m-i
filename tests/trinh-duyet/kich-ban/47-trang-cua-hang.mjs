@@ -4,7 +4,7 @@ import { LIVE } from '../khung.mjs';
 import { sideways } from '../do-trang.mjs';
 
 const ago = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
-const shop = (x, more = {}) => x.s.addStore({ owner_id: WHO.quan, name: 'May Cô Hà', store_type: 'May vá', area: 'peninsula', address: 'Rua 2', today_note: 'Đang nhận hàng, lấy sau 2 ngày', today_at: ago(1),
+const shop = (x, more = {}) => x.s.addStore({ owner_id: WHO.quan, name: 'May Cô Hà', store_type: 'May vá', area: 'peninsula', address: 'Rua 2', today_note: 'Đang nhận hàng, lấy sau 2 ngày', today_at: ago(1), cover_url: 'assets/photos/macao/dd-mgm-nho.webp',
   price_list: [{ n: 'Lên gấu quần', p: '30' }, { n: 'Thay khóa áo', p: 'từ 50' }], gallery: [`${WHO.quan}/do1.jpg`], ...more });
 const asks = () => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }); // máy chưa hỏi quyền lần nào
 const iphone = () => { delete window.PushManager; Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => false }); }; // Safari, chưa thêm vào Màn hình chính
@@ -300,6 +300,31 @@ export default [
     const box = page.locator('[data-shop-boost]');
     x.ok((await box.innerText()).includes(x.t('shop.boost.needHome')), 'Không nói phải tích ô nào');
     x.same(await box.locator('[data-action=boost]').count(), 0, 'Cho nổi được dù chưa lên bản đồ');
+  }],
+  ['quán chưa có ảnh: chủ được nhắc thêm ảnh bìa, bấm là tới đúng ô; chưa cho nổi để khỏi phí lượt', async (x) => {
+    const id = shop(x, { is_verified: true, latitude: 22.195, longitude: 113.545, cover_url: null });
+    const page = await x.open(`#/cua-hang/${id}`, { user: WHO.quan });
+    const note = page.locator('[data-need-photo]');
+    x.ok((await note.innerText()).includes(x.t('shop.photo.hidden')), 'Không nói quán chưa hiện vì thiếu ảnh');
+    const box = page.locator('[data-shop-boost]');
+    x.ok((await box.innerText()).includes(x.t('shop.boost.needPhoto')), 'Không nói phải thêm ảnh mới cho nổi');
+    x.same(await box.locator('[data-action=boost]').count(), 0, 'Cho nổi được dù không hiện trên bản đồ');
+    const guest = await x.open(`#/cua-hang/${id}`, { user: WHO.minh });
+    x.same(await guest.locator('[data-need-photo]').count(), 0, 'Khách thấy lời nhắc của chủ');
+    await note.locator('a').click();
+    await x.until(() => page.evaluate(() => { const r = document.querySelector('[data-store] [data-field=cover]')?.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= innerHeight; }), 'Bấm Thêm ảnh bìa mà không tới ô ảnh bìa');
+    x.ok((await page.locator('[data-field=cover]').innerText()).includes(x.t('store.coverMap')), 'Ô ảnh bìa không nói để làm gì');
+  }],
+  ['lời nhắc ảnh bìa: có ảnh hoặc làm tại nhà thì không nhắc; chưa xác minh thì nói sau khi xác minh', async (x) => {
+    const at = { latitude: 22.195, longitude: 113.545, cover_url: null };
+    for (const [more, want] of [[{ is_verified: true, cover_url: 'assets/photos/macao/dd-mgm.webp' }, ''], [{ is_verified: true, logo_url: 'assets/photos/macao/dd-mgm.webp' }, ''],
+      [{ is_verified: true, store_type: 'Dịch vụ tại nhà', area_only: true }, ''], [{ is_verified: false }, 'shop.photo.beforeVerify']]) {
+      const page = await x.open(`#/cua-hang/${shop(x, { ...at, ...more })}`, { user: WHO.quan });
+      await page.locator('[data-shop-owner]').waitFor();
+      const note = page.locator('[data-need-photo]');
+      x.same(await note.count(), want ? 1 : 0, `Lời nhắc: ${JSON.stringify(more)}`);
+      if (want) x.ok((await note.innerText()).includes(x.t(want)), 'Sai lời nhắc');
+    }
   }],
   ['bản đồ các nhà nói rõ là vị trí gần đúng', async (x) => {
     const id = shop(x, { name: 'Trọ Cô Ánh', store_type: 'Nhà trọ', is_verified: true });

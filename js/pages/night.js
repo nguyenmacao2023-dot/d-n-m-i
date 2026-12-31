@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance } from '../core/format.js';
 import { buildHash, parseHash, replaceRoute, refresh } from '../core/router.js';
 import { topBar, photo, emptyState, notFound } from '../ui/components.js';
 import { openDirections, openMap, spotUrl } from '../ui/directions.js';
@@ -12,7 +12,8 @@ import { metres, inMacao } from '../services/bus.js';
 import { getEvents, checkEvents } from '../services/events.js';
 import { statusOf, current, macaoDay, addDays } from '../core/event-time.js';
 import { titleOf } from './events.js';
-import { loadDirectory, pinNote } from '../services/noi.js';
+import { loadDirectory, pinNote, isShown } from '../services/noi.js';
+import { creditOf } from '../ui/shot.js';
 import { CATS, CAT_IDS, catIcon, allNight, findNight, filterNight, stateOf, closureOf, closesAt } from '../services/night.js';
 
 const PATH = '/macao-ve-dem';
@@ -20,7 +21,7 @@ const PAGE = 24;
 let here = null; // vị trí người dùng, chỉ giữ trong lúc mở ứng dụng
 
 const tabs = (map) => html`<nav class="nv-tabs" aria-label="${t('nv.view')}"><a href="#${PATH}" ${map ? '' : html`aria-current="page"`}>${icon('layout-grid')}${t('nv.list')}</a><a href="#${PATH}/ban-do" ${map ? html`aria-current="page"` : ''}>${icon('map-pin')}${t('nv.map')}</a></nav>`;
-const distance = (v) => { if (!here || !v.lat) return ''; const m = metres(here, v); return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; };
+const distance = (v) => { if (!here || !v.lat) return ''; return formatDistance(metres(here, v)); };
 const stateTag = (v) => {
   const s = stateOf(v);
   const until = s === 'open' && closesAt(v, Date.now());
@@ -60,7 +61,7 @@ const href = (patch) => { const s = { ...state(), xem: 1, ...patch }; return bui
 function results() {
   const s = state();
   if (s.nhom === 'su-kien') return html`${eventsBlock(0)}<a class="all-link" href="#/su-kien"><span class="all-icon">${icon('calendar')}</span><span><b>${t('nv.allEvents')}</b><small>${t('nv.allEventsText')}</small></span>${icon('chevron-right')}</a>`;
-  const list = filterNight(allNight(), s, here);
+  const list = filterNight(allNight().filter(isShown), s, here);
   const shown = list.slice(0, PAGE * s.xem);
   const events = !s.nhom && !s.q && !s.khu && !s.mo && !s.khuya ? eventsBlock(3) : '';
   return html`${events && html`<section class="nv-events"><h2 class="bus-h">${t('nv.happening')}</h2>${events}</section>`}
@@ -83,7 +84,7 @@ export async function nightPage() {
       <div class="nv-filters"><select data-khu aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === s.khu ? 'selected' : ''}>${a.name}</option>`)}</select>
         <select data-sort aria-label="${t('nv.sort')}">${[['', 'nv.sort.fit'], ['gan', 'nv.sort.near'], ['mo', 'nv.sort.open'], ['ten', 'nv.sort.name']].map(([v, key]) => html`<option value="${v}" ${v === s.xep ? 'selected' : ''}>${t(key)}</option>`)}</select></div>
       <div class="chips" data-toggles>${toggles()}</div>
-      <p class="notice">${icon('info')}<span>${t('nv.disclaimer')}</span></p>
+      <p class="notice">${icon('info')}<span><b>${t('vm.shownRule')}</b> ${t('nv.disclaimer')}</span></p>
       <div data-results>${results()}</div>`,
     mount(root, signal) {
       const $ = (q) => root.querySelector(q);
@@ -117,7 +118,7 @@ export async function nightPage() {
 const mapCats = () => { const { lop } = parseHash().query; return lop === undefined ? ['an', 'vui', 'bar', 'club', 'su-kien'] : lop.split(',').filter((c) => CAT_IDS.includes(c)); };
 /** Nơi nhiều nhóm chỉ có một ghim, lấy màu của nhóm đang bật đứng trước. Sự kiện chỉ ghim khi nguồn cho tọa độ. */
 function mapItems(on) {
-  const places = allNight().filter((v) => v.lat).flatMap((v) => { const cat = v.cats.find((c) => on.includes(c)); return cat ? [{ ...v, name: v.title, tone: `nv-${cat}`, kind: cat, source: 'night' }] : []; });
+  const places = allNight().filter((v) => v.lat && isShown(v)).flatMap((v) => { const cat = v.cats.find((c) => on.includes(c)); return cat ? [{ ...v, name: v.title, tone: `nv-${cat}`, kind: cat, source: 'night' }] : []; });
   const events = on.includes('su-kien') ? liveEvents().list.flatMap(({ e, s }) => { const l = e.place.find((x) => x.lat); return l ? [{ id: `ev-${e.key}`, lat: l.lat, lng: l.lng, name: titleOf(e), title: titleOf(e), tone: 'nv-su-kien', kind: 'su-kien', source: 'night', cats: ['su-kien'], href: `#/su-kien/${e.key}`, status: s }] : []; }) : [];
   return [...places, ...events];
 }
@@ -183,14 +184,15 @@ const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 export async function nightPlacePage({ id }) {
   if (!findNight(id)) await ready();
   const v = findNight(id);
-  if (!v) return { title: t('nv.title'), nav: 'living', body: html`${topBar({ title: t('nv.title'), back: `#${PATH}` })}${notFound(t('place.none'), t('place.noneText'))}` };
+  if (!v) return { title: t('nv.title'), nav: 'living', body: html`${topBar({ title: t('nv.title'), back: `#${PATH}` })}${notFound(t('place.none'), t('place.noneText'), [`#${PATH}`, t('nv.title')])}` };
   const closed = closureOf(v.id);
   const fact = (label, value) => html`<div><dt>${label}</dt><dd>${value || html`<span class="muted">${t('nv.noInfo')}</span>`}</dd></div>`;
   const at = v.lat && { lat: v.lat, lng: v.lng, name: v.title };
   return {
     title: v.title, nav: 'living',
     body: html`${topBar({ title: t('nv.title'), back: `#${PATH}`, actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}
-      <div class="nv-hero tone-${v.cats[0]}">${icon(catIcon(v.cats[0]))}<small>${t('nv.noPhoto')}</small></div>
+      ${v.shot ? html`<figure class="noi-shot"><div class="vm-hero">${photo(v.shot.src, v.title)}</div><figcaption class="bus-hint">${creditOf(v.shot)}</figcaption></figure>`
+        : html`<div class="nv-hero tone-${v.cats[0]}">${icon(catIcon(v.cats[0]))}<small>${t('nv.noPhoto')}</small></div>`}
       <h2 class="law-title">${v.title}</h2>${v.sub && html`<p class="muted">${v.sub}</p>`}
       <p class="nv-tags">${stateTag(v)}${trustTag(v)}</p>
       <p class="place-about">${v.text}</p>

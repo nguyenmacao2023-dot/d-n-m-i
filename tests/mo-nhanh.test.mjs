@@ -29,6 +29,19 @@ test('khung chờ chọn đúng buổi và nền như js/core/theme.js, cả 24 
   }
 });
 
+test('khung chờ đặt cỡ chữ đã chọn như js/core/text-size.js; giá trị lạ thì cỡ thường', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const { textSize, SIZES } = await import('../js/core/text-size.js');
+  for (const choice of [null, ...SIZES, 'lạ']) {
+    if (choice) store.set('ctm17:textSize', JSON.stringify(choice)); else store.clear();
+    const dataset = {};
+    vm.runInNewContext(script, { document: { documentElement: { dataset } }, localStorage: globalThis.localStorage, Intl });
+    assert.equal(dataset.chu, textSize() === 'thuong' ? undefined : textSize(), String(choice));
+  }
+  store.clear();
+});
+
 test('kho lưu bị chặn thì khung chờ vẫn theo giờ, không lỗi', () => {
   const dataset = {};
   vm.runInNewContext(script, { document: { documentElement: { dataset } }, get localStorage() { throw new Error('chặn'); }, Intl });
@@ -71,4 +84,19 @@ test('trang nào gắn sự kiện thẳng vào root dùng chung cũng phải k�
       assert.match(end, /\{ signal \}\);$/, `${file}:${i + 1}`);
     });
   }
+});
+
+test('nối sẵn tới máy chủ dữ liệu: mỗi địa chỉ chính thức đúng database của nó như js/core/config.js, địa chỉ khác không nối đâu cả', async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+  const { HOSTS, databaseFor } = await import('../js/core/config.js');
+  const linked = (hostname) => {
+    const added = [];
+    vm.runInNewContext(script, { document: { documentElement: { dataset: {} }, head: { append: (l) => added.push(l) }, createElement: () => ({}) }, localStorage: { getItem: () => null }, location: { hostname }, Intl, Object, navigator: { languages: ['vi'] } });
+    return added;
+  };
+  for (const host of [...Object.keys(HOSTS).filter((h) => h.endsWith('.vercel.app')), 'd-n-m-i-git-main-nguyenmacao.vercel.app', 'd-n-m-i-tau.vercel.app.gia-mao.com', 'example.com']) {
+    const { url } = databaseFor(host);
+    assert.deepEqual(linked(host).map((l) => [l.rel, l.href, l.crossOrigin]), url ? [['preconnect', url, 'anonymous']] : [], host);
+  }
+  assert.deepEqual(linked('localhost'), [], 'máy lập trình không cần nối sẵn');
 });

@@ -3,7 +3,7 @@
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, CURRENCIES, areaName, isDemo } from '../core/config.js';
+import { AREAS, CURRENCIES, areaName, isDemo, paysByMonth } from '../core/config.js';
 import { readPrice, amountError } from '../core/amount.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { buildHash, parseHash, replaceRoute, refresh, pageNumber } from '../core/router.js';
@@ -37,11 +37,14 @@ export function toSearch(category, query) {
   return { ...Object.fromEntries(FIXED.map((k) => [k, query[k]])), category: category?.slug, attributes, area: areaOf(query) };
 }
 
+/** Việc làm: khoảng lương đang được so với lương quy về một tháng (chưa chọn "Lương tính theo"). */
+const monthRange = (category, query) => paysByMonth(category?.slug) && Boolean(query.min || query.max) && !query.payPer;
+const monthNote = () => html`<p class="muted small" data-pay-month>${t('filter.payMonth')}</p>`;
 const FILTER_LABELS = { open: t('filter.open'), available: t('filter.available'), map: t('filter.map'), free: t('free.label'), can: t('need.wanted') };
 /** Các bộ lọc đang bật: [tên, khóa trên địa chỉ, địa chỉ khi bỏ nó nếu không phải chỉ xóa khóa]. */
 function filtersOn(category, path, query) {
   const [min, max] = [query.min, query.max].map((v) => { const a = readPrice(v); return a.value === null ? a.text : formatPrice(a.value); }); // viết như giá trên tin
-  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}`;
+  const price = (min || max) && `${min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`} ${query.currency ?? 'MOP'}${monthRange(category, query) ? ` / ${term('tháng')}` : ''}`;
   const fields = category?.fields.filter((f) => f.filter && query[f.key]) ?? [];
   return [
     ...Object.keys(FILTER_LABELS).filter((k) => query[k]).map((k) => [k === 'available' ? category?.availability?.[0] ?? FILTER_LABELS[k] : FILTER_LABELS[k], [k]]),
@@ -50,12 +53,18 @@ function filtersOn(category, path, query) {
   ];
 }
 /** Hai chiều của chợ: người có và người cần. Cả chợ thì lọc bằng ?can=1, trong một danh mục thì bằng chính trường phân biệt của nó. */
+const GIVE = ['thanh-ly', 'rao-vat']; // danh mục bà con hay cho tặng đồ: có sẵn nút "Cho tặng" ngay trên danh sách, khỏi mở bộ lọc
 export function needSwitch(category, path, query) {
-  if (category && !category.variant) return '';
+  const give = !category || GIVE.includes(category.slug);
+  if (category && !category.variant && !give) return '';
   const v = category?.variant;
   const own = v && category.fields.find((f) => f.key === v.key).fallback;
-  const [key, options] = v ? [v.key, [['', t('filter.all')], [own, term(own)], [v.value, term(v.value)]]] : ['can', [['', t('filter.all')], ['1', t('need.wanted')]]];
-  return html`<nav class="need-switch" aria-label="${t('need.label')}">${options.map(([value, label]) => html`<a data-replace href="${buildHash(path, { ...query, page: '', [key]: value })}" ${(query[key] ?? '') === value ? html`aria-current="true"` : ''}>${label}</a>`)}</nav>`;
+  // Mỗi lựa chọn là một bộ tham số: "Cho tặng" (free=1) và "Người cần" (can=1) không đi cùng nhau, vì tin cần mua không phải đồ cho.
+  const gift = [{ can: '', free: '1', ...(v && { [v.key]: '' }) }, t('free.short'), 'gift'];
+  const options = v ? [[{ [v.key]: '' }, t('need.both')], [{ [v.key]: own }, term(own)], [{ [v.key]: v.value }, term(v.value)]].map(([set, label]) => [give ? { ...set, free: '' } : set, label]).concat(give ? [gift] : [])
+    : [[{ can: '', free: '' }, t('filter.all')], ...(category ? [] : [[{ can: '1', free: '' }, t('need.wanted')]]), gift];
+  const on = (set) => Object.entries(set).every(([k, value]) => (query[k] ?? '') === value);
+  return html`<nav class="need-switch" aria-label="${t(v || !give ? 'need.label' : 'filter.quick')}">${options.map(([set, label, mark]) => html`<a data-replace href="${buildHash(path, { ...query, page: '', ...set })}" ${mark === 'gift' ? html`data-give` : ''} ${on(set) ? html`aria-current="true"` : ''}>${mark && icon(mark)}${label}</a>`)}</nav>`;
 }
 /** Mỗi bộ lọc đang bật một nút bỏ. Nằm trong [data-results] để luôn đi cùng từ khóa đang gõ. */
 export function filterChips(category, path, query, { market = true, cls = '' } = {}) {
@@ -118,7 +127,8 @@ async function listing(category, path, query) {
     return !filtered && !area ? firstListing(category, seek) : emptyState({ title: t('filter.noMatch'), text: `${t('filter.tryLess')}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`,
           action: html`${clearOrMove(filtered && buildHash(path), area)}${seek}` });
   }
-  return html`<div class="result-head"><p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>${saveSearchButton(searchHash(category, query))}</div>
+  const byMonth = monthRange(category, query) || (paysByMonth(category?.slug) && ['gia_tang', 'gia_giam'].includes(query.sort)); // nói rõ, kẻo 45 MOP đứng trên 9.000 MOP trông như lỗi
+  return html`${byMonth && monthNote()}<div class="result-head"><p class="result-count" role="status">${area ? t('list.countIn', { n: total, area: areaName(area) }) : t('list.count', { n: total })}</p>${saveSearchButton(searchHash(category, query))}</div>
     <div class="row-list">${items.map((l) => listingRow(l))}</div>
     ${hasMore && html`<a class="btn btn-quiet btn-block" data-replace href="${buildHash(path, { ...query, page: pageNumber(query.page) + 1 })}">${t('list.moreLeft', { n: total - items.length })}</a>`}${cappedNote({ items, total, hasMore })}`;
 }
@@ -133,9 +143,9 @@ export function filterSheet(category, path, query) {
       <label class="field"><span>${t('filter.priceFrom')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="min" value="${readPrice(query.min).text}" aria-describedby="err-range range-hint"></label>
       <label class="field"><span>${t('filter.priceTo')}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="40" name="max" value="${readPrice(query.max).text}" aria-describedby="err-range range-hint"></label>
       <label class="field"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label>
-      <em class="error" id="err-range" role="alert"></em><small id="range-hint">${t('rates.hint')}</small></div>`}
+      <em class="error" id="err-range" role="alert"></em><small id="range-hint">${t('rates.hint')}</small></div>${paysByMonth(category?.slug) && monthNote()}`}
     <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
-    <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
+    <div class="btn-row sheet-stick"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);
   const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, khu: query.khu, can: query.can, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
@@ -237,7 +247,7 @@ export async function categoryPage({ slug }, query) {
         : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
       ${categoryNotes(category)}
       ${chips && html`<nav class="chips chips-scroll" aria-label="${t('filter.byType')}">
-        ${[chipLink(t('filter.all'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
+        ${[chipLink(t('filter.anyType'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}
       </nav>`}
       ${needSwitch(category, path, query)}
       <div class="toolbar">${sortSelect(query)}${filterButton(activeFilters(category, query))}</div>

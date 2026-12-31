@@ -1,7 +1,7 @@
 // Địa điểm do cộng đồng đề xuất. Database quyết định ai gửi, ai duyệt, ai xem (supabase/migrations/20261224030000_v17_places.sql).
 // Máy chủ chưa có bảng places thì các hàm đọc trả về null và ứng dụng tự ẩn chức năng này.
 import { t } from '../core/i18n.js';
-import { isDemo, hasFeature } from '../core/config.js';
+import { isDemo, hasFeature, ENVIRONMENT } from '../core/config.js';
 import * as api from './supabase.js';
 import { getUser, requireUser } from './session.js';
 import { assertValid } from './rules.js';
@@ -107,3 +107,24 @@ export async function addTip({ id, placeId, placeName, body }) {
 }
 export const showTip = (id) => api.rpc('show_tip', { p_id: id });
 export const dropTip = (id) => api.rpc('drop_tip', { p_id: id });
+
+/* Ảnh bà con gửi cho một nơi trong danh mục (anh_noi.sql). Duyệt rồi mới hiện, mỗi nơi một tấm. */
+let shotsKept = null;
+/** Mã nơi → đường dẫn ảnh đang hiện. null: chưa bật, chế độ thử, hoặc đọc hỏng (nơi đó chỉ thiếu ảnh, trang vẫn chạy). */
+export async function listShots() {
+  if (isDemo || !ENVIRONMENT || !hasFeature('anhNoi')) return null;
+  if (shotsKept?.version === version() && shotsKept.until > Date.now()) return shotsKept.rows;
+  const mine = { version: version(), until: Date.now() + 60000 };
+  mine.rows = api.rpc('shots', {}).then((rows) => new Map(rows.map((x) => [x.place_id, listingPhoto(x.path)]))).catch((error) => { if (shotsKept === mine) shotsKept = null; console.warn(error); return null; });
+  shotsKept = mine;
+  return mine.rows;
+}
+export async function addShot({ id, placeId, placeName, photos }) {
+  requireUser();
+  if (!photos.length) throw new Error(t('shot.need'));
+  try { await storeWithPhotos('listing-images', photos.slice(0, 1), ([path]) => api.rpc('add_shot', { p_id: id, p_place: placeId, p_name: placeName, p_path: path })); } catch (error) { throw error.code === 'PT429' ? new Error(t('shot.many')) : error; }
+}
+/** Ảnh chờ duyệt, cho quản trị viên. null: máy chủ chưa có. */
+export const adminShots = async () => (isDemo || !hasFeature('anhNoi') ? null : (await api.rpc('admin_shots', {}).catch(orNull))?.map((x) => ({ id: x.id, placeId: x.place_id, placeName: x.place_name, photo: listingPhoto(x.path), displayName: x.display_name, createdAt: x.created_at })) ?? null);
+export const showShot = (id) => api.rpc('show_shot', { p_id: id });
+export const dropShot = (id) => api.rpc('drop_shot', { p_id: id });

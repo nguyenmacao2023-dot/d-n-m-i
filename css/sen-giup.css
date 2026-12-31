@@ -1,0 +1,134 @@
+/* Bố cục "Sen giúp bạn": khối ở trang Chợ, bảng của mèo Sen, băng báo khẩn, thẻ và trang Tuần đầu, Lịch ca, lời cảnh báo thu gọn.
+   Nạp trước mau.css nên bộ chọn ở đây viết đủ cụ thể để không bị đè. */
+
+/* Khối "Sen giúp bạn" ở trang Chợ */
+.market > .sen-giup { margin-top: 12px; padding: 10px 8px 12px; border: 1px solid #f0d594; border-radius: 22px; background: linear-gradient(135deg, #fff8e6, #fbe6b0); color: #2a1b00; }
+.sen-giup h2 { display: flex; align-items: center; gap: 8px; margin: 0 6px 8px; font-size: 18px; line-height: 1.3; }
+.sen-giup h2 img, .sheet.is-sen-help .sheet-head h2 img { flex: none; width: 56px; height: 56px; object-fit: contain; }
+.sen-giup .gems, [data-mode='advanced'] .sen-giup .gems { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0; border: 0; background: none; }
+.sen-giup .gems :is(a, button) { min-height: 88px; padding: 2px 0; color: inherit; font: inherit; }
+.sen-giup .gems b { font-size: 14px; line-height: 1.35; }
+:root:not([data-dark]) .sen-giup .gem { --tone: #ad4d00; }
+:root[data-dark] .market > .sen-giup { border-color: var(--accent-line); background: linear-gradient(135deg, #2e2612, #18213a); color: var(--text); }
+.gems button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+
+/* Băng báo khẩn dưới ô tìm kiếm (ui/tin-khan.js) */
+.tl-khan:empty { display: none; }
+.market > .tl-khan { margin-top: 12px; }
+.tin-khan { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px 10px 14px; border-radius: 16px; background: #c62a1b; color: #fff; font-size: 15px; line-height: 1.4; box-shadow: 0 6px 16px rgb(198 42 27 / .28); }
+.tin-khan > span { flex: 1; min-width: 0; }
+.tin-khan .icon { width: 22px; height: 22px; }
+.tin-khan .icon:last-child { width: 18px; height: 18px; }
+
+/* Bảng "Sen giúp gì cho bạn?" */
+.sheet.is-sen-help .sheet-head { align-items: flex-start; margin-bottom: 4px; }
+.sheet.is-sen-help .sheet-head h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 1.25; }
+.sen-rows { display: grid; gap: 10px; }
+.sen-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); font: inherit; text-align: left; }
+.sen-row:active { background: var(--surface-2); }
+.sen-row > span:not(.gem) { flex: 1; min-width: 0; }
+.sen-row b { display: block; font-size: 16px; line-height: 1.3; }
+.sen-row small { display: block; color: var(--text-2); font-size: 14px; line-height: 1.4; }
+.sen-row > .icon { width: 18px; height: 18px; color: var(--text-2); }
+.sen-row .gem .icon { width: 26px; height: 26px; }
+[data-mode='advanced'] .sen-row .gem { --s: 44px; }
+.sen-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.sen-more .chip { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+
+/* Trang chờ của phiên dịch */
+.soon-page { display: grid; justify-items: center; gap: 10px; padding: 28px 8px; text-align: center; }
+.soon-page p { max-width: 46ch; color: var(--text-soft); }
+.soon-page .btn-col { width: min(100%, 340px); margin-top: 6px; }
+
+/* Thẻ "Tuần đầu của bạn" ở trang Đời sống */
+.week-card { position: relative; margin-top: 12px; border: 1px solid var(--glass-line, var(--line)); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+.week-card > a { display: block; padding: 13px 16px 14px; }
+.week-card b { display: block; padding-right: 52px; text-wrap: balance; font-size: 16.5px; line-height: 1.35; }
+.week-card span { display: flex; align-items: center; gap: 2px; margin-top: 2px; color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.week-card span .icon { width: 15px; height: 15px; }
+.week-hide { position: absolute; top: 2px; right: 4px; min-width: 48px; min-height: 44px; padding: 0 12px; color: var(--text-2); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.week-card progress, .td-progress progress { display: block; width: 100%; height: 8px; margin-top: 10px; border: 0; border-radius: 9px; overflow: hidden; background: var(--line); accent-color: #0a7a4b; appearance: none; -webkit-appearance: none; }
+.week-card progress::-webkit-progress-bar, .td-progress progress::-webkit-progress-bar { background: var(--line); }
+.week-card progress::-webkit-progress-value, .td-progress progress::-webkit-progress-value { border-radius: 9px; background: #0a7a4b; }
+.week-card progress::-moz-progress-bar, .td-progress progress::-moz-progress-bar { border-radius: 9px; background: #0a7a4b; }
+:root[data-dark] .week-card progress::-webkit-progress-value, :root[data-dark] .td-progress progress::-webkit-progress-value { background: #3ee8a8; }
+:root[data-dark] .week-card progress::-moz-progress-bar, :root[data-dark] .td-progress progress::-moz-progress-bar { background: #3ee8a8; }
+
+/* Trang Tuần đầu */
+.td { max-width: 640px; margin: 0 auto; }
+.td-intro { margin: 2px 2px 12px; color: var(--text-soft); font-size: 15px; line-height: 1.55; }
+.td-progress { padding: 12px 16px 14px; }
+.td-progress b { font-size: 16.5px; }
+.td-progress span { display: block; color: var(--ok); font-size: 14px; font-weight: 600; }
+.td-week h2 { margin: 18px 2px 8px; font-size: 17px; }
+.td-week ul { display: grid; gap: 10px; }
+.td-task { padding: 8px 14px 12px; }
+.td-check { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.td-check input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: #0a7a4b; }
+.td-check b { font-size: 16px; line-height: 1.35; }
+.td-task.is-done .td-check b { color: var(--text-2); text-decoration: line-through; }
+.td-task > p { margin: 2px 0 10px 38px; color: var(--text-soft); font-size: 14.5px; line-height: 1.55; }
+.td-links { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 38px; }
+.td-links .chip { flex: 0 1 auto; max-width: 100%; min-height: 44px; white-space: normal; }
+.td-links .chip .icon { width: 14px; height: 14px; }
+.td .notice { margin-top: 18px; }
+@media (max-width: 359px) { .td-task > p, .td-links { margin-left: 0; } }
+
+/* Lịch ca */
+.ca-intro { margin: 2px 2px 12px; color: var(--text-soft); font-size: 15px; line-height: 1.55; }
+.ca-day { min-height: 66px; padding: 5px 0 3px; border: 1px solid transparent; overflow: hidden; }
+.ca-day small { max-width: 100%; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.2px; }
+:lang(id) .ca-day small { font-weight: 500; letter-spacing: -.065em; } /* "Malam" vừa ô 43px ở máy 360px */
+:lang(id) .week-card b { padding-right: 104px; } /* nút "Sembunyikan" dài gấp đôi nút "Ẩn" */
+.ca-day i { color: #a3320b; font-size: 14px; font-style: normal; font-weight: 700; line-height: 1.15; }
+.ca-day.is-ngay { background: #fff1cc; border-color: #f0d594; }
+.ca-day.is-dem { background: #e1e5ff; border-color: #c2caf5; }
+.ca-day.is-nghi { background: #e6edf1; border-color: #d3dde3; }
+.ca-day.is-gio { background: #dff4e8; border-color: #b3dcc8; }
+.ca-day.is-nghi small { color: var(--text-2); }
+.ca-key i.is-ngay { background: #f0c268; } .ca-key i.is-dem { background: #8e9be8; } .ca-key i.is-nghi { background: #a9b8c2; } .ca-key i.is-ot { background: #a3320b; }
+:root[data-dark] .ca-day.is-ngay { background: #3d3113; border-color: #6b5320; }
+:root[data-dark] .ca-day.is-dem { background: #232a5c; border-color: #3c4690; }
+:root[data-dark] .ca-day.is-nghi { background: #1d2740; border-color: #2b3a5c; }
+:root[data-dark] .ca-day.is-gio { background: #123a31; border-color: #1f5c4d; }
+:root[data-dark] .ca-day i { color: #ffb27a; }
+:root[data-dark] .ca-key i.is-ot { background: #ffb27a; }
+.tool-result > h2, .ca-pay > h2 { margin-bottom: 10px; font-size: 16.5px; }
+.ca-board b { font-size: 20px; }
+.ca-facts { margin-top: 0; }
+.ca-facts > div:first-child { border-top: 0; padding-top: 0; }
+.ca-total b { font-size: 19px; color: var(--price); }
+.ca-pay [data-field=per] { grid-column: auto; }
+.ca-form .checks { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.ca-form .checks legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.ca-form .error { display: block; margin-top: 8px; color: var(--bad); font-style: normal; font-size: 14px; }
+.ca-form .error:empty { display: none; }
+
+/* Trang danh mục: lời cảnh báo thu còn một dòng, bấm "Xem" để đọc hết */
+.notice.note-fold { display: block; padding: 0; }
+.note-fold summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 13px; list-style: none; cursor: pointer; }
+.note-fold summary::-webkit-details-marker { display: none; }
+.note-fold summary .icon { margin-top: 0; }
+.note-fold summary span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.note-fold summary b { flex: none; color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.note-fold[open] summary { align-items: flex-start; }
+.note-fold[open] summary span { display: block; overflow: visible; }
+.note-fold[open] summary b { display: none; }
+
+/* Nút chính trong nội dung trang: nền sáng cũng dùng màu vàng của nền tối, để cả ứng dụng chỉ có một màu cho "việc chính". */
+:root:not([data-dark]) #main .btn-primary { border-color: transparent; background: var(--cta); color: var(--on-cta); box-shadow: 0 6px 16px rgb(201 143 46 / .28); }
+:root:not([data-dark]) #main .btn-primary .icon { color: var(--on-cta); }
+
+/* Nút "Cho tặng" trên thanh chọn của danh sách Mua bán */
+.need-switch a[data-give] { display: flex; justify-content: center; align-items: center; gap: 5px; }
+.need-switch a[data-give] .icon { width: 16px; height: 16px; }
+.need-switch a { min-height: 44px; }
+
+/* Trang Hỗ trợ (#/ho-tro) */
+.support-head { display: grid; justify-items: center; gap: 6px; padding: 8px 0 4px; text-align: center; }
+.support-head h2 { font-size: 24px; line-height: 1.3; text-wrap: balance; }
+.support-head p { max-width: 34ch; color: var(--muted); text-wrap: pretty; }
+.support-asks { display: grid; gap: 8px; margin-bottom: 12px; }
+.support-asks button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 50px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font-weight: 600; text-align: start; }
+.support-asks .icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.support .notice { margin-top: 12px; }

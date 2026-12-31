@@ -1,16 +1,17 @@
-// Trợ lý "Sen": chú mèo nhỏ nổi trên màn hình. Kéo đi đâu cũng được (nhớ chỗ), bấm vào hiện 4 lựa chọn: Hỗ trợ, Nói chuyện, Chơi, Cho nghỉ.
-// Không che chỗ đang làm: nép sang bên khi gõ chữ, không đè nút Đăng và thanh dưới, ẩn ở trang có thanh hành động, ô soạn tin, bản đồ.
+// Trợ lý "Sen": chú mèo nhỏ nổi trên màn hình. Kéo đi đâu cũng được (nhớ chỗ), bấm vào mở bảng "Sen giúp gì cho bạn?" (ui/sen-giup.js): các việc Sen làm giúp, rồi Hỗ trợ, Chơi, Cho nghỉ.
+// Không che chỗ đang làm: nép sang bên khi gõ chữ hoặc khi đang đứng đè lên chữ, nút, ảnh; không đè nút Đăng và thanh dưới; ẩn ở trang có thanh hành động, ô soạn tin, bản đồ.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { readStore, writeStore } from '../core/storage.js';
-import { openSheet } from './overlay.js';
+import { openSheet, closeSheet } from './overlay.js';
 import { stopSpeaking, isSpeaking } from './speak.js';
 import { live } from './cat.js';
 import { play } from './sound.js';
+import { senSheet, senSheetTitle } from './sen-giup.js';
 
 const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select';
 const SLEEP_AFTER = 45000;
-let wrap, pet, bubble, menu, shade, mic;
+let wrap, pet, bubble, mic;
 let mood = null, moodUntil = 0, touched = 0, sayTimer, stateMood = null;
 let resting = false, dragging = false;
 
@@ -47,6 +48,38 @@ function place() {
   pet.style.bottom = `${Math.min(Math.max(at.bottom, lowest(at.left)), Math.max(lowest(at.left), innerHeight - 160))}px`;
 }
 
+/* ----- không che chữ và nút ----- */
+// Chỗ mèo đứng mà bên dưới có chữ, nút hay ảnh thì mèo nép nửa người ra mép màn hình (is-aside); cuộn tới chỗ trống thì ra lại.
+const BUSY = 'a, button, input, select, textarea, summary, label, [role=button], [role=switch], img, svg, video, canvas';
+const PRESS = 'a, button, input, select, textarea, summary, [role=button], [role=switch]';
+const covered = (el) => Boolean(el.closest(BUSY)) || [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+/** Chỗ `r` có đè lên nút, liên kết (so khung, nút nhỏ cũng không sót) hoặc chữ, ảnh (dò 9 điểm) của trang không. */
+function busyAt(r) {
+  for (const e of document.querySelectorAll(`#main :is(${PRESS})`)) {
+    const b = e.getBoundingClientRect();
+    if (b.width && b.left < r.right - 2 && b.right > r.left + 2 && b.top < r.bottom - 2 && b.bottom > r.top + 2 && e.checkVisibility?.({ visibilityProperty: true }) !== false) return true;
+  }
+  for (const x of [r.left + 8, r.left + r.width / 2, r.right - 8]) for (const y of [r.top + 8, r.top + r.height / 2, r.bottom - 8]) {
+    const under = document.elementsFromPoint(x, y).find((e) => !wrap.contains(e));
+    if (under && covered(under)) return true;
+  }
+  return false;
+}
+function dodge() {
+  if (!pet.getClientRects().length || dragging || wrap.classList.contains('is-stroll')) return;
+  // Đo chỗ mèo đứng khi ra hẳn ngoài: tạm bỏ nép, tắt chuyển động để số đo không dính vị trí đang trượt.
+  const was = wrap.classList.contains('is-aside');
+  pet.style.transition = 'none';
+  wrap.classList.remove('is-aside');
+  const busy = resting || wrap.classList.contains('is-tucked') ? was : busyAt(pet.getBoundingClientRect());
+  wrap.classList.toggle('is-aside', busy);
+  pet.getBoundingClientRect(); // chốt vị trí trước khi bật lại chuyển động
+  pet.style.transition = '';
+  if (busy !== was && !bubble.hidden) besides(bubble);
+}
+let dodgeTimer;
+const dodgeSoon = () => { clearTimeout(dodgeTimer); dodgeTimer = setTimeout(dodge, 160); };
+
 /* ----- lời nói ----- */
 function besides(el) {
   // Đặt bong bóng cạnh mèo, lật xuống dưới nếu mèo đang ở cao.
@@ -73,21 +106,21 @@ export function showMic(onStop) {
   mic.onclick = onStop || null;
 }
 
-/* ----- bốn lựa chọn ----- */
-function closeMenu(focus = false) {
-  if (menu.hidden) return;
-  menu.hidden = shade.hidden = true;
-  pet.setAttribute('aria-expanded', 'false');
-  if (focus) pet.focus();
-}
-function openMenu() {
+/* ----- bảng "Sen giúp gì cho bạn?" ----- */
+const sheetOpen = () => Boolean(document.querySelector('dialog[open]'));
+function openHelp() {
   hush();
   act('wave', 1800);
   play('meow');
-  menu.hidden = shade.hidden = false;
-  pet.setAttribute('aria-expanded', 'true');
-  besides(menu);
-  menu.firstElementChild.focus({ preventScroll: true });
+  const el = openSheet(senSheetTitle(), senSheet(), 'is-sen-help');
+  // Nghe trên phần thân (vẽ lại mỗi lần mở), không nghe trên <dialog> dùng chung: kẻo mở mười lần thì một lần bấm chạy mười lượt.
+  el.querySelector('.sheet-inner').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sen]');
+    if (!b) return;
+    if (b.matches('a')) { if (b.getAttribute('href') === location.hash) closeSheet(); return; } // sang trang khác thì js/main.js tự đóng bảng
+    run(b.dataset.sen);
+  });
+  el.querySelector('[data-sen]')?.focus({ preventScroll: true });
 }
 
 let last = ''; // việc vừa xem: bấm đi trang khác rồi mở lại vẫn thấy các bước
@@ -109,12 +142,14 @@ function rest(on) {
   if (on) say(t('sen.restSay'), 2500);
   else { act('wave', 2200); play('meow'); say(t('sen.woke'), 2500); }
 }
-const CHOICES = [
-  ['help', '❓', help],
-  ['talk', '💬', () => import('./sen-talk.js').then((m) => m.openTalk())],
-  ['play', '🎾', () => import('./sen-play.js').then((m) => m.openPlay())],
-  ['rest', '💤', () => import('./sen-talk.js').then((m) => { m.stopListening(); rest(true); })],
-];
+const CHOICES = {
+  help,
+  talk: () => import('./sen-talk.js').then((m) => m.openTalk()),
+  play: () => import('./sen-play.js').then((m) => m.openPlay()),
+  rest: () => import('./sen-talk.js').then((m) => { m.stopListening(); closeSheet(); rest(true); }),
+};
+/** Làm một việc của mèo theo mã; các ô "Hỏi Sen" ngoài trang (data-sen-do) cũng đi qua đây. */
+function run(id) { if (CHOICES[id]) Promise.resolve(CHOICES[id]()).catch(console.error); }
 
 /* ----- kéo bằng ngón tay ----- */
 function draggable() {
@@ -129,7 +164,7 @@ function draggable() {
   });
   pet.addEventListener('pointermove', (e) => {
     if (!start || (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8)) return;
-    if (!moved) { moved = dragging = true; wrap.classList.add('is-carried'); play('squeak'); closeMenu(); if (resting) rest(false); say(t('sen.carried'), 0); }
+    if (!moved) { moved = dragging = true; wrap.classList.add('is-carried'); play('squeak'); if (resting) rest(false); say(t('sen.carried'), 0); }
     const x = Math.min(Math.max(e.clientX - start.dx, 0), innerWidth - pet.offsetWidth);
     const y = Math.min(Math.max(e.clientY - start.dy, 4), innerHeight - pet.offsetHeight);
     Object.assign(pet.style, { left: `${x}px`, top: `${y}px`, right: 'auto', bottom: 'auto' });
@@ -146,26 +181,25 @@ function draggable() {
     writeStore('senSpot', { left: r.left + r.width / 2 < innerWidth / 2, bottom: innerHeight - r.bottom });
     place();
     act('walk', 1200);
+    dodgeSoon();
   };
   pet.addEventListener('pointerup', drop);
   pet.addEventListener('pointercancel', drop);
   pet.addEventListener('click', (e) => {
     if (moved) { moved = false; e.preventDefault(); return; }
     if (resting) return rest(false);
-    if (menu.hidden) openMenu(); else closeMenu();
+    openHelp();
   });
 }
 
 export function initBuddy() {
   document.body.insertAdjacentHTML('beforeend', String(html`<div class="sen">
-    <button type="button" class="sen-pet" aria-label="${t('buddy.title')}" aria-haspopup="menu" aria-expanded="false"><span class="sen-art" aria-hidden="true"></span></button>
+    <button type="button" class="sen-pet" aria-label="${t('buddy.title')}" aria-haspopup="dialog"><span class="sen-art" aria-hidden="true"></span></button>
     <button type="button" class="sen-mic" aria-label="${t('sen.listenOff')}" hidden>🎤</button>
     <div class="sen-bubble" role="status" hidden></div>
-    <div class="sen-shade" hidden></div>
-    <div class="sen-menu" role="menu" aria-label="${t('buddy.title')}" hidden>${CHOICES.map(([id, emoji]) => html`<button type="button" role="menuitem" data-sen="${id}"><i aria-hidden="true">${emoji}</i>${t(`sen.menu.${id}`)}</button>`)}</div>
   </div>`));
   wrap = document.body.lastElementChild;
-  [pet, mic, bubble, shade, menu] = wrap.children;
+  [pet, mic, bubble] = wrap.children;
   touched = performance.now();
   resting = readStore('senRest', false) === true;
   wrap.classList.toggle('is-resting', resting);
@@ -178,18 +212,16 @@ export function initBuddy() {
     const id = e.target.closest?.('[data-tour]')?.dataset.tour;
     if (id) import('./sen-tour.js').then((m) => m.startTour(id)).catch(console.error);
   });
-  shade.addEventListener('click', () => closeMenu(true));
-  menu.addEventListener('click', (e) => {
-    const id = e.target.closest('[data-sen]')?.dataset.sen;
-    if (!id) return;
-    closeMenu();
-    Promise.resolve(CHOICES.find(([x]) => x === id)[2]()).catch(console.error);
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(true); });
+  // Ô "Hỏi Sen" ở trang Chợ, Đời sống, Tất cả chức năng.
+  document.addEventListener('click', (e) => { const id = e.target.closest?.('[data-sen-do]')?.dataset.senDo; if (id) run(id); });
   const sheet = document.getElementById('sheet');
   sheet.addEventListener('close', stopSpeaking);
-  window.addEventListener('hashchange', () => { closeMenu(); stopSpeaking(); wrap.classList.remove('is-tucked'); requestAnimationFrame(place); });
-  window.addEventListener('resize', () => { closeMenu(); place(); });
+  window.addEventListener('hashchange', () => { stopSpeaking(); wrap.classList.remove('is-tucked'); requestAnimationFrame(place); dodgeSoon(); });
+  window.addEventListener('resize', () => { place(); dodgeSoon(); });
+  // Trang cuộn hoặc vẽ thêm nội dung: xem lại mèo có đang đè lên chữ, nút không.
+  addEventListener('scroll', dodgeSoon, { passive: true, capture: true });
+  new MutationObserver(dodgeSoon).observe(document.getElementById('main'), { childList: true, subtree: true });
+  dodgeSoon();
 
   // Đang gõ chữ trên trang thì nép sang mép, xong lại ra.
   document.addEventListener('focusin', (e) => { if (e.target.matches(TYPING) && !e.target.closest('dialog')) { wrap.classList.add('is-tucked'); hush(); } });
@@ -201,12 +233,12 @@ export function initBuddy() {
   const toast = document.getElementById('toast');
   new MutationObserver(() => { if (toast.classList.contains('show') && toast.dataset.kind === 'ok') act('jump', 1800); }).observe(toast, { attributes: true, attributeFilter: ['class'] });
   // Thỉnh thoảng lon ton một chút.
-  setInterval(() => { if (!document.hidden && pose() === 'idle' && menu.hidden) { wrap.classList.add('is-stroll'); mood = 'walk'; moodUntil = performance.now() + 2400; setTimeout(() => wrap.classList.remove('is-stroll'), 1200); } }, 30000);
+  setInterval(() => { if (!document.hidden && pose() === 'idle' && !sheetOpen() && !wrap.classList.contains('is-aside')) { wrap.classList.add('is-stroll'); mood = 'walk'; moodUntil = performance.now() + 2400; setTimeout(() => wrap.classList.remove('is-stroll'), 1200); } }, 30000);
 
-  // Chào một lần mỗi lượt mở.
+  // Mở ứng dụng thì mèo vẫy tay một lần mỗi lượt. Không còn bong bóng lời chào: nó che nội dung trang.
   if (!resting) {
     let greeted = false;
-    try { greeted = sessionStorage.getItem('senHi') === '1'; sessionStorage.setItem('senHi', '1'); } catch { /* bộ nhớ bị chặn thì chào lại cũng được */ }
-    if (!greeted) { act('wave', 3500); setTimeout(() => { if (menu.hidden && bubble.hidden && mic.hidden && !document.querySelector('dialog[open]')) { besides(bubble); say(t('sen.greet'), 2500); } }, 900); }
+    try { greeted = sessionStorage.getItem('senHi') === '1'; sessionStorage.setItem('senHi', '1'); } catch { /* bộ nhớ bị chặn thì vẫy lại cũng được */ }
+    if (!greeted) act('wave', 3500);
   }
 }

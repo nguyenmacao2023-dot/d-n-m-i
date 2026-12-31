@@ -1,13 +1,17 @@
 // Cửa hàng của tôi (#/tai-khoan/cua-hang), mở cửa hàng (#/mo-cua-hang) và sửa cửa hàng (#/cua-hang/:id/sua).
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
-import { AREAS, isDemo, hasShops } from '../core/config.js';
+import { AREAS, isDemo, hasShops, strictBadge } from '../core/config.js';
 import { DAY_NAMES } from '../core/hours.js';
 import { writeDraft, clearDraft, recallDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
 import { getUser, loadProfile, canOpenStore, AuthRequiredError } from '../services/session.js';
 import { getStore, listMyStores, saveStore } from '../services/marketplace.js';
+import { tonguesOf, saveTongues } from '../services/noi-tieng.js';
+import { tongueTicks, readTicks } from '../ui/noi-tieng.js';
 import { validateStore, readPin, LIMITS, STORE_TYPES, STORE_LINKS } from '../services/rules.js';
+import { hasWeekReport } from '../services/quan.js';
+import { menuOn } from '../services/thuc-don.js';
 import { openLogin } from '../ui/auth.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
@@ -33,14 +37,14 @@ export async function myStoresPage() {
   return page(html`<div class="row-list">${stores.map((s) => html`<div class="managed"><article class="store-row">${storeAvatar(s)}
       <div class="store-row-body"><h2><a class="stretched" href="#/cua-hang/${s.id}">${storeName(s)}</a></h2><p>${term(s.storeType)}${s.isOpen !== null && ' · '}${openState(s)}</p></div></article>
       ${s.isHidden && notice(t('store.hidden'))}
-      <div class="managed-actions"><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}</div></div>`)}</div>
+      <div class="managed-actions is-grid"><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}${!s.isHidden && hasWeekReport() && html`<a class="btn btn-small btn-quiet" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('sparkles')}${t('bq.link')}</a>`}${!s.isHidden && menuOn() && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}${t('tdon.short')}</a>`}</div></div>`)}</div>
     ${can && (stores.length < LIMITS.stores ? html`<a class="btn btn-primary btn-block" href="#/mo-cua-hang">${icon('plus')}${t('store.open')}</a>` : notice(t('store.limit')))}`);
 }
 
 const field = (name, label, control, { required = false, hint = '' } = {}) => html`<label class="field" data-field="${name}"><span>${label}${required && star(t('form.required'))}</span>${control}${hint && html`<small>${hint}</small>`}<em class="error" id="err-${name}"></em></label>`;
 const input = (name, value = '', { max = 300, type = 'text', placeholder = '', mode = '' } = {}) => html`<input name="${name}" type="${type}" maxlength="${max}" value="${value}" placeholder="${placeholder}" ${mode && html`inputmode="${mode}"`} aria-describedby="err-${name}">`;
 const choices = (name, list, value) => html`<select name="${name}" aria-describedby="err-${name}"><option value="">${t('form.choose')}</option>${list.map(([v, label]) => html`<option value="${v}" ${v === value ? 'selected' : ''}>${label}</option>`)}</select>`;
-const picker = (name, label) => html`<div class="field store-photo of-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
+const picker = (name, label, hint) => html`<div class="field store-photo of-${name}" data-field="${name}" role="group" aria-label="${label}"><span>${label}</span>${hint && html`<small class="muted">${hint}</small>`}${photoPicker(t('store.pickPhoto'))}<em class="error" id="err-${name}"></em></div>`;
 
 // Lưu 24:00 cho "tới hết ngày"; ô chọn giờ của trình duyệt chỉ có 00:00.
 const shown = (time) => (time === '24:00' ? '00:00' : time);
@@ -53,7 +57,7 @@ const EMPTY_WEEK = () => Array.from({ length: 7 }, () => []);
 const valuesOf = (s) => ({ areaOnly: s.areaOnly, name: s.name, storeType: s.storeType, description: s.description, area: s.area ?? '', address: s.address, pin: s.hasMap ? `${s.latitude}, ${s.longitude}` : '', days: s.openingHours ?? EMPTY_WEEK(), ...s.contacts });
 
 const opened = new Set(); // mã những cửa hàng đã mở xong trong lần mở trang này
-function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false }) {
+function storeForm({ title, user, store = null, values: v, restored = false, wasSent = false, jump = '', tongues = [] }) {
   // Loại do bản cũ hoặc API ghi mà không có trong danh sách thì vẫn giữ.
   const types = [...new Set([...STORE_TYPES, v.storeType].filter(Boolean))].map((x) => [x, term(x)]);
   return {
@@ -61,7 +65,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
     body: html`${topBar({ title, back: store ? `#/cua-hang/${store.id}` : '#/tai-khoan/cua-hang' })}<form class="form card" novalidate data-store>
       ${store?.isHidden && notice(t('store.hidden'))}
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
-      ${field('name', t('store.name'), input('name', v.name, { max: LIMITS.storeName }), { required: true, hint: store?.isVerified ? t('store.nameVerified') : '' })}
+      ${field('name', t('store.name'), input('name', v.name, { max: LIMITS.storeName }), { required: true, hint: store?.isVerified ? t(strictBadge ? 'store.editVerified' : 'store.nameVerified') : '' })}
       ${field('storeType', t('store.type'), choices('storeType', types, v.storeType), { required: true })}
       ${field('area', t('field.area'), choices('area', AREAS.map((a) => [a.id, a.name]), v.area), { required: true })}
       ${hasShops && html`<label class="tick" data-field="areaOnly"><input type="checkbox" name="areaOnly" ${v.areaOnly ? 'checked' : ''}><span><b>${t('store.areaOnly')}</b><small>${t('store.areaOnlyHint')}</small></span><em class="error" id="err-areaOnly"></em></label>`}
@@ -69,13 +73,14 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
       <div data-pin-box>${field('pin', t('store.pin'), input('pin', v.pin, { max: 1000 }), { hint: t('store.pinHint') })}
         <button type="button" class="btn btn-small btn-quiet pin-here" data-here>${icon('map-pin')}${t('store.pinHere')}</button></div>
       ${field('description', t('store.about'), html`<textarea name="description" rows="4" maxlength="${LIMITS.storeAbout}" aria-describedby="err-description">${v.description ?? ''}</textarea>`)}
-      ${picker('logo', t('store.logo'))}${picker('cover', t('store.cover'))}
+      ${picker('logo', t('store.logo'))}${picker('cover', t('store.cover'), hasShops && t('store.coverMap'))}
       <fieldset class="form-group" data-field="hours"><legend>${t('hours.title')}</legend><p class="muted small">${t('store.hoursHint')}</p><div data-hours></div>
         <button type="button" class="btn btn-small btn-quiet same-hours" data-same>${icon('copy')}${t('store.sameHours')}</button><em class="error" id="err-hours" role="alert"></em></fieldset>
       <fieldset class="form-group form"><legend>${t('contact.title')}</legend>${notice(t(isDemo ? 'form.phoneHintDemo' : 'store.contactNote'))}
         ${field('phone', t('contact.phone'), input('phone', v.phone, { type: 'tel', max: 20 }), { required: true })}
         ${field('whatsapp', 'WhatsApp', input('whatsapp', v.whatsapp, { type: 'tel', max: 20 }), { hint: t('store.waHint') })}
         ${STORE_LINKS.map((l) => field(l.key, l.label, input(l.key, v[l.key], { placeholder: l.example, mode: 'url' }), { hint: l.key === 'zalo' ? t('store.zaloHint') : '' }))}</fieldset>
+      ${tongueTicks(tongues)}
       ${isDemo && notice(t('form.preview'))}
       <button class="btn btn-primary btn-block" type="submit">${t(store ? 'post.saveChanges' : 'store.open')}</button>
       ${store && !store.isHidden && html`<button class="btn btn-quiet btn-block is-danger" type="button" data-action="ask-delete-store" data-id="${store.id}" data-name="${store.name}">${icon('trash-2')}${t('store.delete')}</button>`}</form>`,
@@ -151,6 +156,8 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
         fitHome();
       });
       fitHome();
+      // Tới từ lời nhắc ảnh bìa: đưa đúng ô ra giữa màn hình (đợi một nhịp, vì bộ định tuyến cuộn lên đầu sau khi dựng trang).
+      if (jump) setTimeout(() => form.querySelector(`[data-field=${jump}]`).scrollIntoView({ block: 'center' }), 0);
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -172,6 +179,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
         button.textContent = t([data.logo, data.cover].some((src) => src?.startsWith('data:')) && !isDemo ? 'form.uploading' : 'form.saving');
         try {
           const id = await saveStore(data, store?.id);
+          await saveTongues('store', id, readTicks(form)); // cờ noiTieng tắt hoặc máy chủ chưa có thì không làm gì; hỏng cũng không làm hỏng việc lưu cửa hàng
           saved = true;
           clearTimeout(timer);
           if (store) { toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/cua-hang/${id}`); } else { opened.add(id); clearDraft('store'); toast(t('store.opened')); if (form.isConnected) navigate(`#/cua-hang/${id}`); }
@@ -198,12 +206,12 @@ export async function newStorePage() {
   return storeForm({ title, user, values: typed ? draft : {}, restored: typed, wasSent });
 }
 
-export async function editStorePage({ id }) {
+export async function editStorePage({ id }, query = {}) {
   const title = t('store.edit');
   const page = (content) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan/cua-hang' })}${content}` });
   const user = getUser();
   if (!user) return page(guestState(t('store.guest')));
   const store = await getStore(id);
   if (store?.ownerId !== user.id) return page(notFound(t('store.cannotEdit'), t('error.ownStoreOnly')));
-  return storeForm({ title, user, store, values: valuesOf(store) });
+  return storeForm({ title, user, store, values: valuesOf(store), jump: query.muc === 'anh-bia' ? 'cover' : '', tongues: await tonguesOf('store', store.id) });
 }

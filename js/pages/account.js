@@ -1,5 +1,5 @@
 import { t, lang, LANGS } from '../core/i18n.js';
-import { themeSwitch } from '../ui/mode-switch.js';
+import { themeSwitch, sizeSwitch } from '../ui/mode-switch.js';
 import { civicPhoto } from '../data/civic-photos.js';
 import { gem, pageHead } from '../ui/sketch.js';
 import { html } from '../core/html.js';
@@ -18,7 +18,7 @@ import { installState } from '../services/install.js';
 import { getMyRequest } from '../services/merchant.js';
 import { listRequests } from '../services/admin.js';
 import { countQuick } from '../services/quick.js';
-import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL } from '../core/config.js';
+import { canTryDemo, ENVIRONMENT, isDemo, PRIVACY_URL, SUPABASE_URL, hasFeature } from '../core/config.js';
 import { goBack, buildHash, pageNumber, refresh } from '../core/router.js';
 import { toast } from '../ui/overlay.js';
 import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } from '../ui/auth.js';
@@ -38,10 +38,13 @@ const firstMenu = (user, storeHref) => html`<nav class="me-list" aria-label="${t
   : html`<a href="${href === 'store' ? storeHref : href}">${gem(name, tone)}<span>${t(key)}</span></a>`))}</nav>`;
 const restMenu = (user, counts = {}, extra = '') => html`<h2 class="sub-title">${t('me.more')}</h2><nav class="menu-list card" aria-label="${t('me.more')}">${extra}${openTo(REST, user).map(([href, i, key]) => html`<a href="${href}">${icon(i)}<span>${t(key)}</span>${counts[href] > 0 && html`<b class="badge">${counts[href]}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
+/** Lối vào "Macao của tôi": hạn thẻ, kỳ lương, giờ làm, mục tiêu đã ghi trên máy. Khách chưa đăng nhập cũng dùng được. */
+const mineCard = () => hasFeature('macaoCuaToi') && html`<a class="me-mine" href="#/macao-cua-toi">${gem('m-user', 'g')}<span><b>${t('mm.title')}</b><small>${t('mm.line')}</small></span>${icon('chevron-right')}</a>`;
+
 export async function profilePage() {
   const user = getUser();
   const page = (body) => ({ title: t('nav.account'), nav: 'profile', body: html`<div class="me">${pageHead(t('nav.me'), bellButton())}${body}</div>` });
-  if (!user) return page(html`<section class="card me-guest">${guestState(t('account.guest'))}</section>${firstMenu(null)}${restMenu(null)}`);
+  if (!user) return page(html`<section class="card me-guest">${guestState(t('account.guest'))}</section>${mineCard()}${firstMenu(null)}${restMenu(null)}`);
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
     // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
     !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? Promise.all([listRequests().then((x) => x.length, () => 0), countQuick()]).then(([a, b]) => a + b) : 0]);
@@ -52,6 +55,7 @@ export async function profilePage() {
     ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}
     ${me?.role === 'admin' && html`<a href="#/van-phong">${icon('store')}<span>${t('office.open')}</span>${icon('chevron-right')}</a><a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}`;
   return page(html`${hello}
+      ${mineCard()}
       ${firstMenu(user, canSell ? '#/tai-khoan/cua-hang' : '#/xin-lam-thuong-gia')}
       ${isDeviceAccount() && html`<p class="notice">${icon('info')}<span>${t('fast.account')} <a class="text-link" href="#/tai-khoan/ho-so">${t('profile.edit')}</a></span></p>`}
       ${user.username && !user.hasRecovery && !isDeviceAccount() && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
@@ -103,8 +107,8 @@ export const notificationsPage = async () => {
   const unread = items.some((n) => !n.isRead);
   return {
     title: t('nav.notifications'), nav: null,
-    body: html`${topBar({ title: t('nav.notifications'), actions: html`${unread && html`<button class="text-btn" data-action="read-all">${t('notif.markRead')}</button>`}${menuButton()}` })}
-      ${pushInvite(invite)}${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle', merchant_request: 'store', merchant_approved: 'store', listing_expiring: 'clock', listing_expired: 'clock', listing_new: 'tag', listing_match: 'bookmark', store_verified: 'badge-check' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
+    body: html`${topBar({ title: t('nav.notifications'), actions: menuButton() })}
+      ${pushInvite(invite)}${unread && html`<button class="text-btn read-all" data-action="read-all">${icon('check')}${t('notif.markRead')}</button>`}${user && !items.length ? emptyState({ iconName: 'bell', title: t('notif.none'), text: t('notif.noneText') }) : user ? html`<div class="notif-list card">${items.map((n) => html`<a href="${n.link}" data-notif="${n.id}" class="${n.isRead ? '' : 'unread'}"><span class="notif-icon">${icon({ follow: 'user-plus', listing: 'utensils', like: 'heart', comment: 'message-circle', merchant_request: 'store', merchant_approved: 'store', listing_expiring: 'clock', listing_expired: 'clock', listing_new: 'tag', listing_match: 'bookmark', store_verified: 'badge-check' }[n.type] ?? 'info')}</span><span><b>${n.title}${!n.isRead && html`<span class="sr-only"> ${t('notif.unread')}</span>`}</b><span>${n.body}</span><time>${timeAgo(n.createdAt)}</time></span></a>`)}</div>${isDemo && notice(t('notif.sample'))}`
         : guestState(t('notif.guest'))}`,
     mount: (root) => root.querySelectorAll('[data-notif]').forEach((a) => a.addEventListener('click', () => markNotificationsRead([a.dataset.notif]).catch(() => {}))),
   };
@@ -115,6 +119,7 @@ export async function settingsPage() {
   const [me, push, calls, showText] = await Promise.all([user && getPerson(user.id), pushState(), callSetting(), pushShowsText()]);
   return { title: t('settings.title'), nav: 'profile', body: html`${topBar({ title: t('settings.title'), back: '#/tai-khoan' })}
     <div class="card mode-row"><b>${t('theme.label')}</b><p class="muted">${t('theme.hint')}</p>${themeSwitch()}</div>
+    <div class="card mode-row"><b>${t('size.label')}</b><p class="muted">${t('size.hint')}</p>${sizeSwitch()}</div>
     <div class="menu-list card"><button data-action="lang">${icon('languages')}<span>${t('settings.language')}</span><b class="switch-state">${LANGS.find((l) => l.id === lang).name}</b>${icon('chevron-right')}</button>
       <button data-action="area">${icon('map-pin')}<span>${t('settings.area')}</span>${icon('chevron-right')}</button>
       ${me && !isDemo && html`<a href="#/tai-khoan/ho-so">${icon('pencil')}<span>${t('profile.edit')}</span>${icon('chevron-right')}</a>
@@ -218,5 +223,5 @@ const FAQ = [
   [t(isDemo ? 'faq.q5Demo' : 'faq.q5'), t(isDemo ? 'faq.a5Demo' : 'faq.a5')],
 ];
 export async function helpPage() {
-  return { title: t('account.help'), nav: 'profile', body: html`${topBar({ title: t('account.help'), back: '#/tai-khoan' })}<a class="btn btn-primary btn-block guide-open" href="#/tro-ly">${icon('circle-help')}${t('guide.ask')}</a><div class="faq card">${FAQ.map(([q, a]) => html`<details><summary>${q}${icon('chevron-right')}</summary><p>${a}</p></details>`)}</div>` };
+  return { title: t('account.help'), nav: 'profile', body: html`${topBar({ title: t('account.help'), back: '#/tai-khoan' })}<a class="btn btn-primary btn-block guide-open" href="#/tro-ly">${icon('circle-help')}${t('guide.ask')}</a><a class="btn btn-quiet btn-block" href="#/ho-tro">${icon('message-circle')}${t('support.write')}</a><div class="faq card">${FAQ.map(([q, a]) => html`<details><summary>${q}${icon('chevron-right')}</summary><p>${a}</p></details>`)}</div>` };
 }

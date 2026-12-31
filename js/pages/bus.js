@@ -3,7 +3,7 @@
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance as distance } from '../core/format.js';
 import { topBar, notFound } from '../ui/components.js';
 import { toast } from '../ui/overlay.js';
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
@@ -11,6 +11,7 @@ import { todayInMacao, isoOf } from '../core/lunar.js';
 import { loadBus, findBus, nearest, routesAt, timetable, changesFor, mentions, readable, OFFICIAL, DATASET, signName } from '../services/bus.js';
 import { PLACES } from '../data/bus-text.js';
 import { newsBox, mountNews, sources } from '../ui/discover.js';
+import { stopPhoto } from '../ui/stop-photo.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { findPlaces } from '../data/places.js';
 
@@ -40,7 +41,6 @@ const routeRow = (r) => html`<a class="bus-row" href="${routeHref(r.id)}">${plat
 
 /* Vị trí chỉ giữ trong bộ nhớ của trang đang mở: không lưu, không gửi đi. */
 let here = null;
-const distance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
 function results(bus, { q, gan }) {
   if (gan && here) {
@@ -112,7 +112,7 @@ function hours(route) {
 export async function busRoutePage({ id }) {
   const bus = await loadBus();
   const route = bus.routes.find((r) => r.id === id);
-  if (!route) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noRoute'), t('bus.noRouteText'))}` };
+  if (!route) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noRoute'), t('bus.noRouteText'), ['#/xe-buyt', t('dc.bus.title')])}` };
   const dir = parseHash().query.chieu === '1' && route.dirs[1] ? 1 : 0;
   const now = route.dirs[dir];
   return {
@@ -134,7 +134,7 @@ export async function busRoutePage({ id }) {
 export async function busStopPage({ id }) {
   const bus = await loadBus();
   const stop = bus.stops.find((s) => s.id === id);
-  if (!stop) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noStop'), t('bus.noStopText'))}` };
+  if (!stop) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noStop'), t('bus.noStopText'), ['#/xe-buyt', t('dc.bus.title')])}` };
   const list = (to = '') => {
     const found = routesAt(stop, to);
     if (!found.length) return html`<p class="muted bus-none">${to ? t('bus.noDirect', { q: to }) : t('bus.lastStop')}</p>`;
@@ -144,6 +144,7 @@ export async function busStopPage({ id }) {
     title: stop.name || stop.zh, nav: 'home',
     body: html`${topBar({ title: t('bus.stop'), back: '#/xe-buyt', actions: html`<button class="icon-btn" data-action="share" aria-label="${t('action.share')}">${icon('share-2')}</button>` })}<div class="dp">
       <section class="card bus-stop"><h2>${names(stop.zh, stop.name)}</h2>${signName(stop.zh) && signName(stop.zh) !== stop.name && html`<p class="bus-hint">${t('bus.sign')} <span lang="pt">${signName(stop.zh)}</span></p>`}<p class="bus-hint">${t('bus.stopId', { id: where(stop.id) })}</p>
+        ${stopPhoto(stop.id, stop.name || stop.zh)}
         <div class="btn-row"><button class="btn btn-quiet" data-map>${icon('map-pin')}${t('map.view')}</button><button class="btn btn-primary" data-directions>${icon('navigation')}${t('bus.walk')}</button></div></section>
       ${dataNote(bus.date)}
       <section><h2 class="bus-h">${t('bus.routesHere')}</h2>

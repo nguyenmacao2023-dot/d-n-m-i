@@ -2,7 +2,7 @@ import { t } from './core/i18n.js';
 import { html } from './core/html.js';
 import { route, match, startRouter, navigate, buildHash, replaceRoute, refresh, parseHash } from './core/router.js';
 import { version, newVisit, keepShot, recallShot } from './core/fresh.js';
-import { CONFIG, ENVIRONMENT, isDemo, hasFeature } from './core/config.js';
+import { CONFIG, ENVIRONMENT, SUPABASE_URL, isDemo, hasFeature } from './core/config.js';
 import { readStore, writeStore } from './core/storage.js';
 import { applyMode } from './core/mode.js';
 import { watchTheme } from './core/theme.js';
@@ -12,6 +12,7 @@ import { initOverlay, openSheet, closeSheet, toast } from './ui/overlay.js';
 import { postSheet } from './ui/post-types.js';
 import { initActions, getArea } from './ui/actions.js';
 import { initKeyboard } from './ui/keyboard.js';
+import { mountAutoTranslate } from './ui/dich-cong.js';
 import { icon } from './ui/icons.js';
 import { skeleton, errorState, notFound, topBar } from './ui/components.js';
 import { getUser, loadProfile, onSessionChange } from './services/session.js';
@@ -25,6 +26,7 @@ import { homePage } from './pages/home.js';
 import { functionsPage, livingPage, storesPage, ratesPage } from './pages/functions.js';
 import { categoryPage } from './pages/browse.js';
 import { feedPage } from './pages/feed.js';
+import { watchVideos } from './ui/video.js';
 
 // Mã của trang nào chỉ tải khi mở trang đó. Trang chủ, danh mục và cộng đồng luôn có sẵn; các trang hay mở tiếp theo được tải lúc máy rảnh (warm, cuối tệp).
 // Tab mở từ trước lần cập nhật website: tệp trang mới đòi một tên mà mã lõi cũ chưa có (SyntaxError), bấm Thử lại mãi cũng vậy. Tải lại cả ứng dụng, đúng một lần.
@@ -62,9 +64,13 @@ route('/danh-muc', functionsPage);
 route('/song-o-macao', livingPage);
 route('/danh-muc/:slug', categoryPage);
 route('/ty-gia', ratesPage);
+route('/ho-tro', later('./pages/ho-tro.js', 'supportPage'));
 route('/tinh-luong', later('./pages/pay.js', 'payPage'));
 route('/chia-tien', later('./pages/split.js', 'splitPage'));
 route('/giay-to', later('./pages/papers.js', 'papersPage'));
+// Bố cục "Sen giúp bạn": lộ trình tuần đầu và lịch ca.
+route('/tuan-dau', later('./pages/tuan-dau.js', 'weekPage'));
+route('/lich-ca', later('./pages/lich-ca.js', 'shiftsPage'));
 route('/so-gui-tien', later('./pages/remit.js', 'remitPage'));
 route('/cau-noi', later('./pages/phrases.js', 'phrasesPage'));
 route('/lich', later('./pages/calendar.js', 'calendarPage'));
@@ -76,6 +82,7 @@ route('/xe-buyt/tram/:id', later('./pages/bus.js', 'busStopPage'));
 route('/dia-diem', later('./pages/places.js', 'placesPage'));
 route('/dia-diem/:id', later('./pages/places.js', 'placePage'));
 route('/de-xuat-dia-diem', later('./pages/suggest-place.js', 'suggestPlacePage'));
+route('/gop-anh', later('./pages/shot-help.js', 'shotHelpPage'));
 route('/macao-theo-gio/:buoi', later('./pages/buoi.js', 'dayPage'));
 route('/macao-ve-dem', later('./pages/night.js', 'nightPage'));
 route('/macao-ve-dem/ban-do', later('./pages/night.js', 'nightMapPage'));
@@ -131,19 +138,54 @@ route('/duyet-tin', later('./pages/quick.js', 'reviewQuickPage'));
 if (hasFeature('dangNhanh')) route('/nhap-tin', later('./pages/quick.js', 'manyQuickPage'));
 route('/van-phong', later('./pages/office.js', 'officePage'));
 route('/quan-tri', later('./pages/admin.js', 'adminPage'));
+// ---- Chụp là hiểu và Viết giúp thư (docs/CHUP-LA-HIEU.md). Trên web chính chỉ có khi bật cờ chupHieu, vietThu; chế độ xem thử luôn có, vì chỉ là kết quả mẫu. ----
+if (isDemo || hasFeature('chupHieu')) route('/chup-la-hieu', later('./pages/chup-hieu.js', 'chupHieuPage'));
+if (isDemo || hasFeature('vietThu')) route('/viet-thu', later('./pages/viet-thu.js', 'vietThuPage'));
+
+// Nói hộ và Kiểm tra lừa đảo: theo cờ phienDich, luaDao trong js/core/config.js.
+route('/phien-dich', later('./pages/noi-ho.js', 'noiHoPage'));
+if (hasFeature('luaDao')) route('/kiem-tra-lua-dao', later('./pages/lua-dao.js', 'scamPage'));
+
+// Tiếng Quảng mỗi ngày: theo cờ quangMoiNgay trong js/core/config.js. Chạy trên máy, tiến độ ở js/core/tieng-quang.js.
+if (hasFeature('quangMoiNgay')) route('/tieng-quang-moi-ngay', later('./pages/tieng-quang.js', 'quangPage'));
+// Thiệp của Sen: chạy hoàn toàn trên máy; lối vào theo cờ thiepSen trong js/core/config.js.
+route('/thiep', later('./pages/thiep.js', 'thiepPage'));
+// Biên bản nhận phòng bằng ảnh: chạy hoàn toàn trên máy (IndexedDB), theo cờ bienBanPhong trong js/core/config.js.
+if (hasFeature('bienBanPhong')) route('/bien-ban-phong', later('./pages/bien-ban.js', 'bienBanPage'));
+if (hasFeature('bienBanPhong')) route('/bien-ban-phong/:id', later('./pages/bien-ban.js', 'bienBanViewPage'));
+// Chủ nhật này làm gì và Nơi nói tiếng của bạn: theo cờ cuoiTuan, noiTiengBan trong js/core/config.js. Cả hai chỉ đọc dữ liệu web đã có.
+if (hasFeature('cuoiTuan')) route('/cuoi-tuan', later('./pages/cuoi-tuan.js', 'weekendPage'));
+if (hasFeature('noiTiengBan')) route('/noi-tieng-ban', later('./pages/noi-tieng.js', 'tonguesPage'));
+// Trang quán làm sẵn: báo cáo tuần của chủ cửa hàng (cờ baoCaoQuan) và "Nhận quán" cho nơi trên bản đồ chưa có chủ (cờ nhanQuan). Tờ mời quán nằm ở #/to-roi/moi-quan/:id.
+if (hasFeature('baoCaoQuan')) route('/quan-cua-toi/tuan', later('./pages/quan.js', 'weekPage'));
+if (hasFeature('nhanQuan')) route('/nhan-quan/:id', later('./pages/quan.js', 'claimPage'));
+// Sáng nay ở Macao: theo cờ sangNay trong js/core/config.js. Luật soạn câu ở js/core/sang-nay.js, chạy trên máy.
+if (hasFeature('sangNay')) route('/sang-nay', later('./pages/sang-nay.js', 'morningPage'));
+// ---- Thực đơn nhiều thứ tiếng: theo cờ thucDon trong js/core/config.js (cần thuc_don.sql và hàm thuc-don); chế độ xem thử luôn có, vì chỉ là dữ liệu mẫu. ----
+if (isDemo || hasFeature('thucDon')) route('/thuc-don', later('./pages/thuc-don.js', 'menuHomePage'));
+if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don', later('./pages/thuc-don.js', 'menuPage'));
+if (isDemo || hasFeature('thucDon')) route('/cua-hang/:id/thuc-don/sua', later('./pages/thuc-don.js', 'menuEditPage'));
+// Mục tiêu của tôi và Macao của tôi: chạy hoàn toàn trên máy; theo cờ mucTieu, macaoCuaToi trong js/core/config.js.
+if (hasFeature('mucTieu')) route('/muc-tieu', later('./pages/muc-tieu.js', 'goalPage'));
+if (hasFeature('macaoCuaToi')) route('/macao-cua-toi', later('./pages/macao-cua-toi.js', 'myMacaoPage'));
+// Lương thật của nghề mình: theo cờ luongNghe trong js/core/config.js (cần supabase/proposals/luong_nghe.sql).
+if (hasFeature('luongNghe')) route('/luong-nghe', later('./pages/luong-nghe.js', 'payReportPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
 watchTheme();
 if (!document.documentElement.dataset.shared) document.querySelector('meta[name=description]').content = t('app.description');
 const main = document.getElementById('main');
+watchVideos(main);
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
 const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
 // Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
-const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao)(?![a-z-])/;
-// Nút Đăng tin nổi trên thanh dưới ở các trang dạo xem; trang có ô nhập hoặc thanh hành động thì không có nút để không che.
-const FAB = ['home', 'living', 'explore', 'profile'];
+const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao|tuan-dau|lich-ca|phien-dich|chup-la-hieu|viet-thu|tieng-quang-moi-ngay|thiep|sang-nay|muc-tieu|macao-cua-toi|luong-nghe|bien-ban-phong|cuoi-tuan|noi-tieng-ban)(?![a-z-])/;
+// Nút Đăng tin nổi ở các trang dạo xem tin (Chợ, danh mục, danh sách Mua bán, trang của mục Cộng đồng). Đời sống, Tôi, Tất cả chức năng và danh sách cửa hàng
+// không liên quan tới đăng tin: ở đó nút chỉ che nội dung. Trang có ô nhập hoặc thanh hành động cũng không có nút.
+const FAB = ['home', 'explore'];
+const NO_FAB = /^#\/(danh-muc|cua-hang)(\?.*)?$/;
 
 // Có Sen viết giúp thì nút Đăng vào thẳng trang Đăng tin; chưa có thì mở bảng chọn loại (mở trong thẻ mới vẫn tới trang Đăng tin).
 nav.addEventListener('click', (e) => {
@@ -158,7 +200,7 @@ const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
   // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
-  const fab = FAB.includes(active) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong|phien-dich)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
     && !main.querySelector('form.form'); // trang có biểu mẫu (sửa tin, hồ sơ, cửa hàng, xóa tài khoản...): che nút Lưu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
@@ -197,6 +239,9 @@ document.addEventListener('pointerdown', (e) => {
   if (hash && hash !== hashNow() && AHEAD.test(hash)) aheadTimer = setTimeout(loadAhead, e.pointerType === 'mouse' ? 0 : 50, hash);
 });
 ['pointercancel', 'scroll'].forEach((name) => document.addEventListener(name, () => clearTimeout(aheadTimer), { passive: true, capture: true }));
+// Liên kết vừa bấm mờ đi ngay, để người dùng biết máy đã nhận trong lúc chờ máy chủ ở xa trả lời.
+let tapped = null;
+document.addEventListener('click', (e) => { tapped = e.target.closest?.('#main a[href^="#/"]') ?? null; }, true);
 
 let run = 0;
 let shownPath = null;
@@ -300,6 +345,8 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
   const again = samePage;
   if (shot) { paint(shot.view, shot.body, { hash, path, content: shot.content, samePage: false, scrollTo }); samePage = true; }
   else if (!samePage) { const tab = NAV.find((x) => x[1].split('?')[0] === `#${path}`); if (tab) paintNav(tab[0]); }
+  const pressed = !shot && !samePage && tapped?.isConnected && tapped.getAttribute('href') === hash ? tapped : null;
+  pressed?.classList.add('dang-mo');
   const slow = setTimeout(() => { if (mine !== run) return; if (!samePage) paintSkeleton(path); else if (again) main.setAttribute('aria-busy', 'true'); }, samePage ? 150 : 90); // trang đang xem thì chỉ làm mờ danh sách
   let view;
   const wasIn = Boolean(getUser());
@@ -328,6 +375,7 @@ async function render({ path, query, scrollTo, isRefresh = false }) {
     view = { title: t('page.error'), nav: NAV.find((x) => x[1] === `#${path}`)?.[0] ?? null, body: html`${topBar({ title: t('page.error') })}${errorState(error)}`, failed: true };
   } finally {
     clearTimeout(slow);
+    pressed?.classList.remove('dang-mo');
     if (mine === run) main.removeAttribute('aria-busy');
   }
   if (mine !== run) return; // người dùng đã chuyển sang trang khác
@@ -360,6 +408,13 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   openGate(t(gate[1]), () => navigate(href), href);
 });
+// Bấm một tab ở thanh dưới: tô mục đó ngay trong chính lượt bấm, trước khi trang mới (có khi nặng, máy yếu vẽ mất cả trăm mili giây) kịp vẽ. Đứng sau đoạn hỏi tài khoản ở trên: khách bị hỏi thì không tô.
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest?.('#nav a:not(.nav-post)');
+  if (!tab || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  tab.setAttribute('aria-current', 'page');
+});
 document.addEventListener('submit', (e) => {
   if (!e.target.matches('[data-search]')) return;
   e.preventDefault();
@@ -376,6 +431,7 @@ initOverlay();
 initBuddy();
 initActions();
 initKeyboard();
+mountAutoTranslate(); // nội dung công khai tự hiện bằng ngôn ngữ giao diện của người đọc
 // Quay về từ Google hoặc Facebook.
 const oauth = isDemo ? null : await finishOAuth();
 if (oauth) {
@@ -424,5 +480,29 @@ onPing(async ({ event, conversationId }) => {
 });
 
 // Trang chủ hiện xong và máy rảnh mới tải sẵn các trang hay mở tiếp: bấm vào là có ngay, kể cả khi mạng vừa rớt. Người bật tiết kiệm dữ liệu thì thôi.
-const warm = () => ['listing', 'store', 'post-view', 'person', 'account', 'chat', 'post'].reduce((before, name) => before.then(() => import(`./pages/${name}.js`)).catch(() => {}), Promise.resolve()).then(readyCalls);
-if (!navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(warm), document.readyState === 'complete' ? 1500 : 3000);
+// Máy chủ dữ liệu ở xa, mỗi lượt hỏi mất cả nhịp: lúc máy rảnh, hỏi sẵn các tab của thanh dưới và giữ như một bản vừa xem (core/fresh.js).
+// Bấm vào là hiện ngay rồi mới làm mới, theo đúng luật của bản giữ lại: đúng người, đúng khu vực, chưa có lượt ghi nào chen vào. "Sống ở Macao" không hỏi máy chủ nên bỏ qua.
+async function readyTabs() {
+  for (const [key, href] of NAV) {
+    const mark = stamp();
+    if (key === 'living' || document.visibilityState !== 'visible' || !run || hashNow() === href || recallShot(href, who())) continue;
+    const { path, query } = parseHash(href);
+    const found = match(path);
+    const view = await Promise.resolve().then(() => found.page(found.params, query)).catch(() => null);
+    const body = view && !view.failed && mark === stamp() ? String(view.body) : '';
+    if (body) keepShot(href, { hash: href, who: who(), view, body, content: body });
+  }
+}
+const idle = (fn) => (window.requestIdleCallback ?? setTimeout)(fn);
+const warm = () => ['listing', 'store', 'post-view', 'person', 'account', 'chat', 'post'].reduce((before, name) => before.then(() => import(`./pages/${name}.js`)).catch(() => {}), Promise.resolve()).then(readyCalls).then(readyTabs);
+const isSaving = () => navigator.connection?.saveData;
+if (!isSaving()) setTimeout(() => idle(warm), document.readyState === 'complete' ? 1500 : 3000);
+// Để app dưới nền một lúc thì đường nối tới máy chủ đã đóng và các bản giữ đã cũ: vừa quay lại là bắt tay nối sẵn (không gửi dữ liệu gì) và hỏi lại các tab đã hết hạn.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { hiddenAt = Date.now(); return; }
+  if (!SUPABASE_URL || isDemo || Date.now() - hiddenAt < 60000) return;
+  document.querySelector('link[rel=preconnect]')?.remove();
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'preconnect', href: SUPABASE_URL, crossOrigin: 'anonymous' }));
+  if (!isSaving()) idle(readyTabs);
+});

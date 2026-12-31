@@ -24,6 +24,13 @@ const GPT_KEY = Deno.env.get("SEN_GPT_KEY") ?? XAI_KEY;
 const READY = Boolean(KEY || XAI_KEY);
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const DAILY = Number(Deno.env.get("VIET_TIN_DAILY") ?? 50);
+// Trang duyệt chờ hàm này 145 giây (writePost trong js/services/supabase.js). Tính từ lúc nhận yêu cầu: viết xong trong 115 giây, soát xong trong 120 giây,
+// cộng lượt tách tin cuối (tối đa 15 giây) vẫn còn 10 giây cho đường truyền. Đổi số nào thì đổi cả hai nơi; tests/viet-tin-cho.test.mjs canh việc này.
+const ADMIN_TOTAL = 120000;
+// Viết ngầm cho người gửi: không ai ngồi chờ, chỉ cần xong trước hạn máy chủ cho chạy.
+const MINE_TOTAL = 135000;
+const DB_WAIT = 10000; // một lượt hỏi database
+const SPLIT_WAIT = 15000; // tách tin ghi nhiều dòng một lúc
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const answer = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
 
@@ -90,20 +97,29 @@ const schemaFor = (slugs: string[]) => ({
   },
 });
 
-async function rpc(name: string, key: string, token: string, body: unknown = {}) {
-  const res = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
-  return res.ok ? (res.status === 204 ? true : await res.json()) : null;
+/** Database lỗi hay im quá DB_WAIT thì trả null, không treo cả hàm. */
+async function rpc(name: string, key: string, token: string, body: unknown = {}, wait = DB_WAIT) {
+  try {
+    const res = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(wait) });
+    return res.ok ? (res.status === 204 ? true : await res.json()) : null;
+  } catch {
+    return null;
+  }
 }
 /** Còn lượt trong ngày không. Đếm trong database (account_throttle), đếm lỗi thì coi như hết. */
 const room = async (key: string, max: number) => await rpc("account_throttle", SERVICE, SERVICE, { p_key: key, p_max: max, p_seconds: 86400 }) === true;
 /** Chủ chợ đăng cả loạt ảnh một lúc nên không bị trần riêng; vẫn chịu trần chung trong ngày. */
 async function isAdmin(user: string) {
-  const res = await fetch(`${URL_}/rest/v1/user_roles?role=eq.admin&user_id=eq.${user}&select=user_id`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
-  return res.ok && ((await res.json()) as unknown[]).length > 0;
+  try {
+    const res = await fetch(`${URL_}/rest/v1/user_roles?role=eq.admin&user_id=eq.${user}&select=user_id`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` }, signal: AbortSignal.timeout(DB_WAIT) });
+    return res.ok && ((await res.json()) as unknown[]).length > 0;
+  } catch {
+    return false; // không hỏi được thì tính như người thường: vẫn chịu trần riêng
+  }
 }
 /** Đọc, sửa bảng tin chờ bằng khóa máy chủ. Chỉ dùng sau khi đã biết người gọi là ai. */
 async function table(method: string, query: string, body?: unknown) {
-  const res = await fetch(`${URL_}/rest/v1/quick_posts?${query}`, { method, headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, "content-type": "application/json", prefer: "return=representation" }, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(`${URL_}/rest/v1/quick_posts?${query}`, { method, headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, "content-type": "application/json", prefer: "return=representation" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(DB_WAIT) });
   if (!res.ok) throw new Error(`quick_posts ${method} ${res.status}`);
   return await res.json();
 }
@@ -215,7 +231,7 @@ async function askReseller(parts: Part[], slugs: string[], shotCount: number, se
 /** Vài chỗ quản trị viên đã sửa gần đây, để bot viết theo. Chưa có bảng hay lỗi thì viết như thường. */
 async function lessons() {
   try {
-    const res = await fetch(`${URL_}/rest/v1/quick_lessons?select=bot,final&changed=is.true&order=created_at.desc&limit=40`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` } });
+    const res = await fetch(`${URL_}/rest/v1/quick_lessons?select=bot,final&changed=is.true&order=created_at.desc&limit=40`, { headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` }, signal: AbortSignal.timeout(5000) });
     const rows = pickLessons(res.ok ? await res.json() : []);
     return rows.length ? `\n\nVí dụ những lần người duyệt đã sửa bản viết (bot: bản cũ, sua: bản đã đăng). Học cách họ thích viết và chọn danh mục; không chép nội dung sang bài này.\n<vi_du>\n${JSON.stringify(rows.map((r: { bot: unknown; final: unknown }) => ({ bot: r.bot, sua: r.final }))).slice(0, 9000)}\n</vi_du>` : "";
   } catch {
@@ -235,9 +251,8 @@ async function full(ask: () => Promise<ReturnType<typeof readPosts>>) {
   return noteMissed(second && second.length > first.length ? second : first);
 }
 
-/** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. */
-async function write(post: Post, categories: Category[]) {
-  const started = Date.now();
+/** Một lần gọi AI cho một lần gửi. Trả về null nếu AI không trả lời trọn vẹn. started là lúc bắt đầu tính giờ, total là tổng giờ được dùng kể từ đó. */
+async function write(post: Post, categories: Category[], started = Date.now(), total = MINE_TOTAL) {
   const learnt = await lessons();
   const shots = post.shots ?? [];
   const parts: Part[] = [
@@ -247,9 +262,9 @@ async function write(post: Post, categories: Category[]) {
   ];
   const slugs = categories.map((c) => c.slug);
   // Nơi bán lại thỉnh thoảng trả lời hỏng hoặc quá giờ: thử thêm đúng một lần.
-  // Người duyệt chỉ chờ 145 giây: mọi lượt viết xong trong 130 giây, GPT (kể cả lần thử lại) tối đa 80 giây để còn giờ cho minimax.
-  const until = started + 130000;
-  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), XAI_MODEL.startsWith("gpt-") ? started + 80000 : until);
+  // Mọi lượt viết xong trước hạn chung 5 giây; GPT (kể cả lần thử lại) nhường 50 giây cuối cho minimax.
+  const until = started + total - 5000;
+  const reseller = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), XAI_MODEL.startsWith("gpt-") ? until - 50000 : until);
   const spare = () => askReseller(parts, slugs, shots.length, post.created_at, Boolean(post.phone), until, "minimax-m4");
   const posts = KEY ? await askClaude(parts, slugs, until) : await full(reseller).then((out) => out ?? Promise.reject(new Error("ai empty"))).catch((error) => {
     if (!XAI_MODEL.startsWith("gpt-")) throw error;
@@ -257,7 +272,7 @@ async function write(post: Post, categories: Category[]) {
     return full(spare);
   });
   // Máy chủ chỉ cho chạy có hạn: bản nháp đã mất quá lâu thì thôi soát, không để mất cả bài.
-  const left = 135000 - (Date.now() - started);
+  const left = total - (Date.now() - started);
   return posts ? arrange(await edit(dropStray(posts), post, categories, learnt, Math.min(left, 80000)), shots.length, post.body) : null;
 }
 
@@ -268,7 +283,7 @@ async function writeMine(posts: Post[], categories: Category[]) {
     try {
       const done = await write(post, categories);
       // Database chưa tách được tin chỉ có chữ (thiếu quick_posts_split_text.sql) thì giữ một tin, không để trống.
-      if (done?.parts && await rpc("split_quick_post", SERVICE, SERVICE, { p_id: post.id, p_parts: done.parts })) return;
+      if (done?.parts && await rpc("split_quick_post", SERVICE, SERVICE, { p_id: post.id, p_parts: done.parts }, SPLIT_WAIT)) return;
       if (done?.one) await table("PATCH", `id=eq.${post.id}&draft=is.null`, { draft: done.one });
     } catch (error) {
       console.error(error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error);
@@ -282,6 +297,7 @@ const resting = async (token: string) => await rpc("cat_on", ANON, token, { p_de
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return answer(405, { code: "bad_request" });
+  const began = Date.now(); // người duyệt bắt đầu chờ từ đây, không phải từ lúc gọi AI
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
   const input = await req.json().catch(() => null);
   if (!token || !(input?.id || input?.mine) || !Array.isArray(input.categories) || !input.categories.length) return answer(400, { code: "bad_request" });
@@ -311,11 +327,18 @@ Deno.serve(async (req) => {
   }
 
   // Database tự kiểm tra quyền quản trị: người khác gọi hàm này nhận lỗi và không tốn tiền AI.
-  const rows = await rpc("admin_quick_posts", ANON, token);
+  // Chỉ lấy đúng tin được hỏi: tải ảnh của cả danh sách chờ thì mất nhiều giây trong phần giờ người duyệt chờ.
+  const rows = await rpc(`admin_quick_posts?id=eq.${encodeURIComponent(String(input.id))}`, ANON, token);
   if (!rows) return answer(403, { code: "denied" });
   const post = rows.find((r: { id: string }) => r.id === input.id);
   if (!post) return answer(404, { code: "gone" });
   if (!READY || await resting(token)) return answer(503, { code: "not_ready" });
+  // Người gửi vừa gửi xong thì hàm đang viết ngầm đúng tin này: không viết lần hai cho tốn tiền, báo trang duyệt lát nữa mở lại.
+  // Chỉ báo khi web nói là hiểu (wait: true); bản web cũ vẫn được viết như trước.
+  if (input.wait === true && !Array.isArray(input.photos)) {
+    const [now] = await table("GET", `select=draft,ai_tried_at&id=eq.${encodeURIComponent(post.id)}`).catch(() => []);
+    if (now && !now.draft && now.ai_tried_at && Date.now() - Date.parse(now.ai_tried_at) < MINE_TOTAL + 15000) return answer(202, { writing: true });
+  }
   if (Array.isArray(input.photos)) {
     const photos = input.photos.filter((p: unknown) => typeof p === "string" && p.length < 1500000 && /^data:image\/(?:jpeg|png|webp);base64,/.test(p)).slice(0, 8);
     if (!photos.length || photos.length !== input.photos.length || !XAI_KEY) return answer(400, { code: "bad_request" });
@@ -325,9 +348,9 @@ Deno.serve(async (req) => {
     return checked ? answer(200, checked) : answer(502, { code: "no_answer" });
   }
   try {
-    const done = await write(post, input.categories);
+    const done = await write(post, input.categories, began, ADMIN_TOTAL);
     if (done?.parts) {
-      const split = await rpc("split_quick_post", ANON, token, { p_id: post.id, p_parts: done.parts });
+      const split = await rpc("split_quick_post", ANON, token, { p_id: post.id, p_parts: done.parts }, SPLIT_WAIT);
       if (split) return answer(200, { split });
     }
     return done?.one ? answer(200, done.one) : answer(502, { code: "no_answer" });

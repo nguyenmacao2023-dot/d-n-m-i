@@ -1,8 +1,9 @@
 import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { autoText } from './dich-cong.js';
 import { icon } from './icons.js';
 import { formatDate, formatNumber, formatPrice, timeAgo, macaoToday } from '../core/format.js';
-import { areaName, shortAreaName, canTryDemo, isDemo } from '../core/config.js';
+import { areaName, shortAreaName, canTryDemo, isDemo, hasFeature } from '../core/config.js';
 import { getCategory, availabilityOf, isWanted, isFree, isOverdue, unitOf, seekingLabel } from '../data/categories.js';
 import { buildHash } from '../core/router.js';
 
@@ -113,11 +114,11 @@ export function listingRow(l) {
   return html`<article class="row-card">
     <div class="row-photo">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${photoTag(l)}</div>
     <div class="row-body">
-      <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
-      ${!facts && html`<p class="row-desc">${l.description}</p>`}
+      <h3><a class="stretched" href="#/tin/${l.id}" ${autoText('listing', l.id, 'title', l.title)}>${l.title}</a></h3>
+      ${!facts && html`<p class="row-desc" ${autoText('listing', l.id, 'text', l.description)}>${l.description}</p>`}
       ${priceText(l)}
       ${facts && rowFacts(l)}
-      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${areaName(l.area)}</span>`}</p>
+      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${shortAreaName(l.area)}</span>`}</p>
       ${statusLine(l)}
     </div>
     ${favoriteButton(l)}
@@ -129,7 +130,7 @@ export function featuredCard(l) {
   return html`<article class="feature-card">
     <div class="feature-photo">${photo(l.images[0], '', { emoji: c.icon })}${photoTag(l)}</div>
     <div class="feature-body">
-      <h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>
+      <h3><a class="stretched" href="#/tin/${l.id}" ${autoText('listing', l.id, 'title', l.title)}>${l.title}</a></h3>
       <p>${c.name}</p>
       ${priceText(l)}
       ${statusLine(l)}
@@ -164,8 +165,9 @@ export const guestState = (text) => emptyState({ iconName: 'log-in', title: t('l
 /** Địa chỉ này không được nối vào dữ liệu nào thì thử lại cũng vô ích, nên nói đúng lý do. */
 export const errorState = (error) => (error?.code === 'blocked' ? emptyState({ iconName: 'circle-alert', title: t('error.load'), text: t('error.noDatabase') }) : emptyState({ iconName: 'wifi-off', title: t('error.load'), text: t(error?.status >= 500 ? 'error.server' : 'error.loadText'),
   action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` }));
-export const notFound = (title = t('error.notFound'), text = t('error.notFoundText')) =>
-  emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a>` });
+/** go: [địa chỉ, chữ trên nút] để về đúng danh sách của thứ đang tìm; không có thì về Chợ. */
+export const notFound = (title = t('error.notFound'), text = t('error.notFoundText'), [href, label] = ['#/kham-pha?tab=mua-ban', t('listing.others')]) =>
+  emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="${href}">${label}</a>` });
 
 // Chợ chưa có tin nào: mời đăng tin đầu tiên, hoặc xem thử giao diện bằng dữ liệu mẫu.
 /** Chợ hoặc danh mục chưa có tin: mời đăng, chỉ cách đăng, gợi ý nơi khác. Không bịa số lượng hay tin mẫu. */
@@ -186,7 +188,9 @@ export function firstListing(category = null, seek = '') {
 
 /** Lưu ý của danh mục. Danh mục dễ bị lợi dụng có thêm cách tự bảo vệ và báo cáo. */
 const CAUTION = ['gui-tien', 'thuoc-my-pham', 'viec-lam', 'tim-tro'];
-export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<p class="notice notice-warn">${icon('alert')}<span>${t(`caution.${category.slug}`)}</span></p>`}`;
+export const categoryNotes = (category) => html`${category.notice && notice(category.notice)}${CAUTION.includes(category.slug) && html`<details class="notice notice-warn note-fold"><summary>${icon('alert')}<span>${t(`caution.${category.slug}`)}</span><b>${t('note.see')}</b></summary></details>`}`;
+/** Một dòng dẫn sang Kiểm tra lừa đảo, đặt cạnh lời nhắc an toàn. phone: số đang xem, điền sẵn vào ô tra. Web chính chưa có phần này thì không hiện. */
+export const scamLink = (phone = '') => hasFeature('luaDao') && html`<a class="scam-link" href="${buildHash('/kiem-tra-lua-dao', phone ? { so: phone } : {})}">${icon('shield-check')}<span>${t('scam.link')}</span>${icon('chevron-right')}</a>`;
 
 /** Ảnh trong chat, bấm để xem lớn. src rỗng: có ảnh nhưng chưa lấy được. */
 export const chatPhoto = (src) => html`<button type="button" class="bubble-photo" data-action="view-photo" aria-label="${t('chat.openPhoto')}">${photo(src, '')}</button>`;

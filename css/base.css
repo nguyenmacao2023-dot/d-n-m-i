@@ -28,6 +28,7 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; } /* lớp có display riêng (.btn, .btn-row) không được đè mất thuộc tính hidden */
 html { scroll-padding: 76px 0 calc(var(--nav-h) + var(--safe-b) + 36px); background: var(--bg); -webkit-text-size-adjust: 100%; }
 body { overflow-x: clip; margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 'Be Vietnam Pro', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif; overflow-x: hidden; }
 h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }

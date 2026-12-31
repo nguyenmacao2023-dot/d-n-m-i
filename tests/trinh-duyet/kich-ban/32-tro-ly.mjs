@@ -15,7 +15,7 @@ const fakeMic = () => {
     if (!mic.continuous) mic.abort();
   };
 };
-const talk = async (page) => { await page.click('.sen-pet'); await page.click('.sen-menu [data-sen=talk]'); await page.locator('#sheet .sen-stage').waitFor(); };
+const talk = async (page) => { await page.click('.sen-pet'); await page.click('#sheet [data-sen=talk]'); await page.locator('#sheet .sen-stage').waitFor(); };
 const ask = async (page, text) => { await page.fill('#sheet .sen-form input', text); await page.click('#sheet .sen-form button'); };
 const hearing = (page) => page.waitForFunction(() => window.mics.at(-1)?.on && window.mics.at(-1).interimResults);
 
@@ -25,6 +25,16 @@ export default [
     await talk(page);
     x.same(await page.locator('#sheet .sen-form, #sheet [data-mic]').count(), 0, 'Khách không được gửi câu hỏi');
     x.same(await page.locator('#sheet .sen-chat [data-action=quick-login]').count(), 1, 'Thiếu nút đăng nhập nhanh');
+  }],
+  ['số điện thoại lỡ gõ cho Sen (kể cả đọc bằng chữ, không dấu) được che trước khi gửi máy chủ; trên màn hình vẫn đủ chữ', async (x) => {
+    x.s.state.sen = { reply: 'Sen không cần số của bạn đâu nha.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    const typed = 'luu giup so cua chi minh sau sau nam nam mot hai khong ba voi 0912 345 678 nha Sen';
+    await ask(page, typed);
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'luu giup so cua chi minh [số] voi [số] nha Sen', 'Số tới máy chủ');
+    x.same(await page.locator('#sheet .sen-me').last().innerText(), typed, 'Chữ người dùng thấy');
   }],
   ['gõ câu hỏi: nhận câu trả lời, mở đúng trang; mở lại vẫn còn', async (x) => {
     x.s.state.sen = { reply: 'Bạn bấm mục Đời sống.\nRồi bấm Xe buýt. <img src=x>', topic: 'bus' };
@@ -79,7 +89,7 @@ export default [
     x.same(await last.locator('a[href="tel:999"]').count(), 1, 'Thiếu nút gọi 999');
     await say('cảm ơn tiếng quảng nói sao', '唔該');
     await say('cục lao động ở đâu', 'Cục Lao động');
-    await say('tuyến số 3 đi đâu', 'tuyến 3');
+    await say('tuyến số 3 đi đâu', 'xe 3 chạy từ Cửa khẩu Quan Áp tới Bến phà Ngoại Cảng');
     await say('có ai bán tủ lạnh không', 'tủ lạnh');
     x.same(x.s.state.senAsked, undefined, 'Câu có sẵn mà vẫn gọi máy chủ');
   }],
@@ -135,7 +145,7 @@ export default [
     const said = await page.evaluate(() => window.said);
     x.same(said.map((s) => s[0]).join(), 'vi-VN,zh-HK', 'Sai giọng đọc');
     x.same(/\p{Script=Han}/u.test(said[0][1]), false, 'Giọng Việt đọc cả chữ Hán');
-    x.same(/^\p{Script=Han}+$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
+    x.same(/^\p{Script=Han}+(，\p{Script=Han}+)*$/u.test(said[1][1]), true, 'Giọng Quảng Đông không đọc chữ Hán');
   }],
   ['hôm nay có gì: ngày, thời tiết, rồi mới tới ngày lễ sắp tới', async (x) => {
     const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
@@ -328,5 +338,51 @@ export default [
     await page.evaluate(() => window.hear('thôi'));
     await page.locator('.sen-mic').waitFor({ state: 'hidden' });
     x.same(await page.evaluate(() => window.mics.filter((m) => m.on).length), 0, 'Micro còn mở');
+  }],
+  ['trò chuyện liên tục: máy chia câu thành nhiều khúc, chưa chốt: gửi đủ cả câu, không gửi mỗi khúc cuối', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await talk(page);
+    await page.click('#sheet [data-always]');
+    await hearing(page);
+    await page.evaluate(() => window.mics.at(-1).onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'chuyện lạ lùng này' }], { isFinal: false }), Object.assign([{ transcript: ' kể sao cho hết' }], { isFinal: false })] }));
+    x.same(await page.locator('.sen-bubble').textContent(), '“chuyện lạ lùng này kể sao cho hết…”', 'Đang nói mà chỉ hiện khúc cuối');
+    await page.locator('.sen-bubble .sen-said').waitFor();
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'chuyện lạ lùng này kể sao cho hết', 'Gửi thiếu câu');
+  }],
+  ['nói xong mà máy chưa chốt: bảo máy chốt rồi gửi bản đã chốt, không gửi bản nghe nháp', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    await page.evaluate(() => { window.SpeechRecognition.prototype.stop = function () { this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'bản chốt nghe rất kỳ lạ' }], { isFinal: true })] }); this.abort(); }; });
+    const draft = () => page.evaluate(() => window.mics.at(-1).onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'bản nháp nghe rất kỳ' }], { isFinal: false })] }));
+    await talk(page);
+    await page.click('#sheet [data-mic]');
+    await draft();
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(await page.locator('#sheet .sen-me').allTextContents().then((all) => all.join('|')), 'bản chốt nghe rất kỳ lạ', 'Bấm micro: gửi bản nháp hoặc gửi hai lần');
+    await page.click('#sheet [data-always]');
+    await hearing(page);
+    await draft();
+    await page.locator('.sen-bubble .sen-said').waitFor();
+    x.same(x.s.state.senAsked.messages.filter((m) => m.role === 'user').map((m) => m.content).join('|'), 'bản chốt nghe rất kỳ lạ|bản chốt nghe rất kỳ lạ', 'Nghe liên tục: gửi bản nháp hoặc gửi hai lần');
+  }],
+  ['câu nói: chọn cách nghe có tên chỗ quen, viết lại tên chép sai; AI được báo là câu nghe, kèm các cách nghe khác', async (x) => {
+    x.s.state.sen = { reply: 'Dạ.', topic: '' };
+    const page = await x.open('#/', { user: WHO.sep, before: fakeMic });
+    const hear = (...ways) => page.evaluate((ways) => { const mic = window.mics.at(-1); mic.onresult({ resultIndex: 0, results: [Object.assign(ways.map((transcript) => ({ transcript })), { isFinal: true })] }); mic.abort(); }, ways);
+    await talk(page);
+    x.same(await page.evaluate(() => { document.querySelector('#sheet [data-mic]').click(); return window.mics.at(-1).maxAlternatives; }), 5, 'Chỉ xin máy một cách nghe');
+    await hear('xe nào đi sen nát', 'xe nào đi senado');
+    await page.locator('#sheet .sen-bot [data-said]').waitFor();
+    x.same(await page.locator('#sheet .sen-me').first().textContent(), 'xe nào đi senado', 'Không chọn cách nghe có tên chỗ');
+    x.same(x.s.state.senAsked, undefined, 'Tra được mà vẫn gọi AI');
+    await page.click('#sheet [data-mic]');
+    await hear('chuyện lạ ở phai chi cây kể sao', 'chuyện lạ ở phải chi kể sao');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 2);
+    x.same(x.s.state.senAsked.messages.at(-1).content, 'chuyện lạ ở Fai Chi Kei kể sao', 'Tên chỗ vẫn để nguyên chữ chép sai');
+    x.same(JSON.stringify(x.s.state.senAsked.spoken), '["chuyện lạ ở phải chi kể sao"]', 'AI không biết các cách nghe khác');
+    await ask(page, 'chuyện lạ gõ tay kể sao');
+    await page.waitForFunction(() => document.querySelectorAll('#sheet .sen-bot [data-said]').length === 3);
+    x.same(x.s.state.senAsked.spoken, undefined, 'Câu gõ tay mà báo là câu nói');
   }],
 ];

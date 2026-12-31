@@ -1,7 +1,7 @@
 // Các phần của trang cửa hàng theo nghề.
 import { photoButton } from './viewer.js';
 import { t, term } from '../core/i18n.js';
-import { areaName } from '../core/config.js';
+import { areaName, isDemo, hasFeature } from '../core/config.js';
 import { macaoToday, formatDateTime } from '../core/format.js';
 import { availabilityOf } from '../data/categories.js';
 import { housesOf } from '../services/houses.js';
@@ -22,18 +22,23 @@ const gates = (s) => html`<h2>${icon('clock')}${t('shop.unverified')}</h2>
 /* Có chỗ trên bản đồ thì mới cho nổi: không thì phí mất lượt trong ngày. */
 const needsHomeTick = (s) => s.storeType === 'Dịch vụ tại nhà' && !s.areaOnly;
 const onMap = (s) => !needsHomeTick(s) && (s.hasMap || s.areaOnly);
+/* Bản đồ chỉ hiện chỗ có ảnh (isShown trong services/noi.js); người làm tại nhà thì không đòi. Chế độ thử hiện hết nên không nhắc. */
+const needsPhoto = (s) => !isDemo && !s.cover && !s.logo && !s.areaOnly && s.storeType !== 'Dịch vụ tại nhà';
+const photoNote = (s) => needsPhoto(s) && html`<div data-need-photo><p class="notice notice-warn">${icon('alert')}<span><b>${t(s.isVerified ? 'shop.photo.hidden' : 'shop.photo.beforeVerify')}</b> ${t('shop.photo.how')}</span></p>
+  <a class="btn btn-primary btn-block" href="#/cua-hang/${s.id}/sua?muc=anh-bia">${icon('camera')}${t('shop.photo.add')}</a></div>`;
 /* Mỗi ngày (giờ Macao) một lượt, sáng 4 giờ, chủ tắt sớm được; database tính lượt. */
 const boost = (s) => html`<div data-shop-boost><h2>${icon('map-pin')}${t('shop.boost.title')}</h2><p class="muted small">${t('shop.boost.text')}</p>
   ${s.boostUntil && html`<p class="notice">${t('shop.boost.until', { time: formatDateTime(s.boostUntil) })}</p>
     <button class="btn btn-quiet btn-block is-danger" type="button" data-action="unboost" data-id="${s.id}">${t('shop.boost.off')}</button><p class="muted small">${t('shop.boost.offNote')}</p>`}
-  ${!onMap(s) ? html`<p class="notice notice-warn">${t(needsHomeTick(s) ? 'shop.boost.needHome' : 'shop.boost.needPin')} <a class="text-btn" href="#/cua-hang/${s.id}/sua">${needsHomeTick(s) ? t('store.edit') : t('shop.boost.pin')}</a></p>` : s.boostUntil ? '' : s.boostDay === macaoToday() ? html`<p class="muted small">${t('shop.boost.none')}</p>` : html`<button class="btn btn-primary btn-block" data-action="boost" data-id="${s.id}">${icon('sparkles')}${t('shop.boost.go')}</button>`}</div>`;
+  ${!onMap(s) ? html`<p class="notice notice-warn">${t(needsHomeTick(s) ? 'shop.boost.needHome' : 'shop.boost.needPin')} <a class="text-btn" href="#/cua-hang/${s.id}/sua">${needsHomeTick(s) ? t('store.edit') : t('shop.boost.pin')}</a></p>` : needsPhoto(s) ? html`<p class="muted small">${t('shop.boost.needPhoto')}</p>` : s.boostUntil ? '' : s.boostDay === macaoToday() ? html`<p class="muted small">${t('shop.boost.none')}</p>` : html`<button class="btn btn-primary btn-block" data-action="boost" data-id="${s.id}">${icon('sparkles')}${t('shop.boost.go')}</button>`}</div>`;
 
-const stats = (n) => n && html`<div data-shop-stats><h2>${t('shop.stats.title')}</h2>
-  <dl class="stat-row">${['views', 'contacts', 'directions'].map((k) => html`<div><dt>${t(`shop.stats.${k}`)}</dt><dd><b>${n[k]}</b></dd></div>`)}</dl><p class="muted small">${t('shop.stats.note')}</p></div>`;
+const stats = (n, s) => n && html`<div data-shop-stats><h2>${t('shop.stats.title')}</h2>
+  <dl class="stat-row">${['views', 'contacts', 'directions'].map((k) => html`<div><dt>${t(`shop.stats.${k}`)}</dt><dd><b>${n[k]}</b></dd></div>`)}</dl><p class="muted small">${t('shop.stats.note')}</p>
+  ${hasFeature('baoCaoQuan') && html`<a class="btn btn-quiet btn-block bq-stats-link" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('sparkles')}${t('bq.link')}</a>`}</div>`;
 
 /** Chỉ chủ cửa hàng thấy. */
-export const shopOwner = (s, week) => html`<section class="card shop-owner" data-shop-owner><a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('shop.edit')}</a>
-  ${s.isVerified ? boost(s) : gates(s)}${stats(week)}</section>`;
+export const shopOwner = (s, week) => html`<section class="card shop-owner" data-shop-owner>${photoNote(s)}<a class="btn btn-quiet btn-block" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('shop.edit')}</a>
+  ${s.isVerified ? boost(s) : gates(s)}${stats(week, s)}</section>`;
 
 export const shopPrices = (s) => s.prices.length > 0 && html`<section class="block" data-shop-prices><div class="block-head"><h2>${t(`shop.${tradeOf(s.storeType)}.prices`)}</h2></div>
   <ul class="card price-list">${s.prices.map((x) => html`<li><span>${x.n}</span><b>${x.p}</b></li>`)}</ul></section>`;

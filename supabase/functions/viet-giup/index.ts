@@ -5,6 +5,7 @@
 // Cần ai_help.sql, ai_help_more.sql. Mỗi người 15 lần một ngày, cả web tối đa VIET_GIUP_DAILY lần (mặc định 200), vì tạo tài khoản mới rất dễ.
 import { readHelp, junk, refused } from "./chuan.js";
 import { flipped, SIDE, SIDE_NOTE } from "../../../js/services/chieu.js";
+import { hidePhones } from "../../../js/core/che-so.js";
 import { STYLE, CHIEU, KHUON, khuonOf, strayNumbers, noAccent } from "../_chung/khuon.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -73,13 +74,15 @@ async function ask(user: string, photos: string[], slugs: string[], wait: number
 }
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const noPhone = (v: string) => hidePhones(v).trim();
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return answer(405, { code: "bad_request" });
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
   const input = Number(req.headers.get("content-length") ?? 0) <= 3000000 ? await req.json().catch(() => null) : null;
-  const text = typeof input?.text === "string" ? input.text.trim().slice(0, 3000) : "";
-  const facts: string[] = (Array.isArray(input?.facts) ? input.facts : []).slice(0, 20).map((f: { label: unknown; value: unknown }) => [line(f?.label, 60), line(f?.value, 200)]).filter(([k, v]: string[]) => k && v).map(([k, v]: string[]) => `${k}: ${v}`);
+  // Web đã bỏ số điện thoại ra trước khi gửi; bỏ lại ở đây cho bản web cũ và người gọi thẳng hàm.
+  const text = typeof input?.text === "string" ? noPhone(input.text.trim().slice(0, 3000)) : "";
+  const facts: string[] = (Array.isArray(input?.facts) ? input.facts : []).slice(0, 20).map((f: { label: unknown; value: unknown }) => [line(f?.label, 60), noPhone(line(f?.value, 200))]).filter(([k, v]: string[]) => k && v).map(([k, v]: string[]) => `${k}: ${v}`);
   const photos: string[] = (Array.isArray(input?.photos) ? input.photos : []).filter((p: unknown) => typeof p === "string" && p.length < 900000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)).slice(0, 3);
   if (!token || (text.length < 5 && !facts.length && !photos.length) || !Array.isArray(input?.categories) || !input.categories.length) return answer(400, { code: "bad_request" });
   // Mã lập trình, câu bắt bỏ quy tắc, chữ rác: chặn trước khi trừ lượt và gọi AI.
@@ -99,7 +102,7 @@ Deno.serve(async (req) => {
 
   const slugs: string[] = input.categories.map((c: { slug: string }) => c.slug);
   const chosen = slugs.includes(input.category) ? input.category : "";
-  const before = [line(input.previous?.title, 200), typeof input.previous?.description === "string" ? input.previous.description.slice(0, 3000) : ""].filter(Boolean).join("\n");
+  const before = [line(input.previous?.title, 200), typeof input.previous?.description === "string" ? input.previous.description.slice(0, 3000) : ""].map(noPhone).filter(Boolean).join("\n");
   const tone = Object.hasOwn(TONES, input.style ?? "") ? TONES[input.style] : "";
   // Người đăng gửi ảnh chụp bài của mình: chữ trong ảnh là nội dung tin, nên con số chỉ có trong ảnh không phải số bịa.
   const screens = input.screens === true && photos.length > 0;

@@ -1,9 +1,9 @@
 // Thời tiết Macao (#/thoi-tiet): số đo mới nhất, cảnh báo đang có hiệu lực, dự báo 7 ngày và nguồn. ?xem=7-ngay mở thẳng phần dự báo.
-import { t, lang } from '../core/i18n.js';
+import { t, lang, dataLang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { topBar } from '../ui/components.js';
-import { formatDateTime } from '../core/format.js';
+import { formatDateTime, formatTenth } from '../core/format.js';
 import { SOURCE, getWeather, checkWeather, getForecast, codeOf } from '../services/weather.js';
 import { weatherArt } from '../ui/weather-art.js';
 import { describe, isNight, warningName, degrees, weatherStatus, watchWeather, askWeather } from '../ui/today.js';
@@ -28,13 +28,15 @@ function warnings({ alerts, status }) {
 }
 
 /* ---- Dự báo ---- */
-const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB' }[lang];
+const WEEKDAY = { vi: 'vi-VN', 'zh-CN': 'zh-CN', en: 'en-GB', id: 'id-ID', tl: 'fil-PH' }[lang];
 /** Thứ và ngày/tháng của một ngày dự báo; đọc theo UTC vì chuỗi ngày không có giờ, nên không lệch ngày. */
 const dayName = (date) => { const at = new Date(`${date}T00:00:00Z`); const show = (options) => new Intl.DateTimeFormat(WEEKDAY, { ...options, timeZone: 'UTC' }).format(at); return { week: show({ weekday: 'long' }), day: show(lang === 'zh-CN' ? { month: 'long', day: 'numeric' } : { day: 'numeric', month: 'numeric' }) }; };
 function dayCard(d, { today, tomorrow }) {
   const { key, art } = codeOf(d);
   const { week, day } = dayName(d.date);
-  const { lines, wind } = forecastText(d, lang);
+  const { lines: said, wind } = forecastText(d, dataLang);
+  const plain = lang !== dataLang && !/\s\S+\s/.test(said[0]?.text ?? ''); // tiếng Indonesia, Filipino: câu gốc tiếng Anh một hai chữ ("Cloudy.") cũng chỉ là chữ đó
+  const lines = key && said.length === 1 && (plain || said[0].text.replace(/[.。]$/, '').toLowerCase() === t(`weather.sky.${key}`).toLowerCase()) ? [] : said; // chỉ lặp lại chữ đã ghi cạnh hình thì bỏ
   const near = d.date === today ? t('forecast.today') : d.date === tomorrow?.date ? t('forecast.tomorrow') : '';
   return html`<li class="fc-day ${near ? 'is-near' : ''}" data-date="${d.date}">
     <div class="fc-head"><h3>${near && html`<b>${near}</b> `}<span>${week}, ${day}</span></h3></div>
@@ -61,11 +63,11 @@ function body(state) {
   const { art, sky, feels } = describe(data);
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return html`<section class="card wx-now ${old ? 'is-old' : ''}"><h2 class="wx-title">${t('weather.now')}</h2><p class="wx-place">${icon('map-pin')}${t('weather.placeFull')}</p>
-      <div class="wx-main">${weatherArt(art, isNight(data.observedAt))}<div><b class="wx-temp">${data.temp.toFixed(1)}°C</b><p>${sky || t('weather.noSky')}</p></div></div>
+      <div class="wx-main">${weatherArt(art, isNight(data.observedAt))}<div><b class="wx-temp">${formatTenth(data.temp)}°C</b><p>${sky || t('weather.noSky')}</p></div></div>
       <p class="wx-time" role="status">${weatherStatus(state)}${(status === 'failed' || status === 'offline') && html`<br>${t(status === 'offline' ? 'weather.offline' : 'weather.failed')}`}</p>
       <dl class="facts">${fact(t('weather.feelsLike'), feels)}${fact(t('weather.humidity'), `${Math.round(data.humidity)}%`)}
-        ${fact(t('weather.wind'), data.wind !== null && `${data.wind.toFixed(1)} km/h${data.windDir && data.wind > 0 ? ` · ${t(`weather.dir.${data.windDir}`)}` : ''}`)}
-        ${fact(t('weather.gust'), data.gust !== null && `${data.gust.toFixed(1)} km/h`)}
+        ${fact(t('weather.wind'), data.wind !== null && `${formatTenth(data.wind)} km/h${data.windDir && data.wind > 0 ? ` · ${t(`weather.dir.${data.windDir}`)}` : ''}`)}
+        ${fact(t('weather.gust'), data.gust !== null && `${formatTenth(data.gust)} km/h`)}
         ${fact(t('weather.station'), data.station)}${fact(t('weather.observed'), formatDateTime(data.observedAt))}
         ${fact(t('weather.skyAt'), data.sky?.at && formatDateTime(Date.parse(data.sky.at)))}${fact(t('weather.checked'), formatDateTime(data.checkedAt))}</dl>
       ${refreshButton(busy)}</section>

@@ -1,5 +1,7 @@
 // Edge Function "account": tạo tài khoản bằng tên đăng nhập, khôi phục bằng mã, tạo mã khôi phục mới, tự xóa tài khoản.
 // Khóa bí mật chỉ đọc từ biến môi trường của máy chủ. Đăng nhập thường không đi qua đây mà đi thẳng tới Supabase Auth.
+import { presign } from "../video/r2.js";
+
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SECRET: string = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const DOMAIN = "account.invalid"; // đuôi .invalid được dành riêng, không bao giờ nhận được thư
@@ -157,8 +159,29 @@ async function removeFolder(bucket: string, folder: string) {
     if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
   }
 }
+// Video không nằm trong thư mục người dùng: tên tệp ghi ở bảng videos (video.sql). Chỉ xóa tệp, dòng để lại cho hàm "video"
+// dọn sau khi đường dẫn tải hết hạn, nên tệp tải muộn cũng không nằm lại.
+async function removeVideos(user: string) {
+  const found = await call(`/rest/v1/videos?owner_id=eq.${user}&select=key,store&limit=1000`, undefined, { method: "GET" });
+  if (found.status === 404) return; // database chưa có phần video
+  if (!found.ok) throw new Error(`videos ${found.status}`);
+  const rows: { key: string; store: string }[] = found.data;
+  const here = rows.filter((v) => v.store !== "r2").map((v) => v.key);
+  if (here.length) {
+    const gone = await call("/storage/v1/object/videos", { prefixes: here }, { method: "DELETE" });
+    if (!gone.ok) throw new Error(`files videos ${gone.status}`);
+  }
+  const [account, keyId, secret, bucket] = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"].map((k) => (Deno.env.get(k) ?? "").trim());
+  if (!account || !keyId || !secret || !bucket) return;
+  for (const { key } of rows.filter((v) => v.store === "r2")) {
+    const url = await presign({ method: "DELETE", host: `${account}.r2.cloudflarestorage.com`, path: `/${bucket}/${key}`, keyId, secret, expires: 60, headers: {} });
+    const gone = await fetch(url, { method: "DELETE" });
+    if (!gone.ok && gone.status !== 404) throw new Error(`files r2 ${gone.status}`);
+  }
+}
 async function removeFiles(user: string) {
   for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) await removeFolder(bucket, user);
+  await removeVideos(user);
 }
 // Cuộc trò chuyện mất ở cả hai phía, nên ảnh, video, tin thoại người kia gửi trong đó cũng không còn ai xem được nữa.
 const CHAT_FILES = [["chat-images", "image_path"], ["chat-media", "media_path"]];

@@ -1,8 +1,9 @@
 // Bản đồ Macao (#/ban-do): một bản đồ duy nhất, các nhóm địa điểm bật/tắt được, danh sách ở dưới. Trang chi tiết: #/ban-do/:id. Xem docs/BAN-DO.md.
+import { canShoot } from '../ui/shot.js';
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, areaName, hasShops } from '../core/config.js';
+import { AREAS, areaName, hasShops, isDemo } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
 import { todayHours } from '../core/hours.js';
 import { shopToday } from '../ui/shop.js';
@@ -11,28 +12,30 @@ import { buildHash, parseHash, replaceRoute, pageNumber } from '../core/router.j
 import { listStores, getStore, countAdsByArea, listRooms } from '../services/marketplace.js';
 import { getUser } from '../services/session.js';
 import { listPlaces, getPlace, canStick } from '../services/places.js';
-import { inMacao } from '../services/bus.js';
-import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap } from '../services/vn-map.js';
+import { inMacao, loadBus, nearest, metres } from '../services/bus.js';
+import { GROUPS, GROUP_IDS, DEFAULT_GROUPS, AD_GROUPS, kindIcon, kindName, showDemo, allPlaces, areaAds, findZone, zoneName, zoneReal, demoPlaces, usefulOffices, isMappable, VIET_CHIPS, KIND_GROUPS, isVietChip, chipFace, kindFace, isViet, inVietChip, roomSpots, vacancies, fromStore, fromPlace, findOnMap, hasSauna, saunaPlaces } from '../services/vn-map.js';
 import { logHit } from '../services/shops.js';
+import { canClaim, claimState } from '../services/quan.js';
 import { openMap, openDirections } from '../ui/directions.js';
 import { directionsUrl } from '../ui/actions.js';
 import { mountStops } from '../ui/near-stops.js';
-import { loadDirectory, pinNote } from '../services/noi.js';
+import { loadDirectory, pinNote, isShown } from '../services/noi.js';
 import { createMap, preloadMap } from '../ui/map-view.js';
 import { mapTabs } from '../ui/map-tabs.js';
 import { mountTips } from '../ui/tips.js';
-import { openSheet, closeSheet } from '../ui/overlay.js';
-import { formatPrice } from '../core/format.js';
+import { openSheet, closeSheet, toast } from '../ui/overlay.js';
+import { formatPrice, formatDistance as away } from '../core/format.js';
+import { stopPhoto } from '../ui/stop-photo.js';
 
 const PAGE = 12;
 const RELOAD = 60000; // trang đang mở thì đọc lại mỗi phút, để nơi vừa bị ẩn hoặc xóa không nằm lại trên bản đồ
 const PATH = '/ban-do';
+const mostSaunas = (p) => p.area === 'peninsula'; // 11 trên 13 chỗ: phóng vào đó thì đọc được tên
 const NONE = 'khong'; // ?lop=khong: người dùng đã tắt hết
 /* Liên kết cũ ?loai= (một loại) mở đúng nhóm mới. */
 const OLD_KINDS = { 'quan-an': ['viet', 'cua-hang'], 'cho-viet': ['viet', 'cua-hang'], 'ho-tro': ['viet'], 'cong-dong': ['viet'], 'cua-hang': ['cua-hang'], 'dich-vu': ['dich-vu'], 'tham-quan': ['du-lich'], 'co-quan': ['co-quan'], 'y-te': ['co-quan'], 'di-lai': ['di-chuyen'], 'nha-tro': ['nha-tro'] };
 let here = null; // vị trí người dùng vừa cho xem; chỉ giữ trong lúc mở ứng dụng, không lưu, không gửi đi đâu
 
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`);
 const OFFICE_ICON = { [t('gov.type.hospital')]: 'heart-pulse', [t('gov.type.work')]: 'briefcase-business', [t('gov.type.papers')]: 'file-text' };
 const STATUS_ICON = { ok: 'badge-check', ref: 'file-text', chua: 'circle-help', dong: 'x', owner: 'badge-check', checked: 'check', community: 'users', demo: 'alert' };
 const statusTag = (p) => html`<span class="vm-status is-${p.status}">${icon(STATUS_ICON[p.status])}${t(`vm.status.${p.status}`)}</span>`;
@@ -58,6 +61,12 @@ const demoNote = () => showDemo && html`<p class="notice notice-warn vm-demo">${
 const adFacts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${t('vm.adCount', { n: p.count })}</span><small>${t('vm.adNote')}</small>`;
 /* Phòng trọ theo khu: bấm vào thì mở danh sách phòng của khu đó. */
 const roomFacts = (p) => html`<b class="vm-name">${p.name}</b><span class="vm-kind">${t('land.rooms', { n: p.count })}${p.from && ` · ${t('land.from', { price: formatPrice(p.from) })} MOP`}</span><small>${t('vm.adNote')}</small>`;
+/* Trạm xe buýt trên bản đồ: tên, mã trạm, các tuyến đi qua, và đường đi tới trạm. */
+const stopPins = (bus) => bus.stops.map((s) => ({ id: `tram:${s.id}`, code: s.id, source: 'stop', name: s.name || s.zh, zh: s.zh, lat: s.lat, lng: s.lng, routes: [...new Set(s.routes.map((r) => r.route.id))] }));
+const stopFacts = (p, far, isNearest) => html`<div class="vm-pick-main"><span class="vm-nophoto vm-stopface">${icon('bus')}</span><div class="vm-text">${isNearest && html`<span class="vm-status is-checked">${icon('locate-fixed')}${t('vm.busNearest')}</span>`}<b class="vm-name">${p.name}</b><span class="vm-kind" data-stop-code>${t('bus.stopId', { id: p.code })}${far !== null && ` · ${away(far)}`}</span><small lang="zh-Hant">${p.zh}</small></div></div>
+  ${stopPhoto(p.code, p.name)}
+  <div class="vm-lines"><span>${t('bus.routesHere')}</span>${p.routes.map((id) => html`<a class="bus-no" href="#/xe-buyt/tuyen/${encodeURIComponent(id)}" aria-label="${t('bus.route', { id })}">${id}</a>`)}</div>
+  <div class="vm-actions"><button class="btn btn-small btn-primary" data-stop-go="${p.id}">${icon('navigation')}${t('vm.busGo')}</button><a class="btn btn-small btn-quiet" href="#/xe-buyt/tram/${encodeURIComponent(p.code)}">${t('vm.busDetail')}</a></div>`;
 const roomRow = (p) => html`<button class="all-link vm-room-row" data-rooms="${p.id}"><span class="all-icon">🏠</span><span><b>${p.name}</b><small>${t('land.rooms', { n: p.count })}${p.from && ` · ${t('land.from', { price: formatPrice(p.from) })} MOP`}</small></span>${icon('chevron-right')}</button>`;
 const openRooms = (p) => openSheet(p.name, html`<nav class="menu-list">${p.rooms.slice(0, 40).map((r) => html`<a href="#/tin/${r.id}">${icon('house')}<span>${r.title}${r.price > 0 && html`<small>${formatPrice(r.price)} MOP</small>`}</span>${icon('chevron-right')}</a>`)}</nav><a class="btn btn-quiet btn-block" href="${p.href}">${t('land.roomsAll')}</a>`);
 const kindSheet = (muc) => html`<div class="kind-sheet">${KIND_GROUPS.map(([group, tiles]) => html`<h3>${t(`land.group.${group}`)}</h3><div class="kind-grid">${tiles.map(([id, face]) => (id === 'viec-lam' ? html`<a href="#/danh-muc/viec-lam"><i>${face}</i>${t('vm.group.viec-lam')}</a>` : html`<button data-kind="${id}" aria-pressed="${String(id === muc)}"><i>${face}</i>${t(`land.chip.${id}`)}</button>`))}</div>`)}
@@ -81,8 +90,8 @@ export async function mapPage() {
   const opened = parseHash().query;
   let isVn = opened.lop === undefined && !opened.loai && opened.kieu !== 'tat';
   const state = () => {
-    const { khu, q = '', chon = '', vung, xem, muc } = parseHash().query;
-    return { khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), vung: findZone(vung)?.id ?? '', chon, xem: pageNumber(xem), muc: isVn && isVietChip(muc) ? muc : '' };
+    const { khu, q = '', chon = '', vung, xem, muc, xe } = parseHash().query;
+    return { xe: xe === '1' ? '1' : '', khu: AREAS.some((a) => a.id === khu) ? khu : '', q: q.slice(0, 60).trim(), vung: findZone(vung)?.id ?? '', chon, xem: pageNumber(xem), muc: isVn && isVietChip(muc) ? muc : '' };
   };
   const quiet = (error) => { console.error(error); return undefined; }; // một nguồn hỏng: vẫn có bản đồ và các nơi khác
   const on = new Set(isVn ? ['viet', ...Object.keys(AD_GROUPS)] : openingGroups(opened));
@@ -95,7 +104,7 @@ export async function mapPage() {
   const [stores, community, firstCounts, listed] = await Promise.all([listStores().catch(quiet), listPlaces().catch(quiet), wantsAds() ? readAds() : null, loadDirectory().catch(quiet)]); // community null: máy chủ chưa bật phần đề xuất
   let counts = firstCounts; // null: chưa cần đọc, undefined: đọc hỏng
   const failed = !stores || community === undefined || !listed;
-  let places = allPlaces(stores ?? [], community ?? []);
+  let places = allPlaces(stores ?? [], community ?? []).filter(isShown);
   const asked = [...places, ...allAds()].find((p) => p.id === state().chon); // mở liên kết tới một nơi thuộc nhóm đang tắt: bật nhóm đó cho lần xem này
   if (asked && isVn && asked.source !== 'ads' && !isViet(asked)) { isVn = false; on.clear(); openingGroups(opened).forEach((g) => on.add(g)); }
   if (asked && !isVn && !asked.groups.some((g) => on.has(g))) on.add(asked.groups[0]);
@@ -124,13 +133,13 @@ export async function mapPage() {
       <section class="vm-stage" aria-label="${title}">
         <div class="vm-mapbox">
           <div class="vm-map" data-map><p class="vm-wait" role="status">${t('state.loading')}</p></div>
-          <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-whole>${icon('map-pin')}<span>${t('area.all')}</span></button></div>
+          <div class="vm-tools"><button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button><button data-whole aria-label="${t('area.all')}">${icon('map-pin')}<span>${t('area.all')}</span></button><button data-bus aria-label="${t('vm.bus')}" aria-pressed="${String(Boolean(state().xe))}">${icon('bus')}<span>${t('vm.bus')}</span></button></div>
           <div class="vm-bad" data-bad role="status" hidden></div>
           <div class="vm-pick" data-chosen aria-live="polite" hidden></div></div>
         <div class="vm-bar"><button class="icon-btn vm-back" data-action="back" data-fallback="#/" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
           <form class="searchbar vm-search" role="search" data-vm-search>${icon('search')}<input type="search" name="q" value="${state().q}" placeholder="${t('vm.placeholder')}" aria-label="${t('vm.placeholder')}" autocomplete="off" maxlength="60"><button type="button" class="vm-x" data-x aria-label="${t('vm.clear')}" ${state().q ? '' : raw('hidden')}>${icon('x')}</button></form></div>
         <div class="vm-tabs-row">${mapTabs(isVn ? 'viet' : 'all')}</div>
-        ${isVn && html`<nav class="vm-groups vm-chips" aria-label="${t('vm.ask')}"><button class="vm-group vm-every" data-kinds aria-haspopup="dialog"><i>${icon('layout-grid')}</i><b>${t('land.every')}</b></button><span data-chips></span></nav>`}
+        ${isVn && html`<nav class="vm-groups vm-chips" aria-label="${t('vm.ask')}"><button class="vm-group vm-every" data-kinds aria-haspopup="dialog"><i>${icon('layout-grid')}</i><b>${t('land.every', { n: KIND_GROUPS.flatMap(([, tiles]) => tiles).length })}</b></button><span data-chips></span></nav>`}
         <div class="vm-layers" ${isVn ? raw('hidden') : ''} data-layers role="region" aria-labelledby="vmAsk">
           <div class="vm-layers-head">${icon('sliders-horizontal')}<h2 id="vmAsk">${t('vm.ask')}</h2><button data-panel aria-expanded="false" aria-controls="vmGroups"></button></div>
           <div class="vm-groups" id="vmGroups" role="group" aria-labelledby="vmAsk">${GROUPS.map(([id, name]) => html`<button class="vm-group is-${id}" role="switch" data-group="${id}" aria-checked="${String(on.has(id))}"><i>${icon(name)}</i><span><b>${t(`vm.group.${id}`)}</b><small>${t(`vm.groupText.${id}`)}</small></span><em></em></button>`)}</div>
@@ -143,14 +152,15 @@ export async function mapPage() {
       <section class="vm-side">
         <div class="vm-head"><p class="bus-hint" data-count role="status"></p><select data-area aria-label="${t('field.area')}">${[{ id: '', name: t('area.all') }, ...AREAS].map((a) => html`<option value="${a.id}" ${a.id === state().khu ? 'selected' : ''}>${a.name}</option>`)}</select></div>
         ${isVn && community && html`<a class="btn btn-primary btn-block vm-add" href="#/de-xuat-dia-diem">${icon('plus')}${t('sug.titleNew')}</a>`}
-        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')}</p>
+        <p class="vm-lead">${t(!isVn ? 'vm.lead' : hasShops ? 'shop.map.lead' : 'land.lead')} <b>${t('vm.shownRule')}</b></p>
         <a class="all-link" href="#/macao-ve-dem/ban-do"><span class="all-icon">${icon('martini')}</span><span><b>${t('nv.mapTitle')}</b><small>${t('nv.entryNote')}</small></span>${icon('chevron-right')}</a>
         <nav class="vm-quick" aria-label="${t('vm.quick')}"><h2>${t('vm.quick')}</h2><div>${usefulOffices().map((p) => html`<a href="${p.href}">${icon(OFFICE_ICON[p.type] ?? 'landmark')}<span>${p.name}</span></a>`)}</div></nav>
         ${demoNote()}
         ${failed && html`<p class="notice notice-warn" data-stores-bad>${icon('wifi-off')}<span>${t('vm.storesBad')} <button class="text-btn" data-action="retry">${t('action.retry')}</button></span></p>`}
         <div class="vm-ads" data-ads></div><div data-list></div></section>
-      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok', 'ref', 'chua', 'dong', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
+      <details class="card vm-legend"><summary>${t('vm.legend')}${icon('chevron-down')}</summary><ul>${['owner', 'checked', 'ok', 'ref', 'chua', ...(community ? ['community'] : [])].map((s) => html`<li>${statusTag({ status: s })}<span>${t(`vm.about.${s}`)}</span></li>`)}<li>${t('vm.zoneNote')}</li></ul></details>
       ${community && html`<a class="all-link" href="#/de-xuat-dia-diem"><span class="all-icon">${icon('map-pin')}</span><span><b>${t('sug.title')}</b><small>${t('sug.linkText')}</small></span>${icon('chevron-right')}</a>`}
+      ${canShoot && html`<a class="all-link" href="#/gop-anh"><span class="all-icon">${icon('image-plus')}</span><span><b>${t('shot.helpTitle')}</b><small>${t('shot.helpText')}</small></span>${icon('chevron-right')}</a>`}
       <a class="all-link" href="#/xin-lam-thuong-gia"><span class="all-icon">${icon('store')}</span><span><b>${t('vm.addTitle')}</b><small>${t('vm.addText')}</small></span>${icon('chevron-right')}</a></div></div>`,
     mount(root) {
       const $ = (s) => root.querySelector(s);
@@ -164,6 +174,16 @@ export async function mapPage() {
       let chosen = null;
       let found = [];
       let ads = [];
+      let stops = []; // trạm xe buýt, rỗng khi chưa bật
+      const nearestStop = () => (here && stops.length ? nearest({ stops }, here, 1)[0].stop.id : null);
+      const loadStops = async () => {
+        const bus = await loadBus().catch((error) => { console.error(error); toast(t('vm.busBad'), 'error'); return null; });
+        if (!mapBox.isConnected || !state().xe) return false;
+        if (!bus) { save({ xe: '' }); $('[data-bus]').setAttribute('aria-pressed', 'false'); return false; }
+        stops = stopPins(bus);
+        view?.stops(stops);
+        return true;
+      };
       const layers = $('[data-layers]');
       const paintPanel = (isOpen = layers.classList.contains('is-open')) => {
         layers.classList.toggle('is-open', isOpen);
@@ -194,7 +214,7 @@ export async function mapPage() {
         box.innerHTML = String(html`${list.map(([id, face]) => html`<button class="vm-group is-viet" data-muc="${id}" aria-pressed="${String(id === muc)}"><i>${face}</i><b>${t(`land.chip.${id || 'all'}`)}</b></button>`)}`);
         if (held) box.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
       };
-      const setKind = (muc) => { pick(null); go({ muc, q: '' }); input.value = ''; $('[data-x]').hidden = true; if (found.length || ads.length) view?.fit(); };
+      const setKind = (muc) => { pick(null); go({ muc, q: '' }); input.value = ''; $('[data-x]').hidden = true; if (found.length || ads.length) view?.fit(muc === 'sauna' ? mostSaunas : undefined); };
       const openKinds = () => {
         const sheet = openSheet(t('land.ask24'), kindSheet(state().muc), 'is-kinds');
         const box = sheet.querySelector('.kind-sheet');
@@ -217,12 +237,12 @@ export async function mapPage() {
       /* Chọn một nơi chỉ đổi thẻ tóm tắt và lớp CSS, không vẽ lại danh sách. */
       const save = (next) => { const { xem, ...rest } = { ...state(), ...next }; replaceRoute(buildHash(PATH, { kieu: isVn || isNamed ? '' : 'tat', lop: isNamed ? [...on].join(',') || NONE : '', ...rest, xem: xem > 1 ? xem : '' })); };
       const pick = (id, move = false) => {
-        const p = [...found, ...ads].find((x) => x.id === id);
+        const p = [...found, ...ads, ...stops].find((x) => x.id === id);
         const isAd = p?.source === 'ads';
         chosen = p ? id : null;
         if (state().chon !== (chosen ?? '')) save({ chon: chosen });
         chosenBox.hidden = !p;
-        chosenBox.innerHTML = p ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button><div class="vm-pick-main">${isAd ? html`<span class="vm-nophoto is-${p.tone}">${icon(kindIcon(p.kind))}</span>` : html`<span class="vm-photo">${picture(p)}</span>`}<div class="vm-text">${p.rooms ? roomFacts(p) : isAd ? adFacts(p) : facts(p)}${p.today && html`<small class="vm-today"><b>${t('shop.today')}:</b> ${p.today}</small>`}</div></div><div class="vm-actions">${isAd ? adActions(p) : html`${goButton(p, 'btn-small btn-quiet')}${p.source === 'store' && p.kind === 'nha-tro' ? html`<a class="btn btn-small btn-primary" href="#/cua-hang/${p.id}">${t('shop.map.landlord')}${icon('chevron-right')}</a>` : html`<a class="btn btn-small btn-primary" href="${p.href}">${t('vm.seeDetails')}</a>`}`}</div>`) : '';
+        chosenBox.innerHTML = p?.source === 'stop' ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button>${stopFacts(p, here ? metres(here, p) : null, p.id === nearestStop())}`) : p ? String(html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button><div class="vm-pick-main">${isAd ? html`<span class="vm-nophoto is-${p.tone}">${icon(kindIcon(p.kind))}</span>` : html`<span class="vm-photo">${picture(p)}</span>`}<div class="vm-text">${p.rooms ? roomFacts(p) : isAd ? adFacts(p) : facts(p)}${p.today && html`<small class="vm-today"><b>${t('shop.today')}:</b> ${p.today}</small>`}</div></div><div class="vm-actions">${isAd ? adActions(p) : html`${goButton(p, 'btn-small btn-quiet')}${p.source === 'store' && p.kind === 'nha-tro' ? html`<a class="btn btn-small btn-primary" href="#/cua-hang/${p.id}">${t('shop.map.landlord')}${icon('chevron-right')}</a>` : html`<a class="btn btn-small btn-primary" href="${p.href}">${t('vm.seeDetails')}</a>`}`}</div>`) : '';
         mapBox.parentElement.classList.toggle('has-pick', Boolean(p));
         view?.pick(chosen, { move });
         markCard();
@@ -244,13 +264,13 @@ export async function mapPage() {
       };
       const update = () => {
         const { q, khu, vung, muc } = state();
-        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free ? free.get(p.id) ?? null : undefined })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store'].includes(p.source), tone: p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
+        found = findOnMap(pool(muc), { q, khu, vung, on: shownGroups() }, here).map((p) => ({ ...p, vacancy: free ? free.get(p.id) ?? null : undefined })).map((p) => (isVn ? { ...p, face: kindFace(p.kind), isLabelled: ['place', 'store', 'sauna'].includes(p.source), tone: p.kind === 'sauna' ? 'sauna' : p.kind === 'market' || p.kind === 'rau-thit' ? 'cua-hang' : p.source === 'office' ? 'co-quan' : 'viet' } : p));
         paintChips(muc);
         ads = muc && muc !== 'nha-tro' ? [] : findOnMap(allAds(muc), { q, khu, vung, on }); // số tin là của cả khu vực lớn, không thuộc riêng khu nào
         paintList();
         paintZone(vung);
-        view?.show(found, ads, { vung, q });
-        if (chosen && ![...found, ...ads].some((p) => p.id === chosen)) pick(null);
+        view?.show(found, ads, { vung, q, pins: muc === 'sauna' });
+        if (chosen && ![...found, ...ads, ...stops].some((p) => p.id === chosen) && !(state().xe && chosen.startsWith('tram:'))) pick(null);
       };
       /* Chỉ vẽ lại khi có gì đổi. Đọc không được thì giữ bản đang có. */
       const last = [stores, community];
@@ -265,7 +285,7 @@ export async function mapPage() {
         if (newStores) [last[0]] = [newStores];
         if (newCommunity !== undefined) last[1] = newCommunity;
         if (newStores && newCommunity !== undefined) $('[data-stores-bad]')?.remove();
-        const next = allPlaces(last[0] ?? [], last[1] ?? []);
+        const next = allPlaces(last[0] ?? [], last[1] ?? []).filter(isShown);
         const isSameAds = (!newCounts || JSON.stringify(newCounts) === JSON.stringify(counts)) && JSON.stringify([...(free ?? [])]) === before;
         if (isSameAds && JSON.stringify(next) === JSON.stringify(places)) return;
         if (newCounts) counts = newCounts;
@@ -321,6 +341,17 @@ export async function mapPage() {
           view?.here(at);
         }, (error) => fail(error.code === 1 ? 'vm.denied' : 'vm.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
       });
+      /* Bật trạm: phóng đủ gần để thấy. Biết người xem đang ở đâu thì chỉ luôn trạm gần nhất. */
+      $('[data-bus]').addEventListener('click', async (e) => {
+        const b = e.currentTarget;
+        const on = !state().xe;
+        save({ xe: on ? '1' : '' });
+        b.setAttribute('aria-pressed', String(on));
+        if (!on) { if (chosen?.startsWith('tram:')) pick(null); stops = []; view?.stops(stops); return; }
+        if (!await loadStops()) return;
+        const near = nearestStop();
+        if (near) pick(near, true); else view?.nearStops();
+      });
       $('[data-whole]').addEventListener('click', () => { if (state().vung || state().khu) go({ vung: '', khu: '' }); view?.home(); });
       $('.vm').addEventListener('click', (e) => {
         const b = e.target.closest('button');
@@ -328,6 +359,7 @@ export async function mapPage() {
         if ('muc' in b.dataset) setKind(b.dataset.muc);
         else if ('kinds' in b.dataset) openKinds();
         else if (b.dataset.rooms) openRooms([...ads, ...(rooms ?? [])].find((p) => p.id === b.dataset.rooms));
+        else if (b.dataset.stopGo) { const p = stops.find((x) => x.id === b.dataset.stopGo); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
         else if (b.dataset.pick) { pick(b.dataset.pick, true); window.scrollTo({ top: 0, behavior: 'instant' }); }
         else if (b.dataset.go) { const p = places.find((x) => x.id === b.dataset.go); if (hasShops && p.source === 'store') logHit(p.id, 'direction'); openDirections({ lat: p.lat, lng: p.lng, name: p.name }); }
         else if ('unpick' in b.dataset) pick(null);
@@ -349,15 +381,19 @@ export async function mapPage() {
           if (!made || !mapBox.isConnected) return;
           view = made;
           $('.vm-wait')?.remove();
-          { const { vung, q } = state(); view.show(found, ads, { vung, q }); }
+          { const { vung, q, muc } = state(); view.show(found, ads, { vung, q, pins: muc === 'sauna' }); }
           if (here) view.here(here);
-          if (chosen) pick(chosen, true); else if (state().khu || state().vung || state().q) view.fit();
+          if (stops.length) view.stops(stops);
+          if (chosen) pick(chosen, true); else if (state().khu || state().vung || state().q) view.fit(); else if (state().muc === 'sauna') view.fit(mostSaunas);
         } catch (error) { console.error(error); if (mapBox.isConnected) tiles(false); }
       }
       if (parseHash().path !== PATH || parseHash().query.loai) { isNamed ||= Boolean(parseHash().query.loai); save({}); } // địa chỉ cũ thành địa chỉ mới
       paintPanel(false);
       update();
-      if (state().chon) pick(state().chon);
+      // Trạm đang chọn chỉ mở lại được sau khi đã tải dữ liệu xe buýt; chọn sớm quá thì địa chỉ mất mã trạm.
+      const chosenStop = state().xe && state().chon.startsWith('tram:');
+      if (state().xe) loadStops().then((ok) => { if (ok && chosenStop) pick(state().chon, true); });
+      if (state().chon && !chosenStop) pick(state().chon);
       start();
     },
   };
@@ -366,11 +402,14 @@ export async function mapPage() {
 /** Trang chi tiết chung. Cơ quan (#/co-quan/:id) và điểm tham quan (#/dia-diem/:id) đã có trang riêng nên không đi qua đây. */
 export async function mapPlacePage({ id }) {
   const demo = demoPlaces().find((p) => p.id === id);
-  const [found, place] = demo ? [] : await Promise.all([getStore(id), getPlace(id)]);
+  const sauna = hasSauna ? saunaPlaces().find((p) => p.id === id) : null;
+  const [found, place] = demo || sauna ? [] : await Promise.all([getStore(id), getPlace(id)]);
   const store = found && isMappable(found) ? found : null; // cùng điều kiện với bản đồ, mở bằng liên kết cũng không vòng qua được
   const top = { title: t('vm.title'), back: `#${PATH}` };
-  const p = demo ?? (store ? fromStore(store) : place && fromPlace(place));
-  if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'))}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
+  const p = demo ?? sauna ?? (store ? fromStore(store) : place && fromPlace(place));
+  if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'), ['#/ban-do', t('vm.title')])}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
+  // Nhận quán: nơi chưa có chủ thì mời chủ quán nhận; hỏi hỏng thì chỉ thiếu lời mời, trang vẫn chạy.
+  const claim = canClaim(p) ? await claimState(p.id).catch((error) => { console.warn(error); return null; }) : null;
   const sticker = place && await canStick(place).catch((error) => { console.warn(error); return false; }); // tem dán cửa; hỏi hỏng thì chỉ thiếu liên kết
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {
@@ -383,16 +422,21 @@ export async function mapPlacePage({ id }) {
       ${p.owner && html`<section class="card near-who"><a class="near-person" href="#/nguoi-dung/${p.owner.id}">${avatar(p.owner.name, '', p.owner.avatar)}<span><b>${p.owner.name}</b><small>${t('land.owner')}</small></span></a>${p.owner.id !== getUser()?.id && html`<button class="btn btn-primary btn-block" data-action="chat" data-user="${p.owner.id}">${icon('message-circle')}${t('land.chat', { name: p.owner.name })}</button>`}</section>`}
       ${p.isHome && html`<p class="notice">🏡 <span>${t('land.homeNote')}</span></p>`}${p.kind === 'chuyen-tien' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('land.moneyNote')}</span></p>`}
       ${p.about && html`<p class="place-about">${p.about}</p>`}
+      ${sauna && html`<p class="notice notice-warn">${icon('alert')}<span>${t('vm.saunaNote')}</span></p><p class="place-about">${t('vm.saunaSign')} <b lang="zh-Hant">${p.sign}</b></p>`}
       <div class="btn-row">${p.lat !== null && !(hasShops && p.isHome) && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}</div>
       <dl class="facts card law-facts">${fact(t('vm.groups'), p.groups.map((g) => t(`vm.group.${g}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('land.price'), p.price)}${fact(t('land.hours'), p.hours)}${fact(t('place.address'), p.address)}${fact(t('hours.today'), p.openingHours && todayHours(p.openingHours))}</dl>
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
       ${place && html`<nav class="card menu-list" aria-label="${t('menu.options')}">${sticker && html`<a href="#/to-roi/tem-ban-do/${p.id}">${icon('qr-code')}<span>${t('tem.link')}</span>${icon('chevron-right')}</a>`}<button data-action="report" data-type="place" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>
         ${getUser()?.role === 'admin' && html`<button data-action="ask-hide-place" data-id="${p.id}" data-name="${p.name}">${icon('x')}<span>${t('sug.hide')}</span>${icon('chevron-right')}</button>`}</nav>`}
+      ${claim && (claim.claimed ? html`<section class="card cl-ask" data-claimed><p>${icon('badge-check')}<span>${t('claim.taken')}</span></p>${claim.storeId && html`<a class="btn btn-quiet btn-block" href="#/cua-hang/${claim.storeId}">${icon('store')}${t('vm.openStore')}</a>`}</section>`
+        : html`<section class="card cl-ask" data-claim-ask><h2>${t(claim.mine?.status === 'pending' ? 'claim.waiting' : 'claim.ask')}</h2><p class="muted">${t(claim.mine?.status === 'pending' ? 'claim.askWaiting' : 'claim.askText')}</p>
+          <a class="btn ${claim.mine?.status === 'pending' ? 'btn-quiet' : 'btn-primary'} btn-block" href="#/nhan-quan/${p.id}">${icon('store')}${t(claim.mine?.status === 'pending' ? 'claim.see' : 'claim.mine')}</a>
+          ${(isDemo || getUser()?.role === 'admin') && html`<a class="btn btn-quiet btn-block" href="#/to-roi/moi-quan/${p.id}">${icon('qr-code')}${t('invq.link')}</a>`}</section>`)}
       ${demo && notice(t('vm.demoDetail'))}
       <div data-tips></div><section data-stops></section></div>`,
     mount(root) {
-      if (!demo) mountTips(root.querySelector('[data-tips]'), p);
+      if (!demo && !sauna) mountTips(root.querySelector('[data-tips]'), p);
       if (p.lat === null) return;
       const to = { lat: p.lat, lng: p.lng, name: p.name };
       root.querySelector('[data-spot]')?.addEventListener('click', () => openMap(to));

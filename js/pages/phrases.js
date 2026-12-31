@@ -1,18 +1,19 @@
 // Câu tiếng Quảng Đông (#/cau-noi): nghe, đọc theo, hoặc đưa chữ to cho người đối diện xem. Giọng đọc là giọng có sẵn trên máy, không gọi mạng.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html } from '../core/html.js';
 import { nearVi } from '../core/jyutping.js';
 import { PHRASES } from '../data/phrases.js';
 import { icon } from '../ui/icons.js';
 import { openSheet } from '../ui/overlay.js';
 import { topBar, chipLink } from '../ui/components.js';
+import { hasFeature } from '../core/config.js';
 
 const MEANING = { vi: 2, 'zh-CN': 3, en: 4 }[lang];
 const PATH = '/cau-noi';
 const talker = globalThis.speechSynthesis;
 /** Giọng Quảng Đông của máy; nhiều máy Android và Windows không có. */
-const voiceOf = () => talker?.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang)) ?? null;
-function speak(text) {
+export const voiceOf = () => talker?.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang)) ?? null;
+export function speak(text) {
   const voice = voiceOf();
   if (!voice) return;
   talker.cancel();
@@ -29,6 +30,7 @@ export async function phrasesPage(_, query = {}) {
   return {
     title: t('phrase.title'), nav: 'home',
     body: html`${topBar({ title: t('phrase.title') })}
+      ${hasFeature('quangMoiNgay') && html`<a class="tq-line" href="#/tieng-quang-moi-ngay">${icon('m-speak')}<span>${t('tq.line')}</span>${icon('chevron-right')}</a>`}
       <nav class="chips chips-scroll" aria-label="${t('phrase.groups')}">${PHRASES.map((g) => chipLink(t(`phrase.${g.id}`), g === group, PATH, { nhom: g.id }))}</nav>
       ${group.id === 'gap' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('phrase.sos')} <a href="tel:999">999</a> · <a href="tel:120">120</a></span></p>`}
       <p class="muted small">${t('phrase.how')}</p>

@@ -1,6 +1,6 @@
 // Tuyến và trạm xe buýt Macao: tải assets/data/bus.json một lần khi mở trang, rồi tìm ngay trên máy.
 // Đây là giờ THEO LỊCH. Không có vị trí xe hay phút chờ thật, nên không hàm nào ở đây được tính "còn mấy phút".
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { fold } from '../core/format.js';
 import { NAMES } from '../data/bus-names.js';
 import { PERIODS, CHANGES, toTraditional } from '../data/bus-text.js';
@@ -114,16 +114,16 @@ export const changesFor = (id, today) => CHANGES.filter((c) => c.routes.includes
 /** Tiêu đề thông báo có nhắc đúng số tuyến này không; bỏ qua số chỉ ngày, giờ, số lượng. */
 export const mentions = (title, id) => new RegExp(`(^|[^0-9A-Za-z])${id}(?![0-9A-Za-z]|\\s*(月|日|時|年|條|至|分|個|處|名|萬|期))`).test(title);
 
-const WALK = 550; // đi bộ tối đa tới trạm, mét đường chim bay
-const NEAR = 12;
+export const WALK = 550; // đi bộ tối đa tới trạm, mét đường chim bay
+const NEAR = 40; // trong tầm đi bộ có thể có hơn chục trạm (khu Horta e Costa)
 /* Tuyến đang chạy trước, rồi mới tới ít phải đi bộ và ít trạm. idle: có chặng ngoài giờ chạy. */
 const byHours = (trips, clock) => trips.map((x) => ({ ...x, idle: Boolean(clock) && ![x.route, x.next?.route].filter(Boolean).every((one) => runsAt(one, clock)) })).sort((a, b) => a.idle - b.idle || a.cost - b.cost);
-/** Tuyến đi thẳng, không chuyển xe: từ các trạm quanh điểm đi tới các trạm quanh điểm đến, đúng chiều, theo thứ tự trạm. clock ('HH:MM'): tuyến đang chạy lúc đó xếp trước. */
-export function directRoutes(bus, from, to, count = 5, clock = '') {
-  const around = (p) => nearest(bus, p, NEAR).filter((x) => x.far <= WALK);
-  const goals = new Map(around(to).map((x) => [x.stop, x.far]));
+/** Tuyến đi thẳng, không chuyển xe: từ các trạm quanh điểm đi tới các trạm quanh điểm đến, đúng chiều, theo thứ tự trạm. clock ('HH:MM'): tuyến đang chạy lúc đó xếp trước. walk: đi bộ tối đa quanh nơi đi, quanh nơi đến (mét). */
+export function directRoutes(bus, from, to, count = 5, clock = '', walk = [WALK, WALK]) {
+  const around = (p, most) => nearest(bus, p, NEAR).filter((x) => x.far <= most);
+  const goals = new Map(around(to, walk[1]).map((x) => [x.stop, x.far]));
   const best = new Map();
-  around(from).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => {
+  around(from, walk[0]).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => {
     route.dirs[dir].stops.forEach((s, i) => {
       if (i <= seq || !goals.has(s)) return;
       const trip = { route, dir, bay, seq, on: stop, off: s, walkOn: far, walkOff: goals.get(s), stops: i - seq };
@@ -135,11 +135,11 @@ export function directRoutes(bus, from, to, count = 5, clock = '') {
 }
 const CHANGE = 150; // đi bộ tối đa giữa hai trạm khi đổi xe, mét
 /** Đi hai tuyến, đổi xe một lần: dùng khi không có tuyến đi thẳng. Mỗi cặp tuyến chỉ giữ cách ít phải đi bộ và ít trạm nhất. */
-export function transferRoutes(bus, from, to, count = 3, clock = '') {
-  const around = (p) => nearest(bus, p, NEAR).filter((x) => x.far <= WALK);
+export function transferRoutes(bus, from, to, count = 3, clock = '', walk = [WALK, WALK]) {
+  const around = (p, most) => nearest(bus, p, NEAR).filter((x) => x.far <= most);
   // Chặng hai: từ mỗi trạm, những tuyến còn đi tới trạm gần nơi đến.
   const onward = new Map();
-  around(to).forEach(({ stop: off, far }) => off.routes.forEach(({ route, dir, seq }) => {
+  around(to, walk[1]).forEach(({ stop: off, far }) => off.routes.forEach(({ route, dir, seq }) => {
     route.dirs[dir].stops.slice(0, seq).forEach((s, i) => {
       if (!onward.has(s)) onward.set(s, new Map());
       const cost = (seq - i) * 90 + far;
@@ -151,7 +151,7 @@ export function transferRoutes(bus, from, to, count = 3, clock = '') {
   const known = new Map();
   const meets = (a, b) => { const key = `${a.id}>${b.id}`; if (!known.has(key)) known.set(key, meet(a, b)); return known.get(key); };
   const best = new Map();
-  around(from).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => route.dirs[dir].stops.forEach((s, i) => {
+  around(from, walk[0]).forEach(({ stop, far }) => stop.routes.forEach(({ route, dir, seq, bay }) => route.dirs[dir].stops.forEach((s, i) => {
     if (i <= seq) return;
     changes(s).forEach(([x, m]) => onward.get(x).forEach((next) => {
       if (next.route === route || !meets(route, next.route)) return;

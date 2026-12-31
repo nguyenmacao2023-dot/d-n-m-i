@@ -1,6 +1,6 @@
 // Lọc, sắp xếp và trạng thái giờ mở của "Macao về đêm". Địa điểm du lịch đã có ở places.js được dùng lại, không chép.
 import { fold } from '../core/format.js';
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { areaName } from '../core/config.js';
 import { isOpen, closingAt } from '../core/hours.js';
 import { macaoDay } from '../core/event-time.js';
@@ -25,7 +25,7 @@ const venue = (v) => ({
   text: pick(v.about), href: `#/macao-ve-dem/${v.id}`, photo: null,
 });
 const shared = (p) => ({
-  id: p.id, shared: true, cats: SHARED[p.id] ?? ['du-lich'], kind: 'tham-quan', title: p.name, sub: p.names.zh === p.name ? '' : p.names.zh, name: p.names.en, zh: p.names.zh,
+  id: p.id, shared: true, status: 'checked', cats: SHARED[p.id] ?? ['du-lich'], kind: 'tham-quan', title: p.name, sub: p.names.zh === p.name ? '' : p.names.zh, name: p.names.en, zh: p.names.zh,
   area: p.area, lat: p.lat, lng: p.lng, text: p.about, address: p.address ?? ['', ''], href: `#/dia-diem/${p.id}`, photo: p.photo?.small ?? null, hours: null, checked: p.checked,
 });
 /** Mỗi nơi đúng một bản ghi dù thuộc nhiều nhóm. */

@@ -147,3 +147,17 @@ test('đọc ảnh chụp mà AI không nhìn được thì báo lỗi, không v
   assert.deepEqual(await ask({ ...SHOT_BODY, text: 'phong o taipa 2800' }), { status: 502, body: { code: 'ai_failed' } });
   assert.equal(aiCalls(), 1);
 });
+
+test('máy chủ tự bỏ số điện thoại khỏi chữ gõ, câu trả lời và bản viết trước, dù web (bản cũ, hay người gọi thẳng) chưa bỏ', async () => {
+  reset();
+  const phones = ['6655 1203', 'sau sau nam nam mot hai khong ba', 'sáu mươi sáu năm mươi lăm mười hai không ba', '+84 912 345 678'];
+  for (const phone of phones) {
+    const r = await ask({ text: `ban hoc cu 100 o taipa goi ${phone} nha`, facts: [{ label: 'Liên hệ', value: phone }, { label: 'Giá', value: '100 MOP' }], previous: { title: `Bàn học ${phone}`, description: `Gọi ${phone} nhé, giá 1.200.000` }, categories: [{ slug: 'thanh-ly', name: 'Thanh lý', fields: [] }] });
+    assert.equal(r.status, 200, phone);
+    const sent = JSON.parse(calls.find((c) => c.url.includes('xai247')).init.body).messages[1].content;
+    assert.doesNotMatch(sent, /1203|khong ba|không ba|345 678|Liên hệ/, phone);
+    assert.match(sent, /ban hoc cu 100 o taipa goi\s+nha/, phone);
+    assert.match(sent, /Giá: 100 MOP/);
+    assert.match(sent, /giá 1\.200\.000/);
+  }
+});

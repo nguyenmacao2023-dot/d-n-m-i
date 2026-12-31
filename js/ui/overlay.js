@@ -38,9 +38,23 @@ export function openSheet(title, body, kind = '') {
   }
   return el;
 }
-export const closeSheet = () => { if (sheet().open) sheet().close(); };
+let closed = { at: 0, x: -99, y: -99 };
+let lastTap = { x: -99, y: -99 };
+export const closeSheet = () => { if (sheet().open) { sheet().close(); closed = { at: Date.now(), ...lastTap }; } };
+/** Bấm đúp nút ở đáy bảng: lần đầu đã đóng bảng, lần hai rơi trúng thanh dưới (hay nút nằm sau) và đưa người ta sang trang khác. Bỏ lần hai nếu nó tới ngay và đúng chỗ cũ. */
+function swallowSecondTap() {
+  document.addEventListener('click', (e) => {
+    // Cú thừa của bấm đúp là cú ngay kế tiếp và trùng cả hai chỗ: chỗ đã đóng bảng, chỗ vừa bấm. Có bấm nơi khác xen giữa, hay bấm nhanh một nút khác, là chủ ý. Chỉ bỏ một cú.
+    const near = (p) => Math.hypot(e.clientX - p.x, e.clientY - p.y) < 24;
+    const again = Date.now() - closed.at < 450 && e.clientX + e.clientY > 0 && near(closed) && near(lastTap);
+    lastTap = { x: e.clientX, y: e.clientY };
+    if (again) closed.at = 0;
+    if (again) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+}
 
 export function initOverlay() {
+  swallowSecondTap();
   sheet().addEventListener('click', (e) => { if (e.target === sheet()) closeSheet(); });
   sheet().addEventListener('close', () => { if (!sheet().open) sheet().innerHTML = ''; }); // sự kiện này tới muộn: bảng khác có thể đã mở ngay sau đó
 }

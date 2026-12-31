@@ -1,7 +1,7 @@
 // Câu nào Sen đáp ngay trên máy, câu nào phải để AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, isEmergency, phraseAsked, itemWanted, busAsked, officeAsked, taskAsked, teaseAsked, suggestAsked, saidYes, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
+import { newsAbout, ratesAsked, quickTopic, dataKind, parseMoney, filtersOf, pageToOpen, pickNumber, postsAsked, isEmergency, phraseAsked, itemWanted, nightBusAsked, busAsked, officeAsked, taskAsked, teaseAsked, suggestAsked, saidYes, paperAsked, briefAsked, inboxAsked, spokenNumbers, inDespair, sayAgain, refine, countdownTo, sum } from '../js/core/sen-nhanh.js';
 
 
 test('câu quen khớp đúng việc, có dấu hay không dấu', () => {
@@ -41,6 +41,9 @@ test('khẩn cấp, tiếng Quảng, tìm đồ, xe buýt, cơ quan', () => {
   assert.equal(phraseAsked('bao nhiêu tiền nói bằng tiếng quảng thế nào'), 'bao nhieu tien');
   assert.equal(phraseAsked('cảm ơn nha'), null);
   assert.equal(itemWanted('Có ai bán tủ lạnh cũ không?'), 'tủ lạnh');
+  assert.equal(itemWanted('mình muốn mua nồi cơm điện cũ, có ai bán không'), 'nồi cơm điện');
+  assert.equal(itemWanted('cần mua tủ lạnh cũ có ai bán không'), 'tủ lạnh');
+  assert.equal(itemWanted('mình mới qua cần mua tủ lạnh nhỏ, có ai bán không'), 'tủ lạnh');
   assert.equal(itemWanted('mình muốn mua xe đạp'), 'xe đạp');
   for (const q of ['mình muốn bán tủ', 'ai bán', 'mở bản đồ']) assert.equal(itemWanted(q), null, q);
   for (const q of ['có ai bán tủ lạnh không', 'cần mua máy lạnh không']) assert.equal(dataKind(q), null, q);
@@ -94,8 +97,24 @@ test('các dạng câu tra cứu dặn AI dùng đều được hiểu', async (
   const source = await readFile(new URL('../supabase/functions/sen/index.ts', import.meta.url), 'utf8');
   const forms = [...source.match(/^look: .*$/m)[0].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\[([^\]/]+)[^\]]*\]/g, '$1'));
   assert.ok(forms.length > 12);
-  for (const q of forms) assert.ok(isEmergency(q) || suggestAsked(q) || phraseAsked(q) || busAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q), q);
+  for (const q of forms) assert.ok(postsAsked(q) || newsAbout(q) || ratesAsked(q) || isEmergency(q) || suggestAsked(q) || phraseAsked(q) || busAsked(q) || nightBusAsked(q) || taskAsked(q) || inboxAsked(q) || paperAsked(q) || officeAsked(q) || itemWanted(q) || countdownTo(q) || parseMoney(q) || dataKind(q) || wantedPlace(q) || tripAsked(q) || eventsAsked(q) || newsAsked(q), q);
+  for (const [q, known] of [['quán phở ở đâu', wantedPlace], ['đi từ cửa khẩu tới Venetian bằng xe gì', tripAsked], ['xe buýt số 26A mấy giờ hết', busHoursAsked], ['sự kiện sắp tới', eventsAsked], ['báo mèo có gì mới', newsAsked]]) assert.ok(forms.includes(q) && known(q), `AI chưa được dặn nhờ tra: ${q}`);
+  for (const q of ['cuối tuần trời thế nào', 'có bão không', 'việc làm phụ bếp']) assert.ok(forms.includes(q), `AI chưa được dặn nhờ tra: ${q}`);
+  assert.deepEqual([weatherWhen('cuối tuần trời thế nào'), weatherWhen('có bão không')], ['weekend', 'storm']);
   for (const q of forms) assert.ok(!pageToOpen(q) && !pickNumber(q), q);
+});
+
+test('hỏi tin tức về một chuyện: lấy đúng chữ để tìm trong Báo Mèo', () => {
+  for (const [q, want] of [['có tin gì về bão không', ['bão']], ['báo mèo viết gì về lương tối thiểu', ['lương', 'tối', 'thiểu']], ['tin về thẻ xanh', ['thẻ', 'xanh']], ['nghe nói gì về tăng giá xe buýt chưa', ['tăng', 'giá', 'xe', 'buýt']], ['tin về bão', ['bão']]]) assert.deepEqual(newsAbout(q), want, q);
+  for (const q of ['báo mèo có gì mới', 'tin của mình đâu', 'đăng tin về đâu', 'có tin gì mới không', 'gửi tiền về nhà', 'tin nhắn về chưa']) assert.equal(newsAbout(q), null, q);
+});
+
+test('đổi tiền ra peso Philippines, rupiah Indonesia', () => {
+  assert.deepEqual(parseMoney('500 pataca bằng bao nhiêu peso'), { amount: 500, from: 'MOP', to: 'PHP' });
+  assert.deepEqual(parseMoney('1000 pataca bằng bao nhiêu rupiah'), { amount: 1000, from: 'MOP', to: 'IDR' });
+  assert.deepEqual(parseMoney('1 pataca bằng bao nhiêu rupiah'), { amount: 1, from: 'MOP', to: 'IDR' });
+  assert.deepEqual(parseMoney('đổi 2000 mop ra php'), { amount: 2000, from: 'MOP', to: 'PHP' });
+  assert.deepEqual(parseMoney('500 pataca bằng bao nhiêu tiền Việt'), { amount: 500, from: 'MOP', to: 'VND' });
 });
 
 test('câu trên nút gợi ý phải được hiểu đúng', () => {
@@ -150,6 +169,97 @@ test('trêu Sen, xin gợi ý, đồng ý lời rủ', () => {
   for (const q of ['làm gì khi bị nợ lương', 'chán việc này rồi muốn đổi việc', 'đi đâu để gia hạn visa']) assert.ok(!suggestAsked(q), q);
   for (const q of ['ừ', 'ok sen', 'được đi em', 'Ừ tìm đi', 'có']) assert.ok(saidYes(q), q);
   for (const q of ['không', 'có phòng trọ không', 'thôi', 'ừ mà cái này là gì']) assert.ok(!saidYes(q), q);
+});
+
+// Những câu Sen từng đáp lạc khi thử 161 câu (28/12/2026).
+const { isSure, wantedPlace, tripAsked, busHoursAsked, weatherWhen, eventsAsked, newsAsked, timeInVietnam, jobWanted } = await import('../js/core/sen-nhanh.js');
+
+test('câu có thêm chuyện khác thì không đáp vội: để AI đọc', () => {
+  for (const q of ['thời tiết hà nội hôm nay', 'hồng kông có mưa không', 'có việc phục vụ nhà hàng không', 'tìm việc dọn dẹp khách sạn', 'quán ăn nào cho nợ tiền', 'phòng trọ bị dột thì sao', 'thời tiết này nên mặc gì', 'nghỉ lễ có được trả lương gấp đôi không']) {
+    const kind = dataKind(q);
+    assert.ok(!kind || !isSure(q, kind), `${q} (${kind})`);
+  }
+  for (const q of ['thời tiết thế nào', 'trời hôm nay thế nào', 'hôm nay có mưa không', 'mai có mưa không', 'nay có lễ tết gì không', 'ở gần đây có quan ăn nào không', 'có trọ gì không', 'bạn ơi có việc làm không', 'kiếm phòng trọ rẻ rẻ', 'có phòng trọ ở Taipa dưới 3.000 không', 'đói quá ăn gì giờ', 'hôm nay âm lịch ngày mấy', 'muốn ở ghép', 'kiem viec lam them', 'chào sen', 'mấy giờ rồi', 'còn nữa không']) {
+    const kind = dataKind(q);
+    assert.ok(kind && isSure(q, kind), `${q} (${kind})`);
+  }
+});
+test('việc làm có chữ "nhà hàng" vẫn là hỏi việc, không phải hỏi quán ăn', () => {
+  for (const q of ['có việc phục vụ nhà hàng không', 'tìm việc phụ bếp quán ăn', 'xin việc nhà hàng']) assert.equal(dataKind(q), 'job', q);
+  assert.equal(dataKind('nhà hàng nào ngon'), 'food');
+});
+test('hỏi một loại nơi chốn: ra đúng loại, không ra danh sách quán chung chung', () => {
+  for (const [q, id] of [['quán phở ở đâu ngon', 'viet'], ['bún bò huế ở đâu', 'viet'], ['quán việt nam gần đây', 'viet'], ['trà sữa ở đâu', 'cafe'], ['quán cà phê nào đẹp', 'cafe'], ['chùa nào gần đây', 'temple'], ['nhà thờ ở đâu', 'church'], ['siêu thị ở đâu', 'market'], ['đi chợ ở đâu', 'market'],
+    ['bệnh viện nào gần đây', 'hospital'], ['trạm y tế ở đâu', 'hospital'], ['công viên gần đây', 'park'], ['rạp phim ở đâu', 'cinema'], ['chỗ nào chụp hình đẹp', 'view'], ['dẫn con đi chơi đâu', 'family'], ['bảo tàng nào hay', 'museum'], ['cắt tóc nam ở đâu', 'beauty'], ['sửa điện thoại ở đâu', 'repair']]) assert.equal(wantedPlace(q)?.id, id, q);
+  for (const q of ['cách nấu phở bò', 'mình thích ăn phở', 'tôi chưa ăn cơm', 'bạn chưa đi đâu', 'phố nào đẹp', 'đi chùa có cần mặc áo dài không', 'bán quán phở', 'quán phở nào tuyển người', 'công viên mấy giờ đóng cửa', 'bị bệnh viện tính tiền sai thì đi đâu']) assert.equal(wantedPlace(q), null, q);
+});
+test('hỏi đường đi xe: nhận ra nơi đi, nơi đến', () => {
+  assert.deepEqual(tripAsked('đi từ cam lùng tới venetian bằng xe gì'), { from: 'cam lùng', to: 'venetian' });
+  assert.deepEqual(tripAsked('bus nào đi từ cửa khẩu ra taipa'), { from: 'cửa khẩu', to: 'taipa' });
+  assert.deepEqual(tripAsked('từ hắc sao bản đi cotai xe số mấy'), { from: 'hắc sao bản', to: 'cotai' });
+  assert.deepEqual(tripAsked('đi sân bay bằng xe gì'), { from: '', to: 'sân bay' });
+  assert.deepEqual(tripAsked('sân bay đi xe gì'), { from: '', to: 'sân bay' });
+  assert.deepEqual(tripAsked('ra bến phà taipa đi xe buýt số mấy'), { from: '', to: 'bến phà taipa' });
+  for (const q of ['đi xe buýt trả tiền sao', 'xe buýt 26A đi đâu', 'mua xe đạp ở đâu', 'từ mai mình nghỉ', 'đi làm bằng xe máy có cần bằng không']) assert.equal(tripAsked(q), null, q);
+});
+test('giờ chạy của tuyến, thời tiết đúng ngày được hỏi, bão, giờ Việt Nam', () => {
+  for (const q of ['tuyến 26a mấy giờ hết xe', 'xe buýt 3 chạy tới mấy giờ', 'chuyến cuối của tuyến 25 mấy giờ', 'tuyến 33 mấy giờ có xe']) assert.ok(busHoursAsked(q), q);
+  for (const q of ['tuyến 26a đi đâu', 'xe buyt 3 co chay khong']) assert.ok(!busHoursAsked(q), q);
+  for (const [q, when] of [['thời tiết thế nào', 'now'], ['mai có mưa không', 'tomorrow'], ['ngày mai trời thế nào', 'tomorrow'], ['cuối tuần này trời thế nào', 'weekend'], ['mấy ngày tới có mưa không', 'days'], ['tuần này thời tiết sao', 'days'], ['bão số mấy rồi', 'storm'], ['hôm nay có bão không', 'storm']]) {
+    assert.equal(weatherWhen(q), when, q);
+    assert.equal(dataKind(q), 'weather', q);
+    assert.ok(isSure(q, 'weather'), q);
+  }
+  for (const q of ['việt nam mấy giờ', 'bây giờ ở việt nam là mấy giờ rồi']) assert.ok(timeInVietnam(q), q);
+  assert.ok(!timeInVietnam('mấy giờ rồi'));
+});
+test('đếm ngày: "ngày nào", "ngày mấy" cũng được', () => {
+  assert.equal(countdownTo('tết năm nay ngày nào'), 'lny-1');
+  assert.equal(countdownTo('trung thu ngày mấy'), 'mid-autumn');
+  assert.equal(countdownTo('giỗ tổ hùng vương là ngày nào'), 'hung-kings');
+});
+test('hỏi sự kiện, hỏi tin mới', () => {
+  for (const q of ['sự kiện sắp tới', 'hôm nay macau có gì vui', 'cuối tuần có sự kiện gì không', 'macao có lễ hội gì']) assert.ok(eventsAsked(q), q);
+  for (const q of ['có tin gì mới không', 'báo mèo hôm nay có gì', 'tin tức hôm nay', 'đọc báo mèo đi']) assert.ok(newsAsked(q), q);
+  for (const q of ['có tin nhắn mới không', 'tin của mình đâu', 'hôm nay có gì', 'pháo hoa mấy giờ']) assert.ok(!eventsAsked(q) && !newsAsked(q), q);
+});
+test('sen kể chuyện ma thì không lấy chuyện cười soạn sẵn', () => {
+  assert.equal(dataKind('kể chuyện ma đi'), null);
+  assert.equal(dataKind('kể chuyện vui đi'), 'joke');
+});
+
+test('hỏi việc có nói nghề: lấy đúng tên nghề, còn dấu', () => {
+  for (const [q, want] of [['việc làm phụ bếp', 'phụ bếp'], ['việc làm lái máy bay', 'lái máy bay'], ['có việc phục vụ nhà hàng không', 'phục vụ nhà hàng'], ['tìm việc dọn dẹp khách sạn ở cotai', 'dọn dẹp khách sạn'], ['có việc bảo vệ lương cao không', 'bảo vệ'], ['kiếm việc làm thêm', ''], ['có việc làm gì không', '']]) assert.equal(jobWanted(q), want, q);
+});
+
+test('câu hay gặp mà trước đây trả lời lạc', () => {
+  assert.deepEqual(parseMoney('đổi 5000 đô macau ra tiền việt'), { amount: 5000, from: 'MOP', to: 'VND' });
+  assert.deepEqual(parseMoney('hôm nay tiền đô bao nhiêu'), { amount: 1, from: 'USD', to: 'VND' });
+  assert.deepEqual(parseMoney('tỷ giá pataca hôm nay bao nhiêu'), { amount: 1, from: 'MOP', to: 'VND' });
+  for (const q of ['gửi tiền về nhà phí bao nhiêu', 'bao nhiêu tiền một đô', 'tủ lạnh này bao nhiêu tiền']) assert.equal(parseMoney(q)?.amount === 1 && parseMoney(q).from !== 'USD', false, q);
+  for (const q of ['đi xe buýt trả tiền sao', 'tim viec dọn dẹp khách sạn', 'cái này bao nhiêu tiền dịch sang tiếng quảng']) assert.equal(quickTopic(q), null, q);
+  assert.equal(quickTopic('xem xe buýt ở đâu'), 'bus');
+  assert.equal(phraseAsked('cái này bao nhiêu tiền dịch sang tiếng quảng'), 'cai nay bao nhieu tien');
+  for (const q of ['co phong nao o taipa khong', 'phòng dưới 2500 có không']) { assert.equal(dataKind(q), 'room', q); assert.ok(isSure(q, 'room'), q); }
+  for (const q of ['phòng khám nào gần đây', 'có phòng gym không']) assert.ok(!(dataKind(q) === 'room' && isSure(q, 'room')), q);
+  for (const q of ['đi chơi đâu cuối tuần', 'ở macau có chỗ nào chơi vui', 'cuối tuần đi đâu chơi']) assert.equal(wantedPlace(q)?.id, 'fun', q);
+  assert.equal(wantedPlace('dẫn con đi chơi đâu')?.id, 'family');
+  assert.equal(wantedPlace('đi chơi với bạn vui quá'), null);
+});
+
+test('loại chỗ kèm tên khu, không có chữ "đâu": vẫn là hỏi chỗ; kể chuyện thì không', () => {
+  assert.equal(wantedPlace('quán phở ở coloane')?.id, 'viet');
+  assert.equal(wantedPlace('nhà thờ ở taipa')?.id, 'church');
+  for (const q of ['mẹ mình mở quán phở ở coloane', 'mình ở coloane', 'hôm qua đi nhà thờ ở coloane về mệt quá', 'bán quán phở ở coloane']) assert.equal(wantedPlace(q), null, q);
+  assert.equal(wantedPlace('quán phở ở'), null);
+});
+
+test('tỷ giá hôm nay, chỗ bán món gì', async () => {
+  const { ratesAsked } = await import('../js/core/sen-nhanh.js');
+  for (const q of ['tỷ giá hôm nay', 'ty gia hnay', 'tỷ giá tiền việt', 'tỉ giá mop bữa nay sao']) assert.ok(ratesAsked(q), q);
+  for (const q of ['xem tỷ giá ở đâu', 'tỷ giá là gì', 'tỷ giá có lên nữa không', 'app có tỷ giá không']) assert.ok(!ratesAsked(q), q);
+  for (const [q, id] of [['bánh mì việt nam bán ở đâu', 'viet'], ['chỗ nào bán rau việt nam', 'grocer'], ['ở đâu có bán bún', 'viet']]) assert.equal(wantedPlace(q)?.id, id, q);
+  for (const q of ['mình bán phở ở taipa', 'bán xe ở đâu cho lẹ', 'muốn bán bún thì đăng chỗ nào']) assert.equal(wantedPlace(q), null, q);
 });
 
 test('đổi tiền: "500k" là tiền Việt, "2tr5" và "2 triệu 5" là hai triệu rưỡi', () => {

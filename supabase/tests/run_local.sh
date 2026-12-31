@@ -51,7 +51,7 @@ for f in $quick; do sql -1 -f "$here/proposals/$f.sql"; done
 check "$here/proposals/quick_posts_test.sql"
 sql -f "$here/proposals/quick_posts_rollback.sql"; shape > "$dir/sau"
 if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
-# Production đang có thêm: tài khoản người gửi, AI viết ngay. anonymous_posts và quick_posts_handover chưa có bài thử ở đây.
+# Production đang có thêm: tài khoản người gửi, AI viết ngay. quick_posts_handover chưa có bài thử ở đây; anonymous_posts thử ở cuối, trên bản da_du.
 goc_cu=$goc; db=da_co_nhanh; fresh; for f in $quick quick_posts_account quick_posts_ai; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_nhanh
 db=quick_posts_push; echo "--- $db"; try_one
 db=da_co_bao; fresh; for f in quick_posts_push quick_posts_answer quick_posts_push_ask; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_bao
@@ -63,6 +63,7 @@ db=merchant_pages; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=near_say_safe; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=no_cu; echo "--- $db (đã áp dụng ngày 28/12/2026)"; try_one
 db=co_merchant; fresh; sql -f "$here/proposals/merchant_pages.sql"; goc=co_merchant; db=boost_4h; echo "--- $db"; try_one
+for db in link_limit voice_limit sen_wrong anh_noi; do echo "--- $db"; try_one; done
 goc=$goc_bao
 db=da_co_tach; fresh; sql -f "$here/proposals/quick_posts_split_text.sql"; goc=da_co_tach; db=quick_posts_place; echo "--- $db"; try_one
 # Sửa lỗi soát ngày 30/12/2026: chạy trên bản có đủ mọi phần nó đụng tới.
@@ -70,7 +71,55 @@ goc=co_merchant; db=da_du; fresh; for f in near_say_safe no_cu boost_4h quick_po
 goc=da_du; db=soat_loi_1230; echo "--- $db"; try_one
 for f in quanh_day ban_do_dong near_say_safe no_cu boost_4h quick_posts_skip quick_posts_place; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # bản vá không làm hỏng bài thử cũ
 goc=da_du; db=quick_posts_resend; echo "--- $db"; try_one
+# Chuông Telegram cho quản trị viên (chưa áp dụng ở đâu): thêm một trigger trên messages, chạy trên bản có đủ mọi phần của chat.
+goc=da_du; db=chuong_telegram; echo "--- $db (đã áp dụng ngày 31/12/2026)"; try_one
+# Bot hỗ trợ: cần chuông Telegram có trước (dùng chung khóa).
+goc=da_du; db=da_chuong; fresh; sql -f "$here/proposals/chuong_telegram.sql"; goc=da_chuong; db=bot_ho_tro; echo "--- $db (bản thử đã áp dụng ngày 31/12/2026)"; try_one; goc=da_du
+db=bot_ho_tro_mo_dau; echo "--- $db"; try_one
+# Lương quy về tháng (chưa áp dụng ở đâu): chạy trên bản có tìm kiếm đã lưu, vì nó thay hàm fits_search.
+goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
+for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ
+# Kiểm tra lừa đảo (chưa áp dụng ở đâu): bảng và hàm mới, không đụng phần sẵn có.
+goc=da_du; db=scam_reports; echo "--- $db (chưa áp dụng)"; try_one
+# Trang quán và báo cáo tuần (chưa áp dụng ở đâu): nhận quán trên bản đồ (bảng và hàm mới), và ngôn ngữ của người xem cửa hàng (thêm một cột, một hàm).
+goc=da_du; for db in nhan_quan bao_cao_quan; do echo "--- $db (chưa áp dụng)"; try_one; done
+goc=co_merchant; fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/merchant_pages_test.sql"; goc=da_du # cột mới không làm hỏng bài thử số liệu cũ
+# Thực đơn nhiều thứ tiếng (chưa áp dụng ở đâu): bảng và hàm mới, không đụng phần sẵn có.
+goc=da_du; db=thuc_don; echo "--- $db (chưa áp dụng)"; try_one
+# Lương thật của nghề mình (chưa áp dụng ở đâu): một bảng kín và bốn hàm mới, không đụng phần sẵn có.
+goc=da_du; db=luong_nghe; echo "--- $db (chưa áp dụng)"; try_one
+# Biên bản nhận phòng, mức 2 (chưa áp dụng ở đâu): ba bảng và kho ảnh riêng tư mới, không đụng phần sẵn có.
+goc=da_du; db=bien_ban_phong; echo "--- $db (chưa áp dụng)"; try_one
+# Đợt chuẩn bị ngày 30/12/2026, chưa chạy ở đâu: dấu xác minh, tên thành viên với khách, chỉ mục sắp xếp. Mỗi tệp thử riêng trên bản da_du.
+for db in badge_reset authors_private listing_sort_indexes; do echo "--- $db"; try_one; done
+# authors_private không làm hỏng bài thử gốc. Bỏ hai tệp có mục bản vá CỐ Ý đổi, phải sửa theo khi bản vá vào database gốc:
+# 95_avatars (khách không còn thấy ảnh của người chưa đăng gì) và 99g (danh sách hàm private mở cho thành viên có thêm guest_sees_author).
+goc=sach; db=kin_ten; fresh; sql -f "$here/proposals/authors_private.sql"
+for f in "$here"/tests/[1-9]*_test.sql; do case "$f" in *95_avatars*|*99g_*) continue;; esac; check "$f"; done
+# Đăng ẩn danh: anonymous_posts.sql (staging đã có, Production chưa), rồi bản bịt lỗ anonymous_posts_kin.sql chạy trên bản đã có tệp trước.
+goc=da_du; db=anonymous_posts; echo "--- $db"; try_one
+db=co_an_danh; fresh; sql -f "$here/proposals/anonymous_posts.sql"; goc=co_an_danh; db=anonymous_posts_kin; echo "--- $db"; try_one
+fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/anonymous_posts_test.sql" # có bản bịt lỗ thì bài thử của tệp gốc vẫn đạt
+echo '--- đợt 30/12 cùng lúc: năm tệp trên một database, rồi hoàn tác theo thứ tự ngược'
+dot='badge_reset authors_private listing_sort_indexes anonymous_posts anonymous_posts_kin'
+goc=da_du; db=dot_3012; fresh; shape > "$dir/truoc"; for f in $dot; do sql -f "$here/proposals/$f.sql"; done
+goc=dot_3012; for f in $dot quick_posts_resend; do db=thu_chung; fresh; [ $f = quick_posts_resend ] && sql -f "$here/proposals/$f.sql"; check "$here/proposals/${f}_test.sql"; done
+db=dot_3012; for f in anonymous_posts_kin anonymous_posts listing_sort_indexes authors_private badge_reset; do sql -f "$here/proposals/${f}_rollback.sql"; done; shape > "$dir/sau"
+if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
 goc=$goc_cu
+echo '--- video (bảng và hàm mới)'; db=video; goc=da_co; fresh; shape > "$dir/truoc"
+sql -f "$here/proposals/video.sql"; check "$here/proposals/video_test.sql"
+sql -f "$here/proposals/video_rollback.sql"; shape > "$dir/sau"
+if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác chưa sạch'; bad=1; fi
+# Hai bản vá tiếp theo cho tệp đã chạy trên staging.
+goc=da_co; db=da_co_video; fresh; sql -f "$here/proposals/video.sql"; goc=da_co_video; db=video_han_muc; echo "--- $db"; try_one
+goc=co_merchant; db=da_co_link; fresh; sql -f "$here/proposals/link_limit.sql"; goc=da_co_link; db=link_limit_hoa; echo "--- $db"; try_one
+fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/link_limit_test.sql" # bản vá không làm hỏng bài thử cũ
+goc=da_du; db=da_co_anh; fresh; for f in soat_loi_1230 anh_noi; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_anh; db=anh_noi_khoa; echo "--- $db"; try_one
+# Thông báo đẩy tiếng Indonesia (chưa áp dụng ở đâu): chỉ nới ràng buộc ngôn ngữ của bảng máy nhận thông báo.
+goc=da_du; db=push_lang_id; echo "--- $db (chưa áp dụng)"; try_one
+# Nơi nói tiếng của bạn (chưa áp dụng ở đâu): hai bảng và năm hàm mới cho "tiếng nói được ở đây", không đụng phần sẵn có.
+goc=da_du; db=noi_tieng; echo "--- $db (chưa áp dụng)"; try_one
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

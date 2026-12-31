@@ -1,9 +1,9 @@
 // Chơi với Sen: cho ăn, vuốt ve, ném cuộn len, đố vui tiếng Quảng. Chạy hẳn trên máy, không điểm thưởng, không xếp hạng.
-import { t, lang } from '../core/i18n.js';
+import { t, dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { html } from '../core/html.js';
 import { PHRASES } from '../data/phrases.js';
 import { openSheet } from './overlay.js';
-import { speakText, canSpeak } from './speak.js';
+import { speakText, canPhoneSpeak } from './speak.js';
 import { live } from './cat.js';
 import { play, muted, setMuted } from './sound.js';
 
@@ -124,7 +124,7 @@ function quiz() {
   while (wrong.size < 2) { const p = pick(all); if (meaning(p) !== meaning(right)) wrong.add(meaning(p)); }
   const options = [meaning(right), ...wrong].sort(() => Math.random() - 0.5);
   const el = sheet(t('sen.play.quiz'), html`<div class="sen-stage" aria-hidden="true"></div>
-    <div class="sen-card"><b lang="zh-HK">${right[0]}</b><span>${right[1]}</span>${canSpeak() && html`<button type="button" class="btn btn-quiet" data-say>🔊 ${t('sen.listen')}</button>`}</div>
+    <div class="sen-card"><b lang="zh-HK">${right[0]}</b><span>${right[1]}</span>${canPhoneSpeak() && html`<button type="button" class="btn btn-quiet" data-say>🔊 ${t('sen.listen')}</button>`}</div>
     <p class="sen-hint" role="status">${t('sen.play.question')}</p>
     ${options.map((o) => html`<button type="button" class="btn btn-quiet btn-block sen-option" data-ok="${o === meaning(right) ? '1' : '0'}">${o}</button>`)}
     <button type="button" class="btn btn-primary btn-block" data-next hidden>${t('sen.play.next')}</button>`);

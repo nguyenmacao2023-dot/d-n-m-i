@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance as away } from '../core/format.js';
 import { topBar, photo, notFound, badge } from '../ui/components.js';
 import { buildHash, parseHash, replaceRoute, openedCount, keepCount } from '../core/router.js';
 import { OFFICES, TYPES, SOS_LINES, STALE_DAYS, CHECKED, getOffice, findOffices } from '../data/gov-places.js';
@@ -23,7 +23,6 @@ const TONE = { papers: 'blue', stay: 'gold', work: 'orange', doctor: 'red', er: 
 const areaLabel = (id) => (id === 'other' ? t('evt.area.other') : areaName(id));
 const zhLang = raw('lang="zh-Hant"');
 const old = (day) => (Date.parse(macaoDay()) - Date.parse(day)) / 864e5 > STALE_DAYS;
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', lang === 'vi' ? ',' : '.')} km`);
 const dial = (n) => `tel:${n.length > 4 ? '+853' : ''}${n.replace(/\D/g, '')}`;
 const out = (href, label) => html`<a class="evt-link" href="${href}" target="_blank" rel="noopener">${label}${icon('external-link')}</a>`;
 const picture = (p) => (p.photo ? photo(p.photo.small, p.name) : html`<span class="photo is-none"><span class="photo-empty">${icon(LOOK[p.types[0]])}<small>${t('place.noPhoto')}</small></span></span>`);
@@ -156,7 +155,7 @@ const PARTS = { er: 'gov.part.er', spec: 'gov.part.spec', gp: 'gov.part.gp' };
 export async function agencyPage({ id }) {
   const p = getOffice(id);
   const head = (actions = '') => topBar({ title: t('dc.offices.title'), back: ROOT, actions });
-  if (!p) return { title: t('dc.offices.title'), nav: 'home', body: html`${head()}${notFound(t('gov.none'), t('gov.noneText'))}` };
+  if (!p) return { title: t('dc.offices.title'), nav: 'home', body: html`${head()}${notFound(t('gov.none'), t('gov.noneText'), ['#/co-quan', t('dc.offices.title')])}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const jobs = tasksAt(p.id);
   const want = parseHash().query.viec;
@@ -176,7 +175,7 @@ export async function agencyPage({ id }) {
       ${p.parts.length > 0 && html`<h2 class="bus-h">${t('gov.parts')}</h2><dl class="facts card law-facts gov-stack">${p.parts.map(([k, x]) => fact(t(PARTS[k]), x))}</dl>`}
       ${jobs.length > 0 && html`<h2 class="bus-h">${t('gov.tasksHere')}</h2><p class="bus-hint">${t('gov.tasksHint')}</p><div class="gov-tasks">${jobs.map((x) => taskRow(x, { open: x.id === want, places: x.at.length > 1 }))}</div>`}
       <h2 class="bus-h">${t('gov.contact')}</h2>
-      <dl class="facts card law-facts">${names.map(([label, n, code]) => fact(label, html`<span lang="${code}">${n}</span>`))}${fact(t('place.address'), p.addr && html`<span lang="zh-Hant">${p.addr[0]}</span>${p.addr[1] && html`<br><span lang="pt">${p.addr[1]}</span>`}`)}${fact(t('gov.phone'), p.tel.length > 0 && p.tel.map(([n, key]) => html`<a class="evt-link gov-tel" href="${dial(n)}">${n}</a><small>${t(`gov.tel.${key ?? 'main'}`)}</small><br>`))}
+      <dl class="facts card law-facts">${names.map(([label, n, code]) => fact(label, html`<span lang="${code}">${n}</span>`))}${fact(t('place.address'), p.addr && html`<span lang="zh-Hant">${p.addr[0]}</span>${p.addr[1] && html`<br><span lang="pt">${p.addr[1]}</span>`}`)}${fact(t('gov.phone'), p.tel.length > 0 && p.tel.map(([n, key]) => html`<a class="evt-link gov-tel" href="${dial(n)}">${n}</a><small>${t(`gov.tel.${key ?? 'main'}`)}</small>`))}
         ${fact('Email', p.mail && html`<a class="evt-link" href="mailto:${p.mail}">${p.mail}</a>`)}${fact(t('gov.web'), p.web && out(p.web, p.web.replace(/^https?:\/\/(www\.)?|\/$/g, '')))}${fact(t('gov.hours'), p.hours ?? t('gov.noHours'))}${fact(t('gov.fee'), p.fee)}${fact(t('gov.booking'), p.book && out(p.book, t('gov.bookOpen')))}${fact(t('gov.checked'), html`${formatDate(p.checked)}<br><small>${t('gov.byHand')}</small>`)}</dl>
       ${p.urls.map((u, i) => html`<a class="ev-source" href="${u}" target="_blank" rel="noopener">${t('gov.official')}${p.urls.length > 1 ? ` ${i + 1}` : ''}${icon('external-link')}</a>`)}
       ${lang !== 'zh-CN' && html`<p class="bus-hint">${t('gov.sourceLang')} ${out(translated(p.urls[0]), t('gov.translate'))}</p>`}

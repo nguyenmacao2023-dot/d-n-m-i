@@ -40,8 +40,12 @@ test('ghim nói rõ chính xác tới đâu: đúng nơi, tòa nhà hay chỉ co
   const fsq = all.find((p) => p.refs.some((r) => /^[0-9a-f]{24}$/.test(r)));
   assert.ok(N.sourcesOf(fsq).some((s) => s.label === 'Foursquare OS Places' && s.url.startsWith('https://foursquare.com/')));
 });
-test('không ghi giờ mở, giá, đánh giá hay ảnh khi chưa có nguồn', () => {
-  for (const p of all) for (const x of [N.toMap(p), N.toNight(p)].filter(Boolean)) assert.ok(!x.photo && !x.openingHours && !x.hours && !x.price && !x.phone && !x.isOpen, p.id);
+test('không ghi giờ mở, giá, đánh giá khi chưa có nguồn; ảnh chỉ có khi ghi rõ tác giả và giấy phép', async () => {
+  const { NOI_PHOTOS } = await import('../js/data/noi-photos.js');
+  for (const p of all) for (const x of [N.toMap(p), N.toNight(p)].filter(Boolean)) {
+    assert.ok(!x.openingHours && !x.hours && !x.price && !x.phone && !x.isOpen, p.id);
+    assert.equal(Boolean(x.photo), Boolean(NOI_PHOTOS[p.id]), p.id);
+  }
 });
 test('nơi đã đóng không hiện trên bản đồ, chỉ ra khi tìm; không có trong Macao về đêm', () => {
   const map = M.allPlaces([], []);

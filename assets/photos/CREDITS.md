@@ -235,3 +235,214 @@ Mỗi ảnh có thêm bản nhỏ `-nho.webp`.
 - `dd-tap-seac.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_do_Tap_Seac_18-06-2023(1).jpg
 - `dd-chuong-bo.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Former_Municipal_Cattle_Stable_26-08-2023(1).jpg
 - `dd-londoner.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250811_O_Londrino_Macau.jpg
+
+## Ảnh nơi trong danh mục (`noi/`, đã cắt cỡ, đổi sang WebP)
+
+- `lotus-square-golden-lotus.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Golden_Lotus_Square_05-09-2023.jpg
+- `moorish-barracks.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Headquarters_Building_of_the_Marine_and_Water_Bureau_25-10-2024.jpg
+- `our-lady-of-fatima-church.webp`: FatimaChurchMac, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:FatimaChurchMacau2.jpg
+- `our-lady-of-sorrows-church-ka-ho.webp`: rheins, CC BY 3.0, https://commons.wikimedia.org/wiki/File:%E4%B8%83%E8%8B%A6%E5%9C%A3%E6%AF%8D%E5%B0%8F%E5%A0%82_-_Chapel_of_Our_Lady_of_Pain_-_2016.06_-_panoramio.jpg
+- `pak-tai-temple-taipa.webp`: Underwaterbuffalo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pak_Tei_Temple,_Macau_01.jpg
+- `portas-do-entendimento.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Portas_do_Entendimento(Gate_of_Understanding)_29-11-2023(2).jpg
+- `sam-kai-vui-kun-kuan-tai-temple.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Sam_Kai_Vui_Kun_(Kuan_Tai_Temple)_05-07-2024(2).jpg
+- `st-anthonys-church.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Igreja_de_Santo_Ant%C3%B3nio_27-10-2024(2).jpg
+- `st-augustines-square.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Calles_de_Macao,_2013-08-08,_DD_05.jpg
+- `st-michael-archangel-cemetery.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cemit%C3%A9rio_de_S%C3%A3o_Miguel_Arcanjo_07-02-2024.jpg
+- `taipa-central-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Taipa_Central_Park_30-11-2025(1).jpg
+- `triangular-da-areia-preta-garden.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_Triangular_17-04-2024(2).jpg
+- `xian-xinghai-memorial-museum.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260728_Museu_Memorial_de_Xian_Xinghai.jpg
+- `communications-museum.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Communications_Museum_30-09-2025(1).jpg
+- `barra-square.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Pagode_da_Barra_shops_23-02-2026(1).jpg
+- `guia-hill-municipal-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Guia_Hill_Municipal_Park_and_Flora_Garden_28-01-2023(2).jpg
+- `hong-kung-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260713_Templo_de_Hong_Chan_Kuan.jpg
+- `lin-kai-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260314_Templo_de_Lin_Kai.jpg
+- `rua-de-s-paulo.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_de_S%C3%A3o_Paulo_15-02-2025.jpg
+- `rua-dos-ervanarios.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_dos_Ervan%C3%A1rios_26-10-2023(2).jpg
+- `taipa-grande-natural-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Taipa_Grande_Natrual_Park_barbecue_site_28-01-2023(2).jpg
+- `tap-seac-gallery.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260614_Galeria_Tap_Seac.jpg
+- `holiday-inn-macau.webp`: Wei-Te Wong from Taipei City, Taiwan, Republic of China, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Wongwt_%E9%87%91%E6%B2%99%E5%9F%8E%E4%B8%AD%E5%BF%83%E9%85%92%E5%BA%97_(17098958248).jpg
+- `altira-macau.webp`: WiNG, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Crown_Macau_2008.jpg
+- `avenida-de-almeida-ribeiro-san-ma-lo.webp`: Gilad Rom, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_street.jpg
+- `avenida-de-vale-das-borboletas-bus-terminus-seac-pai-van.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:AV._VALE_DAS_BORBOLETAS_TERMINAL_202110.jpg
+- `barra-station-lrt.webp`: Fei0316, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_LRT_Barra_Station_Ground_Entrance_-_202307.jpg
+- `barra-transport-hub.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:CENTRO_MODAL_DE_TRANSPORTES_DA_BARRA_202610.jpg
+- `cathedral.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Catedral_de_la_Natividad_de_Nuestra_Se%C3%B1ora,_Macao,_2013-08-08,_DD_01.jpg
+- `cathedral-square.webp`: chu benedict, Public domain, https://commons.wikimedia.org/wiki/File:%E8%81%96%E6%AF%8D%E8%81%96%E8%AA%95%E4%B8%BB%E6%95%99%E5%BA%A7%E5%A0%8202.JPG
+- `centro-desportivo-do-nordeste-da-taipa.webp`: Saber568438, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E6%B0%B9%E4%BB%94%E6%9D%B1%E5%8C%97%E9%AB%94%E8%82%B2%E4%B8%AD%E5%BF%83%E6%AD%A3%E9%96%80.jpg
+- `centro-unesco-de-macau.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Centro_UNESCO_de_Macau_2016.jpg
+- `chunambeiro-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Chunambeiro_Park_27-02-2024(6).jpg
+- `cinema-alegria.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Cinema_Alegria.jpg
+- `clube-militar-de-macau.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:%E6%BE%B3%E9%96%80%E9%99%B8%E8%BB%8D%E4%BF%B1%E6%A8%82%E9%83%A8_Macao_Military_Club_-_panoramio.jpg
+- `coloane-karting-track.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Coloane_Karting_Track_03-11-2024(2).jpg
+- `company-of-jesus-square.webp`: jetsun, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Calcada_de_S%C3%A3o_Paulo,_Macau_-_panoramio.jpg
+- `cotai-west-station-lrt.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cotai_West_Station_05-09-2023.jpg
+- `crowne-plaza-macau.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Crowne_Plaza_and_The_Residencia_06-05-2023(2).jpg
+- `d-bosco-college-sports-centre.webp`: Saber568438, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E9%AE%91%E6%80%9D%E9%AB%98%E9%AB%94%E8%82%B2%E4%B8%AD%E5%BF%83_%E6%AD%A3%E9%9D%A2.jpg
+- `dr-sun-yat-sen-memorial-house.webp`: No machine-readable author provided. Glio~commonswiki assumed (based on copyrigh, Public domain, https://commons.wikimedia.org/wiki/File:Sun_Yat_Sen_Memorial_House.jpg
+- `foc-tac-temple-horta-da-mitra.webp`: No1lovesu, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E6%BE%B3%E9%96%80%E9%9B%80%E4%BB%94%E5%9C%92.jpg
+- `former-iec-long-firecracker-factory.webp`: Jacklamf1d14, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Porta_do_F%C3%A1brica_de_Panch%C3%B5es_Iec_Long.jpg
+- `galaxy-international-convention-center-gicc.webp`: 任晏延, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Galaxy_ICC.jpg
+- `general-ye-tings-former-residence.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:General_Ye_Ting%27s_Former_Residence_08-08-2023(38).jpg
+- `goddess-statue-of-a-ma.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Statue_of_A-Ma_31-10-2023(5).jpg
+- `golden-crown-china-hotel.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_China_Hotel.jpg
+- `governador-nobre-de-carvalho-bridge.webp`: Diego Delso, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Puente_Gobernador_Nobre_de_Carvalho,_Macao,_2013-08-08,_DD_03.jpg
+- `government-headquarters.webp`: Yes ming, CC BY 2.5, https://commons.wikimedia.org/wiki/File:%E7%89%B9%E9%A6%96%E8%BE%A6.jpg
+- `grand-coloane-resort.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_Sa_Beach_and_Grand_Coloane_Resort_Macau_10-02-2023.jpg
+- `grandview-hotel-macau.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Grandview_Hotel_25-04-2024.jpg
+- `guia-hotel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hotel_Guia_23-02-2024(2).jpg
+- `hac-sa-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_S%C3%A1_Park_31-03-2024(1).jpg
+- `hengqin-station-lrt.webp`: Hilton L., CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hengqin_Station_Entrance_A_20241129.jpg
+- `heritage-exhibition-of-a-traditional-pawnshop-business.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251119_Espa%C3%A7o_Patrimonial_%E2%80%93_Uma_Casa_de_Penhores_Tradicional_(171036).jpg
+- `holy-house-of-mercy.webp`: Paolobon140, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:La_Santa_Casa_da_Misericordia,_in_Largo_do_Senado,_Macao.jpg
+- `holy-house-of-mercy-museum.webp`: No machine-readable author provided. Minghong assumed (based on copyright claims, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Museum_of_the_Holy_House_of_Mercy_1.jpg
+- `hong-kong-zhuhai-macao-bridge.webp`: N509FZ, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:West_section_of_Hong_Kong-Zhuhai-Macau_Bridge_(20180902174105).jpg
+- `horta-da-mitra-market.webp`: User:Cdip150, Public domain, https://commons.wikimedia.org/wiki/File:MacauMercadoMunicipalHortaDaMitra1.jpg
+- `hotel-casa-real.webp`: Mo707, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_CASA_REAL_Hotel_2.JPG
+- `hotel-central.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Hotel_Central_Macau_01.JPG
+- `hotel-lisboa.webp`: Rob Young from United Kingdom, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Casino_Lisboa_(5234400075).jpg
+- `hotel-royal-macau.webp`: Rachelktl, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hotel_Royal_Macau_Hotel_Exterior_Day_01.jpg
+- `iao-hon-market-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Iao_Hon_Market_Park_09-01-2024(1).jpg
+- `jao-tsung-i-academy.webp`: 灰地磚哥, CC0, https://commons.wikimedia.org/wiki/File:%E9%A5%92%E5%AE%97%E9%A0%A4%E5%AD%B8%E8%97%9D%E9%A4%A8.jpg
+- `jardim-da-dra-laurinda-marques-esparteiro.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Miradouro_da_Dra._Laurinda_M._Esparteiro_01-02-2025(5).jpg
+- `jardim-do-cais.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cais_Garden_13-09-2023(5).jpg
+- `jardim-do-lago.webp`: No machine-readable author provided. Glio~commonswiki assumed (based on copyrigh, Public domain, https://commons.wikimedia.org/wiki/File:Jardim_do_Lago.JPG
+- `jockey-club-station-lrt.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_LRT_Jockey_Club_Station_Platform_201912.jpg
+- `kun-iam-temple-coloane-village.webp`: Saber568438, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E8%B7%AF%E7%92%B0%E8%A7%80%E9%9F%B3%E5%8F%A4%E5%BB%9F.jpg
+- `larc-macau.webp`: Max-Leonhard von Schaper, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:L%27Arc_Casino_Macau.jpg
+- `largo-do-pagode-do-bazar.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Largo_do_Pagode_do_Bazar_03-09-2023.jpg
+- `lin-fong-temple.webp`: The original uploader was 9old9 at Chinese Wikipedia., CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Linfungtemple.JPG
+- `lin-zexu-memorial-museum-of-macao.webp`: Wikimedia Commons, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Museu_Lin_Zexu_de_Macau_20050401.jpg
+- `lotus-station-lrt.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Lotus_Checkpoint_Station_201801.jpg
+- `macao-bridge.webp`: James, CC BY 4.0, https://commons.wikimedia.org/wiki/File:%E6%BE%B3%E9%96%80%E5%A4%A7%E6%A9%8B%E6%9D%B1%E9%9D%A2.jpg
+- `macao-east-asian-games-dome.webp`: No machine-readable author provided. 9old9 assumed (based on copyright claims)., CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Nave_Desportiva_Dos_Jogos_Da_%C3%81sia_Oriental_De_Macau.JPG
+- `macao-forum.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251110_F%C3%B3rum_de_Macau.jpg
+- `macao-handover-gifts-museum.webp`: Wei-Te Wong from Taipei City, Taiwan, Republic of China, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Wongwt_%E5%9B%9E%E6%AD%B8%E8%B3%80%E7%A6%AE%E9%99%B3%E5%88%97%E9%A4%A8_(16664274014).jpg
+- `macao-mosque-and-islamic-cemetery.webp`: Chongkian, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_Mosque.JPG
+- `macao-museum-of-art.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Macao_Museum_of_Art_01.JPG
+- `macao-museum-of-literature-house-of-macao-literature.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:The_House_of_Macao_Literature_18-06-2023.jpg
+- `macao-tea-culture-house.webp`: No machine-readable author provided. 9old9 assumed (based on copyright claims)., CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_tea_museum.JPG
+- `macau-international-airport.webp`: Pizzaboy1, Public domain, https://commons.wikimedia.org/wiki/File:Macao_airport_terminal.jpg
+- `marginal-da-areia-preta-park.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Parque_Marginal_da_Areia_Preta_2.jpg
+- `metropark-hotel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Metro_Park_Hotel_Macau_29-12-2023(1).jpg
+- `mgm-cotai.webp`: Hugo F.H.C, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:MGM_COTAI.jpg
+- `monument-garden.webp`: No machine-readable author provided. Glio~commonswiki assumed (based on copyrigh, Public domain, https://commons.wikimedia.org/wiki/File:Jardim_do_Monumento.jpg
+- `morpheus.webp`: LJX09loi, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau,Morpheus,Sept2026.jpeg
+- `museu-dos-bombeiros.webp`: No machine-readable author provided. 9old9 assumed (based on copyright claims)., CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Fire_Services_Museum.JPG
+- `museum-of-sacred-art-and-crypt.webp`: FlyingToaster, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Behind_the_fa%C3%A7ade_of_St._Paul%27s_in_Macau.jpg
+- `museum-of-taipa-and-coloane-history.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Museum_of_Taipa_and_Coloane_History_01.JPG
+- `nam-van-lake-nautical-centre.webp`: T1NH0 (talk), CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Centro_N%C3%A1utico_da_Praia_Grande_7562.JPG
+- `noi-vo-temple.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Nvwa_Temple_%E5%A5%B3%E5%AA%A7%E5%BB%9F_-_panoramio.jpg
+- `ocean-station-lrt.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Ocean_Station_platform_17-01-2023(4).jpg
+- `one-central-macau.webp`: WiNG, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_One_Central_Plaza_200907.jpg
+- `pai-kok-station-lrt.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Pai_Kok_Station_201706.jpg
+- `palmeiras-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Palmeiras_Park_27-02-2024(4).jpg
+- `patane-market.webp`: Jacklamf1d14, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Patane_Activity_Centre_(Complexo_Municipal_do_Mercado_do_Patane)_in_2023.jpg
+- `pioneer-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260110_Templo_de_Sin_Fong.jpg
+- `pousada-de-coloane.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pousada_De_Coloane_12-03-2024(1).jpg
+- `president-hotel.webp`: WiNG, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Macao_Hotel_Presidente.jpg
+- `protestant-cemetery.webp`: No machine-readable author provided. Glio~commonswiki assumed (based on copyrigh, Public domain, https://commons.wikimedia.org/wiki/File:Macao_Protestant_Cemetery.jpg
+- `protestant-chapel-morrison-chapel.webp`: Bubbha at English Wikipedia., Public domain, https://commons.wikimedia.org/wiki/File:Macau_Protestant_Chapel_-_20060127.jpg
+- `raffles-at-galaxy-macau.webp`: 任晏延, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Raffles_Lounge_%26_Terrace.jpg
+- `ramalho-eanes-garden.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_Ramalho_Eanes_13-01-2023.jpg
+- `reservatorio-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Reservat%C3%B3rio_Park_01-03-2023(7).jpg
+- `rio-hotel.webp`: Kennyieong at Chinese Wikipedia, Public domain, https://commons.wikimedia.org/wiki/File:RIO_hotel.jpg
+- `royal-infante-harbour-view-hotel.webp`: pan浩, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Pousada_Marina_Infante_(Macau_SAR).JPG
+- `sai-van-bridge.webp`: Charlie fong, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Southwest_View_Macau_Peninsula2021.jpg
+- `sam-po-temple.webp`: Underwaterbuffalo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Sam_Po_Temple_01.jpg
+- `sands-macao.webp`: No machine-readable author provided. Whhalbert assumed (based on copyright claim, CC BY 2.5, https://commons.wikimedia.org/wiki/File:Sands.JPG
+- `sao-domingos-market.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Complexo_Municipal_do_Mercado_de_S._Domingos_02.jpg
+- `seac-pai-van-reservoir.webp`: Hugo F.H.C, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:RESERVATORIO_SEAC_PAI_VAN.jpg
+- `seac-pai-van-station-lrt.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Seac_Pai_Van_Station_to_Exit_B_or_C_01-11-2024(3).jpg
+- `seac-pai-van-urban-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Seac_Pai_Van_Urban_Park_02-09-2024(11).jpg
+- `section-of-the-old-city-walls.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Old_Macau_City_Walls_01.JPG
+- `sintra-hotel.webp`: WiNG, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Hotel_Sintra_200907.jpg
+- `sofitel-macau-at-ponte-16.webp`: lienyuan lee, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Sofitel_Macau_at_Ponte_16_%E6%BE%B3%E9%96%80%E5%8D%81%E5%85%AD%E6%B5%A6%E7%B4%A2%E8%8F%B2%E7%89%B9%E5%A4%A7%E9%85%92%E5%BA%97_-_panoramio.jpg
+- `st-dominics-square.webp`: Anthony Hartman from Meizhou, China, CC BY 2.0, https://commons.wikimedia.org/wiki/File:St_Dominic%27s_Church.jpg
+- `st-francis-xavier-church-mong-ha.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251025_Igreja_de_S%C3%A3o_Francisco_Xavier.jpg
+- `st-josephs-seminary-and-church.webp`: Bahnfrend, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Exterior_of_Igreja_e_Semin%C3%A1rio_de_S%C3%A3o_Jos%C3%A9_(Macau),_2023_(02).jpg
+- `stadium-station-lrt.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Stadium_Station_201706.jpg
+- `starworld-hotel.webp`: WiNG, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Hotel_Overview_20080629_large.jpg
+- `taipa-ferry-terminal-station-lrt.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Taipa_Ferry_Terminal_Station_201706.jpg
+- `tamagnini-barbosa-market.webp`: Whhalbert, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Toi_San_Market.JPG
+- `tap-seac-multisport-pavilion.webp`: User:Initialc, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Tapseacsportsvenue.JPG
+- `templo-de-i-leng.webp`: Underwaterbuffalo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:I_Leng_Temple_01.jpg
+- `the-venetian-arena.webp`: xiquinhosilva, CC BY 2.0, https://commons.wikimedia.org/wiki/File:55672-The-Rolling-Stones-14-On-Fire_(13063245954).jpg
+- `tin-hau-temple-coloane.webp`: Saber568438, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E8%B7%AF%E7%92%B0%E5%A4%A9%E5%90%8E%E5%8F%A4%E5%BB%9F.jpg
+- `tin-hau-temple-taipa.webp`: Underwaterbuffalo, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Tin_Hau_Temple,_Taipa_01.jpg
+- `triangle-garden.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Jardim_Triangular_01.jpg
+- `victoria-hotel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Victoria_Hotel_17-04-2024(1).jpg
+- `waldo-hotel.webp`: whhalbert, CC BY 2.5, https://commons.wikimedia.org/wiki/File:Hotel_Waldo,_Macau_(2006).jpg
+- `wu-yee-sun-library-of-the-university-of-macau-e2.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:UM_Wu_Yee_Sun_Library_03-09-2025(1).jpg
+- `yacht-berthing-area-in-coloane.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Yacht_Berthing_Area_in_Coloane_04-09-2023.jpg
+- `yoho-treasure-island-resorts-world-hotel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:YOHO_Treasure_Island_Resorts_World_Hotel_20-02-2024(1).jpg
+- `areia-preta-urban-park.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Jardim_Areia_Preta.jpg
+- `artyzen-grand-lapa-macau.webp`: Hugo F.H.C, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:ARTYZEN_HOTEL_MACAU.jpg
+- `best-western-hotel-sun-sun.webp`: User:Cdip150, Public domain, https://commons.wikimedia.org/wiki/File:MacauBestWesternHotelSunSun1.jpg
+- `border-gate-bus-terminus.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:P._DO_CERCO_202610.jpg
+- `chinese-ethnic-groups-sculpture-park.webp`: Saber568438, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E4%B8%AD%E8%8F%AF%E6%B0%91%E6%97%8F%E9%9B%95%E5%A1%91%E5%9C%92.jpg
+- `cineteatro-macau.webp`: Whhalbert, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cineteatro.JPG
+- `coloane-market.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mercado_Municipal_de_Coloane_19-02-2023.jpg
+- `cotai-east-station-lrt.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_LRT_Cotai_East_Station_Platform_201912.jpg
+- `cotai-expo.webp`: Wpcpey, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Cotai_Expo_Hall_Lobby_2010.jpg
+- `east-asian-games-station-lrt.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_LRT_East_Asian_Games_Station_Platform_201912.jpg
+- `edificio-do-lago-bus-stop.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:EDIFICIO_DO_LAGO_202610.jpg
+- `golden-dragon-hotel.webp`: WiNG, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Hotel_Golden_Dragon_2009.jpg
+- `grand-hyatt-macau.webp`: WiNG, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:The_City_of_Dreams_Hyatt_Macao.jpg
+- `grand-lisboa-hotel.webp`: Wing1990hk, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Grand_Lisboa_Macau_2011.jpg
+- `guia-hill-cable-car.webp`: Ngchikit, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Cable_Guia_gondola_lift.JPG
+- `international-shooting-range.webp`: User:Cdip150, CC0, https://commons.wikimedia.org/wiki/File:MacauInternationalShootingCentre20101123.jpg
+- `legend-palace-hotel.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251108_Hotel_Pal%C3%A1cio_Legend%C3%A1rio.jpg
+- `lotus-bridge.webp`: Abasaa, Public domain, https://commons.wikimedia.org/wiki/File:Lotus_Bridge_03.JPG
+- `macao-outdoor-performance-venue.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260806_Local_de_Espect%C3%A1culos_ao_Ar_Livre_de_Macau.jpg
+- `macau-stadium.webp`: Mo707, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Macau_Stadium_Instituto_do_Desporto_Mo707_2.JPG
+- `miradouro-de-d-maria-ii.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Miradouro_de_D._Maria_II.jpg
+- `mong-ha-hill-fitness-trail.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Mong_Ha_Hill_Municipal_Park_04.jpg
+- `must-station-lrt.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251110_Esta%C3%A7%C3%A3o_da_UCTM_(135618).jpg
+- `new-yaohan.webp`: WiNG, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:New_Yaohan_Building_2009.jpg
+- `nossa-senhora-village-former-leprosarium-ka-ho.webp`: Jacklamf1d14, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Village_de_Nosa_Senhora_de_K%C3%A1-H%C3%B3_(Our_Lady_Village_of_Ka-Ho).jpg
+- `nova-mall.webp`: Fei0316, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Nova_Mall_Macau_Christmas_Decorations.jpg
+- `pastelaria-chui-heong.webp`: Kamfutiam Georgez, CC0, https://commons.wikimedia.org/wiki/File:MC_Macau_Peninsula_%E6%BE%B3%E9%96%80_%E6%96%B0%E9%A6%AC%E8%B7%AF%E5%A4%9C%E5%91%A3%E8%A1%9712%E8%99%9F_%E6%98%8E%E7%99%BC%E5%A4%A7%E5%BB%88_%E6%9C%80%E9%A6%99%E9%A4%85%E5%AE%B6_Pastelaria_Chui_Heong_November_2023_R12S_01.jpg
+- `pavilhao-de-exposicoes-e-espectaculos-artisticos-para-jo.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260723_Gate_of_the_Art_Exhibition_Pavilion_for_the_Youth.jpg
+- `pousada-de-mong-ha.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251025_Pousada_de_Mong-H%C3%A1.jpg
+- `red-market-almirante-lacerda-market.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251025_Mercado_Almirante_Lacerda.jpg
+- `regency-art-hotel.webp`: Doraemon.tvb, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Regency_Art_Hotel_2016.jpg
+- `robuchon-au-dome.webp`: Wpcpey, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Robuchon_au_D%C3%B4me_interior_2013.JPG
+- `rua-de-cinco-de-outubro.webp`: Cdip150, Public domain, https://commons.wikimedia.org/wiki/File:RuaDe5DeOutubro1.jpg
+- `sam-seng-temple-kam-fa-temple.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260527_Templo_de_Sam_Seng_em_Coloane.jpg
+- `sao-lourenco-market.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20251124_Mercado_de_S._Louren%C3%A7o.jpg
+- `taipa-market.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260507_Mercado_da_Taipa.jpg
+- `taipa-waterfront-leisure-area-and-cycling-track.webp`: Hugo F.H.C, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Zona_de_Lazer_da_Marginal_da_Taipa.jpg
+- `treasury-of-sacred-art-of-st-dominics-church.webp`: Whhalbert, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:StDominicsMacau.JPG
+- `tung-sin-tong-historical-archive-exhibition-hall.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260613_Associa%C3%A7%C3%A3o_de_Benefic%C3%AAncia_Tung_Sin_Tong.jpg
+- `university-of-macau-bus-terminus.webp`: Enviro2800, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:UNIVERSIDADE_DE_MACAU_TERMINAL_202610.jpg
+- `utm-educational-restaurant.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20260701_Edif%C3%ADcio_do_Restaurante-Escola_(172626).jpg
+- `albergue-scm-old-ladies-house.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Albergue_SCM_(Albergue_da_Santa_Casa_da_Miseric%C3%B3rdia)_21-09-2023(10).jpg
+- `animarte-nam-van.webp`: Jacklamf1d14, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Anim%E2%80%99Arte_Nam_Van.jpg
+- `capela-de-s-miguel.webp`: Tinho C. (talk), CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Cemit%C3%A9rio_S%C3%A3o_Miguel_Arcanjo_7452.JPG
+- `d-maria-ii-hill-park.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Fort_Dona_Maria_II_24-03-2023(1).jpg
+- `east-asia-hotel.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:East_Asia_Hotel_04-07-2024.jpg
+- `former-chong-sai-pharmacy.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Former_Chong_Sai_Pharmacy_15-10-2023(24).jpg
+- `guia-hill-fitness-trail.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Guia_Hill_Fitness_Trail_22-02-2023(1).jpg
+- `hac-sa-reservoir-circuit.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hac_S%C3%A1_Reservoir_23-02-2023(6).jpg
+- `iao-hon-hawkers-building-cooked-food-centre.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Centro_De_Comidas_Do_Complexo_Iao_Hon_09-01-2024(4).jpg
+- `iao-hon-market.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mercado_Municipal_do_Bairro_Iao_Hon_09-01-2024(1).jpg
+- `jardim-da-rua-de-malaca.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Jardim_da_Rua_de_Malaca_15-11-2024(2).jpg
+- `koi-kei-bakery.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Koi_Kei_Bakery_flagship_store_10-12-2023.jpg
+- `miradouro-de-nossa-senhora-do-mar.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Miradouro_De_Nossa_Senhora_Do_Mar_22-02-2024(3).jpg
+- `mount-fortress-corridor.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mount_Fortress_Corridor_24-10-2023(10).jpg
+- `na-tcha-exhibition-room.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:The_Na_Tcha_Exhibition_Room_28-09-2023(2).jpg
+- `olympic-sports-centre.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Macau_Stadium_17-01-2023.jpg
+- `pao-kong-temple-and-temple-of-divinity-of-medicine.webp`: Dinkun Chen, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pao_Gong_Temple,_Macau.jpg
+- `parque-da-fortaleza-do-monte.webp`: Paolobon140, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:I_bastioni_della_Fortaleza_do_Monte_a_Macao.jpg
+- `praca-ferreira-do-amaral-bus-interchange.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_de_Ferreira_do_Amaral_Bus_Interchange_29-07-2024.jpg
+- `rua-da-tercena.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_da_Tercena_06-10-2025.jpg
+- `rua-das-estalagens.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_das_Estalagens_bus_stop_15-10-2023(2).jpg
+- `skypark-macau-tower-bungy-skywalk-skyjump.webp`: Yumeto, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:20250816_Torre_de_Macau.jpg
+- `tou-tei-temple-patane.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Rua_da_Palmeira_temple_04-08-2023.jpg
+- `yoho-resorts-world-shopping-centre-treasure-island.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:YOHO_Treasure_Island_Resorts_World_Hotel_20-02-2024(1).jpg
+- `lotus-flower-in-full-bloom.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Golden_Lotus_Square_05-09-2023.jpg
+- `mong-ha-villas.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Mong-Ha_Villas_26-08-2023.jpg
+- `statue-of-xian-xinghai.webp`: No1lovesu, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:%E5%86%BC%E6%98%9F%E6%B5%B7%E7%B4%80%E5%BF%B5%E9%8A%85%E5%83%8F.jpg
+- `san-kio-garden.webp`: LN9267, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:San_Kio_Garden_05-04-2024(1).jpg
+- `margarets-cafe-e-nata.webp`: Kamfutiam Georgez, CC0, https://commons.wikimedia.org/wiki/File:MC_Macau_Peninsula_1302pm_old_zone_%E9%A6%AC%E7%B5%B1%E9%A0%98%E5%9C%8D_P%C3%A1tio_Do_Comandante_Mata_E_Oliveira_%E7%91%AA%E5%98%89%E7%83%88%E8%9B%8B%E6%92%BB%E5%BA%97_Margaret%27s_Cafe_%26_Nata_November_2023_R12S_18.jpg
+- `poly-mgm-museum.webp`: Underbar dk, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Silk_Roads_Beyond_Borders_exhibition,_Poly_MGM_Museum,_January_21,_2026_183.jpg

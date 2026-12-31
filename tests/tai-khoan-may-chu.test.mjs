@@ -14,6 +14,8 @@ let keys = [];
 let who = 200;
 let change = () => Response.json({ email: 'u@account.invalid' });
 let saved = [];
+let videos = () => Response.json([]);
+let dropped = [];
 globalThis.fetch = async (url, o) => {
   const path = String(url).slice('http://db'.length);
   if (path === '/auth/v1/user') return Response.json(who === 200 ? { id: 'toi', email: 'u@account.invalid', app_metadata: { username: 'toi' } } : {}, { status: who });
@@ -22,6 +24,8 @@ globalThis.fetch = async (url, o) => {
   if (path === '/auth/v1/admin/users/toi') return change();
   if (path.startsWith('/auth/v1/token')) return Response.json(grant === 200 ? { access_token: 'tam' } : {}, { status: grant });
   if (path.includes('/rpc/account_throttle')) { keys.push(JSON.parse(o.body).p_key); return Response.json(true); }
+  if (path.startsWith('/rest/v1/videos')) return videos();
+  if (path === '/storage/v1/object/videos') { dropped.push(...JSON.parse(o.body).prefixes); return Response.json([]); }
   return Response.json([]);
 };
 await import('../supabase/functions/account/index.ts');
@@ -60,4 +64,15 @@ test('đổi mật khẩu bằng mã mà đứt mạng giữa chừng thì mã k
 
 test('máy chủ đăng nhập đang giới hạn thì không báo "hết phiên"', async () => {
   try { who = 429; assert.deepEqual(await call({ action: 'delete', password: 'x' }), { status: 429, body: { error_code: 'too_many' } }); } finally { who = 200; }
+});
+
+test('xóa tài khoản xóa luôn tệp video của mình; database chưa có phần video thì vẫn xóa được', async () => {
+  try {
+    videos = () => Response.json([{ key: 'a.mp4', store: 'sb' }]);
+    dropped = [];
+    assert.deepEqual(await call({ action: 'delete', password: 'dung' }), { status: 200, body: { deleted: true } });
+    assert.ok(dropped.includes('a.mp4'));
+    videos = () => Response.json({ code: 'PGRST205' }, { status: 404 });
+    assert.equal((await call({ action: 'delete', password: 'dung' })).status, 200);
+  } finally { videos = () => Response.json([]); }
 });

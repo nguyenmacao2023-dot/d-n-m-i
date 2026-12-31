@@ -181,10 +181,33 @@ File `supabase/migrations/20261223040000_v17_follow_notices.sql`, đã đưa lê
 - Tin bị ẩn, đã bán hoặc hết hạn thì lời báo tự gỡ. Đã chặn nhau thì không báo.
 - Quản trị viên mở trang cửa hàng, bấm **Cấp huy hiệu xác minh** sau khi tự kiểm tra chủ, số điện thoại, địa chỉ; gỡ ở cùng chỗ. Quyền được kiểm tra ở máy chủ, chủ cửa hàng không tự cấp được. Đổi tên cửa hàng thì huy hiệu tự mất.
 
+## Trang quán làm sẵn (30/12/2026)
+
+- **Quán của bạn tuần này** (`#/quan-cua-toi/tuan`, cờ `baoCaoQuan`, đã bật): lượt xem, bấm gọi, hỏi đường của 7 ngày và hơn kém 7 ngày trước, đọc từ bảng `store_stats` đã có. Dưới 5 lượt xem thì không hiện con số, chỉ cách có thêm khách. "Sen gợi ý" là chữ soạn sẵn theo luật trong `js/core/bao-cao-quan.js`, không dùng AI.
+- **Khách đọc bằng tiếng gì** (cờ `ngonNguKhach`, còn tắt): cần `supabase/proposals/bao_cao_quan.sql` (thêm cột `store_stats.langs` và hàm `log_store_lang`; chỉ con số gộp theo ngày, không ghi ai đã xem).
+- **Nhận quán** (`#/nhan-quan/:id`, cờ `nhanQuan`, còn tắt): cần `supabase/proposals/nhan_quan.sql`. Chủ quán gửi số điện thoại của quán, quản trị viên gọi xác nhận rồi duyệt ở Quản trị → Đơn xin. Không tự gắn. Cùng cờ: **tờ mời quán** (`#/to-roi/moi-quan/:id`) để quản trị viên in mang tới quán.
+- **Chủ nhật này làm gì** (`#/cuoi-tuan`, cờ `cuoiTuan`, đã bật): gợi ý cho ngày nghỉ, chỉ gom từ dữ liệu sẵn có (lịch sự kiện 7 ngày tới, ngày lễ, nơi trong `js/data/places.js` có ghi giá hoặc là khu ngoài trời, dự báo thời tiết). Không cần database. Luật chọn và xếp ở `js/core/cuoi-tuan.js`, không dùng AI. Phần "Mình đi", đếm người đi trong bản phác thảo chưa làm vì cần database mới.
+- **Nơi nói tiếng của bạn** (`#/noi-tieng-ban`, cờ `noiTiengBan`, đã bật): tiếng Việt suy từ bản đồ người Việt (cửa hàng trên chợ, nơi bà con mách), lãnh sự lấy từ `js/data/lanh-su.js`. Web chưa có trường "tiếng nói được" cho nơi nào: phần đó nằm sau cờ `noiTieng` (còn tắt), cần `supabase/proposals/noi_tieng.sql` (chưa chạy ở đâu). Chạy xong và bật cờ thì chủ cửa hàng tick tiếng trong trang sửa cửa hàng, người mách tick lúc mách nơi (quản trị viên duyệt nơi thì tiếng hiện theo). Còn thiếu dữ liệu: thông tin cơ quan lãnh sự Việt Nam phụ trách Macao.
+- **Chưa làm: tự gửi báo cáo mỗi sáng thứ Hai.** Cách nối về sau: (1) một hàm `private.store_week_push()` chạy bằng `pg_cron` như `v17-expire-listings` (`cron.schedule('v17-store-week', '0 1 * * 1', ...)`, tức 9 giờ sáng thứ Hai giờ Macao), với mỗi cửa hàng chưa ẩn có từ 5 lượt xem trong 7 ngày thì thêm một dòng thông báo loại mới (ví dụ `store_week`) cho chủ quán; (2) thêm chữ của loại đó vào `WORDS` trong `supabase/functions/push/index.ts` (không có thì không được đẩy) và trong trang Thông báo, bấm vào thì mở `#/quan-cua-toi/tuan?quan=<id>`; (3) quán dưới ngưỡng thì không gửi, để khỏi báo "tuần này 2 người xem". Cần một đề xuất database riêng có bài thử, chưa viết.
+- Chưa có thông báo cho người gửi khi yêu cầu nhận quán được duyệt hay bị từ chối: họ mở lại trang nhận quán để xem.
+
+## Lương thật của nghề mình (30/12/2026)
+
+- **Trang** `#/luong-nghe`, cờ `luongNghe`, còn tắt: cần `supabase/proposals/luong_nghe.sql` (bảng `private.luong_nghe` kín hoàn toàn và bốn hàm `luong_bao`, `luong_xoa`, `luong_cua_toi`, `luong_xem`). Chế độ xem thử chạy bằng số mẫu trong `js/data/luong-mau.js`.
+- Bà con báo ẩn danh: nghề (9 nghề cố định trong `js/core/luong-nghe.js`), khu vực, lương tháng 3.000–60.000 MOP, bao ăn, bao ở, tăng ca trả đủ, phí môi giới (không bắt buộc). Không hỏi quốc tịch. Không có ô chữ tự do, không có tên người, tên chủ hay tên công ty ở đâu cả.
+- Chỉ hiện số gộp, và chỉ khi nhóm có từ 5 bản báo: khoảng 25–75, mức giữa (bỏ 5% hai đầu, làm tròn 100 MOP), khoảng phí môi giới khi đủ 5 người có ghi. Ba tỷ lệ bao ăn, bao ở, tăng ca chỉ hiện khi nhóm có từ 10 bản báo và làm tròn tới 10%. Khu chưa đủ người thì lùi về cả Macao. Tài khoản tạo chưa đủ 24 giờ thì bản báo chưa được tính.
+- Chưa chống được: một người lập nhiều tài khoản rồi chờ qua 24 giờ; báo sai nghề hoặc sai lương trong khoảng cho phép; "cần thêm N người" cho biết số bản báo của nhóm dưới 5 (không lộ lương).
+- **Việc sau:** gắn "cao hơn / thấp hơn mức chung" lên tin tuyển dụng (cần tin việc làm chọn nghề từ cùng danh sách, và cờ `luongThang` để quy lương về tháng); quản trị viên xem được số bản báo theo nghề để biết nghề nào cần kêu gọi.
+
 ## Việc tiếp theo
 
 1. Điền người quản lý và địa chỉ liên hệ vào trang chính sách, đặt trang ở địa chỉ công khai, rồi mở Google và Facebook cho mọi người
 2. Kiểm thử trên điện thoại thật và bàn giao
+3. **Dời database từ London sang Singapore** (chủ dự án đã quyết định sẽ làm, hoãn ngày 31/12/2026, nhớ nhắc lại)
+   - Lý do: người dùng ở Macao, database ở London nên lần mở đầu tiên của mỗi trang phải chờ lâu. Mã đã sửa để các lần mở sau hiện ngay.
+   - Vướng: gói miễn phí chỉ cho hai dự án chạy cùng lúc. Cách đang nghiêng về: sao lưu rồi tạm dừng (không xóa) dự án thử, tạo dự án mới ở Singapore, xong thì dừng bản London và bật lại dự án thử. Cách khác: nâng gói Pro.
+   - Trước khi làm: chủ dự án đồng ý tạm dừng dự án thử; phiên làm việc khác đang dùng dự án thử phải nghỉ.
+   - Các bước: dựng lại cấu trúc theo migrations, chép dữ liệu, tài khoản và ảnh, đưa lên các hàm máy chủ, tạo lại lịch chạy, đổi địa chỉ trong mã, chủ dự án nhập lại khóa bí mật và cài đặt đăng nhập, khóa đăng bài lúc chuyển hẳn, mọi người đăng nhập lại. Giữ bản London để quay về nếu hỏng.
 
 ## Giao diện sáng theo hình mẫu
 

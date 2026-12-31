@@ -1,6 +1,6 @@
 // Cơ quan và dịch vụ công. Danh sách nhập tay, mỗi ý lấy từ trang nguồn ghi trong `urls`; không có nguồn thì để trống, không suy từ tên cơ quan.
 // Đọc lại nguồn rồi mới đổi CHECKED. Quy tắc thêm, sửa, ngừng dùng: docs/KHAM-PHA-MACAO.md.
-import { lang } from '../core/i18n.js';
+import { dataLang as lang } from '../core/i18n.js'; // dataLang: dữ liệu chưa có bản tiếng Indonesia, người đọc tiếng Indonesia xem bản tiếng Anh
 import { fold } from '../core/format.js';
 import { civicPhoto } from './civic-photos.js';
 import { PLACES } from './places.js';
@@ -68,7 +68,7 @@ const DATA = [
     does: [['Tiếp nhận thắc mắc, khiếu nại và góp ý về việc đô thị'], ['接收市政事务的查询、投诉及建议'], ['Takes enquiries, complaints and suggestions on municipal matters']] },
   { id: 'tai-chinh', types: ['admin'], area: 'peninsula', at: [22.192828, 113.540843, 'way/427432599'], photo: 'co-tai-chinh', code: 'DSF',
     names: ['Cục Tài chính (thuế)', '財政局', '财政局', 'Financial Services Bureau', 'Direcção dos Serviços de Finanças'], addr: ['澳門南灣大馬路575、579及585號財政局大樓', 'Avenida da Praia Grande, n.os 575, 579 e 585, Edifício “Finanças”'],
-    tel: [['2833 6366']], mail: 'dsfinfo@dsf.gov.mo', web: 'https://www.dsf.gov.mo', urls: [ent(256)], law: ['thue-luong-2026'],
+    tel: [['2833 6366']], mail: 'dsfinfo@dsf.gov.mo', web: 'https://www.dsf.gov.mo', urls: [ent(256)], law: ['thue-luong-2027', 'thue-luong-2026'],
     does: [['Thực hiện chính sách tài chính công và thuế', 'Thu hồi các khoản nợ đối với Đặc khu'], ['执行公共财政及税务政策', '强制征收欠特区的债务'], ['Carries out public finance and tax policy', 'Collects debts owed to the SAR']] },
   { id: 'tu-phap', types: ['admin', 'papers'], area: 'peninsula', at: [22.194023, 113.544036, 'way/404194485'], photo: 'co-hanh-chinh-cong', code: 'DSAJ',
     names: ['Cục Pháp vụ', '法務局', '法务局', 'Legal Affairs Bureau', 'Direcção dos Serviços de Assuntos de Justiça'], addr: ['澳門水坑尾街162號公共行政大樓15-20樓', 'Rua do Campo, n.º 162, Edifício Administração Pública, 15.º-20.º andares'],
@@ -269,6 +269,11 @@ export const officeWords = (p) => [p.zh, p.cn, p.en, p.pt, p.code, ...p.types.ma
 export function officesNamed(q) {
   const words = flat(q).split(' ').filter(Boolean);
   return words.length ? KEYS.filter((k) => words.every((w) => at(k.name, w))).map((k) => k.p) : [];
+}
+/** Hỏi miệng "… ở đâu": phải trọn từng chữ, hai chữ thì phải đứng liền nhau. Khớp lỏng như ô tìm thì "nhà thờ đổ" thành Cục Giao thông. */
+export function officesCalled(q) {
+  const words = flat(q).split(' ').filter(Boolean);
+  return words.length ? KEYS.filter((k) => (words.length > 2 && words.every((w) => k.name.includes(` ${w} `))) || k.name.includes(` ${words.join(' ')} `)).map((k) => k.p) : [];
 }
 /** extra(p): chữ thêm để tìm, ví dụ tên các thủ tục làm ở đó. */
 export function findOffices(q, extra = () => '') {

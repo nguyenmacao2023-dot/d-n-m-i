@@ -1,11 +1,23 @@
 // Tỷ giá tham khảo từ ExchangeRate-API (điểm truy cập mở, không cần khóa): https://www.exchangerate-api.com/docs/free
 // Nguồn cập nhật mỗi ngày một lần, nên mỗi máy chỉ gọi lại khi đã tới giờ cập nhật kế tiếp của nguồn.
 import { readStore, writeStore } from '../core/storage.js';
+import { lang } from '../core/i18n.js';
 
 const ENDPOINT = 'https://open.er-api.com/v6/latest/MOP';
 export const SOURCE = { name: 'Rates By Exchange Rate API', url: 'https://www.exchangerate-api.com' };
 /** MOP là tiền gốc của phản hồi nên MOP–VND là tỷ giá trực tiếp; ba loại còn lại tính chéo qua MOP. */
 export const FOREIGN = ['MOP', 'HKD', 'CNY', 'USD'];
+/** Tiền gửi về nhà: bà con người Việt, người Philippines, người Indonesia. PHP, IDR là phần thêm: nguồn thiếu hay số lạ thì chỉ bỏ hai loại này, tỷ giá tiền Việt vẫn dùng. */
+export const HOME = ['VND', 'PHP', 'IDR'];
+/** Tiền quê nhà của người dùng: loại đã chọn, dùng chung cho Tỷ giá, Tính lương, So chỗ gửi tiền, Sáng nay. Chưa chọn thì theo ngôn ngữ giao diện. */
+export function homeCode() {
+  const to = readStore('ratesView', null)?.to;
+  return HOME.includes(to) ? to : { tl: 'PHP', id: 'IDR' }[lang] ?? 'VND';
+}
+export const saveHome = (to) => { if (HOME.includes(to)) writeStore('ratesView', { ...readStore('ratesView', null), to }); };
+/** Tiền Việt và rupiah viết tới nghìn, peso tới đồng: dùng cho số ước tính theo tỷ giá tham khảo. */
+export const roundHome = (n, code) => (code === 'PHP' ? Math.round(n) : Math.round(n / 1000) * 1000);
+const EXTRA = { PHP: [3, 25], IDR: [800, 6000] }; // giới hạn rất rộng cho một MOP, chỉ để loại số sai
 
 const MINUTE = 60000;
 const TIMEOUT = 12000;
@@ -27,6 +39,10 @@ export function parseRates(body, now = Date.now()) {
   }
   const updatedAt = body.time_last_update_unix * 1000;
   const nextAt = body.time_next_update_unix * 1000;
+  for (const [code, [low, high]] of Object.entries(EXTRA)) {
+    const value = body.rates?.[code];
+    if (typeof value === 'number' && value >= low && value <= high) rates[code] = value;
+  }
   if (rates.MOP !== 1 || !(updatedAt > 0) || updatedAt > now + DAY || !(nextAt > updatedAt)) return null;
   return { rates, updatedAt, nextAt, checkedAt: now };
 }
@@ -35,6 +51,8 @@ export function parseRates(body, now = Date.now()) {
 export const vndPer = (data, code) => data.rates.VND / data.rates[code];
 export const toVnd = (data, code, amount) => amount * vndPer(data, code);
 export const fromVnd = (data, code, amount) => amount / vndPer(data, code);
+/** Một đơn vị `from` bằng bao nhiêu `to`, tính chéo qua MOP. Thiếu loại nào thì null. */
+export const rate = (data, from, to) => (data?.rates[from] > 0 && data.rates[to] > 0 ? data.rates[to] / data.rates[from] : null);
 
 // Giới hạn rất rộng (VND cho một đơn vị), chỉ để loại số sai cỡ hàng chục, hàng trăm lần. Đây không phải tỷ giá và không bao giờ được hiển thị.
 const PLAUSIBLE = { MOP: [1000, 10000], HKD: [1000, 10000], CNY: [1000, 12000], USD: [8000, 80000] };
@@ -77,7 +95,8 @@ export function getRates(now = Date.now()) {
 }
 
 // Đồng hồ máy có thể sai, nên dù nguồn báo gì cũng kiểm tra lại sau tối đa một ngày; lần kiểm tra ghi ở tương lai thì coi như chưa kiểm tra.
-const dueAt = (now) => (data && data.checkedAt <= now ? Math.max(Math.min(data.nextAt, data.checkedAt + DAY), data.checkedAt + LATE_RETRY) : 0);
+const dueAt = (now) => (data && data.checkedAt <= now && !data.rates.PHP ? data.checkedAt + LATE_RETRY // bản lưu từ trước khi có peso, rupiah: hỏi lại sớm
+  : data && data.checkedAt <= now ? Math.max(Math.min(data.nextAt, data.checkedAt + DAY), data.checkedAt + LATE_RETRY) : 0);
 
 /**
  * Quyết định có dùng bản vừa nhận không. Biến động lớn có thể là thật, nên bản lệch nhiều chỉ bị tạm giữ:

@@ -1,5 +1,6 @@
 // "Macao về đêm": quán ăn, bar, câu lạc bộ, biểu diễn, vui chơi. Cách cập nhật và độ tin cậy của từng trường: docs/NGUON-DU-LIEU.md.
-// TẤT CẢ đang ở trạng thái "chưa xác minh": lấy từ tóm tắt kết quả tìm kiếm ngày ghi ở `checked`, CHƯA mở được trang nguồn. Đối chiếu xong một nơi thì thêm verified: 'YYYY-MM-DD'.
+// Mục có `verified` là đã mở trang chính thức ngày đó và đối chiếu (đợt 30/12/2026: 32 nơi, bảng nguồn ở docs/NGUON-DU-LIEU.md). Mục chưa có `verified` vẫn là "chưa xác minh": lấy từ tóm tắt kết quả tìm kiếm ngày ghi ở `checked`, chưa mở được trang nguồn.
+// Đối chiếu xong một nơi thì ghi verified: 'YYYY-MM-DD' và đổi `checked` cùng ngày. Giờ mở cửa hết hạn sau HOURS_TTL ngày tính từ `verified`, chưa có thì từ `checked` (js/services/night.js).
 // Tọa độ từ Overture Maps bản 2026-12-16.0 (dữ liệu mở); near: true là chỉ tới tòa nhà. Không có đánh giá và không có ảnh vì chưa có nguồn được phép dùng.
 export const NIGHT = [
  {
@@ -87,8 +88,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "cafe-nga-tim",
@@ -132,8 +134,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "fernandos-hac-sa",
@@ -245,10 +248,10 @@ export const NIGHT = [
    "Vietnamese restaurant in Old Taipa Village serving pho and bun bo Hue."
   ],
   "hours": null,
-  "hoursText": "",
+  "hoursText": "12:00 pm – 9:00 pm",
   "price": "",
   "phone": "+853 6300 2166",
-  "site": "",
+  "site": "https://www.taipavillagemacau.com/directory/cafe-hanoi/",
   "sources": [
    {
     "url": "https://www.taipavillagemacau.com/directory/cafe-hanoi/",
@@ -265,8 +268,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "cafe-hanoi-broadway",
@@ -289,11 +293,54 @@ export const NIGHT = [
    "越南餐厅上河内咖啡在百老汇美食街的分店。",
    "Cotai branch of the Vietnamese Café Hanoi on Broadway Food Street."
   ],
-  "hours": null,
-  "hoursText": "",
+  "hours": [
+   [
+    [
+     "11:30",
+     "23:00"
+    ]
+   ],
+   [
+    [
+     "11:30",
+     "22:00"
+    ]
+   ],
+   [
+    [
+     "11:30",
+     "22:00"
+    ]
+   ],
+   [
+    [
+     "11:30",
+     "22:00"
+    ]
+   ],
+   [
+    [
+     "11:30",
+     "22:00"
+    ]
+   ],
+   [
+    [
+     "11:30",
+     "23:00"
+    ]
+   ],
+   [
+    [
+     "11:30",
+     "23:00"
+    ]
+   ]
+  ],
+  "hoursText": "Monday to Thursday: 11:30 – 22:00; Friday to Sunday: 11:30 – 23:00",
   "price": "",
-  "phone": "",
-  "site": "",
+  "phone": "+853 6330 2166",
+  "site": "https://www.galaxymacau.com/dining/restaurants/cafe-hanoi/",
   "sources": [
    {
     "url": "https://www.galaxymacau.com/dining/restaurants/cafe-hanoi/",
@@ -306,8 +353,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "pho-vietnam-kam-ut",
@@ -351,8 +399,9 @@ export const NIGHT = [
   ],
   "late": true,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "a-lorcha",
@@ -376,7 +425,7 @@ export const NIGHT = [
    "Portuguese restaurant near A-Ma Temple, newly awarded a Michelin Bib Gourmand in 2026."
   ],
   "hours": null,
-  "hoursText": "",
+  "hoursText": "Closed on Tuesdays",
   "price": "",
   "phone": "+853 2831 3193",
   "site": "https://alorcha.com/",
@@ -396,8 +445,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "litoral-taipa",
@@ -482,8 +532,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "wong-chi-kei-senado",
@@ -699,8 +750,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "mok-yee-kei",
@@ -740,8 +792,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "tsui-wah-broadway",
@@ -825,7 +878,8 @@ export const NIGHT = [
   "late": true,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "cafe-gausiu-broadway",
@@ -905,7 +959,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "single-origin",
@@ -1162,9 +1217,10 @@ export const NIGHT = [
    }
   ],
   "late": false,
-  "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "age": "Persons aged below 18 are not allowed in the bar after 18:00.",
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "wing-lei-bar",
@@ -1248,7 +1304,8 @@ export const NIGHT = [
   "late": false,
   "age": "18+. Casual elegant; no hats or caps; gentlemen need full-length trousers, no sleeveless shirts or open-toe shoes.",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "vida-rica-bar",
@@ -1271,8 +1328,51 @@ export const NIGHT = [
    "澳门文华东方酒店的鸡尾酒吧，属于 Vida Rica 餐饮空间。",
    "Cocktail bar of Mandarin Oriental, Macau, part of the Vida Rica space."
   ],
-  "hours": null,
-  "hoursText": "",
+  "hours": [
+   [
+    [
+     "18:00",
+     "24:00"
+    ]
+   ],
+   [
+    [
+     "18:00",
+     "24:00"
+    ]
+   ],
+   [
+    [
+     "18:00",
+     "24:00"
+    ]
+   ],
+   [
+    [
+     "18:00",
+     "24:00"
+    ]
+   ],
+   [
+    [
+     "18:00",
+     "24:00"
+    ]
+   ],
+   [
+    [
+     "18:00",
+     "01:00"
+    ]
+   ],
+   [
+    [
+     "18:00",
+     "01:00"
+    ]
+   ]
+  ],
+  "hoursText": "6pm - midnight (Sunday - Thursday); 6pm - 1am (Friday - Saturday)",
   "price": "",
   "phone": "+853 8805 8928",
   "site": "https://www.mandarinoriental.com/en/macau/one-central/dine/vida-rica-bar",
@@ -1292,8 +1392,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "long-bar-raffles",
@@ -1376,7 +1477,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "andaz-bar",
@@ -1464,7 +1566,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "bar-patua",
@@ -1547,8 +1650,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "18+",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "aba-bar",
@@ -1659,8 +1763,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "blind-tiger",
@@ -1743,8 +1848,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "para-club",
@@ -1784,8 +1890,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "club-mop",
@@ -1821,8 +1928,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "sky-21",
@@ -1905,8 +2013,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "prem1er-bar",
@@ -2034,8 +2143,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "house-of-dancing-water",
@@ -2080,8 +2190,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "macau-2049",
@@ -2214,7 +2325,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "wynn-macau-performance-lake",
@@ -2302,7 +2414,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "galaxy-diamond-show",
@@ -2390,7 +2503,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "londoner-changing-of-the-guard",
@@ -2480,8 +2594,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "teamlab-supernature-macao",
@@ -2526,8 +2641,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "kids-city",
@@ -2602,7 +2718,8 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "super-fun-zone",
@@ -2690,8 +2807,9 @@ export const NIGHT = [
   ],
   "late": false,
   "age": "",
-  "conflict": true,
-  "checked": "2026-12-25"
+  "conflict": false,
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  },
  {
   "id": "studio-city-cinema",
@@ -2776,10 +2894,11 @@ export const NIGHT = [
   "late": false,
   "age": "",
   "conflict": false,
-  "checked": "2026-12-25"
+  "checked": "2026-12-30",
+  "verified": "2026-12-30"
  }
 ];
 // Đã có ở js/data/places.js: chỉ xếp thêm vào nhóm của mục này, không chép dữ liệu.
 export const SHARED = { 'wynn-palace': ['vui'], 'thap-eiffel-macao': ['vui', 'du-lich'], 'thap-macao': ['vui', 'du-lich'] };
 /** Thông báo tạm đóng đã biết: [từ, đến]. */
-export const CLOSURES = { 'thap-eiffel-macao': ['2026-12-26', '2027-01-01'] };
+export const CLOSURES = { 'thap-eiffel-macao': ['2026-12-26', '2027-01-01'], 'vida-rica-bar': ['2026-12-31', '2026-12-31'] }; // Vida Rica Bar: trang khách sạn ghi đóng 31/12 vì tiệc riêng (đọc ngày 30/12/2026)

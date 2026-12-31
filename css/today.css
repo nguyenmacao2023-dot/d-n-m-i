@@ -8,13 +8,13 @@
 .today-warn small { display: block; }
 
 /* Trang thời tiết */
-.wx-page { display: grid; gap: 12px; max-width: 640px; margin: 0 auto; }
+.wx-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin: 0 auto; }
 .wx-now, .wx-block { padding: 16px; }
 .wx-now.is-empty { display: grid; justify-items: center; gap: 10px; padding: 34px 18px; text-align: center; }
 .wx-now.is-empty h2 { font-size: 17px; }
 .wx-place { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; }
 .wx-place .icon { width: 17px; height: 17px; }
-.wx-main { display: flex; align-items: center; gap: 16px; margin: 8px 0; }
+.wx-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 8px 0; }
 .wx-main .wx-art { width: 88px; height: 88px; }
 .wx-temp { font-size: 42px; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .wx-main p { font-size: 16px; font-weight: 500; }
@@ -91,9 +91,9 @@ i.is-macao { background: #cf2b37; } i.is-chinese { background: #d98a00; } i.is-v
 .ev-law { color: #8c1d18; }
 .ev-names { color: var(--text-2); font-size: 14px; }
 .ev-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.ev-tag { padding: 1px 8px; border-radius: 8px; font-size: 13px; font-style: normal; font-weight: 600; line-height: 1.6; }
+.ev-tag { padding: 1px 8px; border-radius: 8px; font-size: 14px; font-style: normal; font-weight: 600; line-height: 1.6; }
 .ev-tag.is-macao { background: #fbdcda; color: #8c1d18; } .ev-tag.is-chinese { background: #fdebc8; color: #6e4300; } .ev-tag.is-vietnam { background: #d5f1e2; color: #07593a; } .ev-tag.is-culture { background: #eae0fb; color: #532a99; }
-.ev-source { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.ev-source { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .ev-source .icon { width: 14px; height: 14px; }
 .ev-list h2 { margin: 16px 2px 8px; font-size: 15px; }
 .ev-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }

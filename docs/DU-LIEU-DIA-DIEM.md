@@ -10,12 +10,14 @@ Tra cứu ngày 25/12/2026. Dữ liệu nằm ở `js/data/dia-diem.js` (ứng d
 
 | Trạng thái | Số nơi | Nghĩa là gì |
 |---|---|---|
-| Đã xác minh | 80 | Tên và vị trí khớp ở hai bộ dữ liệu độc lập (Overture Maps và OpenStreetMap, lệch dưới 150 m), **và** có trang của cơ quan, MGTO, Michelin hoặc chủ địa điểm nhắc tới |
-| Có nguồn, cần xác minh thêm | 552 | Có ít nhất một nguồn nhưng chưa đủ điều kiện trên |
+| Đã xác minh | 104 | Tên và vị trí khớp ở hai bộ dữ liệu độc lập (Overture Maps và OpenStreetMap, lệch dưới 150 m), **và** có trang của cơ quan, MGTO, Michelin hoặc chủ địa điểm nhắc tới |
+| Có nguồn, cần xác minh thêm | 528 | Có ít nhất một nguồn nhưng chưa đủ điều kiện trên |
 | Chưa xác minh | 0 | Nguồn yếu và chưa rõ vị trí |
 | Đã đóng cửa, tạm đóng hoặc chưa mở | 14 | Có nguồn nói đã đóng hoặc chưa mở. Không hiện trên bản đồ, chỉ ra khi tìm đúng tên |
 
 "Đã xác minh" **không** có nghĩa là đã đến tận nơi hay đã mở trang gốc. Xem phần Giới hạn.
+
+Đối chiếu thêm ngày 28/12/2026: 24 nơi chuyển sang "Đã xác minh" vì bản Overture ngày 16/12/2026 có bản ghi cùng tên, lệch không quá 150 m so với vị trí OpenStreetMap, và đã ghi sẵn đường dẫn trang chính quyền (không mở lại từng trang).
 
 ## Phân bố của 646 nơi mới
 
@@ -54,6 +56,10 @@ Tra cứu ngày 25/12/2026. Dữ liệu nằm ở `js/data/dia-diem.js` (ứng d
 
 Nơi có nhiều loại được đếm ở loại chính.
 
+## Chỗ nào được hiện
+
+Bản đồ Macao, "Macao theo buổi" và "Macao về đêm" chỉ hiện nơi **có ảnh** (`isShown` trong `js/services/noi.js`), kể cả chưa xác minh; thẻ vẫn ghi đúng trạng thái. Nơi đã đóng cửa thì không hiện. Người làm tại nhà và cơ quan, bệnh viện đã xác minh không cần ảnh. Nơi khác **không bị xóa**: dữ liệu còn nguyên, liên kết thẳng vẫn mở được; có ảnh thì tự hiện lại.
+
 ## Nguồn
 
 Đã dùng:
@@ -82,7 +88,7 @@ Không truy cập được từ môi trường làm việc:
 5. Đối chiếu với tọa độ của MGTO: 68 nơi trùng tên, 67 nơi lệch không quá 90 m; còn lại là 十月初五街 (lệch 203 m, vì là cả một con phố dài).
 6. Đợt bổ sung cho 78 nơi chưa có tọa độ: tìm theo tên trong ba bộ dữ liệu, rồi theo số nhà, rồi theo tòa nhà chứa nơi đó, cuối cùng mới theo con phố. Sau đó soát lại bằng số nhà: một ghim lệch khoảng 85 m (YOHO Gold Coast) và một ghim lệch 114 m (林記燒烤) đã được sửa. Nơi chỉ tìm được con phố được ghi mức chính xác riêng, không ghi như đã tới đúng chỗ.
 
-Không có trường nào được đoán: giờ mở cửa, giá, số điện thoại, đánh giá và ảnh của 646 nơi này đều để trống và giao diện ghi "Chưa có thông tin". Câu giới thiệu chỉ ghép từ loại, món, khu và giải thưởng đã có nguồn.
+Không có trường nào được đoán: giờ mở cửa, giá, số điện thoại và đánh giá của 646 nơi này đều để trống và giao diện ghi "Chưa có thông tin". Ảnh chỉ gán khi chụp đúng nơi đó và có giấy phép dùng tự do (`js/data/noi-photos.js`). Câu giới thiệu chỉ ghép từ loại, món, khu và giải thưởng đã có nguồn.
 
 ## Còn thiếu
 

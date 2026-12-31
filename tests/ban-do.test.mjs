@@ -17,7 +17,7 @@ test('mọi nơi đều thuộc ít nhất một nhóm có thật và có biểu
   assert.ok(all.length > 120);
   for (const p of all) { assert.ok(p.groups.length && p.groups.every((g) => M.GROUP_IDS.includes(g)), p.name); assert.notEqual(M.kindIcon(p.kind), 'map-pin', p.kind); }
   assert.ok(M.DEFAULT_GROUPS.every((g) => M.GROUP_IDS.includes(g)));
-  assert.equal(M.GROUP_IDS.length, 12);
+  assert.equal(M.GROUP_IDS.length, 13);
 });
 test('nhãn trạng thái không gộp chung và không tự cấp', () => {
   assert.equal(M.fromStore(store({ isVerified: true })).status, 'owner');
@@ -103,14 +103,14 @@ test('các khu: mã không trùng, đủ tên, chữ nằm trong Macao, mỗi đ
   assert.ok(!inPark.every((x) => ids('công viên').includes(x)), 'gõ công viên không được ra mọi nơi trong Khu Công Viên Núi');
   assert.equal(M.findOnMap(all, { vung: 'huu-han' }).every((p) => M.zoneOf(p) === 'huu-han'), true);
 });
-test('ba ngôn ngữ đủ chữ; trang Chợ đúng thứ tự: tìm, ba ô chính, bản đồ, mục phụ, đăng tin, tin mới, banner', async () => {
+test('ba ngôn ngữ đủ chữ; trang Chợ đúng thứ tự: tìm, ba ô chính, Sen giúp bạn, bản đồ, mục phụ, tin mới, đăng tin, banner', async () => {
   const [vi, zh, en] = await Promise.all(['vi', 'zh-CN', 'en'].map((l) => import(`../js/i18n/${l}.js`).then((m) => m.default)));
   const keys = Object.keys(vi).filter((k) => /^(vm|room)\./.test(k) || /^(fav|person|push)\./.test(k));
   assert.ok(keys.length > 50);
   for (const k of keys) assert.ok(zh[k] && en[k], k);
   for (const [, k] of read('js/pages/vn-map.js').matchAll(/\bt\('([\w.-]+)'/g)) assert.ok(vi[k], k);
   const home = read('js/pages/home.js');
-  const order = ['searchBar(', 'mainTiles()}', 'mapCard()}', 'moreTiles()}', 'card || quickPost()}', 'data-listings', 'dayBanner()}'].map((x) => home.indexOf(x, home.indexOf('export async function homePage')));
+  const order = ['searchBar(', 'mainTiles()}', '${help}', 'mapCard()}', 'moreTiles()}', 'data-listings', '${help && quickPost()}', 'dayBanner()}'].map((x) => home.indexOf(x, home.indexOf('export async function homePage')));
   assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), `Thứ tự trang Chợ: ${order}`);
 });
 
@@ -224,7 +224,7 @@ test('phòng trọ gộp theo khu, đặt giữa khu, không lộ chỗ của ti
   assert.deepEqual(all.map((p) => [p.count, p.from]), [[2, 1800], [1, null]]);
   assert.deepEqual([all[0].lat, all[0].lng], z.at);
   const tiles = M.KIND_GROUPS.flatMap(([, x]) => x);
-  assert.equal(tiles.length, 24);
+  assert.equal(tiles.length, M.hasSauna ? 27 : 26);
   const { SUGGEST_KINDS } = await import('../js/services/places.js');
   for (const k of SUGGEST_KINDS) assert.ok(M.kindFace(k), k);
 });
@@ -262,6 +262,61 @@ test('đang cho nổi thì đánh dấu; hết giờ thì thôi', () => {
   const until = (ms) => new Date(Date.now() + ms).toISOString();
   assert.equal(M.fromStore(store({ isVerified: true, boostUntil: until(3600000) })).boost, true);
   assert.equal(M.fromStore(store({ isVerified: true, boostUntil: '' })).boost, false);
+});
+
+test('mục Sauna: 13 nơi, đủ tên, trong Macao, ghi là chưa xác minh, không có giá, giờ hay số điện thoại', () => {
+  const list = M.saunaPlaces();
+  assert.equal(list.length, 13);
+  assert.equal(new Set(list.map((p) => p.id)).size, 13);
+  for (const p of list) {
+    assert.match(p.id, /^sauna-[a-z0-9-]+$/);
+    assert.deepEqual([p.source, p.kind, p.status, p.groups.join()], ['sauna', 'sauna', 'chua', 'sauna'], p.id);
+    assert.ok(p.name && p.address && p.sign, p.id);
+    assert.ok(p.lat > 22.105 && p.lat < 22.222 && p.lng > 113.525 && p.lng < 113.605 && p.near, p.id);
+    assert.ok(!p.price && !p.hours && !p.openingHours && !p.photo && p.href === `#/ban-do/${p.id}`, p.id);
+    assert.notEqual(M.kindIcon(p.kind), 'map-pin');
+  }
+  assert.ok(list.some((p) => p.sign.includes('巨亨桑拿')));
+  assert.deepEqual(list.map((p) => p.name), ['Nhất Hầu', 'Hoàng Ca Căm Vẩu', 'Hoi Xuỳn Victoria Hotel', 'Sập Bạt Sauna', 'Rio', 'Inh Oáng Kịt Bẩn', 'Boss Sauna', 'Waldo', 'Cẩu Hầu', 'Chuyn Quầy', 'Xèng Bẩn', 'Màn Hầu', 'Quầy Hăng'], 'tên bà con quen gọi, đúng thứ tự chủ web đưa');
+});
+test('web chính chưa bật Sauna; bản thử bật', async () => {
+  const { hasFeature } = await import('../js/core/config.js');
+  assert.deepEqual([hasFeature('sauna', 'live'), hasFeature('sauna', 'staging')], [false, true]);
+  assert.ok(!M.DEFAULT_GROUPS.includes('sauna'), 'mục 18+ không bật sẵn');
+});
+
+test('nhóm Về đêm nằm trong bảng đủ loại: Sauna, Quán bar, Club; không còn nút Sauna ở hàng ngoài', () => {
+  const [group, tiles] = M.KIND_GROUPS.at(-1);
+  assert.equal(group, 'dem');
+  assert.deepEqual(tiles.map(([id]) => id), M.hasSauna ? ['sauna', 'bar', 'club'] : ['bar', 'club']);
+  assert.ok(!M.VIET_CHIPS.some(([id]) => id === 'sauna'));
+  for (const [chip, kind] of [['bar', 'bar'], ['bar', 'lounge'], ['club', 'club']]) assert.ok(M.inVietChip({ kind, groups: ['giai-tri'] }, chip), `${kind} → ${chip}`);
+});
+
+test('có ảnh thì hiện, kể cả chưa xác minh; đã đóng thì không; không xóa dữ liệu', async () => {
+  const { loadDirectory, directory, isShown, toMap } = await import('../js/services/noi.js');
+  await loadDirectory();
+  for (const status of ['ok', 'checked', 'owner', 'ref', 'chua', 'community']) assert.ok(isShown({ status, photo: 'a.webp' }), status);
+  assert.ok(!isShown({ status: 'dong', photo: 'a.webp' }), 'nơi đã đóng');
+  for (const status of ['ok', 'ref']) assert.ok(!isShown({ status, photo: null }), `không có ảnh: ${status}`);
+  assert.ok(isShown({ status: 'checked', photo: null, isHome: true }) && !isShown({ status: 'community', photo: null, isHome: true }), 'làm tại nhà không đòi ảnh nhưng phải xác minh');
+  assert.ok(isShown({ status: 'checked', photo: null, source: 'office' }), 'cơ quan, bệnh viện vẫn phải tìm được');
+  assert.ok(directory().length > 600, 'dữ liệu vẫn còn nguyên');
+  const shown = directory().map(toMap).filter(isShown);
+  for (const id of ['galaxy-macau', 'wynn-macau']) assert.ok(shown.some((p) => p.id === id), id);
+  assert.equal(shown.find((p) => p.id === 'wynn-macau').status, 'ref', 'vẫn ghi đúng là chưa xác minh');
+});
+
+test('mỗi ảnh gán cho nơi trong danh mục đều có tệp, tác giả và giấy phép', async () => {
+  const { loadDirectory, directory } = await import('../js/services/noi.js');
+  await loadDirectory();
+  const { NOI_PHOTOS } = await import('../js/data/noi-photos.js');
+  for (const id of Object.keys(NOI_PHOTOS)) {
+    const p = directory().find((x) => x.id === id);
+    assert.ok(p, `mã không có trong danh mục: ${id}`);
+    assert.ok(p.photo?.by && p.photo.license && p.photo.page.startsWith('https://commons.wikimedia.org/'), id);
+    for (const file of [p.photo.src, p.photo.small]) assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
+  }
 });
 
 test('dòng "hôm nay" của quán đi theo lên thẻ bản đồ', () => {

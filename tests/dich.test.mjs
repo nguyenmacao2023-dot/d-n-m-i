@@ -141,6 +141,25 @@ test('hàm "dich": đọc tin bằng phiên người gọi, khóa chỉ đi tớ
   assert.doesNotMatch(JSON.stringify(throttle.map((c) => c.body)), /toi|RIENG/);
   assert.match(toAi(edge({ body: { message_id: ID, to: 'zh-CN' } }))[0].body, /sang tiếng Trung giản thể/);
 });
+test('hàm "dich": số điện thoại, số tài khoản được cất đi trước khi gửi AI rồi đặt lại vào bản dịch; giá giữ nguyên', () => {
+  const body = 'Phòng 2800, cọc 5.000.000. Gọi 6655 1203 hoặc khong chin mot hai ba bon nam sau bay tam, chuyển khoản 0451 000 234 567';
+  const r = edge({ rows: [{ body }], says: JSON.stringify({ text: '房间 2800，押金 5.000.000。请打 [#2] 或 [# 1]，转账 [#3]', from: 'vi' }) });
+  const asked = JSON.parse(toAi(r)[0].body);
+  assert.equal(asked.messages[1].content, '<tin>\nPhòng 2800, cọc 5.000.000. Gọi [#2] hoặc [#1], chuyển khoản [#3]\n</tin>');
+  assert.match(asked.messages[0].content, /\[#1\]/);
+  assert.doesNotMatch(toAi(r)[0].body, /1203|khong chin|234 567/);
+  // Số đọc bằng chữ được ghi lại bằng chữ số cho người đọc tiếng khác; số gõ sẵn thì giữ đúng cách ghi.
+  assert.deepEqual([r.status, r.body], [200, { text: '房间 2800，押金 5.000.000。请打 6655 1203 或 0912345678，转账 0451 000 234 567', from: 'vi' }]);
+});
+test('hàm "dich": AI làm rơi, lặp hay bịa ký hiệu thay số thì báo chưa dịch được, không đưa bản dịch thiếu số', () => {
+  const rows = [{ body: 'Gọi 6655 1203 hoặc 0912 345 678 nhé' }];
+  for (const text of ['请打 [#1]', '请打 [#1] 或 [#1]', '请打 [#1] 或 [#2] 或 [#3]', '请打 66551203 或 [#2]']) {
+    const r = edge({ rows, says: JSON.stringify({ text, from: 'vi' }) });
+    assert.deepEqual([r.status, r.body, r.logs], [502, { error_code: 'server' }, ['dich ai shape']], text);
+  }
+  // Tin không có số nào thì ký hiệu trong bản dịch là chữ của người viết, để nguyên.
+  assert.equal(edge({ rows: [{ body: 'xem mục [#1] nhé' }], says: '{"text":"see item [#1]","from":"vi"}' }).body.text, 'see item [#1]');
+});
 test('hàm "dich": từ chối trước khi tới AI', () => {
   const no = (plan, status, code) => { const r = edge(plan); assert.deepEqual([r.status, r.body, toAi(r).length], [status, { error_code: code }, 0], JSON.stringify(plan).slice(0, 80)); };
   no({ rows: [] }, 404, 'not_found'); // RLS không trả dòng nào cho người ngoài

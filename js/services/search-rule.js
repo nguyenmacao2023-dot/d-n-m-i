@@ -1,7 +1,7 @@
 // Soạn điều kiện của một tìm kiếm thành dữ liệu gọn, để database tự so với tin mới (supabase/proposals/saved_searches.sql, hàm private.fits_search).
 // Bộ lọc hiểu giống searchListings trong live/marketplace.js. Từ khóa thì chặt hơn: phải khớp trọn từ. Danh sách có "phòng" khi tìm "phở" thì chỉ nằm cuối trang, còn ở đây là điện thoại reo.
 import { CATEGORIES, FREE_CATEGORIES, getCategory, matchOptions, fits, picks } from '../data/categories.js';
-import { areasNamed } from '../core/config.js';
+import { areasNamed, paysByMonth } from '../core/config.js';
 import { term } from '../core/i18n.js';
 import { fold, wordsOf } from '../core/format.js';
 import { readPrice } from '../core/amount.js';
@@ -32,7 +32,7 @@ export function ruleOf(o) {
     return [f.fallback === value ? { k: f.key, in: [value], orNone: true } : { k: f.key, in: fits(f, value) }];
   });
   return some({
-    cats, area: o.area, ...((min !== null || max !== null) && { currency: o.currency || 'MOP' }), min, max,
+    cats, area: o.area, ...((min !== null || max !== null) && { currency: o.currency || 'MOP', payMonth: paysByMonth(o.category) && !o.attributes?.payPer ? true : null }), min, max, // payMonth: khoảng lương so theo tháng, như danh sách
     free: o.free ? true : null, available: o.available ? true : null, store: o.open || o.map ? true : null, map: o.map ? true : null,
     fields, words: words.map((w) => wordRule(w, words)),
   });

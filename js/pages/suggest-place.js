@@ -8,6 +8,8 @@ import { getUser, AuthRequiredError } from '../services/session.js';
 import { openLogin } from '../ui/auth.js';
 import { areaAt } from '../services/rules.js';
 import { SUGGEST_KINDS, PLACE_LIMITS, myPlaces, suggestPlace, validatePlace, askText, dropSpot } from '../services/places.js';
+import { tonguesOf, saveTongues } from '../services/noi-tieng.js';
+import { tongueTicks, readTicks } from '../ui/noi-tieng.js';
 import { kindFace } from '../services/vn-map.js';
 import { pinBox, mountPin } from '../ui/pin-box.js';
 import { photoPicker, mountPhotos } from '../ui/photos.js';
@@ -34,6 +36,7 @@ export async function suggestPlacePage(_, query = {}) {
   if (mine === null) return off();
   const old = mine.find((p) => p.id === query.sua && p.status === 'pending') ?? null;
   const kinds = SUGGEST_KINDS.map((k) => [k, t(`vm.kind.${k}`)]);
+  const oldTongues = old ? await tonguesOf('place', old.id) : [];
   return page(html`${!old && quickCard()}${mine.length > 0 && !old && html`<details class="card sug-mine" ${mine.some((p) => p.status === 'pending') ? 'open' : ''}><summary>${t('sug.mine')} (${mine.length})${icon('chevron-down')}</summary><ul>${mine.map(mineRow)}</ul></details>`}
     <form class="form card" novalidate data-suggest>
       ${old?.ask ? html`<p class="notice">${icon('message-circle')}<span><b>${t('sug.asked')}</b> ${askText(old.ask)}</span></p>` : html`<p class="sheet-text">${t('sug.intro')}</p>`}
@@ -50,6 +53,7 @@ export async function suggestPlacePage(_, query = {}) {
       ${isWide && html`<div class="field" data-field="photo" role="group" aria-label="${t('sug.photo')}"><span>${t('sug.photo')}</span><small>${t('sug.photoHint')}</small>${photoPicker(t('sug.photoAdd'))}<em class="error" id="err-photo"></em></div>`}
       ${field('area', t('field.area'), choices('area', AREAS.map((a) => [a.id, a.name])))}
       ${field('address', t('contact.address'), html`<input name="address" maxlength="${PLACE_LIMITS.address}" autocomplete="off" aria-describedby="err-address">`, { required: !isWide, hint: t('sug.addressHint') })}
+      ${isWide && tongueTicks(oldTongues, t('ntb.form.hintPlace'))}
       ${notice(t('sug.privacy'))}
       <em class="error" role="alert" data-problem></em>
       <button class="btn btn-primary btn-block" type="submit">${t(isWide ? 'sug.sendNew' : 'sug.send')}</button></form>`, (root, signal) => {
@@ -100,6 +104,7 @@ export async function suggestPlacePage(_, query = {}) {
       button.disabled = true;
       try {
         await suggestPlace(input);
+        if (isWide) await saveTongues('place', input.draftId, readTicks(form)); // người mách tick; quản trị viên duyệt nơi này thì mới hiện (cờ noiTieng)
         form.remove(); // form còn trên trang thì trang không tự vẽ lại
         toast(t('sug.sent'));
         if (old) navigate('#/de-xuat-dia-diem'); else refresh();

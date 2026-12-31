@@ -77,7 +77,7 @@ export async function composePage(_, query) {
           <label class="compose-field is-title"><span>${t('compose.title')}${icon('pencil')}</span><textarea name="title" rows="1" maxlength="120"></textarea></label>
           <div class="compose-row"><label class="compose-field"><span>${t('compose.price')}</span><input name="price" inputmode="numeric" maxlength="16"></label>
             <label class="compose-field is-small"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option>${c}</option>`)}</select></label></div>
-          <label class="compose-field"><span>${t('field.area')}</span><select name="area"><option value=""></option>${AREAS.map((a) => html`<option value="${a.id}">${a.name}</option>`)}</select></label>
+          <label class="compose-field"><span>${t('field.area')}</span><select name="area"><option value="">${t('form.areaAny')}</option>${AREAS.map((a) => html`<option value="${a.id}">${a.name}</option>`)}</select></label>
           <label class="compose-field"><span>${t('compose.desc')}${icon('pencil')}</span><textarea name="description" rows="5" maxlength="2600"></textarea></label>
           <div class="compose-facts" data-facts></div>
         </div>

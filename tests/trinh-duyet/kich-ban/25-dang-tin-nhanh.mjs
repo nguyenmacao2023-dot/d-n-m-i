@@ -98,7 +98,7 @@ export default [
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#nav .nav-post')).visibility === 'visible');
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await x.go(page, '#/song-o-macao');
+      await x.go(page, '#/danh-muc/thanh-ly');
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#nav .nav-post')).visibility === 'visible');
     }
   }],

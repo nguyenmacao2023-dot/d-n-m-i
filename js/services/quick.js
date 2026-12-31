@@ -155,10 +155,12 @@ export async function sendShots(shots, onSent) {
 /** Mã các tin đang chờ mà AI chưa viết: chỉ lấy chữ, không tải ảnh. */
 export const unwrittenQuick = async () => (await api.rpc('admin_quick_posts?select=id,draft', {})).filter((r) => !r.draft).map((r) => r.id);
 
-/** Nhờ AI viết ngay (cần khóa API trên máy chủ). */
+/** Nhờ AI viết ngay (cần khóa API trên máy chủ). Trả về bản viết, { split } khi đã tách thành nhiều tin, hoặc { writing } khi máy chủ còn đang viết. */
 export async function draftQuick(id) {
   if (!hasFeature('vietTin')) throw new api.ApiError('', { status: 404 });
-  const done = await api.writePost({ id, categories: categoryList() });
+  // wait: máy chủ đang viết ngầm đúng tin này thì trả { writing }, không viết lần hai.
+  const done = await api.writePost({ id, wait: true, categories: categoryList() });
+  if (done.writing) return { writing: true };
   return done.split ? { split: done.split } : readQuickDraft(done);
 }
 

@@ -38,20 +38,69 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    viTriNhanh: người gửi Đăng nhanh gắn được vị trí; quick_posts_place.sql, đã chạy trên Production ngày 28/12/2026.
    goiY: gợi ý tin có sẵn cho người đang tìm; hàm push bản mới rồi listing_offers.sql, đã chạy trên Production ngày 28/12/2026.
    phongVien: doi_meo.sql, hàm push, van-phong, sen, viet-tin, viet-giup bản mới (công tắc từng bé và bé Phóng viên). banDoViet: ban_do_viet.sql. quanhDay: quanh_day.sql, rồi ban_do_dong.sql (24 loại, người làm nghề, Đi theo mình). Chạy đúng thứ tự đó; đã chạy trên Production ngày 28/12/2026.
+   anhNoi: anh_noi.sql rồi anh_noi_khoa.sql (bà con gửi ảnh cho nơi trong danh mục, quản trị viên duyệt), chưa chạy trên Production.
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn.
-   quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt. */
-const LIVE_READY = { dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true };
+   saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql); chưa có thì ẩn nút và mục Sen nói sai trong Quản trị.
+   giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.
+   quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt.
+   luongThang: salary_unit.sql (cột pay_month), CHƯA chạy ở đâu. Bật thì Việc làm xếp và lọc theo lương quy về một tháng; tắt thì so thẳng số người đăng ghi, như trước. Chạy SQL trước, bật sau.
+   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên). Chưa chạy ở đâu; chạy trên Production rồi mới bật, để biểu mẫu sửa cửa hàng báo trước đúng điều database sẽ làm.
+   chupHieu: trang Chụp là hiểu (hàm doc-giay, gửi ảnh giấy tờ thẳng cho Anthropic). vietThu: trang Viết giúp thư (hàm viet-thu). Cả hai cần secret ANTHROPIC_API_KEY và CHƯA cài ở đâu; cài hàm, thử thật, đo giá rồi mới bật. Xem docs/CHUP-LA-HIEU.md.
+   dichCong: tự dịch tin rao, bài viết, bình luận sang ngôn ngữ giao diện của người đọc (hàm dich-cong). Cài hàm trên Production rồi mới bật; tắt thì mọi nội dung hiện bản gốc như cũ.
+   phienDich: trang Nói hộ (#/phien-dich), chạy hoàn toàn trên máy người dùng, không cần database nên bật sẵn.
+   luaDao: trang Kiểm tra lừa đảo (#/kiem-tra-lua-dao); scam_reports.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật; tắt thì ẩn trang, mọi lối vào và mục duyệt trong Quản trị.
+   quangMoiNgay: trang Tiếng Quảng mỗi ngày (#/tieng-quang-moi-ngay), chạy hoàn toàn trên máy người dùng, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
+   thiepSen: trang Thiệp của Sen (#/thiep), vẽ thiệp chúc bằng canvas ngay trên máy, không cần database nên bật sẵn; tắt thì ẩn mọi lối vào.
+   sangNay: trang Sáng nay ở Macao (#/sang-nay), gom thời tiết, tỷ giá, hạn giấy tờ, lịch ca, tin mới 24 giờ và ngày lễ bằng luật soạn sẵn trên máy; chỉ dùng dịch vụ đã có, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào. Chưa có thông báo đẩy mỗi sáng.
+   thucDon: Thực đơn nhiều thứ tiếng (#/thuc-don, #/cua-hang/:id/thuc-don): cần thuc_don.sql (bảng thuc_don, hàm save_thuc_don, delete_thuc_don) và Edge Function thuc-don (secret ANTHROPIC_API_KEY, tên mô hình trong THUC_DON_MODEL hoặc DOC_GIAY_MODEL, VIET_TIN_MODEL). CHƯA chạy, chưa cài ở đâu; chạy SQL, cài hàm, thử thật rồi mới bật. Tắt thì ẩn trang và mọi lối vào.
+   mucTieu: trang Mục tiêu của tôi (#/muc-tieu), sổ ghi các lần gửi tiền về, chỉ lưu trên máy người dùng, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
+   macaoCuaToi: trang Macao của tôi (#/macao-cua-toi), gom hạn giấy tờ, lịch ca, ngày lương và mục tiêu đã ghi trên máy, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào. */
+const LIVE_READY = { dichCong: false, dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: false, nhanQuan: false, sangNay: true, thucDon: false, mucTieu: true, macaoCuaToi: true, luongNghe: false, bienBanPhong: true, bienBanChung: false, cuoiTuan: true, noiTiengBan: true, noiTieng: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
+/* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
+   baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật. */
+Object.assign(LIVE_READY, { baoBao: false });
+
+/* Trang quán làm sẵn và báo cáo tuần: ba cờ cuối của LIVE_READY.
+   baoCaoQuan: trang "Quán của bạn tuần này" (#/quan-cua-toi/tuan) cho chủ cửa hàng: lượt xem, bấm gọi, hỏi đường 7 ngày, so với 7 ngày trước, và Sen gợi ý soạn sẵn.
+     Chỉ đọc store_stats của merchant_pages.sql (đã có trên Production ngày 28/12/2026) nên bật sẵn.
+   ngonNguKhach: phần "Khách đọc bằng tiếng gì" của trang đó; cần bao_cao_quan.sql (thêm cột langs và hàm log_store_lang), CHƯA chạy ở đâu. Tắt thì trang vẫn đủ ba con số, chỉ thiếu phần này.
+   nhanQuan: nút "Đây là quán của tôi" ở nơi trên bản đồ chưa có chủ, mục duyệt trong Quản trị và tờ mời quán; cần nhan_quan.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật. */
+
+/* Lương thật của nghề mình: cờ cuối của LIVE_READY.
+   luongNghe: trang #/luong-nghe (bà con báo ẩn danh lương tháng, trang chỉ hiện khoảng lương của một nghề khi đủ 5 người báo) và mọi lối vào;
+     cần luong_nghe.sql (một bảng kín và bốn hàm), CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật; tắt thì ẩn trang và mọi lối vào. Chế độ xem thử chạy bằng số mẫu. */
+
+/* Biên bản nhận phòng bằng ảnh: hai cờ cuối của LIVE_READY.
+   bienBanPhong: trang #/bien-ban-phong (mức 1). Biên bản và ảnh chỉ nằm trên máy người dùng (IndexedDB), ảnh xuất ra vẽ bằng canvas; không cần database hay hàm máy chủ nên bật sẵn. Tắt thì ẩn trang và mọi lối vào.
+   bienBanChung: mức 2, hai bên cùng xác nhận trên web, mỗi bên đọc bằng tiếng của mình. Cần bien_ban_phong.sql (ba bảng, bucket ảnh riêng tư, mã mời dùng một lần), CHƯA chạy ở đâu,
+     và giao diện mức 2 CHƯA viết: hiện trang chỉ có một dòng "sắp có". Chạy SQL, viết và thử giao diện rồi mới bật. */
+
+/* Chủ nhật này làm gì và Nơi nói tiếng của bạn: ba cờ cuối của LIVE_READY.
+   cuoiTuan: trang "Chủ nhật này làm gì" (#/cuoi-tuan): gợi ý cho ngày nghỉ, gom từ lịch sự kiện, ngày lễ, địa điểm, dự báo thời tiết đã có trên web; ngày nghỉ của người dùng chỉ lưu trên máy.
+     Không cần database hay hàm máy chủ mới nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
+   noiTiengBan: trang "Nơi nói tiếng của bạn" (#/noi-tieng-ban), phần chạy bằng dữ liệu đã có: tiếng Việt suy từ bản đồ người Việt (cửa hàng trên chợ, nơi bà con mách) và sổ lãnh sự. Bật sẵn; tắt thì ẩn trang và mọi lối vào.
+   noiTieng: "tiếng nói được ở đây" do chủ cửa hàng và người mách tự tick (ô tick trong biểu mẫu cửa hàng và biểu mẫu mách nơi, nhãn các tiếng khác trên trang); cần noi_tieng.sql, CHƯA chạy ở đâu.
+     Chạy SQL trên Production rồi mới bật. Tắt thì trang vẫn chạy, các tiếng chưa có dữ liệu hiện khung "chưa có nơi nào". */
+
+/** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
+export const paysByMonth = (category) => category === 'viec-lam' && hasPayMonth && hasFeature('luongThang');
+/* Bản thử luôn bật mọi cờ, kể cả lúc database thử chưa chạy salary_unit.sql. Database trả lời "không có cột" thì cả phiên quay về cách so cũ, không báo lỗi cho người dùng. */
+let hasPayMonth = true;
+export function dropPayMonth() { hasPayMonth = false; }
 
 /** Tài khoản của bé Phóng viên (doi_meo.sql). Bài của tài khoản này luôn mang nhãn "Mèo AI viết". */
 export const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';
+
+/** Tài khoản hỗ trợ (quản trị viên) mà trang #/ho-tro nhắn tới. Mã tài khoản là công khai, có sẵn trong địa chỉ trang cá nhân. */
+export const SUPPORT_ID = { live: 'd7880541-123b-4ac3-950f-eb862d6d978e', staging: '58fbe33e-23cf-4fb8-893f-871421c1d7a0' }[ENVIRONMENT] ?? '';
 
 // Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.
 // Máy chủ trung chuyển (TURN) cần mã dùng tạm nên do Edge Function "turn" cấp, không ghi ở đây; xem docs/GOI-THOAI.md.
 export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
 
 // Trang tĩnh, đọc được cả khi không chạy JavaScript. Mỗi ngôn ngữ một mục trong trang.
-export const PRIVACY_URL = `quyen-rieng-tu.html#${lang === 'zh-CN' ? 'zh' : lang}`;
+export const PRIVACY_URL = `quyen-rieng-tu.html#${{ 'zh-CN': 'zh', id: 'en', tl: 'en' }[lang] ?? lang}`; // trang Quyền riêng tư chưa có bản tiếng Indonesia
 
 // Chế độ xem thử: toàn bộ là dữ liệu mẫu, chỉ lưu trên máy, không bao giờ trộn với dữ liệu thật.
 export const isDemo = readStore('demo', false) === true;
@@ -59,6 +108,8 @@ export const isDemo = readStore('demo', false) === true;
 export const canTryDemo = !isDemo && ENVIRONMENT === 'staging';
 /** Trang cửa hàng theo nghề, cho nổi và số liệu cần database thật đã chạy merchant_pages.sql. */
 export const hasShops = !isDemo && hasFeature('quanHang');
+/** Dấu xác minh mất cả khi đổi số điện thoại, địa chỉ, ghim, nghề (badge_reset.sql). */
+export const strictBadge = !isDemo && hasFeature('gioDau');
 
 export const CURRENCIES = ['MOP', 'VND', 'HKD', 'CNY', 'USD'];
 

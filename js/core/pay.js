@@ -11,6 +11,10 @@ export function convertPay({ amount, per, hours, days }) {
   const hour = amount / { 'giờ': 1, 'ngày': hours, 'tuần': week, 'tháng': week * WEEKS }[per];
   return { 'giờ': hour, 'ngày': hour * hours, 'tuần': hour * week, 'tháng': hour * week * WEEKS, [per]: amount };
 }
+/* Lương quy về một tháng, CHỈ để xếp thứ tự và lọc tin việc làm (cột pay_month, supabase/proposals/salary_unit.sql). Lấy số mặc định của trang Tính lương:
+   8 giờ một ngày, 6 ngày một tuần, tức 26 ngày và 208 giờ một tháng. Đổi ở đây thì đổi cả biểu thức trong tệp SQL và trong tests/trinh-duyet/may-chu-gia.mjs. Tin không ghi đơn vị: coi là lương tháng. */
+export const PAY_MONTH = { 'giờ': 208, 'ngày': 26, 'tuần': WEEKS, 'tháng': 1 };
+export const payMonth = (price, per) => (price === null || price === undefined ? null : Math.round(price * (PAY_MONTH[per] ?? 1) * 100) / 100);
 /** Thiếu bao nhiêu so với lương tối thiểu của đúng cách trả đó; 0 là không thấp hơn. */
 export const belowMinimum = (amount, per) => Math.max(0, MIN_WAGE[per] - amount);
 
@@ -34,6 +38,6 @@ export function splitBill({ rent = 0, bills = 0 }, days) {
   return days.map((_, i) => ({ rent: rents[i], bills: shared[i], total: Math.round((rents[i] + shared[i]) * STEP) / STEP }));
 }
 
-/** Tiền Việt người nhà nhận được ở từng nơi, nhiều nhất lên trước. amount là tất cả số tiền bỏ ra, phí trừ vào đó trước khi đổi. places: [{ name, rate, fee }]; nơi chưa có tỷ giá hoặc phí ăn hết tiền thì bỏ qua. */
-export const compareRemit = (amount, places) => places.filter((p) => p.rate > 0 && p.fee >= 0 && p.fee < amount)
-  .map((p) => ({ ...p, vnd: Math.floor(Math.round((amount - p.fee) * p.rate * 100) / 100) })).sort((a, b) => b.vnd - a.vnd);
+/** Tiền người nhà nhận được ở từng nơi (got), nhiều nhất lên trước. decimals: số lẻ của tiền quê nhà (peso 2, tiền Việt và rupiah 0). amount là tất cả số tiền bỏ ra, phí trừ vào đó trước khi đổi. places: [{ name, rate, fee }]; nơi chưa có tỷ giá hoặc phí ăn hết tiền thì bỏ qua. */
+export const compareRemit = (amount, places, decimals = 0) => places.filter((p) => p.rate > 0 && p.fee >= 0 && p.fee < amount)
+  .map((p) => ({ ...p, got: Math.floor(Math.round((amount - p.fee) * p.rate * 100) / 10 ** (2 - decimals)) / 10 ** decimals })).sort((a, b) => b.got - a.got);

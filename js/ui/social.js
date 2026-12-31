@@ -2,13 +2,17 @@
 // bài cộng đồng nằm thẳng trên nền và lấy chữ làm chính, câu hỏi hiện kèm câu trả lời, tin rao vặt là thẻ có ảnh và giá.
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
+import { autoText } from './dich-cong.js';
 import { icon } from './icons.js';
 import { timeAgo } from '../core/format.js';
 import { shortAreaName } from '../core/config.js';
 import { getCategory } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
+import { findRef, plainRef } from '../services/links.js';
+import { linkCard } from './link-card.js';
 import { formatOf } from '../services/ranking.js';
 import { photoButton } from './viewer.js';
+import { videoSlot } from './video.js';
 import { photosOf } from '../data/place-photos.js';
 import { civicPhoto } from '../data/civic-photos.js';
 import { LOOK } from '../core/bao-meo.js';
@@ -53,13 +57,13 @@ function postText(p, full) {
   const size = p.content.length <= SHORT_TEXT && !p.media.length ? 'is-short' : '';
   // Bài kinh nghiệm nhiều dòng: dòng đầu là tiêu đề.
   const lead = p.topic === 'experience' && lines.length > 2 && lines[0].length <= 90 ? lines.shift() : '';
-  return html`${lead && html`<h3 class="post-lead">${lead}</h3>`}
-    <p class="post-text ${size} ${long ? 'is-clamped' : ''}">${lines.join('\n')}</p>
+  return html`${lead && html`<h3 class="post-lead" ${autoText('post', p.id, 'lead', p.content)}>${lead}</h3>`}
+    <p class="post-text ${size} ${long ? 'is-clamped' : ''}" ${autoText('post', p.id, lead ? 'rest' : 'text', p.content, true)}>${lines.join('\n')}</p>
     ${long && html`<a class="post-readmore" href="#/bai/${p.id}">${t('post.more')}</a>`}`;
 }
 
 const answerPreview = (p) => (p.answer
-  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${p.answer.content}</span></span></a>`
+  ? html`<a class="answer" href="#/bai/${p.id}">${avatar(p.answer.author.name, '', p.answer.author.avatar)}<span><b>${p.answer.author.name}</b><span>${plainRef(p.answer.content, `📎 ${t('attach.preview')}`)}</span></span></a>`
   : html`<a class="answer is-empty" href="#/bai/${p.id}?viet=1">${t('question.none')}${icon('chevron-right')}</a>`);
 
 /** Ảnh cho bài của mèo: chỉ ảnh thật đã có trong web (kèm tên người chụp) hoặc ảnh người đăng tin. Không có thì trả về null, mèo không tự vẽ ra ảnh. */
@@ -76,7 +80,7 @@ function catPost(p, full, stream) {
     <header class="post-head">${avatar(p.author.name, 'is-cat', p.author.avatar)}<div class="post-author"><h2>${authorLink(p.author)}</h2>
       <p><span class="cat-tag">${t('press.tag')}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time><span>${t(`press.kind.${p.kind}`)}</span></p></div>${moreButton(p)}</header>
     ${p.title && html`<h3 class="cat-title">${full ? p.title : html`<a href="${to}">${p.title}</a>`}</h3>`}
-    ${p.content && html`<p class="post-text">${p.content}</p>`}
+    ${p.content && html`<p class="post-text" ${autoText('post', p.id, 'text', p.content, true)}>${p.content}</p>`}
     ${pic && html`<div class="cat-pic">${photo(pic.src, p.title)}</div>${pic.by && html`<small class="cat-by">${t('press.photoBy')} <a href="${pic.page}" target="_blank" rel="noopener">${pic.by}, ${pic.license}</a></small>`}`}
     ${p.quiz && html`<div class="cat-quiz"><b lang="zh-HK">${p.quiz.han}</b><span>${t('press.read')} <b>${p.quiz.read}</b></span></div>
       <details class="cat-answer"><summary class="btn btn-quiet btn-block">${t('press.answer')}</summary><p>${p.quiz.means}</p></details>`}
@@ -95,6 +99,7 @@ function communityPost(p, { full, showFollow, showAnswer, stream }) {
     ${p.isMine && p.status === 'hidden' && html`<p class="notice">${icon('info')}<span>${t('post.state.hidden')}</span></p>`}
     ${postText(p, full)}
     ${media(p, full)}
+    ${videoSlot('post', p.id)}
     ${!full && showAnswer && 'answer' in p && answerPreview(p)}
     ${actions(p, stream)}
   </article>`;
@@ -109,7 +114,8 @@ function listingPost(p, { full, stream }) {
     <a class="post-listing" href="#/tin/${l.id}">
       <span class="sale-photo ${l.images.length ? '' : 'no-photo'}">${listingPhoto(l)}</span>
       <span class="sale-body">${priceText(l)}<b class="sale-title">${l.title}</b>${statusLine(l)}</span></a>
-    ${full && html`<p class="post-text">${p.content}</p>`}
+    ${videoSlot('listing', l.id)}
+    ${full && html`<p class="post-text" ${autoText('post', p.id, 'text', p.content, true)}>${p.content}</p>`}
     <div class="sale-seller">${avatar(p.author.name, p.author.kind === 'store' ? 'is-store' : '', p.author.avatar)}
       <div><h2>${p.author.href ? authorLink(p.author) : html`<a href="#/tin/${l.id}">${authorName(p.author)}</a>`}</h2><p><span class="post-kind">${t('listing.tag')}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>${moreButton(p)}</div>
     ${actions(p, stream)}
@@ -150,12 +156,13 @@ export function feedList(items, options) {
 /** Nút Chặn hoặc Bỏ chặn một người, ở bình luận và trang cá nhân. Chặn thì hỏi lại trước (actions.js). */
 export const blockButton = ({ id, name, isBlocked }, { cls = '', label = '' } = {}) => html`<button class="${cls}" data-action="${isBlocked ? 'unblock' : 'ask-block'}" data-id="${id}" data-name="${name}" aria-label="${t(isBlocked ? 'block.undoName' : 'block.name', { name })}">${label || t(isBlocked ? 'chat.unblock' : 'block.short')}</button>`;
 
-const commentBody = (c, parentId) => html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name, '', c.author.avatar)}
-  <div><div class="comment-bubble"><b>${authorLink(c.author)}</b><p>${c.content}</p></div>
+/* Link của chính web trong câu thì thành thẻ, phần chữ còn lại giữ nguyên. */
+const commentBody = (c, parentId) => { const ref = findRef(c.content); const text = ref ? ref.rest : c.content; return html`<div class="comment" data-comment="${c.id}">${avatar(c.author.name, '', c.author.avatar)}
+  <div><div class="comment-bubble"><b>${authorLink(c.author)}</b>${text && html`<p ${!ref && autoText('comment', c.id, 'text', text, true)}>${text}</p>`}</div>${ref && linkCard(ref)}
     <p class="comment-meta"><time>${timeAgo(c.createdAt)}</time>
       <button data-reply="${parentId}" data-name="${c.author.name}">${t('comment.reply')}</button>
       ${c.isMine ? html`<button data-action="ask-delete-comment" data-id="${c.id}">${t('action.delete')}</button>` : html`<button data-action="report" data-type="comment" data-id="${c.id}">${t('action.report')}</button>`}
-      ${c.canBlock && blockButton({ id: c.author.id, name: c.author.name, isBlocked: c.isBlocked })}</p></div></div>`;
+      ${c.canBlock && blockButton({ id: c.author.id, name: c.author.name, isBlocked: c.isBlocked })}</p></div></div>`; };
 
 export const commentThread = (c) => html`<li>${c.status === 'published' ? commentBody(c, c.id) : html`<p class="comment-gone">${t('comment.gone')}</p>`}
   ${c.replies.length > 0 && html`<div class="replies">${c.replies.map((r) => commentBody(r, c.id))}</div>`}</li>`;

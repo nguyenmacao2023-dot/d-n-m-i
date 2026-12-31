@@ -3,7 +3,7 @@
 .theme-fade body, .theme-fade body * { transition: background-color 1.2s, color 1.2s, border-color 1.2s !important; }
 
 /* Nút Đăng tin nổi trên thanh dưới */
-.bottom-nav a.nav-post { position: absolute; right: max(14px, var(--safe-x)); bottom: calc(100% + 12px); flex-direction: row; gap: 6px; min-height: 50px; padding: 0 20px 0 16px; border-radius: 25px; background: var(--cta); color: var(--on-cta); font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / .28); }
+.bottom-nav a.nav-post { position: absolute; right: max(14px, var(--safe-x)); bottom: calc(100% + 12px); flex-direction: row; gap: 6px; min-height: 50px; padding: 0 20px 0 16px; border-radius: 25px; background: var(--cta); color: var(--on-cta); font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / .28); }
 .bottom-nav a.nav-post .icon { width: 22px; height: 22px; }
 .has-fab #main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 90px); }
 .has-fab .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
@@ -15,3 +15,49 @@
 .mode-row { margin-bottom: 12px; padding: 14px; text-align: center; }
 .mode-row p { margin-top: 4px; font-size: 14px; }
 
+
+/* Cỡ chữ tự chọn (js/core/text-size.js). Phóng cả nội dung và bảng trượt; thanh dưới cùng, bản đồ và mèo Sen giữ nguyên cỡ.
+   Máy hẹp dưới 360px thì "Rất to" chỉ phóng như "To", nếu không trang chật như màn hình 256px. */
+html[data-chu] { --chu: 1.12; }
+@media (min-width: 360px) { html[data-chu=rat-to] { --chu: 1.25; } }
+html[data-chu] #main, html[data-chu] .sheet { zoom: var(--chu); }
+/* Rất to trên điện thoại: chỗ còn chừng 290px, nên bớt cột thay vì để chữ đè lên nhau hay bị cắt. */
+@media (max-width: 439px) {
+  html[data-chu=rat-to] .func-grid.func-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-chu=rat-to] .func-grid.func-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-chu=rat-to] :is(.law-facts, .wx-now .facts) > div { flex-wrap: wrap; gap: 2px 16px; }
+  html[data-chu=rat-to] :is(.law-facts, .wx-now .facts) dd { margin-left: auto; }
+  html[data-chu=rat-to] .split-person { grid-template-columns: 74px minmax(0, 1fr) 44px; }
+  html[data-chu=rat-to] .split-person > :first-child { grid-column: 1 / -1; }
+  html[data-chu=rat-to] .btn-row { flex-wrap: wrap; }
+  html[data-chu=rat-to] .btn-row > * { flex: 1 1 auto; }
+  html[data-chu=rat-to] .rates-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 0; }
+  html[data-chu=rat-to] .rate:nth-child(3) { background-size: 0 0; }
+  html[data-chu=rat-to] .ca-day small, html[data-chu=rat-to] .ca-day i { font-size: 11.2px; letter-spacing: -.075em; white-space: nowrap; } /* nhân 1,25 là 14px */
+  html[data-chu=rat-to] .td-links { margin-left: 0; }
+}
+html[data-chu] .leaflet-container { zoom: calc(1 / var(--chu)); }
+html[data-chu] .sheet:not(.is-viewer) { max-height: calc((88dvh - var(--keyboard)) / var(--chu)); margin-bottom: calc(var(--keyboard) / var(--chu)); } /* không chia lại thì tiêu đề và nút đóng trôi khỏi mép trên */
+@media (min-width: 700px) { html[data-chu] .sheet:not(.is-viewer) { margin-bottom: auto; } }
+html[data-chu] .sheet.is-viewer { zoom: 1; } /* xem ảnh toàn màn hình: giữ đúng khổ màn hình */
+/* Các khung tính theo chiều cao màn hình phải chia lại, nếu không bị phóng dài quá màn hình. */
+html[data-chu] #main { min-height: calc(100dvh / var(--chu)); }
+html[data-chu] .intro { min-height: calc(100dvh / var(--chu)); }
+html[data-chu] .vm-stage { height: calc((100dvh - var(--nav-h) - var(--safe-b)) / var(--chu) - 52px); }
+html[data-chu] .intro-skyline { display: none; } /* chữ to chiếm hết chiều cao, ảnh nằm sau thì khó đọc */
+html[data-chu] .topbar-title:not(.start) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.2; white-space: normal; }
+html[data-chu] .mode-switch { flex-wrap: wrap; }
+html[data-chu] .mode-switch button { min-width: 0; padding: 0 8px; white-space: nowrap; }
+html[data-chu] .avatar-field .btn { white-space: normal; }
+html[data-chu] .me-list > button { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
+html[data-chu] .me-list > button span:not(.gem) { flex: 1 1 auto; }
+html[data-chu] .me-list > button small { margin-left: auto; }
+html[data-chu] #main { overflow-wrap: break-word; } /* chữ to thì từ dài (địa chỉ web, mã) được xuống dòng thay vì đẩy trang trượt ngang */
+html[data-chu] .map-tabs a { flex: 1 1 auto; min-width: 0; padding: 0 4px; line-height: 1.25; text-align: center; white-space: normal; } /* như máy hẹp dưới 360px ở css/mau.css */
+/* Tin nhắn khi chữ to: tên người trước, giờ xuống dòng nếu chật; ô gõ rộng hơn, hàng công cụ không bị cắt. */
+html[data-chu] .chat-row h3 { flex-wrap: wrap; gap: 0 10px; }
+html[data-chu] .chat-row h3 a { flex: 1 1 auto; max-width: 100%; }
+html[data-chu] .chat-write .chat-tool { width: 35px; }
+html[data-chu] .thread .chat-write textarea { margin: 0 2px; padding-inline: 11px; }
+html[data-chu] .comment-bar form > .chat-tools { gap: 5px; }
+html[data-chu] .chat-tools .chat-tool { width: 46px; }

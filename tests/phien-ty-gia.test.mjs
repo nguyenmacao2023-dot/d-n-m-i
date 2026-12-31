@@ -110,3 +110,17 @@ test('tỷ giá: lần kiểm tra ghi ở tương lai thì vẫn hỏi nguồn, 
   assert.equal((await R.refreshRates()).key, 'rates.failed');
   assert.equal(asked.length, 1);
 });
+
+test('peso, rupiah: có thì đổi được, nguồn thiếu hay số lạ thì chỉ bỏ hai loại đó', async () => {
+  const { parseRates, rate } = await import('../js/services/rates.js');
+  const now = Date.now();
+  const body = (more) => ({ result: 'success', base_code: 'MOP', time_last_update_unix: Math.floor(now / 1000) - 3600, time_next_update_unix: Math.floor(now / 1000) + 3600, rates: { MOP: 1, HKD: 0.97, CNY: 0.9, USD: 0.124, VND: 3200, ...more } });
+  const full = parseRates(body({ PHP: 7.1, IDR: 2050 }), now);
+  assert.equal(rate(full, 'MOP', 'PHP'), 7.1);
+  assert.equal(Math.round(rate(full, 'HKD', 'IDR')), Math.round(2050 / 0.97));
+  assert.equal(rate(full, 'MOP', 'VND'), 3200);
+  const none = parseRates(body({}), now);
+  assert.ok(none && rate(none, 'MOP', 'VND') === 3200 && rate(none, 'MOP', 'PHP') === null);
+  const odd = parseRates(body({ PHP: 700, IDR: -1 }), now);
+  assert.ok(odd && rate(odd, 'MOP', 'PHP') === null && rate(odd, 'MOP', 'IDR') === null);
+});

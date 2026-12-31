@@ -10,6 +10,8 @@ Một bản đồ duy nhất ở `#/ban-do`, mười hai nhóm bật/tắt đư�
 
 Bản đồ người Việt cần `supabase/proposals/ban_do_viet.sql`; web chính chưa bật (`LIVE_READY.banDoViet`, `quanhDay`, `phongVien` trong `js/core/config.js`) thì vẫn chạy form và bảng duyệt cũ. Bảng duyệt mới ở `js/ui/spot-review.js`, lời mách ở `js/ui/tips.js`.
 
+Ảnh bà con gửi cho nơi trong danh mục cần thêm `supabase/proposals/anh_noi.sql`, rồi `anh_noi_khoa.sql` để ảnh đã gửi không tráo được (web chính chưa chạy: `LIVE_READY.anhNoi`). Trang một nơi có nút "Gửi ảnh cho chỗ này", danh sách chỗ thiếu ảnh ở `#/gop-anh`, quản trị viên duyệt ở Quản trị → Địa điểm; duyệt rồi nơi đó mới hiện trên bản đồ. Mỗi nơi một ảnh, mỗi người tối đa 10 ảnh một ngày.
+
 | Tệp | Việc |
 |---|---|
 | `js/pages/vn-map.js` | Trang bản đồ kèm danh sách, trang chi tiết |
@@ -36,6 +38,7 @@ Mỗi nơi chỉ có một bản ghi ở nguồn của nó và mang danh sách `
 | Cơ quan & y tế (`co-quan`) | Cơ quan, bệnh viện, trạm y tế trong `gov-places.js` có tọa độ |
 | Cửa hàng (`cua-hang`) | Quán và cửa hàng (`stores`) đã xác minh; đề xuất loại quán, chợ, cửa hàng đã "Đã kiểm tra thông tin" |
 | Dịch vụ (`dich-vu`) | Cửa hàng "Làm đẹp" đã xác minh; đề xuất loại dịch vụ đã kiểm tra |
+| Sauna (`sauna`) | `js/data/saunas.js`. Nút "Sauna" ở bản đồ người Việt và nhóm riêng ở phần Tất cả, không bật sẵn, ghi 18+ và "Chưa xác minh"; chỉ tên, địa chỉ, đường đi, không có ô mách nhỏ. Web chính chưa bật (`LIVE_READY.sauna`) |
 | Nhà trọ (`nha-tro`), Việc làm (`viec-lam`) | Không có địa điểm. Chỉ có số tin đang đăng của từng khu vực |
 
 - Không bao giờ hiện: cửa hàng chưa xác minh hoặc đang ẩn, "Dịch vụ tại nhà", đề xuất chờ duyệt, bị từ chối hay đang ẩn (RLS chặn).

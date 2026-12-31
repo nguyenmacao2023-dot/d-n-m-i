@@ -40,7 +40,7 @@ if (!isDemo) {
 }
 
 // Đăng nhập nhanh: tài khoản thật với tên đăng nhập và mật khẩu ngẫu nhiên, chỉ cất trên máy này. Người dùng không cần biết hai thứ đó.
-// Đăng xuất thì khóa vẫn còn trên máy để bấm lại là vào đúng tài khoản cũ. Xóa dữ liệu trình duyệt là mất hẳn.
+// Đăng xuất thì khóa vẫn còn trên máy để bấm lại là vào đúng tài khoản cũ. Xóa lịch sử và cookie của trình duyệt là mất hẳn.
 const DEVICE = 'device-account';
 const randomText = (length) => Array.from(crypto.getRandomValues(new Uint8Array(length)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
 export const hasDeviceAccount = () => Boolean(readStore(DEVICE, null));
