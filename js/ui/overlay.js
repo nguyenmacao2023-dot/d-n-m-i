@@ -44,9 +44,11 @@ export const closeSheet = () => { if (sheet().open) { sheet().close(); closed = 
 /** Bấm đúp nút ở đáy bảng: lần đầu đã đóng bảng, lần hai rơi trúng thanh dưới (hay nút nằm sau) và đưa người ta sang trang khác. Bỏ lần hai nếu nó tới ngay và đúng chỗ cũ. */
 function swallowSecondTap() {
   document.addEventListener('click', (e) => {
-    // So với chỗ bấm đã đóng bảng, không phải lần bấm trước đó: bấm nhanh hai lần "Tiếp" ngay sau khi bảng đóng vẫn phải ăn cả hai.
-    const again = Date.now() - closed.at < 450 && e.clientX + e.clientY > 0 && Math.hypot(e.clientX - closed.x, e.clientY - closed.y) < 24;
+    // Cú thừa của bấm đúp là cú ngay kế tiếp và trùng cả hai chỗ: chỗ đã đóng bảng, chỗ vừa bấm. Có bấm nơi khác xen giữa, hay bấm nhanh một nút khác, là chủ ý. Chỉ bỏ một cú.
+    const near = (p) => Math.hypot(e.clientX - p.x, e.clientY - p.y) < 24;
+    const again = Date.now() - closed.at < 450 && e.clientX + e.clientY > 0 && near(closed) && near(lastTap);
     lastTap = { x: e.clientX, y: e.clientY };
+    if (again) closed.at = 0;
     if (again) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 }
