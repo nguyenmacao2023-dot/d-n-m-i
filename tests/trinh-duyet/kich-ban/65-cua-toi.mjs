@@ -98,7 +98,7 @@ export default [
     await x.go(page, '#/macao-cua-toi');
     await page.locator('#main .mm-tile').nth(2).click();
     await page.locator('#main [data-set] [name=payDay]').waitFor();
-    x.same(await page.evaluate(() => document.activeElement?.name), 'payDay', 'Tới thẳng ô ngày lương');
+    await x.until(() => page.evaluate(() => document.activeElement?.name === 'payDay'), 'Tới thẳng ô ngày lương');
     await page.fill('#main [name=payDay]', '40');
     x.same(await page.locator('#main #err-payDay').innerText(), 'Nhập một ngày từ 1 đến 31.');
     const day = String(Number(plus(5).slice(8)));
