@@ -4,12 +4,13 @@
 import { t } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
 import { formatDate, macaoToday } from '../core/format.js';
-import { readPrice, amountError } from '../core/amount.js';
+import { localPrice as readPrice, amountError } from '../core/amount.js';
 import { readGoal, writeGoal } from '../core/mine.js';
 import { GOAL_CURRENCIES, NAME_LENGTH, FIRST_DAY, MAX_SENDS, goalError, saveGoal, sendError, addSend, dropSend, goalStats } from '../core/muc-tieu.js';
 import { moneyParts, moneyText, moneyFull, goalBar, sentLine } from '../ui/muc-tieu.js';
 import { mountAmounts } from '../ui/amount-input.js';
 import { icon } from '../ui/icons.js';
+import { onNewDay } from '../ui/qua-ngay.js';
 import { gem } from '../ui/sketch.js';
 import { toast, openSheet, closeSheet } from '../ui/overlay.js';
 import { topBar } from '../ui/components.js';
@@ -40,7 +41,7 @@ function mountGoalForm(form, done) {
     const name = form.elements.name.value;
     const bad = target.error ? 'target' : goalError({ name, target: target.value });
     error('name', bad === 'name' ? t('mt.needName') : '');
-    error('target', bad === 'target' ? (amountError(target.error) || t('mt.needTarget')) : '');
+    error('target', bad === 'target' ? (amountError(target.error, '', true) || t('mt.needTarget')) : '');
     if (bad) { form.elements[bad].focus(); return; }
     const goal = saveGoal(readGoal(), { name, target: target.value, currency: form.elements.currency.value });
     if (!goal || !writeGoal(goal)) { toast(t('saved.failed'), 'error'); return; }
@@ -77,7 +78,7 @@ export async function goalPage() {
       <div class="mt"><div data-goal></div>
         <p class="notice">${icon('info')}<span>${t('mt.about')}</span></p>
         <p class="muted small only-here">${icon('lock')} ${t('mt.onlyHere')}</p></div>`,
-    mount(root) {
+    mount(root, signal) {
       const box = root.querySelector('[data-goal]');
       let historyOpen = false;
       const paint = () => {
@@ -107,7 +108,7 @@ export async function goalPage() {
           const date = form.elements.date.value;
           const bad = amount.error === 'tooLarge' ? 'tooLarge' : sendError(now, { date, amount: amount.error ? null : amount.value }, macaoToday());
           error('date', bad === 'date' ? t('mt.badDate') : bad === 'future' ? t('mt.futureDate') : '');
-          error('amount', bad === 'amount' || bad === 'tooLarge' ? (amountError(amount.error) || amountError(bad === 'tooLarge' ? 'tooLarge' : '') || t('mt.needAmount')) : '');
+          error('amount', bad === 'amount' || bad === 'tooLarge' ? (amountError(amount.error, '', true) || amountError(bad === 'tooLarge' ? 'tooLarge' : '', '', true) || t('mt.needAmount')) : '');
           if (bad === 'full') { toast(t('mt.full', { n: MAX_SENDS }), 'error'); return; }
           if (bad) { form.elements[['date', 'future'].includes(bad) ? 'date' : 'amount'].focus(); return; }
           const wasDone = goalStats(now, macaoToday()).isDone;
@@ -143,6 +144,7 @@ export async function goalPage() {
         }
       });
       paint();
+      onNewDay(box, signal, () => { if (readGoal()) paint(); }); // đang gõ mục tiêu đầu tiên thì để yên biểu mẫu
     },
   };
 }

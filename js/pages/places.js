@@ -3,7 +3,7 @@ import { t, lang, dataLang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance } from '../core/format.js';
 import { topBar, photo, notFound } from '../ui/components.js';
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
 import { PLACES, getPlace, findPlaces } from '../data/places.js';
@@ -59,7 +59,7 @@ const placeSources = () => sources([['OpenStreetMap', 'https://www.openstreetmap
 export async function placePage({ id }) {
   const p = getPlace(id);
   if (!p) { const listed = await (await import('./noi.js')).listedPage(id); if (listed) return listed; }
-  if (!p) return { title: t('dc.places.title'), nav: 'home', body: html`${topBar({ title: t('dc.places.title'), back: '#/dia-diem' })}${notFound(t('place.none'), t('place.noneText'))}` };
+  if (!p) return { title: t('dc.places.title'), nav: 'home', body: html`${topBar({ title: t('dc.places.title'), back: '#/dia-diem' })}${notFound(t('place.none'), t('place.noneText'), ['#/dia-diem', t('dc.places.title')])}` };
   const fact = (label, value) => value && html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return {
     title: p.name, nav: 'home',
@@ -74,7 +74,7 @@ export async function placePage({ id }) {
       <section class="place-story"><h2 class="bus-h">${t('place.story')}</h2><p>${p.story}</p><h2 class="bus-h">${t('place.why')}</h2><p>${p.why}</p><h2 class="bus-h">${t('place.tips')}</h2><p>${p.tips}</p><p class="bus-hint">${t(p.official ? 'place.storyFrom' : 'place.storyOwn')}</p></section>
       ${p.official ? html`<a class="ev-source" href="${p.official}" target="_blank" rel="noopener">${t('place.official')}${icon('external-link')}</a>` : ''}
       <section data-stops></section>
-      <h2 class="bus-h">${t('place.near')}</h2><p class="bus-hint">${t('bus.straight')}</p><div class="place-near">${nearPlaces(p).map(({ x, far }) => html`<a class="card" href="#/dia-diem/${x.id}">${picture(x)}<b>${x.name}</b><small>${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1).replace('.', ['vi', 'id'].includes(lang) ? ',' : '.')} km`}</small></a>`)}</div>
+      <h2 class="bus-h">${t('place.near')}</h2><p class="bus-hint">${t('bus.straight')}</p><div class="place-near">${nearPlaces(p).map(({ x, far }) => html`<a class="card" href="#/dia-diem/${x.id}">${picture(x)}<b>${x.name}</b><small>${formatDistance(far)}</small></a>`)}</div>
       ${placeSources()}</div>`,
     mount(root) {
       root.querySelector('[data-map]').addEventListener('click', () => openMap({ ...p, text: p.names.zh, mode: 'transit' }));

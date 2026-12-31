@@ -1,8 +1,8 @@
 // Chia tiền phòng (#/chia-tien): tiền phòng chia đều, điện nước chia theo số ngày ở. Bảng chỉ giữ trên máy này để tháng sau mở lại.
 import { t } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
-import { readAmount, readPrice, amountError } from '../core/amount.js';
-import { formatNumber } from '../core/format.js';
+import { localAmount as readAmount, localPrice as readPrice, localText, amountError } from '../core/amount.js';
+import { formatPrice as formatNumber } from '../core/format.js';
 import { splitBill } from '../core/pay.js';
 import { readSplit, writeSplit } from '../core/mine.js';
 import { mountAmounts } from '../ui/amount-input.js';
@@ -19,7 +19,7 @@ const personRow = (p, i, n) => html`<div class="split-person" data-person>
 
 const clean = (saved) => {
   const people = Array.isArray(saved?.people) ? saved.people.slice(0, MAX_PEOPLE).map((p) => ({ name: String(p?.name ?? '').slice(0, 40), days: String(p?.days ?? '30') })) : [];
-  return { ...Object.fromEntries(['rent', ...BILLS].map((k) => [k, typeof saved?.[k] === 'string' ? saved[k] : ''])), people: people.length >= 2 ? people : [{ name: '', days: '30' }, { name: '', days: '30' }] };
+  return { ...Object.fromEntries(['rent', ...BILLS].map((k) => [k, typeof saved?.[k] === 'string' ? localText(saved[k]) : ''])), people: people.length >= 2 ? people : [{ name: '', days: '30' }, { name: '', days: '30' }] };
 };
 
 export async function splitPage(_, query = {}) {
@@ -44,7 +44,7 @@ export async function splitPage(_, query = {}) {
       };
       const paint = () => {
         const v = read();
-        const amounts = Object.fromEntries(['rent', ...BILLS].map((k) => { const { value, error } = readPrice(v[k]); form.querySelector(`#err-${k}`).textContent = amountError(error); setInvalid(form.elements[k], Boolean(error)); return [k, error ? NaN : value ?? 0]; }));
+        const amounts = Object.fromEntries(['rent', ...BILLS].map((k) => { const { value, error } = readPrice(v[k]); form.querySelector(`#err-${k}`).textContent = amountError(error, '', true); setInvalid(form.elements[k], Boolean(error)); return [k, error ? NaN : value ?? 0]; }));
         const days = v.people.map((p) => (/^\d{1,3}$/.test(p.days.trim()) && Number(p.days) <= 366 ? Number(p.days) : NaN));
         box.querySelectorAll('[name=days]').forEach((el, i) => setInvalid(el, Number.isNaN(days[i])));
         const bills = BILLS.reduce((n, k) => n + amounts[k], 0);

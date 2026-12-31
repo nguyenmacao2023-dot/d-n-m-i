@@ -241,7 +241,7 @@ export default [
     const f = page.locator('[data-remit]');
     const place = (i) => f.locator('[data-place]').nth(i);
     await put(f, 'amount', '1000');
-    const usual = Number((await text(page, '[data-result]')).match(/khoảng ([\d,]+)/)[1].replaceAll(',', '')) / 1000;
+    const usual = Number((await text(page, '[data-result]')).match(/khoảng ([\d.]+)/)[1].replaceAll('.', '')) / 1000;
     const near = (k) => String(Math.round(usual * k));
     await place(0).locator('[name=name]').fill('Tiệm A');
     await place(0).locator('[name=rate]').fill(near(0.99));
@@ -262,7 +262,7 @@ export default [
     await page.waitForTimeout(400);
     await x.go(page, '#/');
     await x.go(page, '#/so-gui-tien');
-    x.same([await f.locator('[name=amount]').inputValue(), await place(0).locator('[name=name]').inputValue()], ['1,000', 'Tiệm A'], 'Mở lại');
+    x.same([await f.locator('[name=amount]').inputValue(), await place(0).locator('[name=name]').inputValue()], ['1.000', 'Tiệm A'], 'Mở lại');
     await put(f, 'currency', 'CNY');
     x.same(await place(0).locator('[name=rate]').inputValue(), '', 'Đổi loại tiền mà tỷ giá cũ còn nguyên');
   }],

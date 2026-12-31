@@ -23,6 +23,9 @@ test('tỷ giá peso ba, bốn số lẻ là số lẻ; tiền Việt, rupiah v�
   assert.equal(readRate('7.1', 'PHP').value, 7.1);
   assert.equal(readRate('3.180', 'VND').value, 3180);
   assert.equal(readRate('2,050', 'IDR').value, 2050);
+  assert.equal(readRate('7.135', 'PHP', true).text, '7,135', 'tiếng Việt viết lại bằng dấu phẩy');
+  assert.equal(readRate(readRate('7.135', 'PHP', true).text, 'PHP', true).value, 7.135, 'viết lại rồi đọc lại vẫn là bảy phẩy');
+  assert.equal(readRate('3180', 'VND', true).text, '3.180');
   assert.equal(readRate('abc', 'PHP').error, 'invalid');
 });
 

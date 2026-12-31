@@ -4,9 +4,10 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { toLunar, todayInMacao, fromDay, dayOf } from '../core/lunar.js';
 import { eventsOn } from '../data/holidays.js';
-import { getWeather, checkWeather, getForecast } from '../services/weather.js';
+import { getWeather, checkWeather, getForecast, codeOf, skyOf } from '../services/weather.js';
 import { getRates, checkRates, onRates, vndPer } from '../services/rates.js';
-import { watchWeather, degrees, warningBar } from './today.js';
+import { watchWeather, degrees, warningBar, isNight } from './today.js';
+import { weatherArt } from './weather-art.js';
 import { say } from './lunar-text.js';
 import { formatPrice } from '../core/format.js';
 import { civicPhoto } from '../data/civic-photos.js';
@@ -43,15 +44,22 @@ export const urgentLine = () => html`<div class="tl-khan" data-today-line="khan"
 /** Thẻ lớn của trang Sống ở Macao, kiểu Nâng cao: thời tiết, sáu ngày tới, tỷ giá. */
 const DAYS = 6;
 const two = (n) => String(n).padStart(2, '0');
+/** Hình trời đúng với số liệu: đang mưa mà vẽ mặt trời là báo sai. Lúc này lấy theo số đo, không có thì theo dự báo hôm nay; chưa có gì thì giữ mặt trời trang trí. */
+function artNow(day) {
+  const { data, old } = getWeather();
+  const sky = data && !old ? skyOf(data.sky) : null;
+  const art = sky?.art ?? (day && codeOf(day).art);
+  return art ? weatherArt(art, isNight(Date.now())) : icon('m-sun');
+}
 function city() {
   const day = todayInMacao();
   const { d, m } = fromDay(day);
   const { days, today } = getForecast();
   const next = days.filter((x) => x.date > today).slice(0, DAYS);
   const name = lang === 'vi' ? 'narrow' : 'short'; // T7, CN · 周六 · Sat
-  return html`<div class="city-top"><p>${t('live.card', { place: 'Macao', day: `${say(day, { weekday: 'long' })} ${two(d)}/${two(m)}` })}</p><b>${tempText()}</b><p>${[t('live.lunarLong', { date: lunarShort() }), holidayToday()].filter(Boolean).join(' · ')}</p></div>${icon('m-sun')}
-    <div class="city-foot">${next.length > 0 && html`<a class="city-days" href="#/thoi-tiet?xem=7-ngay">${next.map((x) => html`<span><small>${say(dayOf(x.date), { weekday: name })}</small>${icon('m-sun')}<b>${Math.round(x.temp.high)}°</b></span>`)}</a>`}
-      <a class="city-rate" href="#/ty-gia"><span>MOP → VND</span><b>${mopText() || '…'}</b><span>${t('live.exchange')}${icon('chevron-right')}</span></a></div>`;
+  return html`<div class="city-top"><p>${t('live.card', { place: 'Macao', day: `${say(day, { weekday: 'long' })} ${two(d)}/${two(m)}` })}</p><b>${tempText()}</b><p>${[t('live.lunarLong', { date: lunarShort() }), holidayToday()].filter(Boolean).join(' · ')}</p></div>${artNow(days.find((x) => x.date === today))}
+    <div class="city-foot">${next.length > 0 && html`<a class="city-days" href="#/thoi-tiet?xem=7-ngay">${next.map((x) => html`<span><small>${say(dayOf(x.date), { weekday: name })}</small>${weatherArt(codeOf(x).art)}<b>${Math.round(x.temp.high)}°</b></span>`)}</a>`}
+      <a class="city-rate" href="#/ty-gia"><span>MOP → VND</span><b>${mopText().replace(' VND', '') || '…'}</b><span>${t('live.exchange')}${icon('chevron-right')}</span></a></div>`;
 }
 export const cityCard = () => html`<section class="city" aria-label="${t('home.today')}"><img src="${civicPhoto('dd-wynn').src}" alt="" decoding="async"><a class="city-link" href="#/thoi-tiet" aria-label="${t('weather.short')}"></a><div data-today-line="city">${city()}</div></section>`;
 

@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName } from '../core/config.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance } from '../core/format.js';
 import { buildHash, parseHash, replaceRoute, refresh } from '../core/router.js';
 import { topBar, photo, emptyState, notFound } from '../ui/components.js';
 import { openDirections, openMap, spotUrl } from '../ui/directions.js';
@@ -21,7 +21,7 @@ const PAGE = 24;
 let here = null; // vị trí người dùng, chỉ giữ trong lúc mở ứng dụng
 
 const tabs = (map) => html`<nav class="nv-tabs" aria-label="${t('nv.view')}"><a href="#${PATH}" ${map ? '' : html`aria-current="page"`}>${icon('layout-grid')}${t('nv.list')}</a><a href="#${PATH}/ban-do" ${map ? html`aria-current="page"` : ''}>${icon('map-pin')}${t('nv.map')}</a></nav>`;
-const distance = (v) => { if (!here || !v.lat) return ''; const m = metres(here, v); return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; };
+const distance = (v) => { if (!here || !v.lat) return ''; return formatDistance(metres(here, v)); };
 const stateTag = (v) => {
   const s = stateOf(v);
   const until = s === 'open' && closesAt(v, Date.now());
@@ -184,7 +184,7 @@ const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 export async function nightPlacePage({ id }) {
   if (!findNight(id)) await ready();
   const v = findNight(id);
-  if (!v) return { title: t('nv.title'), nav: 'living', body: html`${topBar({ title: t('nv.title'), back: `#${PATH}` })}${notFound(t('place.none'), t('place.noneText'))}` };
+  if (!v) return { title: t('nv.title'), nav: 'living', body: html`${topBar({ title: t('nv.title'), back: `#${PATH}` })}${notFound(t('place.none'), t('place.noneText'), [`#${PATH}`, t('nv.title')])}` };
   const closed = closureOf(v.id);
   const fact = (label, value) => html`<div><dt>${label}</dt><dd>${value || html`<span class="muted">${t('nv.noInfo')}</span>`}</dd></div>`;
   const at = v.lat && { lat: v.lat, lng: v.lng, name: v.title };

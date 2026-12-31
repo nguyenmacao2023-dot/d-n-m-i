@@ -90,6 +90,10 @@
 .func-group { margin-bottom: 12px; padding: 13px 8px 8px; }
 .func-group h2 { padding: 0 8px 6px; font-size: 15.5px; }
 .func-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+@media (max-width: 699px) { /* 5, 6 hay 9 ô: ba ô một hàng để hàng cuối không còn một ô lẻ loi */
+  .func-grid:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child), :has(> :nth-child(9):last-child)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 379px) { :lang(id) .func-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* chữ Indonesia dài liền một mạch (Dokumen/Jasa), bốn cột thì đè lên nhau */
 .func { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; min-height: 92px; padding: 8px 2px; border-radius: 14px; text-align: center; }
 .func:active { background: #f0f8f5; }
 .func b { font-size: 14px; font-weight: 500; line-height: 1.3; text-wrap: balance; }

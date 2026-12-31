@@ -1,8 +1,8 @@
 // Tính lương (#/tinh-luong): đổi lương giờ, ngày, tuần, tháng, ra tiền quê nhà (tiền Việt, peso, rupiah) và so với lương tối thiểu. Tin việc làm mở trang này với lương điền sẵn.
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
-import { readAmount, readPrice, amountError } from '../core/amount.js';
-import { formatNumber } from '../core/format.js';
+import { localAmount as readAmount, localPrice as readPrice, amountError } from '../core/amount.js';
+import { formatPrice as formatNumber } from '../core/format.js';
 import { hasFeature } from '../core/config.js';
 import { convertPay, belowMinimum, MIN_WAGE, PERS } from '../core/pay.js';
 import { FOREIGN, HOME, getRates, checkRates, onRates, rate, homeCode, saveHome, roundHome } from '../services/rates.js';
@@ -20,8 +20,8 @@ export function readPay(values) {
   const errors = {};
   const read = (key, limit, from = 0.1) => {
     const { value, error } = (key === 'amount' ? readPrice : readAmount)(values[key]);
-    if (error) errors[key] = amountError(error);
-    else if (limit && value !== null && (value < from || value > limit)) errors[key] = t('pay.range', { from: formatNumber(from), n: limit });
+    if (error) errors[key] = amountError(error, '', true);
+    else if (limit && value !== null && (value < from || value > limit)) errors[key] = t('pay.range', { from: formatNumber(from), n: formatNumber(limit) });
     return value;
   };
   const amount = read('amount');

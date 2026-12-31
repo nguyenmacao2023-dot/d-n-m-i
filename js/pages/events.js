@@ -239,7 +239,7 @@ export async function eventPage({ id }) {
   const head = (actions = '') => topBar({ title: t('evt.title'), back: '#/su-kien', actions });
   if (!e) {
     const { status } = getEvents();
-    return { title: t('evt.title'), nav: 'home', body: html`${head()}${status === 'ok' ? notFound(t('evt.gone'), t('evt.goneText')) : emptyState({ iconName: 'wifi-off', title: t('evt.cannot'), text: t('evt.cannotText'), action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` })}` };
+    return { title: t('evt.title'), nav: 'home', body: html`${head()}${status === 'ok' ? notFound(t('evt.gone'), t('evt.goneText'), ['#/su-kien', t('evt.title')]) : emptyState({ iconName: 'wifi-off', title: t('evt.cannot'), text: t('evt.cannotText'), action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` })}` };
   }
   const today = macaoDay();
   const status = statusOf(e);

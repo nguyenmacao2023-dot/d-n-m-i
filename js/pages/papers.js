@@ -7,6 +7,7 @@ import { readPapers, writePapers, MAX_PAPERS } from '../core/mine.js';
 import { PAPERS, paperKind, paperState, remindDays, calendarFile } from '../core/papers.js';
 import { isDay } from '../services/rules.js';
 import { icon } from '../ui/icons.js';
+import { onNewDay } from '../ui/qua-ngay.js';
 import { kindName, paperName, paperLeft } from '../ui/papers.js';
 import { toast, openSheet, closeSheet } from '../ui/overlay.js';
 import { topBar, emptyState } from '../ui/components.js';
@@ -46,7 +47,7 @@ export async function papersPage(_, query = {}) {
         <label class="field" data-field="name"><span>${t('paper.note')}</span><input name="name" maxlength="40" autocomplete="off" placeholder="${t('paper.noteExample')}"><small>${t('paper.noNumber')}</small></label>
         <div class="btn-row"><button type="button" class="btn btn-quiet" data-cancel hidden>${t('room.exactNo')}</button><button type="submit" class="btn btn-primary btn-block" data-save>${t('paper.save')}</button></div></form>
       <p class="muted small only-here">${icon('lock')} ${t('paper.onlyHere')}</p>`,
-    mount(root) {
+    mount(root, signal) {
       const form = root.querySelector('[data-paper]');
       const box = root.querySelector('[data-list]');
       let editing = null;
@@ -91,6 +92,7 @@ export async function papersPage(_, query = {}) {
         toast(t('paper.saved'));
       });
       paint();
+      onNewDay(box, signal, paint);
       if (PAPERS.some((p) => p.id === query.loai)) form.elements.kind.value = query.loai; // từ trang Macao của tôi: chọn sẵn loại giấy tờ cần ghi
     },
   };

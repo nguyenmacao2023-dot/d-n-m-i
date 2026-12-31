@@ -4,7 +4,7 @@
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from './icons.js';
-import { clockIn } from '../core/format.js';
+import { clockIn, formatDistance as away } from '../core/format.js';
 import { openSheet } from './overlay.js';
 import { loadBus, findBus, directRoutes, transferRoutes, inMacao, readable, metres } from '../services/bus.js';
 import { findPlaces } from '../data/places.js';
@@ -25,7 +25,6 @@ export function routeUrl(from, to, mode) {
 const FAR_WALK = 3000; // đi bộ xa hơn chừng này thì gợi ý xe buýt
 const CLOSE_BY = 900; // gần hơn chừng này thì mở sẵn cách đi bộ
 let start = null; // điểm đi đã chọn, giữ trong lúc mở ứng dụng; không lưu, không gửi đi đâu
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`);
 /** Ứng dụng bản đồ có sẵn trong máy: Android tự hỏi mở bằng ứng dụng nào, iPhone mở Apple Maps. */
 function phoneUrl(from, to, mode) {
   if (/android/i.test(navigator.userAgent)) return `geo:${point(to)}?q=${encodeURIComponent(`${point(to)}(${to.name.replace(/[()]/g, ' ')})`)}`;
