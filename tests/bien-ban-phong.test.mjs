@@ -222,7 +222,7 @@ test('nối vào ứng dụng: cờ, đường dẫn, lối vào, chữ người
   const main = read('js/main.js');
   assert.match(main, /^if \(hasFeature\('bienBanPhong'\)\) route\('\/bien-ban-phong', later\('\.\/pages\/bien-ban\.js', 'bienBanPage'\)\);$/m);
   assert.match(main, /^if \(hasFeature\('bienBanPhong'\)\) route\('\/bien-ban-phong\/:id', later\('\.\/pages\/bien-ban\.js', 'bienBanViewPage'\)\);$/m);
-  assert.match(main, /const LIVING = [^\n]*\|bien-ban-phong\)/, 'Thanh dưới đánh dấu Đời sống');
+  assert.match(main, /const LIVING = [^\n]*\|bien-ban-phong[|)]/, 'Thanh dưới đánh dấu Đời sống');
   const functions = read('js/pages/functions.js');
   assert.match(functions, /\['#\/bien-ban-phong', 'm-cam', 'bb\.short', 'g', 'bienBanPhong'\]/, 'Lối vào ở Đời sống, nhóm giấy tờ');
   assert.match(functions, /hasFeature\('bienBanPhong'\) && tile\(\{ href: '#\/bien-ban-phong' \}/, 'Lối vào ở Tất cả chức năng');
