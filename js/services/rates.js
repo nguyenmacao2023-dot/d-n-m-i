@@ -1,6 +1,7 @@
 // Tỷ giá tham khảo từ ExchangeRate-API (điểm truy cập mở, không cần khóa): https://www.exchangerate-api.com/docs/free
 // Nguồn cập nhật mỗi ngày một lần, nên mỗi máy chỉ gọi lại khi đã tới giờ cập nhật kế tiếp của nguồn.
 import { readStore, writeStore } from '../core/storage.js';
+import { lang } from '../core/i18n.js';
 
 const ENDPOINT = 'https://open.er-api.com/v6/latest/MOP';
 export const SOURCE = { name: 'Rates By Exchange Rate API', url: 'https://www.exchangerate-api.com' };
@@ -8,6 +9,14 @@ export const SOURCE = { name: 'Rates By Exchange Rate API', url: 'https://www.ex
 export const FOREIGN = ['MOP', 'HKD', 'CNY', 'USD'];
 /** Tiền gửi về nhà: bà con người Việt, người Philippines, người Indonesia. PHP, IDR là phần thêm: nguồn thiếu hay số lạ thì chỉ bỏ hai loại này, tỷ giá tiền Việt vẫn dùng. */
 export const HOME = ['VND', 'PHP', 'IDR'];
+/** Tiền quê nhà của người dùng: loại đã chọn, dùng chung cho Tỷ giá, Tính lương, So chỗ gửi tiền, Sáng nay. Chưa chọn thì theo ngôn ngữ giao diện. */
+export function homeCode() {
+  const to = readStore('ratesView', null)?.to;
+  return HOME.includes(to) ? to : { tl: 'PHP', id: 'IDR' }[lang] ?? 'VND';
+}
+export const saveHome = (to) => { if (HOME.includes(to)) writeStore('ratesView', { ...readStore('ratesView', null), to }); };
+/** Tiền Việt và rupiah viết tới nghìn, peso tới đồng: dùng cho số ước tính theo tỷ giá tham khảo. */
+export const roundHome = (n, code) => (code === 'PHP' ? Math.round(n) : Math.round(n / 1000) * 1000);
 const EXTRA = { PHP: [3, 25], IDR: [800, 6000] }; // giới hạn rất rộng cho một MOP, chỉ để loại số sai
 
 const MINUTE = 60000;

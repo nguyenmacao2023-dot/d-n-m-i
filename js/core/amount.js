@@ -65,6 +65,14 @@ export function readPrice(input) {
   return error ? { ...amount, value: null, error } : amount;
 }
 
+/** Tỷ giá một nơi báo. Peso cho một đơn vị ngoại tệ luôn dưới một nghìn và hay viết ba, bốn số lẻ, nên 7.135 là bảy phẩy một ba lăm chứ không phải bảy nghìn. */
+export function readRate(input, home) {
+  const [, whole, fraction] = (home === 'PHP' && /^(\d{1,3})[.,](\d{3,4})$/.exec(String(input ?? '').normalize('NFKC').trim())) || [];
+  if (!whole) return readPrice(input);
+  const text = `${Number(whole)}.${fraction}`;
+  return { value: Number(text), text, plain: text, error: '' };
+}
+
 export const amountError = (error, unit = '', local = false) => (error ? t(`rates.error.${error}`, { max: `${writeAmount(MAX_AMOUNT, 0, local)}${unit && ` ${unit}`}` }) : '');
 
 /** VND làm tròn tới đồng; ngoại tệ hai số lẻ, số nhỏ hơn 1 giữ bốn số lẻ để không thành 0.00. local: viết theo ngôn ngữ đang dùng, như readAmount. */
