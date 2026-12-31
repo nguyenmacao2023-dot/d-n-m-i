@@ -165,8 +165,9 @@ export const guestState = (text) => emptyState({ iconName: 'log-in', title: t('l
 /** Địa chỉ này không được nối vào dữ liệu nào thì thử lại cũng vô ích, nên nói đúng lý do. */
 export const errorState = (error) => (error?.code === 'blocked' ? emptyState({ iconName: 'circle-alert', title: t('error.load'), text: t('error.noDatabase') }) : emptyState({ iconName: 'wifi-off', title: t('error.load'), text: t(error?.status >= 500 ? 'error.server' : 'error.loadText'),
   action: html`<button class="btn btn-primary" data-action="retry">${icon('refresh-cw')}${t('action.retry')}</button>` }));
-export const notFound = (title = t('error.notFound'), text = t('error.notFoundText')) =>
-  emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="#/kham-pha?tab=mua-ban">${t('listing.others')}</a>` });
+/** go: [địa chỉ, chữ trên nút] để về đúng danh sách của thứ đang tìm; không có thì về Chợ. */
+export const notFound = (title = t('error.notFound'), text = t('error.notFoundText'), [href, label] = ['#/kham-pha?tab=mua-ban', t('listing.others')]) =>
+  emptyState({ iconName: 'circle-alert', title, text, action: html`<a class="btn btn-primary" href="${href}">${label}</a>` });
 
 // Chợ chưa có tin nào: mời đăng tin đầu tiên, hoặc xem thử giao diện bằng dữ liệu mẫu.
 /** Chợ hoặc danh mục chưa có tin: mời đăng, chỉ cách đăng, gợi ý nơi khác. Không bịa số lượng hay tin mẫu. */

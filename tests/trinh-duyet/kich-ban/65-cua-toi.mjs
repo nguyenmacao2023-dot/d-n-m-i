@@ -98,7 +98,7 @@ export default [
     await x.go(page, '#/macao-cua-toi');
     await page.locator('#main .mm-tile').nth(2).click();
     await page.locator('#main [data-set] [name=payDay]').waitFor();
-    x.same(await page.evaluate(() => document.activeElement?.name), 'payDay', 'Tới thẳng ô ngày lương');
+    await x.until(async () => (await page.evaluate(() => document.activeElement?.name)) === 'payDay', 'Tới thẳng ô ngày lương');
     await page.fill('#main [name=payDay]', '40');
     x.same(await page.locator('#main #err-payDay').innerText(), 'Nhập một ngày từ 1 đến 31.');
     const day = String(Number(plus(5).slice(8)));
@@ -117,7 +117,7 @@ export default [
     x.same([await form.locator('#err-mt-name').innerText(), await form.locator('#err-mt-target').innerText()], ['Bạn đặt tên cho mục tiêu nhé.', ''], 'Tên trống');
     await form.locator('[data-idea]').nth(1).click();
     x.same(await form.locator('[name=name]').inputValue(), 'Nuôi con học', 'Bấm gợi ý thì điền tên');
-    for (const [typed, want] of [['', 'Nhập số tiền lớn hơn 0.'], ['0', 'Nhập số tiền lớn hơn 0.'], ['-500', x.t('rates.error.negative')], ['abc', x.t('rates.error.invalid')], ['9999999999999', 'Số tiền quá lớn. Tối đa 999,999,999,999.']]) {
+    for (const [typed, want] of [['', 'Nhập số tiền lớn hơn 0.'], ['0', 'Nhập số tiền lớn hơn 0.'], ['-500', x.t('rates.error.negative')], ['abc', x.t('rates.error.invalid')], ['9999999999999', 'Số tiền quá lớn. Tối đa 999.999.999.999.']]) {
       await form.locator('[name=target]').fill(typed);
       await submit(form);
       x.same(await form.locator('#err-mt-target').innerText(), want, `Số tiền đích "${typed}"`);
@@ -171,7 +171,7 @@ export default [
     await page.locator('#main [data-add]').click();
     const form = page.locator('#sheet[open] [data-send-form]');
     x.same([await form.locator('[name=date]').inputValue(), await form.locator('[name=date]').getAttribute('max')], [today(), today()], 'Ngày mặc định là hôm nay ở Macao, không chọn được ngày sau');
-    for (const [date, amount, where, want] of [[plus(1), '500', 'date', 'Ngày gửi không thể ở tương lai.'], ['', '500', 'date', 'Chọn một ngày hợp lệ.'], [today(), '', 'amount', 'Nhập số tiền lớn hơn 0.'], [today(), '0', 'amount', 'Nhập số tiền lớn hơn 0.'], [today(), '-300', 'amount', x.t('rates.error.negative')], [today(), '9999999999999', 'amount', 'Số tiền quá lớn. Tối đa 999,999,999,999.']]) {
+    for (const [date, amount, where, want] of [[plus(1), '500', 'date', 'Ngày gửi không thể ở tương lai.'], ['', '500', 'date', 'Chọn một ngày hợp lệ.'], [today(), '', 'amount', 'Nhập số tiền lớn hơn 0.'], [today(), '0', 'amount', 'Nhập số tiền lớn hơn 0.'], [today(), '-300', 'amount', x.t('rates.error.negative')], [today(), '9999999999999', 'amount', 'Số tiền quá lớn. Tối đa 999.999.999.999.']]) {
       await form.locator('[name=date]').fill(date);
       await form.locator('[name=amount]').fill(amount);
       await submit(form);

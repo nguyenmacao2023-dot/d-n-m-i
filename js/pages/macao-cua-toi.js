@@ -4,7 +4,7 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { hasFeature } from '../core/config.js';
-import { formatDate, formatNumber, macaoToday } from '../core/format.js';
+import { formatDate, formatPrice as formatNumber, macaoToday } from '../core/format.js';
 import { buildHash } from '../core/router.js';
 import { dayOf, isoOf } from '../core/lunar.js';
 import { readPapers, readGoal } from '../core/mine.js';
@@ -17,6 +17,7 @@ import { paperName } from '../ui/papers.js';
 import { untilText } from '../ui/lunar-text.js';
 import { goalBar, sentLine } from '../ui/muc-tieu.js';
 import { icon } from '../ui/icons.js';
+import { onNewDay } from '../ui/qua-ngay.js';
 import { gem } from '../ui/sketch.js';
 import { topBar } from '../ui/components.js';
 
@@ -57,7 +58,7 @@ const START = [['#/giay-to', 'm-list', 'c', 'mm.new.papers'], ['#/lich-ca', 'm-c
 const newView = () => html`<section class="qk is-sen ch-intro mm-intro" data-new><img src="assets/brand/sen-chao.svg" alt="" width="64" height="64"><div><h2>${t('mm.new.title')}</h2><p>${t('mm.new.text')}</p></div></section>
   <nav class="me-list mm-start" aria-label="${t('mm.new.start')}">${START.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, tone, key]) => html`<a href="${href}">${gem(name, tone)}<span>${t(key)}</span>${icon('chevron-right')}</a>`)}</nav>`;
 
-export async function myMacaoPage() {
+function view() {
   const today = macaoToday();
   const papers = readPapers();
   const book = readBook();
@@ -65,16 +66,20 @@ export async function myMacaoPage() {
   const payday = nextPayday(book.set.payDay, today);
   const holidays = eventsFrom(dayOf(today)).filter((e) => e.official).map((e) => ({ id: e.id, date: isoOf(e.day), name: e.name }));
   const next = upcoming({ papers, payday, holidays }, today);
-  const isNew = isNewHere({ papers, days: book.days, payDay: book.set.payDay, goal });
+  if (isNewHere({ papers, days: book.days, payDay: book.set.payDay, goal })) return newView();
+  return html`<nav class="mm-tiles" aria-label="${t('mm.tiles')}">${paperBox(papers, 'the-lao-dong', 'card', today)}${paperBox(papers, 'hop-dong-lam', 'contract', today)}${tile(PAY_HREF, payday ? daysLeft(payday, today) : null, t('mm.tile.pay'), t('mm.set.pay'))}</nav>
+    <section class="card mm-card" data-next><h2>${t('mm.next')}</h2><ul class="mm-next">${next.map((e) => eventRow(e, today))}</ul>
+      ${!papers.length && html`<a class="text-link mm-add" href="#/giay-to">${t('mm.addPaper')}</a>`}</section>
+    ${monthCard(book, today)}
+    ${goalCard(goal, today)}`;
+}
+
+export async function myMacaoPage() {
   return {
     title: t('mm.title'), nav: 'living',
     body: html`${topBar({ title: t('mm.title'), back: '#/song-o-macao' })}
-      <div class="mm">${isNew ? newView() : html`
-        <nav class="mm-tiles" aria-label="${t('mm.tiles')}">${paperBox(papers, 'the-lao-dong', 'card', today)}${paperBox(papers, 'hop-dong-lam', 'contract', today)}${tile(PAY_HREF, payday ? daysLeft(payday, today) : null, t('mm.tile.pay'), t('mm.set.pay'))}</nav>
-        <section class="card mm-card" data-next><h2>${t('mm.next')}</h2><ul class="mm-next">${next.map((e) => eventRow(e, today))}</ul>
-          ${!papers.length && html`<a class="text-link mm-add" href="#/giay-to">${t('mm.addPaper')}</a>`}</section>
-        ${monthCard(book, today)}
-        ${goalCard(goal, today)}`}
+      <div class="mm"><div class="mm-body" data-mm>${view()}</div>
         <p class="muted small only-here">${icon('lock')} ${t('mm.onlyHere')}</p></div>`,
+    mount(root, signal) { const box = root.querySelector('[data-mm]'); onNewDay(box, signal, () => { box.innerHTML = String(view()); }); },
   };
 }

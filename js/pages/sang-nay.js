@@ -4,6 +4,7 @@
 import { t } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
+import { onNewDay } from '../ui/qua-ngay.js';
 import { pageHead } from '../ui/sketch.js';
 import { bellButton } from '../ui/components.js';
 import { morning, checkMorning, watchMorning } from '../ui/sang-nay.js';
@@ -29,11 +30,12 @@ export async function morningPage() {
       <div data-sn>${body()}</div>
       <p class="muted sn-about">${t('sn.about')}</p>
       <p class="muted small only-here">${icon('lock')} ${t('sn.onlyHere')}</p></div>`,
-    mount(root) {
+    mount(root, signal) {
       const box = root.querySelector('[data-sn]');
       let last = box.innerHTML;
       const paint = () => { const next = String(body()); if (next !== last) box.innerHTML = last = next; };
       watchMorning(() => box.isConnected, paint);
+      onNewDay(box, signal, () => { checkMorning(); paint(); });
       checkMorning();
       paint();
     },

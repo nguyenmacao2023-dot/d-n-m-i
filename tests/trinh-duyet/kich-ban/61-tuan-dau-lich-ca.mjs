@@ -75,7 +75,7 @@ export default [
     await set(days[0], 'ngay'); // điền sẵn 8 giờ
     await set(days[1], 'gio', '10', '2,5');
     await set(days[2], 'nghi');
-    x.same(await page.locator('#main .ca-board b').allInnerTexts(), ['2', '1', '18', '2.5'], 'Ngày làm, ngày nghỉ, giờ thường, giờ tăng ca');
+    x.same(await page.locator('#main .ca-board b').allInnerTexts(), ['2', '1', '18', '2,5'], 'Ngày làm, ngày nghỉ, giờ thường, giờ tăng ca');
     x.same(await page.locator('#main .ca-day.is-ngay, #main .ca-day.is-gio, #main .ca-day.is-nghi').count(), 3, 'Ba ngày đã tô màu');
     await page.locator('#main [name=rate]').fill('50');
     // Chưa có hệ số tăng ca: chỉ tính giờ thường và nói rõ là chưa cộng tiền tăng ca. Không có sẵn hệ số nào.
@@ -84,18 +84,18 @@ export default [
     x.same((await page.locator('#main [data-total]').innerText()).replace(/\s/g, ''), '900MOP', 'Chỉ giờ thường');
     await page.locator('#main [name=times]').fill('1,5');
     await page.waitForFunction(() => !document.querySelector('#main [data-need-times]'));
-    x.same((await page.locator('#main [data-total]').innerText()).replace(/\s/g, ''), '1,087.5MOP', '18 × 50 + 2,5 × 50 × 1,5');
+    x.same((await page.locator('#main [data-total]').innerText()).replace(/\s/g, ''), '1.087,5MOP', '18 × 50 + 2,5 × 50 × 1,5');
     await page.locator('#main [name=paid]').fill('1000');
     await page.locator('#main [data-gap=less]').waitFor();
-    x.ok((await page.locator('#main [data-gap]').innerText()).includes('87.5'), await page.locator('#main [data-gap]').innerText());
+    x.ok((await page.locator('#main [data-gap]').innerText()).includes('87,5'), await page.locator('#main [data-gap]').innerText());
     x.ok(await page.locator('#main [data-gap] a[href="#/co-quan/lao-dong"]').count(), 'Thiếu lương thì chỉ chỗ hỏi');
     for (const href of ['#/tinh-luong', '#/phap-luat/tang-ca']) x.ok(await page.locator(`#main a[href="${href}"]`).count(), `Thiếu liên kết ${href}`);
     x.ok((await page.locator('#main .only-here').innerText()).includes('chỉ nằm trên máy này'), 'Phải nói rõ chỉ lưu trên máy');
     // Tải lại: ca, lương và số chủ trả còn nguyên.
     await page.reload();
     await page.locator('#main .ca-day.is-gio').waitFor();
-    x.same([await page.locator('#main [name=rate]').inputValue(), await page.locator('#main [name=times]').inputValue(), await page.locator('#main [name=paid]').inputValue()], ['50', '1.5', '1000'], 'Các ô sau khi tải lại');
-    x.same((await page.locator('#main [data-total]').innerText()).replace(/\s/g, ''), '1,087.5MOP', 'Lương tạm tính sau khi tải lại');
+    x.same([await page.locator('#main [name=rate]').inputValue(), await page.locator('#main [name=times]').inputValue(), await page.locator('#main [name=paid]').inputValue()], ['50', '1,5', '1.000'], 'Các ô sau khi tải lại');
+    x.same((await page.locator('#main [data-total]').innerText()).replace(/\s/g, ''), '1.087,5MOP', 'Lương tạm tính sau khi tải lại');
     x.same(Object.keys((await stored(page, 'lich-ca')).days).sort(), [...days].sort(), 'Sổ trên máy');
     // Xóa một ngày; sang tháng khác thì tổng về 0.
     await page.locator(`#main [data-day="${days[1]}"]`).click();
@@ -125,7 +125,7 @@ export default [
     await page.locator('#main [name=rate]').fill('10400');
     await page.locator('#main [name=times]').fill('1,5');
     // 10.400 một tháng, 8 giờ × 6 ngày: 50 một giờ; 2 giờ tăng ca × 1,5 = 150.
-    await x.until(async () => (await page.locator('#main [data-total]').innerText()).replace(/\s/g, '') === '10,550MOP', `Lương tháng: ${await page.locator('#main [data-result]').innerText()}`);
+    await x.until(async () => (await page.locator('#main [data-total]').innerText()).replace(/\s/g, '') === '10.550MOP', `Lương tháng: ${await page.locator('#main [data-result]').innerText()}`);
     for (const width of [320, 360]) { await page.setViewportSize({ width, height: 780 }); x.same(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Tràn ngang ${width}`); }
     x.same(await page.locator('#main .ca-day').evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 38).length), 0, 'Ô ngày quá nhỏ');
   }],
