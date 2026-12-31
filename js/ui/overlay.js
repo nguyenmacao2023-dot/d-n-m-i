@@ -38,14 +38,15 @@ export function openSheet(title, body, kind = '') {
   }
   return el;
 }
-let closedAt = 0;
-export const closeSheet = () => { if (sheet().open) { sheet().close(); closedAt = Date.now(); } };
+let closed = { at: 0, x: -99, y: -99 };
+let lastTap = { x: -99, y: -99 };
+export const closeSheet = () => { if (sheet().open) { sheet().close(); closed = { at: Date.now(), ...lastTap }; } };
 /** Bấm đúp nút ở đáy bảng: lần đầu đã đóng bảng, lần hai rơi trúng thanh dưới (hay nút nằm sau) và đưa người ta sang trang khác. Bỏ lần hai nếu nó tới ngay và đúng chỗ cũ. */
 function swallowSecondTap() {
-  let last = { x: -99, y: -99 };
   document.addEventListener('click', (e) => {
-    const again = Date.now() - closedAt < 450 && e.clientX + e.clientY > 0 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
-    last = { x: e.clientX, y: e.clientY };
+    // So với chỗ bấm đã đóng bảng, không phải lần bấm trước đó: bấm nhanh hai lần "Tiếp" ngay sau khi bảng đóng vẫn phải ăn cả hai.
+    const again = Date.now() - closed.at < 450 && e.clientX + e.clientY > 0 && Math.hypot(e.clientX - closed.x, e.clientY - closed.y) < 24;
+    lastTap = { x: e.clientX, y: e.clientY };
     if (again) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 }

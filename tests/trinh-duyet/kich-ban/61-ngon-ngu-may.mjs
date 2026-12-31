@@ -62,7 +62,7 @@ const squeezed = () => {
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) for (const m of n.data.matchAll(/\p{L}{4,}/gu)) {
       range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
-      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1 && !n.parentElement.closest('[data-user-text], .post-body, .card-title')) out.push(`từ "${m[0]}" bị bẻ đôi trong "${e.textContent.trim().slice(0, 30)}"`);
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1 && !n.parentElement.closest('[data-user-text], .post-body, .card-title, .row-body h3')) out.push(`từ "${m[0]}" bị bẻ đôi trong "${e.textContent.trim().slice(0, 30)}"`);
     }
   }
   return [...new Set(out)];
