@@ -121,3 +121,12 @@
 .need-switch a[data-give] { display: flex; justify-content: center; align-items: center; gap: 5px; }
 .need-switch a[data-give] .icon { width: 16px; height: 16px; }
 .need-switch a { min-height: 44px; }
+
+/* Trang Hỗ trợ (#/ho-tro) */
+.support-head { display: grid; justify-items: center; gap: 6px; padding: 8px 0 4px; text-align: center; }
+.support-head h2 { font-size: 24px; line-height: 1.3; text-wrap: balance; }
+.support-head p { max-width: 34ch; color: var(--muted); text-wrap: pretty; }
+.support-asks { display: grid; gap: 8px; margin-bottom: 12px; }
+.support-asks button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 50px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font-weight: 600; text-align: start; }
+.support-asks .icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.support .notice { margin-top: 12px; }

@@ -37,11 +37,11 @@ Mỗi thứ tiếng hai bản, đổi qua lại cho khỏi lặp.
 2. Have a look here, and tap Message if you need help: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
 
 **Bahasa Indonesia**
-1. Halo! Ini situs gratis untuk pekerja di Makau: lowongan kerja, kamar sewa, jual beli. Buka lalu ketuk Message, admin langsung membalas dalam bahasa Indonesia: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
+1. Halo! Ini situs gratis untuk pekerja di Makau: lowongan kerja, kamar sewa, jual beli. Buka lalu ketuk Message, admin langsung membalas: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
 2. Coba lihat di sini ya, kalau perlu bantuan ketuk Message: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
 
 **Tagalog**
-1. Kumusta! Libreng site ito para sa mga manggagawa sa Macau: trabaho, kuwarto, bili at benta. Buksan at pindutin ang Message, sasagot agad ang support sa Tagalog: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
+1. Kumusta! Libreng site ito para sa mga manggagawa sa Macau: trabaho, kuwarto, bili at benta. Buksan at pindutin ang Message, sasagot agad ang support: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
 2. Tingnan mo dito, pindutin ang Message kung kailangan mo ng tulong: https://d-n-m-i-tau.vercel.app/#/nguoi-dung/d7880541-123b-4ac3-950f-eb862d6d978e
 
-Lưu ý: giao diện app chỉ có tiếng Việt, Trung, Anh. Khách Indonesia, Philippines dùng giao diện English; bot hỗ trợ thì trả lời bằng tiếng của họ. Đừng dán cùng một câu cho quá nhiều người trong thời gian ngắn, và chỉ gửi cho người đã nhắn bạn trước.
+Lưu ý: Đừng dán cùng một câu cho quá nhiều người trong thời gian ngắn, và chỉ gửi cho người đã nhắn bạn trước.

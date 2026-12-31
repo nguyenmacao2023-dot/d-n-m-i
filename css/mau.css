@@ -530,7 +530,9 @@
 .thread .bubble-foot { gap: 6px; margin-top: 0; }
 .thread .bubble.is-mine .bubble-foot { justify-content: flex-end; }
 .thread .bubble-foot small { margin-top: 3px; font-size: 14px; }
-.thread .bubble p .bubble-link { display: inline-block; margin: 2px 2px 2px 0; padding: 1px 10px; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; font-size: 13.5px; text-decoration: none; color: inherit; white-space: nowrap; }
+/* Nút tới một mục của chợ nằm trong lời nhắn: đủ cao để bấm bằng ngón tay, xuống dòng riêng. */
+.thread .bubble p .bubble-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: fit-content; max-width: 100%; min-height: 44px; margin: 8px 0 4px; padding: 6px 12px 6px 16px; border: 1px solid var(--gold-line); border-radius: 14px; font-weight: 700; text-decoration: none; color: inherit; }
+.thread .bubble p .bubble-link svg { flex: none; width: 18px; height: 18px; }
 .thread .bubble .bubble-time { display: none; }
 .thread .bubble.is-open .bubble-time { display: inline; }
 .thread .bubble-photo { width: min(220px, 60vw); aspect-ratio: 220 / 130; border-radius: 18px; }

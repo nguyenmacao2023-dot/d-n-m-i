@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
 const TOKEN = '123456789:AAbbCCddEEffGGhhIIjjKKllMMnnOOppQQr';
-const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa-ai', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '5550001', SITE_URL: 'https://cho.example/', BELL_QUIET: 'off', BOT_MAX: '4' };
+const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'may-chu', DEEPSEEK_API_KEY: 'khoa-ai', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '5550001', SITE_URL: 'https://cho.example/', BELL_QUIET: 'off', AI_RETRY_MS: '0', BOT_MAX: '4' };
 const handlers = [];
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handlers.push(h); } };
 registerHooks({ load: (url, context, next) => (/\/functions\/bao-chu\/index\.ts(\?|$)/.test(url) ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
@@ -48,14 +48,15 @@ test('tin đầu của khách: chuông rung, bot trả lời thay quản trị v
   reset();
   const res = await post();
   assert.deepEqual([res.status, await res.json()], [200, { state: 'sent', sent: 1, silent: false, bot: 'said' }]);
-  assert.deepEqual(calls.map((c) => c.name), ['bell_job', 'bot_job', 'ai', 'telegram', 'ai', 'bot_say']);
+  assert.deepEqual(calls.map((c) => c.name).sort(), ['ai', 'ai', 'bell_job', 'bot_job', 'bot_say', 'telegram']);
+  assert.deepEqual(calls.slice(0, 2).map((c) => c.name), ['bell_job', 'bot_job']);
   assert.deepEqual(of('bot_job')[0].body, { p_key: KEY, p_id: ID, p_max: 4 });
   assert.deepEqual(of('bot_say')[0].body, { p_key: KEY, p_id: ID, p_body: botOut.reply, p_told: false });
   const asked = botAsk().body;
   assert.match(asked.messages[0].content, /trợ lý TỰ ĐỘNG/);
   assert.match(asked.messages[0].content, /https:\/\/cho\.example\/#\/danh-muc\/viec-lam/);
   assert.ok(!asked.messages[0].content.includes('{SITE}'));
-  assert.match(asked.messages[1].content, /^Lượt này: chào, nói rõ bạn là trợ lý tự động[^\n]*Không xin số liên lạc\.\n\nKhách: Halo, saya cari kerja$/);
+  assert.match(asked.messages[1].content, /^Lượt này: Mở đầu bằng một câu: bạn là trợ lý tự động[^\n]*\n\nKhách: Halo, saya cari kerja\n\n\(Reply in the language[^\n]*\)$/);
 });
 
 test('khách cho số: số không tới AI, bot_say báo có số, chủ chợ nhận tóm tắt rung chuông', async () => {
@@ -68,9 +69,9 @@ test('khách cho số: số không tới AI, bot_say báo có số, chủ chợ 
   assert.equal((await res.json()).bot, 'told');
   const all = JSON.stringify(of('ai').map((c) => c.body));
   assert.ok(!/6612|3456/.test(all), 'số điện thoại không được tới AI');
-  assert.match(botAsk().body.messages[1].content, /Khách: Sari, \[số\]$/);
+  assert.match(botAsk().body.messages[1].content, /Khách: Sari, \[số\]\n\n\(Reply in/);
   assert.equal(of('bot_say')[0].body.p_told, true);
-  const [bell, sum] = of('telegram');
+  const sum = of('telegram').find((c) => c.body.text.includes('Khách mới')), bell = of('telegram').find((c) => c !== sum);
   assert.equal(bell.body.disable_notification, true); // bot đang tiếp: tin lẻ im
   assert.equal(sum.body.disable_notification, false);
   assert.equal(sum.body.text, '🔔 <b>Khách mới cần hỗ trợ</b> · tiếng Indonesia\nTên: <b>Sari</b> (trong app: Thành viên 12)\nLiên lạc: <b>+853 6612 3456</b>\nCần: Tìm việc nhà hàng');
@@ -159,5 +160,27 @@ test('việc xin số do máy chủ quyết: chỉ xin ở lượt hai, không x
   assert.match(planOf({ turns: 1, told: true }, k('cari kerja')), /KHÔNG xin/);
   assert.match(planOf({ turns: 2 }, k('có xe bus nào đi không')), /KHÔNG xin/);
   assert.match(planOf({ turns: 3 }, k('ok')), /lượt cuối/);
-  assert.match(planOf({ turns: 2 }, k('Sari 66123456')), /khách vừa cho số/);
+  assert.match(planOf({ turns: 2 }, k('Sari 66123456')), /^khách vừa cho số.*Không đưa đường dẫn/);
+  assert.match(planOf({ turns: 0 }, k('Putri +62 812 3456 7890 cari kerja')), /^Mở đầu bằng một câu: bạn là trợ lý tự động.*khách vừa cho số.*đưa đường dẫn hợp/);
+});
+
+test('AI báo quá tải (429) một lần: thử lại và bot vẫn trả lời', async () => {
+  reset();
+  let n = 0;
+  model = (body) => (body.messages[0].content.startsWith('Bạn dịch') ? ai({ text: 'x', from: 'id' }) : n++ ? ai(botOut) : Response.json({}, { status: 429 }));
+  assert.equal((await (await post()).json()).bot, 'said');
+  assert.equal(of('ai').length, 3);
+});
+
+test('khách cho WeChat thay vì số: báo cho chủ chợ; tài khoản AI bịa ra hoặc là dãy số thì bỏ', async () => {
+  reset(); talk = { ...talk, turns: 2, lines: [{ who: 'k', text: '我叫小李，微信 lixiao88' }] }; said = { state: 'said', first: true };
+  botOut = { reply: '谢谢小李！工作人员会联系你。', lang: 'zh', name: '小李', handle: 'lixiao88', need: 'Tìm việc' };
+  assert.equal((await (await post()).json()).bot, 'told');
+  assert.equal(of('bot_say')[0].body.p_told, true);
+  assert.match(of('telegram').find((c) => c.body.text.includes('Khách mới')).body.text, /Liên lạc: <b>lixiao88<\/b>/);
+  for (const handle of ['khong-co-trong-loi', '12345678901']) {
+    reset(); talk = { ...talk, turns: 2, lines: [{ who: 'k', text: 'tôi tên Lý' }] }; botOut = { ...botOut, handle };
+    await post();
+    assert.equal(of('bot_say')[0].body.p_told, false, handle);
+  }
 });

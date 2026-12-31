@@ -74,7 +74,8 @@ goc=da_du; db=quick_posts_resend; echo "--- $db"; try_one
 # Chuông Telegram cho quản trị viên (chưa áp dụng ở đâu): thêm một trigger trên messages, chạy trên bản có đủ mọi phần của chat.
 goc=da_du; db=chuong_telegram; echo "--- $db (đã áp dụng ngày 31/12/2026)"; try_one
 # Bot hỗ trợ: cần chuông Telegram có trước (dùng chung khóa).
-goc=da_du; db=da_chuong; fresh; sql -f "$here/proposals/chuong_telegram.sql"; goc=da_chuong; db=bot_ho_tro; echo "--- $db (chưa áp dụng)"; try_one; goc=da_du
+goc=da_du; db=da_chuong; fresh; sql -f "$here/proposals/chuong_telegram.sql"; goc=da_chuong; db=bot_ho_tro; echo "--- $db (bản thử đã áp dụng ngày 31/12/2026)"; try_one; goc=da_du
+db=bot_ho_tro_mo_dau; echo "--- $db"; try_one
 # Lương quy về tháng (chưa áp dụng ở đâu): chạy trên bản có tìm kiếm đã lưu, vì nó thay hàm fits_search.
 goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
 for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ

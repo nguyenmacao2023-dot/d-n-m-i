@@ -80,6 +80,9 @@ export function dropPayMonth() { hasPayMonth = false; }
 /** Tài khoản của bé Phóng viên (doi_meo.sql). Bài của tài khoản này luôn mang nhãn "Mèo AI viết". */
 export const PRESS_ID = '00000000-0000-4000-8000-0000000000c1';
 
+/** Tài khoản hỗ trợ (quản trị viên) mà trang #/ho-tro nhắn tới. Mã tài khoản là công khai, có sẵn trong địa chỉ trang cá nhân. */
+export const SUPPORT_ID = { live: 'd7880541-123b-4ac3-950f-eb862d6d978e', staging: '58fbe33e-23cf-4fb8-893f-871421c1d7a0' }[ENVIRONMENT] ?? '';
+
 // Gọi thoại: máy chủ STUN chỉ cho mỗi máy biết địa chỉ mạng của chính nó, không chuyển tiếng nói. Cổng 443 dành cho mạng chặn cổng lạ.
 // Máy chủ trung chuyển (TURN) cần mã dùng tạm nên do Edge Function "turn" cấp, không ghi ở đây; xem docs/GOI-THOAI.md.
 export const ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:443'] }];
