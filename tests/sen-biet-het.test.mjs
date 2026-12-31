@@ -34,6 +34,7 @@ const NOT_FOR_SEN = {
 };
 // Công tắc Sen không cần nhắc tên, mỗi cái một lý do.
 const FLAGS_NOT_FOR_SEN = {
+  noiTieng: 'chưa mở, chờ noi_tieng.sql; mở rồi thì chỉ thêm ô tick tiếng trong biểu mẫu cửa hàng và biểu mẫu mách nơi, mục noi-tieng-ban đã dạy trang xem',
   dichCong: 'tự chạy ngầm khi đọc tin, bài viết; không có trang hay bước nào để chỉ',
   vietTin: 'phần máy chủ viết sẵn tin chờ duyệt; mục dang-ho và cho-duyet dạy phía người dùng',
   vietGiup: 'phần máy chủ của nút nhờ viết giúp; mục dang-ho dạy phía người dùng',

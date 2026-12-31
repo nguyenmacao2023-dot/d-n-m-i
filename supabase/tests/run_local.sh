@@ -117,6 +117,8 @@ fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/link_limit_test.
 goc=da_du; db=da_co_anh; fresh; for f in soat_loi_1230 anh_noi; do sql -f "$here/proposals/$f.sql"; done; goc=da_co_anh; db=anh_noi_khoa; echo "--- $db"; try_one
 # Thông báo đẩy tiếng Indonesia (chưa áp dụng ở đâu): chỉ nới ràng buộc ngôn ngữ của bảng máy nhận thông báo.
 goc=da_du; db=push_lang_id; echo "--- $db (chưa áp dụng)"; try_one
+# Nơi nói tiếng của bạn (chưa áp dụng ở đâu): hai bảng và năm hàm mới cho "tiếng nói được ở đây", không đụng phần sẵn có.
+goc=da_du; db=noi_tieng; echo "--- $db (chưa áp dụng)"; try_one
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

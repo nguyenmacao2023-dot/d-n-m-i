@@ -1001,3 +1001,77 @@ p.store-place { cursor: default; }
 .bb-do .btn { flex: 1 1 130px; min-height: 48px; }
 .bb-soon { margin-top: 12px; font-size: 14px; }
 .bb-delete { color: var(--bad); }
+/* Chủ nhật này làm gì (#/cuoi-tuan) và Nơi nói tiếng của bạn (#/noi-tieng-ban): chung một kiểu thẻ gợi ý. Màu lấy từ biến nên theo được nền tối. */
+.ct { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin-inline: auto; }
+.ct > * { min-width: 0; margin: 0; }
+.ct .page-head { margin-bottom: 0; }
+.ct .page-head h1 { overflow-wrap: anywhere; }
+.ct-when { color: var(--text-2); font-size: 15px; line-height: 1.5; }
+.ct-pick { display: grid; gap: 6px; }
+.ct-pick h2, .ct-sec > h2 { font-size: 16px; line-height: 1.4; }
+.ct .thiep-chips { gap: 8px; margin: 0; }
+.ct .thiep-chips .chip { justify-content: center; cursor: pointer; }
+.ct-days .chip { flex: 1 1 0; min-width: 44px; padding-inline: 6px; text-align: center; white-space: nowrap; }
+.ct-shift .text-btn { min-height: 44px; padding: 0 2px; text-decoration: underline; text-underline-offset: 3px; }
+.ct-from, .ct-note, .ct-about-page { font-size: 14px; line-height: 1.55; }
+.ct-wx { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; }
+.ct-wx .wx-art { width: 48px; height: 48px; }
+.ct-wx-text { display: grid; flex: 1; gap: 2px; min-width: 0; font-size: 15px; line-height: 1.45; }
+.ct-wx-text b { font-size: 16px; overflow-wrap: anywhere; }
+.ct-wx > .icon { flex: none; width: 18px; height: 18px; color: var(--text-2); }
+.ct-rain { color: var(--accent); font-weight: 600; }
+.ct-holidays { display: grid; gap: 8px; }
+.ct-holiday { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border-radius: 20px; }
+.ct-holiday.is-day { border-color: var(--accent); }
+.ct-holiday .ct-main { display: grid; flex: 1; gap: 2px; }
+.ct-holiday small { color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.ct-holiday > .icon { flex: none; width: 18px; height: 18px; color: var(--text-2); }
+.ct-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ct-sec > h2 { margin-top: 4px; }
+.ct-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; padding: 16px; border-radius: 22px; }
+.ct-card > :not(.ct-face, .ct-main) { grid-column: 1 / -1; }
+.ct-face { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-line); }
+.ct-face.is-place { background: var(--accent-soft); color: var(--accent); }
+.ct-face .icon { width: 22px; height: 22px; }
+.ct-main { min-width: 0; }
+.ct-main h3 { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+.ct-main b { overflow-wrap: anywhere; }
+.ct-meta { margin-top: 2px; color: var(--text-2); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.ct-about { margin-top: 4px; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ct-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-tags:empty { display: none; }
+.ct-tag { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 10px; border-radius: 14px; background: var(--surface-2, var(--line)); color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.ct-tag.is-free, .ct-tag.is-in { background: var(--accent-soft); color: var(--accent); }
+.ct-tag.is-demo { background: var(--gold-soft); color: var(--on-gold, var(--text)); }
+a.ct-tag { min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
+.ct-tag .icon { flex: none; width: 15px; height: 15px; }
+.ct-price { display: flex; gap: 8px; color: var(--text-2); font-size: 14.5px; line-height: 1.5; }
+.ct-price .icon { flex: none; width: 17px; height: 17px; margin-top: 2px; }
+.ct-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; } /* máy hẹp, chữ Rất to: hai nút tự xếp thành hai hàng, không bẻ chữ giữa từ */
+.ct-acts .btn { min-width: 0; min-height: 48px; padding-inline: 10px; white-space: normal; }
+.ct-acts .btn .icon { flex: none; width: 18px; height: 18px; }
+.ct-none { padding: 14px 16px; border-radius: 18px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
+.ct-more span { white-space: normal; }
+.ct .only-here { margin-top: 0; }
+/* Nơi nói tiếng của bạn */
+.ntb-card { grid-template-columns: minmax(0, 1fr); border-left: 5px solid var(--accent); }
+.ntb-card.is-consul { border-left-color: var(--gold-line); }
+.ntb-sort { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--text-2); font-size: 14.5px; }
+.ntb-sort .text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.ntb-sort .text-btn .icon { width: 17px; height: 17px; }
+.ntb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ntb-list:empty { display: none; }
+.ntb-facts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
+.ntb-facts li { display: flex; gap: 8px; min-width: 0; }
+.ntb-facts li span { min-width: 0; overflow-wrap: anywhere; }
+.ntb-facts .icon { flex: none; width: 17px; height: 17px; margin-top: 3px; color: var(--gold-line); }
+.ntb-info { display: grid; gap: 10px; padding: 16px; border-radius: 22px; }
+.ntb-info h3 { font-size: 17px; line-height: 1.4; }
+.ntb-empty { display: grid; justify-items: center; gap: 8px; padding: 22px 18px; border-radius: 22px; text-align: center; }
+.ntb-empty img { width: 72px; height: 72px; }
+.ntb-empty h2 { font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.ntb-empty p { color: var(--text-2); font-size: 15px; line-height: 1.55; }
+/* Ô tick "ở đây nói được tiếng gì" trong biểu mẫu cửa hàng và biểu mẫu mách nơi (cờ noiTieng). */
+.ntb-ticks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ntb-ticks label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 15px; cursor: pointer; }
+.ntb-ticks input { width: 20px; height: 20px; accent-color: var(--accent); }

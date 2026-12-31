@@ -26,7 +26,8 @@ test('kho: mọi câu là đúng dòng của js/data/phrases.js, không thêm kh
     const text = read(`js/i18n/${name}.js`);
     const block = text.slice(text.indexOf("'tq.title'"), text.indexOf('export const terms'));
     assert.ok(block.split('\n').filter((l) => l.includes("'tq.")).length >= 20, name);
-    if (name !== 'zh-CN') assert.doesNotMatch(block, /\p{Script=Han}/u, `${name}: khối tq không được có chữ Hán`);
+    // Chỉ xét các dòng tq.*: sau khối tq còn khối của trang khác (sổ lãnh sự có tên giấy tờ bằng chữ Hán).
+    if (name !== 'zh-CN') assert.doesNotMatch(block.split('\n').filter((l) => l.includes("'tq.")).join('\n'), /\p{Script=Han}/u, `${name}: khối tq không được có chữ Hán`);
   }
 });
 

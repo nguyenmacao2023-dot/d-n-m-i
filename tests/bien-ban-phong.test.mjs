@@ -218,7 +218,7 @@ test('tờ ảnh xuất ra: mọi chữ nằm trong lề, ảnh không đè nhau
 
 test('nối vào ứng dụng: cờ, đường dẫn, lối vào, chữ người dùng không thành HTML, ảnh không lên mạng', () => {
   const config = read('js/core/config.js');
-  assert.match(config, /bienBanPhong: true, bienBanChung: false \};/, 'Hai cờ nằm cuối LIVE_READY; mức 2 chưa mở');
+  assert.match(config, /bienBanPhong: true, bienBanChung: false[ ,]/, 'Mức 1 mở, mức 2 chưa mở');
   const main = read('js/main.js');
   assert.match(main, /^if \(hasFeature\('bienBanPhong'\)\) route\('\/bien-ban-phong', later\('\.\/pages\/bien-ban\.js', 'bienBanPage'\)\);$/m);
   assert.match(main, /^if \(hasFeature\('bienBanPhong'\)\) route\('\/bien-ban-phong\/:id', later\('\.\/pages\/bien-ban\.js', 'bienBanViewPage'\)\);$/m);

@@ -55,7 +55,7 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    thucDon: Thực đơn nhiều thứ tiếng (#/thuc-don, #/cua-hang/:id/thuc-don): cần thuc_don.sql (bảng thuc_don, hàm save_thuc_don, delete_thuc_don) và Edge Function thuc-don (secret ANTHROPIC_API_KEY, tên mô hình trong THUC_DON_MODEL hoặc DOC_GIAY_MODEL, VIET_TIN_MODEL). CHƯA chạy, chưa cài ở đâu; chạy SQL, cài hàm, thử thật rồi mới bật. Tắt thì ẩn trang và mọi lối vào.
    mucTieu: trang Mục tiêu của tôi (#/muc-tieu), sổ ghi các lần gửi tiền về, chỉ lưu trên máy người dùng, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
    macaoCuaToi: trang Macao của tôi (#/macao-cua-toi), gom hạn giấy tờ, lịch ca, ngày lương và mục tiêu đã ghi trên máy, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào. */
-const LIVE_READY = { dichCong: false, dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: false, nhanQuan: false, sangNay: true, thucDon: false, mucTieu: true, macaoCuaToi: true, luongNghe: false, bienBanPhong: true, bienBanChung: false };
+const LIVE_READY = { dichCong: false, dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: false, nhanQuan: false, sangNay: true, thucDon: false, mucTieu: true, macaoCuaToi: true, luongNghe: false, bienBanPhong: true, bienBanChung: false, cuoiTuan: true, noiTiengBan: true, noiTieng: false };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 /* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
    baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật. */
@@ -75,6 +75,13 @@ Object.assign(LIVE_READY, { baoBao: false });
    bienBanPhong: trang #/bien-ban-phong (mức 1). Biên bản và ảnh chỉ nằm trên máy người dùng (IndexedDB), ảnh xuất ra vẽ bằng canvas; không cần database hay hàm máy chủ nên bật sẵn. Tắt thì ẩn trang và mọi lối vào.
    bienBanChung: mức 2, hai bên cùng xác nhận trên web, mỗi bên đọc bằng tiếng của mình. Cần bien_ban_phong.sql (ba bảng, bucket ảnh riêng tư, mã mời dùng một lần), CHƯA chạy ở đâu,
      và giao diện mức 2 CHƯA viết: hiện trang chỉ có một dòng "sắp có". Chạy SQL, viết và thử giao diện rồi mới bật. */
+
+/* Chủ nhật này làm gì và Nơi nói tiếng của bạn: ba cờ cuối của LIVE_READY.
+   cuoiTuan: trang "Chủ nhật này làm gì" (#/cuoi-tuan): gợi ý cho ngày nghỉ, gom từ lịch sự kiện, ngày lễ, địa điểm, dự báo thời tiết đã có trên web; ngày nghỉ của người dùng chỉ lưu trên máy.
+     Không cần database hay hàm máy chủ mới nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
+   noiTiengBan: trang "Nơi nói tiếng của bạn" (#/noi-tieng-ban), phần chạy bằng dữ liệu đã có: tiếng Việt suy từ bản đồ người Việt (cửa hàng trên chợ, nơi bà con mách) và sổ lãnh sự. Bật sẵn; tắt thì ẩn trang và mọi lối vào.
+   noiTieng: "tiếng nói được ở đây" do chủ cửa hàng và người mách tự tick (ô tick trong biểu mẫu cửa hàng và biểu mẫu mách nơi, nhãn các tiếng khác trên trang); cần noi_tieng.sql, CHƯA chạy ở đâu.
+     Chạy SQL trên Production rồi mới bật. Tắt thì trang vẫn chạy, các tiếng chưa có dữ liệu hiện khung "chưa có nơi nào". */
 
 /** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
 export const paysByMonth = (category) => category === 'viec-lam' && hasPayMonth && hasFeature('luongThang');
