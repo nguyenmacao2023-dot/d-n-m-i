@@ -33,6 +33,7 @@ const stored = (page) => page.evaluate(async () => { const [name] = (await index
 /** Đọc một ảnh (blob) trên trang: kích thước thật và số màu khác nhau (ảnh trống chỉ có một màu). at: ô lấy mẫu màu. */
 const look = (page, selector, index = 0) => page.evaluate(async ([s, n]) => {
   const el = document.querySelectorAll(s)[n];
+  for (let i = 0; i < 150 && !(el.href || el.getAttribute('src')); i += 1) await new Promise((r) => { setTimeout(r, 30); }); // ảnh hạng mục được gắn từ kho trên máy sau khi vẽ trang
   const image = new Image();
   image.src = el.href || el.src;
   await image.decode();
