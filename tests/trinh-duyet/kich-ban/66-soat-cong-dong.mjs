@@ -98,4 +98,26 @@ export default [
       await page.context().close();
     }
   }],
+  ['báo cáo chưa chọn lý do: báo bằng tiếng đang dùng, chọn rồi thì lời báo mất và gửi được', async (x) => {
+    for (const [lang, words] of [['vi', 'Hãy chọn lý do'], ['id', null]]) {
+      const page = await x.open(`#/bai/${POST.hoi}`, { lang, user: WHO.lan });
+      await page.locator('.post-more').first().click();
+      await page.locator('#sheet [data-action=report]').click();
+      await page.locator('#sheet .btn-primary').click();
+      const says = (await page.locator('#err-reason').innerText({ timeout: 2000 })).trim();
+      x.ok(words ? says === words : says && !/Hãy|Please/.test(says), `Lời báo ${lang}: ${says}`);
+      await page.locator('#sheet [name=reason]').first().check();
+      x.same((await page.locator('#err-reason').textContent()).trim(), '', 'Lời báo còn lại sau khi đã chọn');
+      if (lang === 'vi') { await page.locator('#sheet .btn-primary').click(); await page.locator('#sheet[open]').waitFor({ state: 'detached' }); }
+      await page.context().close();
+    }
+  }],
+  ['đăng bài dài xong: trang bài mở từ đầu, không nằm giữa bài', async (x) => {
+    const page = await x.open('#/viet-bai', { user: WHO.lan, width: 360, height: 640 });
+    await page.fill('textarea[name=content]', `Dòng đầu\n${'chữ dài '.repeat(150)}`);
+    await page.locator('form.compose .btn-primary').click();
+    await page.locator('.post-page').waitFor();
+    await page.waitForTimeout(400);
+    x.same(await page.evaluate(() => scrollY), 0, 'Chỗ cuộn sau khi đăng');
+  }],
 ];

@@ -5072,6 +5072,9 @@ export default {
   'lg.dropped': '已删除填报',
   'lg.about': '数据由大家自行填报，本站无法核实，仅供参考。填报人数少时数字还不可靠。本站不点名任何雇主或公司，且一组满 {n} 人填报才显示。',
   'lg.aboutDemo': '试用模式：这些是机器生成的示例数字，不是任何人的真实工资。正式网站上的数据由大家自行填报，仅供参考，且一组满 {n} 人填报才显示。',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': '请填写地点名称',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

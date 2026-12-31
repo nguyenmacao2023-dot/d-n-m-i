@@ -181,6 +181,8 @@
 .field > .compose-media:not(:empty) + .pick { margin-top: 10px; }
 [data-media] > .pick + .field { margin-top: 16px; }
 @media (max-width: 359px) { .compose-media:has(.to-cover) > div { aspect-ratio: 1; } } /* đủ cao để nút ảnh bìa không chồng lên nút bỏ ảnh */
+.radios + .error { display: block; color: var(--bad); font-style: normal; font-size: 14px; }
+.radios + .error:empty { display: none; }
 .radios label { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 15px; }
 .radios label + label { border-top: 1px solid var(--line); }
 .radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }

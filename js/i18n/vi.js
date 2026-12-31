@@ -5072,6 +5072,9 @@ export default {
   'lg.dropped': 'Đã xóa bản báo',
   'lg.about': 'Số liệu do bà con tự báo, web không kiểm chứng được, chỉ để tham khảo. Lúc ít người báo thì con số chưa tin được. Web không nêu tên chủ hay công ty nào, và chỉ hiện khi một nhóm có từ {n} người báo.',
   'lg.aboutDemo': 'Đang xem thử: đây là SỐ MẪU do máy sinh ra, không phải lương thật của ai. Trên web thật, số liệu do bà con tự báo, chỉ để tham khảo, và chỉ hiện khi một nhóm có từ {n} người báo.',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Hãy ghi tên nơi này',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -132,17 +132,22 @@ const nowFollowing = (name) => `${t('follow.nowFollowing', { name })}${isDemo ? 
 
 function openReport({ type, id }, typed = {}) {
   requireUser();
-  const el = openSheet(t('report.title'), html`<form class="form"><fieldset class="radios"><legend>${t('report.question')}</legend>
-      ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" required ${k === typed.reason ? 'checked' : ''}><span>${label}</span></label>`)}</fieldset>
-    <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}">${typed.details}</textarea><em class="error"></em></label>
+  const el = openSheet(t('report.title'), html`<form class="form" novalidate><fieldset class="radios" aria-describedby="err-reason"><legend>${t('report.question')}</legend>
+      ${Object.entries(REPORT_REASONS).map(([k, label]) => html`<label><input type="radio" name="reason" value="${k}" ${k === typed.reason ? 'checked' : ''}><span>${label}</span></label>`)}</fieldset><em class="error" id="err-reason" role="alert"></em>
+    <label class="field"><span>${t('report.details')}</span><textarea name="details" rows="3" maxlength="${LIMITS.report}">${typed.details}</textarea><em class="error" role="alert"></em></label>
     <p class="notice">${icon('info')}<span>${t(isDemo ? 'report.noteDemo' : type === 'conversation' ? 'chat.reportNote' : type === 'message' ? 'chat.reportMessageNote' : 'report.note')}</span></p>
     <button class="btn btn-primary btn-block">${t(isDemo ? 'report.save' : 'report.send')}</button></form>`);
+  const [noReason, failed] = el.querySelectorAll('.error');
+  el.querySelector('form').addEventListener('change', () => { noReason.textContent = ''; });
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = e.target.querySelector('.btn-primary');
     if (button.disabled) return;
-    button.disabled = true;
     const { reason, details } = Object.fromEntries(new FormData(e.target));
+    failed.textContent = '';
+    // Tự báo bằng chữ của ứng dụng: lời nhắc có sẵn của trình duyệt viết theo tiếng của máy, không theo tiếng đang chọn.
+    if (!reason) { noReason.textContent = t('error.chooseReason'); e.target.querySelector('[name=reason]').focus(); return; }
+    button.disabled = true;
     try {
       await reportContent({ targetType: type, targetId: id, reason, details });
       closeSheet();
@@ -151,7 +156,7 @@ function openReport({ type, id }, typed = {}) {
       // Phiên hết hạn giữa chừng thì bảng này đã bị đóng: mời đăng nhập, xong mở lại đúng báo cáo đang viết.
       if (error instanceof AuthRequiredError) openGate(t('login.social'), () => openReport({ type, id }, { reason, details }));
       else if (!e.target.isConnected) toast(error.message, 'error');
-      else { e.target.querySelector('.error').textContent = error.message; button.disabled = false; }
+      else { failed.textContent = error.message; button.disabled = false; }
     }
   });
 }

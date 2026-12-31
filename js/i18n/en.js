@@ -5072,6 +5072,9 @@ export default {
   'lg.dropped': 'Report deleted',
   'lg.about': 'These figures are self-reported and the site cannot verify them; use them as a guide only. With few reports they are not reliable yet. The site never names an employer or company, and only shows a group once {n} people have reported.',
   'lg.aboutDemo': 'Demo mode: these are SAMPLE numbers made up by the app, not anyone’s real pay. On the real site the figures are self-reported, a guide only, and a group only shows once {n} people have reported.',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Enter a name for this place',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

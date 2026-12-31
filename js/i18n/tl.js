@@ -5063,6 +5063,9 @@ export default {
   'lg.dropped': 'Nabura na ang ulat',
   'lg.about': 'Sariling ulat ng mga tao ang mga numerong ito at hindi namin nabeberipika; gabay lang ito. Kapag kaunti pa ang nag-ulat, hindi pa ito maaasahan. Hindi binabanggit ng site ang pangalan ng amo o kumpanya, at ipinapakita lang ang grupong may {n} nang ulat.',
   'lg.aboutDemo': 'Demo mode: mga HALIMBAWANG numero ito na gawa ng app, hindi totoong sahod ninuman. Sa totoong site, sariling ulat ng mga tao ang numero, gabay lang, at lalabas lang ang grupo kapag {n} na ang nag-ulat.',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Ilagay ang pangalan ng lugar na ito',
 };
 
 export const terms = {

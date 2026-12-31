@@ -5073,6 +5073,9 @@ export default {
   'lg.dropped': 'Laporan dihapus',
   'lg.about': 'Angka ini dilaporkan sendiri dan tidak bisa kami periksa; hanya untuk gambaran. Kalau yang melapor masih sedikit, angkanya belum bisa dipercaya. Situs ini tidak menyebut nama majikan atau perusahaan, dan baru menampilkan kelompok yang punya {n} laporan.',
   'lg.aboutDemo': 'Mode coba: ini ANGKA CONTOH buatan aplikasi, bukan gaji nyata siapa pun. Di situs asli, angka dilaporkan sendiri, hanya untuk gambaran, dan kelompok baru tampil setelah {n} orang melapor.',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Isi nama tempat ini',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
