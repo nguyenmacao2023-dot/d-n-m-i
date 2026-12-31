@@ -3,7 +3,7 @@ import { t, lang } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { areaName } from '../core/config.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance as away } from '../core/format.js';
 import { topBar, photo } from '../ui/components.js';
 import { PLACES, getPlace } from '../data/places.js';
 import { metres } from '../services/bus.js';
@@ -17,7 +17,6 @@ import { mountStops } from '../ui/near-stops.js';
 
 const TRUST = { ok: 'badge-check', ref: 'file-text', chua: 'circle-help', dong: 'x' };
 export const trustOf = (p) => html`<span class="vm-status is-${p.status}">${icon(TRUST[p.status])}${t(`vm.status.${p.status}`)}</span>`;
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ['vi', 'id'].includes(lang) ? ',' : '.')} km`);
 /* Bốn nơi gần nhất ở cả danh mục và các điểm tham quan có sẵn. Nơi cùng tòa nhà thì bỏ: chúng trùng một ghim. */
 const nearby = (p) => [...PLACES.map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, kind: 'tham-quan', label: t('vm.kind.tham-quan') })), ...directory().filter((x) => x.lat && !x.near && isShown(toMap(x))).map((x) => ({ id: x.id, name: x.name, lat: x.lat, lng: x.lng, kind: x.cats[0], label: kindOf(x) }))]
   .filter((x) => x.id !== p.id).map((x) => ({ ...x, far: metres(p, x) })).filter((x) => x.far > 5).sort((a, b) => a.far - b.far).slice(0, 4);

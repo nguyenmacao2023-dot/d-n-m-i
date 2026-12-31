@@ -45,7 +45,7 @@ const card = (x) => html`<article class="card nv-card"><div class="nv-thumb">${x
 export async function dayPage({ buoi }) {
   const time = TIMES[buoi];
   const top = { title: t('hr.day.title'), back: '#/' };
-  if (!time) return { title: top.title, nav: 'living', body: html`${topBar(top)}${notFound(t('place.none'), t('place.noneText'))}` };
+  if (!time) return { title: top.title, nav: 'living', body: html`${topBar(top)}${notFound(t('place.none'), t('place.noneText'), ['#/song-o-macao', t('nav.living')])}` };
   const PATH = `/macao-theo-gio/${buoi}`;
   const failed = !(await loadDirectory().catch((error) => { console.error(error); return null; }));
   const all = itemsOf(time);

@@ -24,7 +24,7 @@ import { createMap, preloadMap } from '../ui/map-view.js';
 import { mapTabs } from '../ui/map-tabs.js';
 import { mountTips } from '../ui/tips.js';
 import { openSheet, closeSheet, toast } from '../ui/overlay.js';
-import { formatPrice } from '../core/format.js';
+import { formatPrice, formatDistance as away } from '../core/format.js';
 import { stopPhoto } from '../ui/stop-photo.js';
 
 const PAGE = 12;
@@ -36,7 +36,6 @@ const NONE = 'khong'; // ?lop=khong: người dùng đã tắt hết
 const OLD_KINDS = { 'quan-an': ['viet', 'cua-hang'], 'cho-viet': ['viet', 'cua-hang'], 'ho-tro': ['viet'], 'cong-dong': ['viet'], 'cua-hang': ['cua-hang'], 'dich-vu': ['dich-vu'], 'tham-quan': ['du-lich'], 'co-quan': ['co-quan'], 'y-te': ['co-quan'], 'di-lai': ['di-chuyen'], 'nha-tro': ['nha-tro'] };
 let here = null; // vị trí người dùng vừa cho xem; chỉ giữ trong lúc mở ứng dụng, không lưu, không gửi đi đâu
 
-const away = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ['vi', 'id'].includes(lang) ? ',' : '.')} km`);
 const OFFICE_ICON = { [t('gov.type.hospital')]: 'heart-pulse', [t('gov.type.work')]: 'briefcase-business', [t('gov.type.papers')]: 'file-text' };
 const STATUS_ICON = { ok: 'badge-check', ref: 'file-text', chua: 'circle-help', dong: 'x', owner: 'badge-check', checked: 'check', community: 'users', demo: 'alert' };
 const statusTag = (p) => html`<span class="vm-status is-${p.status}">${icon(STATUS_ICON[p.status])}${t(`vm.status.${p.status}`)}</span>`;
@@ -408,7 +407,7 @@ export async function mapPlacePage({ id }) {
   const store = found && isMappable(found) ? found : null; // cùng điều kiện với bản đồ, mở bằng liên kết cũng không vòng qua được
   const top = { title: t('vm.title'), back: `#${PATH}` };
   const p = demo ?? sauna ?? (store ? fromStore(store) : place && fromPlace(place));
-  if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'))}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
+  if (!p) return { title: t('vm.title'), nav: 'home', body: html`${topBar(top)}${notFound(t('place.none'), t(found ? 'vm.notYet' : 'vm.goneText'), ['#/ban-do', t('vm.title')])}${found && html`<nav class="card menu-list"><a href="#/cua-hang/${found.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a></nav>`}` };
   // Nhận quán: nơi chưa có chủ thì mời chủ quán nhận; hỏi hỏng thì chỉ thiếu lời mời, trang vẫn chạy.
   const claim = canClaim(p) ? await claimState(p.id).catch((error) => { console.warn(error); return null; }) : null;
   const sticker = place && await canStick(place).catch((error) => { console.warn(error); return false; }); // tem dán cửa; hỏi hỏng thì chỉ thiếu liên kết

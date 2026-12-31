@@ -3,7 +3,7 @@
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { formatDate } from '../core/format.js';
+import { formatDate, formatDistance as distance } from '../core/format.js';
 import { topBar, notFound } from '../ui/components.js';
 import { toast } from '../ui/overlay.js';
 import { buildHash, parseHash, replaceRoute } from '../core/router.js';
@@ -41,7 +41,6 @@ const routeRow = (r) => html`<a class="bus-row" href="${routeHref(r.id)}">${plat
 
 /* Vị trí chỉ giữ trong bộ nhớ của trang đang mở: không lưu, không gửi đi. */
 let here = null;
-const distance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
 function results(bus, { q, gan }) {
   if (gan && here) {
@@ -113,7 +112,7 @@ function hours(route) {
 export async function busRoutePage({ id }) {
   const bus = await loadBus();
   const route = bus.routes.find((r) => r.id === id);
-  if (!route) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noRoute'), t('bus.noRouteText'))}` };
+  if (!route) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noRoute'), t('bus.noRouteText'), ['#/xe-buyt', t('dc.bus.title')])}` };
   const dir = parseHash().query.chieu === '1' && route.dirs[1] ? 1 : 0;
   const now = route.dirs[dir];
   return {
@@ -135,7 +134,7 @@ export async function busRoutePage({ id }) {
 export async function busStopPage({ id }) {
   const bus = await loadBus();
   const stop = bus.stops.find((s) => s.id === id);
-  if (!stop) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noStop'), t('bus.noStopText'))}` };
+  if (!stop) return { title: t('dc.bus.title'), nav: 'home', body: html`${topBar({ title: t('dc.bus.title'), back: '#/xe-buyt' })}${notFound(t('bus.noStop'), t('bus.noStopText'), ['#/xe-buyt', t('dc.bus.title')])}` };
   const list = (to = '') => {
     const found = routesAt(stop, to);
     if (!found.length) return html`<p class="muted bus-none">${to ? t('bus.noDirect', { q: to }) : t('bus.lastStop')}</p>`;
