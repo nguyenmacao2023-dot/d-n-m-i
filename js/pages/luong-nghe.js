@@ -100,7 +100,7 @@ export async function payReportPage(_, query = {}) {
     title: t('lg.title'), nav: 'living',
     body: html`<div class="lg">${pageHead(t('lg.title'), bellButton())}
       <div class="lg-hero"><img src="assets/brand/sen-chao.svg" alt="" width="76" height="76"><div><h2>${t('lg.lead')}</h2><p>${t('lg.leadNote', { n: PAY_RULES.min })}</p></div></div>
-      <form class="form lg-pick" data-pick novalidate>
+      <form class="lg-pick" data-pick novalidate>
         <label class="field"><span>${t('lg.pickJob')}</span><select name="job">${options(JOBS, start.job, jobName)}</select></label>
         <label class="field"><span>${t('field.area')}</span><select name="area"><option value="">${t('area.macao')}</option>${options(AREAS.map((a) => a.id), start.area, areaName)}</select></label></form>
       <div class="lg-result" data-result aria-live="polite"></div>

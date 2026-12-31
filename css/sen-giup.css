@@ -43,7 +43,7 @@
 /* Thẻ "Tuần đầu của bạn" ở trang Đời sống */
 .week-card { position: relative; margin-top: 12px; border: 1px solid var(--glass-line, var(--line)); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
 .week-card > a { display: block; padding: 13px 16px 14px; }
-.week-card b { display: block; padding-right: 52px; font-size: 16.5px; line-height: 1.35; }
+.week-card b { display: block; padding-right: 52px; text-wrap: balance; font-size: 16.5px; line-height: 1.35; }
 .week-card span { display: flex; align-items: center; gap: 2px; margin-top: 2px; color: var(--text-2); font-size: 14px; line-height: 1.45; }
 .week-card span .icon { width: 15px; height: 15px; }
 .week-hide { position: absolute; top: 2px; right: 4px; min-width: 48px; min-height: 44px; padding: 0 12px; color: var(--text-2); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -69,7 +69,7 @@
 .td-task.is-done .td-check b { color: var(--text-2); text-decoration: line-through; }
 .td-task > p { margin: 2px 0 10px 38px; color: var(--text-soft); font-size: 14.5px; line-height: 1.55; }
 .td-links { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 38px; }
-.td-links .chip { min-height: 44px; white-space: normal; }
+.td-links .chip { flex: 0 1 auto; max-width: 100%; min-height: 44px; white-space: normal; }
 .td-links .chip .icon { width: 14px; height: 14px; }
 .td .notice { margin-top: 18px; }
 @media (max-width: 359px) { .td-task > p, .td-links { margin-left: 0; } }
@@ -78,6 +78,8 @@
 .ca-intro { margin: 2px 2px 12px; color: var(--text-soft); font-size: 15px; line-height: 1.55; }
 .ca-day { min-height: 66px; padding: 5px 0 3px; border: 1px solid transparent; overflow: hidden; }
 .ca-day small { max-width: 100%; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.25; letter-spacing: -.2px; }
+:lang(id) .ca-day small { font-weight: 500; letter-spacing: -.065em; } /* "Malam" vừa ô 43px ở máy 360px */
+:lang(id) .week-card b { padding-right: 104px; } /* nút "Sembunyikan" dài gấp đôi nút "Ẩn" */
 .ca-day i { color: #a3320b; font-size: 14px; font-style: normal; font-weight: 700; line-height: 1.15; }
 .ca-day.is-ngay { background: #fff1cc; border-color: #f0d594; }
 .ca-day.is-dem { background: #e1e5ff; border-color: #c2caf5; }

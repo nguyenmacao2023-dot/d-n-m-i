@@ -89,7 +89,7 @@
 .vm-stop.is-on .icon { width: 18px; height: 18px; }
 .vm-pick-main > .vm-nophoto.vm-stopface { background: #1b62c4; color: #fff; }
 .vm-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 108px; overflow-y: auto; margin-top: 9px; }
-.vm-lines > span { flex: 0 0 100%; color: var(--text-soft); font-size: 13px; }
+.vm-lines > span { flex: 0 0 100%; color: var(--text-soft); font-size: 14px; }
 .vm-lines .bus-no { min-width: 46px; min-height: 36px; font-size: 14px; }
 
 .vm-pick, .vm-bad { position: absolute; z-index: 2; left: var(--edge); right: var(--edge); bottom: 44px; padding: 11px 12px; border-radius: 15px; background: var(--surface); box-shadow: 0 4px 18px rgb(16 51 74 / .3); }
@@ -103,11 +103,11 @@
 .vm-bad span { flex: 1; }
 .vm-bad > .icon { flex: none; color: var(--bad); }
 
-.vm-quick { margin-bottom: 12px; }
+.vm-quick { margin: 14px 0 12px; }
 .vm-quick h2 { margin: 0 2px 6px; font-size: 14px; }
 .vm-quick > div { display: flex; gap: 8px; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter) 4px; overflow-x: auto; scrollbar-width: none; }
 .vm-quick a { flex: none; display: flex; align-items: center; gap: 8px; width: 190px; min-height: 52px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); font-size: 14px; font-weight: 600; line-height: 1.3; }
-.vm-quick a span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.vm-quick a span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .vm-quick .icon { flex: none; width: 19px; height: 19px; color: var(--accent); }
 .place-mode { margin-top: 10px; } .place-mode b { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .place-mode[hidden], .place-tools[hidden] { display: none; }
@@ -160,7 +160,7 @@
 .vm-state { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 8px; color: var(--text-2); font-size: 14px; }
 
 /* Ba nút phải nằm một hàng, nếu không lời báo phía trên che mất nút. */
-@media (max-width: 439px) { .vm-tools { gap: 6px; } .vm-tools button { gap: 4px; padding: 0 9px; font-size: 13px; } }
+@media (max-width: 439px) { .vm-tools { gap: 6px; } .vm-tools button { gap: 4px; padding: 0 7px; font-size: 14px; } }
 @media (max-width: 359px) { .vm-tools button { justify-content: center; min-width: 44px; padding: 0 8px; } .vm-tools [data-whole] span, .vm-tools [data-bus] span { display: none; } }
 .vm-tools button[aria-pressed=true] { background: #1b62c4; color: #fff; } .vm-tools button[aria-pressed=true] .icon { color: #fff; }
 

@@ -8,7 +8,7 @@ import { FOREIGN, HOME, SOURCE, vndPer, rate, getRates, checkRates, refreshRates
 import { icon } from './icons.js';
 import { toast } from './overlay.js';
 
-const SYMBOL = { MOP: 'P', HKD: 'HK$', CNY: '¥', USD: '$' };
+const SYMBOL = { MOP: 'P', HKD: 'H', CNY: '¥', USD: '$' };
 const prefs = readStore('ratesView', {});
 // amount: kết quả đọc ô người dùng gõ. Ô VND luôn được tính từ đây.
 // Mọi số trên thẻ viết theo ngôn ngữ đang dùng, như giá trên tin: tiếng Việt 3.180,5 và 4.770.000; tiếng Trung, tiếng Anh 3,180.5 và 4,770,000.

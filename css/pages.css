@@ -817,7 +817,7 @@ p.store-place { cursor: default; }
 .sn-entry img { flex: none; width: 44px; height: 44px; }
 .sn-entry > span { flex: 1; min-width: 0; }
 .sn-entry b { display: block; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
-.sn-entry small { display: block; overflow: hidden; color: var(--text-2); font-size: 14px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.sn-entry small { display: block; overflow: hidden; color: var(--text-2); font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sn-entry > .icon { flex: none; width: 18px; height: 18px; color: var(--text-2); }
 /* Thực đơn nhiều thứ tiếng (#/thuc-don, #/cua-hang/:id/thuc-don, màn sửa). Dùng lại thẻ, nút, khung Sen (.qk.is-sen), ô chọn ảnh và trạng thái chờ của Chụp là hiểu (.ch-*). */
 .td { display: grid; gap: 12px; min-width: 0; }
@@ -889,7 +889,8 @@ p.store-place { cursor: default; }
 .lg-hero > div { min-width: 0; }
 .lg-hero h2 { font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
 .lg-hero p { margin-top: 4px; color: var(--text-2); font-size: 14px; }
-.lg-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.lg-pick { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; margin: 0; }
+@media (max-width: 379px) { .lg-pick { grid-template-columns: minmax(0, 1fr); } }
 .lg-pick .field { margin: 0; min-width: 0; }
 .lg-pick select { width: 100%; min-height: 48px; }
 .lg-result { display: grid; gap: 12px; }

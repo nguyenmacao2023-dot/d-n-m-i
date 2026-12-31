@@ -1,7 +1,8 @@
 /* Thanh trên cùng */
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; height: 60px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); background: var(--bg); }
 .topbar-title { flex: 1; min-width: 0; font-size: 18px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 379px) { .topbar-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.2; white-space: normal; } }
+@media (max-width: 439px) { .topbar-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; white-space: normal; text-wrap: balance; } }
+@media (max-width: 379px) { .topbar-title { font-size: 17px; } }
 .topbar-title.start { text-align: left; font-size: 21px; }
 .topbar-actions { flex: none; display: flex; gap: 8px; min-width: 42px; justify-content: flex-end; align-items: center; }
 .icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); }
@@ -18,7 +19,7 @@
 .btn-quiet { background: var(--surface); border-color: var(--line); }
 .btn-outline { border-color: var(--accent); color: var(--accent); }
 .btn-danger { background: var(--bad-fill); color: #fff; }
-.btn-small { min-height: 42px; padding: 5px 13px; font-size: 14px; border-radius: 11px; white-space: nowrap; }
+.btn-small { min-height: 44px; padding: 5px 13px; font-size: 14px; border-radius: 11px; white-space: nowrap; }
 .btn-block { width: 100%; margin-top: 16px; }
 .btn:disabled, .btn[aria-busy=true] { opacity: .6; cursor: progress; }
 [data-results] { transition: opacity .15s; }
@@ -35,10 +36,10 @@
 .searchbar input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; font-size: 16px; }
 .searchbar input { text-overflow: ellipsis; }
 .searchbar input::placeholder { color: var(--text-2); font-size: 14px; }
-.searchbar button { width: 50px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--accent); color: var(--on-accent); }
+.searchbar button { width: 50px; height: 44px; display: grid; place-items: center; border-radius: 13px; background: var(--accent); color: var(--on-accent); }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px var(--gutter); margin: 0 calc(-1 * var(--gutter)); }
 .chips::-webkit-scrollbar { display: none; }
-.chip { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 42px; padding: 6px 11px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 44px; padding: 6px 11px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .chip .icon { width: 16px; height: 16px; color: var(--accent); }
 /* Bộ lọc đang bật */
 .active-chips { flex-wrap: wrap; align-items: center; margin: 0; padding: 10px 0 0; }
