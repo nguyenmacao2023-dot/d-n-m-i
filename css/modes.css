@@ -36,6 +36,7 @@ html[data-chu] .mode-switch button { min-width: 0; padding: 0 8px; white-space: 
 html[data-chu] .avatar-field .btn { white-space: normal; }
 html[data-chu] .me-list > button { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
 html[data-chu] .me-list > button span:not(.gem) { flex: 1 1 auto; }
+html[data-chu] .me-list > button small { margin-left: auto; }
 html[data-chu] #main { overflow-wrap: break-word; } /* chữ to thì từ dài (địa chỉ web, mã) được xuống dòng thay vì đẩy trang trượt ngang */
 html[data-chu] .map-tabs a { flex: 1 1 auto; min-width: 0; padding: 0 4px; line-height: 1.25; text-align: center; white-space: normal; } /* như máy hẹp dưới 360px ở css/mau.css */
 /* Tin nhắn khi chữ to: tên người trước, giờ xuống dòng nếu chật; ô gõ rộng hơn, hàng công cụ không bị cắt. */
