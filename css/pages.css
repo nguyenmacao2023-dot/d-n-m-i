@@ -650,7 +650,9 @@ button.office-room { border: 0; font: inherit; color: #fff; cursor: pointer; }
 .tag-want { background: #a4480a; color: #fff; }
 .need-switch { display: flex; gap: 4px; margin: 10px 0; padding: 4px; border-radius: 14px; background: var(--surface-2); }
 .need-switch a { flex: 1 1 0; display: grid; place-items: center; min-height: 40px; padding: 4px 6px; border-radius: 11px; color: var(--text-2); font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
-html[data-chu] .need-switch a, :root[lang=tl] .need-switch a { flex: 1 1 auto; padding-inline: 4px; } html[data-chu] .need-switch { gap: 0; padding: 3px; }
+html[data-chu] .need-switch, :root[lang=tl] .need-switch { flex-wrap: wrap; row-gap: 3px; }
+html[data-chu] .need-switch a, :root[lang=tl] .need-switch a { flex: 1 1 auto; min-width: 0; padding-inline: 4px; overflow-wrap: break-word; }
+html[data-chu] .need-switch { column-gap: 0; padding: 3px; }
 .need-switch [aria-current] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
 .qp-need { display: grid; gap: 8px; margin-top: 12px; padding: 12px 6px 0; border-top: 1px solid var(--line); } .qp-need-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14.5px; }
 .no-photo-note:has(+ .tag-want) { display: none; }
