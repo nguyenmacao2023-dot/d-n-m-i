@@ -145,7 +145,7 @@ export function filterSheet(category, path, query) {
       <label class="field"><span>${t('field.currency')}</span><select name="currency">${CURRENCIES.map((c) => html`<option ${(query.currency ?? 'MOP') === c ? 'selected' : ''}>${c}</option>`)}</select></label>
       <em class="error" id="err-range" role="alert"></em><small id="range-hint">${t('rates.hint')}</small></div>${paysByMonth(category?.slug) && monthNote()}`}
     <label class="field"><span>${t('filter.sort')}</span><select name="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${(query.sort ?? '') === v ? 'selected' : ''}>${l}</option>`)}</select></label>
-    <div class="btn-row"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
+    <div class="btn-row sheet-stick"><button type="button" class="btn btn-quiet" data-clear>${t('filter.clear')}</button><button class="btn btn-primary">${t('filter.show')}</button></div>
   </form>`);
   const apply = (values) => { closeSheet(); replaceRoute(buildHash(path, { q: query.q, tab: query.tab, category: query.category, searching: query.searching, khu: query.khu, can: query.can, ...values })); refresh(); };
   el.querySelector('[data-clear]').addEventListener('click', () => apply({}));
