@@ -159,7 +159,7 @@ function composePage(post, { draft = null, wasSent = false } = {}) {
         try {
           await video?.upload();
           if (post) { await updatePost(post.id, value); await video?.save({ post: post.id }); toast(t(isDemo ? 'post.changesSavedDemo' : 'post.changesSaved')); if (form.isConnected) goBack(`#/bai/${post.id}`); }
-          else { const created = await createPost(value); await video?.save({ post: created.id }); saved = true; posted.add(created.id); clearDraft('post'); clearGuestDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
+          else { const created = await createPost(value); await video?.save({ post: created.id }); saved = true; posted.add(created.id); clearDraft('post'); clearGuestDraft('post'); toast(t(isDemo ? 'post.savedDemo' : 'post.saved')); if (form.isConnected) { scrollTo({ top: 0, behavior: 'instant' }); replaceRoute(`#/bai/${created.id}`); refresh(); } } // đã sang trang khác thì chỉ báo, không kéo về
         } catch (error) { if (error instanceof AuthRequiredError && form.isConnected) openLogin(); else toast(error.message, 'error'); button.disabled = false; }
       });
       count();

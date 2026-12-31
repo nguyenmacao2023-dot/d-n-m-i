@@ -57,7 +57,7 @@
 .tone-3 { background: #2c6146; color: #c9f5da; } .tone-4 { background: #7b5a1c; color: #ffe9b8; } .tone-5 { background: #7a3558; color: #ffd3e6; }
 .person-avatar.is-store { border-radius: 13px; background: var(--accent-soft); color: var(--accent); }
 .person-avatar.is-large { width: 84px; height: 84px; font-size: 34px; }
-.follow-btn { flex: none; min-height: 44px; padding: 0 2px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.follow-btn { flex: none; min-width: 44px; min-height: 44px; padding: 0 2px; color: var(--accent); font-size: 14px; font-weight: 600; }
 .follow-btn[aria-pressed='true'] { color: var(--text-2); }
 
 /* Bài cộng đồng */
@@ -145,7 +145,7 @@
 .comment-bubble p { font-size: 14.5px; white-space: pre-line; overflow-wrap: anywhere; }
 .comment-meta { display: flex; flex-wrap: wrap; align-items: center; color: var(--text-2); font-size: 14px; }
 .comment-meta time { padding: 0 6px 0 2px; }
-.comment-meta button { min-height: 40px; padding: 0 9px; font-weight: 600; }
+.comment-meta button { min-height: 44px; padding: 0 9px; font-weight: 600; }
 .comment-gone { color: var(--text-2); font-style: italic; font-size: 14px; }
 .replies { display: grid; gap: 4px; margin: 4px 0 0 43px; }
 .comment-bar { position: fixed; z-index: 21; left: 0; right: 0; bottom: var(--keyboard); padding: 9px var(--gutter) calc(9px + var(--safe-b)); background: var(--surface-2); border-top: 1px solid var(--line); }
@@ -179,7 +179,10 @@
 .is-cover { min-height: 28px; background: var(--accent); color: var(--on-accent); }
 .to-cover { min-height: 44px; }
 .field > .compose-media:not(:empty) + .pick { margin-top: 10px; }
+[data-media] > .pick + .field { margin-top: 16px; }
 @media (max-width: 359px) { .compose-media:has(.to-cover) > div { aspect-ratio: 1; } } /* đủ cao để nút ảnh bìa không chồng lên nút bỏ ảnh */
+.radios + .error { display: block; color: var(--bad); font-style: normal; font-size: 14px; }
+.radios + .error:empty { display: none; }
 .radios label { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 15px; }
 .radios label + label { border-top: 1px solid var(--line); }
 .radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
@@ -200,6 +203,7 @@
 .sub-title { margin: 16px 0 10px; font-size: 16px; }
 .reports { margin-top: 4px; padding: 0 14px; }
 .reports > div:first-child { border-top: 0; }
+.reports small { color: var(--text-2); font-size: 14px; }
 
 /* Hỏi khách khi cần tài khoản */
 .gate { display: grid; justify-items: center; gap: 8px; margin: 6px 0 18px; text-align: center; }
@@ -334,6 +338,9 @@
 .place-pick { display: grid; gap: 12px; }
 .place-pick .bus-to { margin: 0; }
 .place-form { display: grid; gap: 12px; }
+.place-pick { grid-template-columns: minmax(0, 1fr); }
+.place-pick > .btn { white-space: normal; }
+.chat-hint small { font-size: 14px; }
 .place-form .map { height: 180px; }
 .feed-tabs.person-tabs { top: 60px; margin-bottom: 12px; }
 .person-stores { margin: 0 0 6px; }

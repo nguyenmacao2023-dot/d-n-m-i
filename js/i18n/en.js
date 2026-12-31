@@ -5281,6 +5281,9 @@ export default {
   /* Soát trang Chợ */
   'preview.noTitle': '(No title yet)',
   'feed.tryListings': 'Search listings',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Enter a name for this place',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

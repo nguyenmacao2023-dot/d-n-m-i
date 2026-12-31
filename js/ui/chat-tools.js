@@ -135,9 +135,9 @@ export function pickPlace(onSend) {
   // Bước xác nhận: thấy đúng thứ sẽ gửi, sửa được tên và địa chỉ.
   function confirm(p) {
     found.innerHTML = '';
-    out.innerHTML = String(html`<form class="place-form" data-send>
+    out.innerHTML = String(html`<form class="place-form" data-send novalidate>
       ${Number.isFinite(p.lat) && html`<div class="vm-mapbox vm-pinbox" role="group" aria-label="${t('store.mapOf', { name: p.name })}"><div class="vm-map" data-map><p class="vm-wait">${p.lat}, ${p.lng}</p></div></div>`}
-      <label class="field"><span>${t('chat.placeName')}</span><input name="name" required maxlength="120" value="${p.name}"></label>
+      <label class="field"><span>${t('chat.placeName')}</span><input name="name" maxlength="120" value="${p.name}"><em class="error" role="alert"></em></label>
       <label class="field"><span>${t('chat.placeAddress')}</span><input name="address" maxlength="200" value="${p.address ?? ''}"></label>
       ${p.near && html`<p class="muted small">${t('chat.placeNear', { n: p.near })}</p>`}
       <button class="btn btn-primary btn-block">${icon('send')}${t('chat.placeSend')}</button></form>`);
@@ -152,7 +152,7 @@ export function pickPlace(onSend) {
       e.preventDefault();
       const name = e.target.elements.name.value.trim();
       const address = e.target.elements.address.value.trim();
-      if (!name) return;
+      if (!name) { e.target.querySelector('.error').textContent = t('chat.placeNameEmpty'); e.target.elements.name.focus(); return; }
       closeSheet();
       onSend({ name, ...(address && { address }), ...(Number.isFinite(p.lat) && { lat: p.lat, lng: p.lng }) });
     });

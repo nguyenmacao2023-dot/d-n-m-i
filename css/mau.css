@@ -390,7 +390,7 @@
 .feed .post-head { margin-right: -10px; }
 .feed .post-author h2 { font-size: 15px; font-weight: 700; }
 .feed .post-author p { gap: 0; font-size: 14px; }
-.feed .post-author p > * + *::before { content: '·'; margin: 0 5px; }
+.feed .post-author p > :not(:last-child)::after { content: '·'; margin: 0 5px; } /* dấu chấm đi theo mục trước: xuống dòng thì không đứng lẻ đầu dòng */
 .feed .post.is-cat .post-author p { flex-wrap: nowrap; white-space: nowrap; }
 .feed .post.is-cat .post-author p > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 :root .feed .post-kind { color: inherit; }
@@ -517,6 +517,7 @@
 .chat-product b { font-size: 14px; font-weight: 600; }
 .chat-product small, .chat-product :is(.price, .price small) { color: var(--price); font-size: 14px; font-weight: 700; line-height: 1.5; }
 .chat-product .price small { display: inline; }
+.chat-product :is([data-price], .price) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-product [data-price]:empty { display: none; }
 .chat-product i { display: inline-flex; align-items: center; flex: none; color: var(--accent); font-size: 14px; font-style: normal; font-weight: 700; }
 .chat-product i .icon { width: 15px; height: 15px; }

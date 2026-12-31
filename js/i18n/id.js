@@ -1538,7 +1538,7 @@ export default {
   'notif.available': '{name} masih tersedia.',
   'lang.note': 'Postingan, nama barang, dan nama toko tetap seperti yang ditulis pemasangnya.',
   'lang.auto': 'Ikuti bahasa ponsel',
-  'lang.autoNow': 'Ponselmu memakai {device}, jadi aplikasi memakai {name}.',
+  'lang.autoNow': 'Bahasa ponselmu: {device}, jadi aplikasi memakai {name}.',
   'tr.auto.note': 'Terjemahan mesin',
   'tr.auto.isOriginal': 'Menampilkan teks asli',
   'tr.auto.original': 'Lihat teks asli',
@@ -5282,6 +5282,9 @@ export default {
   /* Soát trang Chợ */
   'preview.noTitle': '(Belum ada judul)',
   'feed.tryListings': 'Cari di iklan',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Isi nama tempat ini',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -5272,6 +5272,9 @@ export default {
   /* Soát trang Chợ */
   'preview.noTitle': '(Wala pang title)',
   'feed.tryListings': 'Maghanap sa listings',
+
+  // ---- Đợt soát lỗi 5, khu Cộng đồng ----
+  'chat.placeNameEmpty': 'Ilagay ang pangalan ng lugar na ito',
 };
 
 export const terms = {
