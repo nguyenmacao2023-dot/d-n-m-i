@@ -208,11 +208,11 @@ export default [
     await x.until(async () => has(await reader(guest).inputValue(), WANT), 'Đăng nhập xong mà ô soạn không có sẵn chữ', 3000);
     x.same(x.s.db.messages.length, 0, 'Tin nhắn đã gửi');
   }],
-  ['chủ tin: Đánh dấu đã tặng, người khác hết thấy; tin có giá vẫn ghi đã bán', async (x) => {
+  ['chủ tin: bấm Đã tặng, người khác hết thấy; tin có giá vẫn ghi đã bán', async (x) => {
     gifts(x);
     const page = await x.open(`#/tin/${DO.ghe}`, { user: WHO.lan });
     const sold = (await manage(page, DO.ghe)).locator('[data-action=set-status][data-to=sold]');
-    x.ok(has(await sold.innerText(), 'Đánh dấu đã tặng') && !has(await sold.innerText(), 'đã bán'), `Nút ghi "${await sold.innerText()}"`);
+    x.ok(has(await sold.innerText(), 'Đã tặng') && !has(await sold.innerText(), 'đã bán'), `Nút ghi "${await sold.innerText()}"`);
     await sold.click();
     await x.until(() => row(x, DO.ghe).status === 'sold', 'Chưa ghi đã tặng');
     const guest = await x.open('#/danh-muc/thanh-ly?free=1');

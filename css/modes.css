@@ -21,6 +21,7 @@
 html[data-chu] { --chu: 1.12; }
 @media (min-width: 360px) { html[data-chu=rat-to] { --chu: 1.25; } }
 html[data-chu] #main, html[data-chu] .sheet { zoom: var(--chu); }
+html[data-chu] .sheet:not(.is-viewer) { max-height: calc((88dvh - var(--keyboard)) / var(--chu)); margin-bottom: calc(var(--keyboard) / var(--chu)); } /* không chia thì bảng dài cao quá màn hình, tiêu đề và nút đóng nằm ngoài */
 html[data-chu] .leaflet-container { zoom: calc(1 / var(--chu)); }
 html[data-chu] .sheet.is-viewer { zoom: 1; } /* xem ảnh toàn màn hình: giữ đúng khổ màn hình */
 /* Các khung tính theo chiều cao màn hình phải chia lại, nếu không bị phóng dài quá màn hình. */

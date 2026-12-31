@@ -1002,7 +1002,7 @@ export default {
   'filter.active': 'Bộ lọc đang bật',
   'filter.inArea': 'Tin ở {area}',
   'filter.remove': 'Bỏ lọc {name}',
-  'feed.noMatch': 'Không tìm thấy bài phù hợp',
+  'feed.noMatch': 'Không tìm thấy kết quả phù hợp',
   'feed.noMatchText': 'Không có kết quả cho “{q}” trong mục này.',
   'search.clear': 'Xóa tìm kiếm',
   'filter.tryOther': 'Thử bớt bộ lọc hoặc chọn danh mục khác.',
@@ -1477,7 +1477,7 @@ export default {
   'free.giveNote': 'Tin sẽ ghi “Miễn phí”. Không thu thêm khoản nào khác của người nhận.',
   'free.want': 'Mình muốn nhận',
   'free.wantText': 'Chào bạn, mình muốn nhận “{title}”. Món này còn không ạ?',
-  'free.markGiven': 'Đánh dấu đã tặng',
+  'free.markGiven': 'Đã tặng, gỡ khỏi Chợ',
   'room.now': 'Vào ở ngay',
   'room.from': 'Vào ở từ {date}',
   'room.utilities': 'Điện nước: {how}',
@@ -1663,8 +1663,8 @@ export default {
   'listing.edit': 'Sửa tin',
   'listing.cannotEdit': 'Không sửa được tin này',
   'listing.manageShort': 'Quản lý',
-  'listing.markAs': 'Đổi sang “{status}”',
-  'listing.markSold': 'Đánh dấu đã bán hoặc đã xong',
+  'listing.markAs': 'Đổi sang “{status}”, tin vẫn hiện',
+  'listing.markSold': 'Đã bán hoặc đã xong, gỡ khỏi Chợ',
   'listing.hide': 'Tạm ẩn tin',
   'listing.republish': 'Đăng lại',
   'listing.now.sold': 'Đã đánh dấu xong. Tin không còn hiện với người khác.',
@@ -5277,6 +5277,10 @@ export default {
   'ntb.form.hint': 'Tick những tiếng mà khách nói được với người ở quán. Không chắc thì để trống.',
   'ntb.form.hintPlace': 'Chỉ tick tiếng bạn biết chắc. Quản trị viên duyệt nơi này rồi mới hiện.',
   'ntb.admin': 'Người mách ghi nói được: {list}',
+
+  /* Soát trang Chợ */
+  'preview.noTitle': '(Chưa có tiêu đề)',
+  'feed.tryListings': 'Tìm trong tin rao',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

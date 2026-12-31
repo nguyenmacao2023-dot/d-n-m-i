@@ -34,7 +34,7 @@ export default {
   'tile.nJobs': '{n} {n:trabaho|trabaho}',
   'tile.nTrade': '{n} {n:item|item}',
   'home.hello': 'Hi {name}, ano ang kailangan mo ngayon?',
-  'home.helloGuest': '{hello}, ano ang kailangan mo ngayon?',
+  'home.helloGuest': '{hello}, ano ang kailangan mo?',
   'home.tab.new': 'Pinakabago',
   'home.tab.offer': 'Paupa, binebenta',
   'home.tab.need': 'Hanap',
@@ -1000,7 +1000,7 @@ export default {
   'filter.active': 'Active na filter',
   'filter.inArea': 'Mga listing sa {area}',
   'filter.remove': 'Alisin ang filter na {name}',
-  'feed.noMatch': 'Walang nakita',
+  'feed.noMatch': 'Walang tugmang resulta',
   'feed.noMatchText': 'Walang resulta para sa “{q}” sa tab na ito.',
   'search.clear': 'I-clear ang search',
   'filter.tryOther': 'Bawasan ang filter o pumili ng ibang category.',
@@ -1475,7 +1475,7 @@ export default {
   'free.giveNote': '“Libre” ang lalabas sa listing. Huwag humingi ng ibang bayad sa kukuha.',
   'free.want': 'Gusto ko ito',
   'free.wantText': 'Hello, gusto ko sana ang “{title}”. Available pa ba?',
-  'free.markGiven': 'Markahan na naipamigay',
+  'free.markGiven': 'Naipamigay na, alisin sa market',
   'room.now': 'Puwede nang lumipat',
   'room.from': 'Lipat mula {date}',
   'room.utilities': 'Utilities: {how}',
@@ -1661,8 +1661,8 @@ export default {
   'listing.edit': 'I-edit ang listing',
   'listing.cannotEdit': 'Hindi ma-edit ang listing na ito',
   'listing.manageShort': 'I-manage',
-  'listing.markAs': 'Gawing “{status}”',
-  'listing.markSold': 'Markahan na sold o tapos',
+  'listing.markAs': 'Gawing “{status}”, makikita pa rin',
+  'listing.markSold': 'Sold o tapos na, alisin sa market',
   'listing.hide': 'Itago muna',
   'listing.republish': 'I-publish ulit',
   'listing.now.sold': 'Minarkahan na tapos. Hindi na ito makikita ng iba.',
@@ -4640,7 +4640,7 @@ export default {
   'thiep.alt': 'Kard na may pusang si Sen at pagbati: {wish}.',
   // ---- Trang quán làm sẵn: báo cáo tuần (bq.*), nhận quán (claim.*), tờ mời quán (invq.*) ----
   'bq.title': 'Ang shop mo ngayong linggo',
-  'bq.link': 'Tingnan ang lingguhang ulat',
+  'bq.link': 'Lingguhang ulat',
   'bq.guest': 'Mag-log in para makita kung ilang tao ang bumisita sa shop mo ngayong linggo.',
   'bq.notYours': 'Ang may-ari lang ng shop ang makakakita ng ulat na ito',
   'bq.notYoursText': 'Ang mga numero ng bawat shop ay para lang sa may-ari nito.',
@@ -5268,6 +5268,10 @@ export default {
   'ntb.form.hint': 'I-tick ang mga wikang magagamit ng customer dito. Iwanang blangko kung hindi sigurado.',
   'ntb.form.hintPlace': 'I-tick lang ang wikang sigurado ka. Lalabas ito kapag naaprubahan na ng admin ang lugar.',
   'ntb.admin': 'Ayon sa miyembro, sinasalita rito: {list}',
+
+  /* Soát trang Chợ */
+  'preview.noTitle': '(Wala pang title)',
+  'feed.tryListings': 'Maghanap sa listings',
 };
 
 export const terms = {

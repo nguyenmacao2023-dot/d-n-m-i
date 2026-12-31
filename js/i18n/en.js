@@ -1002,7 +1002,7 @@ export default {
   'filter.active': 'Active filters',
   'filter.inArea': 'Listings in {area}',
   'filter.remove': 'Remove filter {name}',
-  'feed.noMatch': 'Nothing found',
+  'feed.noMatch': 'No matching results',
   'feed.noMatchText': 'No results for “{q}” in this tab.',
   'search.clear': 'Clear search',
   'filter.tryOther': 'Use fewer filters or pick another category.',
@@ -1477,7 +1477,7 @@ export default {
   'free.giveNote': 'The listing will say “Free”. Do not ask the person for any other payment.',
   'free.want': 'I want this',
   'free.wantText': 'Hello, I would like “{title}”. Is it still available?',
-  'free.markGiven': 'Mark as given away',
+  'free.markGiven': 'Given away, take it off the market',
   'room.now': 'Move in now',
   'room.from': 'Move in from {date}',
   'room.utilities': 'Utilities: {how}',
@@ -1663,8 +1663,8 @@ export default {
   'listing.edit': 'Edit listing',
   'listing.cannotEdit': 'This listing cannot be edited',
   'listing.manageShort': 'Manage',
-  'listing.markAs': 'Change to “{status}”',
-  'listing.markSold': 'Mark as sold or done',
+  'listing.markAs': 'Change to “{status}”, keep it listed',
+  'listing.markSold': 'Sold or done, take it off the market',
   'listing.hide': 'Hide for now',
   'listing.republish': 'Publish again',
   'listing.now.sold': 'Marked as done. Other people no longer see it.',
@@ -5277,6 +5277,10 @@ export default {
   'ntb.form.hint': 'Tick the languages a customer can use with someone here. Leave blank if unsure.',
   'ntb.form.hintPlace': 'Tick only the languages you are sure of. They appear after an admin approves the place.',
   'ntb.admin': 'The member says spoken here: {list}',
+
+  /* Soát trang Chợ */
+  'preview.noTitle': '(No title yet)',
+  'feed.tryListings': 'Search listings',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -62,7 +62,7 @@ export function openPreview(input, images, by, { send = null } = {}) {
   // Ô chọn nhiều mà chưa chọn gì thì không hiện thành dòng trống; tin thật cũng bỏ ô đó khi lưu.
   const attributes = Object.fromEntries(Object.entries(input.attributes ?? {}).filter(([, v]) => !Array.isArray(v) || v.length));
   // Chưa chọn loại tin thì dựng theo "rao vặt" để vẫn thấy được thẻ và giá.
-  const l = { ...input, category: getCategory(input.category) ? input.category : 'rao-vat', attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
+  const l = { ...input, title: input.title?.trim() || t('preview.noTitle'), category: getCategory(input.category) ? input.category : 'rao-vat', attributes, images, price: readPrice(input.price).value, available: true, place: null, publishedAt: new Date().toISOString(),
     sellerName: input.proxy && input.seller ? input.seller : by, proxyBy: input.proxy && input.seller ? by : '' };
   const box = openSheet(t(send ? 'preview.title' : 'quick.preview'), html`<h3 class="preview-h">${t('preview.inList')}</h3>
     <div data-preview-card inert>${listingRow({ ...l, id: 'xem-truoc', store: null, favoriteCount: 0 })}</div><h3 class="preview-h">${t('preview.inside')}</h3>
@@ -109,7 +109,7 @@ const roomRecordLink = (l) => l.category === 'tim-tro' && !isWanted(l) && hasFea
 
 export function storeCard(s) {
   return html`<section class="card store-card" aria-label="${t('store.info')}">
-    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${s.storeType && `${term(s.storeType)} · `}${t('store.followers', { n: s.followerCount })}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
+    <div class="store-head">${storeAvatar(s)}<div><a href="#/cua-hang/${s.id}">${storeName(s)}</a><p>${[s.storeType && term(s.storeType), s.followerCount > 0 && t('store.followers', { n: s.followerCount })].filter(Boolean).join(' · ')}</p></div>${s.ownerId === getUser()?.id ? html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.editShort')}</a>` : followButton(s)}</div>
     ${!(hasShops && !s.openingHours && tradeOf(s.storeType) === 'rent') && html`<p class="store-hours">${icon('clock')}${openState(s)}<span>${t('store.todayHours', { hours: todayHours(s.openingHours) })}</span></p>`}
     ${s.description && html`<p class="store-desc" ${autoText('store', s.id, 'text', s.description, true)}>${s.description}</p>`}
     ${s.areaOnly ? html`<p class="store-place" data-area-only>${icon('map-pin')}<span>${t('store.areaOnlyPlace', { area: areaName(s.area) })}</span></p>`

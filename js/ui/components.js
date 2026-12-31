@@ -118,7 +118,7 @@ export function listingRow(l) {
       ${!facts && html`<p class="row-desc" ${autoText('listing', l.id, 'text', l.description)}>${l.description}</p>`}
       ${priceText(l)}
       ${facts && rowFacts(l)}
-      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${areaName(l.area)}</span>`}</p>
+      <p class="row-meta"><span class="ellipsis">${icon(l.store ? 'store' : 'user')}${l.sellerName}</span>${!l.store && html`<span>${shortAreaName(l.area)}</span>`}</p>
       ${statusLine(l)}
     </div>
     ${favoriteButton(l)}

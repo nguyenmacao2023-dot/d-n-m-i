@@ -1002,7 +1002,7 @@ export default {
   'filter.active': '已启用的筛选',
   'filter.inArea': '{area}的信息',
   'filter.remove': '取消筛选：{name}',
-  'feed.noMatch': '没有找到相关内容',
+  'feed.noMatch': '没有找到匹配的结果',
   'feed.noMatchText': '此栏目中没有“{q}”的结果。',
   'search.clear': '清除搜索',
   'filter.tryOther': '减少筛选条件或选择其他分类。',
@@ -1477,7 +1477,7 @@ export default {
   'free.giveNote': '信息会显示“免费”。请勿再向领取人收取任何费用。',
   'free.want': '我想要',
   'free.wantText': '你好，我想要“{title}”，请问还在吗？',
-  'free.markGiven': '标记为已送出',
+  'free.markGiven': '已送出，从市场撤下',
   'room.now': '可立即入住',
   'room.from': '{date} 起可入住',
   'room.utilities': '水电：{how}',
@@ -1663,8 +1663,8 @@ export default {
   'listing.edit': '修改信息',
   'listing.cannotEdit': '无法修改此信息',
   'listing.manageShort': '管理',
-  'listing.markAs': '改为“{status}”',
-  'listing.markSold': '标记为已售或已完成',
+  'listing.markAs': '改为“{status}”，信息仍显示',
+  'listing.markSold': '已售或已完成，从市场撤下',
   'listing.hide': '暂时隐藏',
   'listing.republish': '重新发布',
   'listing.now.sold': '已标记完成，其他人不再看到此信息。',
@@ -5277,6 +5277,10 @@ export default {
   'ntb.form.hint': '勾选顾客在店里可以使用的语言。不确定就留空。',
   'ntb.form.hintPlace': '只勾选你确定的语言。管理员审核该地点后才会显示。',
   'ntb.admin': '推荐人填写可以说：{list}',
+
+  /* Soát trang Chợ */
+  'preview.noTitle': '（还没有标题）',
+  'feed.tryListings': '在信息里搜索',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

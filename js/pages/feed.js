@@ -26,7 +26,9 @@ const MARKET_KEYS = ['open', 'available', 'map', 'min', 'max', 'category', 'sort
 const currentTab = (query) => TABS.find((t) => t[0] === query.tab) ?? (MARKET_KEYS.some((k) => query[k]) ? TABS[3] : TABS[0]);
 
 function emptyFeed(tab, query, category) {
-  if (query.q && tab !== 'market') return emptyState({ title: t('feed.noMatch'), text: t('feed.noMatchText', { q: query.q }), action: html`<a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>` });
+  // Tìm từ trang Chợ cũng tới đây: nói rõ đang bó theo khu nào, và có lối báo khi có tin, thay vì chỉ mời xóa chữ vừa gõ.
+  const area = tab === 'community' ? '' : getArea();
+  if (query.q && tab !== 'market') return emptyState({ title: t('feed.noMatch'), text: `${t('feed.noMatchText', { q: query.q })}${area ? ` ${t('filter.viewingArea', { area: areaName(area) })}` : ''}`, action: html`<div class="btn-row"><a class="btn btn-primary" data-replace href="${buildHash(PATH, { tab: query.tab })}">${t('search.clear')}</a>${area && html`<button class="btn btn-quiet" data-action="area">${t('area.change')}</button>`}${tab === 'community' && html`<a class="btn btn-quiet" data-replace href="${buildHash(PATH, { tab: 'mua-ban', q: query.q, searching: 1 })}">${t('feed.tryListings')}</a>`}</div>${tab !== 'community' && saveSearchButton(searchHash(null, query), true)}` });
   if (tab === 'market' && !query.q && !activeFilters(category, query, true) && !areaOf(query)) return firstListing(category);
   if (tab === 'market') return emptyState({ title: t(query.q ? 'feed.noMatch' : 'filter.noMatch'), text: query.q ? t('feed.noMatchText', { q: query.q }) : t('filter.tryOther'), action: html`${clearOrMove((query.q || activeFilters(category, query, true) || category || query.khu) && '#/kham-pha?tab=mua-ban', areaOf(query))}${saveSearchButton(searchHash(category, query), true)}` });
   return emptyState({ iconName: 'message-circle', title: t('feed.empty'), text: t('feed.emptyText'), action: html`<a class="btn btn-primary" href="#/viet-bai">${t('post.write')}</a>` });
