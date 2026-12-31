@@ -158,7 +158,7 @@ export async function adminPage(_, query) {
   const page = (content, mount) => ({ title, nav: 'profile', body: html`${topBar({ title, back: '#/tai-khoan' })}${content}`, mount });
   if (!getUser()) return page(guestState(t('admin.only')));
   if (getUser().role !== 'admin' && !isDemo) await loadProfile();
-  if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText') }));
+  if (getUser()?.role !== 'admin') return page(emptyState({ iconName: 'lock', title: t('admin.only'), text: t('admin.onlyText'), action: html`<button class="btn btn-quiet" data-action="back" data-fallback="#/tai-khoan">${t('action.back')}</button>` }));
   const isNew = hasFeature('banDoViet') && !isDemo;
   const [requests, places, quick, visits, wrong, scams, claims] = await Promise.all([listRequests(), isNew ? listSpots() : listSuggestions(), countQuick(), hasShops ? listVisitAsks() : [], listWrong(), listScams(), listClaims()]); // places null: máy chủ chưa bật phần đề xuất địa điểm
   const TABS = [['bao-cao', t('admin.reports')], ['don-xin', t('admin.requests')], ...(places ? [['dia-diem', t('sug.place')]] : []), ...(wrong ? [['sen', t('admin.senWrong')]] : []), ...(scams ? [['lua-dao', t('scam.admin.tab')]] : []), ['thanh-vien', t('admin.members')], ['da-xu-ly', t('admin.done')]];

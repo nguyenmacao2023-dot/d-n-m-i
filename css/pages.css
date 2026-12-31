@@ -148,7 +148,9 @@
 .stats > div + div { border-left: 1px solid var(--line); }
 .stats dt { font-size: 14px; color: var(--text-2); }
 .stats dd { font-size: 20px; font-weight: 700; line-height: 1.35; }
+.stats > div:has(a) { position: relative; }
 .stats dd a { display: block; }
+.stats dd a::after { content: ''; position: absolute; inset: -8px 0; } /* chạm cả ô, không chỉ con số */
 .managed { display: grid; gap: 6px; justify-items: end; }
 .managed .row-card, .managed .store-row, .managed .notice { width: 100%; }
 .managed .notice { margin: 0; }
@@ -157,6 +159,8 @@
 .managed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .managed .btn .icon { width: 15px; }
 .notif-list { overflow: hidden; }
+.read-all { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: -4px 0 4px auto; }
+.read-all .icon { flex: none; width: 17px; height: 17px; }
 .notif-list a { display: flex; gap: 12px; padding: 14px; }
 .notif-list a + a { border-top: 1px solid var(--line); }
 .notif-list a > span:last-child > * { display: block; }

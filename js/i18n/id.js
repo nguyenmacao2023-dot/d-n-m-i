@@ -1538,7 +1538,7 @@ export default {
   'notif.available': '{name} masih tersedia.',
   'lang.note': 'Postingan, nama barang, dan nama toko tetap seperti yang ditulis pemasangnya.',
   'lang.auto': 'Ikuti bahasa ponsel',
-  'lang.autoNow': 'Ponselmu memakai {device}, jadi aplikasi memakai {name}.',
+  'lang.autoNow': 'Bahasa ponselmu: {device}, jadi aplikasi memakai {name}.',
   'tr.auto.note': 'Terjemahan mesin',
   'tr.auto.isOriginal': 'Menampilkan teks asli',
   'tr.auto.original': 'Lihat teks asli',

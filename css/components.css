@@ -197,7 +197,7 @@
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .sheet-head h2 { font-size: 18px; }
 .sheet-text { margin: 10px 0; overflow-wrap: anywhere; }
-.option-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; text-align: left; font-size: 15px; }
+.option-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding-block: 8px; text-align: left; font-size: 15px; }
 .option-list button + button { border-top: 1px solid var(--line); }
 .option-list span { flex: 1; }
 .option-list [aria-pressed='true'] { color: var(--accent); font-weight: 600; }
