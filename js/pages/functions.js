@@ -49,6 +49,7 @@ const toolTiles = () => [
   tile({ href: '#/so-gui-tien' }, badge('arrow-left-right', 'green'), t('remit.short')),
   hasFeature('mucTieu') && tile({ href: '#/muc-tieu' }, badge('flag', 'gold'), t('mt.title')),
   tile({ href: '#/giay-to' }, badge('id-card', 'blue'), t('paper.title')),
+  hasFeature('bienBanPhong') && tile({ href: '#/bien-ban-phong' }, badge('camera', 'green'), t('bb.title')),
   tile({ href: '#/cau-noi' }, badge('languages', 'red'), t('phrase.short')),
   hasFeature('quangMoiNgay') && tile({ href: '#/tieng-quang-moi-ngay' }, badge('volume-2', 'green'), t('tq.title')),
   tile({ href: '#/lich' }, badge('calendar', 'green'), t('cal.title')),
@@ -59,7 +60,7 @@ const toolTiles = () => [
 const LIVING = [
   ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g'], ['#/muc-tieu', 'm-star', 'mt.short', 'o', 'mucTieu'], ['#/luong-nghe', 'm-work', 'lg.short', 'r', 'luongNghe']]],
   ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o']]],
-  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
+  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/bien-ban-phong', 'm-cam', 'bb.short', 'g', 'bienBanPhong'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
 // Thiệp của Sen đứng đầu nhóm "vui, xem thêm" của Đời sống (theo cờ thiepSen).
 const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ...(hasFeature('thiepSen') ? [['#/thiep', 'm-gift', 'thiep.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
