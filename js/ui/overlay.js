@@ -38,9 +38,20 @@ export function openSheet(title, body, kind = '') {
   }
   return el;
 }
-export const closeSheet = () => { if (sheet().open) sheet().close(); };
+let closedAt = 0;
+export const closeSheet = () => { if (sheet().open) { sheet().close(); closedAt = Date.now(); } };
+/** Bấm đúp nút ở đáy bảng: lần đầu đã đóng bảng, lần hai rơi trúng thanh dưới (hay nút nằm sau) và đưa người ta sang trang khác. Bỏ lần hai nếu nó tới ngay và đúng chỗ cũ. */
+function swallowSecondTap() {
+  let last = { x: -99, y: -99 };
+  document.addEventListener('click', (e) => {
+    const again = Date.now() - closedAt < 450 && e.clientX + e.clientY > 0 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
+    last = { x: e.clientX, y: e.clientY };
+    if (again) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+}
 
 export function initOverlay() {
+  swallowSecondTap();
   sheet().addEventListener('click', (e) => { if (e.target === sheet()) closeSheet(); });
   sheet().addEventListener('close', () => { if (!sheet().open) sheet().innerHTML = ''; }); // sự kiện này tới muộn: bảng khác có thể đã mở ngay sau đó
 }
