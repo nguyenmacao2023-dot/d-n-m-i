@@ -104,7 +104,7 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 | `88f4625` | Bộ thử logic chạy được cả Node 22 lẫn Node 26 | cả bộ logic 1052 bài |
 | `1e153a4` | Bộ thử trình duyệt trên máy ít bộ nhớ: `--luong`, tự mở lại Chromium, đóng cửa sổ ngay | `10-ban-do` 23/23 với `--luong=1` |
 | `c0668fa` | Ô giá đăng tin viết theo ngôn ngữ; bình luận ẩn danh gửi lại khác cách thì xem lại danh sách trước | `13-dang-tin-rieng-tu` 20/20, `27-an-danh` 3/3, `ty-gia-kieu-so` 5/5 |
-| (đợt này) | Sen trả bài thuế đang áp dụng; bài thử ngày lễ không còn hỏng oan mùng 1–2 tháng 1 | `sen-tra` 7/7, `sen-1000` + `sen-tra` 14/14, `sen-nghe`, `sen-noi-thuong`, `sen-nhanh`, `sen-cua-toi`, `sen-lam`, `sen-tieng`, `sen-day-them`, `sen-xe`, `sen-xe-dap`, `sen-doc-tin`, `sen-cach-dung`, `sen-biet-het`, `sen-doi-song`, `sen-10000`: 139 bài, không bài nào hỏng |
+| `45d2d7c` | Sen trả bài thuế đang áp dụng; bài thử ngày lễ không còn hỏng oan mùng 1–2 tháng 1 | `sen-tra` 7/7, `sen-1000` + `sen-tra` 14/14, `sen-nghe`, `sen-noi-thuong`, `sen-nhanh`, `sen-cua-toi`, `sen-lam`, `sen-tieng`, `sen-day-them`, `sen-xe`, `sen-xe-dap`, `sen-doc-tin`, `sen-cach-dung`, `sen-biet-het`, `sen-doi-song`, `sen-10000`: 139 bài, không bài nào hỏng |
 
 ### Chạy lại trên máy này
 
