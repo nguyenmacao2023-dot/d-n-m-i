@@ -22,7 +22,7 @@ Ba bộ, không bộ nào gọi staging hay Production. Tài liệu đầy đủ
    - Sửa CSS hoặc bố cục, thêm trang: `node tests/trinh-duyet/chay.mjs . 6-giao-dien`.
    - Sửa `supabase/`: bộ Quyền và SQL.
 2. **Lọc tên khớp một phần**: `1-` chạy cả `11-`, `2-` chạy cả `12-`. Viết đủ tên, ví dụ `19-cong-cu`.
-3. Bài trình duyệt hỏng: chạy lại với `--anh=<thư mục>` rồi xem ảnh chụp. Đặt thư mục ảnh ngoài repo.
+3. Bài trình duyệt hỏng: chạy lại với `--anh=<thư mục>` rồi xem ảnh chụp. Đặt thư mục ảnh ngoài repo. Nhiều bài hỏng cùng lúc với lỗi `ERR_NETWORK_IO_SUSPENDED` / `ERR_NETWORK_CHANGED` hay `page.goto` quá 8000 ms: máy đang quá tải, chạy lại với `--luong=1` (một cửa sổ một lúc) rồi mới kết luận mã sai.
 4. Trước khi đẩy mã thay đổi lớn: chạy `node --test tests/*.test.mjs` (nhanh). Cả bộ trình duyệt để GitHub Actions chạy, hoặc chia `--phan=1/3`, `2/3`, `3/3` chạy song song.
 
 Mã thoát của bộ trình duyệt: 0 đạt hết, 1 có bài hỏng, 2 không chạy được.

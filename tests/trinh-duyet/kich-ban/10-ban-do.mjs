@@ -193,7 +193,8 @@ export default [
       const look = async () => (await page.evaluate(fontsReady), page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('.vm-layers button, .vm-quick a, .vm-tools button, .place-mode button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()),
         cut: [...document.querySelectorAll('.vm-layers.is-open .vm-group b')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map((e) => e.textContent) })));
       x.same(await look(), { over: 0, small: [], cut: [] }, `${path} ${width}`);
-      if (!isMap) continue;
+      // Đóng ngay từng cửa sổ: để cả 30 cửa sổ mở tới cuối bài thì máy 8 GB hết bộ nhớ và Chromium tự đóng, kéo theo các bài sau.
+      if (!isMap) { await page.context().close(); continue; }
       const box = async (s) => page.locator(`#main ${s}`).boundingBox();
       x.same(await main(page, '[data-panel]').getAttribute('aria-expanded'), 'false', `Bảng nhóm lúc mở, ${width}`);
       x.ok((await box('.vm-layers')).height <= 70, `Hàng nhóm cao quá ở ${width}`);
@@ -205,6 +206,7 @@ export default [
       await main(page, '[data-panel]').click();
       const clash = await page.evaluate(() => { const all = [...document.querySelectorAll('#main .vm-zone > span, #main .vm-ad span')].map((e) => [e.textContent, e.getBoundingClientRect()]); return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && p.right > q.left + 1 && p.top < q.bottom - 3 && p.bottom > q.top + 3).map(([b]) => `${a}/${b}`)); });
       x.same(clash, [], `Tên khu đè nhau ở ${width}`);
+      await page.context().close();
     }
   }]),
   ['khu theo cách gọi của người Việt: bấm vào thì lọc và hiện tên thật; tìm được bằng cả hai tên; tiếng khác thấy tên thật', async (x) => {

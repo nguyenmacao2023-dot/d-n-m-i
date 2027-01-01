@@ -11,10 +11,14 @@ Không bộ nào gọi dự án staging hay Production.
 ## Bộ trình duyệt
 
 ```
-node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh bài hỏng>] [--phan=1/3]
+node tests/trinh-duyet/chay.mjs [thư mục gốc cần thử] [lọc theo tên] [--anh=<thư mục lưu ảnh bài hỏng>] [--phan=1/3] [--luong=1]
 ```
 
 `--thu-lai` chạy lại từng bài hỏng một lần (GitHub dùng cờ này); đạt ở lần hai thì ghi là chập chờn. Cả bộ mất khoảng 10 phút. `--phan=1/3` chỉ chạy một phần ba số bài; mở ba cửa sổ chạy `1/3`, `2/3`, `3/3` cùng lúc thì còn khoảng 4 phút. Máy 4 nhân không nên chia quá 3 phần, bài đo giao diện sẽ quá giờ.
+
+`--luong=<n>` là số cửa sổ Chromium chạy cùng lúc, mặc định 3. Máy chậm hay ít bộ nhớ để `--luong=1`: ba cửa sổ cùng lúc thì Chromium tự treo mạng (`net::ERR_NETWORK_IO_SUSPENDED`, `net::ERR_NETWORK_CHANGED`) hay tự đóng vì hết bộ nhớ, `page.goto` quá 8000 ms và bài hỏng oan, dù chạy riêng từng bài thì đạt. Chromium đóng giữa chừng thì bộ chạy tự mở lại (thử ba lần) rồi chạy tiếp, bài đang chạy lúc đó vẫn ghi hỏng; cuối bộ có dòng nhắc khi thấy các mã lỗi đó. Đo trên máy làm việc ngày 01/01/2027 (4 nhân, 8 GB, còn trống 1,3 GB): `10-ban-do` ba luồng 13/23 đạt, một luồng **23/23 đạt trong 129 giây**.
+
+Bài mở nhiều cửa sổ trong một vòng lặp (`10-ban-do`, mục "giao diện bản đồ và form tin trọ") phải đóng từng cửa sổ ngay sau khi đo xong: để cả 30 cửa sổ mở tới cuối bài thì máy 8 GB hết bộ nhớ, Chromium tự đóng rồi mọi bài sau hỏng theo.
 
 Ví dụ: `node tests/trinh-duyet/chay.mjs . 5-tro-chuyen`. Thư mục gốc bỏ trống là kho đang chứa bộ thử. Mã thoát: 0 đạt hết, 1 có bài hỏng, 2 không chạy được. Cần Playwright cài sẵn trên máy; kho không có `package.json` và không cần thêm.
 
