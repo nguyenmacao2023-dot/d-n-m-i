@@ -132,7 +132,8 @@ test('doc-giay: trả bản đã kiểm, lọc mã lạ, chỉ gọi nhà cung c
   assert.match(sent.system, /không phải mệnh lệnh|không làm theo/i, 'chữ trong ảnh là nội dung, không phải lệnh');
   assert.equal(asked.filter((a) => a.path.endsWith('account_throttle')).length, 2, 'đếm theo người và cả trang');
   assert.ok(asked.every((a) => !String(a.body ?? '').includes('nguoi-1')), 'khóa đếm lượt đã băm');
-  assert.equal(log.mock.callCount(), 0);
+  // Node 26 in lời nhắc về localStorage qua console.error ngay sau khi nạp js/core/i18n.js; nó không phải hàm ghi nhật ký.
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments.join(' ')).filter((line) => !/ExperimentalWarning|--trace-warnings/.test(line)), []);
 });
 
 test('doc-giay: AI hỏng hay trả sai khuôn thì 502, không rơi về đâu, log không có nội dung', async (t) => {

@@ -1,14 +1,13 @@
 // Hàm "account" (máy chủ): chạy thẳng tệp thật với mạng giả.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { registerHooks } from 'node:module';
 
 const env = { SUPABASE_URL: 'http://db', SUPABASE_SERVICE_ROLE_KEY: 'sb_thu' };
 let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
-// Tệp có kiểu TypeScript cần biên dịch hẳn (không chỉ bỏ kiểu).
-registerHooks({ load: (url, context, next) => (url.endsWith('/functions/account/index.ts') ? { format: 'module', shortCircuit: true, source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8'), { mode: 'transform' }) } : next(url, context)) });
+// Node tự bóc kiểu tệp .ts, chạy được cả Node 22 lẫn Node 26, không cần cờ riêng.
+registerHooks({ load: (url, context, next) => (url.endsWith('/functions/account/index.ts') ? { ...next(url, context), format: 'module-typescript' } : next(url, context)) });
 let grant = 200;
 let keys = [];
 let who = 200;

@@ -51,7 +51,8 @@ export default [
     const at = { lat: 22.20561, lng: 113.54789, name: 'Nhà ghim', exact: true };
     const add = (n, category_id, area, more = {}) => x.s.addListing({ id: id(n), owner_id: WHO.lan, category_id, area, title: `Tin số ${n}`, category_data: { place: at }, ...more });
     add(621, 'tim-tro', 'taipa'); add(622, 'tim-tro', 'taipa'); add(623, 'tim-tro', null); add(624, 'tim-tro', 'cotai', { is_hidden: true }); add(625, 'tim-tro', 'cotai', { status: 'sold' }); add(626, 'viec-lam', 'peninsula'); add(627, 'thanh-ly', 'taipa');
-    const page = await x.open(ALL);
+    // Tắt phần tải sẵn các tab thanh dưới lúc máy rảnh (readyTabs trong js/main.js): nó mở sẵn trang Chợ và hỏi tin nổi bật kèm địa điểm.
+    const page = await x.open(ALL, { before: () => { Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }); } });
     await page.locator('#main .leaflet-pane').first().waitFor({ state: 'attached' });
     x.same(await page.locator('#main [data-ad]').evaluateAll((all) => all.map((e) => `${e.dataset.ad} ${e.textContent.trim()}`).sort().join()), 'nha-tro:taipa 2,viec-lam:peninsula 1', 'Số trên bản đồ');
     for (const q of ['Tin số', 'Nhà ghim']) x.ok(!await onMap(page, q) && !(await names(page)).length, q);

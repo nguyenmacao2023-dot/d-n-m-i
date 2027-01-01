@@ -9,7 +9,7 @@ const HOUR = 3600;
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
-class Refuse extends Error { constructor(public status: number, public code: string) { super(code); } }
+class Refuse extends Error { status: number; code: string; constructor(status: number, code: string) { super(code); this.status = status; this.code = code; } }
 
 // deno-lint-ignore no-explicit-any
 async function call(path: string, body?: unknown, { method = "POST", token = "" } = {}): Promise<{ ok: boolean; status: number; data: any }> {

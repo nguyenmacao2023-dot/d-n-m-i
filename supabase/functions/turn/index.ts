@@ -13,7 +13,7 @@ const WANTED = ["turn:turn.cloudflare.com:3478?transport=udp", "turn:turn.cloudf
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
-class Refuse extends Error { constructor(public status: number, public code: string) { super(code); } }
+class Refuse extends Error { status: number; code: string; constructor(status: number, code: string) { super(code); this.status = status; this.code = code; } }
 class Failed extends Error {} // lỗi do hàm này tự đặt lời, chắc chắn không chứa khóa hay mã
 
 const sha256 = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");

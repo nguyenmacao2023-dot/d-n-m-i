@@ -101,7 +101,10 @@ test('đường máy chủ: chưa đồng ý hoặc người khác đồng ý th
 
 /* Chạy đúng hàm "dich" trong Node, database và AI giả. */
 const ID = '11111111-1111-4111-8111-111111111111';
-const EDGE = `
+// Node tự bóc kiểu tệp .ts, chạy được cả Node 22 lẫn Node 26, không cần cờ riêng.
+const TS_HOOK = `import { registerHooks } from 'node:module';
+registerHooks({ load: (u, c, next) => (/\\.ts(\\?|$)/.test(u) ? { ...next(u, c), format: 'module-typescript' } : next(u, c)) });`;
+const EDGE = TS_HOOK + `
 const plan = JSON.parse(process.argv[2]); const calls = []; const logs = []; let handle;
 console.error = (...x) => logs.push(x.join(' '));
 const env = { SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'cong-khai', SUPABASE_SERVICE_ROLE_KEY: 'sb_bi_mat', DEEPSEEK_API_KEY: 'khoa-ai', ...plan.env };
@@ -118,7 +121,7 @@ globalThis.fetch = async (url, o = {}) => {
 await import(process.argv[1]);
 const r = await handle(new Request('http://x', { method: 'POST', headers: plan.token === null ? {} : { authorization: 'Bearer ' + (plan.token ?? 't') }, body: JSON.stringify(plan.body ?? { message_id: '${ID}', to: 'vi' }) }));
 console.log(JSON.stringify({ status: r.status, body: await r.json(), calls, logs }));`;
-const edge = (plan = {}) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--experimental-transform-types', '--input-type=module', '-e', EDGE, new URL('supabase/functions/dich/index.ts', root).pathname, JSON.stringify(plan)]).toString().trim().split('\n').pop());
+const edge = (plan = {}) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', EDGE, new URL('supabase/functions/dich/index.ts', root).href, JSON.stringify(plan)]).toString().trim().split('\n').pop());
 const toAi = (r) => r.calls.filter((c) => c.url.includes('xai247'));
 
 test('hàm "dich": đọc tin bằng phiên người gọi, khóa chỉ đi tới XAI247', () => {

@@ -30,8 +30,10 @@ export default [
     x.same([await first.locator('.post-head .cat-tag').innerText(), await first.locator('.cat-title').innerText()], [x.t('press.tag'), 'Chuyện mèo số 0'], 'Bài mèo có nhãn và tựa');
     x.ok(await first.evaluate((p) => p.querySelector('.post-head').offsetTop < p.querySelector('.cat-title').offsetTop), 'Tên người đăng phải ở trên như bài thường');
     await x.go(page, '#/kham-pha?tab=cong-dong&loai=bao-meo');
+    await page.locator('.feed-kinds [aria-current]').filter({ hasText: x.t('press.paperShort') }).waitFor(); // đợi trang mới vẽ xong, không đọc danh sách của trang cũ
     x.same((await kinds(page)).length, 8, 'Mục Báo Mèo');
     await x.go(page, '#/kham-pha?tab=cong-dong&loai=chia-se');
+    await page.locator('.feed-kinds [aria-current]').filter({ hasText: x.t('feed.stories') }).waitFor();
     x.same((await kinds(page)).filter((k) => k === 'mèo').length, 0, 'Mục Chia sẻ chỉ có bài bà con');
   }],
   ['chưa ai đăng bài nào thì vẫn đọc được vài bài mèo', async (x) => {

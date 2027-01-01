@@ -39,7 +39,10 @@ test('trình duyệt không cho đổi loa thì không giả vờ đổi đượ
 });
 
 /* Chạy đúng hàm "turn" trong Node, database và Cloudflare giả. */
-const EDGE = `
+// Node tự bóc kiểu tệp .ts, chạy được cả Node 22 lẫn Node 26, không cần cờ riêng.
+const TS_HOOK = `import { registerHooks } from 'node:module';
+registerHooks({ load: (u, c, next) => (/\\.ts(\\?|$)/.test(u) ? { ...next(u, c), format: 'module-typescript' } : next(u, c)) });`;
+const EDGE = TS_HOOK + `
 const plan = JSON.parse(process.argv[2]); const calls = []; const logs = []; let handle;
 console.error = (...x) => logs.push(x.join(' '));
 const env = { SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'cong-khai', SUPABASE_SERVICE_ROLE_KEY: 'sb_bi_mat', TURN_KEY_ID: 'ma-khoa', TURN_KEY_API_TOKEN: 'khoa-turn', ...plan.env };
@@ -55,7 +58,7 @@ globalThis.fetch = async (url, o = {}) => {
 await import(process.argv[1]);
 const r = await handle(new Request('http://x', { method: plan.method ?? 'POST', headers: plan.token === null ? {} : { authorization: 'Bearer ' + (plan.token ?? 't') }, ...(!plan.method && { body: '{}' }) }));
 console.log(JSON.stringify({ status: r.status, body: await r.json(), calls, logs }));`;
-const edge = (plan = {}) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--experimental-transform-types', '--input-type=module', '-e', EDGE, new URL('../supabase/functions/turn/index.ts', import.meta.url).pathname, JSON.stringify(plan)]).toString().trim().split('\n').at(-1));
+const edge = (plan = {}) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', EDGE, new URL('../supabase/functions/turn/index.ts', import.meta.url).href, JSON.stringify(plan)]).toString().trim().split('\n').at(-1));
 const toCloudflare = (r) => r.calls.filter((c) => c.url.includes('cloudflare'));
 
 test('hàm "turn": người đã đăng nhập nhận mã dùng tạm, khóa không ra khỏi máy chủ', () => {

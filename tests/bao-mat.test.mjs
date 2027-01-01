@@ -43,7 +43,10 @@ test('ảnh thẻ chia sẻ không trỏ ra ngoài kho ảnh', async () => {
 });
 
 // Chạy đúng hàm "account" đã vá trong Node, kho ảnh giả có thư mục con.
-const EDGE = `
+// Node tự bóc kiểu tệp .ts, chạy được cả Node 22 lẫn Node 26, không cần cờ riêng.
+const TS_HOOK = `import { registerHooks } from 'node:module';
+registerHooks({ load: (u, c, next) => (/\\.ts(\\?|$)/.test(u) ? { ...next(u, c), format: 'module-typescript' } : next(u, c)) });`;
+const EDGE = TS_HOOK + `
 const files = new Set(['me/a.jpg', 'me/con/b.jpg', 'me/con/sau/c.jpg', 'khac/d.jpg']); let removed = false; let handle;
 globalThis.Deno = { env: { get: (k) => ({ SUPABASE_URL: 'http://x', SUPABASE_SERVICE_ROLE_KEY: 'sb_thu' })[k] }, serve: (fn) => { handle = fn; } };
 const me = { id: 'me', app_metadata: { providers: ['google'] }, last_sign_in_at: new Date().toISOString() };
@@ -59,9 +62,9 @@ globalThis.fetch = async (url, o) => {
 await import(process.argv[1]);
 const r = await handle(new Request('http://x', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify({ action: 'delete' }) }));
 console.log(JSON.stringify({ status: r.status, removed, left: [...files] }));`;
-const runEdge = (file) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--experimental-transform-types', '--input-type=module', '-e', EDGE, file], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop());
+const runEdge = (file) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', EDGE, file], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split('\n').pop());
 test('hàm "account": xóa tài khoản dọn cả thư mục con, không đụng tệp người khác', () => {
-  assert.deepEqual(runEdge(fileURLToPath(new URL('supabase/functions/account/index.ts', root))), { status: 200, removed: true, left: ['khac/d.jpg'] });
+  assert.deepEqual(runEdge(new URL('supabase/functions/account/index.ts', root).href), { status: 200, removed: true, left: ['khac/d.jpg'] });
 });
 
 
