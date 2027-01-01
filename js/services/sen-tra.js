@@ -62,7 +62,21 @@ const KEYS = {
 const LIVE = { events: /\b(su kien|le hoi|phao hoa|trien lam|bieu dien|hoa nhac|concert|dua xe|grand prix|marathon|di choi|cho dem|hoi cho)\b/, news: /\b(bao meo|tin tuc|tin moi|bai bao)\b/ };
 
 const day = (iso) => `kiểm tra ngày ${iso.split('-').reverse().join('/')}`;
-const law = listArticles(macaoToday()).map((a) => {
+// Bài đã hết hạn (số liệu năm cũ) thôi nhận chữ khóa hỏi: hỏi "đóng thuế bao nhiêu" phải ra bài đang áp dụng.
+// Chữ khóa của bài cũ chuyển sang bài nối tiếp (a.next) đang áp dụng, đi qua cả dãy bài cũ nếu nhiều năm chưa sửa.
+const listed = listArticles(macaoToday());
+const moved = new Map(); // mã bài cũ -> mã bài đang nhận chữ khóa của nó
+const nextLive = (a) => {
+  const seen = new Set([a.id]);
+  for (let x = listed.find((y) => y.id === a.next); x && !seen.has(x.id); x = listed.find((y) => y.id === x.next)) {
+    if (x.status !== 'past') return x.id;
+    seen.add(x.id);
+  }
+  return null;
+};
+for (const a of listed) if (a.status === 'past' && KEYS[a.id]) { const to = nextLive(a); if (to) moved.set(a.id, to); }
+const keysIn = (id) => [...moved].filter(([, to]) => to === id).map(([from]) => KEYS[from]);
+const law = listed.map((a) => {
   const v = LAW.find((x) => x.id === a.id).text.vi;
   return { id: a.id, href: `#/phap-luat/${a.id}`, title: v.title, text: [v.change, v.who, ...v.todo].join(' '), note: [a.country === 'vn' ? 'luật Việt Nam' : 'luật và quy định Macao', a.checked && day(a.checked)].filter(Boolean).join(', ') };
 });
@@ -102,7 +116,7 @@ const NEAR = {
   'y:phat-tien': '(chinh phu|nha nuoc|macao) .*(phat|nhan|cho|chia)|phat (tien|10000)|nhan tien', 'y:xe-cau-hong-kong': '(xe|bus) .*(cau|hong kong)|qua cau', 'y:sim': 'sim', 'y:vien-phi': 'vien phi|kham benh|benh vien|cap cuu|mien phi', 'y:sinh-con-giay-to': '(sinh|de) .*(con|be) .*(giay|khai)|giay to .*(con|be)',
   'y:muon-tai-khoan': 'tai khoan ngan hang|rua tien|(nhan|chuyen) tien (gium|ho)', 'y:gio-cua-khau': 'cua khau .*(mo|dong|gio|khuya|dem)',
 };
-const askOf = (id) => [KEYS[id], NEAR[id], ...FACTS.filter((f) => f.law === id).map((f) => f.ask)].filter(Boolean).join('|');
+const askOf = (id) => [moved.has(id) ? null : KEYS[id], ...keysIn(id), NEAR[id], ...FACTS.filter((f) => f.law === id).map((f) => f.ask)].filter(Boolean).join('|');
 const facts = FACTS.filter((f) => !f.law).map((f) => ({ id: `y:${f.id}`, href: f.href, title: f.q, go: f.go, ask: f.ask, note: `chuyện hay hỏi, ${day(f.checked)}`, text: f.a }));
 export const DOCS = [...law, ...tasks, ...offices, ...places, ...facts, ...howTo];
 

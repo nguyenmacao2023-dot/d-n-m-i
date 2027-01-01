@@ -51,8 +51,8 @@ test('hỏi phòng, việc, quán, đường đi, tỷ giá: không đưa bài h
   assert.deepEqual(wrong(said.filter((x) => /^xem:(?!hoc)/.test(x.group) && /^(dung:|mo:)/.test(x.by) && x.q !== 'chỗ học tiếng quảng')), []);
 });
 test('thủ tục đáp ngay đúng việc; tài liệu gửi cho AI có đúng bài', () => {
-  // Hai bài nói cùng một chuyện thì bài nào cũng được.
-  const twin = { 'gia-han-the-lao-dong': 'viec:the-xanh-gia-han', 'gia-han-luu-tru': 'viec:xin-o-them', 'viec:hoi-lao-dong': 'viec:khieu-nai-lao-dong', 'viec:khieu-nai-lao-dong': 'viec:hoi-lao-dong', 'viec:chup-phoi': 'viec:kham-tram-y-te', 'phep-nam-thai-san': 'viec:hoi-lao-dong' };
+  // Hai bài nói cùng một chuyện thì bài nào cũng được: bài thuế sang năm thì năm sau là bài mới, cùng số liệu.
+  const twin = { 'gia-han-the-lao-dong': 'viec:the-xanh-gia-han', 'gia-han-luu-tru': 'viec:xin-o-them', 'viec:hoi-lao-dong': 'viec:khieu-nai-lao-dong', 'viec:khieu-nai-lao-dong': 'viec:hoi-lao-dong', 'viec:chup-phoi': 'viec:kham-tram-y-te', 'phep-nam-thai-san': 'viec:hoi-lao-dong', 'thue-luong-2026': 'thue-luong-2027' };
   const law = said.filter((x) => x.group.startsWith('luat:') && x.group !== 'luat:khac').map((x) => ({ ...x, id: x.group.slice(5) }));
   assert.deepEqual(wrong(law.filter((x) => x.by.startsWith('viec:') && ![x.id, twin[x.id]].includes(x.by))), []);
   const lost = law.filter((x) => x.by === 'ai').map((x) => ({ ...x, by: searchDocs(x.q).map((d) => d.id) })).filter((x) => !x.by.some((id) => id === x.id || id === twin[x.id]));

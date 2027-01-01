@@ -59,6 +59,7 @@ Sen đáp nhầm một câu: thêm câu đó vào `tests/sen-nhanh.test.mjs`, xe
 `js/services/sen-tra.js` tìm trong 28 bài luật, 22 thủ tục, các cơ quan và 49 địa điểm, thêm sự kiện và Báo Mèo khi câu hỏi nhắc tới, rồi gửi tối đa 4.000 chữ kèm câu hỏi (`docs`). AI trả `use`: số thứ tự bài đã dùng; ứng dụng hiện nút mở đúng các bài đó. AI nghỉ thì Sen đưa luôn các bài tìm được.
 Sức khỏe, luật, tiền bạc: AI chỉ được nói theo tài liệu gửi kèm, không có thì chỉ tới nơi cần hỏi. Các chuyện khác (nấu ăn, dịch câu, mẹo vặt) thì nói bằng hiểu biết chung.
 Dạy thêm cách nói đời thường: thêm chữ không dấu vào bảng `KEYS` của tệp đó, rồi thêm câu vào `tests/sen-tra.test.mjs`. Hàm bản cũ bỏ qua `docs`, nên cài hàm trước hay sau web đều được.
+Bài pháp luật đã hết hạn (`status === 'past'`) thôi nhận chữ khóa: chữ khóa của nó chuyển sang bài nối tiếp (`next`) đang áp dụng, nên hỏi "đóng thuế bao nhiêu" vẫn ra bài của năm nay. Thêm bài luật mới thay bài cũ thì chỉ cần ghi `until` và `next` trong `js/data/law.js`; `tests/sen-tra.test.mjs` canh việc này bằng ngày giả (`TRA_NGAY`).
 
 ## Sen đọc tin thật rồi mới trả lời
 

@@ -1,13 +1,36 @@
 // Sen tra tài liệu trong ứng dụng: hỏi bằng lời thường vẫn ra đúng bài, và gửi cho AI vừa đủ.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 globalThis.window ??= globalThis;
 globalThis.addEventListener ??= () => {};
 globalThis.document ??= { addEventListener() {}, documentElement: {} };
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.location ??= { hostname: 'localhost', hash: '', search: '' };
+
+// Đặt ngày hôm nay để canh việc chọn bài theo năm: bài hết hạn thôi nhận chữ khóa hỏi, chữ khóa chuyển sang bài nối tiếp.
+// Ngôn ngữ và ngày chốt lúc nạp ứng dụng, nên chạy trong tiến trình riêng với đồng hồ giả.
+const NGAY = process.env.TRA_NGAY;
+if (NGAY) {
+  const Real = Date;
+  const fixed = new Real(`${NGAY}T04:00:00Z`).getTime(); // 12:00 giờ Macao
+  class FakeDate extends Real {
+    constructor(...a) { super(...(a.length ? a : [fixed])); }
+    static now() { return fixed; }
+  }
+  globalThis.Date = FakeDate;
+  const { searchDocs: find } = await import('../js/services/sen-tra.js');
+  process.stdout.write(JSON.stringify(['làm bao nhiêu thì phải đóng thuế', 'thuế thu nhập tính sao', 'hoàn thuế'].map((q) => find(q).map((d) => d.id))));
+  process.exit(0);
+}
+
 const { DOCS, searchDocs, documents, FACTS_MAX } = await import('../js/services/sen-tra.js');
+const { listArticles } = await import('../js/data/law.js');
+const { macaoToday } = await import('../js/core/format.js');
+// Bài thuế đang áp dụng: sang năm thì là bài của năm đó, không phải bài số liệu năm cũ.
+const thueNay = listArticles(macaoToday()).find((a) => a.id.startsWith('thue-luong-') && a.status !== 'past').id;
 const top = (q, n = 3, before = '') => searchDocs(q, { before }).slice(0, n).map((d) => d.id);
 
 test('mỗi bài pháp luật, thủ tục, cơ quan đều có trong kho; mã không trùng; nút mở đúng trang', () => {
@@ -26,7 +49,7 @@ test('hỏi bằng lời thường: bài đúng nằm trong ba bài đầu', () 
     ['bị đuổi việc thì sao', 'nghi-viec-6-thang', 'viec:hoi-lao-dong', 'viec:khieu-nai-lao-dong'], ['nghỉ việc có bị cấm 6 tháng không', 'nghi-viec-6-thang'], ['đổi chủ có phải về việt nam không', 'nghi-viec-6-thang'], ['muốn nhảy việc sang chủ khác', 'nghi-viec-6-thang'],
     ['chủ không trả lương thì làm sao', 'viec:khieu-nai-lao-dong'], ['bị quỵt lương', 'viec:khieu-nai-lao-dong'], ['chủ giữ hộ chiếu của mình', 'cho-o-giay-to', 'viec:khieu-nai-lao-dong', 'viec:hoi-lao-dong'],
     ['bằng lái việt nam có chạy xe ở macau được không', 'lai-xe-bang-nuoc-ngoai'], ['thi bằng lái ở đây sao', 'lai-xe-bang-nuoc-ngoai'], ['gia hạn bằng lái tốn bao nhiêu', 'le-phi-bang-lai'],
-    ['làm bao nhiêu thì phải đóng thuế', 'thue-luong-2026'], ['thuế thu nhập tính sao', 'thue-luong-2026'],
+    ['làm bao nhiêu thì phải đóng thuế', thueNay], ['thuế thu nhập tính sao', thueNay],
     ['ở quá hạn visa bị phạt bao nhiêu', 'qua-han-luu-tru'], ['lỡ quá hạn 3 ngày có sao không', 'qua-han-luu-tru'], ['sắp hết hạn ở lại muốn xin thêm', 'gia-han-luu-tru', 'viec:xin-o-them'],
     ['thẻ xanh sắp hết hạn', 'gia-han-the-lao-dong', 'viec:the-xanh-gia-han'], ['mất thẻ xanh rồi phải làm sao', 'viec:the-xanh-mat'], ['mất hộ chiếu', 'viec:mat-ho-chieu'], ['rớt mất passport', 'viec:mat-ho-chieu'],
     ['hộ chiếu sắp hết hạn làm lại ở đâu', 'vn-le-phi-lanh-su', 'viec:mat-ho-chieu'], ['làm hộ chiếu mới tốn nhiêu tiền', 'vn-le-phi-lanh-su', 'vn-cap-ho-chieu-trong-nuoc'],
@@ -72,4 +95,18 @@ test('phần gửi kèm: có số thứ tự, có ngày kiểm tra, không quá 
   assert.ok(got.sources.some((s) => s.href === '#/phap-luat/qua-han-luu-tru' && s.title));
   assert.match(got.facts, /kiểm tra ngày \d{2}\/\d{2}\/\d{4}/);
   assert.deepEqual(await documents('cách nấu phở bò'), { facts: '', sources: [] });
+});
+
+test('bài thuế hết hạn thôi nhận chữ khóa hỏi: hỏi về thuế ra bài đang áp dụng, không kèm bài số liệu năm cũ', () => {
+  const on = (day) => { const env = { ...process.env, TRA_NGAY: day }; delete env.NODE_TEST_CONTEXT; return JSON.parse(execFileSync(process.execPath, [fileURLToPath(import.meta.url)], { env, encoding: 'utf8' })); };
+  const trongNam = on('2026-06-01'); // bài 2026 còn hiệu lực thì vẫn là bài ấy
+  for (const ids of trongNam) {
+    assert.ok(ids.includes('thue-luong-2026'), `2026-06-01: thiếu bài thuế 2026: ${ids.join(', ')}`);
+    assert.ok(!ids.includes('thue-luong-2027'), `2026-06-01: kèm bài chưa tới hạn: ${ids.join(', ')}`);
+  }
+  const sangNam = on('2027-01-02'); // từ 01/01/2027 bài 2026 thành số liệu năm cũ
+  for (const ids of sangNam) {
+    assert.ok(ids.includes('thue-luong-2027'), `2027-01-02: thiếu bài thuế 2027: ${ids.join(', ')}`);
+    assert.ok(!ids.includes('thue-luong-2026'), `2027-01-02: còn kèm bài hết hạn: ${ids.join(', ')}`);
+  }
 });
