@@ -141,7 +141,7 @@ Sau khi một tệp đã chạy trên cả hai nơi: đổi mặc định `hasBa
 | Báo cáo | Chỉ quản trị viên thấy người viết thật, có ghi "(đăng ẩn danh)" |
 | Chặn | Chỉ xét với người đứng tên, nên không dò được bằng cách chặn thử rồi bình luận |
 | Mã bài, mã bình luận, tên tệp ảnh | Ngẫu nhiên, không mang giờ hay mã tài khoản. Ảnh buộc nằm trong thư mục chung; người khác không liệt kê được tệp |
-| **Mã chống gửi trùng của bình luận** (`client_id`) | **Lộ thật**, xem đầu tệp `anonymous_posts_kin.sql`. Đã bịt ở tệp đó. Chiều ngược lại (gửi ẩn danh, mất câu trả lời, bỏ tích rồi gửi lại) còn sinh hai câu giống hệt, một ẩn danh một đứng tên: chưa sửa, cần đổi `js/pages/post-view.js` |
+| **Mã chống gửi trùng của bình luận** (`client_id`) | **Lộ thật**, xem đầu tệp `anonymous_posts_kin.sql`. Đã bịt ở tệp đó. Chiều ngược lại (gửi ẩn danh, mất câu trả lời, bỏ tích rồi gửi lại) còn sinh hai câu giống hệt, một ẩn danh một đứng tên: **đã sửa 01/01/2027 ở `js/pages/post-view.js`** — gửi lại theo cách khác thì trang đọc lại danh sách bình luận trước, câu cũ đã tới nơi thì thôi (`27-an-danh.mjs`, mục "bình luận ẩn danh mất câu trả lời…"). Không đổi database |
 | `private.anon_authors` chưa bật RLS | Bịt ở `anonymous_posts_kin.sql` |
 | Xóa tài khoản | Bài và tin ẩn danh của người đó biến mất, bình luận thành "đã xóa" đúng lúc tài khoản mất: ai để ý cả hai việc thì đoán được. **Chưa sửa**, cần chủ dự án chọn (xem dưới) |
 | Số điện thoại trên tin ẩn danh | Ai gọi cũng biết số; trùng với số ở tin đứng tên thì nối được. Ứng dụng đã ghi rõ điều này ở biểu mẫu |

@@ -1,5 +1,5 @@
 // Đăng bài và bình luận ẩn danh.
-import { WHO } from '../may-chu-gia.mjs';
+import { POST, WHO } from '../may-chu-gia.mjs';
 
 export default [
   ['bài ẩn danh: gửi qua hàm riêng, không hiện tên, không kèm ảnh', async (x) => {
@@ -40,5 +40,21 @@ export default [
     x.ok(text.includes('Người dùng ẩn danh'), 'Không ghi là ẩn danh: ' + text.slice(0, 300));
     x.same(await page.locator('.tin-bar [data-action=chat]').count(), 0, 'Tin ẩn danh vẫn có nút chat');
     x.same(await page.locator('.tin-seller a[href^="#/nguoi-dung/"]').count(), 0, 'Vẫn dẫn tới hồ sơ người bán');
+  }],
+  ['bình luận ẩn danh mất câu trả lời, bỏ tích rồi gửi lại: chỉ một câu, không thêm câu đứng tên', async (x) => {
+    x.allow(/add_anon_comment|post_comments|ERR_/);
+    const page = await x.open(`#/bai/${POST.hoi}`, { user: WHO.sep });
+    const form = page.locator('[data-comment-form]');
+    const cut = x.s.fail(/rpc\/add_anon_comment/, 'cut-after', 1);
+    await form.locator('[name=anonymous]').check();
+    await form.locator('[name=content]').fill('Câu này gửi ẩn danh mà mất câu trả lời.');
+    await form.locator('button:not([type=button])').click();
+    await x.toast(page, /./);
+    x.same(await form.locator('[name=content]').inputValue(), 'Câu này gửi ẩn danh mà mất câu trả lời.', 'Chữ đang gõ sau khi lỗi');
+    x.same([cut.hits, x.s.db.post_comments.filter((c) => c.content === 'Câu này gửi ẩn danh mà mất câu trả lời.').length], [1, 1], 'Câu đã tới nơi dù máy báo lỗi');
+    await form.locator('[name=anonymous]').uncheck();
+    await form.locator('button:not([type=button])').click();
+    await x.until(async () => await form.locator('[name=content]').inputValue() === '', 'Gửi xong thì ô phải trống');
+    x.same(x.s.db.post_comments.filter((c) => c.content === 'Câu này gửi ẩn danh mà mất câu trả lời.').map((c) => c.author_id), ['00000000-0000-4000-8000-00000000a0a0'], 'Chỉ một câu, vẫn là câu ẩn danh');
   }],
 ];

@@ -71,7 +71,7 @@ for (const lang of ['en', 'zh-CN']) {
     assert.ok(r.sen[1].includes('2,000,000 VND') && r.sen[1].includes('628.93 MOP'), r.sen[1]);
   });
 }
-test('ô nhập của Tính lương, Chia tiền, đăng tin không đổi: không bật local thì vẫn 1,500.50 ở mọi ngôn ngữ', () => {
+test('đọc số không bật local thì vẫn viết 1,500.50 ở mọi ngôn ngữ (biểu mẫu đăng tin và các công cụ tiền dùng bản viết theo ngôn ngữ)', () => {
   for (const lang of ['vi', 'en']) assert.deepEqual(run(lang).plainStyle.slice(0, 3), ['1,500.5', '1,234.50', '4,770,000'], lang);
 });
 

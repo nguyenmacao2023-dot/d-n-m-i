@@ -29,7 +29,7 @@ export default [
     const price = f.locator('[name=price]');
     await price.fill('12000');
     await f.locator('[name=title]').click();
-    x.same(await price.inputValue(), '12,000', 'Rời ô thì có dấu ngăn');
+    x.same(await price.inputValue(), '12.000', 'Rời ô thì có dấu ngăn, viết theo ngôn ngữ đang dùng (tiếng Việt 12.000, tiếng Anh 12,000)');
     await price.click();
     x.same(await price.inputValue(), '12000', 'Vào ô thì là số trơn');
     await page.keyboard.press('End');
@@ -39,12 +39,12 @@ export default [
     await x.go(page, `#/tin/${TIN.nha}`);
     const lan = await x.open(`#/tin/${TIN.nha}/sua`, { user: WHO.lan });
     const old = lan.locator('form[data-post] [name=price]');
-    const before = Number((await old.inputValue()).replaceAll(',', ''));
+    const before = Number((await old.inputValue()).replace(/[.,]/g, ''));
     await old.click();
     await lan.keyboard.press('End');
     await lan.keyboard.type('0');
     await lan.locator('form[data-post] [name=title]').click();
-    x.same([Number((await old.inputValue()).replaceAll(',', '')), await lan.locator('[data-field=price] .error').innerText()], [before * 10, ''], 'Thêm một số 0 ở form sửa');
+    x.same([Number((await old.inputValue()).replace(/[.,]/g, '')), await lan.locator('[data-field=price] .error').innerText()], [before * 10, ''], 'Thêm một số 0 ở form sửa');
     await old.click();
     await lan.keyboard.type('2500'); // vào ô là chọn hết: gõ thay số cũ
     x.same(await old.inputValue(), '2500', 'Gõ đè');

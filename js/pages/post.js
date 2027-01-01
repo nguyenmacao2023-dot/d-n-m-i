@@ -5,7 +5,9 @@ import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
 import { videoField, mountVideoField } from '../ui/video-field.js';
 import { hasVideo } from '../services/video.js';
-import { readAmount, readPrice, amountError } from '../core/amount.js';
+// localAmount/localPrice: giá và số đo trong biểu mẫu đăng tin viết theo ngôn ngữ đang dùng (tiếng Việt 9.000),
+// giống các công cụ tiền và giá hiện trên thẻ tin (formatPrice). Cách đọc số thì y như readAmount/readPrice.
+import { localAmount as readAmount, localPrice as readPrice, amountError } from '../core/amount.js';
 import { formatPrice } from '../core/format.js';
 import { writeDraft, clearDraft, recallDraft, readDraft, writeGuestDraft, readGuestDraft, clearGuestDraft, markPosted, wasPosted, photoDraft, photosFromDraft } from '../core/draft.js';
 import { navigate, goBack, refresh } from '../core/router.js';
@@ -273,7 +275,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
         const { price: input, currency, payPer } = form.elements;
         if (!input) return;
         const { value, error } = readPrice(input.value);
-        input.closest('.field').querySelector('.error').textContent = amountError(error);
+        input.closest('.field').querySelector('.error').textContent = amountError(error, '', true);
         setInvalid(input, Boolean(error));
         const c = getCategory(form.elements.category.value);
         const picked = { [c.variant?.key]: form.elements[c.variant?.key]?.value };

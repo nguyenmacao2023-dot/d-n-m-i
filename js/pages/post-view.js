@@ -77,14 +77,36 @@ export async function postPageView({ id }) {
       if (query.viet) input.focus({ preventScroll: true });
       let sending = false;
       let clientId = crypto.randomUUID();
+      // Lần gửi trước chưa rõ tới nơi hay chưa: { content, anonymous, parentId, at }.
+      // Gửi ẩn danh bị mất câu trả lời rồi bỏ tích gửi lại (hoặc ngược lại) thì máy chủ coi là hai câu khác nhau, vì mã
+      // chống gửi trùng của bình luận ẩn danh cất ở bảng riêng (anonymous_posts_kin.sql). Gửi theo cách khác thì xem
+      // lại danh sách bình luận trước: câu cũ đã tới nơi thì thôi, không gửi nữa.
+      let unknown = null;
+      const alreadyThere = async ({ content, parentId: to, at }) => (await listComments(id).catch(() => []))
+        .flatMap((c) => [c, ...c.replies])
+        .some((c) => c.isMine && c.status === 'published' && c.parentId === to && c.content === content && Date.parse(c.createdAt) >= at - 60000);
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (sending) return;
         sending = true;
         const sent = input.value;
+        const tag = kept?.key === id ? kept : null;
+        const content = withRef(sent, tag?.url ?? '');
+        const anonymous = Boolean(form.elements.anonymous?.checked);
         try {
-          const tag = kept?.key === id ? kept : null;
-          const c = await addComment({ postId: id, parentId, content: withRef(sent, tag?.url ?? ''), clientId, anonymous: Boolean(form.elements.anonymous?.checked) });
+          const retryOtherWay = unknown && unknown.anonymous !== anonymous && unknown.content === content && unknown.parentId === parentId;
+          if (retryOtherWay && await alreadyThere(unknown)) { // câu trước đã tới nơi dù máy này báo lỗi
+            unknown = null;
+            clientId = crypto.randomUUID();
+            setReply(null);
+            if (kept === tag) kept = null;
+            if (input.value === sent) { input.value = ''; input.blur(); }
+            await refresh();
+            toast(t(isDemo ? 'comment.savedDemo' : 'comment.saved'));
+            return;
+          }
+          const c = await addComment({ postId: id, parentId, content, clientId, anonymous });
+          unknown = null;
           clientId = crypto.randomUUID();
           setReply(null);
           if (kept === tag) kept = null; // mục gắn thêm trong lúc chờ thì để cho câu sau
@@ -92,7 +114,11 @@ export async function postPageView({ id }) {
           await refresh();
           document.querySelector(`[data-comment="${c.id}"]`)?.scrollIntoView({ block: 'center' });
           toast(t(isDemo ? 'comment.savedDemo' : 'comment.saved'));
-        } catch (error) { if (error.code === 'sent-before') { clientId = crypto.randomUUID(); toast(error.message, 'error'); refresh(); } else if (error instanceof AuthRequiredError) openGate(t('comment.login')); else toast(error.message, 'error'); } finally { sending = false; }
+        } catch (error) {
+          if (error.code === 'sent-before') { clientId = crypto.randomUUID(); unknown = null; toast(error.message, 'error'); refresh(); }
+          else if (error instanceof AuthRequiredError) openGate(t('comment.login'));
+          else { unknown = { content, anonymous, parentId, at: Date.now() }; toast(error.message, 'error'); }
+        } finally { sending = false; }
       });
     },
   };
