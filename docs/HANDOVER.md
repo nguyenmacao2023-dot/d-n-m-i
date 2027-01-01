@@ -2,6 +2,7 @@
 
 ## Đang ở đâu
 
+- **Web chính ngày 02/01/2027 (giờ Macao): `main` = `84ab60e`, giống hệt `preview-ui`** (gộp fast-forward, chủ dự án yêu cầu đưa bản Preview lên cho `main` đầy đủ). Gồm: bộ thử logic chạy cả Node 22 lẫn Node 26, `--luong` cho máy ít bộ nhớ ở bộ trình duyệt, ô giá đăng tin viết theo ngôn ngữ, bình luận ẩn danh gửi lại khác cách thì xem lại danh sách trước, Sen trả bài thuế đang áp dụng. **Không đổi database, không cài lại Edge Function**; cờ `LIVE_READY` giữ nguyên nên phần Production chưa có database vẫn ẩn. Quay lại bản trước: bản dựng của `cf4ad71` trong Vercel.
 - **Web chính, đợt lớn ngày 28/12/2026 (giờ Macao), chủ dự án duyệt "làm được cái gì up hết lên web chính thức":** chữ mới (Be Vietnam Pro, Baloo 2), mèo nón lá, Đăng tin hai lối, Báo Mèo, văn phòng mèo, công tắc từng bé, Bản đồ người Việt, Quanh đây và "Đi theo mình", gợi ý tin cho người đang tìm, gắn vị trí và nút "Không cần bổ sung" ở Đăng nhanh.
   - Database: hai migration `v18_ai_help_more_skip_place_offers` và `v18_office_doi_meo_ban_do_quanh_day`, lấy đúng tệp trong `supabase/proposals` ở commit `dbae083`. Cột và hàm mới đã so khớp với staging. Hoàn tác theo thứ tự ngược: `ban_do_dong`, `quanh_day`, `ban_do_viet`, `doi_meo`, `office`, `listing_offers`, `quick_posts_place`, `quick_posts_skip` (`*_rollback.sql`); riêng số lượt Viết hộ thì chạy lại `ai_help.sql`.
   - Edge Function ghim `dbae083`: `push`, `van-phong` (mới), `sen` (`verify_jwt` tắt), `viet-tin`, `viet-giup` (bật). Bản trước: `push` `18aca2d`, `sen` `52dba59`, `viet-tin` `0b6866a`, `viet-giup` `5b23abe`.
@@ -97,7 +98,7 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 
 ## Đóng gói ngày 01–02/01/2027
 
-Đã đẩy lên `preview-ui` để dựng bản Preview. `main`, Production, database và Edge Function **không đổi**.
+Đã đẩy lên `preview-ui`, rồi **gộp vào `main` ngày 02/01/2027** (fast-forward `cf4ad71..84ab60e`, không xung đột, 27 tệp). Vercel dựng lại web chính thức từ `main`. Database và Edge Function **không đổi**: 4 tệp `.ts` trong `supabase/functions/` chỉ là cách viết lớp `Refuse`, hành vi như cũ, không cần cài lại hàm. Cờ `LIVE_READY` giống hệt bản `main` trước đó, nên phần nào Production chưa có database thì vẫn ẩn. Quay lại bản trước: trong Vercel chọn bản dựng của `cf4ad71`.
 
 | Commit | Việc | Bài thử đã chạy |
 | --- | --- | --- |
