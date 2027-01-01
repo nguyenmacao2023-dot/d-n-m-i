@@ -4,7 +4,7 @@ Các lỗi trong [AUDIT_REPORT.md](AUDIT_REPORT.md) chưa sửa, và lý do. Ph�
 
 ## 1. Cần duyệt riêng vì đụng tới database hoặc Edge Function
 
-Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Các bước 3, 5, 6 và 6b đã chạy trên staging và Production ngày 25/12/2026. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production.
+Bước 1 đã chạy trên staging và Production ngày 24/12/2026 (`v17_security_fixes`), không chạy lại. Các bước 3, 5, 6 và 6b đã chạy trên staging và Production ngày 25/12/2026. Các bước còn lại chưa chạy ở đâu. Làm lần lượt, mỗi bước: chạy trên staging, thử tay, rồi mới tới Production. **Cách làm từng việc, cờ nào mở ra tính năng gì và lùi bằng gì: [CHO-CHAY-SQL.md](CHO-CHAY-SQL.md).**
 
 | Thứ tự | Việc | Tác động | Kiểm thử | Hoàn tác |
 | --- | --- | --- | --- | --- |
