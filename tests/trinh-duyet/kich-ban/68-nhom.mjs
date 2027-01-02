@@ -5,7 +5,7 @@ import { LIVE } from '../khung.mjs';
 const slides = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 const smallTargets = (page) => page.evaluate(() => [...document.querySelectorAll('.grp-page button, .grp-page a, .grp-detail button, .grp-detail a')]
   .filter((el) => {
-    if (el.closest('.maplibregl-ctrl-attrib')) return false;
+    if (el.closest('.leaflet-control-attribution, .maplibregl-ctrl-attrib')) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && Math.round(r.height) < 44;
   })
@@ -67,6 +67,7 @@ export default [
     await lan.locator('[data-meetup]').getByText(x.t('grp.goingOf', { n: 2, max: 4 })).waitFor();
     await lan.locator('[data-meetup] a[href="#/chia-tien?nguoi=2"]').click();
     await lan.waitForFunction(() => location.hash === '#/chia-tien?nguoi=2');
+    await lan.locator('[data-person]').first().waitFor();
     x.same(await lan.locator('[data-person]').count(), 2, 'Chia tiền phải mở đúng 2 người');
 
     // Liên thông 2 chiều: Lan chia sẻ ghim từ Bản đồ cá nhân vào nhóm.
