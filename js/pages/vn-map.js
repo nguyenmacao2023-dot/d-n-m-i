@@ -3,8 +3,9 @@ import { canShoot } from '../ui/shot.js';
 import { t, lang } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
 import { icon } from '../ui/icons.js';
-import { AREAS, areaName, hasShops, isDemo } from '../core/config.js';
+import { AREAS, areaName, hasFeature, hasShops, isDemo } from '../core/config.js';
 import { readStore, writeStore } from '../core/storage.js';
+import { findPinBySource, saveMyPin, MAX_LOCAL_PINS } from '../core/ban-do-ca-nhan.js';
 import { todayHours } from '../core/hours.js';
 import { shopToday } from '../ui/shop.js';
 import { topBar, avatar, photo, notFound, notice, emptyState } from '../ui/components.js';
@@ -423,7 +424,7 @@ export async function mapPlacePage({ id }) {
       ${p.isHome && html`<p class="notice">🏡 <span>${t('land.homeNote')}</span></p>`}${p.kind === 'chuyen-tien' && html`<p class="notice notice-warn">${icon('alert')}<span>${t('land.moneyNote')}</span></p>`}
       ${p.about && html`<p class="place-about">${p.about}</p>`}
       ${sauna && html`<p class="notice notice-warn">${icon('alert')}<span>${t('vm.saunaNote')}</span></p><p class="place-about">${t('vm.saunaSign')} <b lang="zh-Hant">${p.sign}</b></p>`}
-      <div class="btn-row">${p.lat !== null && !(hasShops && p.isHome) && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}</div>
+      <div class="btn-row">${p.lat !== null && !(hasShops && p.isHome) && html`<button class="btn btn-quiet" data-spot>${icon('map-pin')}${t('map.view')}</button>`}${goButton(p, 'btn-primary')}${hasFeature('banDoCaNhan') && p.lat !== null && !(hasShops && p.isHome) && (() => { const held = findPinBySource(`#/ban-do/${p.id}`); return html`<button class="btn btn-quiet" data-save-pin data-saved-id="${held?.id ?? ''}">${icon('bookmark')}<span>${t(held ? 'pm.savedLink' : 'pm.savePlace')}</span></button>`; })()}</div>
       <dl class="facts card law-facts">${fact(t('vm.groups'), p.groups.map((g) => t(`vm.group.${g}`)).join(', '))}${fact(t('field.area'), p.area && areaName(p.area))}${fact(t('land.price'), p.price)}${fact(t('land.hours'), p.hours)}${fact(t('place.address'), p.address)}${fact(t('hours.today'), p.openingHours && todayHours(p.openingHours))}</dl>
       ${store && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><a href="#/cua-hang/${p.id}">${icon('store')}<span>${t('vm.openStore')}</span>${icon('chevron-right')}</a><a href="#/cua-hang/${p.id}/lien-he">${icon('phone')}<span>${t('contact.title')}</span>${icon('chevron-right')}</a>
         ${p.ownerId !== getUser()?.id && html`<button data-action="report" data-type="store" data-id="${p.id}">${icon('flag')}<span>${t('vm.report')}</span>${icon('chevron-right')}</button>`}</nav>`}
@@ -441,6 +442,16 @@ export async function mapPlacePage({ id }) {
       const to = { lat: p.lat, lng: p.lng, name: p.name };
       root.querySelector('[data-spot]')?.addEventListener('click', () => openMap(to));
       root.querySelector('[data-go]').addEventListener('click', () => { if (hasShops && p.source === 'store') logHit(p.id, 'direction'); openDirections(to); });
+      root.querySelector('[data-save-pin]')?.addEventListener('click', (e) => {
+        const b = e.currentTarget;
+        if (b.dataset.savedId) { location.hash = `#/ban-do-cua-toi?chon=${encodeURIComponent(b.dataset.savedId)}`; return; }
+        const kind = ['quan-an', 'an-uong', 'cafe', 'tra-sua'].includes(p.kind) ? 'quan-quen' : p.kind === 'nha-tro' ? 'nha-o' : 'luu-y';
+        const res = saveMyPin({ title: p.name, kind, note: p.address || p.about || '', lat: p.lat, lng: p.lng, area: p.area, sourceRef: `#/ban-do/${p.id}` });
+        if (!res.ok) { toast(t(res.error === 'full' ? 'pm.err.full' : 'pm.err.storage', { max: MAX_LOCAL_PINS }), 'error'); return; }
+        b.dataset.savedId = res.pin.id;
+        b.querySelector('span').textContent = t('pm.savedLink');
+        toast(t('pm.savedPlace'));
+      });
       if (!(hasShops && p.isHome)) mountStops(root.querySelector('[data-stops]'), p); // làm tại nhà: điểm chỉ là giữa khu, tính trạm xe từ đó là sai
     },
   };

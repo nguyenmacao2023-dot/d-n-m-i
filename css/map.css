@@ -199,3 +199,24 @@
 .vm-zone em { padding: 0 5px; border-radius: 9px; background: var(--gold); color: #13233a; font-size: 12px; font-style: normal; line-height: 18px; text-shadow: none; }
 .house-map { position: relative; height: 320px; margin-bottom: 14px; padding: 0; overflow: hidden; }
 .vm-boost-tag[hidden] { display: none; }
+
+/* Bản đồ cá nhân (#/ban-do-cua-toi) */
+.is-pm-luu-y { --pin: #b85d00; } .is-pm-quan-quen { --pin: #08764d; } .is-pm-nha-o { --pin: #c01f66; }
+.is-pm-cho-lam { --pin: #1b62c4; } .is-pm-hen-gap { --pin: #6a35b8; } .is-pm-khac { --pin: #3e6374; }
+.vm-tools .pm-fab { background: var(--accent); color: var(--on-accent); }
+.vm-tools .pm-fab .icon { color: var(--on-accent); }
+.pm-face { font-size: 26px; line-height: 1; }
+.pm-head { flex-wrap: wrap; }
+.pm-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.pm-lock { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.pm-lock .icon { width: 13px; height: 13px; }
+:root[data-dark] .pm-lock { background: #123a31; color: #84ecc0; }
+.pm-remind { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 14px; }
+.pm-remind .icon { flex: none; width: 14px; height: 14px; color: var(--accent); }
+.pm-note { margin: 2px 0 0; color: var(--text-soft); font-size: 14px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.pm-actions { flex-wrap: wrap; }
+.pm-actions > * { flex: 1 1 auto; min-width: 0; }
+.pm-kinds span i { font-style: normal; font-size: 16px; }
+.pm-privacy { margin: 0; }
+.is-my-map .vm-chips .vm-group i { font-style: normal; font-size: 16px; }
+

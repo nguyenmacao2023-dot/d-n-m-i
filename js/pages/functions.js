@@ -114,6 +114,7 @@ export async function functionsPage() {
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}
       ${group(t('all.mine'), [
     hasFeature('macaoCuaToi') && tile({ href: '#/macao-cua-toi' }, badge('id-card', 'green'), t('mm.title')),
+    hasFeature('banDoCaNhan') && tile({ href: '#/ban-do-cua-toi' }, badge('map-pin', 'green'), t('pm.title')),
     tile({ href: '#/tai-khoan/bai-dang' }, badge('file-text', 'blue'), t('account.myPosts')),
     tile({ href: '#/tai-khoan/tin-nhan' }, badge('message-circle', 'green'), t('account.messages')),
     tile({ href: '#/tai-khoan/da-luu' }, badge('heart', 'red'), t('account.favorites')),

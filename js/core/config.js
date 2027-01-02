@@ -58,8 +58,9 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
 const LIVE_READY = { dichCong: true, dangNhanh: true, vietTin: true, anDanh: true, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: true, saiRoi: true, sauna: false, video: true, anhNoi: true, luongThang: true, gioDau: true, chupHieu: false, vietThu: false, phienDich: true, luaDao: true, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: true, nhanQuan: true, sangNay: true, thucDon: false, mucTieu: true, macaoCuaToi: true, luongNghe: true, bienBanPhong: true, bienBanChung: false, cuoiTuan: true, noiTiengBan: true, noiTieng: true };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 /* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
-   baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật. */
-Object.assign(LIVE_READY, { baoBao: false });
+   baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật.
+   banDoCaNhan: Bản đồ cá nhân (#/ban-do-cua-toi), lưu ghim riêng tư trên máy người dùng (localStorage), chưa cần database; bật trên Preview để thử trước. */
+Object.assign(LIVE_READY, { baoBao: false, banDoCaNhan: false });
 
 /* Trang quán làm sẵn và báo cáo tuần: ba cờ cuối của LIVE_READY.
    baoCaoQuan: trang "Quán của bạn tuần này" (#/quan-cua-toi/tuan) cho chủ cửa hàng: lượt xem, bấm gọi, hỏi đường 7 ngày, so với 7 ngày trước, và Sen gợi ý soạn sẵn.

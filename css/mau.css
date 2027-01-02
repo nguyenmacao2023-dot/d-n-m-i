@@ -787,10 +787,11 @@
 .post-sheet .qp-types a { justify-content: center; min-height: 84px; border: 1px solid var(--line); border-radius: 16px; }
 .post-sheet .qp-types b { font-size: 14px; }
 
-/* Ba cách xem bản đồ, bản đồ người Việt */
-.map-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 6px rgb(16 51 74 / .2); }
-.map-tabs a { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 13px; color: var(--text-soft); font-size: 14px; font-weight: 600; white-space: nowrap; } .map-tabs [aria-current] { background: var(--gg); color: #2a1b00; }
-@media (max-width: 359px) { .map-tabs a { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 14px; line-height: 1.25; text-align: center; white-space: normal; } }
+/* Bốn cách xem bản đồ: Người Việt, Tất cả, Quanh đây, Của tôi */
+.map-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 6px rgb(16 51 74 / .2); overflow-x: auto; scrollbar-width: none; }
+.map-tabs::-webkit-scrollbar { display: none; }
+.map-tabs a { flex: 1 0 auto; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 13px; color: var(--text-soft); font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; } .map-tabs [aria-current] { background: var(--gg); color: #2a1b00; }
+@media (max-width: 359px) { .map-tabs a { padding: 0 6px; font-size: 14px; line-height: 1.25; } }
 .vm-tabs-row { position: absolute; z-index: 4; top: 64px; left: var(--edge); right: var(--edge); } .vm-layers { top: 120px; }
 .vm-chips { position: absolute; z-index: 4; top: 118px; left: var(--edge); right: var(--safe-x); } .vm-chips .vm-group[aria-pressed=true] { background: #08764d; color: #fff; } .vm-chips .vm-group[aria-pressed=true] i { background: rgb(255 255 255 / .2); color: #fff; }
 .vm-here { top: 174px; } .vm-bad { top: 172px; } .near-map .vm-bad { top: 10px; } .vm-layers[hidden] { display: none; } .vm-layers.is-open { max-height: calc(100% - 140px); }

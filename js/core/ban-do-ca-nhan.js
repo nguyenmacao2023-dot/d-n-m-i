@@ -1,0 +1,154 @@
+// Bản đồ cá nhân (#/ban-do-cua-toi): lưu ghim riêng tư trên máy người dùng (localStorage). Không gửi vị trí hay ghi chú ra ngoài.
+import { readStore, writeStore } from './storage.js';
+import { fold } from './format.js';
+import { AREAS, isDemo } from './config.js';
+import { inMacao } from '../services/bus.js';
+import { isDay } from '../services/rules.js';
+import { findZone, zoneOf } from '../services/vn-map.js';
+
+export const STORE_KEY = 'my-pins';
+export const MAX_LOCAL_PINS = 50;
+export const MAX_TITLE = 80;
+export const MAX_NOTE = 300;
+
+/** Sáu loại ghim cần lưu ý trên bản đồ cá nhân. */
+export const PIN_KINDS = [
+  { id: 'luu-y', face: '⚠️', icon: 'alert', tone: 'pm-luu-y' },
+  { id: 'quan-quen', face: '🍜', icon: 'utensils', tone: 'pm-quan-quen' },
+  { id: 'nha-o', face: '🏠', icon: 'house', tone: 'pm-nha-o' },
+  { id: 'cho-lam', face: '💼', icon: 'briefcase-business', tone: 'pm-cho-lam' },
+  { id: 'hen-gap', face: '🤝', icon: 'users', tone: 'pm-hen-gap' },
+  { id: 'khac', face: '📌', icon: 'map-pin', tone: 'pm-khac' },
+];
+
+const KIND_SET = new Set(PIN_KINDS.map((k) => k.id));
+const AREA_SET = new Set(AREAS.map((a) => a.id));
+
+export const isPinKind = (kind) => KIND_SET.has(kind);
+export const pinKind = (kind) => PIN_KINDS.find((k) => k.id === kind) ?? PIN_KINDS[0];
+
+/** Ba điểm mẫu chỉ hiện ở chế độ Xem thử khi người dùng chưa tự sửa danh sách. */
+export const DEMO_PINS = [
+  { id: 'demo-pin-1', title: 'Chỗ dễ kẹt xe giờ tan ca', kind: 'luu-y', note: '18h hay tắc, rẽ sang đường đối diện nhanh hơn.', lat: 22.1592, lng: 113.5535, area: 'taipa', remindOn: '', sourceRef: '', createdAt: '2027-01-01T08:00:00.000Z', updatedAt: '2027-01-01T08:00:00.000Z' },
+  { id: 'demo-pin-2', title: 'Quán phở ruột gần chợ', kind: 'quan-quen', note: 'Mở tới 23h, nước dùng thanh, có trà đá miễn phí.', lat: 22.1984, lng: 113.5462, area: 'peninsula', remindOn: '', sourceRef: '', createdAt: '2027-01-01T07:00:00.000Z', updatedAt: '2027-01-01T07:00:00.000Z' },
+  { id: 'demo-pin-3', title: 'Cổng sau ca đêm', kind: 'cho-lam', note: 'Đi cổng B ra bắt xe buýt MT4 đỡ đi vòng.', lat: 22.1489, lng: 113.5625, area: 'cotai', remindOn: '', sourceRef: '', createdAt: '2027-01-01T06:00:00.000Z', updatedAt: '2027-01-01T06:00:00.000Z' },
+];
+
+const cleanText = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const cleanNote = (v) => String(v ?? '').replace(/\r\n/g, '\n').trim().slice(0, MAX_NOTE);
+const cleanRef = (v) => { const s = String(v ?? '').trim().slice(0, 120); return s.startsWith('#/') ? s : ''; };
+
+/** Đoán khu vực lớn (Bán đảo, Taipa, Cotai, Coloane) từ tọa độ. */
+export function guessArea(lat, lng) {
+  const z = findZone(zoneOf({ lat, lng }));
+  if (z && AREA_SET.has(z.area)) return z.area;
+  if (lat >= 22.18) return 'peninsula';
+  if (lat >= 22.15) return 'taipa';
+  if (lat >= 22.133) return 'cotai';
+  return 'coloane';
+}
+
+const sanitizeStored = (raw) => {
+  if (!raw || typeof raw !== 'object') return null;
+  const lat = Number(raw.lat);
+  const lng = Number(raw.lng);
+  const title = cleanText(raw.title, MAX_TITLE);
+  if (!raw.id || !title || !inMacao({ lat, lng })) return null;
+  return {
+    id: String(raw.id),
+    title,
+    kind: isPinKind(raw.kind) ? raw.kind : 'khac',
+    note: cleanNote(raw.note),
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    area: AREA_SET.has(raw.area) ? raw.area : guessArea(lat, lng),
+    remindOn: isDay(raw.remindOn) ? raw.remindOn : '',
+    sourceRef: cleanRef(raw.sourceRef),
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+  };
+};
+
+const sortNewest = (list) => [...list].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+/** Đọc danh sách ghim trên máy. Ở chế độ Xem thử, nếu chưa từng ghi gì thì hiện 3 điểm mẫu. */
+export function listMyPins({ demo = isDemo } = {}) {
+  const stored = readStore(STORE_KEY, null);
+  if (stored === null) return demo ? DEMO_PINS.map((p) => ({ ...p })) : [];
+  if (!Array.isArray(stored)) return [];
+  return sortNewest(stored.map(sanitizeStored).filter(Boolean));
+}
+
+export const getMyPin = (id, opts) => listMyPins(opts).find((p) => p.id === id) ?? null;
+
+export const findPinBySource = (sourceRef, opts) => {
+  const ref = cleanRef(sourceRef);
+  return ref ? listMyPins(opts).find((p) => p.sourceRef === ref) ?? null : null;
+};
+
+/** Kiểm tra dữ liệu ghim trước khi lưu. Trả về { ok, error, value }. */
+export function validatePin(input, { existingCount = 0, isEdit = false } = {}) {
+  if (!isEdit && existingCount >= MAX_LOCAL_PINS) return { ok: false, error: 'full' };
+  const title = cleanText(input?.title, MAX_TITLE);
+  if (!title) return { ok: false, error: 'title' };
+  const lat = Number(input?.lat);
+  const lng = Number(input?.lng);
+  if (!inMacao({ lat, lng })) return { ok: false, error: 'pin' };
+  const kind = input?.kind ? (isPinKind(input.kind) ? input.kind : null) : 'luu-y';
+  if (!kind) return { ok: false, error: 'kind' };
+  const remindOn = String(input?.remindOn ?? '').trim();
+  if (remindOn && !isDay(remindOn)) return { ok: false, error: 'date' };
+  const area = AREA_SET.has(input?.area) ? input.area : guessArea(lat, lng);
+  return {
+    ok: true,
+    error: '',
+    value: {
+      title,
+      kind,
+      note: cleanNote(input?.note),
+      lat: Number(lat.toFixed(6)),
+      lng: Number(lng.toFixed(6)),
+      area,
+      remindOn,
+      sourceRef: cleanRef(input?.sourceRef),
+    },
+  };
+}
+
+/** Thêm hoặc sửa một ghim trên máy. Trả về { ok, error, pin }. */
+export function saveMyPin(input, { demo = isDemo, now = new Date().toISOString() } = {}) {
+  const current = listMyPins({ demo });
+  const existing = input?.id ? current.find((p) => p.id === input.id) : null;
+  const check = validatePin(input, { existingCount: current.length, isEdit: Boolean(existing) });
+  if (!check.ok) return { ok: false, error: check.error, pin: null };
+  const pin = existing
+    ? { ...existing, ...check.value, updatedAt: now }
+    : { id: crypto.randomUUID(), ...check.value, createdAt: now, updatedAt: now };
+  const next = existing ? current.map((p) => (p.id === pin.id ? pin : p)) : [pin, ...current];
+  if (!writeStore(STORE_KEY, next)) return { ok: false, error: 'storage', pin: null };
+  return { ok: true, error: '', pin };
+}
+
+/** Xóa một ghim khỏi máy. */
+export function deleteMyPin(id, { demo = isDemo } = {}) {
+  const current = listMyPins({ demo });
+  const next = current.filter((p) => p.id !== id);
+  if (next.length === current.length) return false;
+  return writeStore(STORE_KEY, next);
+}
+
+/** Lọc theo loại và từ khóa (không phân biệt dấu). */
+export function filterMyPins(pins, { kind = '', q = '' } = {}) {
+  const needle = fold(String(q ?? '').trim());
+  return pins.filter((p) => {
+    if (kind && p.kind !== kind) return false;
+    if (!needle) return true;
+    return fold(`${p.title} ${p.note} ${p.area}`).includes(needle);
+  });
+}
+
+/** Đổi ghim cá nhân sang dạng createMap.show() hiểu được. */
+export function pinToMapItem(p) {
+  const k = pinKind(p.kind);
+  return { id: p.id, name: p.title, kind: p.kind, tone: k.tone, face: k.face, lat: p.lat, lng: p.lng, area: p.area, isLabelled: true };
+}

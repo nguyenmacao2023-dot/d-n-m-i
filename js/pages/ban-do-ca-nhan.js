@@ -1,0 +1,362 @@
+// Bản đồ cá nhân (#/ban-do-cua-toi): người dùng tự gắn các điểm cần lưu ý và lưu riêng trên máy.
+import { t } from '../core/i18n.js';
+import { html, raw, star, setInvalid } from '../core/html.js';
+import { icon } from '../ui/icons.js';
+import { areaName, isDemo } from '../core/config.js';
+import { formatDate, formatDistance as away } from '../core/format.js';
+import { buildHash, parseHash, replaceRoute } from '../core/router.js';
+import { inMacao, metres } from '../services/bus.js';
+import { PIN_KINDS, MAX_LOCAL_PINS, MAX_TITLE, MAX_NOTE, isPinKind, pinKind, listMyPins, saveMyPin, deleteMyPin, filterMyPins, pinToMapItem } from '../core/ban-do-ca-nhan.js';
+import { createMap, preloadMap } from '../ui/map-view.js';
+import { mapTabs } from '../ui/map-tabs.js';
+import { pinBox, mountPin } from '../ui/pin-box.js';
+import { openDirections } from '../ui/directions.js';
+import { openSheet, closeSheet, toast } from '../ui/overlay.js';
+import { emptyState, notice } from '../ui/components.js';
+
+const PATH = '/ban-do-cua-toi';
+let here = null; // vị trí tạm của máy trong phiên mở app, không lưu, không gửi đi đâu
+
+const kindLabel = (id) => t(`pm.kind.${id}`);
+const farOf = (p) => (here ? metres(here, p) : null);
+
+const pinBadge = (p) => {
+  const k = pinKind(p.kind);
+  return html`<span class="vm-nophoto is-${k.tone}"><span class="pm-face" aria-hidden="true">${k.face}</span></span>`;
+};
+
+const pinMeta = (p) => {
+  const far = farOf(p);
+  return html`<span class="vm-kind">${kindLabel(p.kind)}</span>
+    <span class="vm-where">${icon('map-pin')}${areaName(p.area)}${far !== null && html` · ${away(far)}`}</span>
+    ${p.remindOn && html`<span class="pm-remind">${icon('calendar')}${t('pm.remindOn', { date: formatDate(p.remindOn) })}</span>`}
+    ${p.note && html`<p class="pm-note">${p.note}</p>`}`;
+};
+
+const pinCard = (p, active) => html`<article class="card vm-card pm-card ${active ? 'is-on' : ''}" data-pin-card="${p.id}">
+  <button class="vm-main" data-pick="${p.id}"><span class="vm-photo">${pinBadge(p)}</span>
+    <span class="vm-text"><span class="pm-title-row"><b class="vm-name">${p.title}</b><span class="pm-lock">${icon('lock')}${t('pm.private')}</span></span>${pinMeta(p)}<span class="sr-only">${t('vm.showOnMap')}</span></span></button>
+  <div class="vm-actions pm-actions">
+    <button class="btn btn-small btn-primary" data-go="${p.id}">${icon('navigation')}${t('contact.directions')}</button>
+    <button class="btn btn-small btn-quiet" data-edit="${p.id}">${icon('pencil')}${t('pm.edit')}</button>
+    <button class="btn btn-small btn-quiet" data-drop="${p.id}" aria-label="${t('pm.dropLabel', { name: p.title })}">${icon('trash-2')}${t('pm.drop')}</button>
+  </div></article>`;
+
+const pickCard = (p) => html`<button class="vm-x" data-unpick aria-label="${t('action.close')}">${icon('x')}</button>
+  <div class="vm-pick-main">${pinBadge(p)}<div class="vm-text"><span class="pm-title-row"><b class="vm-name">${p.title}</b><span class="pm-lock">${icon('lock')}${t('pm.private')}</span></span>${pinMeta(p)}</div></div>
+  <div class="vm-actions pm-actions">
+    <button class="btn btn-small btn-primary" data-go="${p.id}">${icon('navigation')}${t('contact.directions')}</button>
+    <button class="btn btn-small btn-quiet" data-edit="${p.id}">${icon('pencil')}${t('pm.edit')}</button>
+    ${p.sourceRef ? html`<a class="btn btn-small btn-quiet" href="${p.sourceRef}">${t('vm.details')}</a>`
+      : html`<button class="btn btn-small btn-quiet" data-drop="${p.id}" aria-label="${t('pm.dropLabel', { name: p.title })}">${icon('trash-2')}${t('pm.drop')}</button>`}
+  </div>`;
+
+export async function myMapPage() {
+  const title = t('pm.title');
+  preloadMap();
+  const readState = () => {
+    const { loai = '', q = '', chon = '' } = parseHash().query;
+    return { kind: isPinKind(loai) ? loai : '', q: q.slice(0, 60).trim(), chon };
+  };
+  const init = readState();
+
+  return {
+    title, nav: 'living',
+    body: html`<div class="vm is-my-map"><h1 class="sr-only">${title}</h1>
+      <section class="vm-stage" aria-label="${title}">
+        <div class="vm-mapbox">
+          <div class="vm-map" data-map><p class="vm-wait" role="status">${t('state.loading')}</p></div>
+          <div class="vm-tools">
+            <button data-here>${icon('locate-fixed')}<span>${t('vm.nearMe')}</span></button>
+            <button data-whole aria-label="${t('area.all')}">${icon('map-pin')}<span>${t('area.all')}</span></button>
+            <button class="pm-fab" data-add>${icon('plus')}<span>${t('pm.add')}</span></button>
+          </div>
+          <div class="vm-bad" data-bad role="status" hidden></div>
+          <div class="vm-pick" data-chosen aria-live="polite" hidden></div>
+        </div>
+        <div class="vm-bar">
+          <button class="icon-btn vm-back" data-action="back" data-fallback="#/ban-do" aria-label="${t('action.back')}">${icon('chevron-left')}</button>
+          <form class="searchbar vm-search" role="search" data-pm-search>${icon('search')}<input type="search" name="q" value="${init.q}" placeholder="${t('pm.search')}" aria-label="${t('pm.search')}" autocomplete="off" maxlength="60"><button type="button" class="vm-x" data-x aria-label="${t('vm.clear')}" ${init.q ? '' : raw('hidden')}>${icon('x')}</button></form>
+        </div>
+        <div class="vm-tabs-row">${mapTabs('mine')}</div>
+        <nav class="vm-groups vm-chips" aria-label="${t('pm.filter')}" data-pm-chips></nav>
+        <p class="notice notice-warn vm-note" data-note role="status" hidden></p>
+      </section>
+      <div class="vm-sheet">
+        <section class="vm-side">
+          <div class="vm-head pm-head"><p class="bus-hint" data-count role="status"></p><button class="btn btn-small btn-primary" data-add>${icon('plus')}${t('pm.add')}</button></div>
+          ${notice(isDemo ? t('pm.demoNote') : t('pm.onlyHere'))}
+          <div data-list></div>
+        </section>
+      </div>
+    </div>`,
+    mount(root, signal) {
+      const $ = (s) => root.querySelector(s);
+      const mapBox = $('.vm-mapbox');
+      const stage = $('.vm-stage');
+      const bad = $('[data-bad]');
+      const note = $('[data-note]');
+      const chosenBox = $('[data-chosen]');
+      const chipsBox = $('[data-pm-chips]');
+      const listBox = $('[data-list]');
+      const countBox = $('[data-count]');
+      const form = $('[data-pm-search]');
+      const clearX = $('[data-x]');
+
+      let view = null;
+      let pins = listMyPins();
+      let found = [];
+      let chosen = init.chon;
+
+      const saveQuery = (more) => {
+        const s = { ...readState(), ...more };
+        replaceRoute(buildHash(PATH, { loai: s.kind, q: s.q, chon: s.chon }));
+      };
+
+      const say = (text) => {
+        note.hidden = !text;
+        note.innerHTML = text ? String(html`${icon('alert')}<span>${text}</span><button class="vm-x" data-close-note aria-label="${t('action.close')}">${icon('x')}</button>`) : '';
+      };
+
+      const room = () => ({ top: 120, bottom: chosenBox.hidden ? 60 : Math.min(200, chosenBox.offsetHeight + 50), left: 0 });
+
+      const paintChips = () => {
+        const { kind } = readState();
+        const counts = Object.fromEntries(PIN_KINDS.map((k) => [k.id, pins.filter((p) => p.kind === k.id).length]));
+        chipsBox.innerHTML = String(html`<button class="vm-group" data-kind="" aria-pressed="${String(!kind)}"><b>${t('pm.all', { n: pins.length })}</b></button>
+          ${PIN_KINDS.map((k) => html`<button class="vm-group is-${k.tone}" data-kind="${k.id}" aria-pressed="${String(kind === k.id)}"><i aria-hidden="true">${k.face}</i><b>${kindLabel(k.id)}${counts[k.id] > 0 ? ` (${counts[k.id]})` : ''}</b></button>`)}`);
+      };
+
+      const paintChosen = () => {
+        const p = found.find((x) => x.id === chosen);
+        chosenBox.hidden = !p;
+        stage.classList.toggle('has-pick', Boolean(p));
+        chosenBox.innerHTML = p ? String(pickCard(p)) : '';
+      };
+
+      const paintList = () => {
+        const { kind, q } = readState();
+        countBox.textContent = t('pm.count', { n: found.length, max: MAX_LOCAL_PINS });
+        if (!pins.length) {
+          listBox.innerHTML = String(emptyState({ iconName: 'map-pin', title: t('pm.empty'), text: t('pm.emptyText'), action: html`<button class="btn btn-primary" data-add>${icon('plus')}${t('pm.add')}</button>` }));
+          return;
+        }
+        if (!found.length) {
+          listBox.innerHTML = String(emptyState({ iconName: 'search', title: t('vm.noMatch'), text: t('pm.noMatch'), action: html`<button class="btn btn-quiet" data-clear>${t('vm.clearAll')}</button>` }));
+          return;
+        }
+        listBox.innerHTML = String(html`<div class="vm-list pm-list">${found.map((p) => pinCard(p, p.id === chosen))}</div>`);
+        if (kind || q) countBox.textContent = t('pm.filtered', { n: found.length, total: pins.length });
+      };
+
+      const update = ({ fit = false } = {}) => {
+        pins = listMyPins();
+        const { kind, q } = readState();
+        found = filterMyPins(pins, { kind, q });
+        if (chosen && !found.some((p) => p.id === chosen)) { chosen = ''; saveQuery({ chon: '' }); }
+        paintChips();
+        paintChosen();
+        paintList();
+        if (view) {
+          view.show(found.map(pinToMapItem), [], { q, pins: true });
+          if (chosen) view.pick(chosen, { move: fit });
+          else if (fit && found.length) view.fit();
+        }
+      };
+
+      const pick = (id, move = false) => {
+        chosen = id && found.some((p) => p.id === id) ? id : '';
+        saveQuery({ chon: chosen });
+        paintChosen();
+        paintList();
+        view?.pick(chosen || null, { move });
+      };
+
+      const tiles = (ok) => {
+        bad.hidden = ok;
+        bad.innerHTML = ok ? '' : String(html`${icon('wifi-off')}<span>${t(view ? 'vm.tilesBad' : 'vm.mapBad')}</span><button class="btn btn-small btn-quiet" data-map-retry>${t('action.retry')}</button>`);
+      };
+
+      async function start() {
+        try {
+          const made = await createMap($('[data-map]'), {
+            onPick: (id) => pick(id),
+            onTiles: tiles,
+            room,
+          });
+          if (!made || !mapBox.isConnected || signal.aborted) return;
+          view = made;
+          $('.vm-wait')?.remove();
+          view.show(found.map(pinToMapItem), [], { q: readState().q, pins: true });
+          if (here) view.here(here);
+          if (chosen) view.pick(chosen, { move: true });
+          else if (found.length) view.fit();
+        } catch (error) { console.error(error); if (mapBox.isConnected) tiles(false); }
+      }
+
+      const openPinForm = (existing = null) => {
+        if (!existing && pins.length >= MAX_LOCAL_PINS) {
+          toast(t('pm.err.full', { max: MAX_LOCAL_PINS }), 'error');
+          return;
+        }
+        const startAt = existing ? { lat: existing.lat, lng: existing.lng } : here ? { lat: here.lat, lng: here.lng } : null;
+        const pickedKind = existing?.kind ?? (readState().kind || 'luu-y');
+        const sheet = openSheet(t(existing ? 'pm.editTitle' : 'pm.addTitle'), html`<form class="form pm-form" novalidate data-pin-form>
+          <div class="field" data-field="pin" role="group" aria-label="${t('pm.location')}">
+            <span>${t('pm.location')}${star(t('form.required'))}</span>
+            <small>${t('pm.locationHint')}</small>
+            ${pinBox()}
+            <em class="error"></em>
+          </div>
+          <label class="field" data-field="title">
+            <span>${t('pm.name')}${star(t('form.required'))}</span>
+            <input name="title" maxlength="${MAX_TITLE}" autocomplete="off" value="${existing?.title ?? ''}" placeholder="${t('pm.namePh')}">
+            <em class="error"></em>
+          </label>
+          <div class="field" data-field="kind" role="group" aria-label="${t('pm.kindLabel')}">
+            <span>${t('pm.kindLabel')}</span>
+            <div class="pick-grid pm-kinds">${PIN_KINDS.map((k) => html`<label><input type="radio" name="kind" value="${k.id}" ${k.id === pickedKind ? 'checked' : ''}><span><i aria-hidden="true">${k.face}</i>${kindLabel(k.id)}</span></label>`)}</div>
+            <em class="error"></em>
+          </div>
+          <label class="field" data-field="note">
+            <span>${t('pm.note')}</span>
+            <textarea name="note" rows="3" maxlength="${MAX_NOTE}" placeholder="${t('pm.notePh')}">${existing?.note ?? ''}</textarea>
+            <em class="error"></em>
+          </label>
+          <label class="field" data-field="date">
+            <span>${t('pm.remind')}</span>
+            <input type="date" name="remindOn" value="${existing?.remindOn ?? ''}">
+            <em class="error"></em>
+          </label>
+          <p class="notice pm-privacy">${icon('lock')}<span><b>${t('pm.private')}.</b> ${t('pm.privateHint')}</span></p>
+          <em class="error" role="alert" data-problem></em>
+          <div class="btn-row sheet-stick">
+            <button type="button" class="btn btn-quiet" data-action="close-sheet">${t('action.close')}</button>
+            <button type="submit" class="btn btn-primary">${t(existing ? 'pm.saveEdit' : 'pm.save')}</button>
+          </div>
+        </form>`);
+
+        // mountPin dùng cùng createMap nên khi đóng bảng cần dựng lại bản đồ chính.
+        sheet.addEventListener('close', () => {
+          if (mapBox.isConnected && !signal.aborted) start();
+        }, { once: true });
+
+        const f = sheet.querySelector('[data-pin-form]');
+        const setErr = (name, text = '') => {
+          const box = f.querySelector(`[data-field=${name}]`);
+          if (!box) return;
+          box.querySelector('.error').textContent = text;
+          const ctl = box.querySelector('input, textarea');
+          if (ctl) setInvalid(ctl, Boolean(text));
+        };
+        const pin = mountPin(f, {
+          at: startAt,
+          onPut: () => setErr('pin'),
+          onError: (text) => setErr('pin', text),
+        });
+        f.querySelector('[name=title]').addEventListener('input', () => setErr('title'));
+        f.querySelector('[name=remindOn]').addEventListener('input', () => setErr('date'));
+
+        f.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const data = new FormData(f);
+          const spot = pin.at();
+          const titleVal = String(data.get('title') ?? '').trim();
+          const remindOn = String(data.get('remindOn') ?? '').trim();
+          setErr('pin'); setErr('title'); setErr('date');
+          f.querySelector('[data-problem]').textContent = '';
+
+          if (!spot) { setErr('pin', t('pm.err.pin')); return; }
+          if (!titleVal) { setErr('title', t('pm.err.title')); f.querySelector('[name=title]').focus(); return; }
+
+          const saved = saveMyPin({
+            id: existing?.id,
+            title: titleVal,
+            kind: String(data.get('kind') ?? 'luu-y'),
+            note: String(data.get('note') ?? ''),
+            lat: spot.lat,
+            lng: spot.lng,
+            remindOn,
+            sourceRef: existing?.sourceRef ?? '',
+          });
+          if (!saved.ok) {
+            if (saved.error === 'title') setErr('title', t('pm.err.title'));
+            else if (saved.error === 'pin') setErr('pin', t('pm.err.pin'));
+            else if (saved.error === 'date') setErr('date', t('pm.err.date'));
+            else f.querySelector('[data-problem]').textContent = t(saved.error === 'full' ? 'pm.err.full' : 'pm.err.storage', { max: MAX_LOCAL_PINS });
+            return;
+          }
+          chosen = saved.pin.id;
+          // Nếu đang lọc theo loại khác với ghim vừa lưu thì mở lại Tất cả để thấy ngay ghim mới.
+          if (readState().kind && readState().kind !== saved.pin.kind) saveQuery({ kind: '', chon: chosen });
+          else saveQuery({ chon: chosen });
+          update();
+          closeSheet();
+          toast(t(existing ? 'pm.updated' : 'pm.saved'));
+        });
+      };
+
+      const askDelete = (p) => {
+        const sheet = openSheet(t('pm.dropQ'), html`<p class="sheet-text">${t('pm.dropText', { name: p.title })}</p>
+          <div class="btn-row"><button type="button" class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button type="button" class="btn btn-danger" data-yes>${t('pm.drop')}</button></div>`);
+        sheet.querySelector('[data-yes]').addEventListener('click', () => {
+          deleteMyPin(p.id);
+          if (chosen === p.id) chosen = '';
+          saveQuery({ chon: chosen });
+          closeSheet();
+          update();
+          toast(t('pm.dropped'));
+        });
+      };
+
+      let timer;
+      const runSearch = () => {
+        const q = form.elements.q.value.trim();
+        clearX.hidden = !q;
+        saveQuery({ q });
+        update({ fit: Boolean(q) });
+      };
+      form.elements.q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 180); });
+      form.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(timer); runSearch(); form.elements.q.blur(); });
+      clearX.addEventListener('click', () => { form.elements.q.value = ''; runSearch(); form.elements.q.focus(); });
+
+      $('[data-here]').addEventListener('click', (e) => {
+        const b = e.currentTarget;
+        const fail = (key) => { b.disabled = false; say(t(key)); };
+        if (!navigator.geolocation) { fail('vm.noGeo'); return; }
+        b.disabled = true;
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+          b.disabled = false;
+          if (!mapBox.isConnected) return;
+          const at = { lat: coords.latitude, lng: coords.longitude };
+          if (!inMacao(at)) { fail('vm.outside'); return; }
+          here = at;
+          say('');
+          view?.here(at);
+          paintChosen();
+          paintList();
+        }, (error) => fail(error.code === 1 ? 'vm.denied' : 'vm.geoFailed'), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+      });
+
+      $('[data-whole]').addEventListener('click', () => { pick(null); view?.home(); });
+
+      $('.vm').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if ('add' in b.dataset) openPinForm(null);
+        else if ('kind' in b.dataset) { saveQuery({ kind: b.dataset.kind, chon: '' }); chosen = ''; update({ fit: true }); }
+        else if (b.dataset.pick) { pick(b.dataset.pick, true); window.scrollTo({ top: 0, behavior: 'instant' }); }
+        else if (b.dataset.go) { const p = pins.find((x) => x.id === b.dataset.go); if (p) openDirections({ lat: p.lat, lng: p.lng, name: p.title }); }
+        else if (b.dataset.edit) { const p = pins.find((x) => x.id === b.dataset.edit); if (p) openPinForm(p); }
+        else if (b.dataset.drop) { const p = pins.find((x) => x.id === b.dataset.drop); if (p) askDelete(p); }
+        else if ('unpick' in b.dataset) pick(null);
+        else if ('clear' in b.dataset) { form.elements.q.value = ''; clearX.hidden = true; saveQuery({ kind: '', q: '', chon: '' }); chosen = ''; update({ fit: true }); }
+        else if ('closeNote' in b.dataset) say('');
+        else if ('mapRetry' in b.dataset) { bad.hidden = true; if (view) view.retry(); else start(); }
+      });
+
+      update();
+      start();
+    },
+  };
+}
