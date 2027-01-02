@@ -385,7 +385,8 @@
 .bubble.is-mine .link-card { margin-left: auto; }
 
 /* Nhóm tương trợ (#/nhom, #/nhom/:id) */
-.grp-page, .grp-detail { max-width: 640px; margin-inline: auto; display: grid; gap: 12px; padding-bottom: 24px; }
+.grp-page, .grp-detail { max-width: 640px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 24px; }
+.grp-page .btn-small, .grp-detail .btn-small { max-width: 100%; white-space: normal; text-align: center; }
 .grp-search { margin: 0; }
 .grp-scope { display: flex; gap: 8px; flex-wrap: wrap; }
 .grp-scope .chip, .grp-chips .chip { min-height: 44px; font-size: 14px; }
@@ -394,7 +395,7 @@
 :root[data-dark] .grp-chips .chip[aria-pressed='true'], :root[data-dark] .grp-scope .chip[aria-pressed='true'] { color: #84ecc0; }
 .grp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .grp-head .bus-hint { margin: 0; }
-.grp-list, .grp-posts, .grp-meetups, .grp-pin-list { display: grid; gap: 10px; }
+.grp-list, .grp-posts, .grp-meetups, .grp-pin-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .grp-card { display: grid; gap: 8px; padding: 14px; color: inherit; text-decoration: none; }
 .grp-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .grp-face { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: var(--surface-2); }
@@ -404,7 +405,7 @@
 :root[data-dark] .grp-face { background: var(--surface-2); }
 .grp-card-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .grp-card-title b, .grp-card-title h2 { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
-.grp-card-title small { color: var(--text-2); font-size: 14px; }
+.grp-card-title small { color: var(--text-2); font-size: 14px; overflow-wrap: anywhere; }
 .grp-desc { margin: 0; color: var(--text-soft); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .grp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--text-2); font-size: 14px; }
 .grp-meta > span { display: inline-flex; align-items: center; gap: 4px; }
@@ -430,7 +431,7 @@
 .grp-tabs::-webkit-scrollbar { display: none; }
 .grp-tabs a { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 12px; border-bottom: 3px solid transparent; color: var(--text-2); font-size: 14.5px; font-weight: 600; white-space: nowrap; text-decoration: none; }
 .grp-tabs a[aria-current='true'] { border-color: var(--accent); color: var(--text); font-weight: 700; }
-.grp-body { display: grid; gap: 10px; }
+.grp-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .grp-composer { display: grid; gap: 8px; padding: 12px; }
 .grp-composer textarea { width: 100%; font-size: 16px; }
 .grp-composer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -446,13 +447,13 @@
 .grp-post-body { margin: 0; font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .grp-meetup { display: grid; gap: 8px; padding: 14px; }
 .grp-meetup.is-cancelled { opacity: .72; }
-.grp-meetup-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.grp-meetup-head b { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.grp-meetup-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.grp-meetup-head b { min-width: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
 .grp-meetup-meta { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; overflow-wrap: anywhere; }
 .grp-meetup-meta .icon { flex: none; width: 15px; height: 15px; color: var(--accent); }
 .grp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .grp-actions > * { min-height: 44px; flex: 0 1 auto; }
-.grp-map-wrap { display: grid; gap: 10px; }
+.grp-map-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .grp-mapbox { position: relative; height: 320px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
 .grp-pin-card { display: grid; gap: 8px; padding: 12px; }
 .grp-pin-main { display: flex; align-items: flex-start; gap: 10px; width: 100%; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }

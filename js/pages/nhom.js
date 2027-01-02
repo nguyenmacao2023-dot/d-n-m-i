@@ -4,7 +4,7 @@ import { html, raw, star, setInvalid } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { AREAS, areaName, isDemo, hasFeature } from '../core/config.js';
 import { buildHash, parseHash, replaceRoute, navigate, refresh } from '../core/router.js';
-import { formatDate, formatTime } from '../core/format.js';
+import { formatDateTime } from '../core/format.js';
 import { getUser } from '../services/session.js';
 import { PIN_KINDS, pinKind, MAX_TITLE, MAX_NOTE } from '../core/ban-do-ca-nhan.js';
 import {
@@ -30,7 +30,7 @@ const pinKindLabel = (id) => t(`pm.kind.${id}`);
 const formatWhen = (iso) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return `${formatDate(iso)} · ${formatTime(iso)}`;
+  return formatDateTime(iso);
 };
 const defaultMeetupInput = () => {
   const d = new Date(Date.now() + 2 * 3600000);
@@ -472,7 +472,7 @@ export async function groupDetailPage({ id }, query = {}) {
           lat: Number(p.lat),
           lng: Number(p.lng),
           area: p.area || '',
-          sourceRef: `#/nhom/${group.id}`,
+          sourceRef: `#/nhom/${group.id}?tab=${kind === 'meetup' ? 'hen-gap' : 'ban-do'}&muc=${rawId}`,
         });
         if (!res.ok) { toast(t(res.error === 'full' ? (res.mode === 'cloud' ? 'pm.err.fullCloud' : 'pm.err.full') : 'pm.err.storage', { max: res.max }), 'error'); return; }
         toast(t(res.already ? 'pm.savedLink' : 'pm.savedPlace'));
