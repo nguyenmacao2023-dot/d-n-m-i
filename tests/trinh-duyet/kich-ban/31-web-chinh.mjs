@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { WHO, TIN } from '../may-chu-gia.mjs';
 import { LIVE } from '../khung.mjs';
 
-const MISSING = /doc-giay|viet-thu|thuc[_-]don/;
+const MISSING = /room_record|room-records/;
 const QUICK = /quick_post|quick_draft/;
 const clean = (x, not = MISSING) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => not.test(r)), [], 'Lệnh mà database thật chưa có');
 /** [thẻ Đăng tin nhanh, câu nói về AI, ô đăng ẩn danh]. */
@@ -24,7 +24,7 @@ async function openOff(x, options) {
 export default [
   ['web chính: khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết', async (x) => {
     const page = await x.open('#/', { host: LIVE });
-    x.same([...await shown(page), await page.locator('#main .sen-giup a[data-sen-tile=post][href="#/dang-tin"]').count()], [0, 0, 0, 1], 'Trang Chợ: lối đăng tin cùng Sen nằm trong khối Sen giúp bạn');
+    x.same([...await shown(page), await page.locator('#main .sen-giup [data-sen-tile]').count()], [0, 0, 0, 4], 'Trang Chợ: khối Sen giúp bạn đủ bốn ô');
     for (const [hash, want] of [['#/viet-bai', [1, 0, 1]], ['#/de-xuat-dia-diem', [1, 0, 0]]]) { await x.go(page, hash); x.same(await shown(page), want, hash); }
     await x.go(page, '#/dang-tin');
     x.same(await shown(page), [0, 1, 0], 'Trang Đăng tin');
@@ -102,11 +102,15 @@ export default [
     const url = new URL((await asked).url());
     x.same([url.searchParams.get('provider'), url.searchParams.get('code_challenge_method')], ['facebook', 's256'], 'Chưa chuyển sang Facebook');
   }],
-  ['web chính: chưa bật Sauna, không có nút và mở thẳng địa chỉ cũng không ra', async (x) => {
+  ['web chính: đã bật Sauna trong bảng đủ loại, không nằm ở hàng ngoài và mở thẳng địa chỉ được', async (x) => {
     const page = await x.open('#/ban-do', { host: LIVE });
     await page.locator('[data-muc=nha-tro]').waitFor();
-    x.same(await page.locator('[data-muc=sauna], [data-group=sauna]').count(), 0, 'Web chính đã hiện Sauna');
+    x.same(await page.locator('.vm-chips [data-muc=sauna]').count(), 0, 'Không đặt nút Sauna ở hàng ngoài');
+    await page.click('[data-kinds]');
+    await page.locator('dialog[open] [data-kind=sauna]').waitFor();
     await x.go(page, '#/ban-do/sauna-cu-hanh');
-    x.ok(!(await page.locator('#main').innerText()).includes('巨亨'), 'Mở thẳng địa chỉ vẫn ra');
+    await page.locator('#main .law-title').filter({ hasText: 'Quầy Hăng' }).waitFor();
+    const text = await page.locator('#main').innerText();
+    x.ok(text.includes('巨亨桑拿') && text.includes(x.t('vm.saunaNote')), `Thiếu chữ đưa tài xế: ${text.slice(0, 400)}`);
   }],
 ];

@@ -2,7 +2,7 @@
 
 Sổ tay để làm: mỗi dòng một việc, làm xong gạch đi. Bảng gốc (thứ tự, tác động, vì sao) là mục 1 của [KNOWN_ISSUES.md](KNOWN_ISSUES.md); tệp này chỉ ghi cách làm, cờ nào mở ra tính năng gì, bài thử nào canh và lùi bằng gì.
 
-**Đang ở đâu (cập nhật 02/01/2027):** đã chạy xong toàn bộ 24 tệp SQL có sẵn trên bản thử lên Production (`oblkqkabncxrkmldsckv`), cài lại đủ Edge Functions (`dich-cong`, `video`, `push`, `dich`, `account`, `sen`, `viet-giup`, `viet-tin`, `van-phong`, `bao-chu`) và bật cả 13 cờ tương ứng trong `LIVE_READY` (`js/core/config.js`). Chi tiết ở [HANDOVER.md](HANDOVER.md). Chỉ còn lại các mục cần `ANTHROPIC_API_KEY` (`chupHieu`, `vietThu`, `thucDon`), `bienBanChung` (giao diện mức 2 chưa viết), secrets Telegram cho `bao-chu`, khóa TURN cho `turn`, và hai cờ giao diện `sauna`/`baoBao` (chủ dự án chọn giữ tắt).
+**Đang ở đâu (cập nhật 02/01/2027):** đã chạy xong toàn bộ SQL có sẵn trên bản thử và `thuc_don.sql` lên cả Staging (`orxwmpcytgmdqzpwbwqy`) và Production (`oblkqkabncxrkmldsckv`), cài đủ 14 Edge Functions (gồm `doc-giay`, `viet-thu`, `thuc-don` dùng khóa XAI247 `SEN_GPT_KEY`/`DEEPSEEK_API_KEY` khi chưa có `ANTHROPIC_API_KEY`), và bật `chupHieu`, `vietThu`, `thucDon`, `sauna` trong `LIVE_READY` (`js/core/config.js`). Chi tiết ở [HANDOVER.md](HANDOVER.md). Chỉ còn lại `bienBanChung` (giao diện mức 2 chưa viết), `baoBao` (cần người thật soát lời dặn bão số 8+), secrets Telegram cho `bao-chu`, và khóa TURN cho `turn`.
 
 **Máy làm việc không tự chạy được:**
 - Không có `bash`, `docker`, `psql` → `bash supabase/tests/run_local.sh` phải chạy trên máy khác, hoặc để GitHub Actions làm (`.github/workflows/kiem-thu.yml` có sẵn bước đó).

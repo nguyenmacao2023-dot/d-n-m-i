@@ -46,7 +46,7 @@ const FLAGS_NOT_FOR_SEN = {
   viTriNhanh: 'đã mở trên web chính; mục vi-tri-tin dạy cách gắn vị trí',
   banDoViet: 'đã mở trên web chính; mục ban-do dạy cách dùng bản đồ',
   giong: 'giọng đọc của Sen, không phải việc người dùng phải làm',
-  sauna: 'dữ liệu chưa mở, chưa có gì để dạy; mở thì bỏ dòng này và dạy Sen',
+  sauna: 'lớp 18+ chỉ hiện khi người xem tự chọn trong bảng đủ loại của Bản đồ; mục ban-do đã dạy bản đồ',
   luongThang: 'cách xếp lương trong danh sách, chưa mở; mở thì bỏ dòng này và dạy Sen',
   luaDao: 'kiểm tra lừa đảo, chưa mở vì chưa có database; mở thì bỏ dòng này và dạy Sen',
   ngonNguKhach: 'phần đếm ngôn ngữ của người xem trong báo cáo tuần, chạy ngầm; mục bao-cao-tuan dạy trang báo cáo',

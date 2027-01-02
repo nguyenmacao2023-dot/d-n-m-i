@@ -1,12 +1,15 @@
-// Phần chung của hai hàm doc-giay và viet-thu: xác thực người gọi, đếm lượt, và gọi THẲNG nhà cung cấp AI (Anthropic) bằng ANTHROPIC_API_KEY.
-// Cố ý không có đường rơi về nơi bán lại (XAI247): giấy tờ và thư có tên, số thẻ, nên chỉ đi tới một nơi đã ghi trong trang Quyền riêng tư.
+// Phần chung của các hàm doc-giay, viet-thu và thuc-don: xác thực người gọi, đếm lượt, và gọi AI.
+// Có ANTHROPIC_API_KEY thì gọi THẲNG Anthropic (không rơi về nơi khác); chưa có thì dùng khóa XAI247 chung với Sen/viet-tin (SEN_GPT_KEY, DEEPSEEK_API_KEY).
 // Không ghi nội dung, ảnh, mã người gọi vào nhật ký; lỗi chỉ ghi mã số.
 import Anthropic from "npm:@anthropic-ai/sdk";
 
-const URL_ = Deno.env.get("SUPABASE_URL") ?? "";
-const PUBLIC = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SECRET = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""; // chỉ để đếm lượt
-export const AI_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const env = (k) => Deno.env.get(k) ?? "";
+const URL_ = env("SUPABASE_URL");
+const PUBLIC = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? env("SUPABASE_ANON_KEY");
+const SECRET = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? env("SUPABASE_SERVICE_ROLE_KEY"); // chỉ để đếm lượt
+export const hasDirectKey = () => Boolean(env("ANTHROPIC_API_KEY"));
+export const hasAiKey = () => Boolean(env("ANTHROPIC_API_KEY") || env("SEN_GPT_KEY") || env("DEEPSEEK_API_KEY"));
+export const AI_KEY = env("ANTHROPIC_API_KEY") || env("SEN_GPT_KEY") || env("DEEPSEEK_API_KEY");
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 export const preflight = () => new Response(null, { status: 204, headers: CORS });
@@ -53,11 +56,79 @@ export async function readBody(req, maxBytes, keys) {
 export const macaoDay = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 
 /**
+ * Gọi qua XAI247 (khóa SEN_GPT_KEY hoặc DEEPSEEK_API_KEY, dùng chung với Sen/viet-tin).
+ * Với GPT: không gửi max_tokens hay thinking. Lỗi mô hình đầu thì tự chuyển sang mô hình dự phòng.
+ */
+async function askXai({ system, content, schema, wait, maxTokens = 8000 }) {
+  const base = (env("SEN_API_URL") || "https://xai247.xyz/v1").replace(/\/+$/, "");
+  const gptKey = env("SEN_GPT_KEY");
+  const xaiKey = env("DEEPSEEK_API_KEY");
+  const keyFor = (m) => (m.startsWith("gpt-") ? gptKey || xaiKey : xaiKey || gptKey);
+  const hasImages = content.some((b) => b.type === "image");
+  const primary = hasImages
+    ? (env("XAI_VISION_MODEL") || env("VIET_TIN_XAI_MODEL") || (gptKey ? "gpt-6.1-sol" : "minimax-m4"))
+    : (env("XAI_TEXT_MODEL") || (gptKey ? "gpt-6.1-sol" : "deepseek-v4.1-flash-1214"));
+  const fallback = hasImages
+    ? (primary.startsWith("gpt-") && xaiKey ? "minimax-m4" : !primary.startsWith("gpt-") && gptKey ? "gpt-6.1-sol" : "")
+    : (primary.startsWith("gpt-") && xaiKey ? "deepseek-v4.1-flash-1214" : !primary.startsWith("gpt-") && gptKey ? "gpt-6.1-sol" : "");
+  const candidates = [...new Set([primary, fallback].filter((m) => m && keyFor(m)))];
+  if (!candidates.length) throw new Failed("ai missing key");
+
+  const systemWithSchema = `${system}\n\nTrả về đúng một đối tượng JSON hợp lệ, không kèm markdown hay chữ thừa ngoài JSON, tuân thủ lược đồ JSON Schema sau:\n${JSON.stringify(schema)}`;
+  const userContent = hasImages
+    ? content.map((b) => (b.type === "image"
+      ? { type: "image_url", image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } }
+      : { type: "text", text: b.text }))
+    : content.map((b) => b.text).join("\n\n");
+
+  const end = Date.now() + wait;
+  let lastError = new Failed("ai failed");
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    const gpt = model.startsWith("gpt-");
+    const budget = i < candidates.length - 1 ? Math.max(1000, Math.round(wait * 0.6)) : Math.max(1000, end - Date.now());
+    try {
+      const res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${keyFor(model)}`, "content-type": "application/json" },
+        signal: AbortSignal.timeout(budget),
+        body: JSON.stringify({
+          model,
+          ...(gpt ? {} : { max_tokens: Math.min(maxTokens, 8000), thinking: { type: "disabled" } }),
+          response_format: { type: "json_object" },
+          messages: [{ role: "system", content: systemWithSchema }, { role: "user", content: userContent }],
+        }),
+      });
+      if (!res.ok) throw new Failed(`ai ${res.status}`);
+      const choice = (await res.json())?.choices?.[0];
+      if (choice?.finish_reason !== "stop") throw new Failed(`ai stop ${String(choice?.finish_reason ?? "").replace(/[^a-z_]/g, "").slice(0, 30)}`);
+      const raw = choice?.message?.content;
+      if (typeof raw !== "string") throw new Failed("ai shape");
+      const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      const jsonText = cleaned.startsWith("{") && cleaned.endsWith("}")
+        ? cleaned
+        : (() => { const a = cleaned.indexOf("{"); const b = cleaned.lastIndexOf("}"); return a >= 0 && b > a ? cleaned.slice(a, b + 1) : cleaned; })();
+      try { JSON.parse(jsonText); } catch { throw new Failed("ai shape"); }
+      return jsonText;
+    } catch (error) {
+      lastError = error instanceof Failed
+        ? error
+        : (error?.name === "TimeoutError" || error?.name === "AbortError")
+          ? new Failed("ai timeout")
+          : new Failed("ai failed");
+      if (i < candidates.length - 1) continue;
+    }
+  }
+  throw lastError;
+}
+
+/**
  * Một lượt hỏi, nhận về chữ JSON theo lược đồ. content: các khối { type: "text" } và { type: "image" }.
- * Một hạn chung cho cả lượt gọi lại của SDK. Trả lời bị cắt, bị từ chối hay sai lược đồ đều là hỏng.
+ * Có ANTHROPIC_API_KEY thì gọi thẳng Anthropic (không rơi về nơi khác). Chưa có thì gọi qua XAI247 bằng khóa chung với Sen/viet-tin.
  */
 export async function askDirect({ model, system, content, schema, wait, maxTokens = 8000 }) {
-  const client = new Anthropic({ apiKey: AI_KEY, timeout: wait, maxRetries: 1 });
+  if (!hasDirectKey()) return await askXai({ system, content, schema, wait, maxTokens });
+  const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY"), timeout: wait, maxRetries: 1 });
   const stop = new AbortController();
   let timer;
   const late = new Promise((_, reject) => { timer = setTimeout(() => { stop.abort(); reject(new Failed("ai timeout")); }, wait); });

@@ -2,13 +2,13 @@
 // rồi dịch tên món sang tiếng Việt, Trung giản thể, Anh, Indonesia, Filipino. Web cho chủ quán sửa và bắt bấm "Tôi đã kiểm" rồi mới lưu (supabase/proposals/thuc_don.sql).
 // Bắt buộc đăng nhập VÀ phải là chủ của cửa hàng gửi kèm (hỏi bảng stores bằng chính phiên của người gọi, RLS quyết định). Hàm này không ghi gì vào database.
 // Ảnh chỉ đi qua bộ nhớ của hàm tới nhà cung cấp AI rồi bỏ: không lưu vào kho, không ghi vào database, không ghi vào nhật ký.
-// Gọi THẲNG nhà cung cấp AI như doc-giay (phần chung _chung/truc-tiep.js); không có đường rơi về nơi bán lại.
-// Secret: ANTHROPIC_API_KEY. Mô hình: THUC_DON_MODEL, không đặt thì theo DOC_GIAY_MODEL rồi VIET_TIN_MODEL; cả ba đều trống thì báo chưa sẵn sàng (không ghi tên mô hình trong mã).
+// Có ANTHROPIC_API_KEY thì gọi THẲNG Anthropic (cần tên mô hình trong THUC_DON_MODEL, DOC_GIAY_MODEL hoặc VIET_TIN_MODEL); chưa có thì gọi qua XAI247 bằng khóa chung với Sen/viet-tin (phần chung _chung/truc-tiep.js).
+// Secret: ANTHROPIC_API_KEY hoặc SEN_GPT_KEY/DEEPSEEK_API_KEY. Mô hình gọi thẳng: THUC_DON_MODEL, không đặt thì theo DOC_GIAY_MODEL rồi VIET_TIN_MODEL.
 // Tùy chọn: THUC_DON_NGUOI (mỗi người mỗi ngày, mặc định 6), THUC_DON_DAILY (cả web mỗi ngày, mặc định 40).
 import { MAX_MENU_PHOTOS, MAX_ROWS, MAX_NAME, MENU_CURRENCIES, goodMenuPhoto, readMenu } from "../../../js/core/thuc-don.js";
-import { AI_KEY, Refuse, Failed, json, limit, caller, readBody, askDirect, serve } from "../_chung/truc-tiep.js";
+import { hasAiKey, hasDirectKey, Refuse, Failed, json, limit, caller, readBody, askDirect, serve } from "../_chung/truc-tiep.js";
 
-const MODEL = Deno.env.get("THUC_DON_MODEL") ?? Deno.env.get("DOC_GIAY_MODEL") ?? Deno.env.get("VIET_TIN_MODEL") ?? "";
+const directModel = () => Deno.env.get("THUC_DON_MODEL") ?? Deno.env.get("DOC_GIAY_MODEL") ?? Deno.env.get("VIET_TIN_MODEL") ?? "";
 const PER_USER = Number(Deno.env.get("THUC_DON_NGUOI")) || 6;
 const DAILY = Number(Deno.env.get("THUC_DON_DAILY")) || 40; // cả web một ngày: đọc ảnh đắt hơn chữ nhiều lần
 const MAX_BODY = 2200000; // hai ảnh đã thu nhỏ
@@ -64,7 +64,8 @@ serve("thuc-don", async (req: Request) => {
   if (!photos.every(goodMenuPhoto)) throw new Refuse(413, "bad_photo");
   const user = await caller(req);
   if (!await ownsStore(req, body.store, user)) throw new Refuse(403, "not_owner");
-  if (!AI_KEY || !MODEL) throw new Refuse(503, "not_ready");
+  const model = directModel();
+  if (!hasAiKey() || (hasDirectKey() && !model)) throw new Refuse(503, "not_ready");
   // Lượt riêng đếm trước, để một người không ăn hết phần chung.
   await limit(`thuc-don:${user}`, PER_USER);
   await limit("thuc-don-ca-web", DAILY);
@@ -76,7 +77,7 @@ serve("thuc-don", async (req: Request) => {
     }),
     { type: "text", text: `Hãy chép ${photos.length > 1 ? "các ảnh trên (các trang của cùng một thực đơn)" : "tờ thực đơn trong ảnh trên"} và dịch theo đúng các ô đã dặn.` },
   ];
-  const reply = await askDirect({ model: MODEL, system: SYSTEM, content, schema: SCHEMA, wait: WAIT, maxTokens: 12000 });
+  const reply = await askDirect({ model, system: SYSTEM, content, schema: SCHEMA, wait: WAIT, maxTokens: 12000 });
   const out = readMenu(reply);
   if (!out) throw new Failed("ai shape");
   return json(200, out);

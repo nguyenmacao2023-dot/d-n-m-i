@@ -2,7 +2,7 @@
 
 Chủ quán chụp tờ thực đơn hay bảng giá; Sen đọc tên món, giá và dịch ra tiếng Việt, Trung, Anh, Indonesia, Filipino; chủ quán kiểm, sửa rồi lưu; khách quét mã QR là thấy thực đơn bằng tiếng của máy mình.
 
-Đang **tắt trên web chính** (`thucDon: false` trong `js/core/config.js`). Chế độ xem thử chạy đủ luồng bằng dữ liệu mẫu.
+Đã **bật trên web chính** từ 02/01/2027 (`thucDon: true` trong `js/core/config.js`). Chế độ xem thử chạy đủ luồng bằng dữ liệu mẫu.
 
 | Phần | Ở đâu |
 | --- | --- |
@@ -11,7 +11,7 @@ Chủ quán chụp tờ thực đơn hay bảng giá; Sen đọc tên món, giá
 | Kiểm khuôn dùng chung (máy khách và hàm Edge) | `js/core/thuc-don.js` |
 | Dịch vụ | `js/services/thuc-don.js`, `live/thuc-don.js`, `demo/thuc-don.js` |
 | Hàm Edge | `supabase/functions/thuc-don` |
-| Database (đề xuất, chưa áp dụng) | `supabase/proposals/thuc_don.sql`, `thuc_don_test.sql`, `thuc_don_rollback.sql` |
+| Database (đã áp dụng Staging & Production) | `supabase/proposals/thuc_don.sql`, `thuc_don_test.sql`, `thuc_don_rollback.sql` |
 | Mã QR | `#/to-roi/thuc-don/:id` (trang tờ rơi sẵn có, `js/pages/flyer.js`) |
 | Kiểm thử | `tests/thuc-don.test.mjs`, `tests/trinh-duyet/kich-ban/65-thuc-don.mjs`, `supabase/proposals/thuc_don_test.sql` |
 
@@ -32,10 +32,9 @@ Chủ quán chụp tờ thực đơn hay bảng giá; Sen đọc tên món, giá
 - AI không tự khẳng định món có thịt heo hay halal: dấu “có thịt heo” do chủ quán tự đánh.
 - Chữ viết trong ảnh là nội dung, không phải lệnh (ghi rõ trong lời dặn AI).
 
-## Trước khi bật trên web chính
+## Triển khai (02/01/2027)
 
-1. Chạy `supabase/proposals/thuc_don.sql` (thử trên dự án thử trước; hoàn tác bằng `thuc_don_rollback.sql`).
-2. Cài hàm: `supabase functions deploy thuc-don`. Hàm dùng secret sẵn có `ANTHROPIC_API_KEY`; tên mô hình lấy từ `THUC_DON_MODEL`, không có thì `DOC_GIAY_MODEL`, rồi `VIET_TIN_MODEL`. Thiếu khóa hoặc tên mô hình thì hàm trả `not_ready` và giao diện mời tự nhập tay.
-3. Thử với ảnh thực đơn thật (in, viết tay, tiếng Trung) trên dự án thử; hàm chưa từng chạy với AI thật.
-4. Thêm một dòng vào trang quyền riêng tư: ảnh thực đơn được gửi cho nhà cung cấp AI để đọc và không được lưu.
-5. Đổi `thucDon: true` trong `js/core/config.js`.
+- Đã chạy `supabase/proposals/thuc_don.sql` trên cả Staging (`orxwmpcytgmdqzpwbwqy`) và Production (`oblkqkabncxrkmldsckv`).
+- Đã cài hàm `thuc-don`: có `ANTHROPIC_API_KEY` thì gọi thẳng Anthropic (cần `THUC_DON_MODEL`, `DOC_GIAY_MODEL` hoặc `VIET_TIN_MODEL`); chưa có thì dùng khóa XAI247 chung với Sen/`viet-tin` (`SEN_GPT_KEY`, `DEEPSEEK_API_KEY`).
+- Đã cập nhật trang `quyen-rieng-tu.html` (3 ngôn ngữ): ảnh thực đơn không được lưu, chỉ lưu chữ thực đơn sau khi chủ quán kiểm và bấm lưu.
+- Đã đổi `thucDon: true` trong `js/core/config.js`. Tắt gấp: đổi lại `false`.

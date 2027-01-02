@@ -10,7 +10,7 @@ export const paperOn = () => isDemo || hasFeature('chupHieu');
 export const letterOn = () => isDemo || hasFeature('vietThu');
 
 // Mã người đã đồng ý gửi ảnh cho AI, để người dùng chung máy phải tự đồng ý lại. Đổi nơi nhận ảnh thì đổi tên khóa này để hỏi lại mọi người.
-const CONSENT = 'chup-dong-y-anthropic';
+const CONSENT = 'chup-dong-y-xai';
 export const hasConsent = (userId) => Boolean(userId) && readStore(CONSENT, null) === userId;
 export const setConsent = (userId) => writeStore(CONSENT, userId);
 

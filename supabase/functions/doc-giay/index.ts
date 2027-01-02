@@ -1,10 +1,10 @@
 // Edge Function "doc-giay" ("Chụp là hiểu"): người dùng chụp 1–3 ảnh một tờ giấy (thư cơ quan, hợp đồng, bảng lương, nhãn thuốc…), AI đọc rồi nói bằng tiếng của họ: giấy gì, cần làm gì, hạn nào, cẩn thận điều gì.
 // Bắt buộc đăng nhập. Ảnh chỉ đi qua bộ nhớ của hàm này tới nhà cung cấp AI rồi bỏ: không lưu vào kho, không ghi vào database, không ghi vào nhật ký.
-// Chỉ gọi THẲNG Anthropic (đường chính của viet-tin). Không có ANTHROPIC_API_KEY thì báo chưa sẵn sàng; KHÔNG rơi về nơi bán lại, vì giấy tờ có tên và số thẻ.
-// Secret: ANTHROPIC_API_KEY. Tùy chọn: DOC_GIAY_MODEL (không đặt thì theo VIET_TIN_MODEL), DOC_GIAY_NGUOI (mỗi người mỗi ngày, mặc định 5), DOC_GIAY_DAILY (cả web mỗi ngày, mặc định 60).
+// Có ANTHROPIC_API_KEY thì gọi THẲNG Anthropic (không rơi về nơi khác); chưa có thì gọi qua XAI247 bằng khóa chung với Sen/viet-tin (SEN_GPT_KEY hoặc DEEPSEEK_API_KEY).
+// Secret: ANTHROPIC_API_KEY hoặc SEN_GPT_KEY/DEEPSEEK_API_KEY. Tùy chọn: DOC_GIAY_MODEL (không đặt thì theo VIET_TIN_MODEL), DOC_GIAY_NGUOI (mỗi người mỗi ngày, mặc định 5), DOC_GIAY_DAILY (cả web mỗi ngày, mặc định 60).
 // Đổi nơi gọi thì sửa cả câu xin phép (chup.askText), tên khóa đồng ý trong js/services/giay.js và trang Quyền riêng tư. Xem docs/CHUP-LA-HIEU.md.
 import { ANSWER_LANGS, PAPER_KINDS, MAX_PHOTOS, goodPhoto, cleanChoices, readPaper } from "../../../js/core/doc-giay.js";
-import { AI_KEY, Refuse, Failed, json, limit, caller, readBody, askDirect, macaoDay, serve } from "../_chung/truc-tiep.js";
+import { hasAiKey, Refuse, Failed, json, limit, caller, readBody, askDirect, macaoDay, serve } from "../_chung/truc-tiep.js";
 
 const MODEL = Deno.env.get("DOC_GIAY_MODEL") ?? Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
 const PER_USER = Number(Deno.env.get("DOC_GIAY_NGUOI")) || 5;
@@ -58,7 +58,7 @@ serve("doc-giay", async (req: Request) => {
   if (!photos.length || photos.length > MAX_PHOTOS || !offices || !laws || typeof body.to !== "string" || !Object.hasOwn(ANSWER_LANGS, body.to)) throw new Refuse(400, "bad_request");
   if (!photos.every(goodPhoto)) throw new Refuse(413, "bad_photo");
   const user = await caller(req);
-  if (!AI_KEY) throw new Refuse(503, "not_ready");
+  if (!hasAiKey()) throw new Refuse(503, "not_ready");
   // Lượt riêng đếm trước, để một người không ăn hết phần chung.
   await limit(`doc-giay:${user}`, PER_USER);
   await limit("doc-giay-ca-web", DAILY);

@@ -1,12 +1,12 @@
 // Edge Function "viet-thu" ("Viết giúp thư"): người dùng chọn loại thư đơn giản và kể bằng tiếng của mình; AI soạn thư tiếng Trung (phồn thể hoặc giản thể) kèm bản dịch lại để họ hiểu mình gửi gì.
 // Đây là thư thường, không phải đơn khiếu nại pháp lý: việc pháp lý thì hàm trả tu_choi "phap_ly" và web dẫn tới trang cơ quan, Pháp luật.
-// Không dùng lại viet-giup: hàm đó chỉ viết tin rao (danh mục, giá, khu vực) và đi qua nơi bán lại. Thư có tên người, tên chủ, nên hàm này chỉ gọi THẲNG Anthropic, như doc-giay; không có đường rơi về nơi khác.
+// Không dùng lại viet-giup: hàm đó chỉ viết tin rao (danh mục, giá, khu vực). Có ANTHROPIC_API_KEY thì gọi THẲNG Anthropic; chưa có thì gọi qua XAI247 bằng khóa chung với Sen/viet-tin (SEN_GPT_KEY hoặc DEEPSEEK_API_KEY).
 // Số điện thoại, số tài khoản được cất lại trước khi gửi ([#1], [#2]…) rồi đặt vào thư; AI không thấy các số đó. Không lưu, không ghi nội dung vào nhật ký.
-// Secret: ANTHROPIC_API_KEY. Tùy chọn: VIET_THU_MODEL (không đặt thì theo VIET_TIN_MODEL), VIET_THU_NGUOI (mỗi người mỗi ngày, mặc định 10), VIET_THU_DAILY (cả web mỗi ngày, mặc định 150).
+// Secret: ANTHROPIC_API_KEY hoặc SEN_GPT_KEY/DEEPSEEK_API_KEY. Tùy chọn: VIET_THU_MODEL (không đặt thì theo VIET_TIN_MODEL), VIET_THU_NGUOI (mỗi người mỗi ngày, mặc định 10), VIET_THU_DAILY (cả web mỗi ngày, mặc định 150).
 // Đổi nơi gọi thì sửa cả câu ghi dưới ô nhập (thu.sendNote) và trang Quyền riêng tư. Xem docs/CHUP-LA-HIEU.md.
 import { ANSWER_LANGS } from "../../../js/core/doc-giay.js";
 import { LETTER_KINDS, SCRIPTS, MIN_STORY, MAX_STORY, tuck, readLetter } from "../../../js/core/viet-thu.js";
-import { AI_KEY, Refuse, Failed, json, limit, caller, readBody, askDirect, macaoDay, serve } from "../_chung/truc-tiep.js";
+import { hasAiKey, Refuse, Failed, json, limit, caller, readBody, askDirect, macaoDay, serve } from "../_chung/truc-tiep.js";
 
 const MODEL = Deno.env.get("VIET_THU_MODEL") ?? Deno.env.get("VIET_TIN_MODEL") ?? "claude-opus-5-6";
 const PER_USER = Number(Deno.env.get("VIET_THU_NGUOI")) || 10;
@@ -52,7 +52,7 @@ serve("viet-thu", async (req: Request) => {
   if (!LETTER_KINDS.includes(body.kind) || !SCRIPTS.includes(body.script) || typeof body.to !== "string" || !Object.hasOwn(ANSWER_LANGS, body.to) || story.length < MIN_STORY) throw new Refuse(400, "bad_request");
   if (story.length > MAX_STORY) throw new Refuse(413, "too_long");
   const user = await caller(req);
-  if (!AI_KEY) throw new Refuse(503, "not_ready");
+  if (!hasAiKey()) throw new Refuse(503, "not_ready");
   await limit(`viet-thu:${user}`, PER_USER);
   await limit("viet-thu-ca-web", DAILY);
 

@@ -190,14 +190,16 @@ export default [
     x.same(await names(guest), ['Phở bò tái', 'Bún chả Hà Nội', 'Cơm gà', 'Cà phê sữa đá'], 'bốn món như mẫu đã duyệt');
     x.same(await guest.evaluate(sideways), [], '360px không tràn ngang');
   }],
-  ['Thực đơn: web chính chưa bật cờ thì không có trang, không có lối vào, trang cửa hàng không gọi bảng thuc_don', async (x) => {
+  ['Thực đơn: web chính đã bật cờ nên hiện trang thực đơn, khối ở trang cửa hàng và lối vào', async (x) => {
+    store(x);
     const page = await x.open(XEM, { host: LIVE, user: WHO.quan });
-    await page.getByText(x.t('page.notFound')).first().waitFor();
+    await page.locator('[data-menu]').waitFor();
+    x.same(await page.locator('[data-menu]').count(), 1, 'trang thực đơn đã mở trên web chính');
     const shop = await x.open(`#/cua-hang/${STORE}`, { host: LIVE, user: WHO.quan });
-    await shop.locator('h1').first().waitFor();
-    x.same(await shop.locator('[data-store-menu], a[href*="thuc-don"]').count(), 0, 'trang cửa hàng không có khối thực đơn');
+    await shop.locator('[data-store-menu]').waitFor();
+    x.same(await shop.locator(`[data-store-menu] a[href="${XEM}"]`).count(), 1, 'trang cửa hàng có khối thực đơn');
     const all = await x.open('#/danh-muc', { host: LIVE, user: WHO.quan });
     await all.locator('a.func').first().waitFor();
-    x.same(await all.locator('a[href="#/thuc-don"]').count(), 0, 'Tất cả chức năng không có ô Thực đơn');
+    x.same(await all.locator('a[href="#/thuc-don"]').count(), 1, 'Tất cả chức năng có ô Thực đơn');
   }],
 ];

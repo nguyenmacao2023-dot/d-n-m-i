@@ -28,18 +28,18 @@ export default [
     await page.click('#sheet [data-sen=talk]');
     await page.locator('#sheet .sen-stage').waitFor();
   }],
-  ['web chính: việc chưa bật cờ thì ẩn ở bảng, ở trang Chợ và ở Đời sống; xem thử thì thấy đủ', async (x) => {
+  ['web chính: khối Sen giúp bạn, bảng mở từ mèo nổi và Đời sống hiện đủ việc đã bật; xem thử thấy đủ bốn ô', async (x) => {
     const page = await x.open('#/', { host: LIVE, user: WHO.minh });
     await page.locator('#main .big-tiles').waitFor();
-    x.same(await tiles(page, '.sen-giup'), ['dich', 'talk', 'post'], 'Việc mới chưa bật: khối còn Nói hộ, Hỏi Sen và Sen viết tin');
+    x.same(await tiles(page, '.sen-giup'), ['chup', 'thu', 'dich', 'talk'], 'Web chính: đủ bốn ô Chụp, Viết thư, Nói hộ, Hỏi Sen');
     x.same(await page.locator('#main .qk.is-sen').count(), 0, 'Thẻ Đăng tin cùng Sen đã bỏ');
     await page.click('.sen-pet');
     await page.locator('#sheet[open] .sen-row').first().waitFor();
-    x.same(await page.locator('#sheet .sen-row').evaluateAll((all) => all.map((e) => e.dataset.sen).filter((k) => ['chup', 'thu'].includes(k))), [], 'Việc chưa bật cờ lọt vào bảng');
+    x.same(await page.locator('#sheet .sen-row').evaluateAll((all) => all.map((e) => e.dataset.sen)), ['chup', 'thu', 'dich', 'talk', 'post'], 'Bảng Sen có đủ năm việc');
     x.ok(await page.locator('#sheet [data-sen=talk]').count(), 'Hỏi Sen luôn có');
     await page.keyboard.press('Escape');
     await x.go(page, '#/song-o-macao');
-    x.same(await tiles(page, '.gem-group'), ['dich'], 'Đời sống: chỉ có Nói hộ, việc chưa bật cờ thì ẩn');
+    x.same(await tiles(page, '.gem-group:last-of-type'), ['chup', 'thu', 'dich'], 'Đời sống: đủ ba việc Chụp, Viết thư, Nói hộ');
     const demo = await x.open('#/', { host: LIVE, store: { demo: true, session: 'demo-user' } });
     await demo.locator('#main .sen-giup').waitFor();
     x.same(await tiles(demo, '.sen-giup'), ['chup', 'thu', 'dich', 'talk'], 'Xem thử: đủ bốn ô');

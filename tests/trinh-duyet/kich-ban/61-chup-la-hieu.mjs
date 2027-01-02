@@ -172,16 +172,17 @@ export default [
     x.same(asked(x, 'letter').length, before, 'khách chưa gửi gì');
   }],
 
-  ['Chụp là hiểu, Viết giúp thư: web chính chưa bật cờ thì chưa có trang; xem thử chỉ có kết quả mẫu', async (x) => {
+  ['Chụp là hiểu, Viết giúp thư: web chính đã bật cờ nên mở được trang; xem thử chỉ có kết quả mẫu', async (x) => {
     const demo = await x.open('#/chup-la-hieu', { store: { demo: true } });
     await read(x, demo);
     await demo.locator('[data-result]').waitFor();
     x.ok((await demo.locator('#main').innerText()).includes(x.t('chup.sample')), 'ghi rõ là kết quả mẫu');
     x.same(asked(x, 'paper').length, 0, 'xem thử không gọi máy chủ');
-    for (const hash of ['#/chup-la-hieu', '#/viet-thu']) {
-      const live = await x.open(hash, { host: LIVE, user: WHO.minh });
-      await live.getByText(x.t('page.notFound')).first().waitFor();
-      x.same(await live.locator('[data-stage], [data-letter-form]').count(), 0, `${hash} chưa mở trên web chính`);
-    }
+    const paper = await x.open('#/chup-la-hieu', { host: LIVE, user: WHO.minh });
+    await paper.locator('[data-stage]').waitFor();
+    x.same(await paper.locator('[data-stage]').count(), 1, '#/chup-la-hieu đã mở trên web chính');
+    const letter = await x.open('#/viet-thu', { host: LIVE, user: WHO.minh });
+    await letter.locator('[data-letter-form]').waitFor();
+    x.same(await letter.locator('[data-letter-form]').count(), 1, '#/viet-thu đã mở trên web chính');
   }],
 ];

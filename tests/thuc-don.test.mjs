@@ -146,9 +146,9 @@ test('dữ liệu mẫu của chế độ xem thử đi qua đúng bộ kiểm, 
   assert.equal(await demo.get('quan-khong-co'), null);
 });
 
-test('cờ thucDon đang tắt trên web chính; trang và lối vào đi theo cờ; chữ AI không bao giờ qua raw()', async () => {
+test('cờ thucDon đã bật trên web chính; trang và lối vào đi theo cờ; chữ AI không bao giờ qua raw()', async () => {
   const { hasFeature } = await import('../js/core/config.js');
-  assert.equal(hasFeature('thucDon', 'live'), false);
+  assert.equal(hasFeature('thucDon', 'live'), true);
   assert.equal(hasFeature('thucDon', 'staging'), true);
   const routes = read('js/main.js').split('\n').filter((l) => l.includes("route('") && l.includes('thuc-don'));
   assert.ok(routes.length === 3 && routes.every((l) => l.startsWith("if (isDemo || hasFeature('thucDon')) route('")), 'ba trang đều theo cờ');
@@ -170,10 +170,15 @@ await import('../supabase/functions/thuc-don/index.ts');
 const [thucDon] = handlers;
 
 const STORE = '00000000-0000-4000-8000-000000000201';
-let asked = []; let throttle = () => true; let owns = true;
+let asked = []; let throttle = () => true; let owns = true; let xaiReply = null; let xaiCalls = [];
 globalThis.fetch = async (url, options = {}) => {
   const u = new URL(url);
   asked.push({ host: u.host, path: u.pathname, search: u.search, body: options.body, auth: options.headers?.Authorization });
+  if (xaiReply && u.host === 'xai247.xyz' && u.pathname === '/v1/chat/completions') {
+    const parsed = JSON.parse(options.body);
+    xaiCalls.push({ body: parsed, headers: options.headers });
+    return xaiReply(parsed, options.headers);
+  }
   if (u.host !== 'db') throw new Error(`gọi ra ngoài: ${u.host}`);
   if (u.pathname === '/auth/v1/user') return options.headers.Authorization === 'Bearer tot' ? Response.json({ id: 'nguoi-1' }) : new Response('{}', { status: 401 });
   if (u.pathname === '/rest/v1/stores') return Response.json(owns ? [{ id: STORE }] : []);
@@ -181,11 +186,12 @@ globalThis.fetch = async (url, options = {}) => {
   return new Response('{}', { status: 404 });
 };
 const reply = (data, stop_reason = 'end_turn') => ({ stop_reason, content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data) }] });
+const xaiJson = (data, finish_reason = 'stop') => Response.json({ choices: [{ finish_reason, message: { content: typeof data === 'string' ? data : JSON.stringify(data) } }] });
 const PHOTO = 'data:image/jpeg;base64,/9j/ANHTHUCDON';
 const SECRET_TEXT = 'MON BI MAT 1234567';
 const body = (change = {}) => ({ photos: [PHOTO], store: STORE, ...change });
 const post = (data, token = 'tot') => thucDon(new Request('http://fn', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: typeof data === 'string' ? data : JSON.stringify(data) }));
-const start = (t) => { asked = []; globalThis.tdCalls.length = 0; throttle = () => true; owns = true; return t.mock.method(console, 'error', () => {}); };
+const start = (t) => { asked = []; xaiCalls = []; xaiReply = null; globalThis.tdCalls.length = 0; throttle = () => true; owns = true; return t.mock.method(console, 'error', () => {}); };
 
 test('thuc-don: trả danh sách đã kiểm, đánh dấu dòng chưa chắc, chỉ gọi nhà cung cấp trực tiếp, không lưu gì', async (t) => {
   const log = start(t);
@@ -258,11 +264,70 @@ test('thuc-don: chưa đăng nhập, không phải chủ quán, hết lượt, �
   assert.equal(globalThis.tdCalls.length, 0);
 });
 
-test('thuc-don: chưa có khóa hoặc chưa đặt tên mô hình thì báo chưa sẵn sàng; mã không ghi tên mô hình, không gọi nơi bán lại', () => {
+test('thuc-don: chưa có khóa hoặc gọi thẳng thiếu tên mô hình thì báo chưa sẵn sàng; mã không ghi tên mô hình, không lưu DB', () => {
   const code = read('supabase/functions/thuc-don/index.ts');
-  assert.match(code, /if \(!AI_KEY \|\| !MODEL\) throw new Refuse\(503, "not_ready"\)/);
+  assert.match(code, /if \(!hasAiKey\(\) \|\| \(hasDirectKey\(\) && !model\)\) throw new Refuse\(503, "not_ready"\)/);
   const bare = code.replace(/\/\/.*$/gm, '');
-  assert.ok(!/xai247|XAI|openai/i.test(bare), 'không được gọi nơi bán lại');
   assert.ok(!/claude-|gpt-|gemini/i.test(code), 'không ghi tên mô hình AI trong mã');
   assert.ok(!/storage\/v1|\.insert\(|method: "(PUT|PATCH|DELETE)"/.test(bare), 'hàm không lưu ảnh, không ghi database');
+});
+
+test('thuc-don: thiếu ANTHROPIC_API_KEY và THUC_DON_MODEL vẫn chạy qua XAI247 (GPT rồi rơi về minimax-m4)', async (t) => {
+  const saved = { ...env };
+  try {
+    delete env.ANTHROPIC_API_KEY;
+    delete env.THUC_DON_MODEL;
+    env.SEN_GPT_KEY = 'gpt-k';
+    env.DEEPSEEK_API_KEY = 'ds-k';
+
+    start(t);
+    xaiReply = () => xaiJson(ai([mon({ ten: 'Phở tái' })]));
+    const res = await post(body());
+    assert.equal(res.status, 200);
+    const out = await res.json();
+    assert.equal(out.rows[0].n, 'Phở tái');
+    assert.equal(globalThis.tdCalls.length, 0);
+    assert.equal(xaiCalls.length, 1);
+    assert.equal(xaiCalls[0].headers.authorization, 'Bearer gpt-k');
+    assert.equal(xaiCalls[0].body.model, 'gpt-6.1-sol');
+    assert.equal('max_tokens' in xaiCalls[0].body, false);
+    assert.equal('thinking' in xaiCalls[0].body, false);
+    assert.equal(xaiCalls[0].body.response_format.type, 'json_object');
+
+    start(t);
+    xaiReply = (reqBody) => (reqBody.model === 'gpt-6.1-sol'
+      ? new Response('err', { status: 500 })
+      : xaiJson('```json\n' + JSON.stringify(ai([mon({ ten: 'Bún bò' })])) + '\n```'));
+    const fb = await post(body());
+    assert.equal(fb.status, 200);
+    assert.equal((await fb.json()).rows[0].n, 'Bún bò');
+    assert.deepEqual(xaiCalls.map((c) => c.body.model), ['gpt-6.1-sol', 'minimax-m4']);
+    assert.equal(xaiCalls[1].headers.authorization, 'Bearer ds-k');
+    assert.deepEqual(xaiCalls[1].body.thinking, { type: 'disabled' });
+    assert.ok(xaiCalls[1].body.max_tokens > 0);
+  } finally {
+    for (const k of Object.keys(env)) delete env[k];
+    Object.assign(env, saved);
+    xaiReply = null;
+  }
+});
+
+test('thuc-don: hết tất cả khóa AI hoặc gọi thẳng thiếu tên mô hình thì trả 503 not_ready', async (t) => {
+  const saved = { ...env };
+  try {
+    start(t);
+    delete env.ANTHROPIC_API_KEY;
+    delete env.SEN_GPT_KEY;
+    delete env.DEEPSEEK_API_KEY;
+    let res = await post(body());
+    assert.deepEqual([res.status, await res.json()], [503, { error_code: 'not_ready' }]);
+
+    env.ANTHROPIC_API_KEY = 'khoa-thu';
+    delete env.THUC_DON_MODEL;
+    res = await post(body());
+    assert.deepEqual([res.status, await res.json()], [503, { error_code: 'not_ready' }]);
+  } finally {
+    for (const k of Object.keys(env)) delete env[k];
+    Object.assign(env, saved);
+  }
 });
