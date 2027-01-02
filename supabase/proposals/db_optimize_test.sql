@@ -2,7 +2,7 @@
 reset role; select set_config('request.jwt.claim.sub', '', false); truncate t.log; delete from private.throttle;
 
 -- 1. Chỉ mục khóa ngoại và truy vấn nóng.
-select t.is('đủ 7 chỉ mục tối ưu', (
+select t.is('đủ 6 chỉ mục tối ưu mới', (
   select count(*) from pg_indexes
   where (schemaname, indexname) in (
     ('public', 'quick_posts_user_idx'),
@@ -10,10 +10,9 @@ select t.is('đủ 7 chỉ mục tối ưu', (
     ('private', 'press_log_post_idx'),
     ('private', 'voice_use_user_idx'),
     ('public', 'listings_job_pay_month_idx'),
-    ('private', 'near_ends_idx'),
     ('private', 'office_checks_sent_idx')
   )
-) = 7);
+) = 6);
 
 -- 2. Không còn chồng chéo policy SELECT trên listing_images, store_categories, reports.
 select t.is('listing_images chỉ có đúng 1 policy SELECT', (
@@ -73,7 +72,7 @@ select public.save_store(t.id('oa-shop'), t.shop());
 insert into public.reports (reporter_id, target_type, target_id, reason) values (t.id('OA'), 'profile', t.id('OB'), 'spam');
 
 reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
-select t.is('khách không đọc được reports', (select count(*) from public.reports where target_id = t.id('OB')) = 0);
+select t.is('khách không đọc được reports', t.code('select count(*) from public.reports') = '42501');
 
 select t.login('OB');
 select t.is('người khác không đọc được reports của OA', (select count(*) from public.reports where reporter_id = t.id('OA')) = 0);

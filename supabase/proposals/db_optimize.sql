@@ -7,7 +7,6 @@ begin;
 create index if not exists quick_posts_user_idx on public.quick_posts (user_id) where user_id is not null;
 create index if not exists saved_searches_notice_idx on public.saved_searches (notice_id) where notice_id is not null;
 create index if not exists press_log_post_idx on private.press_log (post_id) where post_id is not null;
-create index if not exists near_ends_idx on private.near (ends_at);
 create index if not exists office_checks_sent_idx on private.office_checks (sent_at desc, id desc);
 
 do $$

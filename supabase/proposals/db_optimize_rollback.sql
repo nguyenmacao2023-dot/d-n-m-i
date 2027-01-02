@@ -47,7 +47,6 @@ create policy "listing owner manages images" on public.listing_images for all
 drop index if exists public.listings_job_pay_month_idx;
 drop index if exists private.voice_use_user_idx;
 drop index if exists private.office_checks_sent_idx;
-drop index if exists private.near_ends_idx;
 drop index if exists private.press_log_post_idx;
 drop index if exists public.saved_searches_notice_idx;
 drop index if exists public.quick_posts_user_idx;
