@@ -100,11 +100,12 @@ export const moveInText = (day) => day && (day <= macaoToday() ? t('room.now') :
 // Việc làm và Tìm trọ: người xem so theo vài thông tin cố định, nên nêu thành nhãn thay cho đoạn mô tả.
 const FACTS = {
   'viec-lam': (a) => [['user', a.jobKind === 'Tìm việc' && t('job.seeker')], ['clock', term(a.jobType)], ['utensils', a.board && a.board !== 'Không bao' && term(a.board)]],
-  'tim-tro': (a) => (a.roomKind === 'Cần thuê' ? [['user', t('room.wanted')], ['house', term(a.roomType)], ['calendar', a.wantFrom && t('room.wantFrom', { date: formatDate(a.wantFrom) })], ['users', a.wantPeople && t('room.wantPeople', { n: formatNumber(a.wantPeople) })]] : [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]]),
+  'tim-tro': (a) => (a.roomKind === 'Cần thuê' ? [['house', term(a.roomType)], ['users', a.wantPeople && t('room.wantPeople', { n: formatNumber(a.wantPeople) })], ['calendar', a.wantFrom && t('room.wantFrom', { date: formatDate(a.wantFrom) })]] : [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]]),
 };
 function rowFacts(l) {
   const [first, ...rest] = FACTS[l.category](l.attributes);
-  const facts = [first, ['map-pin', l.store && shortAreaName(l.area)], ...rest].filter(([, text]) => text);
+  // Chỉ giữ 3 nhãn đầu cho thẻ gọn, không kín chip; đủ chi tiết xem trong trang tin.
+  const facts = [first, ['map-pin', l.store && shortAreaName(l.area)], ...rest].filter(([, text]) => text).slice(0, 3);
   return html`<ul class="row-facts">${facts.map(([name, text]) => html`<li>${name && icon(name)}<span>${text}</span></li>`)}</ul>`;
 }
 
@@ -208,6 +209,8 @@ export function skeleton(path = '') {
 
 /** Nút chuông; số chưa đọc do main.js điền. */
 export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('m-bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
+/** Nút tin nhắn ở đầu trang; số tin nhắn chưa đọc do main.js điền. */
+export const chatButton = () => html`<a class="icon-btn chat-btn" href="#/tai-khoan/tin-nhan">${icon('m-chat')}<span class="sr-only">${t('account.messages')}</span><b class="count" data-chat-unread hidden></b></a>`;
 /** Phần nội dung phụ tải sau khi trang đã hiện. */
 export const laterBox = (name) => html`<div data-later="${name}"></div>`;
 /** box: ô lấy lúc trang vừa mở. Trang đã đổi thì ô không còn, dữ liệu về muộn không được vẽ vào trang mới. */

@@ -5,7 +5,7 @@ const colors = (page) => page.evaluate(() => [getComputedStyle(document.document
 
 export default [
   ['mở nhanh: css và js chưa về thì đã thấy khung chờ đúng nền, trang thật hiện ra thì khung mất', async (x) => {
-    for (const [choice, want] of [['light', 'rgb(255, 255, 255)'], ['dark', 'rgb(20, 30, 54)']]) {
+    for (const [choice, want] of [['light', 'rgb(255, 255, 255)'], ['dark', 'rgb(20, 28, 46)']]) {
       const page = await x.open('#/', { store: { theme: choice } });
       let release; const gate = new Promise((done) => { release = done; });
       await page.route(/\/(css\/[^/]+\.css|js\/(?!som\.js).+\.js)(\?|$)/, async (route) => { await gate; await route.fallback(); });
@@ -13,10 +13,10 @@ export default [
       await page.locator('.cho').getByText('Chợ Việt Macao').waitFor();
       const [ground, block] = await colors(page);
       x.same(block, want, `Màu khối, ${choice}`);
-      x.ok(choice === 'dark' ? ground === 'rgb(10, 16, 32)' : ground !== 'rgb(10, 16, 32)', `Màu nền, ${choice}: ${ground}`);
+      x.ok(choice === 'dark' ? ground === 'rgb(11, 16, 32)' : ground !== 'rgb(11, 16, 32)', `Màu nền, ${choice}: ${ground}`);
       x.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Khung chờ tràn ngang');
       release();
-      await page.locator('#main .sen-giup').waitFor();
+      await page.locator('#main .cvm-cat-card').waitFor();
       x.same(await page.locator('[data-cho]').count(), 0, 'Khung chờ còn sót lại');
       await page.context().close();
     }
@@ -36,7 +36,7 @@ export default [
       const at = []; page.on('request', (r) => { if (/\/js\/(ui\/call|main)\.js/.test(r.url())) at.push(r.url().includes('main') ? 'main' : 'call'); });
       await page.addInitScript(() => { globalThis.requestIdleCallback = () => 0; });
       await page.reload();
-      await page.locator('#main .sen-giup').waitFor();
+      await page.locator('#main .cvm-cat-card').waitFor();
       await page.waitForTimeout(500);
       return at.join(' ');
     };

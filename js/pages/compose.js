@@ -48,7 +48,8 @@ const examples = (kind) => {
     <div class="advice-ex" data-example><small>${t('compose.rich')}</small><b>${t(`${key}.rich`)}</b><span>${t(`${key}.detail`)}</span></div>`;
 };
 
-const pick = (key, label, hint) => photoPicker(html`<span><b>${t(label)}</b><small>${t(hint)}</small></span>`);
+// Ô "Có bài trên Facebook" mang icon Facebook cho dễ nhận, khác ô Thêm ảnh.
+const pick = (key, label, hint) => photoPicker(html`<span><b>${t(label)}</b><small>${t(hint)}</small></span>`, key === 'shots' ? 'facebook' : 'image-plus');
 
 export async function composePage(_, query) {
   const title = t('nav.post');
@@ -56,7 +57,7 @@ export async function composePage(_, query) {
   const guest = !isDemo && account && !getUser();
   return {
     title, nav: 'post',
-    body: html`${topBar({ title, back: '#/' })}<div data-mine-list></div><form class="compose" novalidate data-quick data-compose>
+    body: html`${topBar({ title, back: '#/' })}<nav class="cvm-post-tabs" aria-label="${title}"><a href="#/dang-nhanh" aria-current="true">${icon('sparkles')}${t('pw.cat')}</a><a href="#/dang-tin?cach=tu-dien">${icon('pencil')}${t('compose.self')}</a></nav><div data-mine-list></div><form class="compose" novalidate data-quick data-compose>
       <div class="sen-say"><img src="assets/brand/sen-chao.svg" alt="" width="56" height="56"><p data-say role="status" ${!isDemo && hasFeature('vietTin') ? html`data-ai` : ''}></p></div>
       <section data-step="write">
         <div class="chips compose-kinds" role="group" aria-label="${t('category.label')}">${KINDS.map(([slug, key]) => html`<button type="button" class="chip" data-kind="${slug}" aria-pressed="false">${t(`compose.kind.${key}`)}</button>`)}</div>

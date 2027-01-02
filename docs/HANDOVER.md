@@ -178,3 +178,9 @@ Quay lại bản cũ: trong Vercel, dùng *Instant Rollback* về lần triển 
 - Bài thử: `tests/ngon-ngu-may.test.mjs`, `tests/ba-ngon-ngu.test.mjs`, `tests/thong-bao.test.mjs`, `tests/trinh-duyet/kich-ban/61-ngon-ngu-may.mjs`.
 - Hoàn tác: `git revert` các commit của nhánh; nếu đã chạy SQL thì chạy `push_lang_id_rollback.sql`.
 
+## Đợt "Hoàn thiện Kiểu 6 — Xanh Lam Quốc Dân" (02/01/2027)
+
+- Đã gộp vào `main` ngày 02/01/2027 (từ `kieu-6-hoan-thien`, giữ nguyên toàn bộ các tính năng mới và bản vá bảo mật `5dc2247` đang chạy trên `main`); **không** chạy SQL, không đổi Edge Function hay `js/core/config.js`.
+- Sửa đồng bộ toàn bộ 14 lỗi giao diện, các lỗi CI còn sót của PR #22 (gồm nút `Gọi` `>= 84px`, tránh lặp nhãn `Cần thuê` trên thẻ tin) và nâng cấp UX/tốc độ/thương hiệu: `css/su-ngoc.css`, `css/privacy.css`, `quyen-rieng-tu.html`, `manifest.webmanifest`, `js/pages/{home,functions,account,compose,admin}.js`, `js/ui/{components,photos,day-banner}.js`, 5 tệp `js/i18n/*.js`, 5 bài thử trình duyệt (`23-mot-giao-dien`, `46-sen-viet-truoc`, `47-trang-cua-hang`, `61-bo-cuc-sen`, `64-thiep-sen`), `docs/GIAO-DIEN-DEM.md`.
+- Nợ kỹ thuật còn lại: dọn phần bị đè trong `css/mau.css` và `css/night.css`; cân nhắc làm lại bộ icon app (`icon-192`/`512`/maskable) theo tông xanh lam.
+- Hoàn tác: `git revert -m 1 <commit gộp>`.

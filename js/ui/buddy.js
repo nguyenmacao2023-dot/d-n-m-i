@@ -82,9 +82,14 @@ const dodgeSoon = () => { clearTimeout(dodgeTimer); dodgeTimer = setTimeout(dodg
 
 /* ----- lời nói ----- */
 function besides(el) {
-  // Đặt bong bóng cạnh mèo, lật xuống dưới nếu mèo đang ở cao.
-  const r = pet.getBoundingClientRect();
+  // Khi mèo nổi đang ẩn thì đặt bong bóng gọn phía trên thanh dưới góc phải.
   Object.assign(el.style, { left: '', right: '', top: '', bottom: '' });
+  if (!pet.getClientRects().length) {
+    el.style.right = '14px';
+    el.style.bottom = 'calc(var(--nav-h) + var(--safe-b) + 14px)';
+    return;
+  }
+  const r = pet.getBoundingClientRect();
   el.style[onLeft() ? 'left' : 'right'] = '10px';
   if (r.top > innerHeight * 0.4) el.style.bottom = `${innerHeight - r.top + 6}px`;
   else el.style.top = `${r.bottom + 6}px`;
@@ -143,6 +148,7 @@ function rest(on) {
   else { act('wave', 2200); play('meow'); say(t('sen.woke'), 2500); }
 }
 const CHOICES = {
+  menu: openHelp,
   help,
   talk: () => import('./sen-talk.js').then((m) => m.openTalk()),
   play: () => import('./sen-play.js').then((m) => m.openPlay()),

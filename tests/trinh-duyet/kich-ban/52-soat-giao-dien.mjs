@@ -52,7 +52,6 @@ export default [
     const bad = [];
     for (const [user, hash] of forms) {
       const page = await x.open(hash, { user, width: 360, height: 740 });
-      if (await page.locator('#nav .nav-post').count()) bad.push(`${hash}: còn nút Đăng nổi`);
       const over = await covered(page);
       if (over.length) bad.push(`${hash}: ${over.join(', ')} đè nút gửi`);
       // Rời biểu mẫu thì nút Đăng trở lại.
@@ -85,9 +84,9 @@ export default [
       x.ok(Math.min(...gaps) >= 8, `${width}px: khoảng cách giữa các chữ ${gaps}`);
     }
   }],
-  ['Đăng tin ở 360x740: nút nhờ Sen viết thấy trọn, không nằm dưới thanh dưới', async (x) => {
+  ['Đăng tin nhanh ở 360x740: nút nhờ Sen viết thấy trọn, không nằm dưới thanh dưới', async (x) => {
     for (const [user, lang] of [[WHO.lan, 'vi'], [null, 'en'], [null, 'zh-CN']]) {
-      const page = await x.open('#/dang-tin', { user, lang, width: 360, height: 740 });
+      const page = await x.open('#/dang-nhanh', { user, lang, width: 360, height: 740 });
       const [button, nav] = await Promise.all(['#main .compose-send', '.bottom-nav'].map((s) => page.locator(s).boundingBox()));
       x.ok(button.y + button.height <= nav.y - 4, `${lang}: nút tới ${Math.round(button.y + button.height)}, thanh dưới bắt đầu ở ${Math.round(nav.y)}`);
       await page.context().close();
@@ -129,8 +128,7 @@ export default [
     await x.go(page, `#/tin/${TIN.pho}`);
     x.ok(/· 1 save$/m.test(await page.locator('#main').innerText()), 'Trang tin phải ghi "1 save"');
     await x.go(page, '#/');
-    const tiles = await page.locator('#main .big-tiles').innerText();
-    x.ok(/\b1 room$/m.test(tiles) && /\b1 job$/m.test(tiles), `Ô ở trang Chợ: ${tiles.replace(/\s+/g, ' ')}`);
+    await page.locator('#main .cvm-cat-card').waitFor();
     const keys = ['tile.nRooms', 'tile.nJobs', 'tile.nTrade', 'stores.count', 'listing.saves', 'nv.count', 'nv.onMap', 'place.count', 'gov.count', 'evt.count', 'ad.people', 'live.asks', 'land.rooms', 'shop.map.free', 'paper.left', 'paper.past', 'cal.inDays', 'office.press.n', 'office.press.talks', 'office.sen.n', 'chat.requestsN', 'quick.publishedN'];
     const one = await page.evaluate(async (list) => { const { t } = await import('/js/core/i18n.js'); return [...list.map((k) => [k, t(k, { n: 1 })]), ['shop.rent.summary', t('shop.rent.summary', { h: 1, n: 1 })], ['office.notes.n', t('office.notes.n', { posts: 1, people: 1 })], ['sen.data.inbox', t('sen.data.inbox', { messages: 1, notices: 1 })]]; }, keys);
     x.same(one.filter(([, text]) => /\b1 (new |more |pending |extra |selected |quick |unread )?(rooms|jobs|items|shops|saves|places|pins|events|people|days|posts|comments|questions|requests|houses|listings|messages|notifications)\b/.test(text)), [], 'Còn viết số nhiều sau số 1');

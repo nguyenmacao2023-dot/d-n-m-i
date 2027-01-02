@@ -11,7 +11,7 @@ import { listFeed, questionToAnswer } from '../services/social.js';
 import { mixCats } from '../core/bao-meo.js';
 import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
-import { topBar, menuButton, searchBar, emptyState, firstListing, avatar } from '../ui/components.js';
+import { topBar, menuButton, searchBar, emptyState, firstListing, avatar, chatButton, bellButton } from '../ui/components.js';
 import { feedList, saleTile } from '../ui/social.js';
 import { pageHead } from '../ui/sketch.js';
 import { toSearch, needSwitch, filterChips, filterSheet, filterButton, activeFilters, mountSearch, clearOrMove, cappedNote, searchHash, areaOf } from './browse.js';
@@ -61,8 +61,15 @@ async function results(query) {
 /* Đầu trang Cộng đồng: ô viết bài, rồi hàng ô ảnh (ô đầu để đăng tin, các ô sau là lối tắt). */
 const PLACES = [['#/danh-muc/am-thuc', 'bun-bo', 'food'], ['#/danh-muc/tim-tro', 'phong-tro', 'rooms'], ['#/dia-diem', 'dia-diem', 'travel'], ['#/goc-anh', 'goc-anh', 'photos'], ['#/danh-muc/gui-do', 'gui-do', 'send']];
 const stories = () => html`<nav class="stories" aria-label="${t('feed.places')}"><a class="story is-new" href="#/dang-tin"><i aria-hidden="true">${icon('m-plus')}</i><b>${t('nav.post')}</b></a>${PLACES.map(([href, src, key]) => html`<a class="story" href="${href}"><img src="assets/photos/nho-${src}.webp" alt="" decoding="async"><b>${t(`feed.st.${key}`)}</b></a>`)}</nav>`;
-const composer = (user) => html`<div class="composer-row"><a class="composer-me" href="#/tai-khoan" aria-label="${t('nav.me')}">${user ? avatar(user.displayName, '', user.avatar) : html`<span class="person-avatar">${icon('m-user')}</span>`}</a>
-  <a class="composer-text" href="#/viet-bai">${t('feed.composer')}</a><a class="composer-photo" href="#/viet-bai" aria-label="${t('post.write')}">${icon('image-plus')}</a></div>`;
+const composer = (user) => html`<section class="cvm-composer" aria-label="${t('post.write')}">
+  <div class="composer-row"><a class="composer-me" href="#/tai-khoan" aria-label="${t('nav.me')}">${user ? avatar(user.displayName, '', user.avatar) : html`<span class="person-avatar">${icon('m-user')}</span>`}</a>
+    <a class="composer-text" href="#/viet-bai">${t('feed.composer')}</a></div>
+  <div class="cvm-composer-actions">
+    <a href="#/viet-bai">${icon('image-plus')}<span>${t('feed.quickPhoto')}</span></a>
+    <a href="#/viet-bai?muc=question">${icon('message-circle')}<span>${t('feed.quickAsk')}</span></a>
+    <a href="#/dang-tin">${icon('tag')}<span>${t('feed.quickSell')}</span></a>
+  </div>
+</section>`;
 /* Bộ lọc của trang Cộng đồng. [tab, loại, chữ]. Tin rao có trang riêng (tab mua-ban). */
 const KINDS = [['cong-dong', '', 'feed.newest'], ...(hasFeature('banBe') ? [['cong-dong', 'ban-be', 'feed.friends']] : []), ['cong-dong', 'hoi-dap', 'feed.ask'], ['cong-dong', 'chia-se', 'feed.stories'], ['cong-dong', 'theo-doi', 'feed.followed'], ...(hasFeature('phongVien') ? [['cong-dong', 'bao-meo', 'press.paperShort']] : []), ['danh-cho-ban', '', 'feed.forYou'], ['moi-nhat', '', 'feed.mixed']];
 const PICK = { 'ban-be': { friends: true }, 'hoi-dap': { topics: ['question'] }, 'chia-se': { topics: ['share', 'experience'] }, 'theo-doi': { followed: true }, 'bao-meo': { cat: 'only' } };
@@ -105,7 +112,7 @@ export async function feedPage(_, query) {
   return {
     title: t(market ? 'feed.market' : 'nav.explore'), nav: market ? 'home' : 'explore',
     body: html`${market ? topBar({ title: t('all.listings'), actions: html`${searchButton}${menuButton()}` })
-      : pageHead(t('nav.explore'), searchButton)}
+      : html`<div class="cvm-feed-hero">${pageHead(t('nav.explore'), html`${searchButton}${chatButton()}${bellButton()}`)}</div>`}
       <div class="feed-top ${!market && 'is-stream'}">${searching && searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true })}
       ${!market && html`${!searching && html`${composer(getUser())}${stories()}`}<nav class="feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}${hasFeature('nhom') && html`<a href="#/nhom" data-groups-tab>${t('grp.tab')}</a>`}</nav>`}</div>
       ${isDemo && html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>`}

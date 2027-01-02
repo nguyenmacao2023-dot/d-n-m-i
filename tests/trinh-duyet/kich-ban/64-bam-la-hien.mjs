@@ -49,12 +49,12 @@ export default [
     await tabsReady(x, page);
     const free = await hold(page);
     x.s.rpc('send_message', { p_conversation: c, p_body: 'Tối em qua xem xe nhé', p_client_id: 's2' }, WHO.minh);
-    await page.locator('#nav a.nav-messages').tap();
+    await page.locator('#main a.chat-btn').tap();
     await page.locator('#main .inbox').getByText('Xe còn không chị?').first().waitFor();
     await page.locator('#nav a.nav-profile').tap();
     await page.locator('#main .me').getByText('Nguyễn Thị Lan').first().waitFor();
     x.same(await page.locator('#main .sk').count(), 0, 'Tab đã hỏi sẵn mà vẫn hiện khung chờ');
-    await page.locator('#nav a.nav-messages').tap();
+    await page.locator('#main a.chat-btn').tap();
     await free();
     await page.locator('#main .inbox').getByText('Tối em qua xem xe nhé').first().waitFor();
   }],
@@ -131,7 +131,7 @@ export default [
     const free = await hold(page);
     await page.locator('#nav a.nav-explore').tap();
     await page.locator('#main').getByText('Gia hạn thẻ lao động cần giấy tờ gì?').first().waitFor();
-    await page.locator('#nav a.nav-messages').tap();
+    await page.locator('#main a.chat-btn').tap();
     await page.locator('#main .inbox').getByText('Xe còn không chị?').first().waitFor();
     x.same(await page.locator('#main .sk').count(), 0, 'Còn bản giữ mà vẫn hiện khung chờ');
     await free();

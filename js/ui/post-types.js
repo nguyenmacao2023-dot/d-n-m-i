@@ -42,7 +42,7 @@ const CAT = html`<img src="assets/brand/sen-chao.svg" alt="" width="84" height="
 
 /** Một dòng ở đầu biểu mẫu tự điền: đổi ý thì vẫn nhờ mèo viết giúp được. Trang của mọi loại đăng đều mở đầu bằng dòng này
     (tests/trinh-duyet/kich-ban/28-mo-ung-dung.mjs kiểm). Database chưa có phần này thì trả về false. */
-export const quickCard = () => hasFeature('dangNhanh') && html`<a class="qk is-line" href="#/dang-nhanh">${CAT}<span><b>${t('pw.cat')}</b><small>${t('pw.catText')}</small></span>${icon('chevron-right')}</a>`;
+export const quickCard = () => hasFeature('dangNhanh') && html`<a class="qk is-line" href="#/dang-nhanh"><img src="assets/icons-3d/camera-ai.webp" alt="" width="52" height="52" decoding="async"><span><b>${t('pw.cat')}</b><small>${t('pw.catText')}</small></span>${icon('chevron-right')}</a>`;
 
 /** Chiều còn lại của chợ: chưa thấy thứ mình cần thì đăng lên cho người có thấy. */
 const NEEDS = [['thanh-ly', 'buy'], ['tim-tro', 'room'], ['viec-lam', 'job'], ['sua-chuyen-nha', 'service']];

@@ -25,7 +25,7 @@ export default [
     await bubble(minh, 'Xe còn không chị?').waitFor();
     await say(minh, 'Em ở Taipa.');
     await minh.getByText(x.t('chat.firstDone', { n: 2, name: 'Nguyễn Thị Lan' })).waitFor(); // hết hai tin mở đầu
-    await lan.locator('#nav a[href="#/tai-khoan/tin-nhan"]').getByText('2').waitFor();
+    await lan.locator('a.chat-btn[href="#/tai-khoan/tin-nhan"]').getByText('2').waitFor();
     await x.go(lan, '#/tai-khoan/tin-nhan?muc=yeu-cau');
     await main(lan, '[data-action=chat-accept]').click();
     if (!await lan.evaluate(() => location.hash.startsWith('#/tro-chuyen/'))) await x.go(lan, `#/tro-chuyen/${x.s.db.conversations[0].id}`);
@@ -41,7 +41,7 @@ export default [
     const c = openTalk(x);
     const minh = await x.open('#/', { user: WHO.minh });
     x.s.rpc('send_message', { p_conversation: c, p_body: 'Còn nhé', p_client_id: 'l1' }, WHO.lan);
-    const dot = minh.locator('#nav a[href="#/tai-khoan/tin-nhan"]').getByText('1');
+    const dot = minh.locator('a.chat-btn[href="#/tai-khoan/tin-nhan"]').getByText('1');
     await dot.waitFor();
     await x.toast(minh, x.t('chat.newMessage'));
     await x.go(minh, '#/tai-khoan/tin-nhan');

@@ -150,7 +150,7 @@ export default [
     await page.context().close();
 
     const app = await x.open('#/song-o-macao');
-    await app.locator('#main .tl-list a[href="#/thiep"]').click();
+    await app.locator('#main a[href="#/thiep"]').click();
     await app.waitForFunction(() => location.hash === '#/thiep');
     x.same(await app.locator('#nav a[aria-current]').getAttribute('href'), '#/song-o-macao', 'Thanh dưới đánh dấu Đời sống');
     await x.go(app, '#/danh-muc');

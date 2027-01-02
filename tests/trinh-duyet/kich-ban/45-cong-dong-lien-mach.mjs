@@ -18,7 +18,7 @@ export default [
     const page = await x.open('#/kham-pha?tab=cong-dong', { user: WHO.lan });
     x.same(await page.locator('#main .composer-row a.composer-text').getAttribute('href'), '#/viet-bai', 'Ô viết bài');
     x.same(await page.locator('#main .stories a').evaluateAll((a) => a.map((l) => l.getAttribute('href'))), ['#/dang-tin', '#/danh-muc/am-thuc', '#/danh-muc/tim-tro', '#/dia-diem', '#/goc-anh', '#/danh-muc/gui-do'], 'Hàng ô ảnh');
-    x.same([await page.locator('.cat-paper').count(), await page.locator('#nav .nav-post').count()], [0, 0], 'Dải tối và nút nổi');
+    x.same([await page.locator('.cat-paper').count(), await page.locator('#nav .nav-post').count()], [0, 1], 'Không còn dải tối, nút + Đăng nằm cố định giữa thanh dưới');
     await page.locator('#main .composer-row a.composer-text').click();
     await page.waitForFunction(() => location.hash === '#/viet-bai');
   }],

@@ -5,8 +5,8 @@ import { icon } from './icons.js';
 import { toast } from './overlay.js';
 import { shrinkImage } from './image.js';
 
-export const photoPicker = (label = t('post.addPhoto')) => html`<div class="compose-media" data-previews></div>
-  <label class="btn btn-quiet pick">${icon('image-plus')}${label}<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label>`;
+export const photoPicker = (label = t('post.addPhoto'), iconName = 'image-plus') => html`<div class="compose-media" data-previews></div>
+  <label class="btn btn-quiet pick">${icon(iconName)}${label}<input type="file" accept="image/jpeg,image/png,image/webp" multiple></label>`;
 
 /** Gắn vào form. Trả về mảng ảnh hiện tại; mảng được sửa tại chỗ khi người dùng thêm, bỏ hoặc đổi thứ tự ảnh.
     cover: ảnh đầu là ảnh bìa (ảnh hiện ở danh sách), các ảnh sau có nút đưa lên một chỗ và nút làm bìa. */

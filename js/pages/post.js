@@ -1,5 +1,5 @@
 // Đăng tin (#/dang-tin) và sửa tin (#/tin/:id/sua).
-import { askButtons } from './quick.js';
+import { askButtons, mountMine } from './quick.js';
 import { t, term } from '../core/i18n.js';
 import { html, setInvalid, star } from '../core/html.js';
 import { AREAS, CURRENCIES, isDemo, hasFeature } from '../core/config.js';
@@ -89,7 +89,7 @@ async function listingForm({ title, user: author, listing = null, values: v, res
   return {
     title, nav: 'post',
     body: html`${topBar({ title, back: listing ? `#/tin/${listing.id}` : '#/' })}
-      ${!listing && !quick && html`${quickCard()}${typePicker(selected?.slug)}`}
+      ${!listing && !quick && html`<div data-mine-list></div>${hasFeature('dangNhanh') && html`<nav class="cvm-post-tabs" aria-label="${title}"><a href="#/dang-nhanh">${icon('sparkles')}${t('pw.cat')}</a><a href="#/dang-tin?cach=tu-dien" aria-current="true">${icon('pencil')}${t('compose.self')}</a></nav>${quickCard()}`}${typePicker(selected?.slug)}`}
       ${!author && html`<p class="notice">${icon('info')}<span>${t('post.guestFirst')}</span></p>`}<form class="form card" novalidate data-post>
       ${quick && html`<div class="notice notice-warn"><div>${quick.ai.basic && html`<p>${t('quick.aiFailed')}</p>`}${quick.ai.stale && html`<p data-stale>${t('quick.rewriteFailed')}</p>`}<b>${t(`quick.verdict.${quick.ai.verdict}`)}</b>${quick.ai.warnings.map((w) => html`<p>• ${w}</p>`)}${quick.ai.askMessage && html`<p><b>${t('quick.askThem')}</b><br>${quick.ai.askMessage}<br>${quick.phone || quick.ai.phone}</p>`}${askButtons(quick.ai.askMessage, quick.user_id)}${hasFeature('vietTin') && html`<p><a class="btn btn-small btn-quiet" data-rewrite href="#/dang-tin?nhanh=${quick.id}&lai=1">${t('quick.rewrite')}</a></p>`}<p class="small">${t('quick.sentAt', { time: new Date(quick.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Macau' }) })}${quick.ai.postedAt && html`<br>${t('quick.postedAt', { time: quick.ai.postedAt })}`}</p><details><summary>${t('quick.original')}</summary><p>${quick.body}</p>${(quick.shots ?? []).map((src) => html`<img src="${src}" alt="" style="max-width:100%">`)}</details></div></div>`}
       ${restored && html`<p class="notice draft-note"><span>${listing ? `${t('draft.editRestored')}${photoNote && ` ${t(`draft.editPhotos.${photoNote}`)}`}` : t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t(listing ? 'draft.editDiscard' : 'draft.discard')}</button></p>`}
@@ -127,6 +127,8 @@ async function listingForm({ title, user: author, listing = null, values: v, res
       <button class="btn btn-quiet btn-block" type="button" data-see>${icon('eye')}${quick ? t('quick.preview') : t('compose.see')}</button>
       <button class="btn btn-primary btn-block" type="submit">${listing ? t('post.saveChanges') : t('nav.post')}</button></form>`,
     mount(root) {
+      const mineBox = root.querySelector('[data-mine-list]');
+      if (mineBox && !isDemo && author && hasFeature('dangNhanh')) mountMine(mineBox);
       const form = root.querySelector('[data-post]');
       const button = form.querySelector('[type=submit]');
       const label = button.textContent;
@@ -559,7 +561,7 @@ export async function postPage(_, query) {
   const user = getUser();
   const start = { category: query.category, ...(query.can && { attributes: wantedOf(query.category) ?? {} }) };
   const guest = readGuestDraft('listing');
-  // Mở trống và không có bài viết dở: vào màn đăng tin cùng Sen.
+  // Mở trống và không có bài viết dở: vào màn đăng tin cùng Sen (có tab chuyển nhanh sang Tự điền).
   if (hasFeature('dangNhanh') && !Object.keys(query).length && !hasListingText(guest) && !(user && hasListingText(readDraft('listing', user.id)))) return composePage(null, query);
   if (!user) return listingForm({ title, user: null, values: hasListingText(guest) ? { ...guest, ...(query.category && { category: query.category }) } : start, restored: hasListingText(guest) });
   // Duyệt tin đăng nhanh: điền sẵn form. Mã tin chờ là mã tin mới, bấm đăng hai lần cũng chỉ ra một tin.

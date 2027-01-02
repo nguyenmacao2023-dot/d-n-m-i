@@ -6,7 +6,7 @@ import { WHO, TIN } from '../may-chu-gia.mjs';
 const stored = (page) => page.evaluate(() => localStorage.getItem('ctm17:lang'));
 const htmlLang = (page) => page.evaluate(() => document.documentElement.lang);
 const navText = (page) => page.evaluate(() => [...document.querySelectorAll('#nav a:not(.nav-post)')].map((a) => a.textContent.trim()));
-const navOf = (x, lang) => ['nav.market', 'nav.livingShort', 'nav.explore', 'account.messages', 'nav.me'].map((k) => x.t(k, {}, lang));
+const navOf = (x, lang) => ['nav.market', 'nav.explore', 'nav.livingShort', 'nav.me'].map((k) => x.t(k, {}, lang));
 /** Máy mới tinh với ngôn ngữ cho trước: app phải chạy đúng thứ tiếng ngay lần mở đầu và ghi lại lựa chọn "theo máy". */
 async function firstOpen(x, locale, want) {
   const page = await x.open('#/', { mayMoi: true, locale });

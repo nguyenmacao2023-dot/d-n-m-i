@@ -9,16 +9,16 @@ export default [
       x.same(await page.evaluate(() => document.documentElement.dataset.mode), 'advanced', `Đang lưu ${mode}`);
       if (mode !== 'basic') continue;
       await page.locator('#main .latest .photo-card').first().waitFor();
-      const parts = ['.market-top', '.searchbar', '.big-tiles', '.sen-giup', '.home-map', '.more-tiles', '.latest', '.qp', '[data-day-banner]', '.home-foot'];
+      const parts = ['.cvm-home-head', '.cvm-search-row', '.cvm-live-strip', '.cvm-cat-card', '.latest', '[data-day-banner]', '.home-foot'];
       const tops = await page.evaluate((all) => all.map((s) => { const e = document.querySelectorAll(`#main ${s}`); return e.length === 1 ? e[0].getBoundingClientRect().top : -1; }), parts);
       x.ok(tops.every((y, i) => y >= 0 && (i === 0 || y > tops[i - 1])), `Thứ tự: ${tops.map(Math.round)}`);
-      x.same(await page.evaluate(() => ['.big-tiles a', '.more-tiles a', '.qp-types a', '.db-slide'].map((s) => document.querySelectorAll(`#main ${s}`).length)), [3, 5, 6, 3], 'Đủ các ô');
+      x.same(await page.evaluate(() => ['.cvm-cat-card a', '.db-slide'].map((s) => document.querySelectorAll(`#main ${s}`).length)), [8, 3], 'Đủ các ô');
       await x.until(async () => /^\d/.test(await page.locator('[data-count-of=thanh-ly]').innerText()), 'Số tin ở ô Mua bán');
       for (const hash of ['#/tai-khoan', '#/tai-khoan/cai-dat']) { await x.go(page, hash); x.same(await page.locator('#main [data-action=mode]').count(), 0, `${hash}: công tắc kiểu`); }
       x.ok(await page.locator('#main [data-action=theme]').count(), 'Vẫn chọn được Sáng hoặc Tối');
     }
   }],
-  ['tin mới ở trang chủ: đổi qua Cho thuê, bán và Người đang cần ngay tại chỗ', async (x) => {
+  ['tin mới ở trang chủ: đổi qua các mục lọc và Người đang cần ngay tại chỗ', async (x) => {
     const page = await x.open('#/');
     const tab = (id) => page.locator(`#main [data-tab="${id}"]`);
     await page.locator('#main .latest .photo-card').first().waitFor();
@@ -26,29 +26,27 @@ export default [
     await tab('can').click();
     await page.locator('#main [data-latest]:not([aria-busy])').waitFor();
     x.ok(await page.evaluate(() => location.hash) === '#/' && !(await page.locator('#main [data-latest]').innerText()).includes('Xe đạp gấp'), 'Tin bán lẫn vào người đang cần');
-    await tab('ban').click();
-    await page.locator('#main [data-latest] .photo-card').first().waitFor();
+    await tab('tim-tro').click();
+    await page.locator('#main [data-latest]:not([aria-busy])').waitFor();
     await tab('').click();
     x.same(await page.locator('#main [data-latest] .photo-card').count(), first, 'Trở lại Mới nhất');
   }],
-  ['thanh dưới năm mục và nút Đăng nổi; Sống ở Macao gom tỷ giá, bản đồ, công cụ', async (x) => {
+  ['thanh dưới năm mục tích hợp (+ Đăng ở giữa); Sống ở Macao gom tỷ giá, bản đồ, công cụ', async (x) => {
     const page = await x.open('#/', { user: WHO.lan });
-    x.same(await page.locator('#nav a:not(.nav-post)').count(), 5, 'Số mục');
+    x.same(await page.locator('#nav a').count(), 5, 'Số mục');
+    x.same(await page.locator('#nav a.nav-post').count(), 1, 'Nút + Đăng nằm trong thanh dưới');
     await page.locator('#nav .nav-living').click();
     await page.locator('#main a[href="#/ban-do"]').first().waitFor();
     await page.locator('#main a[href="#/tinh-luong"]').first().waitFor({ state: 'attached' }).catch(() => {}); // máy chậm: trang chưa vẽ xong
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
-    x.same(await page.locator('#nav a.nav-post').count(), 0, 'Đời sống không có nút Đăng nổi');
     await page.locator('#nav .nav-home').click();
     await page.locator('#nav a.nav-post').click();
-    const compose = page.locator('#main [data-compose]');
-    await compose.waitFor();
-    x.same([await page.locator('dialog[open]').count(), await compose.locator('.qp-need .chip').count(), await compose.locator('.compose-also a').count()], [0, 4, 2], 'Trang Đăng tin: tin cần tìm, bài viết và địa điểm');
-    await compose.locator('.compose-need summary').click();
-    x.ok(await compose.locator('.qp-need .chip').first().isVisible(), 'Đăng tin cần tìm không mở');
-    await compose.locator('[data-self]').click();
+    await page.locator('#main [data-compose]').waitFor();
+    x.ok(await page.locator('#main .cvm-post-tabs a[href="#/dang-tin?cach=tu-dien"]').count(), 'Trang Đăng tin có tab chuyển sang Tự điền');
+    await page.locator('#main .cvm-post-tabs a[href="#/dang-tin?cach=tu-dien"]').click();
     await page.locator('#main form[data-post]').waitFor();
-    await page.locator('#nav a.nav-post').waitFor({ state: 'detached' });
+    await page.locator('#main .cvm-post-tabs a[href="#/dang-nhanh"]').click();
+    await page.locator('#main [data-compose]').waitFor();
   }],
   ['không tràn ngang, đủ tương phản ở trang chủ và Sống ở Macao', async (x) => {
     const page = await x.open('#/');
@@ -68,8 +66,13 @@ export default [
     await page.locator('dialog.call [data-act=end]').click();
     x.same(await page.locator('dialog.call').count(), 0, 'Màn hình gọi còn lại');
   }],
-  ['đang mở trang, qua mốc giờ thì tự đổi giao diện, không tải lại; chọn Sáng thì giữ sáng', async (x) => {
-    const page = await x.open('#/', { store: { theme: null } });
+  ['mặc định giữ nền sáng sau 17 giờ; chọn Tự động thì qua mốc giờ tự đổi giao diện không tải lại', async (x) => {
+    const lightPage = await x.open('#/', { store: { theme: null } });
+    await lightPage.clock.install({ time: new Date('2026-12-25T17:05:00+08:00') });
+    await lightPage.reload();
+    await x.ready(lightPage);
+    x.same(await lightPage.evaluate(() => document.documentElement.hasAttribute('data-dark')), false, 'Mặc định sau 17h vẫn giữ Sáng');
+    const page = await x.open('#/', { store: { theme: 'auto' } });
     await page.clock.install({ time: new Date('2026-12-25T16:59:00+08:00') });
     await page.reload();
     await x.ready(page);
@@ -77,7 +80,7 @@ export default [
     x.same(await look(), 'afternoon false', 'Trước 17 giờ');
     await page.evaluate(() => { window.chuaTaiLai = true; });
     await page.clock.fastForward('02:00');
-    x.same(await look(), 'evening true', 'Sau 17 giờ');
+    x.same(await look(), 'evening true', 'Sau 17 giờ (chế độ Tự động)');
     x.same(await page.evaluate(() => window.chuaTaiLai), true, 'Trang đã bị tải lại');
     await x.go(page, '#/tai-khoan/cai-dat');
     await page.locator('#main [data-action=theme][data-id=light]').click();

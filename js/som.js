@@ -7,8 +7,9 @@
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Macau', hour: '2-digit', hourCycle: 'h23' }).format());
   let look = hour < 5 || hour >= 21 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
   const isDark = () => look === 'evening' || look === 'night';
-  if (choice === '"light"' && isDark()) look = 'morning';
-  if (choice === '"dark"' && !isDark()) look = 'night';
+  const picked = { '"auto"': 'auto', '"light"': 'light', '"dark"': 'dark' }[choice] ?? 'light';
+  if (picked === 'light' && isDark()) look = 'morning';
+  if (picked === 'dark' && !isDark()) look = 'night';
   root.dataset.time = look;
   if (isDark()) root.dataset.dark = '';
   // Cỡ chữ người dùng chọn (js/core/text-size.js): đặt trước khi vẽ để trang không nhảy cỡ.

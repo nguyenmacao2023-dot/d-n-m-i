@@ -125,8 +125,8 @@ export default [
     x.same(await block.locator('.boost-card').count(), 1, 'Chỉ quán còn giờ và không bị ẩn');
     const words = await block.locator('.boost-card').innerText();
     x.ok(words.includes('Quán Đang Nổi') && words.includes('Nay có bún bò Huế'), `Thẻ thiếu chữ: ${words}`);
-    const [a, b] = await Promise.all([block.boundingBox(), page.locator('.home-map').boundingBox()]);
-    x.ok(a.y + a.height <= b.y, 'Mục phải nằm trên ô bản đồ');
+    const [a, b] = await Promise.all([block.boundingBox(), page.locator('[data-listings]').boundingBox()]);
+    x.ok(a.y + a.height <= b.y, 'Mục phải nằm trên danh sách tin mới');
     await block.locator(`a[href="#/cua-hang/${id}"]`).click();
     await page.locator('[data-shop-today]').waitFor();
   }],

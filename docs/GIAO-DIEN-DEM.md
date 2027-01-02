@@ -2,6 +2,12 @@
 
 Chỉ có trên `preview-ui`, chưa lên `main`. Dựng lại ngày 25/12/2026 theo 10 ảnh phác thảo của chủ dự án (5 màn, mỗi màn hai kiểu).
 
+## Kiểu 6 — Xanh Lam Quốc Dân (02/01/2027)
+
+- Trên nhánh `preview-su-ngoc` / `kieu-6-hoan-thien`, giao diện chính đã chuyển sang **Kiểu 6 — Xanh Lam Quốc Dân**, đặt trong `css/su-ngoc.css` (nạp sau cùng, đè lên `css/mau.css` và `css/night.css`).
+- Mục `11. Hoàn thiện đồng bộ Kiểu 6` cuối `css/su-ngoc.css` chứa các luật vá màu cũ lọt ra ở nền sáng/tối (nhãn `.pill`, viền thẻ nền tối vượt độ ưu tiên `night.css:90`, chip Bản đồ, dải đầu trang xanh đồng bộ cho Đời sống và Tôi, bố cục `Rất to` ở 360px, ảnh thay thế khi tin không có ảnh).
+- `css/mau.css` và `css/night.css` vẫn giữ phần bố cục nền nên chưa xóa — ghi nhận là nợ kỹ thuật cần dọn sau khi Kiểu 6 gộp ổn định lên `main`.
+
 ## Bố cục
 
 - Chỉ còn **một giao diện** (27/12/2026, theo ý chủ chợ). Công tắc Cơ bản / Nâng cao đã bỏ; máy từng chọn Cơ bản tự sang giao diện này. Nhãn `data-mode="advanced"` trên thẻ `html` vẫn giữ vì css bám vào đó.
@@ -40,4 +46,4 @@ Chỉ có trên `preview-ui`, chưa lên `main`. Dựng lại ngày 25/12/2026 t
 | Menu ⋯ và thêm hai nhãn ở Cộng đồng; thống kê ở trang Tôi; thêm lối vào ở Sống ở Macao | Chức năng cũ |
 | Ô nhập chữ từ 16px | Nhỏ hơn thì iPhone tự phóng to trang |
 
-Chế độ Xem thử có tin nhắn và màn hình gọi mẫu (`js/pages/chat-demo.js`), không gửi gì đi. `quyen-rieng-tu.html` và trang khi không chạy JavaScript chưa đổi màu.
+Chế độ Xem thử có tin nhắn và màn hình gọi mẫu (`js/pages/chat-demo.js`), không gửi gì đi. `manifest.webmanifest`, `quyen-rieng-tu.html` và `css/privacy.css` đã đổi sang bảng màu xanh lam `#0e56d0` của Kiểu 6.
