@@ -221,7 +221,11 @@ async function removeAccount(req: Request, body: Record<string, unknown>) {
   const others = await Promise.all(CHAT_FILES.map(([bucket, column]) => chatFilesOfOthers(me.id, column).then((paths) => ({ bucket, paths }))));
   await removeFiles(me.id); // làm trước: hỏng giữa chừng thì tài khoản còn đó để thử lại, không để ảnh mồ côi
   const gone = await call(`/auth/v1/admin/users/${me.id}`, undefined, { method: "DELETE" });
-  if (!gone.ok && gone.status !== 404) throw new Error(`delete ${gone.status}`);
+  if (!gone.ok && gone.status !== 404) {
+    const msg = String(gone.data?.msg ?? gone.data?.message ?? gone.data?.error_code ?? "");
+    if (msg.includes("CB099") || msg.includes("quản trị viên cuối cùng") || msg.includes("last_admin")) throw new Refuse(409, "last_admin");
+    throw new Error(`delete ${gone.status}`);
+  }
   try {
     await removeFiles(me.id); // ảnh vừa tải lên từ máy khác trong lúc đang xóa
     for (const { bucket, paths } of others) for (let i = 0; i < paths.length; i += 500) await call(`/storage/v1/object/${bucket}`, { prefixes: paths.slice(i, i + 500) }, { method: "DELETE" });
@@ -234,7 +238,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
     if (req.method !== "POST" || Number(req.headers.get("content-length") ?? 0) > 4096) throw new Refuse(400, "bad_request");
-    const body = await req.json().catch(() => null);
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 4096) throw new Refuse(400, "bad_request");
+    let body = null;
+    try { body = JSON.parse(raw); } catch { /* không phải JSON */ }
     const action = body && typeof body === "object" && Object.hasOwn(ACTIONS, body.action) ? ACTIONS[body.action] : null;
     if (!action) throw new Refuse(400, "bad_request");
     return await action(req, body);

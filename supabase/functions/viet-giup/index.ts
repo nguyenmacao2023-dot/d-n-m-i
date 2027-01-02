@@ -7,6 +7,9 @@ import { readHelp, junk, refused } from "./chuan.js";
 import { flipped, SIDE, SIDE_NOTE } from "../../../js/services/chieu.js";
 import { hidePhones } from "../../../js/core/che-so.js";
 import { STYLE, CHIEU, KHUON, khuonOf, strayNumbers, noAccent } from "../_chung/khuon.js";
+import { CATEGORIES } from "../../../js/data/categories.js";
+
+const SERVER_CATEGORIES = CATEGORIES.map((c) => ({ slug: c.slug, name: c.nameVi, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -78,13 +81,17 @@ const noPhone = (v: string) => hidePhones(v).trim();
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return answer(405, { code: "bad_request" });
+  if (Number(req.headers.get("content-length") ?? 0) > 3000000) return answer(413, { code: "bad_request" });
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 3000000) return answer(413, { code: "bad_request" });
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
-  const input = Number(req.headers.get("content-length") ?? 0) <= 3000000 ? await req.json().catch(() => null) : null;
+  let input = null;
+  try { input = JSON.parse(raw); } catch { /* không phải JSON */ }
   // Web đã bỏ số điện thoại ra trước khi gửi; bỏ lại ở đây cho bản web cũ và người gọi thẳng hàm.
   const text = typeof input?.text === "string" ? noPhone(input.text.trim().slice(0, 3000)) : "";
   const facts: string[] = (Array.isArray(input?.facts) ? input.facts : []).slice(0, 20).map((f: { label: unknown; value: unknown }) => [line(f?.label, 60), noPhone(line(f?.value, 200))]).filter(([k, v]: string[]) => k && v).map(([k, v]: string[]) => `${k}: ${v}`);
   const photos: string[] = (Array.isArray(input?.photos) ? input.photos : []).filter((p: unknown) => typeof p === "string" && p.length < 900000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)).slice(0, 3);
-  if (!token || (text.length < 5 && !facts.length && !photos.length) || !Array.isArray(input?.categories) || !input.categories.length) return answer(400, { code: "bad_request" });
+  if (!token || (text.length < 5 && !facts.length && !photos.length)) return answer(400, { code: "bad_request" });
   // Mã lập trình, câu bắt bỏ quy tắc, chữ rác: chặn trước khi trừ lượt và gọi AI.
   if (junk(text) || junk(input.previous?.description)) return answer(422, { code: "not_listing" });
   if (!KEY) return answer(503, { code: "not_ready" });
@@ -100,7 +107,7 @@ Deno.serve(async (req) => {
   const room = await rpc("account_throttle", SERVICE!, SERVICE, { p_key: "viet-giup:all", p_max: DAILY, p_seconds: 86400 });
   if (!room.ok || await room.json() !== true) { console.warn("viet-giup daily cap"); return answer(503, { code: "not_ready" }); }
 
-  const slugs: string[] = input.categories.map((c: { slug: string }) => c.slug);
+  const slugs: string[] = SERVER_CATEGORIES.map((c) => c.slug);
   const chosen = slugs.includes(input.category) ? input.category : "";
   const before = [line(input.previous?.title, 200), typeof input.previous?.description === "string" ? input.previous.description.slice(0, 3000) : ""].map(noPhone).filter(Boolean).join("\n");
   const tone = Object.hasOwn(TONES, input.style ?? "") ? TONES[input.style] : "";
@@ -108,7 +115,7 @@ Deno.serve(async (req) => {
   const screens = input.screens === true && photos.length > 0;
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const guide = chosen ? khuonOf(chosen) : `Chọn danh mục xong thì theo khuôn của danh mục đó:\n${Object.entries(KHUON).map(([slug, how]) => `${slug}: ${how}`).join("\n")}`;
-  const user = `Hôm nay ở Macao: ${today}\n\nDanh mục và trường:\n${JSON.stringify(input.categories).slice(0, 20000)}${chosen ? `\n\nNgười nhờ đã chọn danh mục: ${chosen}` : ""}${screens ? "\n\nCác ảnh là ảnh chụp màn hình bài đăng của người nhờ: đọc chữ trong ảnh làm nội dung tin, giữ đúng giá, số và dấu. Bỏ qua thanh trạng thái, tên người đăng, bình luận, quảng cáo và bài khác lọt vào ảnh." : ""}\n\nKhuôn viết: ${guide}${tone ? `\n\nLần này: ${tone}` : ""}${before ? `\n\n<ban_truoc>\n${before}\n</ban_truoc>\nĐây là bản đã viết lần trước, hãy viết lại cho hay hơn, không thêm thông tin mới ngoài phần dưới.` : ""}\n\n<cau_tra_loi>\n${facts.join("\n")}\n</cau_tra_loi>\n\n<nguoi_viet>\n${text}\n</nguoi_viet>`;
+  const user = `Hôm nay ở Macao: ${today}\n\nDanh mục và trường:\n${JSON.stringify(SERVER_CATEGORIES).slice(0, 20000)}${chosen ? `\n\nNgười nhờ đã chọn danh mục: ${chosen}` : ""}${screens ? "\n\nCác ảnh là ảnh chụp màn hình bài đăng của người nhờ: đọc chữ trong ảnh làm nội dung tin, giữ đúng giá, số và dấu. Bỏ qua thanh trạng thái, tên người đăng, bình luận, quảng cáo và bài khác lọt vào ảnh." : ""}\n\nKhuôn viết: ${guide}${tone ? `\n\nLần này: ${tone}` : ""}${before ? `\n\n<ban_truoc>\n${before}\n</ban_truoc>\nĐây là bản đã viết lần trước, hãy viết lại cho hay hơn, không thêm thông tin mới ngoài phần dưới.` : ""}\n\n<cau_tra_loi>\n${facts.join("\n")}\n</cau_tra_loi>\n\n<nguoi_viet>\n${text}\n</nguoi_viet>`;
   const source = `${text}\n${facts.join("\n")}\n${today}`;
   // Người nhờ đã tự chọn loại tin (Tuyển người, Cần thuê…) thì tin họ; chưa chọn mới xét chiều theo lời họ gõ.
   const told = facts.some((f) => /: (?:Cho thuê|Cần thuê|Tuyển người|Tìm việc|Cần bán|Cần mua|Cung cấp dịch vụ|Cần dịch vụ)$/.test(f));

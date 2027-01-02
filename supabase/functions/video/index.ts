@@ -99,8 +99,8 @@ const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => P
     const size = Number(body.size), seconds = Number(body.seconds), type = String(body.type);
     const store = hasR2() ? "r2" : "sb";
     const [made] = await rpc("video_reserve", { p_owner: me, p_mime: type, p_size: Number.isInteger(size) ? size : 0, p_seconds: Number.isInteger(seconds) ? seconds : 0, p_store: store });
-    // Gửi lại cùng tệp thì database trả lại tên cũ (video_han_muc.sql). Lần trước tải xong mà chưa kịp báo thì tệp còn đó và
-    // kho Supabase không cho ký đè: bỏ tệp đó rồi mới ký lại. Dòng trả về luôn là dòng chưa xác nhận.
+    if (made.old_key) await remove(store, made.old_key).catch(() => {});
+    // Gửi lại cùng tệp thì database đổi tên khóa mới và trả về old_key để bỏ tệp cũ.
     if (store === "sb" && await sizeOf(store, made.key) !== null) await remove(store, made.key);
     // R2: loại tệp và dung lượng nằm trong chữ ký. Supabase: kho tự chặn loại lạ và tệp quá 20 MB, "done" so lại dung lượng.
     const url = store === "r2"
@@ -110,11 +110,14 @@ const ACTIONS: Record<string, (req: Request, body: Record<string, unknown>) => P
   },
   async done(req, body) {
     const me = await whoIs(req);
+    await limit(`video:done:${me}`, 60, HOUR);
     const id = videoId(body);
-    const [mine] = await rows(`id=eq.${id}&owner_id=eq.${me}&select=key,size,store`, asServer());
+    const [mine] = await rows(`id=eq.${id}&owner_id=eq.${me}&select=key,size,store,ready`, asServer());
     if (!mine) throw new Refuse(404, "not_found");
+    if (mine.ready) return json(200, { ok: true });
     if (await sizeOf(mine.store, mine.key) !== mine.size) throw new Refuse(409, "not_uploaded");
-    await rpc("video_ready", { p_video: id, p_owner: me });
+    const ok = await rpc("video_ready", { p_video: id, p_owner: me, p_key: mine.key });
+    if (ok === false) throw new Refuse(409, "not_uploaded");
     return json(200, { ok: true });
   },
   async view(req, body) {
@@ -140,7 +143,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
     if (req.method !== "POST" || Number(req.headers.get("content-length") ?? 0) > 2048) throw new Refuse(400, "bad_request");
-    const body = await req.json().catch(() => null);
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 2048) throw new Refuse(400, "bad_request");
+    let body = null;
+    try { body = JSON.parse(raw); } catch { /* không phải JSON */ }
     const action = ACTIONS[body?.action];
     if (!Object.hasOwn(ACTIONS, body?.action ?? "")) throw new Refuse(400, "bad_request");
     return await action(req, body);

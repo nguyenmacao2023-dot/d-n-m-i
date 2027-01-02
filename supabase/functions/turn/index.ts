@@ -7,7 +7,7 @@ const KEY_ID = (Deno.env.get("TURN_KEY_ID") ?? "").trim();
 const KEY = (Deno.env.get("TURN_KEY_API_TOKEN") ?? "").trim();
 const CLOUDFLARE = "https://rtc.live.cloudflare.com/v1/turn/keys";
 const HOUR = 3600;
-const TTL = 4 * HOUR; // ứng dụng dùng lại mã trong nửa hạn đầu, nên cuộc gọi nào cũng còn ít nhất 2 giờ
+const TTL = 2 * HOUR;
 // Ba địa chỉ là đủ: UDP nhanh nhất, UDP 443 cho mạng chặn cổng lạ, TLS 443 cho mạng chặn cả UDP. Nhiều hơn chỉ làm máy tìm đường lâu hơn.
 const WANTED = ["turn:turn.cloudflare.com:3478?transport=udp", "turn:turn.cloudflare.com:443?transport=udp", "turns:turn.cloudflare.com:443?transport=tcp"];
 
@@ -16,13 +16,21 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 class Refuse extends Error { status: number; code: string; constructor(status: number, code: string) { super(code); this.status = status; this.code = code; } }
 class Failed extends Error {} // lỗi do hàm này tự đặt lời, chắc chắn không chứa khóa hay mã
 
-const sha256 = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-async function limit(key: string, max: number, seconds: number) {
+const asServer = () => {
   const headers: Record<string, string> = { apikey: SECRET, "Content-Type": "application/json" };
   if (!SECRET.startsWith("sb_")) headers.Authorization = `Bearer ${SECRET}`; // khóa kiểu cũ là JWT
-  const r = await fetch(`${URL_}/rest/v1/rpc/account_throttle`, { method: "POST", headers, body: JSON.stringify({ p_key: await sha256(`${SECRET}:${key}`), p_max: max, p_seconds: seconds }), signal: AbortSignal.timeout(4000) });
+  return headers;
+};
+const sha256 = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function limit(key: string, max: number, seconds: number) {
+  const r = await fetch(`${URL_}/rest/v1/rpc/account_throttle`, { method: "POST", headers: asServer(), body: JSON.stringify({ p_key: await sha256(`${SECRET}:${key}`), p_max: max, p_seconds: seconds }), signal: AbortSignal.timeout(4000) });
   if (!r.ok) throw new Failed(`throttle ${r.status}`);
   if (await r.json() !== true) throw new Refuse(429, "too_many");
+}
+async function canUseTurn(userId: string) {
+  const r = await fetch(`${URL_}/rest/v1/rpc/can_request_turn`, { method: "POST", headers: asServer(), body: JSON.stringify({ p_user: userId }), signal: AbortSignal.timeout(4000) });
+  if (!r.ok) throw new Failed(`turn_check ${r.status}`);
+  if (await r.json() !== true) throw new Refuse(403, "denied");
 }
 
 /** Người gọi được xác định bằng phiên của chính họ. */
@@ -54,9 +62,11 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") throw new Refuse(405, "bad_request");
     const me = await whoIs(req);
     if (!KEY_ID || !KEY) return json(200, { iceServers: [], ttl: 0 });
-    // Mã này chuyển được mọi dữ liệu chứ không riêng cuộc gọi, nên giới hạn theo người và cho cả chợ.
-    await limit(`turn:${me}`, 20, HOUR);
-    await limit("turn:all", 1000, 24 * HOUR);
+    await canUseTurn(me);
+    // Mã này chuyển được mọi dữ liệu chứ không riêng cuộc gọi, nên giới hạn chặt theo người, theo giờ và theo ngày.
+    await limit(`turn:${me}`, 10, HOUR);
+    await limit("turn:all", 200, HOUR);
+    await limit("turn:day", 1000, 24 * HOUR);
     return json(200, { iceServers: await relays(), ttl: TTL });
   } catch (error) {
     if (error instanceof Refuse) return json(error.status, { error_code: error.code });

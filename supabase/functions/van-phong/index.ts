@@ -306,11 +306,19 @@ const JOBS: Record<string, (key: string) => Promise<Response>> = { guard: readLi
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  const input = req.method === "POST" && Number(req.headers.get("content-length") ?? 0) <= 20000 ? await req.json().catch(() => null) : null;
+  if (req.method !== "POST" || Number(req.headers.get("content-length") ?? 0) > 20000) return answer(400, { code: "bad_request" });
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 20000) return answer(400, { code: "bad_request" });
+  let input = null;
+  try { input = JSON.parse(raw); } catch { /* không phải JSON */ }
   if (!input) return answer(400, { code: "bad_request" });
   if (!KEY && input.kind !== "sweep" && input.kind !== "rates") return answer(503, { code: "not_ready" });
   try {
-    if (Object.hasOwn(JOBS, input.kind)) return await JOBS[input.kind](req.headers.get("x-push-key") ?? "");
+    if (Object.hasOwn(JOBS, input.kind)) {
+      const pushKey = req.headers.get("x-push-key")?.trim() ?? "";
+      if (!pushKey) return answer(403, { code: "denied" });
+      return await JOBS[input.kind](pushKey);
+    }
     const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
     const question = typeof input.question === "string" ? input.question.trim().slice(0, 2000) : "";
     if (input.kind !== "ask" || !token || !question || !Object.hasOwn(CATS, input.desk)) return answer(400, { code: "bad_request" });

@@ -74,17 +74,28 @@ const WORDS: Record<string, Record<string, string>> = {
 const LINKS: Record<string, (j: Job) => string> = {
   message: (j) => `#/tro-chuyen/${j.ref}`, call: (j) => `#/tro-chuyen/${j.ref}`, follow: (j) => `#/nguoi-dung/${j.actor}`, friend_request: () => "#/ban-be?muc=loi-moi", friend_accepted: (j) => `#/nguoi-dung/${j.actor}`, merchant_request: () => "#/quan-tri?tab=don-xin", merchant_approved: () => "#/tai-khoan/cua-hang", merchant_rejected: () => "#/xin-lam-thuong-gia", listing_expiring: (j) => `#/tin/${j.listing}`, listing_expired: (j) => `#/tin/${j.listing}`, listing_new: (j) => `#/tin/${j.listing}`, listing_offer: (j) => `#/tin/${j.listing}`, listing_match: (j) => `#/tin/${j.listing}`, store_verified: () => "#/tai-khoan/cua-hang", quick_waiting: () => "#/duyet-tin", quick_ask: () => "#/dang-nhanh", office_day: () => "#/van-phong", office_down: () => "#/van-phong", office_guard: () => "#/van-phong", office_land: () => "#/van-phong", group_join_request: (j) => `#/nhom/${j.ref}`, group_approved: (j) => `#/nhom/${j.ref}`, group_meetup_soon: (j) => `#/nhom/${j.ref}?tab=hen-gap`, paper_due_soon: () => "#/giay-to", rate_target_hit: () => "#/ty-gia",
 };
+const PUSH_HOST = /^(?:fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9-]+\.push\.services\.mozilla\.com)$/;
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint);
+    if (u.protocol !== "https:" || u.port !== "" || u.username !== "" || u.password !== "") return false;
+    return endpoint.length <= 1000 && PUSH_HOST.test(u.hostname);
+  } catch { return false; }
+}
 function compose(job: Job, lang: string) {
   const words = WORDS[lang] ?? WORDS.vi;
   const name = job.name || words.member;
   const url = LINKS[job.type]?.(job) ?? (job.post ? `#/bai/${job.listing ? `tin-${job.listing}` : job.post}` : "#/thong-bao");
   if (job.type === "message") return { title: name, body: job.request ? words.request : job.text || words[job.kind ?? "photo"] || words.photo, url, tag: `chat-${job.ref}`, quiet: job.quiet, lang };
   if (job.type === "call") return { title: name, body: words.ring, url, tag: `chat-${job.ref}`, isCall: true, lang }; // cùng nhãn với tin nhắn: "Cuộc gọi nhỡ" đến sau thay chỗ
-  return { title: words[job.type].replace("{name}", () => name), body: job.text || (words[`${job.type}Body`] ?? "").replace(/\{(\w+)\}/g, (_, k) => String(job.n?.[k] ?? 0)) + (job.note ? ` ${job.note}` : ""), url, tag: { test: "test", quick_waiting: "quick", quick_ask: "ask", office_day: "office-day", office_down: "office-down", office_guard: "office-guard", office_land: "office-land", group_join_request: `grp-join-${job.ref}`, group_approved: `grp-ok-${job.ref}`, group_meetup_soon: `grp-mt-${job.ref}`, paper_due_soon: `paper-${job.ref}`, rate_target_hit: `fx-${job.ref}` }[job.type] ?? `notif-${job.ref}`, quiet: job.quiet, lang };
+  const tpl = Object.hasOwn(words, job.type) ? words[job.type] : words.test;
+  const bodyTpl = Object.hasOwn(words, `${job.type}Body`) ? words[`${job.type}Body`] : "";
+  return { title: tpl.replace("{name}", () => name), body: job.text || bodyTpl.replace(/\{(\w+)\}/g, (_, k) => String(job.n?.[k] ?? 0)) + (job.note ? ` ${job.note}` : ""), url, tag: { test: "test", quick_waiting: "quick", quick_ask: "ask", office_day: "office-day", office_down: "office-down", office_guard: "office-guard", office_land: "office-land", group_join_request: `grp-join-${job.ref}`, group_approved: `grp-ok-${job.ref}`, group_meetup_soon: `grp-mt-${job.ref}`, paper_due_soon: `paper-${job.ref}`, rate_target_hit: `fx-${job.ref}` }[job.type] ?? `notif-${job.ref}`, quiet: job.quiet, lang };
 }
 
 /** Trả về true nếu máy này không còn nhận được nữa và cần gỡ. */
 async function deliver(job: Job, device: Device) {
+  if (!isAllowedPushEndpoint(device.endpoint)) return true;
   try {
     const text = JSON.stringify(compose(job, device.lang));
     let body;
@@ -101,10 +112,14 @@ async function deliver(job: Job, device: Device) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
-    const body = req.method === "POST" && Number(req.headers.get("content-length") ?? 0) <= 1024 ? await req.json().catch(() => null) : null;
+    const raw = req.method === "POST" && Number(req.headers.get("content-length") ?? 0) <= 1024 ? await req.text() : "";
+    let body = null;
+    try { body = new TextEncoder().encode(raw).length <= 1024 ? JSON.parse(raw) : null; } catch { /* không phải JSON */ }
     if (body?.kind === "key") return json(200, { key: (await getVapid()).publicKey }); // phần công khai, trình duyệt cần để đăng ký
     if (typeof body?.kind !== "string" || !/^[0-9a-f-]{36}$/.test(body.id)) return json(400, { error_code: "bad_request" });
-    const job: Job | null = await rpc("push_job", { p_key: req.headers.get("x-push-key"), p_kind: body.kind, p_id: body.id });
+    const pushKey = req.headers.get("x-push-key")?.trim() ?? "";
+    if (!pushKey) return json(403, { error_code: "denied" });
+    const job: Job | null = await rpc("push_job", { p_key: pushKey, p_kind: body.kind, p_id: body.id });
     if (!job) return json(403, { error_code: "denied" });
     const dead = await Promise.all(job.devices.map((d) => deliver(job, d)));
     const gone = job.devices.filter((_, i) => dead[i]).map((d) => d.endpoint);

@@ -51,7 +51,7 @@ const SCHEMA = {
 
 /** Người gọi có phải chủ cửa hàng này không. Hỏi bằng chính phiên của họ nên không cần khóa bí mật; RLS của bảng stores quyết định họ thấy gì. */
 async function ownsStore(req: Request, store: string, user: string) {
-  const r = await fetch(`${URL_}/rest/v1/stores?select=id&id=eq.${store}&owner_id=eq.${user}&limit=1`, { headers: { apikey: PUBLIC, Authorization: req.headers.get("authorization") ?? "" }, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(`${URL_}/rest/v1/stores?select=id&id=eq.${store}&owner_id=eq.${user}&is_hidden=eq.false&limit=1`, { headers: { apikey: PUBLIC, Authorization: req.headers.get("authorization") ?? "" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Failed(`store ${r.status}`);
   const rows = await r.json();
   return Array.isArray(rows) && rows.length === 1;
