@@ -151,3 +151,11 @@ Chỉ đường vẽ ngay trong ứng dụng, xem [KHAM-PHA-MACAO.md](KHAM-PHA-M
 - `owner_id`: người làm nghề tự đưa mình lên, đồng ý hiện tên, hình, nút nhắn tin. `is_home`: máy và trigger `guard_spot` đều làm tròn về ô 250 m và bỏ địa chỉ.
 - `listRooms()` đọc chỗ mà chính tin trọ đã công khai, chỉ để biết phòng thuộc khu nào. `roomSpots()` đặt con số ở giữa khu, không ở chỗ của tin.
 - "Đi theo mình": `js/services/near-live.js` gửi điểm khi ứng dụng đang hiện; `private.near_exact` quyết ai thấy đúng điểm. Không lưu đường đã đi.
+
+## Bản đồ cá nhân (`#/ban-do-cua-toi`) — Đợt 1 & Đợt 2
+
+- **Đợt 1 (trên máy):** `js/core/ban-do-ca-nhan.js`, `js/pages/ban-do-ca-nhan.js`, cờ `LIVE_READY.banDoCaNhan`. Tối đa 50 ghim trong `localStorage`, 6 loại ghim, lọc/tìm không dấu, chỉ đường, lưu nhanh từ `#/ban-do/:id`.
+- **Đợt 2 (đồng bộ tài khoản, chưa áp dụng SQL):** `supabase/proposals/personal_pins.sql` (+ `_rollback.sql`, `_test.sql`), `js/services/personal-map.js` (`live/`, `demo/`), cờ `LIVE_READY.banDoDongBo`.
+  - Khi đăng nhập và đã áp dụng `personal_pins.sql`, tối đa 200 ghim/người, ảnh riêng tư trong bucket `personal-pins`, hỏi gộp ghim từ máy lên tài khoản.
+  - Quyền riêng tư tuyệt đối: chỉ chính chủ đọc/ghi qua RPC, kể cả quản trị viên cũng không đọc được.
+  - Liên thông Đợt 3: nút **Chia sẻ nhóm** chép 1 chạm điểm sang `group_pins` (tách biệt hoàn toàn khỏi ghim riêng tư).

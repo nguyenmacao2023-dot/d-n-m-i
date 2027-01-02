@@ -120,6 +120,10 @@ goc=da_du; db=da_co_anh; fresh; for f in soat_loi_1230 anh_noi; do sql -f "$here
 goc=da_du; db=push_lang_id; echo "--- $db (chưa áp dụng)"; try_one
 # Nơi nói tiếng của bạn (chưa áp dụng ở đâu): hai bảng và năm hàm mới cho "tiếng nói được ở đây", không đụng phần sẵn có.
 goc=da_du; db=noi_tieng; echo "--- $db (chưa áp dụng)"; try_one
+# Bản đồ cá nhân đồng bộ tài khoản (chưa áp dụng ở đâu): bảng riêng tư, kho ảnh riêng tư và bốn hàm.
+goc=da_du; db=personal_pins; echo "--- $db (chưa áp dụng)"; try_one
+# Nhóm tương trợ (chưa áp dụng ở đâu): bảy bảng riêng tư và mười sáu hàm.
+goc=da_du; db=groups; echo "--- $db (chưa áp dụng)"; try_one
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

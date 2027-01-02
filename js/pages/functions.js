@@ -104,6 +104,7 @@ export async function functionsPage() {
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
     tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title')),
+    hasFeature('nhom') && tile({ href: '#/nhom' }, badge('users', 'green'), t('grp.title')),
     hasFeature('thiepSen') && tile({ href: '#/thiep' }, badge('gift', 'red'), t('thiep.title'))])}
       ${group(t('sg.title'), senHelp().map(({ id, href, badge: name }) => tile(href ? { href } : { senDo: id }, badge(name, 'orange'), t(`sg.${id}`))))}
       ${group(t('home.explore'), exploreTiles())}

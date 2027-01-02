@@ -219,5 +219,10 @@
 .pm-kinds span i { font-style: normal; font-size: 16px; }
 .pm-privacy { margin: 0; }
 .pm-save-btn { margin-top: 8px; }
+.pm-thumb { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.pm-merge { flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.pm-merge .btn { margin-left: auto; }
+.pm-sync-bar { margin: 6px 0 10px; }
+.pm-sync-bar .btn { min-height: 44px; }
 .is-my-map .vm-chips .vm-group i { font-style: normal; font-size: 16px; }
 

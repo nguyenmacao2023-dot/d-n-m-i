@@ -59,8 +59,10 @@ const LIVE_READY = { dichCong: true, dangNhanh: true, vietTin: true, anDanh: tru
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 /* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
    baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật.
-   banDoCaNhan: Bản đồ cá nhân (#/ban-do-cua-toi), lưu ghim riêng tư trên máy người dùng (localStorage), chưa cần database; bật trên Preview để thử trước. */
-Object.assign(LIVE_READY, { baoBao: false, banDoCaNhan: false });
+   banDoCaNhan: Bản đồ cá nhân (#/ban-do-cua-toi), lưu ghim riêng tư trên máy người dùng (localStorage), chưa cần database; bật trên Preview để thử trước.
+   banDoDongBo: đồng bộ Bản đồ cá nhân và ảnh ghim riêng tư lên tài khoản Supabase; cần supabase/proposals/personal_pins.sql (chưa chạy ở đâu).
+   nhom: Nhóm tương trợ (#/nhom, #/nhom/:id) gồm bài viết, hẹn gặp và bản đồ nhóm; cần supabase/proposals/groups.sql (chưa chạy ở đâu), bản thử chạy dữ liệu mẫu trên máy nếu máy chủ chưa có bảng. */
+Object.assign(LIVE_READY, { baoBao: false, banDoCaNhan: false, banDoDongBo: false, nhom: false });
 
 /* Trang quán làm sẵn và báo cáo tuần: ba cờ cuối của LIVE_READY.
    baoCaoQuan: trang "Quán của bạn tuần này" (#/quan-cua-toi/tuan) cho chủ cửa hàng: lượt xem, bấm gọi, hỏi đường 7 ngày, so với 7 ngày trước, và Sen gợi ý soạn sẵn.

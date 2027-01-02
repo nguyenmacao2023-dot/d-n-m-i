@@ -8,6 +8,8 @@ import { findZone, zoneOf } from '../services/vn-map.js';
 
 export const STORE_KEY = 'my-pins';
 export const MAX_LOCAL_PINS = 50;
+export const MAX_CLOUD_PINS = 200;
+export const MAX_LOCAL_PHOTO_CHARS = 120000;
 export const MAX_TITLE = 80;
 export const MAX_NOTE = 300;
 
@@ -29,14 +31,16 @@ export const pinKind = (kind) => PIN_KINDS.find((k) => k.id === kind) ?? PIN_KIN
 
 /** Ba điểm mẫu chỉ hiện ở chế độ Xem thử khi người dùng chưa tự sửa danh sách. */
 export const DEMO_PINS = [
-  { id: 'demo-pin-1', title: 'Chỗ dễ kẹt xe giờ tan ca', kind: 'luu-y', note: '18h hay tắc, rẽ sang đường đối diện nhanh hơn.', lat: 22.1592, lng: 113.5535, area: 'taipa', remindOn: '', sourceRef: '', createdAt: '2027-01-01T08:00:00.000Z', updatedAt: '2027-01-01T08:00:00.000Z' },
-  { id: 'demo-pin-2', title: 'Quán phở ruột gần chợ', kind: 'quan-quen', note: 'Mở tới 23h, nước dùng thanh, có trà đá miễn phí.', lat: 22.1984, lng: 113.5462, area: 'peninsula', remindOn: '', sourceRef: '', createdAt: '2027-01-01T07:00:00.000Z', updatedAt: '2027-01-01T07:00:00.000Z' },
-  { id: 'demo-pin-3', title: 'Cổng sau ca đêm', kind: 'cho-lam', note: 'Đi cổng B ra bắt xe buýt MT4 đỡ đi vòng.', lat: 22.1489, lng: 113.5625, area: 'cotai', remindOn: '', sourceRef: '', createdAt: '2027-01-01T06:00:00.000Z', updatedAt: '2027-01-01T06:00:00.000Z' },
+  { id: 'demo-pin-1', title: 'Chỗ dễ kẹt xe giờ tan ca', kind: 'luu-y', note: '18h hay tắc, rẽ sang đường đối diện nhanh hơn.', lat: 22.1592, lng: 113.5535, area: 'taipa', remindOn: '', sourceRef: '', photo: '', photoPath: '', createdAt: '2027-01-01T08:00:00.000Z', updatedAt: '2027-01-01T08:00:00.000Z' },
+  { id: 'demo-pin-2', title: 'Quán phở ruột gần chợ', kind: 'quan-quen', note: 'Mở tới 23h, nước dùng thanh, có trà đá miễn phí.', lat: 22.1984, lng: 113.5462, area: 'peninsula', remindOn: '', sourceRef: '', photo: '', photoPath: '', createdAt: '2027-01-01T07:00:00.000Z', updatedAt: '2027-01-01T07:00:00.000Z' },
+  { id: 'demo-pin-3', title: 'Cổng sau ca đêm', kind: 'cho-lam', note: 'Đi cổng B ra bắt xe buýt MT4 đỡ đi vòng.', lat: 22.1489, lng: 113.5625, area: 'cotai', remindOn: '', sourceRef: '', photo: '', photoPath: '', createdAt: '2027-01-01T06:00:00.000Z', updatedAt: '2027-01-01T06:00:00.000Z' },
 ];
 
 const cleanText = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const cleanNote = (v) => String(v ?? '').replace(/\r\n/g, '\n').trim().slice(0, MAX_NOTE);
 const cleanRef = (v) => { const s = String(v ?? '').trim().slice(0, 120); return s.startsWith('#/') ? s : ''; };
+const cleanLocalPhoto = (v) => { const s = String(v ?? ''); return s.startsWith('data:image/jpeg;base64,') && s.length <= MAX_LOCAL_PHOTO_CHARS ? s : ''; };
+const cleanPhotoPath = (v) => { const s = String(v ?? '').trim(); return /^[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,64}\.jpg$/i.test(s) ? s : ''; };
 
 /** Đoán khu vực lớn (Bán đảo, Taipa, Cotai, Coloane) từ tọa độ. */
 export function guessArea(lat, lng) {
@@ -64,6 +68,8 @@ const sanitizeStored = (raw) => {
     area: AREA_SET.has(raw.area) ? raw.area : guessArea(lat, lng),
     remindOn: isDay(raw.remindOn) ? raw.remindOn : '',
     sourceRef: cleanRef(raw.sourceRef),
+    photo: cleanLocalPhoto(raw.photo),
+    photoPath: '',
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
   };
@@ -79,6 +85,42 @@ export function listMyPins({ demo = isDemo } = {}) {
   return sortNewest(stored.map(sanitizeStored).filter(Boolean));
 }
 
+/** Chỉ đọc các ghim thật đã lưu trên máy để gộp lên tài khoản (không bao giờ gồm điểm mẫu). */
+export function localPinsToMerge() {
+  const stored = readStore(STORE_KEY, null);
+  if (!Array.isArray(stored)) return [];
+  return sortNewest(stored.map(sanitizeStored).filter(Boolean));
+}
+
+/** Dọn sạch bản lưu trên máy sau khi đã gộp xong lên tài khoản. */
+export function clearLocalPins() {
+  return writeStore(STORE_KEY, []);
+}
+
+/** Chuẩn hóa một dòng ghim trả về từ Supabase RPC. */
+export function normalizeCloudPin(row, photoUrl = '') {
+  if (!row || typeof row !== 'object') return null;
+  const lat = Number(row.lat);
+  const lng = Number(row.lng);
+  const title = cleanText(row.title, MAX_TITLE);
+  if (!row.id || !title || !inMacao({ lat, lng })) return null;
+  return {
+    id: String(row.id),
+    title,
+    kind: isPinKind(row.kind) ? row.kind : 'khac',
+    note: cleanNote(row.note),
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    area: AREA_SET.has(row.area) ? row.area : guessArea(lat, lng),
+    remindOn: isDay(row.remind_on ?? row.remindOn) ? (row.remind_on ?? row.remindOn) : '',
+    sourceRef: cleanRef(row.source_ref ?? row.sourceRef),
+    photo: photoUrl || '',
+    photoPath: cleanPhotoPath(row.photo_path ?? row.photoPath),
+    createdAt: typeof (row.created_at ?? row.createdAt) === 'string' ? (row.created_at ?? row.createdAt) : new Date().toISOString(),
+    updatedAt: typeof (row.updated_at ?? row.updatedAt) === 'string' ? (row.updated_at ?? row.updatedAt) : new Date().toISOString(),
+  };
+}
+
 export const getMyPin = (id, opts) => listMyPins(opts).find((p) => p.id === id) ?? null;
 
 export const findPinBySource = (sourceRef, opts) => {
@@ -87,8 +129,8 @@ export const findPinBySource = (sourceRef, opts) => {
 };
 
 /** Kiểm tra dữ liệu ghim trước khi lưu. Trả về { ok, error, value }. */
-export function validatePin(input, { existingCount = 0, isEdit = false } = {}) {
-  if (!isEdit && existingCount >= MAX_LOCAL_PINS) return { ok: false, error: 'full' };
+export function validatePin(input, { existingCount = 0, isEdit = false, max = MAX_LOCAL_PINS } = {}) {
+  if (!isEdit && existingCount >= max) return { ok: false, error: 'full' };
   const title = cleanText(input?.title, MAX_TITLE);
   if (!title) return { ok: false, error: 'title' };
   const lat = Number(input?.lat);
@@ -121,9 +163,10 @@ export function saveMyPin(input, { demo = isDemo, now = new Date().toISOString()
   const existing = input?.id ? current.find((p) => p.id === input.id) : null;
   const check = validatePin(input, { existingCount: current.length, isEdit: Boolean(existing) });
   if (!check.ok) return { ok: false, error: check.error, pin: null };
+  const photo = input?.photo === undefined ? (existing?.photo ?? '') : cleanLocalPhoto(input.photo);
   const pin = existing
-    ? { ...existing, ...check.value, updatedAt: now }
-    : { id: crypto.randomUUID(), ...check.value, createdAt: now, updatedAt: now };
+    ? { ...existing, ...check.value, photo, photoPath: '', updatedAt: now }
+    : { id: crypto.randomUUID(), ...check.value, photo, photoPath: '', createdAt: now, updatedAt: now };
   const next = existing ? current.map((p) => (p.id === pin.id ? pin : p)) : [pin, ...current];
   if (!writeStore(STORE_KEY, next)) return { ok: false, error: 'storage', pin: null };
   return { ok: true, error: '', pin };

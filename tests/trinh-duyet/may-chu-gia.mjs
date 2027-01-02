@@ -903,7 +903,7 @@ export function createServer({ categories = {} } = {}) {
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
   };
-  const PUBLIC_RPC = new Set(['scam_check', 'luong_xem', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state', 'spoken_list', 'spoken_at']);
+  const PUBLIC_RPC = new Set(['scam_check', 'luong_xem', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state', 'spoken_list', 'spoken_at', 'group_list', 'group_detail']);
 
   /* ---- Cổng vào ---- */
   function answer({ method, url, body, token, prefer }) {
@@ -1005,14 +1005,15 @@ export function createServer({ categories = {} } = {}) {
     }
     if ((m = /^\/storage\/v1\/object\/public\/([\w-]+)\/(.+)$/.exec(path)) && method === 'GET') return { image: true };
     if ((m = /^\/storage\/v1\/object\/sign\/([\w-]+)$/.exec(path)) && method === 'POST') {
-      const can = (p) => !CHAT_BUCKETS[m[1]] || (Boolean(me) && (p.startsWith(`${me}/`) || canViewChatFile(p, me))); // tệp trong chat: chỉ người trong cuộc, xem canViewChatFile
+      const can = (p) => (m[1] === 'personal-pins' ? (Boolean(me) && p.startsWith(`${me}/`)) : !CHAT_BUCKETS[m[1]] || (Boolean(me) && (p.startsWith(`${me}/`) || canViewChatFile(p, me))));
       return { json: body.paths.map((p) => (can(p) ? { path: p, signedURL: `/object/sign/${m[1]}/${p}?token=gia`, error: null } : { path: p, signedURL: null, error: 'Either the object does not exist or you do not have access to it' })) };
     }
     if (/^\/storage\/v1\/object\/sign\/.+/.test(path) && method === 'GET') return { image: true };
     if ((m = /^\/storage\/v1\/object\/([\w-]+)\/(.+)$/.exec(path)) && method === 'POST') {
       if (!me || !m[2].startsWith(`${me}/`)) return { status: 403, json: { statusCode: '403', message: 'row-level security' } };
       if (db.files.some((f) => f.bucket === m[1] && f.path === m[2])) return { status: 409, json: { statusCode: '409', code: 'KeyAlreadyExists' } };
-      if (db.files.filter((f) => f.bucket === m[1] && f.owner === me).length >= CHAT_BUCKETS[m[1]]) return { status: 403, json: { statusCode: '403', message: 'row-level security' } }; // can_upload_chat
+      const cap = m[1] === 'personal-pins' ? 200 : CHAT_BUCKETS[m[1]];
+      if (cap && db.files.filter((f) => f.bucket === m[1] && f.owner === me).length >= cap) return { status: 403, json: { statusCode: '403', message: 'row-level security' } };
       db.files.push({ bucket: m[1], path: m[2], owner: me });
       return { json: { Key: `${m[1]}/${m[2]}` } };
     }
@@ -1070,7 +1071,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, hasTongues: true, tongues: {}, /* hasLangs, hasClaims, hasTongues: bao_cao_quan.sql, nhan_quan.sql và noi_tieng.sql; đặt false để thử web chạy trên database chưa có các tệp đó. tongues: tiếng đã tick theo mã cửa hàng hoặc mã nơi */ hasBadgeReset: true, hasPrivateAuthors: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: đã chạy trên Production ngày 02/01/2027. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, hasTongues: true, hasPersonalPins: true, hasGroups: true, tongues: {}, /* hasLangs, hasClaims, hasTongues: bao_cao_quan.sql, nhan_quan.sql và noi_tieng.sql; đặt false để thử web chạy trên database chưa có các tệp đó. tongues: tiếng đã tick theo mã cửa hàng hoặc mã nơi */ hasBadgeReset: true, hasPrivateAuthors: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: đã chạy trên Production ngày 02/01/2027. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };
@@ -1135,6 +1136,265 @@ export function createServer({ categories = {} } = {}) {
     add_quick_lesson: (a) => { lessons.push({ ...a, changed: JSON.stringify(a.p_bot) !== JSON.stringify(a.p_final) }); return null; },
     quick_lesson_stats: () => ({ total: lessons.length, same: lessons.filter((x) => !x.changed).length }),
     delete_quick_post: (a) => { quick.splice(quick.findIndex((r) => r.id === a.p_id), 1); return null; },
+  });
+
+  // Bản đồ cá nhân (supabase/proposals/personal_pins.sql) và Nhóm tương trợ (supabase/proposals/groups.sql).
+  db.personal_pins = [];
+  db.groups = [];
+  db.group_members = [];
+  db.group_posts = [];
+  db.group_meetups = [];
+  db.group_meetup_rsvps = [];
+  db.group_pins = [];
+  db.group_reports = [];
+  const pinsOn = () => { if (!state.hasPersonalPins) throw new DbError('PGRST202', 'Could not find the function'); };
+  const groupsOn = () => { if (!state.hasGroups) throw new DbError('PGRST202', 'Could not find the function'); };
+  const pinArea = (lat, area) => (['peninsula', 'taipa', 'cotai', 'coloane'].includes(area) ? area : (lat >= 22.18 ? 'peninsula' : lat >= 22.15 ? 'taipa' : lat >= 22.133 ? 'cotai' : 'coloane'));
+  const grpRole = (gid, uid) => db.group_members.find((m) => m.group_id === gid && m.user_id === uid && m.status === 'active')?.role ?? null;
+  const grpStaff = (gid, uid) => isAdmin(uid) || ['owner', 'mod'].includes(grpRole(gid, uid));
+  const pinRow = (r) => ({ id: r.id, title: r.title, kind: r.kind, note: r.note, lat: r.lat, lng: r.lng, area: r.area, photo_path: r.photo_path ?? null, remind_on: r.remind_on ?? null, source_ref: r.source_ref ?? '', created_at: r.created_at, updated_at: r.updated_at });
+  const grpSummary = (g, me) => ({
+    id: g.id, name: g.name, category: g.category, area: g.area, description: g.description, join_mode: g.join_mode, owner_id: g.owner_id, is_hidden: g.is_hidden, created_at: g.created_at, updated_at: g.updated_at,
+    member_count: db.group_members.filter((m) => m.group_id === g.id && m.status === 'active').length,
+    meetup_count: db.group_meetups.filter((mt) => mt.group_id === g.id && !mt.is_cancelled).length,
+    pin_count: db.group_pins.filter((pn) => pn.group_id === g.id && !pn.is_hidden).length,
+    my_role: me ? grpRole(g.id, me) : null,
+    my_status: me ? (db.group_members.find((m) => m.group_id === g.id && m.user_id === me)?.status ?? null) : null,
+  });
+  Object.assign(RPC, {
+    my_personal_pins(_, me) {
+      pinsOn();
+      if (!me) throw new DbError('42501');
+      return db.personal_pins.filter((x) => x.user_id === me).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 200).map(pinRow);
+    },
+    save_personal_pin({ p_id, p }, me) {
+      pinsOn();
+      if (!me) throw new DbError('42501');
+      const title = String(p?.title ?? '').replace(/\s+/g, ' ').trim();
+      const lat = Number(p?.lat); const lng = Number(p?.lng);
+      const kind = String(p?.kind || 'luu-y');
+      const note = String(p?.note ?? '').trim();
+      const src = String(p?.source_ref ?? '').trim();
+      const photo = p?.photo_path ? String(p.photo_path).trim() : null;
+      if (!title || title.length > 80 || !['luu-y', 'quan-quen', 'nha-o', 'cho-lam', 'hen-gap', 'khac'].includes(kind) || note.length > 300 || !(lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605) || (src && (!src.startsWith('#/') || src.length > 120)) || (photo && !photo.startsWith(`${me}/`))) throw new DbError('22023');
+      if (photo && !db.files.some((f) => f.bucket === 'personal-pins' && f.path === photo)) throw new DbError('P0002');
+      const ts = now();
+      if (!p_id) {
+        if (db.personal_pins.filter((x) => x.user_id === me).length >= 200) throw new DbError('CB043');
+        const row = { id: randomUUID(), user_id: me, title, kind, note, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), area: pinArea(lat, p?.area), photo_path: photo, remind_on: p?.remind_on || null, source_ref: src, created_at: ts, updated_at: ts };
+        db.personal_pins.push(row);
+        return pinRow(row);
+      }
+      const row = db.personal_pins.find((x) => x.id === p_id && x.user_id === me);
+      if (!row) throw new DbError('P0002');
+      Object.assign(row, { title, kind, note, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), area: pinArea(lat, p?.area), photo_path: photo, remind_on: p?.remind_on || null, source_ref: src, updated_at: ts });
+      return pinRow(row);
+    },
+    delete_personal_pin({ p_id }, me) {
+      pinsOn();
+      if (!me) throw new DbError('42501');
+      const i = db.personal_pins.findIndex((x) => x.id === p_id && x.user_id === me);
+      if (i === -1) return false;
+      db.personal_pins.splice(i, 1);
+      return true;
+    },
+    merge_personal_pins({ p_pins }, me) {
+      pinsOn();
+      if (!me) throw new DbError('42501');
+      if (!Array.isArray(p_pins)) throw new DbError('22023');
+      let added = 0;
+      for (const item of p_pins.slice(0, 50)) {
+        if (db.personal_pins.filter((x) => x.user_id === me).length >= 200) break;
+        const title = String(item?.title ?? '').replace(/\s+/g, ' ').trim();
+        const lat = Number(item?.lat); const lng = Number(item?.lng);
+        if (!title || !(lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605)) continue;
+        const src = String(item?.source_ref ?? '').trim();
+        const dup = db.personal_pins.some((x) => x.user_id === me && ((src && x.source_ref === src) || (x.title.toLowerCase() === title.toLowerCase() && x.lat.toFixed(5) === lat.toFixed(5) && x.lng.toFixed(5) === lng.toFixed(5))));
+        if (dup) continue;
+        const ts = now();
+        db.personal_pins.push({ id: randomUUID(), user_id: me, title, kind: ['luu-y', 'quan-quen', 'nha-o', 'cho-lam', 'hen-gap', 'khac'].includes(item?.kind) ? item.kind : 'khac', note: String(item?.note ?? '').slice(0, 300), lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), area: pinArea(lat, item?.area), photo_path: null, remind_on: item?.remind_on || null, source_ref: src.startsWith('#/') ? src : '', created_at: ts, updated_at: ts });
+        added += 1;
+      }
+      const list = RPC.my_personal_pins({}, me);
+      return { added, total: list.length, pins: list };
+    },
+    group_list({ p_category, p_area, p_q, p_mine } = {}, me) {
+      groupsOn();
+      const needle = String(p_q ?? '').trim().toLowerCase();
+      return db.groups.filter((g) => {
+        if (g.is_hidden && !isAdmin(me) && g.owner_id !== me) return false;
+        if (p_category && g.category !== p_category) return false;
+        if (p_area && g.area !== p_area) return false;
+        if (needle && !`${g.name} ${g.description}`.toLowerCase().includes(needle)) return false;
+        if (p_mine && (!me || !db.group_members.some((m) => m.group_id === g.id && m.user_id === me && ['active', 'pending'].includes(m.status)))) return false;
+        return true;
+      }).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((g) => grpSummary(g, me));
+    },
+    group_detail({ p_group }, me) {
+      groupsOn();
+      const g = db.groups.find((x) => x.id === p_group);
+      if (!g || (g.is_hidden && !isAdmin(me) && g.owner_id !== me)) return null;
+      const mem = me ? db.group_members.find((m) => m.group_id === g.id && m.user_id === me) : null;
+      const myRole = mem?.status === 'active' ? mem.role : null;
+      const myStatus = mem?.status ?? null;
+      const isStaff = isAdmin(me) || ['owner', 'mod'].includes(myRole);
+      const locked = g.join_mode === 'approval' && myStatus !== 'active' && !isAdmin(me);
+      return {
+        ...grpSummary(g, me), is_staff: isStaff, locked,
+        posts: locked ? [] : db.group_posts.filter((p) => p.group_id === g.id && !p.is_hidden).sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned) || b.created_at.localeCompare(a.created_at)).map((p) => ({ ...p, author_name: profile(p.author_id)?.display_name ?? 'Thành viên', author_avatar: profile(p.author_id)?.avatar_url ?? null })),
+        meetups: locked ? [] : db.group_meetups.filter((mt) => mt.group_id === g.id).sort((a, b) => Number(a.is_cancelled) - Number(b.is_cancelled) || a.starts_at.localeCompare(b.starts_at)).map((mt) => ({ ...mt, creator_name: profile(mt.creator_id)?.display_name ?? 'Thành viên', going_count: db.group_meetup_rsvps.filter((r) => r.meetup_id === mt.id && r.status === 'going').length, is_going: Boolean(me && db.group_meetup_rsvps.some((r) => r.meetup_id === mt.id && r.user_id === me && r.status === 'going')) })),
+        pins: locked ? [] : db.group_pins.filter((pn) => pn.group_id === g.id && !pn.is_hidden).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((pn) => ({ ...pn, shared_by_name: profile(pn.shared_by)?.display_name ?? 'Thành viên' })),
+        members_pending: !isStaff ? [] : db.group_members.filter((m) => m.group_id === g.id && m.status === 'pending').map((m) => ({ user_id: m.user_id, display_name: profile(m.user_id)?.display_name ?? 'Thành viên', avatar_url: profile(m.user_id)?.avatar_url ?? null, joined_at: m.joined_at })),
+        members_active: locked ? [] : db.group_members.filter((m) => m.group_id === g.id && m.status === 'active').map((m) => ({ user_id: m.user_id, display_name: profile(m.user_id)?.display_name ?? 'Thành viên', avatar_url: profile(m.user_id)?.avatar_url ?? null, role: m.role, joined_at: m.joined_at })),
+      };
+    },
+    group_create({ p }, me) {
+      groupsOn();
+      if (!me) throw new DbError('42501');
+      const name = String(p?.name ?? '').replace(/\s+/g, ' ').trim();
+      const cat = String(p?.category ?? '');
+      if (name.length < 3 || name.length > 60 || !['nhau', 'di-choi', 'lam-viec', 'ban-be', 'o-ghep', 'khac'].includes(cat)) throw new DbError('22023');
+      if (!isAdmin(me) && db.groups.filter((g) => g.owner_id === me && !g.is_hidden).length >= 2) throw new DbError('CB044');
+      const ts = now();
+      const g = { id: randomUUID(), name, category: cat, area: String(p?.area ?? ''), description: String(p?.description ?? '').trim().slice(0, 400), join_mode: p?.join_mode === 'approval' ? 'approval' : 'open', owner_id: me, pinned_post_id: null, is_hidden: false, created_at: ts, updated_at: ts };
+      db.groups.push(g);
+      db.group_members.push({ group_id: g.id, user_id: me, role: 'owner', status: 'active', joined_at: ts });
+      return grpSummary(g, me);
+    },
+    group_join({ p_group }, me) {
+      groupsOn();
+      if (!me) throw new DbError('42501');
+      const g = db.groups.find((x) => x.id === p_group && !x.is_hidden);
+      if (!g) throw new DbError('P0002');
+      const cur = db.group_members.find((m) => m.group_id === p_group && m.user_id === me);
+      if (cur?.status === 'banned') throw new DbError('42501');
+      if (cur) return cur.status;
+      const st = g.join_mode === 'approval' ? 'pending' : 'active';
+      db.group_members.push({ group_id: p_group, user_id: me, role: 'member', status: st, joined_at: now() });
+      return st;
+    },
+    group_leave({ p_group }, me) {
+      groupsOn();
+      if (!me) throw new DbError('42501');
+      const i = db.group_members.findIndex((m) => m.group_id === p_group && m.user_id === me);
+      if (i === -1) return false;
+      if (db.group_members[i].role === 'owner') throw new DbError('22023');
+      db.group_members.splice(i, 1);
+      return true;
+    },
+    group_decide_member({ p_group, p_user, p_action }, me) {
+      groupsOn();
+      if (!grpStaff(p_group, me)) throw new DbError('42501');
+      const i = db.group_members.findIndex((m) => m.group_id === p_group && m.user_id === p_user);
+      if (i === -1) throw new DbError('P0002');
+      const m = db.group_members[i];
+      if (m.role === 'owner') throw new DbError('22023');
+      if (p_action === 'approve') { m.status = 'active'; m.role = 'member'; return 'active'; }
+      if (p_action === 'reject') { db.group_members.splice(i, 1); return 'rejected'; }
+      if (p_action === 'ban') { m.status = 'banned'; m.role = 'member'; return 'banned'; }
+      if (p_action === 'make_mod') { m.role = 'mod'; return 'mod'; }
+      m.role = 'member'; return 'member';
+    },
+    group_post_add({ p_group, p_content }, me) {
+      groupsOn();
+      if (!grpRole(p_group, me)) throw new DbError('42501');
+      const content = String(p_content ?? '').trim();
+      if (content.length < 2 || content.length > 1200) throw new DbError('22023');
+      const ts = now();
+      const post = { id: randomUUID(), group_id: p_group, author_id: me, content, is_pinned: false, is_hidden: false, created_at: ts };
+      db.group_posts.push(post);
+      const g = db.groups.find((x) => x.id === p_group); if (g) g.updated_at = ts;
+      return { ...post, author_name: profile(me)?.display_name ?? 'Thành viên', author_avatar: profile(me)?.avatar_url ?? null };
+    },
+    group_post_drop({ p_post }, me) {
+      groupsOn();
+      const p = db.group_posts.find((x) => x.id === p_post && !x.is_hidden);
+      if (!p) return false;
+      if (p.author_id !== me && !grpStaff(p.group_id, me)) throw new DbError('42501');
+      p.is_hidden = true; p.is_pinned = false;
+      return true;
+    },
+    group_post_pin({ p_post, p_pin }, me) {
+      groupsOn();
+      const p = db.group_posts.find((x) => x.id === p_post && !x.is_hidden);
+      if (!p) throw new DbError('P0002');
+      if (!grpStaff(p.group_id, me)) throw new DbError('42501');
+      db.group_posts.filter((x) => x.group_id === p.group_id).forEach((x) => { x.is_pinned = false; });
+      p.is_pinned = Boolean(p_pin);
+      return p.is_pinned;
+    },
+    group_meetup_create({ p_group, p }, me) {
+      groupsOn();
+      if (!grpRole(p_group, me)) throw new DbError('42501');
+      const title = String(p?.title ?? '').trim();
+      const hasPin = p?.lat != null && p?.lng != null;
+      const lat = hasPin ? Number(p.lat) : null; const lng = hasPin ? Number(p.lng) : null;
+      if (title.length < 2 || !p?.starts_at || (hasPin && !(lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605))) throw new DbError('22023');
+      const ts = now();
+      const mt = { id: randomUUID(), group_id: p_group, creator_id: me, title, note: String(p?.note ?? '').trim(), starts_at: new Date(p.starts_at).toISOString(), max_people: p?.max_people ? Number(p.max_people) : null, place_name: String(p?.place_name ?? '').trim(), lat, lng, area: hasPin ? pinArea(lat, p?.area) : String(p?.area ?? ''), is_cancelled: false, created_at: ts };
+      db.group_meetups.push(mt);
+      db.group_meetup_rsvps.push({ meetup_id: mt.id, user_id: me, status: 'going', updated_at: ts });
+      const g = db.groups.find((x) => x.id === p_group); if (g) g.updated_at = ts;
+      return { ...mt, creator_name: profile(me)?.display_name ?? 'Thành viên', going_count: 1, is_going: true };
+    },
+    group_meetup_rsvp({ p_meetup, p_going }, me) {
+      groupsOn();
+      const mt = db.group_meetups.find((x) => x.id === p_meetup && !x.is_cancelled);
+      if (!mt) throw new DbError('P0002');
+      if (!grpRole(mt.group_id, me)) throw new DbError('42501');
+      let r = db.group_meetup_rsvps.find((x) => x.meetup_id === p_meetup && x.user_id === me);
+      if (p_going) {
+        if (r?.status !== 'going') {
+          const cnt = db.group_meetup_rsvps.filter((x) => x.meetup_id === p_meetup && x.status === 'going').length;
+          if (mt.max_people && cnt >= mt.max_people) throw new DbError('CB045');
+          if (r) r.status = 'going'; else db.group_meetup_rsvps.push({ meetup_id: p_meetup, user_id: me, status: 'going', updated_at: now() });
+        }
+      } else if (r) r.status = 'left';
+      return { meetup_id: p_meetup, going_count: db.group_meetup_rsvps.filter((x) => x.meetup_id === p_meetup && x.status === 'going').length, is_going: Boolean(p_going) };
+    },
+    group_meetup_cancel({ p_meetup }, me) {
+      groupsOn();
+      const mt = db.group_meetups.find((x) => x.id === p_meetup && !x.is_cancelled);
+      if (!mt) return false;
+      if (mt.creator_id !== me && !grpStaff(mt.group_id, me)) throw new DbError('42501');
+      mt.is_cancelled = true;
+      return true;
+    },
+    group_pin_share({ p_group, p }, me) {
+      groupsOn();
+      if (!grpRole(p_group, me)) throw new DbError('42501');
+      const title = String(p?.title ?? '').trim();
+      const lat = Number(p?.lat); const lng = Number(p?.lng);
+      if (!title || !(lat > 22.105 && lat < 22.222 && lng > 113.525 && lng < 113.605)) throw new DbError('22023');
+      if (db.group_pins.filter((x) => x.group_id === p_group && !x.is_hidden).length >= 200) throw new DbError('CB046');
+      const ts = now();
+      const pn = { id: randomUUID(), group_id: p_group, shared_by: me, title, kind: ['luu-y', 'quan-quen', 'nha-o', 'cho-lam', 'hen-gap', 'khac'].includes(p?.kind) ? p.kind : 'luu-y', note: String(p?.note ?? '').trim(), lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), area: pinArea(lat, p?.area), is_hidden: false, created_at: ts };
+      db.group_pins.push(pn);
+      return { ...pn, shared_by_name: profile(me)?.display_name ?? 'Thành viên' };
+    },
+    group_pin_drop({ p_pin }, me) {
+      groupsOn();
+      const pn = db.group_pins.find((x) => x.id === p_pin && !x.is_hidden);
+      if (!pn) return false;
+      if (pn.shared_by !== me && !grpStaff(pn.group_id, me)) throw new DbError('42501');
+      pn.is_hidden = true;
+      return true;
+    },
+    group_report({ p_target_type, p_target_id, p_reason, p_details }, me) {
+      groupsOn();
+      if (!me) throw new DbError('42501');
+      const id = randomUUID();
+      db.group_reports.push({ id, reporter_id: me, target_type: p_target_type, target_id: p_target_id, reason: p_reason, details: p_details ?? '' });
+      return id;
+    },
+    admin_group_hide({ p_group, p_hidden }, me) {
+      groupsOn();
+      boss(me);
+      const g = db.groups.find((x) => x.id === p_group);
+      if (!g) return false;
+      g.is_hidden = Boolean(p_hidden);
+      return true;
+    },
   });
 
   return {

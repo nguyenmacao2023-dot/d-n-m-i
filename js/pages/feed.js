@@ -106,7 +106,7 @@ export async function feedPage(_, query) {
     body: html`${market ? topBar({ title: t('all.listings'), actions: html`${searchButton}${menuButton()}` })
       : pageHead(t('nav.explore'), searchButton)}
       <div class="feed-top ${!market && 'is-stream'}">${searching && searchBar({ value: query.q, placeholder: t('search.postsPlaceholder'), autofocus: true })}
-      ${!market && html`${!searching && html`${composer(getUser())}${stories()}`}<nav class="feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}</nav>`}</div>
+      ${!market && html`${!searching && html`${composer(getUser())}${stories()}`}<nav class="feed-kinds" aria-label="${t('feed.kinds')}">${KINDS.map(([tabSlug, kind, key]) => html`<a data-replace href="${buildHash(PATH, { tab: tabSlug, loai: kind, q: query.q, searching: query.searching })}" ${tabSlug === slug && (tabSlug !== 'cong-dong' || (query.loai ?? '') === kind) ? html`aria-current="true"` : ''}>${t(key)}</a>`)}${hasFeature('nhom') && html`<a href="#/nhom" data-groups-tab>${t('grp.tab')}</a>`}</nav>`}</div>
       ${isDemo && html`<p class="demo-line ${market ? 'is-wide' : ''}">${t('feed.demo')}</p>`}
       ${tab === 'for-you' && !searching && rail}
       ${market && categoryRail(await listCategories(), category, query)}${market && needSwitch(category, PATH, { ...query, tab: 'mua-ban' })}

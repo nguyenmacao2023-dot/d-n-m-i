@@ -172,6 +172,9 @@ if (hasFeature('macaoCuaToi')) route('/macao-cua-toi', later('./pages/macao-cua-
 if (hasFeature('luongNghe')) route('/luong-nghe', later('./pages/luong-nghe.js', 'payReportPage'));
 // Bản đồ cá nhân: tự gắn và lưu điểm cần lưu ý trên máy người dùng; theo cờ banDoCaNhan trong js/core/config.js.
 if (hasFeature('banDoCaNhan')) route('/ban-do-cua-toi', later('./pages/ban-do-ca-nhan.js', 'myMapPage'));
+// Nhóm tương trợ: nhóm theo chủ đề, bài viết, hẹn gặp và bản đồ nhóm; theo cờ nhom trong js/core/config.js.
+if (hasFeature('nhom')) route('/nhom', later('./pages/nhom.js', 'groupsPage'));
+if (hasFeature('nhom')) route('/nhom/:id', later('./pages/nhom.js', 'groupDetailPage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
@@ -202,7 +205,7 @@ const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
   // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
-  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong|phien-dich)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
+  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|nhom|viet-bai|de-xuat-dia-diem|van-phong|phien-dich)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
     && !main.querySelector('form.form'); // trang có biểu mẫu (sửa tin, hồ sơ, cửa hàng, xóa tài khoản...): che nút Lưu
   document.body.classList.toggle('has-fab', fab);
   nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);

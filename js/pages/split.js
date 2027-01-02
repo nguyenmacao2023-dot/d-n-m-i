@@ -25,6 +25,11 @@ const clean = (saved) => {
 export async function splitPage(_, query = {}) {
   const start = clean(readSplit());
   if (readPrice(query.nha).value) start.rent = readPrice(query.nha).text; // mở từ tin tìm trọ
+  const n = Number(query.nguoi);
+  if (Number.isInteger(n) && n >= 2 && n <= MAX_PEOPLE) {
+    while (start.people.length < n) start.people.push({ name: '', days: '30' });
+    if (start.people.length > n) start.people = start.people.slice(0, n);
+  }
   return {
     title: t('split.title'), nav: 'home',
     body: html`${topBar({ title: t('split.title') })}
