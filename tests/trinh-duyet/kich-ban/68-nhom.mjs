@@ -124,12 +124,13 @@ export default [
     await page.getByText(x.t('grp.localPreview')).waitFor();
     x.ok((await page.locator('[data-grp-card]').count()) >= 3, 'Phải hiện các nhóm mẫu chạy thử');
   }],
-  ['Web chính: nhom còn tắt nên không hiện mục Nhóm ở Cộng đồng và đường dẫn không mở', async (x) => {
+  ['Web chính: nhom đã bật nên hiện mục Nhóm ở Cộng đồng và mở được đường dẫn', async (x) => {
     const page = await x.open('#/kham-pha?tab=cong-dong', { host: LIVE, width: 390 });
     await page.locator('.feed-kinds a').first().waitFor();
-    x.same(await page.locator('.feed-kinds [data-groups-tab]').count(), 0, 'Web chính chưa hiện mục Nhóm');
+    x.same(await page.locator('.feed-kinds [data-groups-tab]').count(), 1, 'Web chính đã hiện mục Nhóm');
     await x.go(page, '#/nhom');
-    x.same(await page.locator('#main .grp-page').count(), 0, 'Đường dẫn chưa mở trên web chính');
+    await page.locator('#main .grp-page').waitFor();
+    x.same(await page.locator('#main .grp-page').count(), 1, 'Đường dẫn mở được trên web chính');
   }],
   ['Nhóm: 320px/360px, nền tối, cỡ chữ Rất to, năm ngôn ngữ ở chế độ Xem thử: không tràn ngang, không lọt khóa, nút chạm đủ 44px', async (x) => {
     for (const lang of ['vi', 'zh-CN', 'en', 'id', 'tl']) {

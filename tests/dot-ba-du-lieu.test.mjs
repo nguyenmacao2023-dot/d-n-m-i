@@ -18,6 +18,7 @@ globalThis.window = Object.assign(new EventTarget(), {
   location: { hash: '', hostname: '' },
 });
 
+const { hasFeature } = await import('../js/core/config.js');
 const { readStore, writeStore } = await import('../js/core/storage.js');
 const { exportLocalBackup, parseLocalBackup, importLocalBackup, BACKUP_VERSION } = await import('../js/core/sao-luu.js');
 const { writePapers, readPapers, writeGoal, readGoal, addSenNote, readSenNotes } = await import('../js/core/mine.js');
@@ -280,4 +281,6 @@ test('personal_alerts_push: đủ 3 tệp SQL theo quy chuẩn, CB047, rate_aler
 
   const adminSrc = readFileSync(new URL('../js/services/admin.js', import.meta.url), 'utf8');
   assert.match(adminSrc, /export const hideGroup =/);
+  assert.equal(hasFeature('nhacNen', 'live'), true);
+  assert.equal(hasFeature('nhacNen', 'staging'), true);
 });

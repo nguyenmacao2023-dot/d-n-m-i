@@ -13,8 +13,8 @@ const {
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('cờ nhom: bản thử bật, web chính tạm tắt; đủ đường dẫn, lối vào và bộ ba SQL', () => {
-  assert.equal(hasFeature('nhom', 'live'), false);
+test('cờ nhom: bản thử và web chính đều bật; đủ đường dẫn, lối vào và bộ ba SQL', () => {
+  assert.equal(hasFeature('nhom', 'live'), true);
   assert.equal(hasFeature('nhom', 'staging'), true);
   assert.equal(MAX_OWNED_GROUPS, 2);
   assert.match(read('js/main.js'), /if \(hasFeature\('nhom'\)\) route\('\/nhom', later\('\.\/pages\/nhom\.js', 'groupsPage'\)\);/);

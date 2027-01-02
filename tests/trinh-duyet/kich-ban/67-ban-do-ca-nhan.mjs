@@ -142,12 +142,13 @@ export default [
     await page.locator('#main [data-pin-card]').getByText('Ghim lưu tạm khi chưa có SQL').waitFor();
     x.same(x.s.db.personal_pins.length, 0, 'Chưa có SQL thì không được ghi vào DB');
   }],
-  ['Web chính: banDoCaNhan còn tắt nên không hiện tab Của tôi và đường dẫn không mở', async (x) => {
+  ['Web chính: banDoCaNhan đã bật nên hiện tab Của tôi và mở được đường dẫn', async (x) => {
     const page = await x.open('#/ban-do', { host: LIVE, width: 390 });
     await page.locator('.map-tabs a').first().waitFor();
-    x.same(await page.locator('.map-tabs [data-map-tab=mine]').count(), 0, 'Web chính chưa hiện tab Của tôi');
+    x.same(await page.locator('.map-tabs [data-map-tab=mine]').count(), 1, 'Web chính đã hiện tab Của tôi');
     await x.go(page, '#/ban-do-cua-toi');
-    x.same(await page.locator('#main .is-my-map').count(), 0, 'Đường dẫn chưa mở trên web chính');
+    await page.locator('#main .is-my-map').waitFor();
+    x.same(await page.locator('#main .is-my-map').count(), 1, 'Đường dẫn mở được trên web chính');
   }],
   ['Bản đồ cá nhân: 360px, nền tối, cỡ chữ Rất to, năm ngôn ngữ ở chế độ Xem thử: không tràn ngang, không lọt khóa từ điển', async (x) => {
     for (const lang of ['vi', 'zh-CN', 'en', 'id', 'tl']) {

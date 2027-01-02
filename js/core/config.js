@@ -59,11 +59,11 @@ const LIVE_READY = { dichCong: true, dangNhanh: true, vietTin: true, anDanh: tru
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 /* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
    baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật.
-   banDoCaNhan: Bản đồ cá nhân (#/ban-do-cua-toi), lưu ghim riêng tư trên máy người dùng (localStorage), chưa cần database; bật trên Preview để thử trước.
-   banDoDongBo: đồng bộ Bản đồ cá nhân và ảnh ghim riêng tư lên tài khoản Supabase; cần supabase/proposals/personal_pins.sql (chưa chạy ở đâu).
-   nhom: Nhóm tương trợ (#/nhom, #/nhom/:id) gồm bài viết, hẹn gặp và bản đồ nhóm; cần supabase/proposals/groups.sql (chưa chạy ở đâu), bản thử chạy dữ liệu mẫu trên máy nếu máy chủ chưa có bảng.
-   nhacNen: nhắc hạn giấy tờ và mốc tỷ giá nền qua thông báo đẩy (opt-in); cần supabase/proposals/personal_alerts_push.sql (chưa chạy ở đâu). */
-Object.assign(LIVE_READY, { baoBao: false, banDoCaNhan: false, banDoDongBo: false, nhom: false, nhacNen: false });
+   banDoCaNhan: Bản đồ cá nhân (#/ban-do-cua-toi), lưu ghim riêng tư trên máy người dùng (localStorage); đã bật trên web chính ngày 02/01/2027.
+   banDoDongBo: đồng bộ Bản đồ cá nhân và ảnh ghim riêng tư lên tài khoản Supabase; personal_pins.sql và hàm account đã chạy trên Production ngày 02/01/2027.
+   nhom: Nhóm tương trợ (#/nhom, #/nhom/:id) gồm bài viết, hẹn gặp và bản đồ nhóm; groups.sql, groups_push.sql và hàm push đã chạy trên Production ngày 02/01/2027.
+   nhacNen: nhắc hạn giấy tờ và mốc tỷ giá nền qua thông báo đẩy (opt-in); personal_alerts_push.sql và hàm push/van-phong đã chạy trên Production ngày 02/01/2027. */
+Object.assign(LIVE_READY, { baoBao: false, banDoCaNhan: true, banDoDongBo: true, nhom: true, nhacNen: true });
 
 /* Trang quán làm sẵn và báo cáo tuần: ba cờ cuối của LIVE_READY.
    baoCaoQuan: trang "Quán của bạn tuần này" (#/quan-cua-toi/tuan) cho chủ cửa hàng: lượt xem, bấm gọi, hỏi đường 7 ngày, so với 7 ngày trước, và Sen gợi ý soạn sẵn.

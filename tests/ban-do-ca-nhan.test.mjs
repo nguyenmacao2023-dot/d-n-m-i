@@ -21,10 +21,10 @@ const {
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('cờ banDoCaNhan và banDoDongBo: bản thử bật, web chính tạm tắt; đủ lối vào và bộ ba SQL', () => {
-  assert.equal(hasFeature('banDoCaNhan', 'live'), false);
+test('cờ banDoCaNhan và banDoDongBo: bản thử và web chính đều bật; đủ lối vào và bộ ba SQL', () => {
+  assert.equal(hasFeature('banDoCaNhan', 'live'), true);
   assert.equal(hasFeature('banDoCaNhan', 'staging'), true);
-  assert.equal(hasFeature('banDoDongBo', 'live'), false);
+  assert.equal(hasFeature('banDoDongBo', 'live'), true);
   assert.equal(hasFeature('banDoDongBo', 'staging'), true);
   assert.match(read('js/main.js'), /if \(hasFeature\('banDoCaNhan'\)\) route\('\/ban-do-cua-toi', later\('\.\/pages\/ban-do-ca-nhan\.js', 'myMapPage'\)\);/);
   assert.match(read('js/ui/map-tabs.js'), /\['mine', '#\/ban-do-cua-toi', 'mt\.mine'\]/);

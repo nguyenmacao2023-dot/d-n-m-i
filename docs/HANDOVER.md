@@ -2,6 +2,10 @@
 
 ## Đang ở đâu
 
+- **Đợt mới ngày 02/01/2027 (chạy xong trên cả Staging và Production, đã bật 4 cờ trên `preview-ui`, CHƯA gộp `main`):**
+  - Database Production (`oblkqkabncxrkmldsckv`) & Staging (`orxwmpcytgmdqzpwbwqy`): đã chạy `personal_pins`, `groups`, `groups_push`, `saved_searches_smart`, `personal_alerts_push` và `db_optimize` (đủ 12 bảng `private` mới, bucket `personal-pins`, 12 lịch `pg_cron` active, 0 `multiple_permissive_policies`, 0 bảng `private.*` thiếu RLS, đã thu hồi quyền gọi `public.rls_auto_enable()`). Staging cũng đã đồng bộ thêm `authors_private`, `quick_posts_resend`, `listing_sort_indexes`. Giữ nguyên chưa chạy `bien_ban_phong.sql` (`bienBanChung: false`).
+  - Edge Functions Production (ghim `470cbd8`): `account` v10 (`verify_jwt: false`), `push` v15 (`verify_jwt: false`), `viet-tin` v12 (`verify_jwt: true`), `van-phong` v7 (`verify_jwt: false`).
+  - Cờ `LIVE_READY` trên `preview-ui` (`js/core/config.js`): bật `true` cho `banDoCaNhan`, `banDoDongBo`, `nhom`, `nhacNen`; đã cập nhật bài thử canh cờ (`tests/ban-do-ca-nhan.test.mjs`, `tests/nhom.test.mjs`, `tests/dot-ba-du-lieu.test.mjs`, `67-ban-do-ca-nhan.mjs`, `68-nhom.mjs`). Chưa gộp `main` chờ chủ dự án duyệt.
 - **Web chính ngày 02/01/2027 — Bật 13 tính năng sẵn sàng + đồng bộ SQL/Edge Function với Staging (chủ dự án duyệt):**
   - Database Production (`oblkqkabncxrkmldsckv`): đã chạy 24 migration còn thiếu (`push_lang_tl`, `quick_posts_resend`, `listing_sort_indexes`, `link_limit`, `link_limit_hoa`, `authors_private`, `badge_reset`, `bao_cao_quan`, `salary_unit`, `sen_wrong`, `voice_limit`, `dich_cong`, `anh_noi`, `anh_noi_khoa`, `luong_nghe`, `nhan_quan`, `noi_tieng`, `scam_reports`, `bot_ho_tro`, `bot_ho_tro_mo_dau`, `video`, `video_han_muc`, `anonymous_posts`, `anonymous_posts_kin`). Bảng ở cả `public` và `private` đã khớp 100% với Staging.
   - Edge Functions Production (ghim `b8ecab02362094481ebe5a0eea33589ea4566602`): mới cài `dich-cong` (v1, `verify_jwt: false`), `video` (v1, `verify_jwt: false`); cập nhật `push` (v13), `dich` (v4), `account` (v9), `sen` (v12), `viet-giup` (v8), `viet-tin` (v11), `van-phong` (v6), `bao-chu` (v2).

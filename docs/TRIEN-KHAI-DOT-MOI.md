@@ -1,6 +1,6 @@
 # Sổ tay triển khai đợt mới (Staging → Preview → Production)
 
-Tài liệu này hướng dẫn thứ tự chạy tay các đề xuất SQL và cài lại Edge Function cho nhánh `preview-ui` khi sẵn sàng đưa tính năng thật lên Supabase. **Hiện tất cả các tệp SQL dưới đây CHƯA chạy trên cả staging lẫn Production.**
+Tài liệu này hướng dẫn thứ tự chạy tay các đề xuất SQL và cài lại Edge Function cho nhánh `preview-ui`. **Cập nhật 02/01/2027:** đã chạy xong 5 tệp SQL mục 1 (`personal_pins`, `groups`, `groups_push`, `saved_searches_smart`, `personal_alerts_push`), `db_optimize.sql` và triển khai lại 4 Edge Functions (`account`, `push`, `viet-tin`, `van-phong`) lên cả **staging** (`orxwmpcytgmdqzpwbwqy`, ghim `e3851ea`) lẫn **Production** (`oblkqkabncxrkmldsckv`, `account` v10, `push` v15, `viet-tin` v12, `van-phong` v7, ghim `470cbd8`), đã bật 4 cờ `LIVE_READY` (`banDoCaNhan`, `banDoDongBo`, `nhom`, `nhacNen`) trên `preview-ui` (chưa gộp `main`). **Riêng `bien_ban_phong.sql` (`bienBanChung: false`) vẫn chưa chạy** do chờ giao diện mức 2.
 
 ## 1. Thứ tự chạy SQL trên Staging (trước tiên)
 
