@@ -1,12 +1,12 @@
 // Mỗi loại nội dung có một hình dáng riêng để nhận ra ngay khi lướt:
 // bài cộng đồng nằm thẳng trên nền và lấy chữ làm chính, câu hỏi hiện kèm câu trả lời, tin rao vặt là thẻ có ảnh và giá.
-import { t } from '../core/i18n.js';
+import { t, term } from '../core/i18n.js';
 import { html } from '../core/html.js';
 import { autoText } from './dich-cong.js';
 import { icon } from './icons.js';
 import { timeAgo } from '../core/format.js';
 import { shortAreaName } from '../core/config.js';
-import { getCategory } from '../data/categories.js';
+import { getCategory, availabilityOf, isOverdue } from '../data/categories.js';
 import { TOPICS, VISIBILITY } from '../services/rules.js';
 import { findRef, plainRef } from '../services/links.js';
 import { linkCard } from './link-card.js';
@@ -122,13 +122,32 @@ function listingPost(p, { full, stream }) {
   </article>`;
 }
 
+const tileTag = (l) => {
+  if (!l.available) return '';
+  if (l.store?.isOpen) return html`<span class="pill is-live">${t('store.isOpen')}</span>`;
+  if (photoTag(l)) return '';
+  const labels = availabilityOf(l);
+  if (isOverdue(l)) return html`<span class="pill is-off">${t('job.overdue')}</span>`;
+  if (labels) return html`<span class="pill is-ok">${labels[0]}</span>`;
+  const cat = getCategory(l.category)?.name;
+  return cat ? html`<span class="pill is-cat">${cat}</span>` : '';
+};
+const tileChips = (l) => {
+  const a = l.attributes ?? {};
+  const first = term(a.roomType || a.jobType || a.condition || a.dishType || a.serviceType || '') || getCategory(l.category)?.name || '';
+  const second = a.board && a.board !== 'Không bao' ? term(a.board) : a.size ? `${a.size} m²` : l.area ? shortAreaName(l.area) : '';
+  const items = [first, second].filter((x, i, arr) => x && arr.indexOf(x) === i).slice(0, 2);
+  return items.length > 0 && html`<div class="cvm-card-tags">${items.map((txt, i) => html`<span class="cvm-tag ${i ? 'is-alt' : ''}">${txt}</span>`)}</div>`;
+};
+
 /** Tin rao vặt dạng ô, xếp hai cột để so ảnh và giá nhanh. */
 export function saleTile(p) {
   const l = p.listing;
+  const who = p.author?.name || l.sellerName || '';
   return html`<article class="post tile ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
-    <div class="tile-photo">${listingPhoto(l)}${favoriteButton(l)}</div>
-    <div class="tile-body"><h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>${priceText(l)}
-      <p class="tile-seller cvm-card-meta"><span>${[shortAreaName(l.area), timeAgo(p.createdAt)].filter(Boolean).join(' · ')}</span>${p.author.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div>
+    <div class="tile-photo">${listingPhoto(l)}${tileTag(l)}${favoriteButton(l)}</div>
+    <div class="tile-body"><h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>${tileChips(l)}${priceText(l)}
+      <p class="tile-seller cvm-card-meta">${who && avatar(who, 'is-mini', p.author?.avatar)}<span>${[shortAreaName(l.area), timeAgo(p.createdAt)].filter(Boolean).join(' · ')}</span>${p.author.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div>
   </article>`;
 }
 

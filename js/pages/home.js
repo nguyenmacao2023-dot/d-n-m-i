@@ -80,10 +80,40 @@ const mountLater = (root, ready = {}) => Object.entries(LATER).forEach(([name, [
 const HOME_SEARCHES = 4;
 const searchBlock = (all) => all.length > 0 && html`<section class="block" data-searches>${secHead(t('saved.title'), '#/tim-kiem-da-luu', t('list.viewAll'))}<div class="search-strip">${all.map((s) => html`<a class="card" href="${openHash(s.hash)}">${searchText(searchName(s.hash))}<i class="badge" data-new hidden></i></a>`)}</div></section>`;
 
-/* Thẻ tin đồng bộ 4 thành phần: ảnh 4:3 (tối đa 1 nhãn + tim), tựa 2 dòng, giá đỏ son, 1 dòng khu vực · thời gian. */
+/* Thẻ tin đồng bộ rực rỡ: ảnh 4:3 (nhãn trạng thái + tim), tựa 2 dòng, tối đa 2 nhãn phụ thật, giá đỏ rực, avatar người bán nhỏ + khu vực/thời gian. */
 const stateOf = (l) => { const labels = availabilityOf(l); return l.available && isOverdue(l) ? t('job.overdue') : labels ? labels[l.available ? 0 : 1] : ''; };
-const cardTag = (l) => (!l.available ? html`<span class="pill is-off">${stateOf(l)}</span>` : photoTag(l) || (l.available && isOverdue(l) ? html`<span class="pill is-off">${t('job.overdue')}</span>` : ''));
-const photoCard = (l) => html`<article class="photo-card">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${cardTag(l)}${favoriteButton(l)}<div><h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>${priceText(l)}<p class="cvm-card-meta"><span>${[l.area && shortAreaName(l.area), l.publishedAt && timeAgo(l.publishedAt)].filter(Boolean).join(' · ')}</span>${l.store?.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div></article>`;
+const cardTag = (l) => {
+  if (!l.available) return html`<span class="pill is-off">${stateOf(l)}</span>`;
+  if (l.store?.isOpen) return html`<span class="pill is-live">${t('store.isOpen')}</span>`;
+  const wanted = photoTag(l);
+  if (wanted) return wanted;
+  if (isOverdue(l)) return html`<span class="pill is-off">${t('job.overdue')}</span>`;
+  const st = stateOf(l);
+  if (st) return html`<span class="pill is-ok">${st}</span>`;
+  const cat = getCategory(l.category)?.name;
+  return cat ? html`<span class="pill is-cat">${cat}</span>` : '';
+};
+const cardChips = (l) => {
+  const a = l.attributes ?? {};
+  const first = term(a.roomType || a.jobType || a.condition || a.dishType || a.serviceType || '') || getCategory(l.category)?.name || '';
+  const second = a.board && a.board !== 'Không bao' ? term(a.board) : a.size ? `${a.size} m²` : l.area ? shortAreaName(l.area) : '';
+  const items = [first, second].filter((x, i, arr) => x && arr.indexOf(x) === i).slice(0, 2);
+  return items.length > 0 && html`<div class="cvm-card-tags">${items.map((txt, i) => html`<span class="cvm-tag ${i ? 'is-alt' : ''}">${txt}</span>`)}</div>`;
+};
+const promoDuo = () => html`<div class="cvm-promo-duo">
+  <a class="cvm-promo is-food" href="#/kham-pha?tab=mua-ban&open=1">
+    <div><span class="cvm-promo-badge">LIVE</span><b>${t('filter.open')}</b><small>${t('tile.food')} · ${t('home.shops')}</small></div>
+    <span class="cvm-promo-ico">${icon('utensils')}</span>
+  </a>
+  <a class="cvm-promo is-ai" href="${hasFeature('dangNhanh') ? '#/dang-nhanh' : '#/ban-do'}">
+    <div><span class="cvm-promo-badge">${hasFeature('dangNhanh') ? 'AI' : 'HOT'}</span><b>${t(hasFeature('dangNhanh') ? 'feed.quickSell' : 'hm.short')}</b><small>${t(hasFeature('dangNhanh') ? 'post.aiBannerTitle' : 'vm.title')}</small></div>
+    <span class="cvm-promo-ico">${icon(hasFeature('dangNhanh') ? 'camera' : 'm-map')}</span>
+  </a>
+</div>`;
+const photoCard = (l) => {
+  const who = l.sellerName || l.store?.name || '';
+  return html`<article class="photo-card">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${cardTag(l)}${favoriteButton(l)}<div><h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>${cardChips(l)}${priceText(l)}<p class="cvm-card-meta">${who && avatar(who, 'is-mini', l.store?.logo)}<span>${[l.area && shortAreaName(l.area), l.publishedAt && timeAgo(l.publishedAt)].filter(Boolean).join(' · ')}</span>${l.store?.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div></article>`;
+};
 
 const spotCard = (l) => html`<article class="spot">${photo(l.images[0], '', { emoji: getCategory(l.category).icon, eager: true })}<div><span class="spot-tag">${t('home.featured')}</span><h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>${priceText(l)}<p>${l.store && l.store.isOpen !== null ? html`<span class="${l.store.isOpen ? 'is-open' : 'is-closed'}">${t(l.store.isOpen ? 'store.isOpen' : 'store.isClosed')}</span>` : [l.area && shortAreaName(l.area), stateOf(l)].filter(Boolean).join(' · ')}</p></div></article>`;
 const dots = (n) => html`<span class="dots" aria-hidden="true">${Array.from({ length: n }, () => html`<i></i>`)}</span>`;
@@ -186,24 +216,27 @@ export async function homePage() {
   return {
     title: CONFIG.appName, nav: 'home',
     body: html`<div class="market is-full">${installBar()}
-      <header class="cvm-home-head">
-        <div class="cvm-home-brand">
-          <a class="cvm-brand-link" href="#/"><img src="assets/brand/icon-192.png" alt="" width="32" height="32"><b>Chợ Việt Macao</b></a>
-          <button type="button" class="cvm-area-pill" data-action="area" aria-label="${t('area.current', { area: area ? shortAreaName(area) : t('area.all') })}">${icon('map-pin')}<span>${area ? shortAreaName(area) : t('area.macao')}</span>${icon('chevron-down')}</button>
+      <div class="cvm-hero">
+        <header class="cvm-home-head">
+          <div class="cvm-home-brand">
+            <a class="cvm-brand-link" href="#/"><img src="assets/brand/icon-192.png" alt="" width="32" height="32"><b>Chợ Việt Macao</b></a>
+            <button type="button" class="cvm-area-pill" data-action="area" aria-label="${t('area.current', { area: area ? shortAreaName(area) : t('area.all') })}">${icon('map-pin')}<span>${area ? shortAreaName(area) : t('area.macao')}</span>${icon('chevron-down')}</button>
+          </div>
+          <h1 class="sr-only">Chợ Việt Macao</h1>
+          <div class="page-head-actions">${chatButton()}${bellButton()}</div>
+        </header>
+        <div class="cvm-search-row">
+          ${searchBar({ area: { id: area, label: t('area.current', { area: area ? shortAreaName(area) : t('area.all') }) } })}
+          ${hasFeature('dangNhanh') && html`<a class="cvm-ai-shot" href="#/dang-nhanh" aria-label="${t('post.aiBannerTitle')}" title="${t('post.aiBannerTitle')}">${icon('camera')}</a>`}
         </div>
-        <h1 class="sr-only">Chợ Việt Macao</h1>
-        <div class="page-head-actions">${chatButton()}${bellButton()}</div>
-      </header>
-      <div class="cvm-search-row">
-        ${searchBar({ area: { id: area, label: t('area.current', { area: area ? shortAreaName(area) : t('area.all') }) } })}
-        ${hasFeature('dangNhanh') && html`<a class="cvm-ai-shot" href="#/dang-nhanh" aria-label="${t('post.aiBannerTitle')}" title="${t('post.aiBannerTitle')}">${icon('camera')}</a>`}
+        <div class="cvm-live-strip">${todayChips()}<a class="cvm-bus-chip" href="#/xe-buyt">${icon('bus')}${t('dc.bus.title')}</a></div>
       </div>
-      <div class="cvm-live-strip">${todayChips()}<a class="cvm-bus-chip" href="#/xe-buyt">${icon('bus')}${t('dc.bus.title')}</a></div>
       ${urgentLine()}
       ${weatherAlert()}
       ${paperNotice()}
       <div data-asks></div>
       ${catCard()}
+      ${promoDuo()}
       ${laterBox('boosted')}
       <div data-listings>${listings ?? waiting()}</div>
       ${searchBlock(searches)}
