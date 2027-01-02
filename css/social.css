@@ -435,15 +435,18 @@
 .friend-find { margin: 0; }
 .friend-row { display: flex; align-items: center; gap: 12px; }
 .friend-row-acts { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; flex: none; }
-.friend-req-list { display: grid; gap: 10px; }
-.friend-req-card { display: grid; gap: 10px; padding: 14px; }
-.friend-req-head { display: flex; align-items: center; gap: 12px; }
+.friend-req-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.friend-req-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+.friend-req-card .btn-row { flex-wrap: wrap; gap: 8px; margin-top: 0; }
+.friend-req-card .btn-row > .btn { flex: 1 1 auto; min-width: 0; white-space: normal; }
+.friend-req-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .friend-req-head .store-row-body { flex: 1; min-width: 0; }
 .friend-note { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent-line); border-radius: 0 10px 10px 0; background: var(--surface-2, var(--bg)); color: var(--text); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .friend-none { padding: 18px 8px; text-align: center; font-size: 14.5px; }
 .friend-invite { margin-bottom: 14px; }
 .friend-code-text { margin: 6px 0 10px; font-size: 18px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 .friend-qr-hit { display: grid; justify-items: center; gap: 8px; padding: 24px 18px; text-align: center; }
+.friend-qr-hit .btn-row { flex-wrap: wrap; gap: 8px; }
 .friend-qr-acts { width: 100%; max-width: 340px; margin-top: 6px; }
 .friend-pill { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 10px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; }
 
