@@ -21,9 +21,10 @@ select t.is('khách không đọc, lưu, xóa được nhắc giấy tờ và c�
 
 -- 2. CRUD giấy tờ + chặn xóa chéo tài khoản.
 select t.login('PA1');
-select t.is('PA1 lưu và đọc lại nhắc giấy tờ',
-  (public.save_paper_reminder(jsonb_build_object('local_id', 'p1', 'name', 'Thẻ xanh', 'kind', 'blue-card', 'due_on', ((now() at time zone 'Asia/Macau')::date + 7)::text)) ->> 'name') = 'Thẻ xanh'
-  and jsonb_array_length(public.my_paper_reminders()) = 1);
+select t.is('PA1 lưu nhắc giấy tờ',
+  (public.save_paper_reminder(jsonb_build_object('local_id', 'p1', 'name', 'Thẻ xanh', 'kind', 'blue-card', 'due_on', ((now() at time zone 'Asia/Macau')::date + 7)::text)) ->> 'name') = 'Thẻ xanh');
+select t.is('PA1 đọc lại nhắc giấy tờ',
+  jsonb_array_length(public.my_paper_reminders()) = 1);
 
 select t.login('PA2');
 select t.is('PA2 không thấy và không xóa được nhắc giấy tờ của PA1',
@@ -32,9 +33,10 @@ select t.is('PA2 không thấy và không xóa được nhắc giấy tờ của
 
 -- 3. CRUD cảnh báo tỷ giá + chặn xóa chéo tài khoản.
 select t.login('PA1');
-select t.is('PA1 lưu và đọc lại cảnh báo tỷ giá',
-  (public.save_rate_alert('{"local_id":"fx1","code":"MOP","to":"VND","direction":"above","target":3100}') ->> 'code') = 'MOP'
-  and jsonb_array_length(public.my_rate_alerts()) = 1);
+select t.is('PA1 lưu cảnh báo tỷ giá',
+  (public.save_rate_alert('{"local_id":"fx1","code":"MOP","to":"VND","direction":"above","target":3100}') ->> 'code') = 'MOP');
+select t.is('PA1 đọc lại cảnh báo tỷ giá',
+  jsonb_array_length(public.my_rate_alerts()) = 1);
 
 select t.login('PA2');
 select t.is('PA2 không xóa được cảnh báo tỷ giá của PA1',
