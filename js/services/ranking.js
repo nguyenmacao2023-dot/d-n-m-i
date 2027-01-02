@@ -63,7 +63,8 @@ export function qualityScore(listing, now = Date.now()) {
   const signals = [];
   if (Array.isArray(listing.images) && listing.images.length > 0) { pts += 20; signals.push('has_images'); }
   if (String(listing.description ?? '').trim().length >= 30) { pts += 15; signals.push('clear_desc'); }
-  if (listing.price !== null && listing.price !== undefined && listing.price >= 0) { pts += 15; signals.push('has_price'); }
+  const hasPrice = (listing.price !== null && listing.price !== undefined && (listing.price > 0 || (listing.price === 0 && !['viec-lam', 'tim-tro'].includes(listing.category)))) || listing.attributes?.adType === 'Cho tặng';
+  if (hasPrice) { pts += 15; signals.push('has_price'); }
   if (listing.area) { pts += 10; signals.push('has_area'); }
   if (listing.store?.isVerified) { pts += 20; signals.push('verified_store'); }
   if (listing.attributes && Object.values(listing.attributes).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)))) { pts += 10; signals.push('has_attrs'); }
@@ -114,7 +115,7 @@ export function detectDuplicates(listings, { windowHours = 48, threshold = 0.8 }
 }
 
 /** Xếp hạng dòng tin kết hợp tương tác, chất lượng tin, khu vực ưu tiên, chống spam/lặp và đa dạng tác giả/danh mục. */
-export function rankFeed(posts, { now = Date.now(), preferredArea = '', demoteIds = new Set(), riskPenalty = null } = {}) {
+export function rankFeed(posts, { now = Date.now(), preferredArea = '', demoteIds = new Set(), riskPenalty = null, maxGap = 2.5 } = {}) {
   const scored = (Array.isArray(posts) ? posts : []).map((p) => {
     let pts = score(p);
     const l = p?.listing;
@@ -128,9 +129,9 @@ export function rankFeed(posts, { now = Date.now(), preferredArea = '', demoteId
     return { p, pts: Number.isFinite(pts) ? pts : 0 };
   }).sort((a, b) => b.pts - a.pts);
 
-  // Đa dạng hóa nhẹ: không để cùng tác giả hoặc cùng danh mục tin chiếm quá 2 vị trí liên tiếp khi còn lựa chọn khác.
+  // Đa dạng hóa nhẹ: không để cùng tác giả hoặc cùng danh mục tin chiếm quá 2 vị trí liên tiếp khi có lựa chọn khác cách tối đa maxGap điểm.
   const out = [];
-  const pool = scored.map((x) => x.p);
+  const pool = [...scored];
   const authorKey = (p) => p?.author?.id ?? p?.listing?.ownerId ?? '';
   const catKey = (p) => p?.listing?.category ?? '';
   while (pool.length) {
@@ -140,10 +141,11 @@ export function rankFeed(posts, { now = Date.now(), preferredArea = '', demoteId
     const blockedCat = prev1 && prev2 && catKey(prev1) && catKey(prev1) === catKey(prev2) ? catKey(prev1) : '';
     let idx = 0;
     if (blockedAuthor || blockedCat) {
-      const alt = pool.findIndex((c) => (!blockedAuthor || authorKey(c) !== blockedAuthor) && (!blockedCat || catKey(c) !== blockedCat));
+      const topPts = pool[0].pts;
+      const alt = pool.findIndex((c) => (topPts - c.pts) <= maxGap && (!blockedAuthor || authorKey(c.p) !== blockedAuthor) && (!blockedCat || catKey(c.p) !== blockedCat));
       if (alt >= 0) idx = alt;
     }
-    out.push(pool.splice(idx, 1)[0]);
+    out.push(pool.splice(idx, 1)[0].p);
   }
   return out;
 }

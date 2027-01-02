@@ -22,6 +22,7 @@ const { recordInterest, getPreferences, preferredArea, preferredCategories, rece
 const { validateRateAlert, listRateAlerts, saveRateAlert, removeRateAlert, evaluateRateAlerts } = await import('../js/core/canh-bao-ty-gia.js');
 const { buildMorning } = await import('../js/core/sang-nay.js');
 const { matchListings } = await import('../js/data/goi-y.js');
+const { qualityScore, rankFeed } = await import('../js/services/ranking.js');
 
 const NOW = Date.parse('2027-01-02T08:00:00Z');
 
@@ -163,4 +164,26 @@ test('8. saved_searches_smart: đủ bộ 3 tệp SQL đề xuất và có đăn
   assert.match(sqlTest, /LỖI:/);
   assert.match(sqlTest, /public\.save_listing/);
   assert.match(runner, /saved_searches_smart/);
+});
+
+test('9. ranking hồi quy: Cho tặng được tính có giá, phòng/việc giá 0 không tính, maxGap chặn đẩy tin rủi ro lên trên tin mới', () => {
+  assert.ok(qualityScore({ category: 'rao-vat', price: null, attributes: { adType: 'Cho tặng' } }, NOW).signals.includes('has_price'));
+  assert.ok(!qualityScore({ category: 'tim-tro', price: 0 }, NOW).signals.includes('has_price'));
+  assert.ok(!qualityScore({ category: 'viec-lam', price: 0 }, NOW).signals.includes('has_price'));
+
+  const fresh = (id, authorId, cat) => ({
+    id, type: 'listing', media: [], likeCount: 0, commentCount: 0, createdAt: new Date(NOW).toISOString(),
+    author: { id: authorId, isFollowed: false },
+    listing: { id, ownerId: authorId, category: cat, area: 'taipa', images: ['x.jpg'], description: 'Mô tả đủ dài cho tin đăng mới.', price: 100, publishedAt: new Date(NOW).toISOString() },
+  });
+  const risky = {
+    id: 'risky', type: 'listing', media: [], likeCount: 0, commentCount: 0, createdAt: new Date(NOW - 48 * 3600000).toISOString(),
+    author: { id: 'other', isFollowed: false },
+    listing: { id: 'risky', ownerId: 'other', category: 'viec-lam', area: 'coloane', images: [], description: 'Nộp phí trước', price: 0, publishedAt: new Date(NOW - 48 * 3600000).toISOString() },
+  };
+  const ranked = rankFeed([fresh('1', 'a1', 'tim-tro'), fresh('2', 'a1', 'tim-tro'), fresh('3', 'a1', 'tim-tro'), risky], {
+    now: NOW,
+    riskPenalty: (p) => (p.id === 'risky' ? 20 : 0),
+  });
+  assert.deepEqual(ranked.map((p) => p.id), ['1', '2', '3', 'risky']);
 });
