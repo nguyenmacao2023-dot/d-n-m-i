@@ -11,9 +11,9 @@ export default [
     const page = await edit(x);
     x.same((await page.locator('[data-store] [data-field=name] small').innerText()).trim(), x.t('store.editVerified'), 'Lời báo dưới ô tên');
   }],
-  ['web chính chưa có bản vá: vẫn chỉ báo chuyện đổi tên', async (x) => {
+  ['web chính đã có bản vá: báo đủ các thay đổi làm mất dấu', async (x) => {
     const page = await edit(x, { host: LIVE });
-    x.same((await page.locator('[data-store] [data-field=name] small').innerText()).trim(), x.t('store.nameVerified'), 'Lời báo dưới ô tên');
+    x.same((await page.locator('[data-store] [data-field=name] small').innerText()).trim(), x.t('store.editVerified'), 'Lời báo dưới ô tên');
   }],
   ['đổi số điện thoại thì mất dấu xác minh và thôi nổi', async (x) => {
     Object.assign(row(x), { boost_until: new Date(Date.now() + 3600000).toISOString() });

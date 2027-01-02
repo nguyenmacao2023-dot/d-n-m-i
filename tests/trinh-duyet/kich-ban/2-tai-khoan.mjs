@@ -85,16 +85,23 @@ export default [
   }],
   ['hồ sơ công khai và riêng tư: người lạ thấy gì', async (x) => {
     const page = await x.open(`#/nguoi-dung/${WHO.hoa}`);
-    await page.getByText(x.t('person.private')).waitFor();
-    x.ok(!(await page.locator('#main').innerText()).includes('Lời giới thiệu riêng'), 'Lộ lời giới thiệu của hồ sơ riêng tư');
+    await page.getByText(x.t('person.signIn')).waitFor();
+    x.ok(!(await page.locator('#main').innerText()).includes('Lê Hoa') && !(await page.locator('#main').innerText()).includes('Lời giới thiệu riêng'), 'Lộ tên hoặc lời giới thiệu của hồ sơ riêng tư với khách');
     x.same(await page.locator('#main [data-action=chat]').count(), 0, 'Hồ sơ riêng tư không có nút nhắn tin');
+    const minh = await x.open(`#/nguoi-dung/${WHO.hoa}`, { user: WHO.minh });
+    await minh.getByText(x.t('person.private')).waitFor();
+    x.ok(!(await minh.locator('#main').innerText()).includes('Lời giới thiệu riêng'), 'Lộ lời giới thiệu của hồ sơ riêng tư');
+    x.same(await minh.locator('#main [data-action=chat]').count(), 0, 'Hồ sơ riêng tư không có nút nhắn tin');
     const lan = await x.open('#/tai-khoan/cai-dat', { user: WHO.lan });
     await main(lan, '[data-action=privacy][aria-checked=true]').click();
     await main(lan, '[data-action=privacy][aria-checked=false]').waitFor();
     x.same(x.s.db.profiles.find((p) => p.id === WHO.lan).is_public, false, 'Cài đặt trên máy chủ');
     await x.go(page, `#/nguoi-dung/${WHO.lan}`);
-    await page.getByText(x.t('person.private')).waitFor();
-    x.ok(!(await page.locator('#main').innerText()).includes('Bán đồ cũ ở Taipa'), 'Lộ lời giới thiệu sau khi ẩn hồ sơ');
+    await page.getByText(x.t('person.signIn')).waitFor();
+    x.ok(!(await page.locator('#main').innerText()).includes('Bán đồ cũ ở Taipa'), 'Lộ lời giới thiệu sau khi ẩn hồ sơ với khách');
+    await x.go(minh, `#/nguoi-dung/${WHO.lan}`);
+    await minh.getByText(x.t('person.private')).waitFor();
+    x.ok(!(await minh.locator('#main').innerText()).includes('Bán đồ cũ ở Taipa'), 'Lộ lời giới thiệu sau khi ẩn hồ sơ');
   }],
   ['sửa hồ sơ: tên mới hiện ngay, bỏ trống thì báo', async (x) => {
     const page = await x.open('#/tai-khoan/ho-so', { user: WHO.lan });

@@ -248,18 +248,17 @@ export default [
     await buyer.locator('[data-verdict]').waitFor();
     x.ok((await buyer.inputValue('[name=phone]')).replace(/\D/g, '').endsWith(phone.replace(/\D/g, '').slice(-8)), `Số điền sẵn: ${await buyer.inputValue('[name=phone]')} so với ${phone}`);
   }],
-  ['Web chính: luaDao còn tắt nên không có trang, không có lối vào, không gọi hàm scam_*; Nói hộ thì có', async (x) => {
+  ['Web chính: cả Nói hộ và Kiểm tra lừa đảo đều đã bật', async (x) => {
     const page = await x.open('#/danh-muc', { host: LIVE, user: WHO.sep });
-    x.same([await page.locator('.func[href="#/phien-dich"]').count(), await page.locator('.func[href="#/kiem-tra-lua-dao"]').count()], [1, 0]);
+    x.same([await page.locator('.func[href="#/phien-dich"]').count(), await page.locator('.func[href="#/kiem-tra-lua-dao"]').count()], [1, 1]);
     await x.go(page, `#/tin/${TIN.xe}`);
-    x.same(await page.locator('#main .scam-link').count(), 0);
+    x.same(await page.locator('#main .scam-link').count(), 1);
     await x.go(page, '#/kiem-tra-lua-dao');
-    x.same(await page.locator('[data-check]').count(), 0, 'Trang chưa bật thì không mở được');
+    x.same(await page.locator('[data-check]').count(), 1, 'Trang đã bật phải mở được');
     await x.go(page, '#/quan-tri');
-    x.ok(!(await page.locator('.feed-tabs').innerText()).includes(x.t('scam.admin.tab')), 'Quản trị chưa có mục Lừa đảo');
+    x.ok((await page.locator('.feed-tabs').innerText()).includes(x.t('scam.admin.tab')), 'Quản trị có mục Lừa đảo');
     await x.go(page, '#/phien-dich');
     x.same((await hanOf(page)).text, '我唔舒服');
-    x.same(x.s.log.filter((r) => r.path.includes('scam_')).length, 0, 'Không được gọi hàm chưa có trên web chính');
   }],
   ['Xem thử: số mẫu giả +853 6000 0000 có cảnh báo, số mẫu hai người báo thì không; lời báo chỉ ghi trên máy; sáng và tối đều đọc được', async (x) => {
     for (const theme of ['light', 'dark']) {

@@ -104,18 +104,15 @@ export default [
     await main(page, '[data-bq-nums]').waitFor();
     x.ok(x.s.calls(/store_stats/).length > before, 'Tải lại vẫn đọc được');
   }],
-  ['web chính: báo cáo tuần chạy, không hỏi cột ngôn ngữ, không ghi ngôn ngữ của người xem', async (x) => {
+  ['web chính: báo cáo tuần hiện phần ngôn ngữ khách và ghi ngôn ngữ của người xem', async (x) => {
     stat(x, 0, 40, 4, 1, { vi: 30 }); stat(x, 8, 30, 6, 5);
     const page = await x.open(WEEK, { user: WHO.quan, host: LIVE });
     await main(page, '[data-bq-nums]').waitFor();
     x.ok((await tile(page, 'views')).includes(' 40 '), 'Số tuần này');
-    x.same(await count(page, '[data-bq-langs]'), 0, 'Chưa có phần ngôn ngữ trên web chính');
-    const asked = x.s.calls(/GET .*store_stats/);
-    x.ok(asked.length > 0 && asked.every((c) => !JSON.stringify(c).includes('langs')), 'Không hỏi cột langs');
+    x.same(await count(page, '[data-bq-langs]'), 1, 'Đã có phần ngôn ngữ trên web chính');
     const seen = await x.open(`#/cua-hang/${STORE}`, { user: WHO.lan, host: LIVE });
     await x.until(() => x.s.calls(/rpc\/log_store_hit/).length > 0, 'Lượt xem vẫn được đếm');
-    await seen.waitForTimeout(300);
-    x.same(x.s.calls(/rpc\/log_store_lang/).length, 0, 'Không gọi log_store_lang');
+    await x.until(() => x.s.calls(/rpc\/log_store_lang/).length > 0, 'Ghi ngôn ngữ người xem');
   }],
   ['ngôn ngữ của người xem: ghi theo tiếng đang chọn, mỗi người một lần mỗi ngày, chủ quán tự xem không tính', async (x) => {
     for (const [user, lang] of [[WHO.lan, 'id'], [WHO.minh, 'zh-CN'], [WHO.lan, 'id'], [WHO.quan, 'vi'], [null, 'tl']]) {
@@ -286,20 +283,20 @@ export default [
     await page.locator('#main').getByText(x.t('claim.err.off')).first().waitFor();
     x.same(await count(page, 'form[data-claim]'), 0, 'Không có biểu mẫu');
   }],
-  ['web chính: nhận quán và tờ mời quán còn tắt, không có nút, đường dẫn không mở', async (x) => {
+  ['web chính: nhận quán và tờ mời quán đã bật', async (x) => {
     addPlace(x);
     const page = await x.open(`#/ban-do/${PLACE}`, { user: WHO.sep, host: LIVE });
     await page.locator('#main').getByText('Phở Bà Sáu').first().waitFor();
-    x.same(await count(page, '[data-claim-ask]'), 0, 'Không có nút nhận quán');
-    x.same(await count(page, 'a[href^="#/to-roi/moi-quan/"]'), 0, 'Không có tờ mời quán');
-    x.same(x.s.calls(/rpc\/claim_state/).length, 0, 'Không gọi hàm chưa có');
+    x.same(await count(page, '[data-claim-ask]'), 1, 'Có nút nhận quán');
+    x.same(await count(page, 'a[href^="#/to-roi/moi-quan/"]'), 1, 'Có tờ mời quán');
+    x.ok(x.s.calls(/rpc\/claim_state/).length > 0, 'Gọi claim_state');
     await x.go(page, `#/nhan-quan/${PLACE}`);
-    x.same(await count(page, 'form[data-claim]'), 0, 'Đường dẫn nhận quán không mở');
+    await main(page, 'form[data-claim]').waitFor();
     await x.go(page, `#/to-roi/moi-quan/${PLACE}`);
-    x.same(await count(page, '.to-moi'), 0, 'Tờ mời quán không mở');
+    await main(page, '.to-moi').waitFor();
     const boss = await x.open('#/quan-tri?tab=don-xin', { user: WHO.sep, host: LIVE });
     await main(boss, '.feed-tabs, nav').first().waitFor();
-    x.same(x.s.calls(/rpc\/admin_claims/).length, 0, 'Trang quản trị không gọi admin_claims');
+    await x.until(() => x.s.calls(/rpc\/admin_claims/).length > 0, 'Trang quản trị gọi admin_claims');
   }],
   ['tờ mời quán: chỉ quản trị viên mở được, chỉ nơi chưa có chủ; tiếng Việt và Trung giản thể; mã QR dẫn tới trang của quán', async (x) => {
     addPlace(x);

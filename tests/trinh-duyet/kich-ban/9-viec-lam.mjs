@@ -148,17 +148,16 @@ export default [
     await page.locator('#main [data-results]').waitFor();
     x.same(await page.locator('#main [data-pay-month]').count(), 0, 'Danh mục khác không đổi');
   }],
-  ['web chính chưa có cột lương tháng: xếp và lọc lương vẫn chạy như trước, không hỏi tới cột đó, không hiện lời giải thích', async (x) => {
+  ['web chính đã có cột lương tháng: xếp và lọc lương quy về một tháng', async (x) => {
     const ids = pays(x);
-    x.s.state.hasPayMonth = false; // như Production: chưa chạy salary_unit.sql
     const page = await x.open('#/danh-muc/viec-lam?sort=gia_giam', { host: LIVE });
-    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['thang', 'cu', 'ngay', 'gio', 'hoi']), `Web chính xếp theo số ghi trên tin; thấy ${await listed(page, ids)}`);
+    await x.until(async () => JSON.stringify(await listed(page, ids)) === JSON.stringify(['ngay', 'gio', 'thang', 'cu', 'hoi']), `Web chính xếp theo lương tháng; thấy ${await listed(page, ids)}`);
+    x.same(await page.locator('#main [data-pay-month]').innerText(), x.t('filter.payMonth'), 'Lời giải thích cách quy đổi');
     await x.go(page, '#/danh-muc/viec-lam?min=9000');
-    await x.until(async () => JSON.stringify((await listed(page, ids)).sort()) === JSON.stringify(['thang']), `Web chính lọc theo số ghi trên tin; thấy ${await listed(page, ids)}`);
-    x.ok(has(await mainText(page), '≥ 9.000 MOP') && !has(await mainText(page), '≥ 9.000 MOP / tháng'), 'Nhãn bộ lọc như trước');
+    await x.until(async () => JSON.stringify((await listed(page, ids)).sort()) === JSON.stringify(['gio', 'ngay', 'thang']), `Web chính lọc theo lương tháng; thấy ${await listed(page, ids)}`);
+    x.ok(has(await mainText(page), '≥ 9.000 MOP / tháng'), 'Nhãn bộ lọc ghi theo tháng');
     const form = await openFilters(page);
-    x.same([await form.locator('[data-pay-month]').count(), await page.locator('#main [data-pay-month]').count()], [0, 0], 'Không có lời giải thích');
-    x.same(x.s.log.filter((r) => JSON.stringify(r).includes('pay_month')).length, 0, 'Lệnh hỏi cột mà database thật chưa có');
+    x.same(await form.locator('[data-pay-month]').innerText(), x.t('filter.payMonth'), 'Bộ lọc nói rõ cách so');
   }],
   ['bản thử mà database thử chưa có cột lương tháng: không báo lỗi, tự quay về cách xếp và lọc cũ, thôi hỏi cột đó', async (x) => {
     const ids = pays(x);

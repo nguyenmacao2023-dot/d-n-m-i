@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { WHO, TIN } from '../may-chu-gia.mjs';
 import { LIVE } from '../khung.mjs';
 
-const MISSING = /anon/;
+const MISSING = /doc-giay|viet-thu|thuc[_-]don/;
 const QUICK = /quick_post|quick_draft/;
 const clean = (x, not = MISSING) => x.same(x.s.log.map((r) => `${r.method} ${r.path}`).filter((r) => not.test(r)), [], 'Lệnh mà database thật chưa có');
 /** [thẻ Đăng tin nhanh, câu nói về AI, ô đăng ẩn danh]. */
@@ -25,7 +25,7 @@ export default [
   ['web chính: khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết', async (x) => {
     const page = await x.open('#/', { host: LIVE });
     x.same([...await shown(page), await page.locator('#main .sen-giup a[data-sen-tile=post][href="#/dang-tin"]').count()], [0, 0, 0, 1], 'Trang Chợ: lối đăng tin cùng Sen nằm trong khối Sen giúp bạn');
-    for (const hash of ['#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [1, 0, 0], hash); }
+    for (const [hash, want] of [['#/viet-bai', [1, 0, 1]], ['#/de-xuat-dia-diem', [1, 0, 0]]]) { await x.go(page, hash); x.same(await shown(page), want, hash); }
     await x.go(page, '#/dang-tin');
     x.same(await shown(page), [0, 1, 0], 'Trang Đăng tin');
     await x.go(page, '#/dang-nhanh?cach=chu');
@@ -57,7 +57,7 @@ export default [
   ['web chính: thành viên và quản trị viên dùng các trang bình thường, không gọi phần database chưa có', async (x) => {
     for (const user of [WHO.lan, WHO.sep]) {
       const page = await x.open('#/', { host: LIVE, user });
-      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-tin' ? 1 : 0, 0], hash); }
+      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-tin' ? 1 : 0, hash === '#/viet-bai' ? 1 : 0], hash); }
     }
     clean(x);
   }],
@@ -73,7 +73,7 @@ export default [
     await x.until(async () => !(await fab()), 'Khối đăng tin còn trên màn hình thì nút Đăng nổi phải ẩn');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await x.until(fab, 'Cuộn qua khối đăng tin thì nút Đăng nổi phải hiện lại');
-    for (const hash of ['#/dang-nhanh', '#/dang-tin', '#/viet-bai', '#/de-xuat-dia-diem']) { await x.go(page, hash); x.same(await shown(page), [0, 0, 0], hash); }
+    for (const [hash, want] of [['#/dang-nhanh', [0, 0, 1]], ['#/dang-tin', [0, 0, 1]], ['#/viet-bai', [0, 0, 1]], ['#/de-xuat-dia-diem', [0, 0, 0]]]) { await x.go(page, hash); x.same(await shown(page), want, hash); }
     await x.go(page, '#/dang-nhanh?cach=anh');
     await page.locator('#main form[data-post]').waitFor();
     clean(x, QUICK); clean(x);

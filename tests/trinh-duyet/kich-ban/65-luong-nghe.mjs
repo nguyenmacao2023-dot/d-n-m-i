@@ -192,16 +192,15 @@ export default [
     await state(page).waitFor();
     x.same(await page.locator('#main h1').innerText(), x.t('lg.title'));
   }],
-  ['Web chính: luongNghe còn tắt nên không có trang, không có lối vào nào, không gọi hàm luong_*', async (x) => {
+  ['Web chính: luongNghe đã bật, đủ lối vào và mở được trang', async (x) => {
     const page = await x.open('#/song-o-macao', { host: LIVE, user: WHO.minh });
-    x.same(await page.locator('a[href="#/luong-nghe"]').count(), 0, 'Đời sống');
+    x.same(await page.locator('a[href="#/luong-nghe"]').count(), 1, 'Đời sống');
     await x.go(page, '#/danh-muc');
-    x.same(await page.locator('a[href="#/luong-nghe"]').count(), 0, 'Tất cả chức năng');
+    x.same(await page.locator('a[href="#/luong-nghe"]').count(), 1, 'Tất cả chức năng');
     await x.go(page, '#/tinh-luong');
-    x.same(await page.locator('[data-pay-reports], a[href="#/luong-nghe"]').count(), 0, 'Tính lương');
+    x.same(await page.locator('[data-pay-reports], a[href="#/luong-nghe"]').count(), 1, 'Tính lương');
     await x.go(page, '#/luong-nghe');
-    x.same(await page.locator('[data-pick], [data-report]').count(), 0, 'Trang chưa bật thì không mở được');
-    x.same(x.s.log.filter((r) => r.path.includes('luong_')).length, 0, 'Không được gọi hàm chưa có trên web chính');
+    await page.locator('[data-pick], [data-report]').first().waitFor();
   }],
   ['Xem thử: số mẫu đủ người thì hiện khoảng lương, nghề 3 người thì không; Taipa lùi về cả Macao; bản báo chỉ ghi trên máy; sáng và tối đều đọc được', async (x) => {
     for (const theme of ['light', 'dark']) {

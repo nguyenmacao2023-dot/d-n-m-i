@@ -74,9 +74,9 @@ export default [
     await page.locator('#main [data-video-field] input[type=file]').setInputFiles({ name: 'a.avi', mimeType: 'video/x-msvideo', buffer: Buffer.alloc(100) });
     await page.getByText(x.t('chat.videoType')).waitFor();
   }],
-  ['web chính chưa bật: không có ô video', async (x) => {
+  ['web chính đã bật: có ô video', async (x) => {
     const page = await x.open('#/viet-bai', { user: WHO.lan, host: LIVE });
     await page.locator('#main textarea[name=content]').waitFor();
-    x.same(await page.locator('#main [data-video-field]').count(), 0, 'Ô video');
+    x.same(await page.locator('#main [data-video-field]').count(), 1, 'Ô video');
   }],
 ];

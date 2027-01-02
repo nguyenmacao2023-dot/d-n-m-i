@@ -46,6 +46,7 @@ export default [
     x.same((await page.locator('.person-head h2').innerText()).trim(), 'Lê Hoa', 'Tên của hồ sơ riêng tư với thành viên');
   }],
   ['database chưa chạy bản vá: khách thấy như cũ, trang không hỏng', async (x) => {
+    x.s.state.hasPrivateAuthors = false;
     const page = await x.open(`#/nguoi-dung/${WHO.hoa}`);
     await page.getByText(x.t('person.private')).waitFor();
     x.same((await page.locator('.person-head h2').innerText()).trim(), 'Lê Hoa', 'Tên của hồ sơ riêng tư');
