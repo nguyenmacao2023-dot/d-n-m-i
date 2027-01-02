@@ -194,8 +194,8 @@ textarea {
   box-shadow: var(--shadow-md);
 }
 body:has(.office) .sen,
-body:has(.office) .bottom-nav .nav-post {
-  display: none;
+body:has(.office) .bottom-nav a.nav-post {
+  display: none !important;
 }
 body:has(#main .cvm-post-tabs) .sen:not(.is-carried) .sen-pet {
   top: 132px !important;
@@ -344,6 +344,11 @@ body:has(#main .cvm-post-tabs) .sen:not(.is-carried) .sen-pet {
   color: var(--on-accent);
   font-weight: 700;
 }
+.check input:checked + span small,
+.pick-grid input:checked + span small {
+  color: inherit;
+  opacity: .92;
+}
 .feed-tabs {
   gap: 6px;
 }
@@ -370,6 +375,14 @@ dialog#sheet {
   dialog#sheet {
     border-radius: 24px;
   }
+}
+/* Khung xem ảnh toàn màn hình không mang viền và nền sáng của bảng trượt. */
+dialog#sheet.is-viewer {
+  border: 0;
+  border-radius: 0;
+  background: #05090f;
+  color: #fff;
+  box-shadow: none;
 }
 .toast {
   background: #0f1b2e;
@@ -802,6 +815,21 @@ dialog#sheet {
   }
 }
 
+/* Màn 320px: tiếng Filipino ("Komunidad") và tiếng Anh không bị cắt hay dính chữ. */
+@media (max-width: 340px) {
+  .bottom-nav,
+  [data-mode='advanced'] .bottom-nav {
+    gap: 0;
+    padding: 0 max(2px, var(--safe-x)) var(--safe-b);
+  }
+  .bottom-nav a,
+  [data-mode='advanced'] .bottom-nav a:not(.nav-post) {
+    font-size: 9.5px;
+    letter-spacing: -.35px;
+    padding-inline: 0;
+  }
+}
+
 @media (min-width: 900px) {
   .bottom-nav,
   [data-mode='advanced'] .bottom-nav {
@@ -833,6 +861,9 @@ dialog#sheet {
 .living > * {
   min-width: 0;
   max-width: 100%;
+}
+.market > .ins-bar {
+  max-width: none;
 }
 .market > :is(.db, .searchbar, .gems, .qk, .qp, .tl-row, .notice, [data-listings]) {
   margin-top: 0;
@@ -1133,25 +1164,6 @@ dialog#sheet {
   padding-right: 0;
 }
 .cvm-live-strip .tl-chips .icon {
-  width: 12px;
-  height: 12px;
-  color: #fde047;
-}
-.cvm-bus-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / .2);
-  border: 1px solid rgb(255 255 255 / .34);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex: none;
-}
-.cvm-bus-chip .icon {
   width: 12px;
   height: 12px;
   color: #fde047;
@@ -2003,7 +2015,7 @@ dialog#sheet {
   bottom: 0;
   z-index: 30;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   padding: 8px max(8px, var(--safe-x)) calc(8px + var(--safe-b));
   background: rgb(255 255 255 / .96);
   backdrop-filter: blur(14px);
@@ -2015,19 +2027,19 @@ dialog#sheet {
 }
 .action-bar.tin-bar .btn {
   min-height: 48px;
-  min-width: 84px;
-  padding: 0 7px;
-  gap: 4px;
+  min-width: 0;
+  padding: 0 4px;
+  gap: 3px;
   font-size: 14px;
   white-space: nowrap;
 }
 .action-bar.tin-bar .btn .icon {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 .action-bar.tin-bar .btn-chat {
-  flex: 1.55;
+  flex: 1.65;
 }
 [data-mode='advanced'] .action-bar.tin-bar a[href^="tel:"],
 [data-mode='advanced'] .action-bar.tin-bar a[href$="/lien-he"],
@@ -2429,7 +2441,7 @@ dialog#sheet {
 .compose-box > textarea {
   min-height: 78px;
   padding: 10px 12px;
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.4;
   border: 0;
 }
@@ -3120,20 +3132,30 @@ dialog#sheet {
 }
 .cvm-boost-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 11px 12px;
-  border: 1.5px solid #fbbf24;
+  border: 1.5px solid var(--accent-line);
   border-radius: 14px;
-  background: linear-gradient(135deg, #fffdf5 0%, #fef3c7 100%);
+  background: var(--accent-soft);
 }
 :root[data-dark] .cvm-boost-bar {
-  background: #2e2410;
-  border-color: #b45309;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
-.cvm-boost-bar b { display: block; font-size: 13.5px; color: var(--text); }
-.cvm-boost-bar small { display: block; font-size: 12px; color: var(--text-2); }
+.cvm-boost-bar > div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.cvm-boost-bar .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+.cvm-boost-bar b { display: block; font-size: 14px; color: var(--text); }
+.cvm-boost-bar small { display: block; font-size: 13px; color: var(--text-2); }
 .cvm-merchant-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3276,6 +3298,19 @@ dialog#sheet {
 }
 .cvm-admin-kpi b { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--text); }
 .cvm-admin-kpi.is-hot b { color: var(--price); }
+/* Giữ dáng số KPI sạch thay vì chấm tròn nhỏ khi gắn lớp .badge để đếm tin chờ. */
+.cvm-admin-kpi b.badge {
+  display: block;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--price);
+}
 .cvm-admin-kpi span { font-size: 12.5px; color: var(--text-2); font-weight: 700; }
 
 .cvm-admin-auto {
@@ -3332,4 +3367,486 @@ dialog#sheet {
   border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+
+/* ==================== 11. Hoàn thiện đồng bộ Kiểu 6 ====================
+   Lớp cuối cùng: chặn màu của giao diện "Macao đêm" cũ (mau.css, night.css, rates.css, discover.css…) còn lọt ra,
+   thống nhất đầu trang 5 mục chính, nhãn "Cần", chip bản đồ, mèo Sen và cỡ chữ nhỏ. Sửa ở đây thay vì xóa
+   mau.css vì tệp đó còn giữ bố cục của nhiều trang. */
+
+/* Nhãn trạng thái chung (.pill): nền sáng dùng màu sáng, không còn ô xanh đậm chữ xanh nhạt của nền tối cũ. */
+.pill {
+  border: 1px solid #a7e3c8;
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+.pill.is-off {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+:root[data-dark] .pill {
+  border-color: rgb(52 211 153 / .4);
+}
+:root[data-dark] .pill.is-off {
+  border-color: var(--line-2);
+}
+.tin-top .pill {
+  border-radius: 999px;
+  padding: 3px 11px;
+}
+
+/* Nhãn "Cần thuê / Cần mua" một màu cam đất ở mọi nơi; cam san hô chỉ cho nút Tìm và HOT, đỏ chỉ cho giá. */
+.tag-want,
+.photo-card .tag.tag-want,
+.post.tile .tag.tag-want,
+.row-photo .tag.tag-want {
+  background-color: #c2410c;
+  background-image: none;
+  color: #fff;
+}
+
+/* Nút chính: bóng xanh và dải chuyển sắc như nền tối (đè sen-giup.css:119). */
+:root:not([data-dark]) #main .btn-primary,
+[data-mode='advanced'] .tin-bar .btn-primary {
+  background-color: var(--cta);
+  background-image: var(--cta-grad);
+  box-shadow: 0 6px 16px rgb(14 86 208 / .24);
+}
+:root[data-dark] #main .btn-primary,
+:root[data-dark][data-mode='advanced'] .tin-bar .btn-primary {
+  box-shadow: 0 6px 16px rgb(0 0 0 / .35);
+}
+
+/* Nền tối: thanh dưới, thanh hành động trang tin, thẻ danh sách không còn viền vàng. */
+:root[data-dark] .bottom-nav,
+:root[data-dark][data-mode='advanced'] .bottom-nav {
+  border-color: var(--line);
+  border-top-color: var(--line);
+}
+:root[data-dark][data-mode='advanced'] .bottom-nav [aria-current] > span {
+  filter: none;
+}
+:root[data-dark][data-mode='advanced'] .action-bar.tin-bar {
+  background: var(--surface);
+  border-top-color: var(--line);
+}
+.tin-bar .btn {
+  border-color: var(--accent-line);
+}
+/* night.css:90 có `:is(… :root[data-dark] .x)` nên độ ưu tiên rất cao;
+   đối số giả `.khong-co` chỉ để nâng độ ưu tiên cho luật xanh thắng. */
+:root[data-dark][data-mode='advanced'] :is(.row-card, .feature-card, .func-group, .store-row, .talk, :root[data-dark][data-mode='advanced'] .khong-co) {
+  background: var(--surface);
+  background-image: none;
+  border-color: var(--line);
+}
+:root[data-dark][data-mode='advanced'] .feature-card {
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+}
+/* Nút "Đăng" nhanh: bỏ quầng vàng cũ của mau.css. */
+[data-mode='advanced'] .qp-go {
+  box-shadow: 0 4px 14px rgb(14 86 208 / .28);
+}
+
+/* Nền tối dịu mắt: đầu trang xanh trầm thay cho xanh chói, ô tìm cùng tông nền tối. */
+:root[data-dark],
+:root[data-dark][data-mode='advanced'] {
+  --hero-grad: linear-gradient(135deg, #10275e 0%, #163a82 55%, #0d4a63 100%);
+}
+:root[data-dark] .cvm-hero {
+  background-color: #12306f;
+  background-image:
+    radial-gradient(300px 180px at 92% 0%, rgb(56 189 248 / .14), transparent 70%),
+    var(--hero-grad);
+}
+:root[data-dark] .cvm-hero::after,
+:root[data-dark] .cvm-feed-hero::after,
+:root[data-dark] .inbox .topbar::after {
+  opacity: .45;
+}
+:root[data-dark] .cvm-search-row .searchbar.is-home,
+:root[data-dark] .market.is-full .cvm-search-row .searchbar.is-home {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 8px 20px rgb(0 0 0 / .32);
+}
+:root[data-dark] .cvm-search-row .searchbar.is-home > .icon {
+  color: var(--accent);
+}
+:root[data-dark] .cvm-search-row .searchbar.is-home input {
+  color: var(--text);
+}
+:root[data-dark] .cvm-search-row .searchbar.is-home input::placeholder {
+  color: var(--muted);
+}
+/* Ba nút tròn trên ảnh trang tin: kính tối thay cho trắng chói. */
+:root[data-dark] .detail.is-tin :is(.tin-back, .tin-head .icon-btn, .tin-head .fav) {
+  border-color: rgb(255 255 255 / .16);
+  background: rgb(20 28 46 / .82);
+  color: #f1f5fb;
+}
+:root[data-dark] .detail.is-tin .tin-back b {
+  color: #f1f5fb;
+}
+:root[data-dark] .detail.is-tin .tin-head .fav[aria-pressed='true'] {
+  background: #3a1520;
+  color: #fb7185;
+}
+
+/* Trang Chợ: nút chọn khu nằm đầu dải thông tin, đủ chỗ để không cắt chữ. */
+.cvm-live-strip {
+  gap: 7px;
+  padding: 4px 10px 4px 4px;
+}
+.cvm-live-strip .cvm-area-pill {
+  max-width: none;
+  min-height: 30px;
+  padding: 0 9px 0 7px;
+  gap: 3px;
+  border-color: rgb(255 255 255 / .42);
+  background: rgb(255 255 255 / .22);
+  font-size: 12.5px;
+}
+.cvm-live-strip .cvm-area-pill span {
+  overflow: visible;
+}
+.cvm-live-strip .tl-chips a {
+  font-size: 12.5px;
+  gap: 4px;
+}
+.cvm-live-strip .tl-chips .icon {
+  width: 13px;
+  height: 13px;
+}
+/* Tên thẻ LIVE xuống tối đa 2 dòng thay vì cắt "Mình đang ở…". */
+.cvm-promo b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.cvm-promo small,
+.cvm-promo-badge {
+  font-size: 11.5px;
+}
+@media (min-width: 360px) {
+  .cvm-cat-card b {
+    font-size: 13px;
+  }
+  .cvm-tag {
+    font-size: 12px;
+  }
+}
+@media (min-width: 380px) {
+  .bottom-nav a,
+  [data-mode='advanced'] .bottom-nav a:not(.nav-post) {
+    font-size: 12px;
+  }
+}
+
+/* Đầu trang chung cho Đời sống và Tôi: cùng dải xanh với Chợ, Cộng đồng, Tin nhắn. */
+.living > .page-head:first-child,
+.me > .page-head:first-child {
+  position: relative;
+  max-width: none;
+  margin: 0 calc(-1 * var(--gutter)) 4px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gutter) 18px;
+  border-radius: 0 0 26px 26px;
+  background-color: #0e56d0;
+  background-image:
+    radial-gradient(240px 150px at 94% 0%, rgb(56 189 248 / .34), transparent 70%),
+    var(--hero-grad);
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(14 79 232 / .2);
+  overflow: hidden;
+}
+:root[data-dark] .living > .page-head:first-child,
+:root[data-dark] .me > .page-head:first-child {
+  background-color: #12306f;
+  box-shadow: 0 10px 24px rgb(0 0 0 / .4);
+}
+.living > .page-head:first-child::after,
+.me > .page-head:first-child::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(62%, 280px);
+  height: 64px;
+  background: url('../assets/brand/macao-hero-line.svg') no-repeat right bottom / contain;
+  opacity: .7;
+  pointer-events: none;
+}
+:root[data-dark] .living > .page-head:first-child::after,
+:root[data-dark] .me > .page-head:first-child::after {
+  opacity: .4;
+}
+.living > .page-head:first-child > *,
+.me > .page-head:first-child > * {
+  position: relative;
+  z-index: 1;
+}
+.living > .page-head:first-child h1,
+.me > .page-head:first-child h1,
+[data-mode='advanced'] .living > .page-head:first-child h1,
+[data-mode='advanced'] .me > .page-head:first-child h1 {
+  color: #fff;
+  background: none;
+  -webkit-text-fill-color: #fff;
+}
+:root .living > .page-head:first-child .icon-btn,
+:root .me > .page-head:first-child .icon-btn,
+:root[data-dark][data-mode='advanced'] .living > .page-head:first-child .icon-btn,
+:root[data-dark][data-mode='advanced'] .me > .page-head:first-child .icon-btn {
+  border-color: rgb(255 255 255 / .36);
+  background: rgb(255 255 255 / .2);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+.living > .page-head:first-child :is(.bell, .chat-btn) .count,
+.me > .page-head:first-child :is(.bell, .chat-btn) .count {
+  border-color: #0e56d0;
+  background-color: #cf2617;
+  color: #fff;
+}
+@media (min-width: 900px) {
+  .living > .page-head:first-child,
+  .me > .page-head:first-child {
+    margin: 12px 0 4px;
+    border-radius: 24px;
+  }
+}
+
+/* Thẻ thời tiết: dải "Đổi tiền" cam đậm hơn để chữ trắng đủ tương phản (AA). */
+.city-foot a.city-rate,
+[data-mode='advanced'] .city-foot a.city-rate {
+  background-color: #b45309;
+  background-image: linear-gradient(135deg, #c2570c, #9a3f06);
+}
+.city-foot a.city-rate :is(b, span),
+.city-foot a.city-rate span:last-child {
+  color: #fff;
+}
+
+/* Bản đồ: chip đang chọn màu xanh lam chung, chấm icon giữ màu loại ghim để còn nhận ra trên bản đồ. */
+.vm-chips .vm-every,
+:root[data-dark] .vm-chips .vm-every {
+  background: var(--surface);
+  color: var(--accent);
+}
+.vm-chips .vm-every i {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.vm-layers:not(.is-open) .vm-group[aria-checked=true],
+.vm-chips .vm-group[aria-pressed=true] {
+  background: var(--cta);
+  color: #fff;
+}
+.vm-chips .vm-group[aria-pressed=true] i {
+  background: rgb(0 0 0 / .22);
+  color: #fff;
+}
+.vm-layers:not(.is-open) .vm-group[aria-checked=true] i {
+  background: var(--pin);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / .7);
+}
+.vm-mapbox .leaflet-control-zoom a {
+  color: var(--accent);
+}
+:root[data-dark] .leaflet-control-zoom a,
+:root[data-dark] .vm-mapbox .leaflet-control-zoom a {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+:root[data-dark] .vm-mapbox .leaflet-control-attribution a {
+  color: var(--accent);
+}
+
+/* Mèo Sen nhỏ lại, bớt che mép phải thẻ và ô nhập. */
+.sen-pet {
+  width: 48px;
+  height: 48px;
+}
+.sen.is-tucked .sen-pet,
+body:has(#main form.form) .sen:not(.is-carried) .sen-pet {
+  width: 46px;
+  height: 46px;
+}
+
+/* Trang Đăng tin: icon Facebook đúng màu; lời giải thích đăng nhập tách hẳn khỏi nút "Sen viết giúp mình". */
+.compose-tool[data-shots] .icon-brand {
+  color: #1877f2;
+  fill: currentColor;
+}
+.compose-guest {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-2);
+}
+.compose-guest .quick-note {
+  margin: 0 auto 2px;
+  max-width: 34em;
+}
+
+/* Tin không có ảnh: nền xanh nhạt + vòng tròn trắng đỡ biểu tượng danh mục, thay cho ô xám trống. */
+.photo:has(> .photo-empty) {
+  background-color: #e3eefc;
+  background-image:
+    radial-gradient(circle at 50% 46%, rgb(255 255 255 / .95) 0 21%, rgb(255 255 255 / 0) 22%),
+    linear-gradient(135deg, #eaf3ff 0%, #d6e6fb 100%);
+}
+:root[data-dark] .photo:has(> .photo-empty) {
+  background-color: #17254a;
+  background-image:
+    radial-gradient(circle at 50% 46%, rgb(255 255 255 / .08) 0 21%, rgb(255 255 255 / 0) 22%),
+    linear-gradient(135deg, #16233f 0%, #1c2f57 100%);
+}
+.photo-empty {
+  font-size: 36px;
+  filter: drop-shadow(0 4px 8px rgb(14 79 232 / .16));
+}
+
+/* Banner "Khám phá Macao" cuối trang Chợ: nút và ô chọn buổi kính trắng xanh, bỏ nền đen viền vàng. */
+.db-tabs {
+  border: 1px solid rgb(255 255 255 / .38);
+  background: rgb(10 30 80 / .42);
+  backdrop-filter: blur(8px);
+}
+.db-tabs [aria-pressed=true] {
+  color: #0a42a8;
+}
+.db-tabs [aria-pressed=true]::before {
+  background: #fff;
+}
+.db-go {
+  background-color: #fff;
+  background-image: none;
+  color: #0a42a8;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .18);
+}
+
+/* Trang Tỷ giá: chuyển khối xanh lá cũ sang nền xanh lam của Kiểu 6. */
+.rates {
+  border-color: rgb(255 255 255 / .18);
+  background-color: #0e56d0;
+  background-image:
+    radial-gradient(240px 150px at 94% 0%, rgb(56 189 248 / .3), transparent 70%),
+    var(--hero-grad);
+  --text-2: #dbeafe;
+  --text-soft: #eff6ff;
+  --accent: #bae6fd;
+  box-shadow: 0 10px 24px rgb(14 79 232 / .2);
+}
+:root[data-dark] .rates {
+  background-color: #12306f;
+  background-image: var(--hero-grad);
+  border-color: var(--line);
+  --text-2: #c7d7f0;
+  --text-soft: #e2ebf8;
+  --accent: #93c5fd;
+  box-shadow: var(--shadow-sm);
+}
+.rates .head-icon,
+.rates .head-icon.is-green {
+  background: rgb(255 255 255 / .2);
+  color: #fff;
+}
+.rate + .rate,
+:root[data-dark] .rate + .rate {
+  background-image: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / .22));
+}
+.rates:has(.rates-more:not([hidden])) .rate[aria-pressed=true],
+:root[data-dark] .rates:has(.rates-more:not([hidden])) .rate[aria-pressed=true] {
+  background: rgb(255 255 255 / .16);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7);
+}
+.rates .convert {
+  color: var(--text);
+  --text-2: #44536b;
+  --accent: #0e56d0;
+}
+:root[data-dark] .rates .convert {
+  --text-2: #b8c7de;
+  --accent: #60a5fa;
+}
+
+/* Xe buýt: biển số tuyến là ô trắng chữ xanh; Pháp luật: tab Macao và nhãn Macao xanh lam. */
+.bus-plates a,
+.bus-no {
+  border: 1px solid var(--accent-line);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.bus-plates a:active {
+  background: var(--accent-soft);
+}
+.law-tab[aria-current] {
+  border-color: var(--cta);
+  background: var(--cta);
+  color: #fff;
+}
+.law-in.is-mo {
+  background: var(--cta);
+  color: #fff;
+}
+
+/* Vòng tin (stories) chưa có ảnh: nền xanh đậm thay cho xanh than cũ. */
+.story {
+  background-color: #0e3a8a;
+}
+
+/* Thẻ thời tiết ở nền tối: cùng tông xanh trầm với đầu trang, không chói như nền sáng. */
+:root[data-dark] .city,
+:root[data-dark][data-mode='advanced'] .city {
+  background-color: #12306f;
+  background-image:
+    radial-gradient(240px 180px at 96% 10%, rgb(56 189 248 / .16), transparent 70%),
+    var(--hero-grad);
+  box-shadow: 0 12px 28px rgb(0 0 0 / .4);
+}
+:root[data-dark] .city::before {
+  opacity: .45;
+}
+
+/* Chữ Rất to trên điện thoại (màn phóng 1,25 lần, còn khoảng 290px): xếp một cột cho khỏi cắt chữ. */
+@media (max-width: 479px) {
+  html[data-chu=rat-to] .cvm-promo-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Thẻ tin: ảnh trên, chữ dưới, thay vì cột chữ hẹp cạnh ảnh. */
+  html[data-chu=rat-to] .row-card {
+    grid-template-areas: 'photo' 'body';
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  html[data-chu=rat-to] .row-photo {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  html[data-chu=rat-to] .row-card > .fav {
+    top: 14px;
+    right: 14px;
+  }
+  html[data-chu=rat-to] .row-body h3 {
+    padding-right: 0;
+  }
+  /* Đầu trang Chợ: tên app nhỏ lại một chút để không bị cắt cạnh hai nút tròn. */
+  html[data-chu=rat-to] .cvm-brand-link b {
+    font-size: 15px;
+  }
+  /* Nhãn trên ảnh thẻ tin chừa chỗ cho nút tim. */
+  html[data-chu=rat-to] :is(.photo-card, .post.tile) :is(.tag, .pill) {
+    max-width: calc(100% - 58px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

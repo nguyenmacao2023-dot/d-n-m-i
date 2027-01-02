@@ -29,7 +29,7 @@ import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notic
 import { noteBox } from '../ui/mine.js';
 
 /* Nhóm lối tắt chính và các mục khác. Mục có dấu * thì khách chưa đăng nhập cũng dùng được. */
-const FIRST = [['#/tai-khoan/bai-dang', 'm-list', 'me.posts', 'b'], ['#/tai-khoan/da-luu', 'm-heart', 'me.saved', 'r'], ['store', 'm-bag', 'store.mine', 'y'], ['#/tai-khoan/theo-doi', 'm-people', 'follow.following', 'g'], ['*lang', 'm-news', 'settings.language', 'v'], ['*#/tai-khoan/cai-dat', 'm-tool', 'settings.title', 's'], ['*#/tai-khoan/tro-giup', 'm-chat', 'me.help', 'c']];
+const FIRST = [['#/tai-khoan/bai-dang', 'm-list', 'me.posts', 'b'], ['#/tai-khoan/da-luu', 'm-heart', 'me.saved', 'r'], ['store', 'm-bag', 'store.mine', 'y'], ['#/tai-khoan/theo-doi', 'm-people', 'follow.following', 'g'], ['*lang', 'globe', 'settings.language', 'v'], ['*#/tai-khoan/cai-dat', 'settings', 'settings.title', 's'], ['*#/tai-khoan/tro-giup', 'm-chat', 'me.help', 'c']];
 const REST = [['*#/tim-kiem-da-luu', 'bookmark', 'saved.title'], ['*#/da-xem', 'history', 'seen.title'], ['#/tai-khoan/tin-nhan', 'message-circle', 'account.messages'], ['#/thong-bao', 'bell', 'nav.notifications'], ['*#/moi-ban-be', 'user-plus', 'invite.title']];
 const openTo = (list, user) => list.filter(([href]) => user || href[0] === '*').map(([href, ...x]) => [href.replace('*', ''), ...x]);
 

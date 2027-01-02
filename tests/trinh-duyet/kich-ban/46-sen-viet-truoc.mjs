@@ -178,14 +178,14 @@ export default [
     x.same(await sheet.locator('[data-preview-card] h3').innerText(), 'Bàn làm việc còn chắc', 'Thẻ trong danh sách');
     x.ok((await sheet.locator('[data-tips]').innerText()).includes('Tình trạng sản phẩm'), 'Không nhắc tình trạng');
   }],
-  ['nút + Đăng mở biểu mẫu 1 màn hình; banner AI mở màn hình đăng nhanh cùng Sen', async (x) => {
+  ['nút + Đăng mở thẳng màn hình đăng nhanh cùng Sen; tab Mình tự viết mở biểu mẫu đầy đủ', async (x) => {
     const page = await x.open('#/danh-muc/thanh-ly', { user: WHO.lan });
     await page.locator('#nav a.nav-post').click();
-    await page.locator('#main form[data-post]').waitFor();
-    await page.locator('#main .cvm-ai-banner[href="#/dang-nhanh"]').click();
     await page.locator('#main [data-compose]').waitFor();
     x.ok(!(await page.locator('.sen-pet').isVisible()), 'Màn đăng tin đã có Sen trong lời chào, mèo nổi còn che ô');
     x.same([await page.locator('dialog[open]').count(), await page.locator('#main [data-compose] .qp-need .chip').count()], [0, 4], 'Không còn bảng hỏi trung gian');
+    await page.locator('#main .cvm-post-tabs a[href="#/dang-tin?cach=tu-dien"]').click();
+    await page.locator('#main form[data-post]').waitFor();
   }],
   ['không tràn ngang và đủ rõ ở cả hai bước, sáng lẫn tối', async (x) => {
     x.s.state.help = WRITTEN;

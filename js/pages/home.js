@@ -39,7 +39,7 @@ const QUICK_CATS = [
   ['#/danh-muc/thanh-ly', 'mua-ban', 'tile.trade', 'thanh-ly'],
   ['#/danh-muc/gui-do', 'gui-hang', 'tile.send', 'gui-do'],
   ['#/ban-do', 'ban-do', 'hm.short', ''],
-  ['#/kham-pha?tab=mua-ban&open=1', 'dang-mo', 'filter.open', ''],
+  ['#/xe-buyt', 'bus-3d', 'live.bus', ''],
   ['#/danh-muc', 'tat-ca', 'tile.all', ''],
 ];
 const COUNT_SLUGS = ['tim-tro', 'viec-lam', 'am-thuc', 'thanh-ly'];
@@ -224,7 +224,6 @@ export async function homePage() {
         <header class="cvm-home-head">
           <div class="cvm-home-brand">
             <a class="cvm-brand-link" href="#/"><img src="assets/brand/icon-192.png" alt="" width="32" height="32"><b>Chợ Việt Macao</b></a>
-            <button type="button" class="cvm-area-pill" data-action="area" aria-label="${t('area.current', { area: area ? shortAreaName(area) : t('area.all') })}">${icon('map-pin')}<span>${area ? shortAreaName(area) : t('area.macao')}</span>${icon('chevron-down')}</button>
           </div>
           <h1 class="sr-only">Chợ Việt Macao</h1>
           <div class="page-head-actions">${chatButton()}${bellButton()}</div>
@@ -233,7 +232,7 @@ export async function homePage() {
           ${searchBar({ area: { id: area, label: t('area.current', { area: area ? shortAreaName(area) : t('area.all') }) } })}
           ${hasFeature('dangNhanh') && html`<a class="cvm-ai-shot" href="#/dang-nhanh" aria-label="${t('post.aiBannerTitle')}" title="${t('post.aiBannerTitle')}">${icon('camera')}</a>`}
         </div>
-        <div class="cvm-live-strip">${todayChips()}<a class="cvm-bus-chip" href="#/xe-buyt">${icon('bus')}${t('live.bus')}</a></div>
+        <div class="cvm-live-strip"><button type="button" class="cvm-area-pill" data-action="area" aria-label="${t('area.current', { area: area ? shortAreaName(area) : t('area.all') })}">${icon('map-pin')}<span>${area ? shortAreaName(area) : t('area.macao')}</span>${icon('chevron-down')}</button>${todayChips()}</div>
       </div>
       ${urgentLine()}
       ${weatherAlert()}

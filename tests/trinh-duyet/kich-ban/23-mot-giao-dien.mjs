@@ -41,9 +41,11 @@ export default [
     x.ok(await page.locator('#main a[href="#/tinh-luong"]').count(), 'Thiếu công cụ tính lương');
     await page.locator('#nav .nav-home').click();
     await page.locator('#nav a.nav-post').click();
+    await page.locator('#main [data-compose]').waitFor();
+    x.ok(await page.locator('#main .cvm-post-tabs a[href="#/dang-tin?cach=tu-dien"]').count(), 'Trang Đăng tin có tab chuyển sang Tự điền');
+    await page.locator('#main .cvm-post-tabs a[href="#/dang-tin?cach=tu-dien"]').click();
     await page.locator('#main form[data-post]').waitFor();
-    x.ok(await page.locator('#main .cvm-ai-banner[href="#/dang-nhanh"]').count(), 'Trang Đăng tin có banner AI nhanh');
-    await page.locator('#main .cvm-ai-banner').click();
+    await page.locator('#main .cvm-post-tabs a[href="#/dang-nhanh"]').click();
     await page.locator('#main [data-compose]').waitFor();
   }],
   ['không tràn ngang, đủ tương phản ở trang chủ và Sống ở Macao', async (x) => {

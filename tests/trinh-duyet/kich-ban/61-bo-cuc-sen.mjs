@@ -104,12 +104,12 @@ export default [
     const open = await note.evaluate((e) => [e.open, e.getBoundingClientRect().height, e.querySelector('span').scrollHeight <= e.querySelector('span').clientHeight + 1]);
     x.ok(open[0] && open[1] > closed && open[2], `Lúc mở: ${open}`);
   }],
-  ['nút chính trong nội dung trang ở nền sáng dùng màu vàng như nền tối', async (x) => {
+  ['nút chính trong nội dung trang ở nền sáng dùng chuyển sắc xanh lam như nền tối', async (x) => {
     for (const theme of ['light', 'dark']) {
       const page = await x.open('#/phien-dich', { store: { theme } });
       const [bg, color] = await page.locator('#main .btn-primary').first().evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).color]);
-      x.ok(bg.includes('gradient') && bg.includes('201, 143, 46') || bg.includes('gradient'), `${theme}: ${bg}`);
-      x.same(color, 'rgb(42, 27, 0)', `${theme}: màu chữ trên nút`);
+      x.ok(bg.includes('gradient'), `${theme}: ${bg}`);
+      x.same(color, 'rgb(255, 255, 255)', `${theme}: màu chữ trên nút`);
     }
   }],
 ];

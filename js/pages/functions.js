@@ -87,8 +87,8 @@ const LIVING_COMM = [
   ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'],
   ['#/thiep', 'm-gift', 'thiep.title', 'r', 'thiepSen'],
 ];
-const LIVING_ICO3D = { '#/ty-gia': 'money-3d', '#/tinh-luong': 'salary-3d', '#/xe-buyt': 'bus-3d', '#/kiem-tra-lua-dao': 'shield-3d', '#/cau-noi': 'chat-3d' };
-const gridLinks = (items) => items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone, LIVING_ICO3D[href]]));
+// Lưới công cụ chỉ dùng ô màu (gem) cho đồng bộ; icon 3D để dành cho danh mục chính và thẻ lớn.
+const gridLinks = (items) => items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]));
 
 const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;

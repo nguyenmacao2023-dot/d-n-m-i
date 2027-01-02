@@ -26,7 +26,7 @@ export function slidesFor(now = new Date()) {
 /** Ảnh nền đầu trang Chợ: đúng buổi đang diễn ra. */
 export const heroPhoto = () => TIMES[timeOf()].photo();
 export const hello = () => [t(`hr.hello.${periodAt()}`), wish()].filter(Boolean).join(' · ');
-const slide = ({ key, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" fetchpriority="${isNow ? 'high' : 'low'}" draggable="false">
+const slide = ({ key, hours, photo, at, isNow }) => html`<article class="db-slide is-${key}" data-time-slide="${key}"><img src="${photo().src}" alt="" style="object-position:${at}" decoding="async" loading="${isNow ? 'eager' : 'lazy'}" fetchpriority="${isNow ? 'high' : 'low'}" draggable="false">
   <div class="db-text"><p class="db-hello">${isNow ? hello() : t('hr.hours', { from: `${hours[0]}:00`, to: `${hours[1]}:00` })}</p><h2>${t(`hr.${key}.title`)}</h2><p class="db-note">${t(`hr.${key}.text`)}</p></div></article>`;
 const inner = () => { const list = slidesFor(); return html`<div class="db-track" tabindex="0" role="group" aria-label="${t('hr.label')}">${list.map(slide)}</div>
   <div class="db-bar"><a class="db-go" href="#/"><span></span>${icon('arrow-right')}</a>

@@ -1904,7 +1904,7 @@ export default {
   'admin.noReports': '没有举报',
   'admin.noReportsText': '会员的举报会显示在这里。',
   'fast.button': '快速登录',
-  'fast.note': '点一下即可进入，无需密码。账号与本设备绑定：换设备，或清除 Chrome、Safari 的历史记录和 Cookie 后即丢失。',
+  'fast.note': '点一下即可进入，无需密码。账号保存在本机，换手机或清除 Chrome、Safari 的 Cookie 会丢失。',
   'fast.haveAccount': '我已有账号或想注册',
   'fast.welcome': '你好，{name}！可以在“我的”中修改名字。',
   'fast.back': '欢迎回来，{name}',

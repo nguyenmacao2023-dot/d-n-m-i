@@ -1905,7 +1905,7 @@ export default {
   'admin.noReports': 'Tidak ada laporan',
   'admin.noReportsText': 'Laporan dari anggota akan tampil di sini.',
   'fast.button': 'Masuk cepat',
-  'fast.note': 'Sekali ketuk langsung masuk, tanpa kata sandi. Akun terikat pada perangkat ini: ganti perangkat, atau hapus riwayat dan cookie Chrome atau Safari, akun hilang.',
+  'fast.note': 'Sekali ketuk langsung masuk, tanpa kata sandi. Akun tersimpan di HP ini; ganti HP atau hapus cookie Chrome, Safari akan menghapusnya.',
   'fast.haveAccount': 'Saya sudah punya akun atau mau mendaftar',
   'fast.welcome': 'Halo {name}! Ganti nama di menu Akun.',
   'fast.back': 'Selamat datang kembali, {name}',

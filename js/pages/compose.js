@@ -48,7 +48,8 @@ const examples = (kind) => {
     <div class="advice-ex" data-example><small>${t('compose.rich')}</small><b>${t(`${key}.rich`)}</b><span>${t(`${key}.detail`)}</span></div>`;
 };
 
-const pick = (key, label, hint) => photoPicker(html`<span><b>${t(label)}</b><small>${t(hint)}</small></span>`);
+// Ô "Có bài trên Facebook" mang icon Facebook cho dễ nhận, khác ô Thêm ảnh.
+const pick = (key, label, hint) => photoPicker(html`<span><b>${t(label)}</b><small>${t(hint)}</small></span>`, key === 'shots' ? 'facebook' : 'image-plus');
 
 export async function composePage(_, query) {
   const title = t('nav.post');

@@ -185,7 +185,7 @@ export async function adminPage(_, query) {
         </div>
       </div>
       <div class="cvm-admin-kpis">
-        ${hasFeature('dangNhanh') && html`<a class="cvm-admin-kpi ${quick > 0 ? 'is-hot' : ''}" href="#/duyet-tin"><b>${quick}</b><span>${t('admin.kpiQuick')}</span></a>`}
+        ${hasFeature('dangNhanh') && html`<a class="cvm-admin-kpi ${quick > 0 ? 'is-hot' : ''}" href="#/duyet-tin"><b class="${quick > 0 ? 'badge' : ''}">${quick}</b><span>${t('admin.kpiQuick')}</span></a>`}
         <a class="cvm-admin-kpi ${safetyTotal > 0 ? 'is-hot' : ''}" data-replace href="${buildHash(PATH, { tab: 'bao-cao' })}"><b>${safetyTotal}</b><span>${t('admin.kpiSafety')}</span></a>
         <a class="cvm-admin-kpi ${shopTotal > 0 ? 'is-hot' : ''}" data-replace href="${buildHash(PATH, { tab: 'don-xin' })}"><b>${shopTotal}</b><span>${t('admin.kpiShop')}</span></a>
         <a class="cvm-admin-kpi ${senTotal > 0 ? 'is-hot' : ''}" data-replace href="${buildHash(PATH, { tab: wrong ? 'sen' : 'thanh-vien' })}"><b>${senTotal}</b><span>${t('admin.kpiSen')}</span></a>

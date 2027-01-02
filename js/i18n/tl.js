@@ -1902,7 +1902,7 @@ export default {
   'admin.noReports': 'Walang report',
   'admin.noReportsText': 'Lalabas dito ang mga report ng member.',
   'fast.button': 'Mabilis na sign-in',
-  'fast.note': 'Isang tap, walang password. Nakatali ang account sa device na ito: mawawala kapag nagpalit ka ng phone, o nag-clear ng history at cookies sa Chrome o Safari.',
+  'fast.note': 'Isang tap, walang password. Nasa phone na ito ang account; mawawala kapag nagpalit ng phone o nag-clear ng cookies sa Chrome, Safari.',
   'fast.haveAccount': 'May account ako o gusto kong mag-sign up',
   'fast.welcome': 'Hi {name}! Puwede mong palitan ang pangalan mo sa Account.',
   'fast.back': 'Welcome back, {name}',

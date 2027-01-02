@@ -104,7 +104,8 @@ const FACTS = {
 };
 function rowFacts(l) {
   const [first, ...rest] = FACTS[l.category](l.attributes);
-  const facts = [first, ['map-pin', l.store && shortAreaName(l.area)], ...rest].filter(([, text]) => text);
+  // Chỉ giữ 3 nhãn đầu cho thẻ gọn, không kín chip; đủ chi tiết xem trong trang tin.
+  const facts = [first, ['map-pin', l.store && shortAreaName(l.area)], ...rest].filter(([, text]) => text).slice(0, 3);
   return html`<ul class="row-facts">${facts.map(([name, text]) => html`<li>${name && icon(name)}<span>${text}</span></li>`)}</ul>`;
 }
 

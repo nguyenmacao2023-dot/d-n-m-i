@@ -1904,7 +1904,7 @@ export default {
   'admin.noReports': 'Không có báo cáo nào',
   'admin.noReportsText': 'Báo cáo của thành viên sẽ hiện ở đây.',
   'fast.button': 'Đăng nhập nhanh',
-  'fast.note': 'Một chạm là vào, không cần mật khẩu. Tài khoản gắn với máy này: đổi máy, hoặc xóa lịch sử và cookie của Chrome, Safari là mất.',
+  'fast.note': 'Một chạm là vào, không cần mật khẩu. Tài khoản lưu trên máy này; đổi máy hoặc xóa cookie Chrome, Safari thì mất.',
   'fast.haveAccount': 'Tôi đã có tài khoản hoặc muốn đăng ký',
   'fast.welcome': 'Xin chào {name}! Bạn đổi tên trong mục Tài khoản.',
   'fast.back': 'Chào mừng bạn trở lại, {name}',

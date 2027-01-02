@@ -1904,7 +1904,7 @@ export default {
   'admin.noReports': 'No reports',
   'admin.noReportsText': 'Reports from members will show up here.',
   'fast.button': 'Quick sign-in',
-  'fast.note': 'One tap, no password. The account is tied to this device: changing phones, or clearing history and cookies in Chrome or Safari, loses it.',
+  'fast.note': 'One tap, no password. The account stays on this phone; a new phone or clearing Chrome or Safari cookies loses it.',
   'fast.haveAccount': 'I have an account or want to sign up',
   'fast.welcome': 'Hi {name}! You can change your name under Account.',
   'fast.back': 'Welcome back, {name}',
