@@ -97,12 +97,13 @@ export default [
     x.ok(x.s.rpc('near_list', {}, WHO.minh).items.some((i) => i.id === id), 'Bạn bè phải thấy');
     x.same(x.s.rpc('near_list', {}, WHO.quan).items.some((i) => i.id === id), false, 'Người lạ không được thấy');
   }],
-  ['web chính chưa bật banBe: không hiện trang/nút bạn bè và không gọi friend_*', async (x) => {
+  ['web chính đã bật banBe: hiện lối vào Bạn bè, nút kết bạn và mở được trang', async (x) => {
     const page = await x.open('#/tai-khoan', { host: LIVE, user: WHO.lan });
-    x.same(await page.locator('a[href="#/ban-be"]').count(), 0, 'Web chính không được hiện lối vào Bạn bè');
+    x.same(await page.locator('a[href="#/ban-be"]').count(), 1, 'Web chính phải hiện lối vào Bạn bè');
     await x.go(page, `#/nguoi-dung/${WHO.minh}`);
-    x.same(await page.locator('[data-action=friend-send], .person-cover, .person-intro').count(), 0, 'Web chính chưa bật banBe');
-    x.same(x.s.calls(/friend_|home_area/).length, 0, 'Không được gọi RPC/cột chưa có trên web chính');
+    await page.locator('[data-action=friend-send]').waitFor();
+    await x.go(page, '#/ban-be');
+    await page.locator('#main [data-friend-list]').waitFor();
   }],
   ['gợi ý từ Đang theo dõi, gắn nhãn/ghi chú kín trên máy và xuất ảnh Thẻ kết bạn QR', async (x) => {
     x.s.rpc('friend_send', { p_user: WHO.lan }, WHO.minh);

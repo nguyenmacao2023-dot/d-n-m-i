@@ -273,7 +273,7 @@ test('bộ ba SQL ban_be khai báo đủ 9 hàm RPC, kiểm tra hoàn tác và k
   assert.match(rb, /drop table if exists private\.friendships/);
   assert.match(rb, /drop table if exists private\.friend_codes/);
   assert.match(testSql, /to_regprocedure\('public\.friend_send\(uuid,text,text\)'\)/);
-  assert.match(read('js/core/config.js'), /banBe:\s*false/, 'banBe phải giữ false trên LIVE_READY');
+  assert.match(read('js/core/config.js'), /banBe:\s*true/, 'banBe đã bật trên LIVE_READY');
 });
 
 test('nhom-ban: lưu nhãn và ghi chú kín theo từng tài khoản, xóa sạch khi để trống và lọc không dấu', async () => {
