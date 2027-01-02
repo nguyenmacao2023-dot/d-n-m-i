@@ -44,6 +44,7 @@ create table private.personal_push_events (
   created_at timestamptz not null default now());
 
 create index personal_push_events_created on private.personal_push_events (created_at);
+create index personal_push_events_recipient_idx on private.personal_push_events (recipient_id);
 
 alter table private.paper_reminders enable row level security;
 alter table private.rate_alert_subs enable row level security;

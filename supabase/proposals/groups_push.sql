@@ -15,6 +15,8 @@ create table private.group_push_events (
 create index group_push_events_created on private.group_push_events (created_at);
 create unique index group_push_events_meetup_once on private.group_push_events (meetup_id, recipient_id)
   where kind = 'group_meetup_soon' and meetup_id is not null;
+create index group_push_events_recipient_idx on private.group_push_events (recipient_id);
+create index group_push_events_group_idx on private.group_push_events (group_id) where group_id is not null;
 
 alter table private.group_push_events enable row level security;
 revoke all on private.group_push_events from public, anon, authenticated;

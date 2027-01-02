@@ -132,6 +132,8 @@ goc=da_du; db=groups; echo "--- $db (chưa áp dụng)"; try_one
 goc=da_du; db=co_groups; fresh; sql -f "$here/proposals/groups.sql"; goc=co_groups; db=groups_push; echo "--- $db (chưa áp dụng)"; try_one; goc=da_du
 # Nhắc hạn giấy tờ và mốc tỷ giá nền (chưa áp dụng ở đâu): chạy thử trên bản da_du.
 goc=da_du; db=personal_alerts_push; echo "--- $db (chưa áp dụng)"; try_one
+goc=da_du; db=co_opt_base; fresh; for f in salary_unit voice_limit sen_wrong; do sql -f "$here/proposals/$f.sql"; done
+goc=co_opt_base; db=db_optimize; echo "--- $db"; try_one; goc=da_du
 echo '--- đợt mới gộp chung: sáu đề xuất trên cùng một database, thử từng bài và hoàn tác ngược'
 dot_moi='personal_pins groups groups_push saved_searches_smart personal_alerts_push bien_ban_phong'
 goc=da_du; db=dot_moi_all; fresh; sql -f "$here/proposals/salary_unit.sql"; shape > "$dir/truoc"

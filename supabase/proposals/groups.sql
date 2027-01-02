@@ -41,6 +41,7 @@ create table private.group_posts (
   created_at timestamptz not null default now());
 
 create index group_posts_group_idx on private.group_posts (group_id, is_pinned desc, created_at desc) where not is_hidden;
+create index group_posts_author_idx on private.group_posts (author_id);
 
 create table private.group_meetups (
   id uuid primary key default gen_random_uuid(),
@@ -59,6 +60,7 @@ create table private.group_meetups (
   check ((lat is null and lng is null) or (lat > 22.105 and lat < 22.222 and lng > 113.525 and lng < 113.605)));
 
 create index group_meetups_group_idx on private.group_meetups (group_id, starts_at asc);
+create index group_meetups_creator_idx on private.group_meetups (creator_id);
 
 create table private.group_meetup_rsvps (
   meetup_id uuid not null references private.group_meetups (id) on delete cascade,
@@ -83,6 +85,7 @@ create table private.group_pins (
   created_at timestamptz not null default now());
 
 create index group_pins_group_idx on private.group_pins (group_id, created_at desc) where not is_hidden;
+create index group_pins_sharer_idx on private.group_pins (shared_by);
 
 create table private.group_reports (
   id uuid primary key default gen_random_uuid(),
@@ -92,6 +95,8 @@ create table private.group_reports (
   reason text not null check (reason in ('spam', 'scam', 'harassment', 'inappropriate', 'other')),
   details text not null default '' check (char_length(details) <= 300),
   created_at timestamptz not null default now());
+
+create index group_reports_reporter_idx on private.group_reports (reporter_id);
 
 alter table private.groups enable row level security;
 alter table private.group_members enable row level security;
