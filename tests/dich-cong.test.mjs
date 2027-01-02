@@ -35,6 +35,9 @@ test('hàm dich-cong: chỉ nhận loại và mã, đọc bằng quyền của k
   assert.doesNotMatch(guest, /SECRET/);
   assert.match(fn, /await limit\(`dich-cong:\$\{ip\}`/);
   assert.match(fn, /await limit\("dich-cong-ca-web", DAILY/);
+  assert.match(fn, /cf-connecting-ip/);
+  assert.match(fn, /split\(","\)\.at\(-1\)/);
+  assert.doesNotMatch(fn, /split\(","\)\[0\]/);
 });
 
 test('công tắc dichCong đã bật trên web chính; chữ của nút có đủ năm ngôn ngữ', async () => {

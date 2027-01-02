@@ -65,13 +65,21 @@ test('máy chủ đăng nhập đang giới hạn thì không báo "hết phiên
   try { who = 429; assert.deepEqual(await call({ action: 'delete', password: 'x' }), { status: 429, body: { error_code: 'too_many' } }); } finally { who = 200; }
 });
 
-test('xóa tài khoản xóa luôn tệp video của mình; database chưa có phần video thì vẫn xóa được', async () => {
+test('xóa tài khoản xóa luôn tệp video và thư mục personal-pins; database chưa có phần video thì vẫn xóa được', async () => {
+  const buckets = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url, o) => {
+    const p = String(url).slice('http://db'.length);
+    if (p.startsWith('/storage/v1/object/list/')) buckets.push(p.split('/').pop());
+    return orig(url, o);
+  };
   try {
     videos = () => Response.json([{ key: 'a.mp4', store: 'sb' }]);
     dropped = [];
     assert.deepEqual(await call({ action: 'delete', password: 'dung' }), { status: 200, body: { deleted: true } });
     assert.ok(dropped.includes('a.mp4'));
+    assert.ok(buckets.includes('personal-pins'), `thiếu personal-pins trong ${buckets}`);
     videos = () => Response.json({ code: 'PGRST205' }, { status: 404 });
     assert.equal((await call({ action: 'delete', password: 'dung' })).status, 200);
-  } finally { videos = () => Response.json([]); }
+  } finally { globalThis.fetch = orig; videos = () => Response.json([]); }
 });

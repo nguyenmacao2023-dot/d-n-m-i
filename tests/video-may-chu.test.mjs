@@ -13,8 +13,9 @@ globalThis.fetch = async (input, init = {}) => {
   calls.push({ url, method: init.method ?? 'GET', auth: init.headers?.Authorization, body: init.body ? JSON.parse(init.body) : null });
   if (url.startsWith('http://db/auth/v1/user')) return init.headers.Authorization === 'Bearer nguoi' ? Response.json({ id: 'me' }) : new Response('', { status: 401 });
   if (url.includes('/rpc/account_throttle')) return Response.json(state.room);
-  if (url.includes('/rpc/video_reserve')) return state.refuse ? Response.json({ code: state.refuse }, { status: 400 }) : Response.json([{ id: ID, key: `${ID}.mp4` }]);
+  if (url.includes('/rpc/video_reserve')) return state.refuse ? Response.json({ code: state.refuse }, { status: 400 }) : Response.json([{ id: ID, key: `${ID}.mp4`, ...(state.oldKey && { old_key: state.oldKey }) }]);
   if (url.includes('/rpc/video_sweep')) return Response.json(state.old);
+  if (url.includes('/rpc/video_ready')) return Response.json(state.readyOk ?? true);
   if (url.includes('/rpc/video_')) return new Response(null, { status: 204 });
   if (url.includes('/rest/v1/videos')) {
     if (url.includes('owner_id=')) return Response.json(state.mine);
@@ -29,7 +30,7 @@ globalThis.fetch = async (input, init = {}) => {
   throw new Error(`gọi lạ ${url}`);
 };
 await import('../supabase/functions/video/index.ts');
-const reset = () => { state = { room: true, refuse: '', old: [], mine: [{ key: `${ID}.mp4`, size: 100, store: 'r2' }], visible: true, head: 200, stored: 100, store: 'r2' }; };
+const reset = () => { state = { room: true, refuse: '', old: [], oldKey: '', readyOk: true, mine: [{ key: `${ID}.mp4`, size: 100, store: 'r2', ready: false }], visible: true, head: 200, stored: 100, store: 'r2' }; };
 const ask = async (body, token = 'nguoi') => {
   calls = [];
   const res = await handler(new Request('http://x', { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }));
@@ -139,3 +140,16 @@ test('kho Supabase: gửi lại tệp đã nằm trong kho mà chưa kịp báo 
   assert.equal((await ask(UPLOAD)).status, 200);
   assert.equal(at('/storage/v1/object/videos', 'DELETE'), -1);
 }));
+test('xoay khóa khi gửi lại: xóa old_key, done gửi p_key và báo 409 nếu video_ready trả false', async () => {
+  reset();
+  state.oldKey = 'cu.mp4';
+  await ask(UPLOAD);
+  assert.ok(calls.some((c) => c.url.includes('r2.cloudflarestorage.com/kho/cu.mp4') && c.method === 'DELETE'));
+  reset();
+  await ask({ action: 'done', id: ID });
+  assert.deepEqual(called('video_ready').body, { p_video: ID, p_owner: 'me', p_key: `${ID}.mp4` });
+  reset();
+  state.readyOk = false;
+  assert.deepEqual(await ask({ action: 'done', id: ID }), { status: 409, body: { error_code: 'not_uploaded' } });
+});
+

@@ -223,8 +223,12 @@ const MAYBE_FOREIGN = `\nCâu cuối của người hỏi không phải tiếng 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return answer(405, { code: "bad_request" });
+  if (Number(req.headers.get("content-length") ?? 0) > 32768) return answer(413, { code: "bad_request" });
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 32768) return answer(413, { code: "bad_request" });
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
-  const input = await req.json().catch(() => null);
+  let input = null;
+  try { input = JSON.parse(raw); } catch { /* không phải JSON */ }
   if (input?.warm) return new Response(null, { status: 204, headers: CORS }); // mở bảng trò chuyện: đánh thức hàm trước, chưa tính lượt
   // Chỉ nhận vài lượt gần nhất, cắt ngắn từng câu: giữ tiền mỗi lượt gọi trong giới hạn.
   const messages = (Array.isArray(input?.messages) ? input.messages.slice(-13) : [])
@@ -236,9 +240,10 @@ Deno.serve(async (req) => {
   if (!KEY) return answer(503, { code: "not_ready" });
   // Database kiểm tra đăng nhập và còn lượt, trước khi tốn tiền AI.
   const ask = (name: string, args: unknown) => fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: ANON, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(args) });
-  // Hỏi luôn chủ chợ có cho Sen nghỉ không (#/van-phong), cùng lúc để không chậm thêm. Database chưa có công tắc thì coi như đang bật.
-  const [allowed, on] = await Promise.all([ask("use_sen", {}), ask("cat_on", { p_desk: "sen" }).then((r) => (r.ok ? r.json() : true)).catch(() => true)]);
+  // Kiểm tra công tắc trước để không trừ lượt khi Sen đang nghỉ (#/van-phong).
+  const on = await ask("cat_on", { p_desk: "sen" }).then((r) => (r.ok ? r.json() : true)).catch(() => true);
   if (on === false) return answer(503, { code: "not_ready" });
+  const allowed = await ask("use_sen", {});
   if (!allowed.ok) {
     const code = (await allowed.json().catch(() => null))?.code;
     return code === "PT429" ? answer(429, { code: "limit" }) : answer(403, { code: "denied" });

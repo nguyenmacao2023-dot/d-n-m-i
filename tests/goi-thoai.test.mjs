@@ -52,6 +52,7 @@ globalThis.fetch = async (url, o = {}) => {
   const reply = (x, status = 200) => new Response(JSON.stringify(x), { status });
   if (url.startsWith('https://rtc.live.cloudflare.com/')) return plan.cloudflare ? reply({ error: 'khoa-turn' }, plan.cloudflare) : reply(plan.answer ?? { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:3478?transport=tcp', 'turn:turn.cloudflare.com:80?transport=tcp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }] }, 201);
   if (url === 'http://x/auth/v1/user') return o.headers.Authorization === 'Bearer t' ? reply({ id: 'toi' }) : reply({}, 401);
+  if (url.includes('/rpc/can_request_turn')) return reply(plan.denied ? false : true);
   if (url.includes('/rpc/account_throttle')) return reply(!plan.full);
   throw new Error('lạ: ' + url);
 };
@@ -63,20 +64,21 @@ const toCloudflare = (r) => r.calls.filter((c) => c.url.includes('cloudflare'));
 
 test('hàm "turn": người đã đăng nhập nhận mã dùng tạm, khóa không ra khỏi máy chủ', () => {
   const r = edge();
-  assert.deepEqual([r.status, r.body], [200, { ttl: 14400, iceServers: [{ urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }] }]);
+  assert.deepEqual([r.status, r.body], [200, { ttl: 7200, iceServers: [{ urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }] }]);
   const [ask] = toCloudflare(r);
   assert.equal(ask.url, 'https://rtc.live.cloudflare.com/v1/turn/keys/ma-khoa/credentials/generate-ice-servers');
   assert.equal(ask.headers.Authorization, 'Bearer khoa-turn');
-  assert.deepEqual(JSON.parse(ask.body), { ttl: 14400 });
+  assert.deepEqual(JSON.parse(ask.body), { ttl: 7200 });
   assert.doesNotMatch(JSON.stringify([r.body, r.calls.filter((c) => c !== ask)]), /khoa-turn/);
   const throttle = r.calls.filter((c) => c.url.includes('account_throttle'));
-  assert.equal(throttle.length, 2);
+  assert.equal(throttle.length, 3);
   assert.doesNotMatch(JSON.stringify(throttle.map((c) => c.body)), /toi/);
 });
-test('hàm "turn": khách, phiên giả, gọi quá nhiều đều không tới Cloudflare; chưa đặt khóa thì trả danh sách rỗng', () => {
+test('hàm "turn": khách, phiên giả, chưa có hội thoại/cuộc gọi, gọi quá nhiều đều không tới Cloudflare; chưa đặt khóa thì trả danh sách rỗng', () => {
   const no = (plan, status, code) => { const r = edge(plan); assert.deepEqual([r.status, r.body, toCloudflare(r).length], [status, { error_code: code }, 0], JSON.stringify(plan)); };
   no({ token: null }, 401, 'sign_in');
   no({ token: 'gia' }, 401, 'sign_in');
+  no({ denied: true }, 403, 'denied');
   no({ full: true }, 429, 'too_many');
   no({ method: 'GET' }, 405, 'bad_request');
   for (const env of [{ TURN_KEY_ID: '' }, { TURN_KEY_API_TOKEN: ' ' }]) { const r = edge({ env }); assert.deepEqual([r.status, r.body, toCloudflare(r).length], [200, { iceServers: [], ttl: 0 }, 0]); }

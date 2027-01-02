@@ -10,6 +10,9 @@ import { arrange, pickLessons, dropStray } from "./tach.js";
 import { readPosts, missed, noteMissed } from "./chuan.js";
 import { CHIEU } from "../_chung/khuon.js";
 import { EDITOR, editorTask, applyEdit, wrongSide, againNote, markSide, PHOTO_EDITOR, readPhotoCheck } from "./soat.js";
+import { CATEGORIES } from "../../../js/data/categories.js";
+
+const SERVER_CATEGORIES = CATEGORIES.map((c) => ({ slug: c.slug, name: c.nameVi, fields: c.fields.map(({ key, label, type, options }) => ({ key, label, type, options })) }));
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -298,9 +301,14 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return answer(405, { code: "bad_request" });
   const began = Date.now(); // người duyệt bắt đầu chờ từ đây, không phải từ lúc gọi AI
+  if (Number(req.headers.get("content-length") ?? 0) > 14000000) return answer(413, { code: "bad_request" });
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 14000000) return answer(413, { code: "bad_request" });
   const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
-  const input = await req.json().catch(() => null);
-  if (!token || !(input?.id || input?.mine) || !Array.isArray(input.categories) || !input.categories.length) return answer(400, { code: "bad_request" });
+  let input = null;
+  try { input = JSON.parse(raw); } catch { /* không phải JSON */ }
+  if (!Array.isArray(input?.photos) && new TextEncoder().encode(raw).length > 65536) return answer(413, { code: "bad_request" });
+  if (!token || !(input?.id || input?.mine)) return answer(400, { code: "bad_request" });
 
   if (input.mine) {
     const who = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: ANON, authorization: `Bearer ${token}` } });
@@ -322,7 +330,7 @@ Deno.serve(async (req) => {
       spent = true;
       break;
     }
-    if (mine.length) EdgeRuntime.waitUntil(writeMine(mine, input.categories));
+    if (mine.length) EdgeRuntime.waitUntil(writeMine(mine, SERVER_CATEGORIES));
     return spent && !mine.length ? answer(429, { code: "limit" }) : answer(202, { queued: mine.length });
   }
 
@@ -348,7 +356,7 @@ Deno.serve(async (req) => {
     return checked ? answer(200, checked) : answer(502, { code: "no_answer" });
   }
   try {
-    const done = await write(post, input.categories, began, ADMIN_TOTAL);
+    const done = await write(post, SERVER_CATEGORIES, began, ADMIN_TOTAL);
     if (done?.parts) {
       const split = await rpc("split_quick_post", ANON, token, { p_id: post.id, p_parts: done.parts }, SPLIT_WAIT);
       if (split) return answer(200, { split });

@@ -255,15 +255,50 @@ async function sweep(key: string) {
   await inside("near_trash", { p_key: key, p_done: paths });
   return answer(200, { gone: paths.length });
 }
-const JOBS: Record<string, (key: string) => Promise<Response>> = { guard: readListings, day: writeDay, press: writePress, near: readNear, sweep };
+async function checkRates(key: string) {
+  const authOk = await inside("rate_alerts_trigger", { p_key: key, p_rates: null });
+  if (authOk === null) return answer(403, { code: "denied" });
+  try {
+    const r = await fetch("https://open.er-api.com/v6/latest/MOP", { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return answer(502, { code: "rates_failed" });
+    const body = await r.json();
+    if (body?.result !== "success" || body.base_code !== "MOP" || !body.rates || typeof body.rates !== "object") {
+      return answer(502, { code: "rates_failed" });
+    }
+    const num = (k: string) => Number(body.rates[k]);
+    const inRange = (k: string, lo: number, hi: number) => {
+      const v = num(k);
+      return Number.isFinite(v) && v >= lo && v <= hi;
+    };
+    if (num("MOP") !== 1 || !inRange("VND", 1000, 10000) || !inRange("HKD", 0.5, 2) || !inRange("CNY", 0.5, 2) || !inRange("USD", 0.05, 0.5)) {
+      return answer(502, { code: "rates_failed" });
+    }
+    const rates: Record<string, number> = { MOP: 1, VND: num("VND"), HKD: num("HKD"), CNY: num("CNY"), USD: num("USD") };
+    if (inRange("PHP", 3, 25)) rates.PHP = num("PHP");
+    if (inRange("IDR", 800, 6000)) rates.IDR = num("IDR");
+    const sent = await inside("rate_alerts_trigger", { p_key: key, p_rates: rates });
+    return answer(200, { sent: Number(sent) || 0 });
+  } catch {
+    return answer(502, { code: "rates_failed" });
+  }
+}
+const JOBS: Record<string, (key: string) => Promise<Response>> = { guard: readListings, day: writeDay, press: writePress, near: readNear, sweep, rates: checkRates };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  const input = req.method === "POST" && Number(req.headers.get("content-length") ?? 0) <= 20000 ? await req.json().catch(() => null) : null;
+  if (req.method !== "POST" || Number(req.headers.get("content-length") ?? 0) > 20000) return answer(400, { code: "bad_request" });
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > 20000) return answer(400, { code: "bad_request" });
+  let input = null;
+  try { input = JSON.parse(raw); } catch { /* không phải JSON */ }
   if (!input) return answer(400, { code: "bad_request" });
-  if (!KEY && input.kind !== "sweep") return answer(503, { code: "not_ready" });
+  if (!KEY && input.kind !== "sweep" && input.kind !== "rates") return answer(503, { code: "not_ready" });
   try {
-    if (Object.hasOwn(JOBS, input.kind)) return await JOBS[input.kind](req.headers.get("x-push-key") ?? "");
+    if (Object.hasOwn(JOBS, input.kind)) {
+      const pushKey = req.headers.get("x-push-key")?.trim() ?? "";
+      if (!pushKey) return answer(403, { code: "denied" });
+      return await JOBS[input.kind](pushKey);
+    }
     const token = req.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
     const question = typeof input.question === "string" ? input.question.trim().slice(0, 2000) : "";
     if (input.kind !== "ask" || !token || !question || !Object.hasOwn(CATS, input.desk)) return answer(400, { code: "bad_request" });

@@ -115,12 +115,21 @@ async function translate(title: string, text: string, to: string): Promise<Done 
   return { title: title ? back[0] : null, text: back[1], from };
 }
 
+function network(ip: string) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.split("::");
+  const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `${all.slice(0, 4).map((h) => (parseInt(h, 16) || 0).toString(16)).join(":")}::/64`;
+}
+const addressOf = (req: Request) => network(req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "khong-ro");
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
     const raw = req.method === "POST" && Number(req.headers.get("content-length") ?? 0) <= 512 ? await req.text() : "";
     let body = null;
-    try { body = raw.length <= 512 ? JSON.parse(raw) : null; } catch { /* không phải JSON */ }
+    try { body = new TextEncoder().encode(raw).length <= 512 ? JSON.parse(raw) : null; } catch { /* không phải JSON */ }
     const known = body && typeof body === "object" && Object.keys(body).every((k) => k === "kind" || k === "id" || k === "to");
     if (!known || !Object.hasOwn(KINDS, String(body.kind)) || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(String(body.id)) || !Object.hasOwn(TO, body.to)) throw new Refuse(400, "bad_request");
     if (!KEY) throw new Refuse(503, "not_ready");
@@ -133,7 +142,7 @@ Deno.serve(async (req) => {
     const hash = await sha256(`${title}\n${text}`);
     const had = await stored(body.kind, body.id, body.to, hash);
     if (had) return json(200, had.text || had.title ? had : { same: true, from: had.from });
-    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "khong-ro";
+    const ip = addressOf(req);
     await limit(`dich-cong:${ip}`, 120, HOUR);
     await limit("dich-cong-ca-web", DAILY, 24 * HOUR);
     // Tin chỉ có tiêu đề: dịch tiêu đề như một đoạn nội dung rồi trả về đúng chỗ.
