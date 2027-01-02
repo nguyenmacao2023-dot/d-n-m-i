@@ -27,8 +27,10 @@ export default [
     await page.locator('#main .cvm-cat-card').waitFor();
     for (const [hash, want] of [['#/viet-bai', [1, 0, 1]], ['#/de-xuat-dia-diem', [1, 0, 0]]]) { await x.go(page, hash); x.same(await shown(page), want, hash); }
     await x.go(page, '#/dang-tin');
+    x.same(await shown(page), [0, 1, 0], 'Trang Đăng tin');
+    await x.go(page, '#/dang-tin?cach=tu-dien');
     await page.locator('#main form[data-post]').waitFor();
-    x.ok(await page.locator('#main .cvm-ai-banner[href="#/dang-nhanh"]').count(), 'Trang Đăng tin có lối sang AI');
+    x.ok(await page.locator('#main .qk[href="#/dang-nhanh"]').count(), 'Trang Tự điền có lối sang AI');
     await x.go(page, '#/dang-nhanh?cach=chu');
     x.same(await shown(page), [0, 1, 0], 'Trang gửi tin nhanh');
     await x.compose(page, 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '6612 3456');
@@ -58,7 +60,7 @@ export default [
   ['web chính: thành viên và quản trị viên dùng các trang bình thường, không gọi phần database chưa có', async (x) => {
     for (const user of [WHO.lan, WHO.sep]) {
       const page = await x.open('#/', { host: LIVE, user });
-      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/dang-nhanh', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-nhanh' ? 1 : 0, hash === '#/viet-bai' ? 1 : 0], hash); }
+      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-tin' ? 1 : 0, hash === '#/viet-bai' ? 1 : 0], hash); }
     }
     clean(x);
   }],

@@ -177,11 +177,11 @@ export async function adminPage(_, query) {
   const autoCats = office?.cats ? [['press', 'office.press'], ['near', 'office.near']].filter(([id]) => id in office.cats) : [];
   const [spots, mountSpots] = tab === 'dia-diem' && isNew ? await spotReview(places, query) : [];
   return page(html`<section class="cvm-admin-top" aria-label="${title}">
-      <div class="cvm-admin-status">
+      <div class="cvm-admin-banner">
         <span class="cvm-health-pill ${grandTotal > 0 ? 'is-alert' : ''}">${icon(grandTotal > 0 ? 'alert' : 'check')}${grandTotal > 0 ? t('admin.pendingTotal', { n: grandTotal }) : t('admin.allClear')}</span>
         <div class="cvm-admin-links">
           <a class="btn btn-small btn-quiet" href="#/van-phong">${t('office.open')}</a>
-          ${hasFeature('dangNhanh') && html`<a class="btn btn-small btn-quiet" href="#/nhap-tin">${icon('plus')}</a>`}
+          ${hasFeature('dangNhanh') && html`<a class="btn btn-small btn-quiet" href="#/nhap-tin" aria-label="${t('many.title')}">${icon('plus')}</a>`}
         </div>
       </div>
       <div class="cvm-admin-kpis">

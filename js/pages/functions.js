@@ -9,7 +9,7 @@ import { getUser } from '../services/session.js';
 import { getArea } from '../ui/actions.js';
 import { ratesCard, mountRates } from '../ui/rates.js';
 import { cityCard, weatherAlert, mountTodayLine } from '../ui/today-line.js';
-import { gemLink, pageHead } from '../ui/sketch.js';
+import { gemLink, ico3d, pageHead } from '../ui/sketch.js';
 import { senHelp, senTile } from '../ui/sen-giup.js';
 import { weekCard, mountWeekCard } from '../ui/tuan-dau.js';
 import { morningEntry, mountMorningEntry } from '../ui/sang-nay.js';
@@ -87,25 +87,26 @@ const LIVING_COMM = [
   ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'],
   ['#/thiep', 'm-gift', 'thiep.title', 'r', 'thiepSen'],
 ];
-const gridLinks = (items) => items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]));
+const LIVING_ICO3D = { '#/ty-gia': 'money-3d', '#/tinh-luong': 'salary-3d', '#/xe-buyt': 'bus-3d', '#/kiem-tra-lua-dao': 'shield-3d', '#/cau-noi': 'chat-3d' };
+const gridLinks = (items) => items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone, LIVING_ICO3D[href]]));
 
 const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
 const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
 
-/** Trang "Tiện ích Macao": hôm nay, rồi 4 nhóm công cụ rõ ràng và Trợ lý Sen gọi theo nhu cầu. */
+/** Trang "Tiện ích Macao": sáng nay, thời tiết/tỷ giá, 4 nhóm công cụ 3D và Trợ lý Sen. */
 export async function livingPage() {
   return {
     title: t('nav.living'), nav: 'living',
     body: html`<div class="living">${pageHead(t('nav.living'), html`${chatButton()}${bellButton()}`)}
-      ${cityCard()}${weatherAlert()}
       ${hasFeature('sangNay') && morningEntry()}
+      ${cityCard()}${weatherAlert()}
       ${weekCard()}
       <section class="gem-group"><h2>${t('live.money')}</h2><nav class="gems" aria-label="${t('live.money')}">${gridLinks(LIVING_MONEY)}</nav></section>
       <section class="gem-group"><h2>${t('live.go')}</h2>
         <div class="cvm-live-duo">
-          <a href="#/ban-do">${icon('m-map')}<span><b>${t('vm.title')}</b><small>${t('hm.short')}</small></span></a>
-          <a href="${hasFeature('quanhDay') ? '#/quanh-day' : '#/dia-diem'}">${icon(hasFeature('quanhDay') ? 'm-people' : 'm-star')}<span><b>${t(hasFeature('quanhDay') ? 'hm.near' : 'dc.places.title')}</b><small>${t(hasFeature('quanhDay') ? 'live.go' : 'live.sights')}</small></span></a>
+          <a href="#/ban-do">${ico3d('ban-do')}<span><b>${t('vm.title')}</b><small>${t('hm.short')}</small></span></a>
+          <a href="${hasFeature('quanhDay') ? '#/quanh-day' : '#/dia-diem'}">${ico3d('bus-3d')}<span><b>${t(hasFeature('quanhDay') ? 'hm.near' : 'dc.places.title')}</b><small>${t(hasFeature('quanhDay') ? 'live.go' : 'live.sights')}</small></span></a>
         </div>
         <nav class="gems" aria-label="${t('live.go')}">${gridLinks(LIVING_GO)}</nav>
       </section>

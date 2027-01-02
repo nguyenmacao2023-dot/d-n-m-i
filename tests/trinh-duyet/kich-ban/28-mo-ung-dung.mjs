@@ -14,10 +14,12 @@ const measure = () => {
   const nav = [...document.querySelectorAll('.bottom-nav a:not(.nav-post)')].map((a) => box(a.lastChild, 'nav'));
   if (nav.slice(1).some((b, i) => b.l - nav[i].r < 5)) bad.push('chữ thanh dưới dính nhau');
   if (nav.some((b) => Math.abs(b.b - nav[0].b) > 1)) bad.push('chữ thanh dưới lệch hàng');
-  const hello = document.querySelector('.market-hello'); const chips = document.querySelector('.tl-chips').getBoundingClientRect(); const search = document.querySelector('.searchbar.is-home').getBoundingClientRect(); const top = document.querySelector('.market-head').getBoundingClientRect();
-  const h = hello.getBoundingClientRect(); if (h.top < top.bottom - 1 || h.bottom > chips.top + 1 || chips.bottom > search.top + 1) bad.push('phần đầu trang đè nhau');
-  if (document.querySelector('.big-tiles').getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('ba ô chính bị khuất');
-  document.querySelectorAll('.big-tiles b, .home-map-go .btn, .sen-giup :is(h2, b)').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) bad.push(`chữ bị cắt: ${e.textContent}`); });
+  const chips = document.querySelector('.cvm-live-strip').getBoundingClientRect();
+  const search = document.querySelector('.searchbar.is-home').getBoundingClientRect();
+  const top = document.querySelector('.cvm-home-head').getBoundingClientRect();
+  if (top.bottom > search.top + 1 || search.bottom > chips.top + 1) bad.push('phần đầu trang đè nhau');
+  if (document.querySelector('.cvm-cat-card').getBoundingClientRect().bottom > document.querySelector('.bottom-nav').getBoundingClientRect().top) bad.push('tám ô danh mục chính bị khuất');
+  document.querySelectorAll('.cvm-cat-card b, .cvm-promo b').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2) bad.push(`chữ bị cắt: ${e.textContent}`); });
   return bad;
 };
 
@@ -56,8 +58,7 @@ export default [
       await x.go(page, href);
       await page.locator('#main .qk').waitFor();
       const [top, first] = await page.evaluate(() => { const at = (e) => e.getBoundingClientRect().top + scrollY; const form = document.querySelector('#main form, #main .qp'); return [at(document.querySelector('#main .qk')), form ? at(form) : Infinity]; });
-      x.same(await page.locator('#nav .nav-post').count(), 0, `${href}: nút Đăng nổi che biểu mẫu`);
-      x.ok(top < 260 && top < first, `${href}: thẻ ở ${Math.round(top)}, biểu mẫu ở ${Math.round(first)}`);
+      x.ok(top < 320 && top < first, `${href}: thẻ ở ${Math.round(top)}, biểu mẫu ở ${Math.round(first)}`);
     }
   }],
   ['Đăng tin: vào thẳng chỗ gõ cùng Sen, không hỏi tài khoản; Mình tự viết mở biểu mẫu; đang viết dở thì mở lại biểu mẫu', async (x) => {

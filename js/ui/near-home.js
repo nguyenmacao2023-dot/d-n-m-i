@@ -17,6 +17,8 @@ export async function fillNear(root) {
   const others = items.filter((n) => !n.isMine);
   go.textContent = others.length ? t('hm.nearN', { n: others.length }) : t(items.length ? 'near.sharing' : 'hm.near');
   const pic = root.querySelector('.home-map-pic');
+  const bubbleBox = root.querySelector('[data-near-bubbles]');
+  if (!pic || !bubbleBox) return;
   const [w, h] = [pic.clientWidth, pic.clientHeight];
   const scale = Math.max(w / 724, h / 340);
   const taken = [];
@@ -27,5 +29,5 @@ export async function fillNear(root) {
     taken.push([x, y]);
     return [html`<a class="home-near" href="#/quanh-day/${n.id}" style="${x > w / 2 ? `right:${w - x - 14}px` : `left:${x - 14}px`};top:${y - 30}px"><i>${moodIcon(n.mood)}</i><span>${n.body}</span></a>`];
   });
-  root.querySelector('[data-near-bubbles]').innerHTML = String(html`${marks}`);
+  bubbleBox.innerHTML = String(html`${marks}`);
 }

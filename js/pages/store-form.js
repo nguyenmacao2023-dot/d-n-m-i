@@ -49,13 +49,11 @@ export async function myStoresPage() {
           : boostReady ? html`<button class="btn btn-small btn-primary" type="button" data-action="boost" data-id="${s.id}">${t('shop.boost.go')}</button>`
           : html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}">${t('admin.view')}</a>`}</div>`}
       ${w && html`<div class="cvm-merchant-kpis">${['views', 'contacts', 'directions'].map((k) => html`<a href="#/quan-cua-toi/tuan?quan=${s.id}"><b>${w[k]}</b><span>${t(`shop.stats.${k}`)}</span></a>`)}</div>`}
-      ${hasShops && !s.isHidden && html`<div class="cvm-today-box"><div><small>${t('shop.today')}</small><p>${s.today || t('shop.edit')}</p></div><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('store.editShort')}</a></div>`}
+      ${hasShops && !s.isHidden && html`<div class="cvm-today-box"><div><small>${t('shop.today')}</small><p>${s.today || t('shop.edit')}</p></div><div class="cvm-today-actions">${menuOn() && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}${t('tdon.short')}</a>`}<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('store.editShort')}</a></div></div>`}
       <div class="managed-actions is-grid">
         ${!s.isHidden && html`<a class="btn btn-small btn-primary" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}
         <a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>
-        ${!s.isHidden && hasShops && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/trang">${icon('sparkles')}${t('shop.edit')}</a>`}
-        ${!s.isHidden && hasWeekReport() && html`<a class="btn btn-small btn-quiet" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('chart-line')}${t('bq.link')}</a>`}
-        ${!s.isHidden && menuOn() && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}${t('tdon.short')}</a>`}
+        ${!s.isHidden && hasWeekReport() ? html`<a class="btn btn-small btn-quiet" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('chart-line')}${t('bq.link')}</a>` : !s.isHidden && hasShops && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/trang">${icon('sparkles')}${t('shop.edit')}</a>`}
         ${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/to-roi/cua-hang/${s.id}">${icon('qr-code')}${t('flyer.title')}</a>`}
       </div></section>`;
   })}</div>

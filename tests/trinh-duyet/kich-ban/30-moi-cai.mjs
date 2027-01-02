@@ -26,7 +26,7 @@ export default [
   ['mời cài trên iPhone: chỉ ba bước; bấm "đã cài xong" thì thôi hẳn, bấm ✕ thì bảy ngày sau mới nhắc', async (x) => {
     for (const mode of ['basic', 'advanced']) {
       const page = await x.open('#/', { agent: IPHONE, before: inSafari, store: { mode } });
-      const [bar, hero] = await page.evaluate((s) => [document.querySelector(s), document.querySelector('#main .market-top')].map((el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, width: b.width }; }), BAR);
+      const [bar, hero] = await page.evaluate((s) => [document.querySelector(s), document.querySelector('#main .cvm-hero')].map((el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, width: b.width }; }), BAR);
       x.ok(bar.top === 0 && bar.width === 390 && bar.bottom <= 72 && hero.top >= bar.bottom, `Dải mời phải mỏng, sát mép, không đè banner: ${JSON.stringify([bar, hero])}`);
       await tap(page);
       await sheet(page).getByText(x.t('install.ios2')).waitFor();

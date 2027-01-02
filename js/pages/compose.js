@@ -56,7 +56,7 @@ export async function composePage(_, query) {
   const guest = !isDemo && account && !getUser();
   return {
     title, nav: 'post',
-    body: html`${topBar({ title, back: '#/' })}<div data-mine-list></div><form class="compose" novalidate data-quick data-compose>
+    body: html`${topBar({ title, back: '#/' })}<nav class="cvm-post-tabs" aria-label="${title}"><a href="#/dang-nhanh" aria-current="true">${icon('sparkles')}${t('pw.cat')}</a><a href="#/dang-tin?cach=tu-dien">${icon('pencil')}${t('compose.self')}</a></nav><div data-mine-list></div><form class="compose" novalidate data-quick data-compose>
       <div class="sen-say"><img src="assets/brand/sen-chao.svg" alt="" width="56" height="56"><p data-say role="status" ${!isDemo && hasFeature('vietTin') ? html`data-ai` : ''}></p></div>
       <section data-step="write">
         <div class="chips compose-kinds" role="group" aria-label="${t('category.label')}">${KINDS.map(([slug, key]) => html`<button type="button" class="chip" data-kind="${slug}" aria-pressed="false">${t(`compose.kind.${key}`)}</button>`)}</div>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 140" fill="none" aria-hidden="true">
+  <!-- Soft luminous sky aura arcs -->
+  <path d="M240 140c22-48 76-82 140-82 16 0 28 2 40 6" stroke="#ffffff" stroke-opacity=".14" stroke-width="1.2"/>
+  <path d="M180 140c36-62 110-104 198-104 16 0 30 2 42 5" stroke="#ffffff" stroke-opacity=".09" stroke-width="1"/>
+
+  <!-- Subtle distant water horizon & Macau-Taipa Cable-Stayed Bridge -->
+  <path d="M0 124h420" stroke="#ffffff" stroke-opacity=".16" stroke-width="1"/>
+  <path d="M28 124c48-26 98-26 146 0s98-26 146 0" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Bridge pylons & stay cables -->
+  <path d="M98 124V58M104 124V58M95 72h12" stroke="#ffffff" stroke-opacity=".28" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M101 62L48 118M101 68L64 114M101 74L80 112M101 62l54 56M101 68l38 46M101 74l22 38" stroke="#ffffff" stroke-opacity=".18" stroke-width="1"/>
+
+  <!-- Ruins of St. Paul's minimalist facade -->
+  <g stroke="#ffffff" stroke-opacity=".24" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 124V82h60v42"/>
+    <path d="M204 82V66h44v16"/>
+    <path d="M210 66L226 50l16 16"/>
+    <path d="M226 42v8M222 46h8"/>
+    <path d="M218 124v-16a8 8 0 0 1 16 0v16"/>
+    <rect x="204" y="92" width="8" height="10" rx="4"/>
+    <rect x="240" y="92" width="8" height="10" rx="4"/>
+    <rect x="212" y="72" width="6" height="8" rx="3"/>
+    <rect x="234" y="72" width="6" height="8" rx="3"/>
+    <circle cx="226" cy="60" r="3"/>
+    <path d="M204 124h-12l-4 10M256 124h12l4 10"/>
+  </g>
+
+  <!-- Macau Tower minimalist spire -->
+  <g stroke="#ffffff" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M298 124l6-64h8l6 64"/>
+    <path d="M308 12V36"/>
+    <path d="M294 58h28l-2-10h-24l-2 10z"/>
+    <path d="M299 48c0-5 4-8 9-8s9 3 9 8"/>
+    <ellipse cx="308" cy="54" rx="16" ry="2.6" stroke-opacity=".2"/>
+    <circle cx="308" cy="10" r="2.2" fill="#ffffff" fill-opacity=".45" stroke="none"/>
+  </g>
+
+  <!-- Stylized Macau Lotus petals motif -->
+  <g stroke="#ffffff" stroke-opacity=".28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(366 108)">
+    <path d="M0 0c-9-16-8-34 0-46 8 12 9 30 0 46z"/>
+    <path d="M0 0c-19-8-27-22-25-36 14 2 22 16 25 36z"/>
+    <path d="M0 0c19-8 27-22 25-36-14 2-22 16-25 36z"/>
+    <path d="M0 0c-22 2-35-6-39-18 22-4 32 4 39 18z" stroke-opacity=".2"/>
+    <path d="M0 0c22 2 35-6 39-18-22-4-32 4-39 18z" stroke-opacity=".2"/>
+    <path d="M-26 10c17 6 35 6 52 0" stroke-opacity=".2"/>
+  </g>
+
+  <!-- Gentle harbor wave lines -->
+  <path d="M12 132c20-4 40 4 60 0s40 4 60 0 40 4 60 0 40 4 60 0 40 4 60 0 40 4 60 0" stroke="#ffffff" stroke-opacity=".16" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M40 137c24-3 48 3 72 0s48 3 72 0 48 3 72 0 48 3 72 0 48 3 72 0" stroke="#ffffff" stroke-opacity=".11" stroke-width="1" stroke-linecap="round"/>
+
+  <!-- Subtle sparkle stars -->
+  <path d="M168 32l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffffff" fill-opacity=".3"/>
+  <path d="M342 36l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#ffffff" fill-opacity=".26"/>
+  <circle cx="268" cy="28" r="1.5" fill="#ffffff" fill-opacity=".28"/>
+  <circle cx="388" cy="52" r="1.8" fill="#ffffff" fill-opacity=".24"/>
+</svg>

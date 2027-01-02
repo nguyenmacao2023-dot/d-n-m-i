@@ -146,7 +146,7 @@ export function saleTile(p) {
   const who = p.author?.name || l.sellerName || '';
   return html`<article class="post tile ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
     <div class="tile-photo">${listingPhoto(l)}${tileTag(l)}${favoriteButton(l)}</div>
-    <div class="tile-body"><h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>${tileChips(l)}${priceText(l)}
+    <div class="tile-body"><h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>${tileChips(l)}${statusLine(l)}${priceText(l)}
       <p class="tile-seller cvm-card-meta">${who && avatar(who, 'is-mini', p.author?.avatar)}<span>${[shortAreaName(l.area), timeAgo(p.createdAt)].filter(Boolean).join(' · ')}</span>${p.author.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div>
   </article>`;
 }

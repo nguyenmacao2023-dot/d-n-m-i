@@ -1,7 +1,7 @@
 import { t, lang, LANGS } from '../core/i18n.js';
 import { themeSwitch, sizeSwitch } from '../ui/mode-switch.js';
 import { civicPhoto } from '../data/civic-photos.js';
-import { gem, pageHead } from '../ui/sketch.js';
+import { gem, ico3d, pageHead } from '../ui/sketch.js';
 import { html } from '../core/html.js';
 import { icon } from '../ui/icons.js';
 import { shrinkImage } from '../ui/image.js';
@@ -49,15 +49,16 @@ export async function profilePage() {
     !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? Promise.all([listRequests().then((x) => x.length, () => 0), countQuick()]).then(([a, b]) => a + b) : 0]);
   const canSell = isDemo || ['merchant', 'admin'].includes(me?.role);
   const metaLine = [user.username && !isDeviceAccount() && t('account.username', { name: user.username }), user.createdAt && t('account.joined', { date: formatDate(user.createdAt) })].filter(Boolean).join(' · ');
-  const hello = html`<section class="profile-head is-framed"><img class="profile-bg" src="${civicPhoto('dd-studio-city').src}" alt="" decoding="async">${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
+  const hello = html`<section class="profile-head is-framed"><img class="profile-bg" src="assets/brand/macao-hero-line.svg" alt="" decoding="async">${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
         <div><h2>${user.displayName}</h2>${!['merchant', 'admin'].includes(me?.role) ? html`<b class="me-member">${t('me.member')}</b>` : roleBadge(me?.role ?? 'user')}${metaLine && html`<small>${metaLine}</small>`}</div></section>`;
   const roleHub = html`<div class="cvm-role-hub">
     ${me?.role === 'admin' && html`<section class="cvm-role-card is-admin"><div class="cvm-role-head"><span>${icon('shield-check')}</span><div><b>${t('me.adminHub')}</b><small>${t('me.adminHubDesc')}</small></div>${waiting > 0 && html`<b class="badge">${waiting}</b>`}</div>
       <div class="cvm-role-links"><a class="btn btn-primary" href="#/quan-tri">${t('admin.title')}</a><a class="btn" href="#/van-phong">${t('office.open')}</a></div></section>`}
-    ${canSell && html`<section class="cvm-role-card"><div class="cvm-role-head"><span>${icon('store')}</span><div><b>${t('me.shopHub')}</b><small>${t('me.shopHubDesc')}</small></div></div>
+    ${canSell && html`<section class="cvm-role-card"><div class="cvm-role-head">${ico3d('merchant-3d')}<div><b>${t('me.shopHub')}</b><small>${t('me.shopHubDesc')}</small></div></div>
       <div class="cvm-role-links"><a class="btn btn-primary" href="#/tai-khoan/cua-hang">${t('store.mine')}</a>${hasFeature('baoCaoQuan') && html`<a class="btn" href="#/quan-cua-toi/tuan">${t('bq.link')}</a>`}<a class="btn" href="#/dang-tin">${t('nav.post')}</a></div></section>`}
   </div>`;
   const more = html`<a href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}<span>${t('account.viewPublic')}</span>${icon('chevron-right')}</a>
+    ${me?.role === 'admin' && html`<a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}
     ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}`;
   return page(html`${hello}
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]

@@ -9,7 +9,7 @@ export default [
   ['mở bảng Sen giúp gì từ Tiện ích Macao: đủ năm việc, đi đúng trang, không còn mèo nổi che màn hình', async (x) => {
     const page = await x.open('#/song-o-macao', { user: WHO.minh, store: { quiet: 0 } });
     await page.locator('#main .cvm-sen-card').waitFor();
-    x.same(await page.locator('.sen-pet:visible').count(), 0, 'Mèo nổi không che màn hình dạo xem nữa');
+    x.same(await page.locator('.sen-pet:visible').count(), 1, 'Mèo Sen nổi gọn gàng vẫn dùng và kéo được');
     x.same(await page.locator('.sen-bubble:visible').count(), 0, 'Mèo không tự bật bong bóng chào nữa');
     await page.click('#main [data-sen-do=menu]');
     await page.locator('#sheet[open] .sen-row').first().waitFor();

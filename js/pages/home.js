@@ -16,9 +16,10 @@ import { photosOf } from '../data/place-photos.js';
 import { civicPhoto } from '../data/civic-photos.js';
 import { getArea } from '../ui/actions.js';
 import { dayBanner, mountDayBanner, dragTrack, bannerCredits } from '../ui/day-banner.js';
-import { gem, secHead } from '../ui/sketch.js';
+import { gem, ico3d, secHead } from '../ui/sketch.js';
 import { todayChips, weatherAlert, urgentLine, mountTodayLine } from '../ui/today-line.js';
-import { botAsks } from '../ui/post-types.js';
+import { botAsks, quickPost } from '../ui/post-types.js';
+import { fillNear } from '../ui/near-home.js';
 import { installBar } from '../ui/install-bar.js';
 import { searchBar, featuredCard, listingRow, photo, avatar, emptyState, sampleNotice, errorState, categoryIcon, bellButton, chatButton, laterBox, fillLater, priceText, favoriteButton, storeName, photoTag } from '../ui/components.js';
 import { shopCard } from './functions.js';
@@ -30,20 +31,20 @@ import { searchText, fillNew } from '../ui/mine.js';
 const LATEST = 8;
 const FEATURED = 6;
 
-/* 8 danh mục chính trong 1 thẻ trắng (2×4 trên điện thoại, 1×8 trên máy tính). */
+/* 8 danh mục chính dùng icon 3D bóng thật trong 1 thẻ trắng (2×4 trên điện thoại, 1×8 trên máy tính). */
 const QUICK_CATS = [
-  ['#/danh-muc/tim-tro', 'm-home', 'tile.rooms', 'b', 'tim-tro'],
-  ['#/danh-muc/viec-lam', 'm-work', 'tile.jobs', 'g', 'viec-lam'],
-  ['#/danh-muc/am-thuc', 'm-food', 'tile.food', 'o', 'am-thuc'],
-  ['#/danh-muc/thanh-ly', 'm-bag', 'tile.trade', 'v', 'thanh-ly'],
-  ['#/danh-muc/gui-do', 'm-bus', 'tile.send', 'y', 'gui-do'],
-  ['#/ban-do', 'm-map', 'hm.short', 'r', ''],
-  ['#/kham-pha?tab=mua-ban&open=1', 'clock', 'filter.open', 'c', ''],
-  ['#/danh-muc', 'm-grid', 'tile.all', 's', ''],
+  ['#/danh-muc/tim-tro', 'phong-tro', 'tile.rooms', 'tim-tro'],
+  ['#/danh-muc/viec-lam', 'viec-lam', 'tile.jobs', 'viec-lam'],
+  ['#/danh-muc/am-thuc', 'an-uong', 'tile.food', 'am-thuc'],
+  ['#/danh-muc/thanh-ly', 'mua-ban', 'tile.trade', 'thanh-ly'],
+  ['#/danh-muc/gui-do', 'gui-hang', 'tile.send', 'gui-do'],
+  ['#/ban-do', 'ban-do', 'hm.short', ''],
+  ['#/kham-pha?tab=mua-ban&open=1', 'dang-mo', 'filter.open', ''],
+  ['#/danh-muc', 'tat-ca', 'tile.all', ''],
 ];
 const COUNT_SLUGS = ['tim-tro', 'viec-lam', 'am-thuc', 'thanh-ly'];
 
-const catCard = () => html`<nav class="cvm-cat-card" aria-label="${t('home.main')}">${QUICK_CATS.map(([href, name, key, tone, slug]) => html`<a href="${href}">${gem(name, tone)}<b>${t(key)}</b>${slug && html`<small data-count-of="${slug}"></small>`}</a>`)}</nav>`;
+const catCard = () => html`<nav class="cvm-cat-card" aria-label="${t('home.main')}">${QUICK_CATS.map(([href, pic, key, slug]) => html`<a href="${href}">${ico3d(pic)}<b>${t(key)}</b>${slug && html`<small data-count-of="${slug}"></small>`}</a>`)}</nav>`;
 
 /* Số tin điền sau. Mục chưa có tin thì không ghi số 0. */
 const fillCounts = (root) => countAdsByArea(COUNT_SLUGS).then((counts) => COUNT_SLUGS.forEach((slug) => {
@@ -59,7 +60,7 @@ const talkCard = (p) => html`<a class="talk" href="#/bai/${p.id}"><span class="t
 const shuffled = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const boostedBlock = (all) => {
   const stores = shuffled(all.filter((s) => s.boostUntil));
-  return stores.length > 0 && html`<section class="block boosted" data-boosted><div class="block-head"><h2>${t('home.boosted')}<span class="cvm-boost-pill">${icon('sparkles')}4h</span></h2></div>
+  return stores.length > 0 && html`<section class="block boosted" data-boosted><div class="block-head"><h2>${t('home.boosted')}${stores.length > 1 ? ` (${stores.length})` : ''}</h2><span class="cvm-boost-pill">${icon('sparkles')}4h</span></div>
     <div class="shop-strip">${stores.map((s) => html`<a class="boost-card" href="#/cua-hang/${s.id}">${photo(s.cover || s.logo, '', { emoji: icon('store') })}
       <span class="boost-text"><b class="boost-name">${storeName(s)}</b><small>${term(s.storeType)}${s.area && ` · ${shortAreaName(s.area)}`}</small>${s.today && html`<small><b>${t('shop.today')}:</b> ${s.today}</small>`}</span></a>`)}</div></section>`;
 };
@@ -100,16 +101,19 @@ const cardChips = (l) => {
   const items = [first, second].filter((x, i, arr) => x && arr.indexOf(x) === i).slice(0, 2);
   return items.length > 0 && html`<div class="cvm-card-tags">${items.map((txt, i) => html`<span class="cvm-tag ${i ? 'is-alt' : ''}">${txt}</span>`)}</div>`;
 };
-const promoDuo = () => html`<div class="cvm-promo-duo">
-  <a class="cvm-promo is-food" href="#/kham-pha?tab=mua-ban&open=1">
-    <div><span class="cvm-promo-badge">LIVE</span><b>${t('filter.open')}</b><small>${t('tile.food')} · ${t('home.shops')}</small></div>
-    <span class="cvm-promo-ico">${icon('utensils')}</span>
-  </a>
-  <a class="cvm-promo is-ai" href="${hasFeature('dangNhanh') ? '#/dang-nhanh' : '#/ban-do'}">
-    <div><span class="cvm-promo-badge">${hasFeature('dangNhanh') ? 'AI' : 'HOT'}</span><b>${t(hasFeature('dangNhanh') ? 'feed.quickSell' : 'hm.short')}</b><small>${t(hasFeature('dangNhanh') ? 'post.aiBannerTitle' : 'vm.title')}</small></div>
-    <span class="cvm-promo-ico">${icon(hasFeature('dangNhanh') ? 'camera' : 'm-map')}</span>
-  </a>
-</div>`;
+const promoDuo = () => {
+  const showNear = hasFeature('quanhDay') && !isDemo;
+  return html`<div class="cvm-promo-duo">
+    <a class="cvm-promo is-food" href="#/kham-pha?tab=mua-ban&open=1">
+      <div><span class="cvm-promo-badge">LIVE</span><b>${t('filter.open')}</b><small>${t('tile.food')} · ${t('home.shops')}</small></div>
+      ${ico3d('shop-3d')}
+    </a>
+    <a class="cvm-promo is-community" href="${showNear ? '#/quanh-day' : '#/kham-pha?tab=cong-dong'}">
+      <div><span class="cvm-promo-badge">${showNear ? 'LIVE' : 'HOT'}</span><b ${showNear ? 'data-near-go' : ''}>${t(showNear ? 'hm.near' : 'nav.explore')}</b><small>${t(showNear ? 'vm.title' : 'feed.quickAsk')}</small></div>
+      ${ico3d('chat-3d')}
+    </a>
+  </div>`;
+};
 const photoCard = (l) => {
   const who = l.sellerName || l.store?.name || '';
   return html`<article class="photo-card">${photo(l.images[0], '', { emoji: getCategory(l.category).icon })}${cardTag(l)}${favoriteButton(l)}<div><h3><a class="stretched" href="#/tin/${l.id}">${l.title}</a></h3>${cardChips(l)}${priceText(l)}<p class="cvm-card-meta">${who && avatar(who, 'is-mini', l.store?.logo)}<span>${[l.area && shortAreaName(l.area), l.publishedAt && timeAgo(l.publishedAt)].filter(Boolean).join(' · ')}</span>${l.store?.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div></article>`;
@@ -229,7 +233,7 @@ export async function homePage() {
           ${searchBar({ area: { id: area, label: t('area.current', { area: area ? shortAreaName(area) : t('area.all') }) } })}
           ${hasFeature('dangNhanh') && html`<a class="cvm-ai-shot" href="#/dang-nhanh" aria-label="${t('post.aiBannerTitle')}" title="${t('post.aiBannerTitle')}">${icon('camera')}</a>`}
         </div>
-        <div class="cvm-live-strip">${todayChips()}<a class="cvm-bus-chip" href="#/xe-buyt">${icon('bus')}${t('dc.bus.title')}</a></div>
+        <div class="cvm-live-strip">${todayChips()}<a class="cvm-bus-chip" href="#/xe-buyt">${icon('bus')}${t('live.bus')}</a></div>
       </div>
       ${urgentLine()}
       ${weatherAlert()}
@@ -239,6 +243,7 @@ export async function homePage() {
       ${promoDuo()}
       ${laterBox('boosted')}
       <div data-listings>${listings ?? waiting()}</div>
+      ${quickPost()}
       ${searchBlock(searches)}
       ${laterBox('seen')}
       ${laterBox('talks')}
@@ -255,6 +260,7 @@ export async function homePage() {
       mountSpots(root, signal);
       mountLatest(root);
       fillCounts(root);
+      if (hasFeature('quanhDay') && !isDemo) fillNear(root);
       mountLater(root, Date.now() - asked < 60000 ? later : {});
       later = {};
       if (searches.length) fillNew(root.querySelector('[data-searches]'), searches, countNew);

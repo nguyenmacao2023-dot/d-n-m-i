@@ -1,146 +1,167 @@
-/* Hệ thống giao diện rực rỡ Shopee × Taobao × Facebook cho Chợ Việt Macao.
-   Nạp sau cùng để tạo sắc màu tươi tắn, biểu tượng 3D bóng, banner chuyển sắc, thẻ tin giàu chi tiết và tương phản AA cho cả 4 vai trò.
-   Nền sáng (#f2f4f8) kèm đầu trang cam san hô hoàng hôn là mặc định; nền tối xanh đêm (#0e131a) bật khi chọn Tối hoặc Tự động về đêm. */
+/* Hệ thống giao diện Kiểu 6 — Xanh Lam Quốc Dân (Facebook × Zalo × Alipay 2026) cho Chợ Việt Macao.
+   Áp dụng đồng bộ từ thành phần nhỏ nhất tới toàn bộ 65 trang:
+   - Nền sáng tuyết xanh (#f1f5fb), đầu trang Xanh Lam Hoàng Gia → Xanh Ngọc Trời (#0c47dc → #1877f2 → #06b6d4), họa tiết cầu Macao nét trắng.
+   - Điểm nhấn cam san hô (nút Tìm, giá, nhãn HOT), ngọc lục bảo (Đang mở, Gọi), vàng champagne (Quán nổi 4h, Thương gia), xanh sapphire-indigo (Quản trị).
+   - Nền tối (#0b1020) hòa quyện phong cách Midnight Glass Neon với tương phản WCAG AA >= 4.5:1 trên mọi nút và chip đang chọn. */
 
 :root,
 :root[data-mode='advanced'] {
-  --bg: #f2f4f8;
+  --bg: #f1f5fb;
   --surface: #ffffff;
-  --surface-2: #edf0f5;
-  --surface-3: #e3e8f0;
-  --line: #e2e7f0;
-  --line-2: #cfd7e4;
+  --surface-2: #e9f0fa;
+  --surface-3: #dde7f5;
+  --line: #dce5f2;
+  --line-2: #c0d0e6;
 
-  --text: #111827;
-  --text-2: #4b5563;
-  --text-soft: #273244;
-  --muted: #525d6e;
+  --text: #0f1b2e;
+  --text-2: #44536b;
+  --text-soft: #26354d;
+  --muted: #51617a;
 
-  --accent: #d12e16;
-  --accent-strong: #b1230f;
-  --accent-soft: #fff1ec;
-  --accent-line: #ffc3b0;
+  --accent: #0e56d0;
+  --accent-strong: #0a42a8;
+  --accent-soft: #eaf3ff;
+  --accent-line: #b4d2ff;
   --on-accent: #ffffff;
 
-  --cta: #d12e16;
-  --cta-grad: linear-gradient(135deg, #ff5d28 0%, #d92d19 100%);
+  --cta: #0e56d0;
+  --cta-grad: linear-gradient(135deg, #0e4fe8 0%, #1877f2 55%, #06b6d4 100%);
+  --hero-grad: linear-gradient(135deg, #0c47dc 0%, #1877f2 52%, #06b6d4 100%);
   --on-cta: #ffffff;
 
-  --price: #d1261a;
-  --price-soft: #ffecea;
+  --coral: #d63019;
+  --coral-grad: linear-gradient(135deg, #ff7033 0%, #e0341a 100%);
+  --price: #cf2617;
+  --price-soft: #fff0ed;
 
-  --jade: #067a50;
+  --jade: #057a52;
   --jade-soft: #e6f7f0;
-  --fb-blue: #1877f2;
+  --fb-blue: #0e56d0;
   --fb-soft: #eaf3ff;
   --violet: #6d28d9;
   --violet-soft: #f2ecff;
 
-  --gold: #d97706;
-  --gold-soft: #fff5db;
-  --gold-line: #d12e16;
-  --gold-ink: #b82510;
+  --gold: #b45309;
+  --gold-soft: #fff6dc;
+  --gold-line: #f59e0b;
+  --gold-ink: #92400e;
   --on-gold: #78350f;
-  --gg: linear-gradient(135deg, #ff5d28, #d92d19);
+  --gg: linear-gradient(135deg, #0e4fe8, #06b6d4);
+
+  --admin-bg: #1e3a8a;
+  --admin-grad: linear-gradient(135deg, #0b3bb8 0%, #3730a3 58%, #4f46e5 100%);
+
   --frame: none;
   --frame-in: #ffffff;
-  --frame-shadow: 0 4px 16px rgb(15 23 42 / .07);
+  --frame-shadow: 0 6px 20px rgb(14 79 232 / .08);
   --glass-bg: #ffffff;
-  --glass-line: #e2e7f0;
-  --glass-shadow: 0 4px 16px rgb(15 23 42 / .07);
+  --glass-line: #dce5f2;
+  --glass-shadow: 0 6px 20px rgb(14 79 232 / .08);
 
-  --ok: #058255;
+  --ok: #057a52;
   --bad: #c42318;
   --bad-fill: #c42318;
   --warn: #92400e;
 
-  --shadow-sm: 0 2px 10px rgb(15 23 42 / .055);
-  --shadow-md: 0 10px 28px rgb(15 23 42 / .11);
+  --shadow-sm: 0 2px 10px rgb(15 27 46 / .055);
+  --shadow-md: 0 10px 28px rgb(14 79 232 / .12);
   --radius: 14px;
   --radius-lg: 18px;
-  --nav-h: 64px;
+  --nav-h: 66px;
 
-  --gem-g: #059669; --gem-b: #1d4ed8; --gem-o: #ea580c; --gem-v: #7c3aed;
+  --gem-g: #059669; --gem-b: #0e56d0; --gem-o: #ea580c; --gem-v: #7c3aed;
   --gem-r: #e11d48; --gem-c: #0891b2; --gem-y: #d97706; --gem-s: #475569;
 }
 
 :root[data-dark],
 :root[data-dark][data-mode='advanced'] {
   color-scheme: only dark;
-  --bg: #0e131a;
-  --surface: #171f2b;
-  --surface-2: #1f2938;
-  --surface-3: #283447;
-  --line: #2a374b;
-  --line-2: #384963;
+  --bg: #0b1020;
+  --surface: #141c2e;
+  --surface-2: #1b263d;
+  --surface-3: #23314f;
+  --line: #273654;
+  --line-2: #364b73;
 
-  --text: #f3f6fb;
-  --text-2: #b5c2d6;
-  --text-soft: #d7e1ef;
-  --muted: #9eb0c9;
+  --text: #f1f5fb;
+  --text-2: #b8c7de;
+  --text-soft: #d9e4f5;
+  --muted: #9eb2cf;
 
-  --accent: #ff7a52;
-  --accent-strong: #ff6238;
-  --accent-soft: #361b15;
-  --accent-line: #6e3124;
-  --on-accent: #ffffff;
+  /* AA-safe: #071426 trên #60a5fa đạt ~8.2:1 cho mọi chip/radio đang chọn */
+  --accent: #60a5fa;
+  --accent-strong: #93c5fd;
+  --accent-soft: #13284a;
+  --accent-line: #2e5694;
+  --on-accent: #071426;
 
-  --cta: #c93319;
-  --cta-grad: linear-gradient(135deg, #f25526 0%, #c93319 100%);
+  /* Nút CTA giữ nền xanh lam đậm để chữ trắng luôn >= 5.5:1 */
+  --cta: #1858cc;
+  --cta-grad: linear-gradient(135deg, #1d5ed6 0%, #1877f2 58%, #0284c7 100%);
+  --hero-grad: linear-gradient(135deg, #0b2d86 0%, #1347b8 54%, #067396 100%);
   --on-cta: #ffffff;
 
-  --price: #ff8c7a;
-  --price-soft: #3a1d19;
+  --coral: #c93319;
+  --coral-grad: linear-gradient(135deg, #ea580c 0%, #c93319 100%);
+  --price: #ff8570;
+  --price-soft: #381b1b;
 
   --jade: #34d399;
-  --jade-soft: #103329;
+  --jade-soft: #0e2e26;
   --fb-blue: #60a5fa;
-  --fb-soft: #162842;
-  --violet: #a78bfa;
-  --violet-soft: #281c45;
+  --fb-soft: #13284a;
+  --violet: #c4b5fd;
+  --violet-soft: #261d47;
 
   --gold: #fbbf24;
-  --gold-soft: #332610;
-  --gold-line: #ff7a52;
-  --gold-ink: #ff8c66;
+  --gold-soft: #2e2410;
+  --gold-line: #d97706;
+  --gold-ink: #fcd34d;
   --on-gold: #fde68a;
-  --gg: linear-gradient(135deg, #f25526, #c93319);
-  --frame-in: #171f2b;
-  --frame-shadow: 0 6px 20px rgb(0 0 0 / .35);
-  --glass-bg: #171f2b;
-  --glass-line: #2a374b;
-  --glass-shadow: 0 6px 20px rgb(0 0 0 / .35);
+  --gg: linear-gradient(135deg, #1d5ed6, #0284c7);
+
+  --admin-bg: #172554;
+  --admin-grad: linear-gradient(135deg, #0c2461 0%, #27227c 58%, #3730a3 100%);
+
+  --frame-in: #141c2e;
+  --frame-shadow: 0 8px 24px rgb(0 0 0 / .4);
+  --glass-bg: #141c2e;
+  --glass-line: #273654;
+  --glass-shadow: 0 8px 24px rgb(0 0 0 / .4);
 
   --ok: #34d399;
-  --bad: #ff8c7a;
+  --bad: #ff8570;
   --bad-fill: #c93319;
   --warn: #fcd34d;
 
-  --shadow-sm: 0 3px 12px rgb(0 0 0 / .28);
-  --shadow-md: 0 12px 30px rgb(0 0 0 / .44);
+  --shadow-sm: 0 3px 12px rgb(0 0 0 / .3);
+  --shadow-md: 0 12px 32px rgb(0 0 0 / .48);
 
   --gem-g: #34d399; --gem-b: #60a5fa; --gem-o: #fb923c; --gem-v: #a78bfa;
   --gem-r: #fb7185; --gem-c: #22d3ee; --gem-y: #fbbf24; --gem-s: #94a3b8;
 }
 
-:root[data-dark][data-mode='advanced'] body,
-:root[data-mode='advanced'] body {
+body,
+[data-mode='advanced'] body {
   background-color: var(--bg);
-  background-image: none;
+  background-image:
+    radial-gradient(460px 260px at 100% 0%, rgb(6 182 212 / .07), transparent 72%),
+    radial-gradient(380px 240px at 0% 42%, rgb(14 86 208 / .055), transparent 72%);
   color: var(--text);
   overflow-x: clip;
 }
+:root[data-dark] body,
 :root[data-dark][data-mode='advanced'] body {
   background-image:
-    radial-gradient(420px 260px at 100% 0%, rgb(239 68 35 / .12), transparent 68%),
-    radial-gradient(360px 260px at 0% 48%, rgb(24 119 242 / .1), transparent 70%);
+    radial-gradient(460px 280px at 100% 0%, rgb(14 165 233 / .14), transparent 68%),
+    radial-gradient(380px 280px at 0% 46%, rgb(24 119 242 / .13), transparent 70%);
 }
 
 #main {
   overflow-x: clip;
 }
 
-/* Giữ cỡ ô nhập >= 16px để Safari không tự phóng to và đảm bảo dễ đọc */
+/* Cỡ chữ ô nhập >= 16px tránh Safari tự phóng to */
 input:not([type=checkbox]):not([type=radio]),
 select,
 textarea {
@@ -151,22 +172,63 @@ textarea {
 .price,
 .stats dd,
 .bq-nums dd,
-.cvm-kpi-val,
 .cvm-admin-kpi b,
 .city-rate b,
-.stat-row dd {
+.stat-row dd,
+.cvm-merchant-kpis b {
   font-variant-numeric: tabular-nums;
 }
 
-/* Bỏ mèo nổi che nội dung; Sen mở chủ động từ Đời sống & Trợ giúp */
+/* ==================== Mèo Sen nổi gọn gàng (không ẩn để giữ trọn tương tác & kéo thả) ==================== */
 .sen-pet {
-  display: none !important;
+  filter: drop-shadow(0 6px 14px rgb(14 86 208 / .24));
+  transition: transform .25s ease, filter .2s ease;
+}
+.sen-pet:hover {
+  filter: drop-shadow(0 8px 18px rgb(14 86 208 / .34));
 }
 .sen-bubble {
   z-index: 45;
+  border-radius: 16px;
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-md);
+}
+body:has(.office) .sen,
+body:has(.office) .bottom-nav .nav-post {
+  display: none;
+}
+body:has(#main .cvm-post-tabs) .sen:not(.is-carried) .sen-pet {
+  top: 132px !important;
 }
 
-/* ==================== Nút bấm & Thẻ hiện đại ==================== */
+/* ==================== Biểu tượng 3D thật (.webp trong suốt) ==================== */
+.cvm-ico3d {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgb(15 27 46 / .12));
+  transition: transform .16s ease;
+  flex: none;
+  pointer-events: none;
+}
+:root[data-dark] .cvm-ico3d {
+  filter: drop-shadow(0 5px 12px rgb(0 0 0 / .42));
+}
+.cvm-ico3d.is-sm {
+  width: 34px;
+  height: 34px;
+}
+.cvm-ico3d.is-md {
+  width: 42px;
+  height: 42px;
+}
+.cvm-ico3d.is-lg {
+  width: 54px;
+  height: 54px;
+}
+
+/* ==================== Nút bấm, Form, Thẻ, Bảng trượt, Thông báo ==================== */
 .btn,
 [data-mode='advanced'] .btn {
   border-radius: 13px;
@@ -188,12 +250,12 @@ textarea {
   background-image: var(--cta-grad);
   color: var(--on-cta);
   border: 1px solid transparent;
-  box-shadow: 0 5px 14px rgb(209 46 22 / .28);
+  box-shadow: 0 6px 16px rgb(14 86 208 / .26);
 }
 .btn-primary:hover,
 :root[data-dark] .btn-primary:hover {
   background-color: var(--accent-strong);
-  box-shadow: 0 7px 18px rgb(209 46 22 / .36);
+  box-shadow: 0 8px 20px rgb(14 86 208 / .34);
 }
 
 .btn-quiet,
@@ -202,6 +264,9 @@ textarea {
   color: var(--text);
   border: 1px solid var(--line);
   box-shadow: none;
+}
+.btn-quiet:hover {
+  background: var(--surface-3);
 }
 
 .btn-outline,
@@ -229,10 +294,135 @@ textarea {
   box-shadow: var(--shadow-sm);
 }
 
-[data-mode='advanced'] :is(.row-card, .store-card, .admin-card, .me-mine, .chat-row, .chat-row.is-unread, .chat-product, .func-group, .tin-card, .house, .shop-owner, .bq-nums > div, .bq-tips, .bq-langs, .bq-grow) {
+[data-mode='advanced'] :is(.row-card, .store-card, .store-row, .admin-card, .me-mine, .chat-row, .chat-product, .func-group, .tin-card, .house, .shop-owner, .bq-nums > div, .bq-tips, .bq-langs, .bq-grow, .notif-list, .paper, .place-card, .agency-card, .law-card, .event-card, .rates-card, .bus-card, .compose-card) {
   background: var(--surface);
   border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+}
+
+/* Viền liền, đủ đậm cho mọi ô nhập (đáp ứng 57-de-dung: >= 1.5px và tương phản >= 3:1 trên nền trắng) */
+.field :is(input, select, textarea),
+.compose-field :is(input, select, textarea),
+.compose-cat select,
+.form :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  border: 2px solid #7a8da6;
+  border-radius: 13px;
+  background-color: var(--surface);
+  color: var(--text);
+  transition: border-color .15s, box-shadow .15s;
+}
+:root[data-dark] .field :is(input, select, textarea),
+:root[data-dark] .compose-field :is(input, select, textarea),
+:root[data-dark] .compose-cat select,
+:root[data-dark] .form :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  border-color: #4f6791;
+}
+.field :is(input, select, textarea):focus,
+.compose-field :is(input, select, textarea):focus,
+.form :is(input:not([type=checkbox]):not([type=radio]), select, textarea):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(24 119 242 / .18);
+  outline: none;
+}
+.compose-box:focus-within {
+  box-shadow: 0 0 0 3px rgb(24 119 242 / .18);
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-soft);
+  border-radius: 999px;
+}
+.chip[aria-current],
+.check input:checked + span,
+.place-mode .chip[aria-pressed='true'],
+.pick-grid input:checked + span {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.feed-tabs {
+  gap: 6px;
+}
+.feed-tabs a {
+  border-radius: 999px;
+  color: var(--text-2);
+  font-weight: 700;
+}
+.feed-tabs a[aria-current='true'] {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sheet,
+dialog#sheet {
+  border: 1px solid var(--line);
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 -10px 36px rgb(15 27 46 / .18);
+}
+@media (min-width: 700px) {
+  .sheet,
+  dialog#sheet {
+    border-radius: 24px;
+  }
+}
+.toast {
+  background: #0f1b2e;
+  color: #f8fafc;
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgb(15 27 46 / .32);
+}
+:root[data-dark] .toast {
+  background: #1e2d4a;
+  border: 1px solid var(--line-2);
+}
+.state > .icon {
+  padding: 10px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.notice {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  color: var(--text);
+}
+.notice-warn {
+  background: var(--gold-soft);
+  border-color: color-mix(in srgb, var(--gold) 36%, var(--line));
+}
+.verified {
+  color: var(--fb-blue);
+}
+.room-state.is-free {
+  background: var(--jade-soft);
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 30%, var(--line));
+}
+
+/* Công tắc kiểu iOS / Alipay Xanh Lam */
+.office-turn {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.office-turn em {
+  background: #94a3b8;
+}
+.office-turn[aria-checked='true'] em {
+  background-color: #0e56d0;
+  background-image: linear-gradient(135deg, #0e4fe8, #06b6d4);
+}
+:root[data-dark] .office-turn[aria-checked='true'] em {
+  background-color: #0284c7;
 }
 
 /* ==================== Đầu trang & Nút Chat / Chuông ==================== */
@@ -277,7 +467,8 @@ textarea {
   box-shadow: var(--shadow-sm);
   backdrop-filter: none;
 }
-.page-head .icon-btn:hover {
+.page-head .icon-btn:hover,
+.topbar .icon-btn:hover {
   background: var(--surface-2);
 }
 
@@ -290,16 +481,16 @@ textarea {
   padding: 0 5px;
   border-radius: 999px;
   border: 2px solid var(--surface);
-  background-color: #d1261a;
+  background-color: #cf2617;
   color: #fff;
   font-size: 10.5px;
   font-weight: 800;
   line-height: 15px;
   text-align: center;
-  box-shadow: 0 2px 6px rgb(209 38 26 / .35);
+  box-shadow: 0 2px 6px rgb(207 38 23 / .34);
 }
 :root[data-dark] :is(.bell, .chat-btn) .count {
-  background-color: #d1261a;
+  background-color: #c93319;
   color: #fff;
 }
 
@@ -308,7 +499,7 @@ textarea {
   border-bottom: 1px solid var(--line);
 }
 
-/* Tiêu đề mục đậm đà, rõ ràng, có vạch màu nhấn nhỏ */
+/* Tiêu đề mục với vạch đứng Xanh Lam → Xanh Ngọc Trời */
 .sec-head,
 [data-mode='advanced'] .sec-head {
   margin-bottom: 10px;
@@ -331,7 +522,7 @@ textarea {
   height: 18px;
   border-radius: 999px;
   transform: none;
-  background: linear-gradient(180deg, #ff6b2b, #d12e16);
+  background: linear-gradient(180deg, #0e4fe8, #06b6d4);
   box-shadow: none;
 }
 [data-mode='advanced'] .sec-head h2::after,
@@ -345,7 +536,7 @@ textarea {
   font-weight: 700;
 }
 
-/* ==================== Biểu tượng 3D bóng đa sắc (kiểu Taobao / Shopee) ==================== */
+/* ==================== Biểu tượng 3D bóng đa sắc (.gem) cho công cụ phụ ==================== */
 .gem,
 [data-mode='advanced'] .gem {
   --s: 48px;
@@ -356,9 +547,9 @@ textarea {
   width: var(--s);
   height: var(--s);
   border-radius: 15px;
-  background-color: var(--mid, #d12e16);
-  background-image: linear-gradient(145deg, var(--hi, #ff9966) 0%, var(--mid, #ff5722) 50%, var(--low, #c92a14) 100%);
-  box-shadow: 0 7px 14px color-mix(in srgb, var(--mid, #d12e16) 36%, transparent), inset 0 1px 0 rgb(255 255 255 / .45);
+  background-color: var(--mid, #0e56d0);
+  background-image: linear-gradient(145deg, var(--hi, #60b8ff) 0%, var(--mid, #1877f2) 52%, var(--low, #0b44b8) 100%);
+  box-shadow: 0 7px 14px color-mix(in srgb, var(--mid, #0e56d0) 32%, transparent), inset 0 1px 0 rgb(255 255 255 / .46);
   color: #fff;
   overflow: hidden;
   transition: transform .15s;
@@ -373,7 +564,7 @@ textarea {
   width: 128%;
   height: 92%;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgb(255 255 255 / .48) 0%, rgb(255 255 255 / .06) 100%);
+  background: linear-gradient(180deg, rgb(255 255 255 / .5) 0%, rgb(255 255 255 / .05) 100%);
   pointer-events: none;
 }
 .gem .icon,
@@ -383,24 +574,17 @@ textarea {
   width: calc(var(--s) * .48);
   height: calc(var(--s) * .48);
   stroke-width: 2.3;
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / .24));
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / .22));
 }
 
-.gem.is-b { --hi: #60b8ff; --mid: #2563eb; --low: #1d4ed8; }
+.gem.is-b { --hi: #5ec8ff; --mid: #1877f2; --low: #0b45c7; }
 .gem.is-g { --hi: #4ade80; --mid: #059669; --low: #047857; }
 .gem.is-o { --hi: #ffbe5c; --mid: #f97316; --low: #c2410c; }
 .gem.is-v { --hi: #c4a1ff; --mid: #7c3aed; --low: #5b21b6; }
 .gem.is-y { --hi: #fde047; --mid: #f59e0b; --low: #b45309; }
 .gem.is-r { --hi: #ff8fb1; --mid: #e11d48; --low: #9f1239; }
-.gem.is-c { --hi: #5eead4; --mid: #0891b2; --low: #0e7490; }
+.gem.is-c { --hi: #67e8f9; --mid: #0891b2; --low: #0e7490; }
 .gem.is-s { --hi: #a5b4fc; --mid: #4f46e5; --low: #3730a3; }
-
-/* Ô "Tất cả" trên Trang chủ mang dải 4 sắc kiểu siêu ứng dụng */
-.cvm-cat-card a:last-child .gem {
-  --mid: #7c3aed;
-  background-image: linear-gradient(135deg, #ff5e2b 0%, #f59e0b 32%, #10b981 66%, #2563eb 100%);
-  box-shadow: 0 7px 14px rgb(124 58 237 / .3), inset 0 1px 0 rgb(255 255 255 / .45);
-}
 
 .gems,
 [data-mode='advanced'] .gems {
@@ -415,8 +599,8 @@ textarea {
   gap: 6px;
   min-height: 44px;
 }
-.gems :is(a, button):active .gem,
-.cvm-cat-card a:active .gem {
+.gems :is(a, button):active :is(.gem, .cvm-ico3d),
+.cvm-cat-card a:active :is(.gem, .cvm-ico3d) {
   transform: scale(.92);
 }
 .gems b,
@@ -427,14 +611,14 @@ textarea {
   color: var(--text);
 }
 
-/* ==================== Thanh điều hướng đáy 5 nút + Nút "+ Đăng" nổi bổng ==================== */
+/* ==================== Thanh điều hướng đáy 5 nút + Quả cầu "+ Đăng" Xanh Lam-Ngọc ==================== */
 :root,
 :root[data-mode='advanced'] {
-  --nav-h: 64px;
+  --nav-h: 66px;
 }
 @media (max-width: 899px) {
   :root[data-mode='advanced'] {
-    --nav-h: 64px;
+    --nav-h: 66px;
   }
   :root[data-mode='advanced'] .keyboard-open {
     --nav-h: 0px;
@@ -449,43 +633,45 @@ textarea {
   bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
+  gap: 2px;
   height: calc(var(--nav-h) + var(--safe-b));
   padding: 0 max(4px, var(--safe-x)) var(--safe-b);
   border: 0;
-  border-top: 1px solid rgb(15 23 42 / .07);
+  border-top: 1px solid rgb(15 27 46 / .08);
   border-radius: 0;
   background: rgb(255 255 255 / .96);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 -4px 18px rgb(15 23 42 / .07);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 -4px 20px rgb(14 79 232 / .07);
 }
 :root[data-dark] .bottom-nav,
 :root[data-dark][data-mode='advanced'] .bottom-nav {
-  background: rgb(23 31 43 / .95);
+  background: rgb(15 23 42 / .94);
   border-top-color: var(--line);
-  box-shadow: 0 -4px 18px rgb(0 0 0 / .38);
+  box-shadow: 0 -6px 22px rgb(0 0 0 / .42);
 }
 
-/* Ẩn thanh đáy trên trang chi tiết tin, chat, hoặc khi mở bàn phím */
+/* Bắt buộc ẩn thanh đáy trên chat, bình luận, trang chi tiết có thanh nút, bàn phím */
 .bare .bottom-nav,
 .keyboard-open .bottom-nav,
 .has-action-bar .bottom-nav,
+.has-comment-bar .bottom-nav,
 .bottom-nav[hidden] {
   display: none !important;
 }
 
 .bottom-nav a,
 [data-mode='advanced'] .bottom-nav a:not(.nav-post) {
-  position: static;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  min-height: 52px;
-  padding: 4px 2px;
+  min-height: 54px;
+  padding: 6px 2px 4px;
   color: var(--text-2);
   font-size: 11px;
   font-weight: 700;
@@ -525,23 +711,37 @@ textarea {
 :root[data-dark][data-mode='advanced'] .bottom-nav a[aria-current]:not(.nav-post) > span {
   background: var(--accent-soft);
 }
-.bottom-nav a[aria-current] .icon {
-  stroke-width: 2.35;
+.bottom-nav a[aria-current]:not(.nav-post)::after,
+[data-mode='advanced'] .bottom-nav a[aria-current]:not(.nav-post)::after {
+  content: '';
+  display: block;
+  position: absolute !important;
+  top: 0;
+  left: 50%;
+  right: auto;
+  width: 28px;
+  transform: translateX(-50%);
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #0e4fe8, #06b6d4);
 }
-.bottom-nav [aria-current]::after,
-[data-mode='advanced'] .bottom-nav [aria-current]::after {
+.bottom-nav a.nav-post::after,
+[data-mode='advanced'] .bottom-nav a.nav-post::after {
   display: none;
   content: none;
 }
+.bottom-nav a[aria-current] .icon {
+  stroke-width: 2.35;
+}
 
-/* Nút "+ Đăng" chuyển sắc cam-đỏ nổi bật ở giữa */
+/* Nút "+ Đăng" nổi bổng Xanh Lam → Xanh Ngọc Trời (1 dòng gọn ở mọi ngôn ngữ kể cả 320px!) */
 .bottom-nav a.nav-post,
 [data-mode='advanced'] .bottom-nav a.nav-post,
 :root[data-dark] .bottom-nav a.nav-post,
 :root[data-dark] .bottom-nav a.nav-post[aria-current] {
   position: static;
   inset: auto;
-  transform: translateY(-5px);
+  transform: translateY(-6px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -549,22 +749,31 @@ textarea {
   gap: 1px;
   justify-self: center;
   align-self: center;
-  min-width: 56px;
-  max-width: calc(100% - 2px);
-  min-height: 46px;
-  height: 48px;
-  padding: 4px 10px;
+  min-width: 58px;
+  max-width: none;
+  min-height: 48px;
+  height: 50px;
+  padding: 2px 10px;
   border-radius: 999px;
-  background-color: #d12e16;
-  background-image: linear-gradient(135deg, #ff7029 0%, #e02f1b 100%);
+  background-color: #0e56d0;
+  background-image: linear-gradient(135deg, #0e4fe8 0%, #1877f2 55%, #06b6d4 100%);
   color: #fff;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.1;
-  box-shadow: 0 0 0 3px var(--surface), 0 7px 16px rgb(224 47 27 / .38);
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  box-shadow: 0 0 0 3px var(--surface), 0 8px 18px rgb(14 86 208 / .36);
   opacity: 1;
   visibility: visible;
   text-shadow: none;
+}
+:root[data-dark] .bottom-nav a.nav-post,
+:root[data-dark] .bottom-nav a.nav-post[aria-current] {
+  background-color: #1858cc;
+  background-image: linear-gradient(135deg, #1d5ed6 0%, #1877f2 52%, #06b6d4 100%);
+  box-shadow: 0 0 0 3px #141c2e, 0 8px 20px rgb(6 182 212 / .3);
 }
 .bottom-nav a.nav-post > span {
   padding: 0;
@@ -582,14 +791,14 @@ textarea {
     letter-spacing: -.2px;
   }
   .bottom-nav a[aria-current]:not(.nav-post) > span {
-    padding: 2px 7px;
+    padding: 2px 6px;
   }
   .bottom-nav a.nav-post,
   [data-mode='advanced'] .bottom-nav a.nav-post {
-    min-width: 48px;
-    height: 44px;
-    padding: 3px 6px;
-    font-size: 10px;
+    min-width: 52px;
+    height: 46px;
+    padding: 2px 8px;
+    font-size: 14px;
   }
 }
 
@@ -599,20 +808,20 @@ textarea {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: min(100%, 660px);
+    width: min(100%, 680px);
     bottom: 12px;
     border: 1px solid var(--line);
-    border-radius: 22px;
-    height: 64px;
-    padding: 0 8px;
+    border-radius: 24px;
+    height: 66px;
+    padding: 0 10px;
     box-shadow: var(--shadow-md);
   }
   #main {
-    padding-bottom: 104px;
+    padding-bottom: 108px;
   }
 }
 
-/* ==================== Trang Chủ Chợ — Đầu trang Hoàng Hôn Macao (Shopee × Taobao) ==================== */
+/* ==================== 1. Trang Chủ Chợ — Đầu trang Xanh Lam Quốc Dân ==================== */
 .market {
   display: flex;
   flex-direction: column;
@@ -638,23 +847,23 @@ textarea {
   max-width: none;
   padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gutter) 44px;
   border-radius: 0 0 28px 28px;
-  background-color: #d63019;
+  background-color: #0e56d0;
   background-image:
-    radial-gradient(280px 180px at 94% 0%, rgb(255 220 110 / .34), transparent 70%),
-    radial-gradient(240px 180px at 0% 100%, rgb(255 153 51 / .28), transparent 70%),
-    linear-gradient(135deg, #d42717 0%, #f04b1f 52%, #ff8226 100%);
+    radial-gradient(280px 180px at 94% 0%, rgb(56 189 248 / .36), transparent 70%),
+    radial-gradient(260px 180px at 0% 100%, rgb(14 79 232 / .42), transparent 70%),
+    var(--hero-grad);
   color: #fff;
-  box-shadow: 0 10px 26px rgb(214 48 25 / .22);
+  box-shadow: 0 12px 28px rgb(14 79 232 / .24);
   overflow: hidden;
 }
 .cvm-hero::after {
   content: '';
   position: absolute;
-  inset: auto -10% -6px auto;
-  width: 66%;
-  height: 112px;
-  background: url('../assets/brand/sky-macao.svg') no-repeat right bottom / contain;
-  opacity: .16;
+  inset: auto 0 2px auto;
+  width: min(82%, 440px);
+  height: 126px;
+  background: url('../assets/brand/macao-hero-line.svg') no-repeat right bottom / contain;
+  opacity: .9;
   pointer-events: none;
 }
 .cvm-hero > * {
@@ -662,17 +871,17 @@ textarea {
   z-index: 1;
 }
 :root[data-dark] .cvm-hero {
-  background-color: #9e2412;
+  background-color: #0c2e82;
   background-image:
-    radial-gradient(300px 180px at 92% 0%, rgb(255 168 68 / .24), transparent 70%),
-    linear-gradient(135deg, #8b1e16 0%, #b82f1b 52%, #d9521e 100%);
-  box-shadow: 0 10px 28px rgb(0 0 0 / .4);
+    radial-gradient(300px 180px at 92% 0%, rgb(56 189 248 / .24), transparent 70%),
+    var(--hero-grad);
+  box-shadow: 0 12px 30px rgb(0 0 0 / .44);
 }
 @media (min-width: 900px) {
   .cvm-hero {
     margin: 12px 0 0;
-    border-radius: 24px;
-    padding: 16px 20px 46px;
+    border-radius: 26px;
+    padding: 16px 22px 48px;
   }
 }
 
@@ -696,7 +905,7 @@ textarea {
 .cvm-brand-link {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
   color: #fff;
 }
@@ -710,7 +919,7 @@ textarea {
   flex: none;
 }
 .cvm-brand-link b {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -.2px;
@@ -718,18 +927,18 @@ textarea {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 4px rgb(0 0 0 / .15);
+  text-shadow: 0 1px 4px rgb(0 0 0 / .14);
 }
 .cvm-area-pill {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   min-height: 28px;
-  max-width: 102px;
+  max-width: 104px;
   padding: 0 8px;
   border: 1px solid rgb(255 255 255 / .36);
   border-radius: 999px;
-  background: rgb(255 255 255 / .2);
+  background: rgb(255 255 255 / .18);
   backdrop-filter: blur(8px);
   color: #fff;
   font-size: 11.5px;
@@ -756,7 +965,7 @@ textarea {
   height: 40px;
   border: 1px solid rgb(255 255 255 / .36);
   border-radius: 50%;
-  background: rgb(255 255 255 / .2);
+  background: rgb(255 255 255 / .18);
   backdrop-filter: blur(8px);
   color: #fff;
   box-shadow: 0 2px 8px rgb(0 0 0 / .12);
@@ -765,10 +974,10 @@ textarea {
   background: rgb(255 255 255 / .3);
 }
 .cvm-hero :is(.bell, .chat-btn) .count {
-  border-color: #d63019;
-  background-color: #ffd43b;
-  color: #2b1800;
-  box-shadow: 0 2px 6px rgb(0 0 0 / .22);
+  border-color: #0e56d0;
+  background-color: #cf2617;
+  color: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / .24);
 }
 
 @media (max-width: 419px) {
@@ -781,10 +990,10 @@ textarea {
     height: 28px;
   }
   .cvm-brand-link b {
-    font-size: 14px;
+    font-size: 14.5px;
   }
   .cvm-area-pill {
-    max-width: 84px;
+    max-width: 82px;
     padding: 0 6px;
     font-size: 11px;
   }
@@ -796,7 +1005,7 @@ textarea {
 
 @media (max-width: 359px) {
   .cvm-brand-link b {
-    font-size: 13px;
+    font-size: 13.5px;
   }
   .cvm-area-pill {
     max-width: 68px;
@@ -826,37 +1035,43 @@ textarea {
   border-radius: 999px;
   background: #fff;
   background-image: none;
-  color: #111827;
-  box-shadow: 0 6px 18px rgb(0 0 0 / .14);
+  color: #0f1b2e;
+  box-shadow: 0 8px 20px rgb(8 36 105 / .18);
 }
 .cvm-search-row .searchbar.is-home > .icon {
-  color: #d12e16;
+  color: #0e56d0;
   width: 19px;
   height: 19px;
   stroke-width: 2.3;
 }
 .cvm-search-row .searchbar.is-home input {
   min-width: 0;
-  color: #111827;
+  color: #0f1b2e;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .cvm-search-row .searchbar.is-home input::placeholder {
-  color: #6b7280;
+  color: #5b6b82;
 }
 .cvm-search-row .searchbar.is-home .search-area {
   display: none;
 }
+/* Nút "Tìm" cam san hô nắng ấm nổi bật trên nền Xanh Lam (tương phản AA với chữ trắng) */
 .cvm-search-row .searchbar.is-home [type=submit],
 .market.is-full .cvm-search-row .searchbar.is-home [type=submit] {
+  width: auto;
   height: 40px;
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 999px;
-  background-color: #d12e16;
-  background-image: linear-gradient(135deg, #ff6b2b, #d92d19);
+  background-color: #d63019;
+  background-image: var(--coral-grad);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
   flex: none;
-  box-shadow: 0 3px 8px rgb(217 45 25 / .3);
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgb(214 48 25 / .34);
 }
 .cvm-ai-shot {
   display: grid;
@@ -864,22 +1079,22 @@ textarea {
   flex: none;
   width: 44px;
   height: 44px;
-  border: 1px solid rgb(255 255 255 / .4);
+  border: 1px solid rgb(255 255 255 / .38);
   border-radius: 50%;
-  background: rgb(255 255 255 / .22);
+  background: rgb(255 255 255 / .2);
   backdrop-filter: blur(8px);
   color: #fff;
   box-shadow: 0 4px 12px rgb(0 0 0 / .14);
 }
 
-/* Dải thông tin sống kính mờ trên nền hoàng hôn */
+/* Dải thông tin sống kính mờ xanh trời */
 .cvm-live-strip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: 5px;
+  padding: 5px 8px;
   border-radius: 999px;
-  background: rgb(120 20 8 / .24);
+  background: rgb(8 42 120 / .28);
   border: 1px solid rgb(255 255 255 / .26);
   backdrop-filter: blur(8px);
   overflow-x: auto;
@@ -892,7 +1107,7 @@ textarea {
   position: static;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 1 0 auto;
   min-width: 0;
 }
@@ -900,7 +1115,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 6px 1px 0;
+  padding: 1px 5px 1px 0;
   border: 0;
   border-right: 1px solid rgb(255 255 255 / .28);
   border-radius: 0;
@@ -918,17 +1133,17 @@ textarea {
   padding-right: 0;
 }
 .cvm-live-strip .tl-chips .icon {
-  width: 13px;
-  height: 13px;
-  color: #ffe066;
+  width: 12px;
+  height: 12px;
+  color: #fde047;
 }
 .cvm-bus-chip {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: rgb(255 255 255 / .22);
+  background: rgb(255 255 255 / .2);
   border: 1px solid rgb(255 255 255 / .34);
   color: #fff;
   font-size: 11px;
@@ -939,7 +1154,7 @@ textarea {
 .cvm-bus-chip .icon {
   width: 12px;
   height: 12px;
-  color: #ffe066;
+  color: #fde047;
 }
 
 .tl-khan:empty,
@@ -949,25 +1164,26 @@ textarea {
   display: none;
 }
 
-/* Lưới 8 danh mục chính nổi chồng lên đáy hero */
+/* Lưới 8 danh mục chính với biểu tượng 3D thật (.webp) nổi chồng lên đáy hero */
 .cvm-cat-card {
   position: relative;
   z-index: 3;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px 2px;
-  margin-top: -42px;
-  padding: 16px 8px 14px;
-  border: 1px solid rgb(255 255 255 / .9);
+  margin-top: -38px;
+  padding: 15px 8px 13px;
+  border: 1px solid rgb(255 255 255 / .92);
   border-radius: 22px;
   background: var(--surface);
-  box-shadow: 0 12px 28px rgb(214 48 25 / .12), 0 3px 10px rgb(15 23 42 / .06);
+  box-shadow: 0 12px 28px rgb(14 79 232 / .12), 0 3px 10px rgb(15 27 46 / .05);
 }
 :root[data-dark] .cvm-cat-card {
   border-color: var(--line);
-  box-shadow: 0 12px 30px rgb(0 0 0 / .42);
+  box-shadow: 0 14px 32px rgb(0 0 0 / .46);
 }
 .cvm-cat-card a {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -985,13 +1201,19 @@ textarea {
   text-wrap: balance;
 }
 .cvm-cat-card small {
-  padding: 1px 7px;
+  position: absolute;
+  top: -2px;
+  right: max(6px, 12%);
+  padding: 1px 6px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 10.5px;
+  border: 1.5px solid var(--surface);
+  background-color: #d63019;
+  background-image: var(--coral-grad);
+  color: #fff;
+  font-size: 10px;
   font-weight: 800;
   line-height: 1.25;
+  box-shadow: 0 2px 6px rgb(214 48 25 / .3);
 }
 .cvm-cat-card small:empty {
   display: none;
@@ -1001,9 +1223,12 @@ textarea {
     grid-template-columns: repeat(8, minmax(0, 1fr));
     padding: 18px 12px 14px;
   }
+  .cvm-cat-card small {
+    right: 16%;
+  }
 }
 
-/* ==================== 2 Banner nổi bật rực rỡ ngay dưới danh mục ==================== */
+/* ==================== 2 Banner Bento nổi bật dưới danh mục ==================== */
 .cvm-promo-duo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1014,9 +1239,9 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  padding: 12px;
+  padding: 12px 11px;
   border-radius: 18px;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
@@ -1026,16 +1251,16 @@ textarea {
   transform: scale(.98);
 }
 .cvm-promo.is-food {
-  background-color: #fff2e6;
-  background-image: linear-gradient(135deg, #fff7ed 0%, #ffe0c2 100%);
+  background-color: #fff4e8;
+  background-image: linear-gradient(135deg, #fff8f0 0%, #ffe1c4 100%);
   border: 1px solid #fdba74;
   color: #431407;
 }
-.cvm-promo.is-ai {
-  background-color: #e6f7f0;
-  background-image: linear-gradient(135deg, #ecfdf5 0%, #c6f6e5 100%);
-  border: 1px solid #6ee7b7;
-  color: #064e3b;
+.cvm-promo.is-community {
+  background-color: #eaf3ff;
+  background-image: linear-gradient(135deg, #f0f7ff 0%, #d4eaff 100%);
+  border: 1px solid #93c5fd;
+  color: #0b2d6b;
 }
 :root[data-dark] .cvm-promo.is-food {
   background-color: #362013;
@@ -1043,11 +1268,11 @@ textarea {
   border-color: #7c3a19;
   color: #ffedd5;
 }
-:root[data-dark] .cvm-promo.is-ai {
-  background-color: #103028;
-  background-image: linear-gradient(135deg, #103329 0%, #114034 100%);
-  border-color: #1f6b56;
-  color: #d1fae5;
+:root[data-dark] .cvm-promo.is-community {
+  background-color: #112445;
+  background-image: linear-gradient(135deg, #13284a 0%, #143666 100%);
+  border-color: #2563eb;
+  color: #dbeafe;
 }
 .cvm-promo > div {
   min-width: 0;
@@ -1064,12 +1289,12 @@ textarea {
   color: #fff;
 }
 .cvm-promo.is-food .cvm-promo-badge {
-  background-color: #058255;
+  background-color: #057a52;
   background-image: linear-gradient(135deg, #10b981, #047857);
 }
-.cvm-promo.is-ai .cvm-promo-badge {
-  background-color: #d12e16;
-  background-image: linear-gradient(135deg, #ff6b2b, #d12e16);
+.cvm-promo.is-community .cvm-promo-badge {
+  background-color: #0e56d0;
+  background-image: var(--cta-grad);
 }
 .cvm-promo b {
   display: block;
@@ -1091,31 +1316,12 @@ textarea {
   opacity: .88;
   overflow: hidden;
 }
-.cvm-promo-ico {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 13px;
-  color: #fff;
-  box-shadow: 0 5px 12px rgb(0 0 0 / .16);
-}
-.cvm-promo.is-food .cvm-promo-ico {
-  background-color: #ea580c;
-  background-image: linear-gradient(135deg, #fb923c, #ea580c);
-}
-.cvm-promo.is-ai .cvm-promo-ico {
-  background-color: #058255;
-  background-image: linear-gradient(135deg, #14b8a6, #058255);
-}
-.cvm-promo-ico .icon {
-  width: 20px;
-  height: 20px;
-  stroke-width: 2.3;
+.cvm-promo .cvm-ico3d {
+  width: 44px;
+  height: 44px;
 }
 
-/* Quán nổi bật rực rỡ viền vàng */
+/* Quán đang nổi viền vàng champagne */
 .boosted .shop-strip {
   gap: 10px;
 }
@@ -1124,13 +1330,19 @@ textarea {
   position: relative;
   border: 1.5px solid #fbbf24;
   border-radius: 16px;
-  background: linear-gradient(135deg, #fffdf5 0%, #fff6d9 100%);
+  background: linear-gradient(135deg, #fffdf5 0%, #fff4d1 100%);
   box-shadow: 0 6px 16px rgb(245 158 11 / .14);
 }
 :root[data-dark] .boost-card,
 :root[data-dark][data-mode='advanced'] .boost-card {
   background: linear-gradient(135deg, #272013 0%, #332610 100%);
   border-color: #d97706;
+}
+.boosted .block-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
 }
 .cvm-boost-pill {
   display: inline-flex;
@@ -1143,10 +1355,9 @@ textarea {
   color: #fff;
   font-size: 11px;
   font-weight: 800;
-  margin-left: 6px;
 }
 
-/* Thanh lọc ngang kiểu Shopee / Taobao */
+/* Thanh lọc ngang kiểu Facebook × Shopee xanh lam */
 .cvm-feed-bar {
   display: flex;
   align-items: center;
@@ -1181,7 +1392,7 @@ textarea {
   border-radius: 10px;
   background: none;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1194,12 +1405,12 @@ textarea {
 .latest-tabs button[aria-pressed='true']::after {
   content: '';
   position: absolute;
-  left: 22%;
-  right: 22%;
+  left: 20%;
+  right: 20%;
   bottom: 0;
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff7029, #d12e16);
+  background: linear-gradient(90deg, #0e4fe8, #06b6d4);
 }
 .cvm-filter-link {
   flex: none;
@@ -1207,12 +1418,12 @@ textarea {
   align-items: center;
   gap: 4px;
   min-height: 34px;
-  padding: 0 10px;
+  padding: 0 11px;
   border: 1px solid var(--accent-line);
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1257,18 +1468,17 @@ textarea {
   height: auto;
   min-width: 0;
   padding: 0;
-  border: 1px solid rgb(15 23 42 / .06);
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
   background: var(--surface);
   background-image: none;
   color: var(--text);
-  box-shadow: 0 4px 14px rgb(15 23 42 / .065);
+  box-shadow: 0 4px 14px rgb(15 27 46 / .06);
   overflow: hidden;
 }
 :root[data-dark] .photo-card,
 :root[data-dark] .post.tile {
-  border-color: var(--line);
-  box-shadow: 0 4px 14px rgb(0 0 0 / .32);
+  box-shadow: 0 4px 16px rgb(0 0 0 / .34);
 }
 .photo-card::before,
 [data-mode='advanced'] .photo-card::before {
@@ -1309,7 +1519,7 @@ textarea {
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / .92);
+  background: rgb(255 255 255 / .94);
   color: #374151;
   box-shadow: 0 2px 8px rgb(0 0 0 / .18);
 }
@@ -1326,10 +1536,11 @@ textarea {
 }
 :root[data-dark] .photo-card .fav,
 :root[data-dark] .post.tile .fav {
-  background: rgb(14 19 26 / .82);
-  color: #f3f6fb;
+  background: rgb(11 16 32 / .84);
+  color: #f1f5fb;
 }
 
+/* Nhãn trạng thái >= 14px để đạt chuẩn dễ đọc 57-de-dung */
 .photo-card .pill,
 .photo-card .tag,
 .post.tile .pill,
@@ -1344,11 +1555,11 @@ textarea {
   max-width: calc(100% - 48px);
   padding: 2px 8px;
   border-radius: 999px;
-  background-color: #067a50;
+  background-color: #057a52;
   color: #fff;
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1.45;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1356,7 +1567,7 @@ textarea {
 }
 .photo-card .pill.is-live,
 .post.tile .pill.is-live {
-  background-color: #058255;
+  background-color: #057a52;
   background-image: linear-gradient(135deg, #10b981, #047857);
 }
 .photo-card .pill.is-live::before,
@@ -1370,24 +1581,24 @@ textarea {
 }
 .photo-card .pill.is-ok,
 .post.tile .pill.is-ok {
-  background-color: #067a50;
-  background-image: linear-gradient(135deg, #0ea5e9, #067a50);
+  background-color: #0e56d0;
+  background-image: linear-gradient(135deg, #1877f2, #0e56d0);
 }
 .photo-card .pill.is-cat,
 .post.tile .pill.is-cat {
-  background: rgb(17 24 39 / .74);
+  background: rgb(15 27 46 / .76);
   backdrop-filter: blur(6px);
 }
 .photo-card .pill.is-off,
 .photo-card .tag.tag-off,
 .post.tile .pill.is-off,
 .post.tile .tag.tag-off {
-  background: rgb(30 41 59 / .84);
+  background: rgb(30 41 59 / .86);
 }
 .photo-card .tag.tag-want,
 .post.tile .tag.tag-want {
-  background-color: #6d28d9;
-  background-image: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  background-color: #d63019;
+  background-image: var(--coral-grad);
 }
 
 .photo-card > div,
@@ -1405,7 +1616,7 @@ textarea {
 .photo-card h3,
 .post.tile h2 {
   width: 100%;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.32;
   color: var(--text);
@@ -1422,18 +1633,18 @@ textarea {
   flex-wrap: nowrap;
   gap: 4px;
   overflow: hidden;
-  min-height: 19px;
+  min-height: 20px;
 }
 .cvm-tag {
   flex: none;
   max-width: 65%;
   padding: 1px 6px;
   border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 10.5px;
+  background: var(--fb-soft);
+  color: var(--fb-blue);
+  font-size: 11px;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1443,7 +1654,23 @@ textarea {
   color: var(--jade);
 }
 
-/* Giá đỏ rực nổi bật kiểu Shopee/Taobao */
+/* Nhãn trạng thái trong thẻ tin rao phải xuống dòng gọn ở màn hình 320px (57-di-dao) */
+.post.tile .tile-body .status-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--jade);
+  min-width: 0;
+}
+.post.tile .tile-body .status-line > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+/* Giá cam đỏ rực nổi bật trên nền xanh tuyết */
 :is(.photo-card, .spot, .detail, .post, .row-card) .price,
 :is(.photo-card, .spot) .price {
   background: none !important;
@@ -1453,19 +1680,16 @@ textarea {
   font-weight: 800;
 }
 :is(.photo-card, .spot, .post.tile) .price {
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.2;
 }
 :is(.photo-card, .spot, .detail, .post, .row-card) .price small {
   color: inherit !important;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 :is(.photo-card, .spot, .detail, .post, .row-card) .price.is-ask {
-  color: #125cc4 !important;
-}
-:root[data-dark] :is(.photo-card, .spot, .detail, .post, .row-card) .price.is-ask {
-  color: #7bb3ff !important;
+  color: var(--fb-blue) !important;
 }
 :is(.photo-card, .spot, .detail, .post, .row-card) .price.is-free {
   color: var(--ok) !important;
@@ -1478,9 +1702,9 @@ textarea {
   gap: 5px;
   margin-top: auto;
   color: var(--text-2);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1491,9 +1715,9 @@ textarea {
   gap: 5px;
   margin-top: auto;
   color: var(--text-2);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
 }
 .cvm-card-meta > span:not(.person-avatar):not(.verified) {
   flex: 1;
@@ -1504,8 +1728,8 @@ textarea {
 }
 .person-avatar.is-mini {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   font-size: 9.5px;
   font-weight: 800;
@@ -1513,7 +1737,7 @@ textarea {
   box-shadow: 0 0 0 1px var(--surface);
 }
 .cvm-card-meta .verified {
-  color: #0284c7;
+  color: var(--fb-blue);
   flex: none;
 }
 .cvm-card-meta .verified .icon {
@@ -1521,24 +1745,51 @@ textarea {
   height: 14px;
 }
 
-/* ==================== Chi tiết tin kiểu Shopee / Taobao native ==================== */
+/* Khối Đăng tin nhanh dưới lưới tin (giữ trên cùng gọn như mockup Kiểu 6) */
+.qp {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+}
+.qp .qp-head h2 {
+  font: 800 17px/1.3 var(--sans);
+  color: var(--text);
+}
+.qp .qp-go {
+  background-color: var(--cta);
+  background-image: var(--cta-grad);
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-weight: 800;
+}
+.qp .qp-need {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* ==================== 2. Chi tiết tin (Style 6 sạch, vừa vặn 360px cả 5 thứ tiếng) ==================== */
 .detail.is-tin {
   position: relative;
   padding-bottom: 24px;
 }
+/* Giữ trong vùng an toàn safe-area khi xoay ngang (6-giao-dien) */
 .detail.is-tin .tin-head,
 [data-mode='advanced'] .detail.is-tin .tin-head {
   position: absolute;
   top: 0;
-  left: calc(-1 * var(--gutter));
-  right: calc(-1 * var(--gutter));
+  left: 0;
+  right: 0;
   z-index: 16;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 10px 12px 8px;
+  padding: 10px max(12px, var(--safe-x)) 8px;
   background: none;
   border: 0;
   pointer-events: none;
@@ -1559,10 +1810,11 @@ textarea {
   min-width: 40px;
   height: 40px;
   padding: 0 12px 0 8px;
-  border: 1px solid rgb(255 255 255 / .45);
+  border: 1px solid rgb(255 255 255 / .5);
   border-radius: 999px;
   background: rgb(255 255 255 / .94);
-  color: #111827;
+  backdrop-filter: blur(8px);
+  color: #0f1b2e;
   box-shadow: 0 4px 14px rgb(0 0 0 / .2);
   text-shadow: none;
 }
@@ -1570,7 +1822,7 @@ textarea {
   display: inline;
   font-size: 13.5px;
   font-weight: 800;
-  color: #111827;
+  color: #0f1b2e;
 }
 .detail.is-tin .tin-head .icon-btn,
 .detail.is-tin .tin-head .fav {
@@ -1579,10 +1831,11 @@ textarea {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgb(255 255 255 / .45);
+  border: 1px solid rgb(255 255 255 / .5);
   border-radius: 50%;
   background: rgb(255 255 255 / .94);
-  color: #111827;
+  backdrop-filter: blur(8px);
+  color: #0f1b2e;
   box-shadow: 0 4px 14px rgb(0 0 0 / .2);
 }
 .detail.is-tin .tin-head .fav[aria-pressed='true'] {
@@ -1592,7 +1845,7 @@ textarea {
 .detail.is-tin .gallery {
   position: relative;
   margin: 0 calc(-1 * var(--gutter));
-  background: #111827;
+  background: #0f1b2e;
 }
 [data-mode='advanced'] .detail.is-tin .gallery::after,
 .detail.is-tin .gallery-track::after {
@@ -1614,12 +1867,8 @@ textarea {
   z-index: 4;
   top: 45%;
 }
-[data-mode='advanced'] .detail.is-tin .gallery-nav.prev {
-  left: 12px;
-}
-[data-mode='advanced'] .detail.is-tin .gallery-nav.next {
-  right: 12px;
-}
+[data-mode='advanced'] .detail.is-tin .gallery-nav.prev { left: 12px; }
+[data-mode='advanced'] .detail.is-tin .gallery-nav.next { right: 12px; }
 [data-mode='advanced'] .detail.is-tin .gallery-item > .icon {
   top: auto;
   bottom: 12px;
@@ -1651,7 +1900,7 @@ textarea {
 .detail.is-tin .tin-thumbs button[aria-current] {
   opacity: 1;
   border-color: var(--accent);
-  box-shadow: 0 2px 8px rgb(209 46 22 / .28);
+  box-shadow: 0 2px 10px rgb(14 86 208 / .3);
 }
 .detail.is-tin .tin-thumbs img {
   width: 100%;
@@ -1686,13 +1935,13 @@ textarea {
 }
 .detail.is-tin .detail-price {
   padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #fff3ee 0%, #ffe8df 100%);
-  border: 1px solid #ffd0be;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff3ee 0%, #ffe6db 100%);
+  border: 1px solid #ffcab8;
 }
 :root[data-dark] .detail.is-tin .detail-price {
-  background: #361b15;
-  border-color: #6e3124;
+  background: #361d1b;
+  border-color: #70322b;
 }
 .detail.is-tin .detail-price .price {
   font-size: 22px;
@@ -1700,11 +1949,11 @@ textarea {
 }
 .tin-vnd {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-2);
 }
 .tin-vnd a {
-  color: var(--fb-blue);
+  color: var(--accent);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1718,16 +1967,20 @@ textarea {
   border: 0;
 }
 .detail.is-tin .fact-tiles > div {
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
 }
-.detail.is-tin .fact-tiles > div:nth-child(4n+1) dt .icon { color: #d12e16; }
-.detail.is-tin .fact-tiles > div:nth-child(4n+2) dt .icon { color: #1d4ed8; }
-.detail.is-tin .fact-tiles > div:nth-child(4n+3) dt .icon { color: #058255; }
-.detail.is-tin .fact-tiles > div:nth-child(4n+4) dt .icon { color: #7c3aed; }
+.detail.is-tin .fact-tiles > div:nth-child(4n+1) { background: var(--fb-soft); border-color: color-mix(in srgb, var(--fb-blue) 22%, var(--line)); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+2) { background: var(--jade-soft); border-color: color-mix(in srgb, var(--jade) 22%, var(--line)); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+3) { background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 22%, var(--line)); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+4) { background: var(--violet-soft); border-color: color-mix(in srgb, var(--violet) 22%, var(--line)); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+1) dt .icon { color: var(--fb-blue); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+2) dt .icon { color: var(--jade); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+3) dt .icon { color: var(--gold); }
+.detail.is-tin .fact-tiles > div:nth-child(4n+4) dt .icon { color: var(--violet); }
 .detail.is-tin .tin-map {
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -1737,9 +1990,11 @@ textarea {
 }
 .detail.is-tin .tin-map span {
   background: var(--surface);
-  color: var(--fb-blue);
+  color: var(--accent);
   font-weight: 700;
 }
+
+/* Thanh nút đáy Chi tiết tin — đảm bảo "Mag-message", "Tumawag", "Direksyon" không bị cắt ở 360px (66-soat-cho & 57-de-dung) */
 .action-bar.tin-bar,
 [data-mode='advanced'] .action-bar.tin-bar {
   position: fixed;
@@ -1748,44 +2003,122 @@ textarea {
   bottom: 0;
   z-index: 30;
   display: flex;
-  gap: 8px;
-  padding: 10px max(12px, var(--safe-x)) calc(10px + var(--safe-b));
+  gap: 6px;
+  padding: 8px max(8px, var(--safe-x)) calc(8px + var(--safe-b));
   background: rgb(255 255 255 / .96);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
-  box-shadow: 0 -4px 18px rgb(15 23 42 / .09);
+  box-shadow: 0 -4px 18px rgb(14 79 232 / .09);
 }
 :root[data-dark] .action-bar.tin-bar {
-  background: rgb(23 31 43 / .96);
+  background: rgb(15 23 42 / .95);
 }
 .action-bar.tin-bar .btn {
-  min-height: 46px;
-  padding-inline: 12px;
+  min-height: 48px;
+  min-width: 84px;
+  padding: 0 7px;
+  gap: 4px;
+  font-size: 14px;
   white-space: nowrap;
 }
-.action-bar.tin-bar .btn-chat {
-  flex: 1.5;
+.action-bar.tin-bar .btn .icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
 }
+.action-bar.tin-bar .btn-chat {
+  flex: 1.55;
+}
+[data-mode='advanced'] .action-bar.tin-bar a[href^="tel:"],
+[data-mode='advanced'] .action-bar.tin-bar a[href$="/lien-he"],
+[data-mode='advanced'] .action-bar.tin-bar [data-action="call"],
 .action-bar.tin-bar a[href^="tel:"],
+.action-bar.tin-bar a[href$="/lien-he"],
 .action-bar.tin-bar [data-action="call"] {
   background: var(--jade-soft);
   color: var(--jade);
-  border-color: color-mix(in srgb, var(--jade) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--jade) 36%, transparent);
 }
-.action-bar.tin-bar [data-action="directions"] {
+[data-mode='advanced'] .action-bar.tin-bar [data-action="directions"],
+[data-mode='advanced'] .action-bar.tin-bar [data-route],
+[data-mode='advanced'] .action-bar.tin-bar [data-action="location"],
+.action-bar.tin-bar [data-action="directions"],
+.action-bar.tin-bar [data-route],
+.action-bar.tin-bar [data-action="location"] {
   background: var(--fb-soft);
   color: var(--fb-blue);
-  border-color: color-mix(in srgb, var(--fb-blue) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fb-blue) 36%, transparent);
+}
+:root[data-chu='rat-to'] .action-bar.tin-bar .btn {
+  padding-inline: 5px;
+  font-size: 14px;
 }
 
-/* ==================== Cộng đồng (Facebook × Xiaohongshu rực rỡ) ==================== */
+/* ==================== 3. Cộng đồng (Facebook × Zalo xanh lam) ==================== */
+.cvm-feed-hero {
+  position: relative;
+  margin: 0 calc(-1 * var(--gutter)) 0;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gutter) 30px;
+  border-radius: 0 0 26px 26px;
+  background-color: #0e56d0;
+  background-image:
+    radial-gradient(240px 150px at 94% 0%, rgb(56 189 248 / .34), transparent 70%),
+    var(--hero-grad);
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(14 79 232 / .2);
+  overflow: hidden;
+}
+.cvm-feed-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(72%, 340px);
+  height: 92px;
+  background: url('../assets/brand/macao-hero-line.svg') no-repeat right bottom / contain;
+  opacity: .75;
+  pointer-events: none;
+}
+.cvm-feed-hero .page-head {
+  position: relative;
+  z-index: 1;
+  padding-top: 2px;
+  margin-bottom: 0;
+}
+.cvm-feed-hero .page-head h1 {
+  color: #fff;
+}
+:root .cvm-feed-hero .page-head .icon-btn,
+:root[data-mode='advanced'] .cvm-feed-hero .page-head .icon-btn,
+:root[data-dark][data-mode='advanced'] .cvm-feed-hero .page-head .icon-btn {
+  border-color: rgb(255 255 255 / .36);
+  background: rgb(255 255 255 / .2);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+.cvm-feed-hero :is(.bell, .chat-btn) .count {
+  border-color: #0e56d0;
+  background-color: #cf2617;
+  color: #fff;
+}
+@media (min-width: 900px) {
+  .cvm-feed-hero {
+    margin: 12px 0 0;
+    border-radius: 24px;
+  }
+}
+
 .cvm-composer {
-  margin: 4px 0 12px;
+  position: relative;
+  z-index: 2;
+  margin: -22px 0 12px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 10px 24px rgb(14 79 232 / .1);
+}
+:root[data-dark] .cvm-composer {
+  box-shadow: 0 10px 26px rgb(0 0 0 / .42);
 }
 .cvm-composer .composer-row {
   margin: 0;
@@ -1835,33 +2168,31 @@ textarea {
   flex: none;
 }
 .cvm-composer-actions a:nth-child(1) .icon { color: #059669; }
-.cvm-composer-actions a:nth-child(2) .icon { color: #1877f2; }
+.cvm-composer-actions a:nth-child(2) .icon { color: #0e56d0; }
 .cvm-composer-actions a:nth-child(3) .icon { color: #ea580c; }
 
 .stories .story {
   border-radius: 16px;
-  box-shadow: 0 4px 12px rgb(15 23 42 / .12);
+  box-shadow: 0 4px 12px rgb(15 27 46 / .12);
 }
 .stories .story:not(.is-new) {
-  border: 2px solid transparent;
-  background-image: linear-gradient(var(--surface), var(--surface)), linear-gradient(135deg, #ff5e2b, #f59e0b, #ec4899, #7c3aed);
+  border: 2.5px solid transparent;
+  background-image: linear-gradient(var(--surface), var(--surface)), linear-gradient(135deg, #0e4fe8, #06b6d4, #ff7033);
   background-origin: border-box;
   background-clip: padding-box, border-box;
 }
 .stories .story.is-new {
-  background-color: #d12e16;
-  background-image: linear-gradient(155deg, #ff7029 0%, #e02f1b 55%, #b91c1c 100%);
+  background-color: #0e56d0;
+  background-image: var(--cta-grad);
   border: 0;
   color: #fff;
-  box-shadow: 0 6px 16px rgb(209 46 22 / .28);
+  box-shadow: 0 6px 16px rgb(14 86 208 / .3);
 }
-.stories .story.is-new b {
-  color: #fff;
-}
+.stories .story.is-new b { color: #fff; }
 .stories .story.is-new i {
-  background: rgb(255 255 255 / .24);
+  background: rgb(255 255 255 / .22);
   color: #fff;
-  border: 1.5px solid rgb(255 255 255 / .5);
+  border: 1.5px solid rgb(255 255 255 / .52);
 }
 
 .feed-kinds {
@@ -1884,11 +2215,11 @@ textarea {
   box-shadow: var(--shadow-sm);
 }
 .feed-kinds a[aria-current='true'] {
-  background-color: #d12e16;
+  background-color: #0e56d0;
   background-image: var(--cta-grad);
   color: #fff;
   border-color: transparent;
-  box-shadow: 0 4px 12px rgb(209 46 22 / .28);
+  box-shadow: 0 4px 12px rgb(14 86 208 / .28);
 }
 
 .feed .post:not(.tile) {
@@ -1900,12 +2231,13 @@ textarea {
   margin-bottom: 10px;
 }
 .post-kind {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--text-2);
   font-weight: 700;
 }
+/* Tương phản AA: #0e56d0 trên #eaf3ff = 5.45:1 (fixes 44-bao-meo!) */
 .post.is-question .post-kind {
   background: var(--fb-soft);
   color: var(--fb-blue);
@@ -1932,45 +2264,78 @@ textarea {
   color: #e11d48;
 }
 
-/* ==================== Đăng tin 1 màn hình + Banner AI ==================== */
+/* ==================== 4. Đăng tin & AI (Chuyển chế độ 1 chạm + Banner Xanh Lam → Tím → San hô) ==================== */
+.cvm-post-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.cvm-post-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cvm-post-tabs a[aria-current='true'] {
+  background-color: var(--cta);
+  background-image: var(--cta-grad);
+  color: #fff;
+  box-shadow: 0 4px 12px rgb(14 86 208 / .25);
+}
+
+.qk.is-line,
+[data-mode='advanced'] .qk.is-line,
 .cvm-ai-banner {
   display: flex;
   align-items: center;
   gap: 12px;
   margin: 0 0 12px;
-  padding: 14px;
+  padding: 13px 14px;
   border: 0;
-  border-radius: 18px;
-  background-color: #6d28d9;
-  background-image: linear-gradient(135deg, #7c3aed 0%, #db2777 56%, #f97316 100%);
+  border-radius: 20px;
+  background-color: #1e3a8a;
+  background-image: linear-gradient(135deg, #0e4fe8 0%, #6d28d9 56%, #ff6b35 100%);
   color: #fff;
-  box-shadow: 0 8px 20px rgb(124 58 237 / .28);
+  box-shadow: 0 10px 22px rgb(14 79 232 / .24);
 }
-.cvm-ai-banner > span:first-child {
-  display: grid;
-  place-items: center;
+.qk.is-line img {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / .92);
+  padding: 3px;
+  object-fit: contain;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / .22);
-  color: #fff;
 }
-.cvm-ai-banner > div {
-  flex: 1;
-  min-width: 0;
-}
+.qk.is-line b,
 .cvm-ai-banner b {
   display: block;
-  font-size: 14.5px;
+  font-size: 15px;
+  font-weight: 800;
   color: #fff;
 }
+.qk.is-line small,
 .cvm-ai-banner small {
   display: block;
-  font-size: 12px;
-  color: rgb(255 255 255 / .92);
+  font-size: 12.5px;
+  color: rgb(255 255 255 / .94);
   line-height: 1.35;
 }
+.qk.is-line > .icon,
 .cvm-ai-banner > .icon {
   flex: none;
   color: #fff;
@@ -1991,7 +2356,7 @@ textarea {
   flex-direction: row;
   align-items: center;
   gap: 6px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 4px 12px 4px 6px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
@@ -2015,25 +2380,138 @@ textarea {
   color: var(--accent);
 }
 
-.cvm-post-actions {
-  position: static;
-  display: grid;
-  grid-template-columns: 1fr;
+.compose {
   gap: 8px;
-  padding: 6px 0 0;
-  background: none;
+  margin-top: 0;
 }
-.cvm-post-actions .btn {
-  width: 100%;
+.compose section {
+  gap: 8px;
+}
+.compose > .error:empty,
+.compose > div:empty {
+  display: none;
+}
+.compose-box,
+.compose-card,
+.sen-say {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.sen-say {
+  padding: 8px 10px;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 100%);
+  border-color: var(--accent-line);
+}
+.sen-say img {
+  width: 42px;
+  height: 42px;
+}
+.sen-say p {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.compose-kinds {
+  gap: 6px;
+}
+.compose-kinds .chip {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.compose-box > textarea {
+  min-height: 78px;
+  padding: 10px 12px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  border: 0;
+}
+.compose-tool .pick {
+  min-height: 48px;
+  padding: 6px 12px;
+}
+.compose-send {
   min-height: 48px;
 }
 
-/* ==================== Hộp thư & Chat ==================== */
+/* ==================== 5. Hộp thư & Chat 1-1 (Zalo × Messenger 2026) ==================== */
+.inbox .topbar {
+  position: relative;
+  border: 0;
+  border-radius: 0 0 24px 24px;
+  background-color: #0e56d0;
+  background-image:
+    radial-gradient(220px 140px at 94% 0%, rgb(56 189 248 / .34), transparent 70%),
+    var(--hero-grad);
+  color: #fff;
+  box-shadow: 0 10px 22px rgb(14 79 232 / .2);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.inbox .topbar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(65%, 280px);
+  height: 70px;
+  background: url('../assets/brand/macao-hero-line.svg') no-repeat right bottom / contain;
+  opacity: .75;
+  pointer-events: none;
+}
+.inbox .topbar > * {
+  position: relative;
+  z-index: 1;
+}
+.inbox .topbar h1 {
+  color: #fff;
+}
+.inbox .topbar .icon-btn,
+:root[data-dark] .inbox .topbar .icon-btn {
+  border-color: rgb(255 255 255 / .36);
+  background: rgb(255 255 255 / .18);
+  color: #fff;
+}
+.inbox .topbar .bell .count {
+  border-color: #0e56d0;
+  background-color: #cf2617;
+  color: #fff;
+}
+
 .ring,
 [data-mode='advanced'] .ring {
-  border: 2px solid var(--fb-blue);
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0e4fe8, #06b6d4);
+  box-shadow: 0 4px 12px rgb(14 86 208 / .22);
+}
+.ring .person-avatar {
+  border: 2px solid var(--surface);
+}
+.inbox-find {
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
   background: var(--surface);
-  box-shadow: 0 2px 8px rgb(24 119 242 / .18);
+  box-shadow: var(--shadow-sm);
+}
+.inbox-asks {
+  border: 1px solid var(--accent-line);
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+.inbox-asks > b {
+  background-color: #cf2617;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 [data-mode='advanced'] .chat-row.is-unread,
 :root[data-dark][data-mode='advanced'] .chat-row.is-unread {
@@ -2041,64 +2519,139 @@ textarea {
   border: 1px solid color-mix(in srgb, var(--fb-blue) 35%, var(--line));
   box-shadow: var(--shadow-sm);
 }
-.thread .bubble:not(.is-mine) p:not(.tr-note, .media-off) {
-  background: var(--surface-2);
-  color: var(--text);
-  border-color: var(--line);
-}
-.thread .bubble.is-mine p:not(.tr-note, .media-off) {
-  background-color: #1d4ed8;
-  background-image: linear-gradient(135deg, #2563eb, #1d4ed8);
+.chat-row .badge {
+  background-color: #cf2617;
   color: #fff;
+}
+
+.chat-head,
+[data-mode='advanced'] .chat-head {
+  background-color: #0e56d0;
+  background-image: var(--hero-grad);
+  border-bottom: 0;
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(14 79 232 / .2);
+}
+.chat-head :is(h1, small, .chat-back, .icon-btn:not(.call-btn)) {
+  color: #fff;
+}
+.chat-head .icon-btn:not(.call-btn) {
+  border: 1px solid rgb(255 255 255 / .34);
+  background: rgb(255 255 255 / .18);
+  border-radius: 50%;
 }
 .chat-head .call-btn,
 [data-mode='advanced'] .chat-head .call-btn {
-  background: var(--jade-soft);
-  color: var(--jade);
-  box-shadow: none;
+  background-color: #057a52;
+  background-image: linear-gradient(135deg, #10b981, #057a52);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / .4);
+  box-shadow: 0 4px 10px rgb(5 122 82 / .32);
+}
+.thread .chat-product {
+  border: 1px solid var(--accent-line);
+  border-radius: 16px;
+}
+.thread .bubble:not(.is-mine) p:not(.tr-note, .media-off) {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 18px 18px 18px 4px;
+  box-shadow: 0 2px 8px rgb(15 27 46 / .06);
+}
+.thread .bubble.is-mine p:not(.tr-note, .media-off) {
+  background-color: #0e56d0;
+  background-image: linear-gradient(135deg, #0e4fe8 0%, #1877f2 62%, #0284c7 100%);
+  color: #fff;
+  border: 0;
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: 0 4px 12px rgb(14 86 208 / .22);
+}
+.tr-box {
+  background: var(--fb-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
 }
 .thread .comment-bar,
 [data-mode='advanced'] .thread .comment-bar,
 :root[data-dark][data-mode='advanced'] .thread .comment-bar {
-  background: var(--surface);
+  background: rgb(255 255 255 / .97);
+  backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
 }
+:root[data-dark][data-mode='advanced'] .thread .comment-bar {
+  background: rgb(15 23 42 / .97);
+}
+.chat-write .send,
+.chat-rec .send,
+.comment-bar .send {
+  background-color: var(--cta);
+  background-image: var(--cta-grad);
+  color: var(--on-cta);
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgb(14 86 208 / .28);
+}
 
-/* ==================== Đời sống / Tiện ích Macao (Rực rỡ 4 nhóm) ==================== */
+/* ==================== 6. Đời sống / Tiện ích Macao ==================== */
 .living {
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
 }
+.morning-entry,
+[data-mode='advanced'] .morning-entry {
+  border: 1px solid #fdba74;
+  border-radius: 20px;
+  background-color: #fff6ea;
+  background-image: linear-gradient(135deg, #fffbeb 0%, #ffedd5 100%);
+  box-shadow: 0 6px 16px rgb(249 115 22 / .12);
+}
+:root[data-dark] .morning-entry,
+:root[data-dark][data-mode='advanced'] .morning-entry {
+  background-color: #2c2012;
+  background-image: linear-gradient(135deg, #2d2112 0%, #3d2415 100%);
+  border-color: #7c3a19;
+}
+
 .city,
 [data-mode='advanced'] .city {
   position: relative;
   border: 0;
-  border-radius: 22px;
-  background-color: #067a50;
+  border-radius: 24px;
+  background-color: #0b4bd6;
   background-image:
-    radial-gradient(240px 180px at 96% 12%, rgb(253 224 71 / .26), transparent 70%),
-    linear-gradient(135deg, #057a55 0%, #0d9488 52%, #0284c7 100%);
+    radial-gradient(240px 180px at 96% 10%, rgb(103 232 249 / .34), transparent 70%),
+    linear-gradient(135deg, #0b4bd6 0%, #0ea5e9 56%, #06b6d4 100%);
   color: #fff;
-  box-shadow: 0 12px 26px rgb(6 122 80 / .24);
+  box-shadow: 0 12px 28px rgb(11 75 214 / .24);
   overflow: hidden;
 }
 .city::before,
 [data-mode='advanced'] .city::before {
-  display: none;
-  content: none;
+  content: '';
+  display: block;
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(76%, 360px);
+  height: 112px;
+  background: url('../assets/brand/macao-hero-line.svg') no-repeat right bottom / contain;
+  opacity: .85;
+  pointer-events: none;
+  z-index: 1;
 }
 .city > img {
-  opacity: .14;
+  opacity: .12;
   mix-blend-mode: luminosity;
+}
+.city > [data-today-line] {
+  position: relative;
+  z-index: 2;
 }
 .city-top {
   text-shadow: none;
 }
-.city-top p:first-child {
-  color: #e6fffa;
-}
+.city-top p:first-child { color: #e0f2fe; }
 .city-top p,
 .city-top b,
 .city-days span,
@@ -2107,25 +2660,16 @@ textarea {
   color: #fff;
 }
 .city-foot a {
-  background: rgb(255 255 255 / .2);
+  background: rgb(255 255 255 / .18);
   border: 1px solid rgb(255 255 255 / .34);
-  border-radius: 12px;
+  border-radius: 14px;
   font-weight: 700;
 }
-
-.morning-entry,
-[data-mode='advanced'] .morning-entry {
-  border: 1px solid #fdba74;
-  border-radius: 18px;
-  background-color: #fff7ed;
-  background-image: linear-gradient(135deg, #fffbeb 0%, #ffedd5 100%);
-  box-shadow: 0 5px 14px rgb(249 115 22 / .12);
-}
-:root[data-dark] .morning-entry,
-:root[data-dark][data-mode='advanced'] .morning-entry {
-  background-color: #2e2113;
-  background-image: linear-gradient(135deg, #2e2113 0%, #3d2415 100%);
-  border-color: #7c3a19;
+.city-foot a.city-rate {
+  background-color: #b45309;
+  background-image: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: rgb(255 255 255 / .4);
+  color: #fff;
 }
 
 .week-card,
@@ -2136,7 +2680,7 @@ textarea {
 }
 .week-bar i,
 .week-progress i {
-  background: linear-gradient(90deg, #10b981, #06b6d4);
+  background: linear-gradient(90deg, #0e4fe8, #10b981);
 }
 
 .gem-group h2 {
@@ -2159,30 +2703,23 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 12px;
+  padding: 12px 11px;
   border: 0;
   border-radius: 18px;
   color: #fff;
-  box-shadow: 0 8px 18px rgb(15 23 42 / .14);
+  box-shadow: 0 8px 20px rgb(15 27 46 / .14);
 }
 .cvm-live-duo a:nth-child(1) {
-  background-color: #067a50;
+  background-color: #057a52;
   background-image: linear-gradient(135deg, #059669 0%, #0d9488 100%);
 }
 .cvm-live-duo a:nth-child(2) {
-  background-color: #1d4ed8;
-  background-image: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  background-color: #0e56d0;
+  background-image: linear-gradient(135deg, #0e4fe8 0%, #4f46e5 100%);
 }
-.cvm-live-duo .icon {
-  width: 24px;
-  height: 24px;
-  padding: 6px;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / .22);
-  color: #fff;
-  flex: none;
+.cvm-live-duo .cvm-ico3d {
+  width: 40px;
+  height: 40px;
 }
 .cvm-live-duo b {
   display: block;
@@ -2194,7 +2731,7 @@ textarea {
 .cvm-live-duo small {
   display: block;
   font-size: 11px;
-  color: rgb(255 255 255 / .9);
+  color: rgb(255 255 255 / .92);
 }
 
 .cvm-sen-card {
@@ -2202,16 +2739,16 @@ textarea {
   gap: 10px;
   padding: 14px;
   margin-bottom: 10px;
-  border: 1px solid #fdba74;
+  border: 1px solid var(--accent-line);
   border-radius: 20px;
-  background-color: #fff7ed;
-  background-image: linear-gradient(135deg, #fff7ed 0%, #fff1f2 100%);
-  box-shadow: 0 6px 16px rgb(249 115 22 / .12);
+  background-color: #f0f7ff;
+  background-image: linear-gradient(135deg, #f0f7ff 0%, #fff4ec 100%);
+  box-shadow: 0 6px 18px rgb(14 86 208 / .09);
 }
 :root[data-dark] .cvm-sen-card {
-  background-color: #2f1f21;
-  background-image: linear-gradient(135deg, #33201b 0%, #311a28 100%);
-  border-color: #7c3a2c;
+  background-color: #16233d;
+  background-image: linear-gradient(135deg, #13284a 0%, #2c1e24 100%);
+  border-color: var(--accent-line);
 }
 .cvm-sen-head {
   display: flex;
@@ -2225,7 +2762,7 @@ textarea {
   border-radius: 16px;
   background: #fff;
   padding: 4px;
-  box-shadow: 0 4px 12px rgb(234 88 12 / .2);
+  box-shadow: 0 4px 12px rgb(14 86 208 / .18);
 }
 .cvm-sen-head b {
   display: block;
@@ -2245,7 +2782,7 @@ textarea {
 }
 .cvm-sen-actions .btn {
   flex: 1 1 auto;
-  min-height: 40px;
+  min-height: 42px;
 }
 
 .tl-list {
@@ -2260,11 +2797,81 @@ textarea {
   border-bottom: 1px solid var(--line);
   border-radius: 0;
 }
-.tl-list .tl-row:last-child {
-  border-bottom: 0;
+.tl-list .tl-row:last-child { border-bottom: 0; }
+
+/* ==================== 7. Bản đồ Việt Macao, Chi tiết nơi & Quanh đây ==================== */
+.map-tabs {
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.map-tabs a {
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.map-tabs a[aria-current='true'] {
+  background-color: var(--cta);
+  background-image: var(--cta-grad);
+  color: #fff;
+  box-shadow: 0 4px 10px rgb(14 86 208 / .24);
+}
+.vm-back,
+.vm-bar .vm-search {
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgb(15 27 46 / .14);
+}
+.vm-group {
+  border: 1px solid rgb(255 255 255 / .8);
+  box-shadow: 0 3px 10px rgb(15 27 46 / .16);
+}
+.vm-sheet {
+  border-radius: 24px 24px 0 0;
+  background: var(--bg);
+  box-shadow: 0 -8px 26px rgb(15 27 46 / .12);
+}
+.vm-pick {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgb(15 27 46 / .2);
+}
+.vm-zone i,
+.vm-stop span,
+.bus-no {
+  background-color: #0e56d0;
+  color: #fff;
+}
+.vm-many {
+  color: #0e56d0;
+}
+.vm-many::before {
+  box-shadow: 0 0 0 3px rgb(14 86 208 / .28), 0 4px 12px rgb(15 27 46 / .26);
+}
+.vm-hero {
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.near-row {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.near-face.is-live {
+  box-shadow: 0 0 0 3px #10b981, 0 4px 12px rgb(16 185 129 / .35);
+}
+.near-mine {
+  border: 1.5px solid var(--accent-line);
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 100%);
+  border-radius: 20px;
 }
 
-/* ==================== Tab Tôi (Banner hoàng hôn + thẻ nổi + icon đa sắc) ==================== */
+/* ==================== 8. Tab Tôi, Hồ sơ công khai & Trung tâm Thương gia ==================== */
 .me .profile-head.is-framed,
 [data-mode='advanced'] .me .profile-head.is-framed,
 :root[data-dark][data-mode='advanced'] .me .profile-head.is-framed {
@@ -2272,23 +2879,23 @@ textarea {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 108px;
+  min-height: 112px;
   margin-bottom: 0;
-  padding: 20px 16px 32px;
+  padding: 20px 16px 34px;
   border: 0;
   border-radius: 24px;
-  background-color: #d12e16;
+  background-color: #0e56d0;
   background-image:
-    radial-gradient(240px 160px at 95% 0%, rgb(255 215 90 / .35), transparent 70%),
-    linear-gradient(135deg, #c92519 0%, #f04b1f 55%, #ff8226 100%);
-  box-shadow: 0 12px 26px rgb(209 46 22 / .24);
+    radial-gradient(240px 160px at 95% 0%, rgb(103 232 249 / .34), transparent 70%),
+    var(--hero-grad);
+  box-shadow: 0 12px 28px rgb(14 79 232 / .24);
   color: #fff;
   overflow: hidden;
 }
 :root[data-dark] .me .profile-head.is-framed,
 :root[data-dark][data-mode='advanced'] .me .profile-head.is-framed {
-  background-color: #9e2412;
-  background-image: linear-gradient(135deg, #8b1e16 0%, #b82f1b 55%, #d9521e 100%);
+  background-color: #0c2e82;
+  background-image: var(--hero-grad);
 }
 .me .profile-head.is-framed::before,
 .me .profile-head.is-framed::after {
@@ -2298,12 +2905,12 @@ textarea {
 .me .profile-head.is-framed .profile-bg {
   display: block;
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: .14;
-  mix-blend-mode: luminosity;
+  inset: auto 0 0 auto;
+  width: min(85%, 380px);
+  height: 120px;
+  object-fit: contain;
+  object-position: right bottom;
+  opacity: .45;
   pointer-events: none;
 }
 .me .profile-head.is-framed > :not(.profile-bg) {
@@ -2315,7 +2922,7 @@ textarea {
   width: 64px;
   height: 64px;
   border: 3px solid #fff;
-  background-color: #067a50;
+  background-color: #057a52;
   background-image: linear-gradient(135deg, #10b981, #047857);
   color: #fff;
   box-shadow: 0 6px 14px rgb(0 0 0 / .24);
@@ -2332,21 +2939,18 @@ textarea {
   font-size: 12.5px;
   margin-top: 4px;
 }
-.me-member {
+.me-member,
+.me .profile-head.is-framed .member-badge {
   display: inline-block;
   margin-top: 4px;
-  padding: 2px 9px;
+  padding: 3px 11px;
   border-radius: 999px;
-  background: rgb(255 255 255 / .22);
-  border: 1px solid rgb(255 255 255 / .34);
+  background: rgb(7 32 94 / .36);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgb(255 255 255 / .46);
   color: #fff;
   font-size: 11.5px;
   font-weight: 700;
-}
-.me .profile-head.is-framed .member-badge {
-  background: rgb(255 255 255 / .22);
-  color: #fff;
-  border: 1px solid rgb(255 255 255 / .35);
 }
 
 .me .stats.card {
@@ -2354,7 +2958,7 @@ textarea {
   z-index: 2;
   margin: -18px 8px 12px;
   border-radius: 18px;
-  box-shadow: 0 8px 22px rgb(15 23 42 / .09);
+  box-shadow: 0 8px 22px rgb(14 79 232 / .1);
   align-items: stretch;
 }
 .me .stats.card > div {
@@ -2362,6 +2966,21 @@ textarea {
   flex-direction: column-reverse;
   justify-content: flex-end;
   gap: 3px;
+}
+
+/* Hồ sơ công khai (#/nguoi-dung/:id) */
+.person-head {
+  position: relative;
+  padding: 22px 16px 18px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 44%);
+  box-shadow: var(--shadow-sm);
+}
+.person-head .avatar.is-large {
+  border: 4px solid var(--surface);
+  box-shadow: 0 8px 20px rgb(14 86 208 / .22);
 }
 
 .cvm-role-hub {
@@ -2404,34 +3023,27 @@ textarea {
 .cvm-role-head > span:first-child {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 13px;
-  background-color: #d97706;
+  background-color: #b45309;
   background-image: linear-gradient(135deg, #fbbf24, #d97706);
   color: #fff;
-  box-shadow: 0 4px 10px rgb(217 119 6 / .3);
+  box-shadow: 0 4px 10px rgb(217 119 6 / .28);
   flex: none;
 }
+.cvm-role-head > .cvm-ico3d {
+  width: 46px;
+  height: 46px;
+}
 .cvm-role-card.is-admin .cvm-role-head > span:first-child {
-  background-color: #4f46e5;
-  background-image: linear-gradient(135deg, #6366f1, #4f46e5);
-  box-shadow: 0 4px 10px rgb(79 70 229 / .3);
+  background-color: #3730a3;
+  background-image: var(--admin-grad);
+  box-shadow: 0 4px 10px rgb(55 48 163 / .3);
 }
-.cvm-role-head > div {
-  flex: 1;
-  min-width: 0;
-}
-.cvm-role-head b {
-  display: block;
-  font-size: 15px;
-  font-weight: 800;
-}
-.cvm-role-head small {
-  display: block;
-  font-size: 12px;
-  color: var(--text-2);
-}
+.cvm-role-head > div { flex: 1; min-width: 0; }
+.cvm-role-head b { display: block; font-size: 15px; font-weight: 800; }
+.cvm-role-head small { display: block; font-size: 12.5px; color: var(--text-2); }
 .cvm-role-links {
   display: flex;
   flex-wrap: wrap;
@@ -2439,13 +3051,13 @@ textarea {
 }
 .cvm-role-links .btn {
   flex: 1 1 auto;
-  min-height: 40px;
+  min-height: 42px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
 }
 
-/* Icon đa sắc cho menu trong Tab Tôi */
+/* Icon đa sắc trong menu Tab Tôi */
 .me .menu-list a > .icon:first-child,
 .me .menu-list button > .icon:first-child {
   width: 34px;
@@ -2455,18 +3067,18 @@ textarea {
   background: var(--fb-soft);
   color: var(--fb-blue);
 }
-.me .menu-list > :nth-child(2) > .icon:first-child { background: #ffe4e6; color: #e11d48; }
-.me .menu-list > :nth-child(3) > .icon:first-child { background: #e6f7f0; color: #058255; }
-.me .menu-list > :nth-child(4) > .icon:first-child { background: #fff5db; color: #b45309; }
+.me .menu-list > :nth-child(2) > .icon:first-child { background: #ffe4e6; color: #be123c; }
+.me .menu-list > :nth-child(3) > .icon:first-child { background: #e6f7f0; color: #057a52; }
+.me .menu-list > :nth-child(4) > .icon:first-child { background: #fff6dc; color: #92400e; }
 .me .menu-list > :nth-child(5) > .icon:first-child { background: #f2ecff; color: #6d28d9; }
-.me .menu-list > :nth-child(6) > .icon:first-child { background: #fff1ec; color: #d12e16; }
+.me .menu-list > :nth-child(6) > .icon:first-child { background: #fff0ed; color: #cf2617; }
 :root[data-dark] .me .menu-list > :nth-child(2) > .icon:first-child { background: #3b1824; color: #fb7185; }
-:root[data-dark] .me .menu-list > :nth-child(3) > .icon:first-child { background: #103329; color: #34d399; }
-:root[data-dark] .me .menu-list > :nth-child(4) > .icon:first-child { background: #332610; color: #fbbf24; }
-:root[data-dark] .me .menu-list > :nth-child(5) > .icon:first-child { background: #281c45; color: #c4b5fd; }
-:root[data-dark] .me .menu-list > :nth-child(6) > .icon:first-child { background: #361b15; color: #ff8c66; }
+:root[data-dark] .me .menu-list > :nth-child(3) > .icon:first-child { background: #0e2e26; color: #34d399; }
+:root[data-dark] .me .menu-list > :nth-child(4) > .icon:first-child { background: #2e2410; color: #fbbf24; }
+:root[data-dark] .me .menu-list > :nth-child(5) > .icon:first-child { background: #261d47; color: #c4b5fd; }
+:root[data-dark] .me .menu-list > :nth-child(6) > .icon:first-child { background: #381b1b; color: #ff8570; }
 
-/* ==================== Quán của tôi (Merchant Hub) ==================== */
+/* ==================== Quán của tôi (Merchant Hub — chống tràn 360px chữ Rất to!) ==================== */
 .cvm-merchant-list {
   display: grid;
   gap: 14px;
@@ -2475,6 +3087,7 @@ textarea {
 .cvm-merchant-card {
   display: grid;
   gap: 12px;
+  min-width: 0;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -2485,6 +3098,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 .cvm-merchant-head > div {
   flex: 1;
@@ -2492,6 +3106,13 @@ textarea {
 }
 .cvm-merchant-head h2 {
   font-size: 16.5px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.cvm-merchant-head h2 a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .cvm-merchant-head p {
   font-size: 13px;
@@ -2508,19 +3129,11 @@ textarea {
   background: linear-gradient(135deg, #fffdf5 0%, #fef3c7 100%);
 }
 :root[data-dark] .cvm-boost-bar {
-  background: #332610;
+  background: #2e2410;
   border-color: #b45309;
 }
-.cvm-boost-bar b {
-  display: block;
-  font-size: 13.5px;
-  color: var(--text);
-}
-.cvm-boost-bar small {
-  display: block;
-  font-size: 12px;
-  color: var(--text-2);
-}
+.cvm-boost-bar b { display: block; font-size: 13.5px; color: var(--text); }
+.cvm-boost-bar small { display: block; font-size: 12px; color: var(--text-2); }
 .cvm-merchant-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2538,43 +3151,24 @@ textarea {
 }
 .cvm-merchant-kpis a:nth-child(2) { background: var(--jade-soft); }
 .cvm-merchant-kpis a:nth-child(3) { background: var(--violet-soft); }
-.cvm-merchant-kpis b {
-  font-size: 19px;
-  font-weight: 800;
-  color: var(--text);
-}
-.cvm-merchant-kpis span {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-2);
-}
+.cvm-merchant-kpis b { font-size: 19px; font-weight: 800; color: var(--text); }
+.cvm-merchant-kpis span { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+
 .cvm-today-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 12px;
   border: 1.5px dashed var(--accent-line);
   border-radius: 14px;
   background: var(--accent-soft);
 }
-.cvm-today-box div {
-  flex: 1;
-  min-width: 0;
-}
-.cvm-today-box small {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--accent);
-}
-.cvm-today-box p {
-  font-size: 13px;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.cvm-today-box div { flex: 1; min-width: 140px; }
+.cvm-today-box small { display: block; font-size: 11.5px; font-weight: 800; color: var(--accent); }
+.cvm-today-box p { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cvm-today-actions { display: flex; gap: 6px; flex: none; }
 
 .cvm-form-sec {
   display: grid;
@@ -2582,35 +3176,56 @@ textarea {
   padding: 12px 0;
   border-top: 1px solid var(--line);
 }
-.cvm-form-sec:first-of-type {
-  border-top: 0;
-  padding-top: 0;
-}
-.cvm-form-sec-title {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--accent);
-}
+.cvm-form-sec:first-of-type { border-top: 0; padding-top: 0; }
+.cvm-form-sec-title { font-size: 15px; font-weight: 800; color: var(--accent); }
 
+.managed-actions.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
 .managed-actions.is-grid .btn {
-  min-height: 44px;
+  min-height: 46px;
+  padding: 6px 8px;
   white-space: normal;
   text-align: center;
   line-height: 1.25;
 }
 
-/* ==================== Điều hành chợ (Admin Operations Center đa sắc) ==================== */
+/* ==================== 9. Điều hành chợ (Admin Operations Center Sapphire-Indigo) ==================== */
 .cvm-admin-top {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 12px;
 }
-.cvm-admin-status {
+.cvm-admin-banner {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background-color: var(--admin-bg);
+  background-image: var(--admin-grad);
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(30 58 138 / .26);
+  overflow: hidden;
+}
+.cvm-admin-banner::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(68%, 300px);
+  height: 76px;
+  background: url('../assets/brand/macao-hero-line.svg') no-repeat right bottom / contain;
+  opacity: .55;
+  pointer-events: none;
+}
+.cvm-admin-banner > * {
+  position: relative;
+  z-index: 1;
 }
 .cvm-health-pill {
   display: inline-flex;
@@ -2618,18 +3233,25 @@ textarea {
   gap: 6px;
   padding: 6px 13px;
   border-radius: 999px;
-  background-color: #067a50;
+  background-color: #057a52;
   color: #fff;
   font-size: 13px;
   font-weight: 800;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .18);
 }
 .cvm-health-pill.is-alert {
-  background-color: #d12e16;
+  background-color: #cf2617;
   color: #fff;
 }
 .cvm-admin-links {
   display: flex;
   gap: 6px;
+}
+.cvm-admin-links .btn {
+  background: rgb(255 255 255 / .18);
+  border: 1px solid rgb(255 255 255 / .34);
+  color: #fff;
+  backdrop-filter: blur(8px);
 }
 .cvm-admin-kpis {
   display: grid;
@@ -2641,7 +3263,7 @@ textarea {
   gap: 4px;
   padding: 13px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--fb-soft);
   box-shadow: var(--shadow-sm);
 }
@@ -2649,23 +3271,12 @@ textarea {
 .cvm-admin-kpi:nth-child(3) { background: var(--gold-soft); }
 .cvm-admin-kpi:nth-child(4) { background: var(--violet-soft); }
 .cvm-admin-kpi.is-hot {
-  border-color: var(--accent-line);
+  border-color: color-mix(in srgb, var(--price) 40%, var(--line));
   background: var(--price-soft);
 }
-.cvm-admin-kpi b {
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--text);
-}
-.cvm-admin-kpi.is-hot b {
-  color: var(--price);
-}
-.cvm-admin-kpi span {
-  font-size: 12.5px;
-  color: var(--text-2);
-  font-weight: 700;
-}
+.cvm-admin-kpi b { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--text); }
+.cvm-admin-kpi.is-hot b { color: var(--price); }
+.cvm-admin-kpi span { font-size: 12.5px; color: var(--text-2); font-weight: 700; }
 
 .cvm-admin-auto {
   display: grid;
@@ -2676,48 +3287,22 @@ textarea {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
-.cvm-admin-auto-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.cvm-admin-auto-head b {
-  font-size: 14px;
-  font-weight: 800;
-}
-.cvm-admin-auto-head small {
-  display: block;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.cvm-auto-list {
-  display: grid;
-  gap: 6px;
-}
-.cvm-auto-list .office-turn {
-  margin: 0;
-  min-height: 48px;
-  padding: 8px 10px;
-}
+.cvm-admin-auto-head b { font-size: 14.5px; font-weight: 800; }
+.cvm-admin-auto-head small { display: block; font-size: 12px; color: var(--text-2); }
+.cvm-auto-list { display: grid; gap: 6px; }
+.cvm-auto-list .office-turn { margin: 0; min-height: 48px; padding: 8px 10px; }
 
-/* ==================== Cỡ chữ rất to & Màn hình hẹp ==================== */
-:root[data-chu='rat-to'] .bottom-nav a,
+/* ==================== 10. Cỡ chữ Rất to & Thành phần phụ ==================== */
 :root[data-chu='rat-to'] .bottom-nav a:not(.nav-post) {
   font-size: 10.5px;
 }
 :root[data-chu='rat-to'] .cvm-composer-actions a {
   font-size: 11.5px;
 }
-:root[data-chu='rat-to'] .action-bar.tin-bar .btn {
-  padding-inline: 8px;
-  font-size: 14px;
-}
 :root[data-chu='rat-to'] .managed-actions.is-grid .btn {
   font-size: 13.5px;
 }
 
-/* ==================== Banner ngày & thẻ phụ gọn ==================== */
 .home-foot {
   border-top: 1px solid var(--line);
   padding-top: 14px;
@@ -2725,7 +3310,7 @@ textarea {
   color: var(--text-2);
 }
 .bq-days i {
-  background: linear-gradient(180deg, #ff7029, #d12e16);
+  background: linear-gradient(180deg, #0e4fe8, #06b6d4);
 }
 .bq-hero {
   border: 1px solid var(--line);
@@ -2734,11 +3319,17 @@ textarea {
   box-shadow: var(--shadow-sm);
   padding: 14px;
 }
-.room-state.is-free {
-  background: var(--jade-soft);
-  color: var(--jade);
-  border-color: color-mix(in srgb, var(--jade) 30%, var(--line));
+.store-hero {
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
-.verified {
-  color: #0284c7;
+.sn .sn-card,
+.tq-card,
+.mt-card,
+.mm-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }

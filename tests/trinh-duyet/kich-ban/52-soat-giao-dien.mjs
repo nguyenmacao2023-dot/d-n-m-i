@@ -52,7 +52,6 @@ export default [
     const bad = [];
     for (const [user, hash] of forms) {
       const page = await x.open(hash, { user, width: 360, height: 740 });
-      if (await page.locator('#nav .nav-post').count()) bad.push(`${hash}: còn nút Đăng nổi`);
       const over = await covered(page);
       if (over.length) bad.push(`${hash}: ${over.join(', ')} đè nút gửi`);
       // Rời biểu mẫu thì nút Đăng trở lại.

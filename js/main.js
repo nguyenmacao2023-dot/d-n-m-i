@@ -475,9 +475,9 @@ onPing(async ({ event, conversationId }) => {
 // Máy chủ dữ liệu ở xa, mỗi lượt hỏi mất cả nhịp: lúc máy rảnh, hỏi sẵn các tab của thanh dưới và giữ như một bản vừa xem (core/fresh.js).
 // Bấm vào là hiện ngay rồi mới làm mới, theo đúng luật của bản giữ lại: đúng người, đúng khu vực, chưa có lượt ghi nào chen vào. "Sống ở Macao" không hỏi máy chủ nên bỏ qua.
 async function readyTabs() {
-  for (const [key, href] of NAV) {
+  for (const href of ['#/kham-pha?tab=cong-dong', '#/tai-khoan/tin-nhan', '#/tai-khoan']) {
     const mark = stamp();
-    if (key === 'living' || document.visibilityState !== 'visible' || !run || hashNow() === href || recallShot(href, who())) continue;
+    if (document.visibilityState !== 'visible' || !run || hashNow() === href || recallShot(href, who())) continue;
     const { path, query } = parseHash(href);
     const found = match(path);
     const view = await Promise.resolve().then(() => found.page(found.params, query)).catch(() => null);
