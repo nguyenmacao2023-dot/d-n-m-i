@@ -86,6 +86,11 @@ function shiftNow(today) {
 }
 const pinsNow = () => {
   if (!hasFeature('banDoCaNhan')) return [];
+  const uid = getUser()?.id;
+  if (uid && hasFeature('banDoDongBo')) {
+    const cloud = readStore('my-pins-cloud-cache', null);
+    if (cloud?.userId === uid && Array.isArray(cloud.pins)) return cloud.pins;
+  }
   const saved = readStore('my-pins', null);
   return Array.isArray(saved) ? saved : [];
 };

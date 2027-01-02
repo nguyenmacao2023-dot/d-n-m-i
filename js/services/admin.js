@@ -47,3 +47,5 @@ export async function writeNow() {
 }
 export const pressPosts = () => api.rpc('press_posts', {});
 export const dropPress = (id) => api.rpc('press_drop', { p_id: id });
+/** Ẩn hoặc hiện lại một nhóm tương trợ (groups.sql). */
+export const hideGroup = (id, hidden) => api.rpc('admin_group_hide', { p_group: id, p_hidden: hidden });

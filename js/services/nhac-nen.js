@@ -63,18 +63,24 @@ export const listCloudPaperReminders = () => tryCloud(
   localPapers,
 );
 
-export const saveCloudPaperReminder = (input) => tryCloud(
-  () => rpc('save_paper_reminder', {
-    p: {
-      local_id: String(input?.local_id ?? input?.id ?? ''),
-      name: String(input?.name ?? ''),
-      kind: String(input?.kind ?? 'khac'),
-      due_on: String(input?.due_on ?? input?.date ?? ''),
-      enabled: input?.enabled !== false,
-    },
-  }),
-  () => upsertLocalPaper(input),
-);
+const makeLocalId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+export const saveCloudPaperReminder = (input) => {
+  const localId = String(input?.local_id ?? input?.id ?? '').trim() || makeLocalId('paper');
+  const next = { ...input, local_id: localId };
+  return tryCloud(
+    () => rpc('save_paper_reminder', {
+      p: {
+        local_id: localId,
+        name: String(input?.name ?? ''),
+        kind: String(input?.kind ?? 'khac'),
+        due_on: String(input?.due_on ?? input?.date ?? ''),
+        enabled: input?.enabled !== false,
+      },
+    }),
+    () => upsertLocalPaper(next),
+  );
+};
 
 export const deleteCloudPaperReminder = (localId) => tryCloud(
   () => rpc('delete_paper_reminder', { p_local_id: String(localId ?? '') }),
@@ -86,24 +92,28 @@ export const listCloudRateAlerts = () => tryCloud(
   localRates,
 );
 
-export const saveCloudRateAlert = (input) => tryCloud(
-  () => rpc('save_rate_alert', {
-    p: {
-      local_id: String(input?.local_id ?? input?.id ?? ''),
-      code: String(input?.code ?? 'MOP'),
-      to: String(input?.to ?? 'VND'),
-      direction: String(input?.direction ?? ''),
-      target: Number(input?.target),
-      enabled: input?.enabled !== false,
+export const saveCloudRateAlert = (input) => {
+  const localId = String(input?.local_id ?? input?.id ?? '').trim() || makeLocalId('fx');
+  const next = { ...input, local_id: localId };
+  return tryCloud(
+    () => rpc('save_rate_alert', {
+      p: {
+        local_id: localId,
+        code: String(input?.code ?? 'MOP'),
+        to: String(input?.to ?? 'VND'),
+        direction: String(input?.direction ?? ''),
+        target: Number(input?.target),
+        enabled: input?.enabled !== false,
+      },
+    }),
+    () => {
+      const res = saveRateAlert({ ...next, id: localId });
+      if (!res.ok) throw new Error(res.error);
+      const a = res.item;
+      return { id: a.id, local_id: a.id, code: a.code, to: a.to, direction: a.direction, target: a.target, enabled: true };
     },
-  }),
-  () => {
-    const res = saveRateAlert({ ...input, id: input?.local_id ?? input?.id });
-    if (!res.ok) throw new Error(res.error);
-    const a = res.item;
-    return { id: a.id, local_id: a.id, code: a.code, to: a.to, direction: a.direction, target: a.target, enabled: true };
-  },
-);
+  );
+};
 
 export const deleteCloudRateAlert = (localId) => tryCloud(
   () => rpc('delete_rate_alert', { p_local_id: String(localId ?? '') }),
@@ -113,3 +123,25 @@ export const deleteCloudRateAlert = (localId) => tryCloud(
     return after < before;
   },
 );
+
+/** Đồng bộ toàn bộ nhắc giấy tờ và mốc tỷ giá đang lưu trên máy lên tài khoản (opt-in). */
+export async function syncBackgroundAlertsToCloud() {
+  if (localPreview || !canUseBackgroundAlerts()) {
+    return { ok: false, syncedPapers: 0, syncedRates: 0, isLocalPreview: true };
+  }
+  const papers = readPapers();
+  const rates = listRateAlerts();
+  let syncedPapers = 0;
+  let syncedRates = 0;
+  for (const p of papers) {
+    const res = await saveCloudPaperReminder({ local_id: p.id, name: p.name, kind: p.kind, due_on: p.date, enabled: true });
+    if (res.isLocalPreview) return { ok: false, syncedPapers, syncedRates, isLocalPreview: true };
+    syncedPapers += 1;
+  }
+  for (const a of rates) {
+    const res = await saveCloudRateAlert({ local_id: a.id, code: a.code, to: a.to, direction: a.direction, target: a.target, enabled: true });
+    if (res.isLocalPreview) return { ok: false, syncedPapers, syncedRates, isLocalPreview: true };
+    syncedRates += 1;
+  }
+  return { ok: true, syncedPapers, syncedRates, isLocalPreview: false };
+}

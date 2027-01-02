@@ -126,7 +126,19 @@ export function createServer({ categories = {} } = {}) {
     db.listings = db.listings.filter((l) => l.owner_id !== user);
     db.stores = db.stores.filter((x) => x.owner_id !== user);
     for (const t of ['store_follows', 'store_stats']) db[t] = db[t].filter((x) => !shops.includes(x.store_id));
-    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['luong_nghe', 'user_id'], ['pairs', 'a', 'b']]) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
+    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['luong_nghe', 'user_id'], ['pairs', 'a', 'b'], ['personal_pins', 'user_id'], ['group_members', 'user_id'], ['group_posts', 'author_id'], ['group_meetup_rsvps', 'user_id'], ['group_pins', 'shared_by'], ['group_reports', 'reporter_id'], ['paper_reminders', 'user_id'], ['rate_alert_subs', 'user_id']]) {
+      if (Array.isArray(db[t])) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
+    }
+    if (Array.isArray(db.groups)) {
+      const goneGroups = new Set(db.groups.filter((g) => g.owner_id === user).map((g) => g.id));
+      db.groups = db.groups.filter((g) => g.owner_id !== user);
+      const goneMeetups = new Set((db.group_meetups ?? []).filter((m) => m.creator_id === user || goneGroups.has(m.group_id)).map((m) => m.id));
+      if (Array.isArray(db.group_members)) db.group_members = db.group_members.filter((m) => !goneGroups.has(m.group_id));
+      if (Array.isArray(db.group_posts)) db.group_posts = db.group_posts.filter((p) => !goneGroups.has(p.group_id));
+      if (Array.isArray(db.group_meetups)) db.group_meetups = db.group_meetups.filter((m) => !goneMeetups.has(m.id));
+      if (Array.isArray(db.group_meetup_rsvps)) db.group_meetup_rsvps = db.group_meetup_rsvps.filter((r) => !goneMeetups.has(r.meetup_id));
+      if (Array.isArray(db.group_pins)) db.group_pins = db.group_pins.filter((p) => !goneGroups.has(p.group_id));
+    }
     const sent = db.messages.filter((m) => talks.includes(m.conversation_id)).flatMap((m) => [m.image_path, m.media_path]); // tệp người kia gửi trong các cuộc đó cũng không còn ai xem được
     db.files = db.files.filter((f) => !(['chat-images', 'chat-media'].includes(f.bucket) && sent.includes(f.path)));
     db.messages = db.messages.filter((m) => !talks.includes(m.conversation_id));
@@ -1071,7 +1083,7 @@ export function createServer({ categories = {} } = {}) {
     if (fault?.kind === 'cut-after') { await route.abort('connectionreset'); return; } // máy chủ đã ghi xong, câu trả lời không về tới máy
     await route.fulfill(out.lines ? { status: 200, headers: { ...CORS, 'content-type': 'application/x-ndjson' }, body: out.lines.map((l) => `${JSON.stringify(l)}\n`).join('') } : out.image ? { status: 200, headers: CORS, contentType: 'image/png', body: PNG } : { status: out.status ?? 200, headers: { ...CORS, ...out.headers, 'content-type': 'application/json' }, body: out.json === undefined ? '' : JSON.stringify(out.json) }).catch(() => {}); // trang vừa đóng
   }
-  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, hasTongues: true, hasPersonalPins: true, hasGroups: true, tongues: {}, /* hasLangs, hasClaims, hasTongues: bao_cao_quan.sql, nhan_quan.sql và noi_tieng.sql; đặt false để thử web chạy trên database chưa có các tệp đó. tongues: tiếng đã tick theo mã cửa hàng hoặc mã nơi */ hasBadgeReset: true, hasPrivateAuthors: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: đã chạy trên Production ngày 02/01/2027. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
+  const state = { cats: {}, live: true, hasSearches: true, hasDismissVisit: true, hasPayMonth: true, hasLangs: true, hasClaims: true, hasTongues: true, hasPersonalPins: true, hasGroups: true, hasPersonalAlerts: true, tongues: {}, /* hasLangs, hasClaims, hasTongues: bao_cao_quan.sql, nhan_quan.sql và noi_tieng.sql; đặt false để thử web chạy trên database chưa có các tệp đó. tongues: tiếng đã tick theo mã cửa hàng hoặc mã nơi */ hasBadgeReset: true, hasPrivateAuthors: true, sdp: (text) => text, relay: { iceServers: [], ttl: 0 } }; // hasBadgeReset, hasPrivateAuthors: đã chạy trên Production ngày 02/01/2027. // sdp: sửa lời mời kết nối để giả một mạng không cho nối thẳng; relay: câu trả lời của functions/turn
   function socket(ws) {
     if (!state.live) { ws.close(); return; }
     const s = { ws, user: null };
@@ -1393,6 +1405,78 @@ export function createServer({ categories = {} } = {}) {
       const g = db.groups.find((x) => x.id === p_group);
       if (!g) return false;
       g.is_hidden = Boolean(p_hidden);
+      return true;
+    },
+  });
+
+  // Nhắc hạn giấy tờ và mốc tỷ giá nền (supabase/proposals/personal_alerts_push.sql).
+  db.paper_reminders = [];
+  db.rate_alert_subs = [];
+  const alertsOn = () => { if (!state.hasPersonalAlerts) throw new DbError('PGRST202', 'Could not find the function'); };
+  Object.assign(RPC, {
+    my_paper_reminders(_, me) {
+      alertsOn();
+      if (!me) throw new DbError('42501');
+      return db.paper_reminders.filter((r) => r.user_id === me).sort((a, b) => a.due_on.localeCompare(b.due_on));
+    },
+    save_paper_reminder({ p }, me) {
+      alertsOn();
+      if (!me) throw new DbError('42501');
+      const localId = String(p?.local_id ?? '').trim();
+      const name = String(p?.name ?? '').replace(/\s+/g, ' ').trim();
+      const kind = String(p?.kind ?? 'khac').trim() || 'khac';
+      const due = String(p?.due_on ?? '').trim();
+      if (!localId || localId.length > 80 || !name || name.length > 80 || !/^\d{4}-\d{2}-\d{2}$/.test(due) || (p?.enabled !== undefined && typeof p.enabled !== 'boolean')) throw new DbError('22023');
+      let row = db.paper_reminders.find((r) => r.user_id === me && r.local_id === localId);
+      const ts = now();
+      if (!row) {
+        if (db.paper_reminders.filter((r) => r.user_id === me).length >= 20) throw new DbError('CB047');
+        row = { id: randomUUID(), user_id: me, local_id: localId, name, kind, due_on: due, enabled: p?.enabled !== false, updated_at: ts };
+        db.paper_reminders.push(row);
+      } else {
+        Object.assign(row, { name, kind, due_on: due, enabled: p?.enabled !== false, updated_at: ts });
+      }
+      return { id: row.id, local_id: row.local_id, name: row.name, kind: row.kind, due_on: row.due_on, enabled: row.enabled, updated_at: row.updated_at };
+    },
+    delete_paper_reminder({ p_local_id }, me) {
+      alertsOn();
+      if (!me) throw new DbError('42501');
+      const i = db.paper_reminders.findIndex((r) => r.user_id === me && r.local_id === String(p_local_id ?? '').trim());
+      if (i === -1) return false;
+      db.paper_reminders.splice(i, 1);
+      return true;
+    },
+    my_rate_alerts(_, me) {
+      alertsOn();
+      if (!me) throw new DbError('42501');
+      return db.rate_alert_subs.filter((r) => r.user_id === me).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    save_rate_alert({ p }, me) {
+      alertsOn();
+      if (!me) throw new DbError('42501');
+      const localId = String(p?.local_id ?? '').trim();
+      const code = String(p?.code ?? 'MOP').trim().toUpperCase();
+      const to = String(p?.to ?? 'VND').trim().toUpperCase();
+      const direction = String(p?.direction ?? '').trim().toLowerCase();
+      const target = Number(p?.target);
+      if (!localId || localId.length > 80 || !['MOP', 'HKD', 'CNY', 'USD'].includes(code) || !['VND', 'IDR', 'PHP'].includes(to) || !['above', 'below'].includes(direction) || !Number.isFinite(target) || target <= 0 || target > 10000000 || (p?.enabled !== undefined && typeof p.enabled !== 'boolean')) throw new DbError('22023');
+      let row = db.rate_alert_subs.find((r) => r.user_id === me && r.local_id === localId);
+      const ts = now();
+      if (!row) {
+        if (db.rate_alert_subs.filter((r) => r.user_id === me).length >= 10) throw new DbError('CB047');
+        row = { id: randomUUID(), user_id: me, local_id: localId, code, to, direction, target, enabled: p?.enabled !== false, last_notified_on: null, updated_at: ts };
+        db.rate_alert_subs.push(row);
+      } else {
+        Object.assign(row, { code, to, direction, target, enabled: p?.enabled !== false, updated_at: ts });
+      }
+      return { id: row.id, local_id: row.local_id, code: row.code, to: row.to, direction: row.direction, target: row.target, enabled: row.enabled, last_notified_on: row.last_notified_on, updated_at: row.updated_at };
+    },
+    delete_rate_alert({ p_local_id }, me) {
+      alertsOn();
+      if (!me) throw new DbError('42501');
+      const i = db.rate_alert_subs.findIndex((r) => r.user_id === me && r.local_id === String(p_local_id ?? '').trim());
+      if (i === -1) return false;
+      db.rate_alert_subs.splice(i, 1);
       return true;
     },
   });

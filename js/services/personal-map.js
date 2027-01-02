@@ -1,6 +1,7 @@
 // Cửa vào dữ liệu Bản đồ cá nhân: tự chọn đồng bộ tài khoản (personal_pins.sql) hoặc lưu cục bộ trên máy.
 // Khi chưa đăng nhập, ở chế độ Xem thử, tắt cờ banDoDongBo, hoặc máy chủ chưa chạy personal_pins.sql thì dùng bản lưu trên máy.
 import { isDemo, hasFeature } from '../core/config.js';
+import { writeStore } from '../core/storage.js';
 import { getUser, onSessionChange } from './session.js';
 import {
   MAX_LOCAL_PINS, MAX_CLOUD_PINS,
@@ -8,8 +9,19 @@ import {
 } from '../core/ban-do-ca-nhan.js';
 import { loadLocal, saveLocal, removeLocal, findLocalBySource } from './demo/personal-map.js';
 
+const CLOUD_CACHE_KEY = 'my-pins-cloud-cache';
 let cachedCloud = null; // { userId, pins }
-onSessionChange(() => { cachedCloud = null; });
+const setCloudCache = (userId, pins) => {
+  cachedCloud = { userId, pins };
+  writeStore(CLOUD_CACHE_KEY, {
+    userId,
+    pins: pins.map(({ id, title, kind, remindOn, area }) => ({ id, title, kind, remindOn, area })),
+  });
+};
+onSessionChange(() => {
+  cachedCloud = null;
+  writeStore(CLOUD_CACHE_KEY, null);
+});
 
 const canSync = () => !isDemo && Boolean(getUser()) && hasFeature('banDoDongBo');
 const live = () => import('./live/personal-map.js');
@@ -23,7 +35,7 @@ export async function loadPins() {
     const api = await live();
     const res = await api.fetchPins();
     if (!res.ready) return { ...loadLocal(), pendingMergeCount: 0, isDemo: false };
-    cachedCloud = { userId: user.id, pins: res.pins };
+    setCloudCache(user.id, res.pins);
     return {
       mode: 'cloud',
       max: MAX_CLOUD_PINS,
@@ -52,9 +64,12 @@ export async function savePin(input, existing = null) {
     if (!res.ready) return { ...saveLocal(input), mode: 'local', max: MAX_LOCAL_PINS };
     const saved = res.pin;
     if (cachedCloud?.userId === user.id) {
-      cachedCloud.pins = existing?.id
-        ? cachedCloud.pins.map((p) => (p.id === saved.id ? saved : p))
-        : [saved, ...cachedCloud.pins];
+      setCloudCache(
+        user.id,
+        existing?.id
+          ? cachedCloud.pins.map((p) => (p.id === saved.id ? saved : p))
+          : [saved, ...cachedCloud.pins],
+      );
     }
     return { ok: true, error: '', pin: saved, mode: 'cloud', max: MAX_CLOUD_PINS };
   } catch (error) {
@@ -73,7 +88,7 @@ export async function removePin(pin) {
     const res = await api.deletePin(pin.id, pin.photoPath || null);
     if (!res.ready) return { ok: removeLocal(pin.id), mode: 'local' };
     if (cachedCloud?.userId === user.id) {
-      cachedCloud.pins = cachedCloud.pins.filter((p) => p.id !== pin.id);
+      setCloudCache(user.id, cachedCloud.pins.filter((p) => p.id !== pin.id));
     }
     return { ok: res.ok, mode: 'cloud' };
   } catch (error) {
@@ -92,7 +107,7 @@ export async function mergeLocalPins() {
     const res = await api.mergePins(local);
     if (!res.ready) return { ok: false, added: 0, total: 0, pins: [] };
     clearLocalPins();
-    cachedCloud = { userId: user.id, pins: res.pins };
+    setCloudCache(user.id, res.pins);
     return { ok: true, added: res.added, total: res.total, pins: res.pins };
   } catch (error) {
     return { ok: false, message: error?.message, added: 0, total: 0, pins: [] };

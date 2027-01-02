@@ -103,7 +103,7 @@ begin
   if not exists (select 1 from private.paper_reminders where user_id = v_me and local_id = v_local)
     and (select count(*) from private.paper_reminders where user_id = v_me) >= 20
   then
-    raise exception 'Đã đạt giới hạn 20 nhắc giấy tờ' using errcode = 'CB040';
+    raise exception 'Đã đạt giới hạn 20 nhắc giấy tờ' using errcode = 'CB047';
   end if;
 
   insert into private.paper_reminders (user_id, local_id, name, kind, due_on, enabled, updated_at)
@@ -188,7 +188,7 @@ begin
   if not exists (select 1 from private.rate_alert_subs where user_id = v_me and local_id = v_local)
     and (select count(*) from private.rate_alert_subs where user_id = v_me) >= 10
   then
-    raise exception 'Đã đạt giới hạn 10 cảnh báo tỷ giá' using errcode = 'CB040';
+    raise exception 'Đã đạt giới hạn 10 cảnh báo tỷ giá' using errcode = 'CB047';
   end if;
 
   insert into private.rate_alert_subs (user_id, local_id, code, to_code, direction, target, enabled, updated_at)
@@ -340,13 +340,29 @@ grant execute on function
   public.delete_rate_alert(text)
   to authenticated;
 
-revoke execute on function private.paper_reminders_sweep() from public, anon, authenticated;
+-- Gọi hàm van-phong kiểm tra tỷ giá mỗi ngày khi còn mốc tỷ giá đang bật.
+create function private.rate_alerts_wake() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from private.rate_alert_subs where enabled) then return; end if;
+  if not exists (select 1 from private.app_secret where name = 'office_url') then return; end if;
+  perform net.http_post(
+    url := (select value from private.app_secret where name = 'office_url'),
+    body := '{"kind":"rates"}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-key', (select value from private.app_secret where name = 'push_key')),
+    timeout_milliseconds := 30000
+  );
+exception when others then null;
+end $$;
+
+revoke execute on function private.paper_reminders_sweep(), private.rate_alerts_wake() from public, anon, authenticated;
 revoke execute on function public.rate_alerts_trigger(text, jsonb) from public, anon, authenticated;
 grant execute on function public.rate_alerts_trigger(text, jsonb) to service_role;
 
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.schedule('v17-paper-reminders-sweep', '0 1 * * *', 'select private.paper_reminders_sweep()');
+    perform cron.schedule('v17-rate-alerts-check', '15 1 * * *', 'select private.rate_alerts_wake()');
   end if;
 end $$;
 

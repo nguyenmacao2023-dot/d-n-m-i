@@ -5537,6 +5537,7 @@ export default {
   'trust.duplicate_post': 'Katulad ng kamakailang post',
   'trust.risk_caution': 'May mga senyales na dapat bantayan',
   'trust.risk_high': 'May babala ng mataas na panganib',
+  'alerts.err.limit': 'Naabot na ang limit ng background alerts',
 };
 
 export const terms = {

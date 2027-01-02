@@ -128,7 +128,7 @@ create function public.group_list(
 ) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with me as (select auth.uid() as id, private.is_admin() as is_admin),
-       q as (select lower(btrim(coalesce(p_q, ''))) as text)
+       q as (select private.fold(btrim(coalesce(p_q, ''))) as text)
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', g.id, 'name', g.name, 'category', g.category, 'area', g.area,
     'description', g.description, 'join_mode', g.join_mode, 'owner_id', g.owner_id,
@@ -143,7 +143,7 @@ language sql stable security definer set search_path = '' as $$
   where (not g.is_hidden or me.is_admin or g.owner_id = me.id)
     and (coalesce(p_category, '') = '' or g.category = p_category)
     and (coalesce(p_area, '') = '' or g.area = p_area)
-    and (q.text = '' or position(q.text in lower(g.name || ' ' || g.description)) > 0)
+    and (q.text = '' or position(q.text in private.fold(g.name || ' ' || g.description)) > 0)
     and (not coalesce(p_mine, false) or (
       me.id is not null and exists (
         select 1 from private.group_members mm

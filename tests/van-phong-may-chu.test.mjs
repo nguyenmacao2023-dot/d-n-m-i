@@ -59,4 +59,33 @@ test('Bảo vệ: tin rủi ro cao bị đánh dấu ngay mà không tốn lư�
   assert.equal(calls.at(-1).body.p_items[0].odd, true);
   assert.ok(calls.at(-1).body.p_items[0].note.length > 5);
 });
+test('rates: sai khóa bị từ chối không gọi mạng ngoài; đúng khóa lấy tỷ giá MOP và gọi rate_alerts_trigger', async () => {
+  reset();
+  const prev = globalThis.fetch;
+  let extHits = 0;
+  try {
+    globalThis.fetch = async (url, init = {}) => {
+      const s = String(url);
+      if (s.includes('open.er-api.com')) {
+        extHits += 1;
+        return Response.json({ result: 'success', base_code: 'MOP', rates: { MOP: 1, VND: 3250, HKD: 0.97, CNY: 0.9, USD: 0.125, PHP: 7.2, IDR: 1950 } });
+      }
+      const name = s.split('?')[0].split('/').pop();
+      calls.push({ name, url: s, headers: init.headers, body: init.body && JSON.parse(init.body) });
+      const got = db[name];
+      return got === undefined ? new Response(null, { status: 204 }) : Response.json(got);
+    };
+    db.rate_alerts_trigger = null;
+    assert.deepEqual(await call({ kind: 'rates' }, { 'x-push-key': 'sai' }), [403, { code: 'denied' }]);
+    assert.equal(extHits, 0);
+    db.rate_alerts_trigger = 2;
+    assert.deepEqual(await call({ kind: 'rates' }, { 'x-push-key': 'k' }), [200, { sent: 2 }]);
+    assert.equal(extHits, 1);
+    assert.equal(calls.at(-1).name, 'rate_alerts_trigger');
+    assert.equal(calls.at(-1).body.p_rates.VND, 3250);
+    assert.equal(calls.at(-1).body.p_rates.PHP, 7.2);
+  } finally {
+    globalThis.fetch = prev;
+  }
+});
 

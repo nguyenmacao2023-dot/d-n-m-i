@@ -10,16 +10,16 @@ Mở Supabase SQL Editor của dự án **staging** (`orxwmpcytgmdqzpwbwqy`), d�
 2. **`supabase/proposals/groups.sql`** — 7 bảng nhóm tương trợ + 16 hàm RPC.
 3. **`supabase/proposals/groups_push.sql`** *(sau `groups.sql`)* — trigger thông báo đẩy xin vào nhóm, duyệt thành viên, nhắc kèo sắp diễn ra trong 2 giờ (tự đăng ký `pg_cron` nếu có).
 4. **`supabase/proposals/saved_searches_smart.sql`** *(sau `salary_unit.sql`)* — mở rộng `private.fits_search` hiểu từ đồng nghĩa Việt–Anh–Trung an toàn (`'pho'` ≠ `'phong'`).
-5. **`supabase/proposals/personal_alerts_push.sql`** — nhắc hạn giấy tờ và mốc tỷ giá nền (opt-in qua thông báo đẩy, 3 bảng riêng tư + 6 hàm RPC + `rate_alerts_trigger`, tự đăng ký `pg_cron` nếu có).
-6. *(Chờ giao diện mức 2 hoàn tất mới chạy)* **`supabase/proposals/bien_ban_phong.sql`** — biên bản nhận phòng chung 2 bên (`bienBanChung`).
+5. **`supabase/proposals/personal_alerts_push.sql`** — nhắc hạn giấy tờ và mốc tỷ giá nền (opt-in qua thông báo đẩy, 3 bảng riêng tư + 6 hàm RPC + `rate_alerts_trigger` + `private.rate_alerts_wake`, mã lỗi giới hạn `CB047`, tự đăng ký `pg_cron` `v17-paper-reminders-sweep` và `v17-rate-alerts-check` nếu có).
+6. *(Chờ giao diện mức 2 hoàn tất mới chạy)* **`supabase/proposals/bien_ban_phong.sql`** — biên bản nhận phòng chung 2 bên (`bienBanChung`), kèm hàm nội bộ `room_records_of_owner` cho `account` dọn kho ảnh `room-records`.
 
 ## 2. Triển khai lại Edge Functions trên Staging
 
 Cài lại đúng 4 hàm sau khi chạy xong SQL:
-- **`account`** — dọn thêm thư mục `personal-pins/<user_id>` khi xóa tài khoản (tự bỏ qua 404/400 nếu chưa tạo bucket).
+- **`account`** — dọn thêm thư mục `personal-pins/<user_id>` và `room-records/<record_id>` (qua `room_records_of_owner`) khi xóa tài khoản (tự bỏ qua 404/PGRST202 nếu chưa chạy SQL).
 - **`push`** — thông báo đẩy nhóm (`group_join_request`, `group_approved`, `group_meetup_soon`) và nhắc hạn/tỷ giá nền (`paper_due_soon`, `rate_target_hit`) đủ 5 ngôn ngữ.
 - **`viet-tin`** — tích hợp chấm điểm rủi ro (`assessListingRisk`) ép `verdict: 'reject'` với tin rủi ro cao.
-- **`van-phong`** — lọc trước tin rủi ro cao ở `guard` bằng luật cứng để tiết kiệm lượt AI.
+- **`van-phong`** — lọc trước tin rủi ro cao ở `guard` bằng luật cứng để tiết kiệm lượt AI; thêm việc `rates` lấy tỷ giá `MOP` và gọi `rate_alerts_trigger`.
 
 ## 3. Thử nghiệm trên Vercel Preview
 

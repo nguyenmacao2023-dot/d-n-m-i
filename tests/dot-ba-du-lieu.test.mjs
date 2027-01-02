@@ -245,9 +245,14 @@ test('nhac-nen.js: fallback cục bộ khi chưa bật cloud hoặc chưa đăng
   assert.equal((await listCloudRateAlerts()).items.length, 1);
   assert.equal((await deleteCloudRateAlert('fx1')).items, true);
   assert.equal((await listCloudRateAlerts()).items.length, 0);
+
+  const { syncBackgroundAlertsToCloud } = await import('../js/services/nhac-nen.js');
+  const synced = await syncBackgroundAlertsToCloud();
+  assert.equal(synced.ok, false);
+  assert.equal(synced.isLocalPreview, true);
 });
 
-test('personal_alerts_push: đủ 3 tệp SQL theo quy chuẩn và đã đăng ký vào run_local.sh', () => {
+test('personal_alerts_push: đủ 3 tệp SQL theo quy chuẩn, CB047, rate_alerts_wake và dot_moi_all trong run_local.sh', async () => {
   const base = new URL('../supabase/proposals/', import.meta.url);
   for (const name of ['personal_alerts_push.sql', 'personal_alerts_push_rollback.sql', 'personal_alerts_push_test.sql']) {
     assert.ok(existsSync(new URL(name, base)), name);
@@ -257,7 +262,10 @@ test('personal_alerts_push: đủ 3 tệp SQL theo quy chuẩn và đã đăng k
   assert.match(sql, /\bcommit;/);
   assert.match(sql, /enable row level security/);
   assert.match(sql, /revoke all on private\.paper_reminders from public, anon, authenticated/);
-  assert.match(sql, /CB040/);
+  assert.match(sql, /CB047/);
+  assert.ok(!sql.includes('CB040'));
+  assert.match(sql, /private\.rate_alerts_wake\(\)/);
+  assert.match(sql, /v17-rate-alerts-check/);
 
   const sqlTest = readFileSync(new URL('personal_alerts_push_test.sql', base), 'utf8');
   assert.ok(!sqlTest.includes('t.khoa()'));
@@ -268,4 +276,8 @@ test('personal_alerts_push: đủ 3 tệp SQL theo quy chuẩn và đã đăng k
 
   const runner = readFileSync(new URL('../supabase/tests/run_local.sh', import.meta.url), 'utf8');
   assert.match(runner, /db=personal_alerts_push;/);
+  assert.match(runner, /db=dot_moi_all;/);
+
+  const adminSrc = readFileSync(new URL('../js/services/admin.js', import.meta.url), 'utf8');
+  assert.match(adminSrc, /export const hideGroup =/);
 });

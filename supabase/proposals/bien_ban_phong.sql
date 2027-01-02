@@ -274,8 +274,16 @@ create policy "room records: parties read" on storage.objects for select to auth
 create policy "room records: parties discard unlocked" on storage.objects for delete to authenticated
   using (bucket_id = 'room-records' and private.room_party((storage.foldername(name))[1]) and not private.room_photo_locked(name));
 
+-- Chỉ máy chủ (hàm account khi xóa tài khoản) lấy danh sách mã biên bản do người dùng lập để xóa thư mục ảnh room-records/<id>.
+create function public.room_records_of_owner(p_owner uuid) returns uuid[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select array_agg(r.id) from private.room_records r where r.owner_id = p_owner), '{}'::uuid[])
+$$;
+
 revoke execute on function private.room_party(text), private.room_locked(uuid, text), private.room_guard(), private.room_can_upload(text), private.room_photo_locked(text) from public, anon, authenticated;
 grant execute on function private.room_party(text), private.room_can_upload(text), private.room_photo_locked(text) to authenticated; -- chính sách của kho ảnh gọi ba hàm này
+revoke execute on function public.room_records_of_owner(uuid) from public, anon, authenticated;
+grant execute on function public.room_records_of_owner(uuid) to service_role;
 revoke execute on function public.room_record_save(uuid, jsonb), public.room_record_item(uuid, text, text, jsonb), public.room_record_item_drop(uuid, text, text), public.room_record_invite(uuid), public.room_record_join(text),
   public.room_record_confirm(uuid, text), public.room_record_get(uuid), public.my_room_records(), public.room_record_delete(uuid) from public, anon, authenticated;
 grant execute on function public.room_record_save(uuid, jsonb), public.room_record_item(uuid, text, text, jsonb), public.room_record_item_drop(uuid, text, text), public.room_record_invite(uuid), public.room_record_join(text),

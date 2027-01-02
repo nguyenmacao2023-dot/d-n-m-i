@@ -5547,6 +5547,7 @@ export default {
   'trust.duplicate_post': 'Mirip dengan postingan terbaru',
   'trust.risk_caution': 'Ada tanda yang perlu diperhatikan',
   'trust.risk_high': 'Ada peringatan risiko tinggi',
+  'alerts.err.limit': 'Sudah mencapai batas pengingat otomatis',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

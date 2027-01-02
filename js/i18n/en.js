@@ -5546,6 +5546,7 @@ export default {
   'trust.duplicate_post': 'Similar to a recent post',
   'trust.risk_caution': 'Has caution signals',
   'trust.risk_high': 'Has high-risk warnings',
+  'alerts.err.limit': 'Reached the limit for background alerts',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

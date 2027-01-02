@@ -151,6 +151,10 @@ reset role;
 delete from auth.users where id = t.id('BT');
 select t.is('bên được mời xóa tài khoản: biên bản và nội dung đã khóa còn nguyên, chỗ của họ trống', (select peer_id is null and locked_in_at is not null from private.room_records where id = t.bb('r'))
   and (select count(*) = 3 from private.room_record_items where record_id = t.bb('r') and phase = 'in') and (select count(*) = 2 from private.room_record_confirms where record_id = t.bb('r')));
+select t.is('room_records_of_owner chỉ mở cho máy chủ và trả đúng mã biên bản của người lập',
+  not has_function_privilege('authenticated', 'public.room_records_of_owner(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.room_records_of_owner(uuid)', 'execute')
+  and t.bb('r') = any(public.room_records_of_owner(t.id('BL'))));
 delete from auth.users where id = t.id('BL');
 select t.is('người lập xóa tài khoản: biên bản, hạng mục, xác nhận mất theo', not exists (select 1 from private.room_records where id = t.bb('r')) and not exists (select 1 from private.room_record_items where record_id = t.bb('r'))
   and not exists (select 1 from private.room_record_confirms where record_id = t.bb('r')));

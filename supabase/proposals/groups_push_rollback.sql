@@ -8,9 +8,14 @@ end $$;
 do $do$
 declare v text := pg_get_functiondef('public.push_job(text,text,uuid)'::regprocedure);
   v_from int := position(E'  elsif p_kind in (''group_join_request''' in v);
-  v_to int := position(E'  elsif p_kind = ''test'' then\n' in v);
+  v_rest text;
+  v_off int;
 begin
-  if v_from > 0 then execute left(v, v_from - 1) || substr(v, v_to); end if;
+  if v_from > 0 then
+    v_rest := substr(v, v_from + 1);
+    v_off := position(E'  elsif p_kind' in v_rest);
+    if v_off > 0 then execute left(v, v_from - 1) || substr(v_rest, v_off); end if;
+  end if;
 end $do$;
 drop trigger if exists group_members_push on private.group_members;
 drop function if exists private.group_member_push(), private.group_meetup_remind();

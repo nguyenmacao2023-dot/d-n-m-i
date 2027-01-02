@@ -180,9 +180,19 @@ async function removeVideos(user: string) {
     if (!gone.ok && gone.status !== 404) throw new Error(`files r2 ${gone.status}`);
   }
 }
+async function removeRoomRecords(user: string) {
+  const found = await call("/rest/v1/rpc/room_records_of_owner", { p_owner: user });
+  if (found.status === 404 || found.data?.code === "PGRST202") return; // database chưa có bien_ban_phong.sql
+  if (!found.ok) throw new Error(`room_records ${found.status}`);
+  if (!Array.isArray(found.data)) return;
+  for (const id of found.data) {
+    if (typeof id === "string" && id) await removeFolder("room-records", id, true);
+  }
+}
 async function removeFiles(user: string) {
   for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) await removeFolder(bucket, user);
   for (const bucket of ["personal-pins"]) await removeFolder(bucket, user, true);
+  await removeRoomRecords(user);
   await removeVideos(user);
 }
 // Cuộc trò chuyện mất ở cả hai phía, nên ảnh, video, tin thoại người kia gửi trong đó cũng không còn ai xem được nữa.

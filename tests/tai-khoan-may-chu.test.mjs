@@ -15,8 +15,11 @@ let change = () => Response.json({ email: 'u@account.invalid' });
 let saved = [];
 let videos = () => Response.json([]);
 let pinBucket = () => Response.json([]);
+let roomRecords = () => Response.json([]);
+let roomBucket = () => Response.json([]);
 let dropped = [];
 let droppedPins = [];
+let droppedRooms = [];
 globalThis.fetch = async (url, o) => {
   const path = String(url).slice('http://db'.length);
   if (path === '/auth/v1/user') return Response.json(who === 200 ? { id: 'toi', email: 'u@account.invalid', app_metadata: { username: 'toi' } } : {}, { status: who });
@@ -25,10 +28,13 @@ globalThis.fetch = async (url, o) => {
   if (path === '/auth/v1/admin/users/toi') return change();
   if (path.startsWith('/auth/v1/token')) return Response.json(grant === 200 ? { access_token: 'tam' } : {}, { status: grant });
   if (path.includes('/rpc/account_throttle')) { keys.push(JSON.parse(o.body).p_key); return Response.json(true); }
+  if (path.includes('/rpc/room_records_of_owner')) return roomRecords();
   if (path.startsWith('/rest/v1/videos')) return videos();
   if (path === '/storage/v1/object/videos') { dropped.push(...JSON.parse(o.body).prefixes); return Response.json([]); }
   if (path === '/storage/v1/object/list/personal-pins') return pinBucket(JSON.parse(o.body));
   if (path === '/storage/v1/object/personal-pins') { droppedPins.push(...JSON.parse(o.body).prefixes); return Response.json([]); }
+  if (path === '/storage/v1/object/list/room-records') return roomBucket(JSON.parse(o.body));
+  if (path === '/storage/v1/object/room-records') { droppedRooms.push(...JSON.parse(o.body).prefixes); return Response.json([]); }
   return Response.json([]);
 };
 await import('../supabase/functions/account/index.ts');
@@ -90,4 +96,20 @@ test('xóa tài khoản dọn kho ảnh personal-pins; chưa tạo bucket (404) 
     pinBucket = () => Response.json({ error: 'Bucket not found' }, { status: 404 });
     assert.equal((await call({ action: 'delete', password: 'dung' })).status, 200);
   } finally { pinBucket = () => Response.json([]); }
+});
+
+test('xóa tài khoản dọn kho ảnh room-records qua room_records_of_owner; chưa có hàm (404/PGRST202) thì vẫn xóa được', async () => {
+  let listed = 0;
+  try {
+    droppedRooms = [];
+    roomRecords = () => Response.json(['rec-1']);
+    roomBucket = () => Response.json((listed++ % 2 === 0) ? [{ name: 'cua-1.jpg', id: 'r1' }] : []);
+    assert.deepEqual(await call({ action: 'delete', password: 'dung' }), { status: 200, body: { deleted: true } });
+    assert.ok(droppedRooms.includes('rec-1/cua-1.jpg'));
+    roomRecords = () => Response.json({ code: 'PGRST202' }, { status: 404 });
+    assert.equal((await call({ action: 'delete', password: 'dung' })).status, 200);
+  } finally {
+    roomRecords = () => Response.json([]);
+    roomBucket = () => Response.json([]);
+  }
 });

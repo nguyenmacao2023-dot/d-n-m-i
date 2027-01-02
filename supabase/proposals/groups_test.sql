@@ -106,6 +106,8 @@ select t.is('GM rút kèo, xóa ghim của mình và rời nhóm được',
   and public.group_meetup_cancel((select v::uuid from gp where k = 'm1')) = true
   and public.group_post_drop((select v::uuid from gp where k = 'post1')) = true
   and public.group_leave((select v::uuid from gp where k = 'g1')) = true);
+select t.is('tìm kiếm nhóm không dấu khớp tên có dấu',
+  exists (select 1 from jsonb_array_elements(public.group_list(p_q => 'nhau')) item where item ->> 'name' = 'Nhậu Taipa cuối tuần'));
 select t.is('người thường không gọi được admin_group_hide',
   t.code(format('select public.admin_group_hide(%L, true)', (select v from gp where k = 'g1'))) = '42501');
 select t.login('GA');

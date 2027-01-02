@@ -66,6 +66,11 @@ select t.is('push_job trả đúng gói rate_target_hit',
     where e.kind = 'rate_target_hit' and e.recipient_id = t.id('PA1')
       and (public.push_job(:'khoa', 'rate_target_hit', e.id) ->> 'type') = 'rate_target_hit'
   ));
+delete from net.sent where body ->> 'kind' = 'rates';
+select private.rate_alerts_wake();
+select t.is('rate_alerts_wake gọi net.http_post với kind=rates khi có mốc tỷ giá đang bật và office_url',
+  not exists (select 1 from private.app_secret where name = 'office_url')
+  or exists (select 1 from net.sent where body ->> 'kind' = 'rates'));
 
 -- 6. Xóa chính chủ thành công.
 select t.login('PA1');
@@ -83,10 +88,12 @@ select t.is('bảng và hàm nội bộ personal_alerts_push khóa kín với an
   and not has_table_privilege('authenticated', 'private.rate_alert_subs', 'select')
   and not has_table_privilege('authenticated', 'private.personal_push_events', 'select')
   and not has_function_privilege('authenticated', 'private.paper_reminders_sweep()', 'execute')
+  and not has_function_privilege('authenticated', 'private.rate_alerts_wake()', 'execute')
   and not has_function_privilege('authenticated', 'public.rate_alerts_trigger(text, jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.save_paper_reminder(jsonb)', 'execute'));
 
 -- Dọn dữ liệu thử.
+delete from net.sent where body ->> 'kind' = 'rates';
 delete from private.personal_push_events where recipient_id in (t.id('PA1'), t.id('PA2'));
 delete from private.paper_reminders where user_id in (t.id('PA1'), t.id('PA2'));
 delete from private.rate_alert_subs where user_id in (t.id('PA1'), t.id('PA2'));

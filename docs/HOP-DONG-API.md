@@ -167,8 +167,10 @@ Tài liệu này là ranh giới làm việc giữa **bên giao diện** và **b
 
 ## 17. Nhắc hạn giấy tờ & mốc tỷ giá nền (opt-in)
 
-- **SQL (chưa áp dụng staging/Production):** `supabase/proposals/personal_alerts_push.sql`, hoàn tác `personal_alerts_push_rollback.sql`, kiểm thử `personal_alerts_push_test.sql`.
-- **Dịch vụ:** `js/services/nhac-nen.js` (`canUseBackgroundAlerts`, `isBackgroundAlertsLocalPreview`, `listCloudPaperReminders`, `saveCloudPaperReminder`, `deleteCloudPaperReminder`, `listCloudRateAlerts`, `saveCloudRateAlert`, `deleteCloudRateAlert`), tự động rơi về dữ liệu cục bộ khi cờ `nhacNen` tắt, chưa đăng nhập hoặc máy chủ chưa chạy SQL.
-- **Thông báo đẩy (`push/index.ts`, đủ 5 ngôn ngữ):** `paper_due_soon` → `#/giay-to` (tag `paper-${ref}`), `rate_target_hit` → `#/ty-gia` (tag `fx-${ref}`). Khóa đồng bộ: `notif.paper_due_soon`, `notif.rate_target_hit`.
+- **SQL (chưa áp dụng staging/Production):** `supabase/proposals/personal_alerts_push.sql` (mã lỗi giới hạn **`CB047`**, `private.rate_alerts_wake()`, lịch `pg_cron` `v17-paper-reminders-sweep` & `v17-rate-alerts-check`), hoàn tác `personal_alerts_push_rollback.sql`, kiểm thử `personal_alerts_push_test.sql`.
+- **Edge Functions:** `van-phong` (`kind: 'rates'` lấy tỷ giá `MOP` và gọi `rate_alerts_trigger`); `account` dọn thêm `room-records/<record_id>` qua `public.room_records_of_owner(uuid)` (chỉ mở cho `service_role`).
+- **Dịch vụ:** `js/services/nhac-nen.js` (`canUseBackgroundAlerts`, `isBackgroundAlertsLocalPreview`, `listCloudPaperReminders`, `saveCloudPaperReminder`, `deleteCloudPaperReminder`, `listCloudRateAlerts`, `saveCloudRateAlert`, `deleteCloudRateAlert`, `syncBackgroundAlertsToCloud`), tự động rơi về dữ liệu cục bộ khi cờ `nhacNen` tắt, chưa đăng nhập hoặc máy chủ chưa chạy SQL; `js/services/admin.js` bổ sung `hideGroup(id, hidden)`.
+- **Tương thích ghim cloud với Sáng nay:** `js/services/personal-map.js` ghi bản tóm tắt nhẹ không ảnh vào `my-pins-cloud-cache` (xóa khi đổi phiên); `js/ui/sang-nay.js` chỉ đọc qua `readStore`.
+- **Thông báo đẩy (`push/index.ts`, đủ 5 ngôn ngữ):** `paper_due_soon` → `#/giay-to` (tag `paper-${ref}`), `rate_target_hit` → `#/ty-gia` (tag `fx-${ref}`). Khóa đồng bộ: `notif.paper_due_soon`, `notif.rate_target_hit`, `alerts.err.limit`.
 
 

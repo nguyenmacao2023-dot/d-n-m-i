@@ -132,6 +132,13 @@ goc=da_du; db=groups; echo "--- $db (chưa áp dụng)"; try_one
 goc=da_du; db=co_groups; fresh; sql -f "$here/proposals/groups.sql"; goc=co_groups; db=groups_push; echo "--- $db (chưa áp dụng)"; try_one; goc=da_du
 # Nhắc hạn giấy tờ và mốc tỷ giá nền (chưa áp dụng ở đâu): chạy thử trên bản da_du.
 goc=da_du; db=personal_alerts_push; echo "--- $db (chưa áp dụng)"; try_one
+echo '--- đợt mới gộp chung: sáu đề xuất trên cùng một database, thử từng bài và hoàn tác ngược'
+dot_moi='personal_pins groups groups_push saved_searches_smart personal_alerts_push bien_ban_phong'
+goc=da_du; db=dot_moi_all; fresh; sql -f "$here/proposals/salary_unit.sql"; shape > "$dir/truoc"
+for f in $dot_moi; do sql -f "$here/proposals/$f.sql"; done
+goc=dot_moi_all; for f in $dot_moi; do db=thu_chung; fresh; check "$here/proposals/${f}_test.sql"; done
+db=dot_moi_all; for f in bien_ban_phong personal_alerts_push saved_searches_smart groups_push groups personal_pins; do sql -f "$here/proposals/${f}_rollback.sql"; done; shape > "$dir/sau"
+if diff "$dir/truoc" "$dir/sau"; then echo 'hoàn tác đợt mới: cấu trúc và quyền y như trước'; else echo 'LỖI: hoàn tác đợt mới chưa sạch'; bad=1; fi
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
