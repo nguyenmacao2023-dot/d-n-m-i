@@ -141,6 +141,6 @@ test('Xem thử: số mẫu có nhóm đủ người, nhóm chưa đủ, khu ph�
   assert.deepEqual(of('xay-dung'), { enough: false, job: 'xay-dung', need: 5 });
   assert.ok(DEMO_PAY.every((r) => r.pay >= PAY_RULES.pay[0] && r.pay <= PAY_RULES.pay[1] && JOBS.includes(r.job) && JOB_AREAS.includes(r.area) && r.userId.startsWith('mau-')));
   const { hasFeature } = await import('../js/core/config.js');
-  assert.equal(hasFeature('luongNghe', 'live'), false);
+  assert.equal(hasFeature('luongNghe', 'live'), true);
   assert.equal(hasFeature('luongNghe', 'staging'), true);
 });

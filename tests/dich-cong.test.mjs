@@ -37,7 +37,7 @@ test('hàm dich-cong: chỉ nhận loại và mã, đọc bằng quyền của k
   assert.match(fn, /await limit\("dich-cong-ca-web", DAILY/);
 });
 
-test('công tắc dichCong đang tắt trên web chính; chữ của nút có đủ năm ngôn ngữ', async () => {
-  assert.match(read('js/core/config.js'), /const LIVE_READY = \{ dichCong: false,/);
+test('công tắc dichCong đã bật trên web chính; chữ của nút có đủ năm ngôn ngữ', async () => {
+  assert.match(read('js/core/config.js'), /const LIVE_READY = \{ dichCong: true,/);
   for (const l of ['vi', 'zh-CN', 'en', 'id', 'tl']) { const d = (await import(`../js/i18n/${l}.js`)).default; for (const k of ['tr.auto.note', 'tr.auto.isOriginal', 'tr.auto.original', 'tr.auto.translated']) assert.ok(d[k], `${l} ${k}`); }
 });

@@ -2,7 +2,7 @@
 
 Sổ tay để làm: mỗi dòng một việc, làm xong gạch đi. Bảng gốc (thứ tự, tác động, vì sao) là mục 1 của [KNOWN_ISSUES.md](KNOWN_ISSUES.md); tệp này chỉ ghi cách làm, cờ nào mở ra tính năng gì, bài thử nào canh và lùi bằng gì.
 
-**Đang ở đâu:** web chính (`main`) chạy tốt với database Production **hiện có**. Không có việc nào gấp; phần dưới đây là tính năng đang bị ẩn bằng cờ `LIVE_READY` (hoặc sửa lỗi nhỏ) mà phải chạy tay trên Supabase.
+**Đang ở đâu (cập nhật 02/01/2027):** đã chạy xong toàn bộ 24 tệp SQL có sẵn trên bản thử lên Production (`oblkqkabncxrkmldsckv`), cài lại đủ Edge Functions (`dich-cong`, `video`, `push`, `dich`, `account`, `sen`, `viet-giup`, `viet-tin`, `van-phong`, `bao-chu`) và bật cả 13 cờ tương ứng trong `LIVE_READY` (`js/core/config.js`). Chi tiết ở [HANDOVER.md](HANDOVER.md). Chỉ còn lại các mục cần `ANTHROPIC_API_KEY` (`chupHieu`, `vietThu`, `thucDon`), `bienBanChung` (giao diện mức 2 chưa viết), secrets Telegram cho `bao-chu`, khóa TURN cho `turn`, và hai cờ giao diện `sauna`/`baoBao` (chủ dự án chọn giữ tắt).
 
 **Máy làm việc không tự chạy được:**
 - Không có `bash`, `docker`, `psql` → `bash supabase/tests/run_local.sh` phải chạy trên máy khác, hoặc để GitHub Actions làm (`.github/workflows/kiem-thu.yml` có sẵn bước đó).

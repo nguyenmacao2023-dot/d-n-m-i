@@ -108,10 +108,10 @@ test('chỉ chỗ làm ăn chưa có chủ mới nhận được: công viên, n
   for (const source of ['store', 'office', 'tour', 'dir', 'night', 'sauna']) assert.equal(canClaim({ source, kind: 'quan-an' }), false, source);
 });
 
-test('cờ: báo cáo tuần bật trên web chính; ngôn ngữ của khách và nhận quán còn tắt cho tới khi chạy SQL', () => {
+test('cờ: báo cáo tuần, ngôn ngữ của khách và nhận quán đã bật trên web chính', () => {
   assert.equal(hasFeature('baoCaoQuan', 'live'), true);
-  assert.equal(hasFeature('ngonNguKhach', 'live'), false);
-  assert.equal(hasFeature('nhanQuan', 'live'), false);
+  assert.equal(hasFeature('ngonNguKhach', 'live'), true);
+  assert.equal(hasFeature('nhanQuan', 'live'), true);
   for (const flag of ['baoCaoQuan', 'ngonNguKhach', 'nhanQuan']) assert.equal(hasFeature(flag, 'staging'), true);
 });
 

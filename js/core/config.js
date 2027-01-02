@@ -38,24 +38,24 @@ export const { name: ENVIRONMENT, url: SUPABASE_URL, key: SUPABASE_KEY } = datab
    viTriNhanh: người gửi Đăng nhanh gắn được vị trí; quick_posts_place.sql, đã chạy trên Production ngày 28/12/2026.
    goiY: gợi ý tin có sẵn cho người đang tìm; hàm push bản mới rồi listing_offers.sql, đã chạy trên Production ngày 28/12/2026.
    phongVien: doi_meo.sql, hàm push, van-phong, sen, viet-tin, viet-giup bản mới (công tắc từng bé và bé Phóng viên). banDoViet: ban_do_viet.sql. quanhDay: quanh_day.sql, rồi ban_do_dong.sql (24 loại, người làm nghề, Đi theo mình). Chạy đúng thứ tự đó; đã chạy trên Production ngày 28/12/2026.
-   anhNoi: anh_noi.sql rồi anh_noi_khoa.sql (bà con gửi ảnh cho nơi trong danh mục, quản trị viên duyệt), chưa chạy trên Production.
+   anhNoi: anh_noi.sql rồi anh_noi_khoa.sql (bà con gửi ảnh cho nơi trong danh mục, quản trị viên duyệt), đã chạy trên Production ngày 02/01/2027.
    sen: sen_chat.sql, hàm sen; chưa có thì trợ lý Sen chỉ có các hướng dẫn soạn sẵn.
-   saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql); chưa có thì ẩn nút và mục Sen nói sai trong Quản trị.
-   giong: giọng riêng của Sen (api/giong); voice_limit.sql. Chưa có thì Sen đọc bằng giọng của điện thoại.
+   saiRoi: nút "Sen nói sai rồi" (sen_wrong.sql), đã chạy trên Production ngày 02/01/2027.
+   giong: giọng riêng của Sen (api/giong); voice_limit.sql, đã chạy trên Production ngày 02/01/2027.
    quanHang: merchant_pages.sql (trang cửa hàng theo nghề, cho nổi trên bản đồ, số liệu), đã chạy trên Production ngày 28/12/2026; boost_4h.sql đổi lượt nổi còn 4 giờ và thêm nút tắt.
-   luongThang: salary_unit.sql (cột pay_month), CHƯA chạy ở đâu. Bật thì Việc làm xếp và lọc theo lương quy về một tháng; tắt thì so thẳng số người đăng ghi, như trước. Chạy SQL trước, bật sau.
-   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên). Chưa chạy ở đâu; chạy trên Production rồi mới bật, để biểu mẫu sửa cửa hàng báo trước đúng điều database sẽ làm.
+   luongThang: salary_unit.sql (cột pay_month), đã chạy trên Production ngày 02/01/2027. Bật thì Việc làm xếp và lọc theo lương quy về một tháng.
+   gioDau: badge_reset.sql (đổi số điện thoại, địa chỉ, ghim, nghề cũng mất dấu xác minh, không chỉ đổi tên), đã chạy trên Production ngày 02/01/2027.
    chupHieu: trang Chụp là hiểu (hàm doc-giay, gửi ảnh giấy tờ thẳng cho Anthropic). vietThu: trang Viết giúp thư (hàm viet-thu). Cả hai cần secret ANTHROPIC_API_KEY và CHƯA cài ở đâu; cài hàm, thử thật, đo giá rồi mới bật. Xem docs/CHUP-LA-HIEU.md.
-   dichCong: tự dịch tin rao, bài viết, bình luận sang ngôn ngữ giao diện của người đọc (hàm dich-cong). Cài hàm trên Production rồi mới bật; tắt thì mọi nội dung hiện bản gốc như cũ.
+   dichCong: tự dịch tin rao, bài viết, bình luận sang ngôn ngữ giao diện của người đọc (hàm dich-cong, dich_cong.sql), đã chạy và cài hàm trên Production ngày 02/01/2027.
    phienDich: trang Nói hộ (#/phien-dich), chạy hoàn toàn trên máy người dùng, không cần database nên bật sẵn.
-   luaDao: trang Kiểm tra lừa đảo (#/kiem-tra-lua-dao); scam_reports.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật; tắt thì ẩn trang, mọi lối vào và mục duyệt trong Quản trị.
+   luaDao: trang Kiểm tra lừa đảo (#/kiem-tra-lua-dao); scam_reports.sql, đã chạy trên Production ngày 02/01/2027.
    quangMoiNgay: trang Tiếng Quảng mỗi ngày (#/tieng-quang-moi-ngay), chạy hoàn toàn trên máy người dùng, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
    thiepSen: trang Thiệp của Sen (#/thiep), vẽ thiệp chúc bằng canvas ngay trên máy, không cần database nên bật sẵn; tắt thì ẩn mọi lối vào.
    sangNay: trang Sáng nay ở Macao (#/sang-nay), gom thời tiết, tỷ giá, hạn giấy tờ, lịch ca, tin mới 24 giờ và ngày lễ bằng luật soạn sẵn trên máy; chỉ dùng dịch vụ đã có, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào. Chưa có thông báo đẩy mỗi sáng.
    thucDon: Thực đơn nhiều thứ tiếng (#/thuc-don, #/cua-hang/:id/thuc-don): cần thuc_don.sql (bảng thuc_don, hàm save_thuc_don, delete_thuc_don) và Edge Function thuc-don (secret ANTHROPIC_API_KEY, tên mô hình trong THUC_DON_MODEL hoặc DOC_GIAY_MODEL, VIET_TIN_MODEL). CHƯA chạy, chưa cài ở đâu; chạy SQL, cài hàm, thử thật rồi mới bật. Tắt thì ẩn trang và mọi lối vào.
    mucTieu: trang Mục tiêu của tôi (#/muc-tieu), sổ ghi các lần gửi tiền về, chỉ lưu trên máy người dùng, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
    macaoCuaToi: trang Macao của tôi (#/macao-cua-toi), gom hạn giấy tờ, lịch ca, ngày lương và mục tiêu đã ghi trên máy, không cần database nên bật sẵn; tắt thì ẩn trang và mọi lối vào. */
-const LIVE_READY = { dichCong: false, dangNhanh: true, vietTin: true, anDanh: false, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: false, saiRoi: false, sauna: false, video: false, anhNoi: false, luongThang: false, gioDau: false, chupHieu: false, vietThu: false, phienDich: true, luaDao: false, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: false, nhanQuan: false, sangNay: true, thucDon: false, mucTieu: true, macaoCuaToi: true, luongNghe: false, bienBanPhong: true, bienBanChung: false, cuoiTuan: true, noiTiengBan: true, noiTieng: false };
+const LIVE_READY = { dichCong: true, dangNhanh: true, vietTin: true, anDanh: true, vietGiup: true, dich: true, sen: true, nhanhTaiKhoan: true, chuyenTin: true, botHoi: true, khoiHoi: true, viTriNhanh: true, goiY: true, phongVien: true, banDoViet: true, quanhDay: true, quanHang: true, giong: true, saiRoi: true, sauna: false, video: true, anhNoi: true, luongThang: true, gioDau: true, chupHieu: false, vietThu: false, phienDich: true, luaDao: true, quangMoiNgay: true, thiepSen: true, baoCaoQuan: true, ngonNguKhach: true, nhanQuan: true, sangNay: true, thucDon: false, mucTieu: true, macaoCuaToi: true, luongNghe: true, bienBanPhong: true, bienBanChung: false, cuoiTuan: true, noiTiengBan: true, noiTieng: true };
 export const hasFeature = (name, env = ENVIRONMENT) => env !== 'live' || LIVE_READY[name] === true;
 /* Bố cục "Sen giúp bạn" (khối riêng để gộp nhánh cho êm). Lối vào trang Chụp là hiểu và Viết giúp thư đi theo cờ chupHieu, vietThu của chính hai trang đó.
    baoBao: băng báo khẩn dưới ô tìm kiếm khi treo bão số 8 trở lên (ui/tin-khan.js), lấy từ cảnh báo thời tiết đang có; cần người thật soát lời dặn rồi mới bật. */
@@ -64,12 +64,12 @@ Object.assign(LIVE_READY, { baoBao: false });
 /* Trang quán làm sẵn và báo cáo tuần: ba cờ cuối của LIVE_READY.
    baoCaoQuan: trang "Quán của bạn tuần này" (#/quan-cua-toi/tuan) cho chủ cửa hàng: lượt xem, bấm gọi, hỏi đường 7 ngày, so với 7 ngày trước, và Sen gợi ý soạn sẵn.
      Chỉ đọc store_stats của merchant_pages.sql (đã có trên Production ngày 28/12/2026) nên bật sẵn.
-   ngonNguKhach: phần "Khách đọc bằng tiếng gì" của trang đó; cần bao_cao_quan.sql (thêm cột langs và hàm log_store_lang), CHƯA chạy ở đâu. Tắt thì trang vẫn đủ ba con số, chỉ thiếu phần này.
-   nhanQuan: nút "Đây là quán của tôi" ở nơi trên bản đồ chưa có chủ, mục duyệt trong Quản trị và tờ mời quán; cần nhan_quan.sql, CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật. */
+   ngonNguKhach: phần "Khách đọc bằng tiếng gì" của trang đó; bao_cao_quan.sql đã chạy trên Production ngày 02/01/2027.
+   nhanQuan: nút "Đây là quán của tôi" ở nơi trên bản đồ chưa có chủ, mục duyệt trong Quản trị và tờ mời quán; nhan_quan.sql đã chạy trên Production ngày 02/01/2027. */
 
 /* Lương thật của nghề mình: cờ cuối của LIVE_READY.
    luongNghe: trang #/luong-nghe (bà con báo ẩn danh lương tháng, trang chỉ hiện khoảng lương của một nghề khi đủ 5 người báo) và mọi lối vào;
-     cần luong_nghe.sql (một bảng kín và bốn hàm), CHƯA chạy ở đâu. Chạy SQL trên Production rồi mới bật; tắt thì ẩn trang và mọi lối vào. Chế độ xem thử chạy bằng số mẫu. */
+     luong_nghe.sql đã chạy trên Production ngày 02/01/2027. */
 
 /* Biên bản nhận phòng bằng ảnh: hai cờ cuối của LIVE_READY.
    bienBanPhong: trang #/bien-ban-phong (mức 1). Biên bản và ảnh chỉ nằm trên máy người dùng (IndexedDB), ảnh xuất ra vẽ bằng canvas; không cần database hay hàm máy chủ nên bật sẵn. Tắt thì ẩn trang và mọi lối vào.
@@ -80,8 +80,7 @@ Object.assign(LIVE_READY, { baoBao: false });
    cuoiTuan: trang "Chủ nhật này làm gì" (#/cuoi-tuan): gợi ý cho ngày nghỉ, gom từ lịch sự kiện, ngày lễ, địa điểm, dự báo thời tiết đã có trên web; ngày nghỉ của người dùng chỉ lưu trên máy.
      Không cần database hay hàm máy chủ mới nên bật sẵn; tắt thì ẩn trang và mọi lối vào.
    noiTiengBan: trang "Nơi nói tiếng của bạn" (#/noi-tieng-ban), phần chạy bằng dữ liệu đã có: tiếng Việt suy từ bản đồ người Việt (cửa hàng trên chợ, nơi bà con mách) và sổ lãnh sự. Bật sẵn; tắt thì ẩn trang và mọi lối vào.
-   noiTieng: "tiếng nói được ở đây" do chủ cửa hàng và người mách tự tick (ô tick trong biểu mẫu cửa hàng và biểu mẫu mách nơi, nhãn các tiếng khác trên trang); cần noi_tieng.sql, CHƯA chạy ở đâu.
-     Chạy SQL trên Production rồi mới bật. Tắt thì trang vẫn chạy, các tiếng chưa có dữ liệu hiện khung "chưa có nơi nào". */
+   noiTieng: "tiếng nói được ở đây" do chủ cửa hàng và người mách tự tick (ô tick trong biểu mẫu cửa hàng và biểu mẫu mách nơi, nhãn các tiếng khác trên trang); noi_tieng.sql đã chạy trên Production ngày 02/01/2027. */
 
 /** Việc làm: xếp và lọc theo lương quy về một tháng, để 45 MOP mỗi giờ không đứng dưới 9.000 MOP mỗi tháng. Cần cột pay_month (salary_unit.sql). */
 export const paysByMonth = (category) => category === 'viec-lam' && hasPayMonth && hasFeature('luongThang');

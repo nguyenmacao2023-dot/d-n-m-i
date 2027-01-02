@@ -214,13 +214,13 @@ test('lời dịch lãnh sự: bản tiếng Việt đúng từng chữ với s�
 });
 
 /* ---- Cờ, đường vào, đề xuất database ---- */
-test('cờ: cuoiTuan và noiTiengBan bật trên web chính, noiTieng tắt cho tới khi chạy noi_tieng.sql; hai trang đi theo cờ', () => {
+test('cờ: cuoiTuan, noiTiengBan và noiTieng đã bật trên web chính; hai trang đi theo cờ', () => {
   assert.equal(hasFeature('cuoiTuan', 'live'), true);
   assert.equal(hasFeature('noiTiengBan', 'live'), true);
-  assert.equal(hasFeature('noiTieng', 'live'), false);
+  assert.equal(hasFeature('noiTieng', 'live'), true);
   const config = read('js/core/config.js');
-  assert.match(config, /cuoiTuan: true, noiTiengBan: true, noiTieng: false[ ,]/, 'hai cờ mở, một cờ tắt');
-  assert.match(config, /noiTieng: .*noi_tieng\.sql, CHƯA chạy ở đâu/);
+  assert.match(config, /cuoiTuan: true, noiTiengBan: true, noiTieng: true[ ,]/, 'cả ba cờ đã mở');
+  assert.match(config, /noiTieng: .*noi_tieng\.sql đã chạy trên Production/);
   const main = read('js/main.js');
   assert.ok(main.includes("if (hasFeature('cuoiTuan')) route('/cuoi-tuan', later('./pages/cuoi-tuan.js', 'weekendPage'));"));
   assert.ok(main.includes("if (hasFeature('noiTiengBan')) route('/noi-tieng-ban', later('./pages/noi-tieng.js', 'tonguesPage'));"));

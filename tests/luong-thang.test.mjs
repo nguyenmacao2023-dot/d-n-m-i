@@ -57,13 +57,12 @@ test('ba nơi ghi hệ số phải khớp nhau: js/core/pay.js, tệp SQL đề 
   assert.match(read('./trinh-duyet/may-chu-gia.mjs'), /\{ 'giờ': 208, 'ngày': 26, 'tuần': 52 \/ 12 \}\[r\.category_data\?\.payPer\] \?\? 1/);
   assert.deepEqual([PAY_MONTH['giờ'], PAY_MONTH['ngày'], PAY_MONTH['tuần'], PAY_MONTH['tháng']], [208, 26, 52 / 12, 1]);
 });
-test('web chính chưa chạy salary_unit.sql: cờ luongThang đang tắt, không hỏi cột pay_month ở đâu cả, sắp xếp và lọc y như trước', () => {
-  assert.match(read('../js/core/config.js'), /luongThang: false/, 'chạy SQL trên Production rồi mới đổi cờ; khi đó sửa bài thử này theo');
+test('web chính đã chạy salary_unit.sql: cờ luongThang đang bật, Việc làm xếp và lọc theo pay_month', () => {
+  assert.match(read('../js/core/config.js'), /luongThang: true/);
   const r = run('d-n-m-i-tau.vercel.app');
-  assert.deepEqual(r.on, [false, false, false]);
-  assert.deepEqual([r.up.order, r.down.order], [OLD.up, OLD.down]);
-  assert.deepEqual([r.range.price, r.range.month], [['gte.9200', 'lte.12000'], []]);
-  assert.ok(!JSON.stringify(r).includes('pay_month') && !JSON.stringify(r).includes('payMonth'), JSON.stringify(r));
+  assert.deepEqual(r.on, [true, false, false]);
+  assert.deepEqual([r.up.order, r.down.order], ['price_group.asc,pay_month.asc,published_at.desc,id', 'price_group.asc,pay_month.desc,published_at.desc,id']);
+  assert.deepEqual([r.range.price, r.range.month], [[], ['gte.9200', 'lte.12000']]);
 });
 test('bản thử (cờ bật): Việc làm xếp theo pay_month; khoảng lương so theo tháng, trừ khi đã chọn "Lương tính theo"; danh mục khác không đổi', () => {
   const r = run('localhost');

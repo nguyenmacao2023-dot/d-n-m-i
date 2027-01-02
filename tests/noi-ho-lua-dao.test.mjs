@@ -81,9 +81,9 @@ test('Xem thử: số mẫu rõ ràng là số giả, có cả số dưới ngư
   assert.equal(scamVerdict(await check('+85366123456')).warned, false);
 });
 
-test('cờ: Nói hộ bật sẵn, Kiểm tra lừa đảo chờ database', async () => {
+test('cờ: Nói hộ và Kiểm tra lừa đảo đã bật trên web chính', async () => {
   const { hasFeature } = await import('../js/core/config.js');
   assert.equal(hasFeature('phienDich', 'live'), true);
-  assert.equal(hasFeature('luaDao', 'live'), false);
+  assert.equal(hasFeature('luaDao', 'live'), true);
   assert.equal(hasFeature('luaDao', 'staging'), true);
 });
