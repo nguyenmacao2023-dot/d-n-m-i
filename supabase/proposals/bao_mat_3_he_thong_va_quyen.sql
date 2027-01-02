@@ -570,7 +570,7 @@ alter table private.push_devices
   add constraint push_endpoint_known
   check (
     char_length(endpoint) <= 1000
-    and endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9-]+\.push\.services\.mozilla\.com)/[^\s]{1,950}$'
+    and endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9-]+\.push\.services\.mozilla\.com)/[^\s]+$'
   );
 
 create or replace function public.save_push_device(p_endpoint text, p_p256dh text, p_auth text, p_lang text)
@@ -718,6 +718,10 @@ $$;
 revoke all on function private.drop_anon_content() from public, anon, authenticated;
 revoke all on function private.drop_anon_listing() from public, anon, authenticated;
 revoke all on function private.guard_anon_listing() from public, anon, authenticated;
+revoke all on function private.drop_shot_path() from public, anon, authenticated;
+revoke all on function private.keep_last_admin() from public, anon, authenticated;
+revoke all on function private.limit_blocks() from public, anon, authenticated;
+revoke all on function private.limit_favorites() from public, anon, authenticated;
 revoke all on function private.fold(text) from public;
 grant execute on function private.fold(text) to anon, authenticated;
 revoke all on function private.mine_anon(text, uuid) from public;
