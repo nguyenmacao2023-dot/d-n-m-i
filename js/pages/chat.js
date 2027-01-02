@@ -43,11 +43,12 @@ export async function inboxPage(params, query = {}) {
     const talks = items.filter((c) => c.state !== 'request');
     const words = fold(q.trim());
     const shown = words ? talks.filter((c) => fold(`${c.otherName} ${c.title} ${c.lastBody}`).includes(words)) : talks;
+    const talkSlices = talks.slice(0, 5);
     const talkIds = new Set(talks.map((c) => c.otherId));
-    const extraFriends = (myFriends?.friends ?? []).filter((f) => !talkIds.has(f.id)).slice(0, 5);
-    const hasRings = !showRequests && (talks.length > 0 || extraFriends.length > 0);
+    const extraFriends = (myFriends?.friends ?? []).filter((f) => !talkIds.has(f.id)).slice(0, Math.max(0, 5 - talkSlices.length));
+    const hasRings = !showRequests && (talkSlices.length > 0 || extraFriends.length > 0);
     return { asks: !showRequests && (asks.length > 0 || talks.length > 0) && html`<a class="tl-row inbox-asks" href="#/tai-khoan/tin-nhan?muc=yeu-cau">${icon('m-people')}<span>${t('chat.requests')}</span>${asks.length > 0 && html`<b aria-label="${t('chat.requestsN', { n: asks.length })}">${asks.length}</b>`}${icon('chevron-right')}</a>`,
-      rings: hasRings && html`<nav class="rings" aria-label="${t('chat.quick')}">${talks.slice(0, 5).map((c) => html`<a href="#/tro-chuyen/${c.id}"><span class="ring">${avatar(c.otherName, '', c.otherAvatar)}</span><b>${c.otherName}</b></a>`)}${extraFriends.map((f) => html`<button type="button" data-action="chat" data-user="${f.id}"><span class="ring">${avatar(f.displayName, '', f.avatar)}</span><b>${f.displayName}</b></button>`)}</nav>`,
+      rings: hasRings && html`<nav class="rings" aria-label="${t('chat.quick')}">${talkSlices.map((c) => html`<a href="#/tro-chuyen/${c.id}"><span class="ring">${avatar(c.otherName, '', c.otherAvatar)}</span><b>${c.otherName}</b></a>`)}${extraFriends.map((f) => html`<button type="button" data-action="chat" data-user="${f.id}"><span class="ring">${avatar(f.displayName, '', f.avatar)}</span><b>${f.displayName}</b></button>`)}</nav>`,
       list: showRequests ? requestList(asks) : words && !shown.length ? html`<p class="muted chat-none">${t('chat.noMatch', { q: q.trim() })}</p>` : inboxList(shown), canSearch: !showRequests && talks.length > 0 };
   };
   const first = view();

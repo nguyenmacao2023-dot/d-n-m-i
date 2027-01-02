@@ -10,7 +10,6 @@ import { getUser, renewRecoveryCode, AuthRequiredError, isDeviceAccount } from '
 import { getPerson, getMyProfile, updateMyProfile, listFollowedPeople, listMyPosts, listMyReports } from '../services/social.js';
 import { countIncomingRequests } from '../services/friends.js';
 import { COVER_PRESETS, PROFILE_LANGS, isPresetCover, presetCoverValue } from '../core/ho-so.js';
-import { civicPhoto } from '../data/civic-photos.js';
 import { REPORT_REASONS, LIMITS } from '../services/rules.js';
 import { changePassword, isRecovering } from '../services/supabase.js';
 import { passwordErrors } from '../services/rules.js';

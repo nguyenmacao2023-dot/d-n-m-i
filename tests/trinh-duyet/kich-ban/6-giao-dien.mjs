@@ -24,9 +24,6 @@ function furnish(x) {
   const lan = s.db.profiles.find((p) => p.id === WHO.lan);
   if (lan) Object.assign(lan, { cover_url: 'preset:dd-hop-sai-van', home_area: 'taipa', hometown: 'Nghệ An', job_field: 'Khách sạn', languages: ['vi', 'yue'] });
   s.db.friend_codes.push({ user_id: WHO.hoa, code: 'MCVN2727AB', created_at: new Date().toISOString() });
-  s.rpc('friend_send', { p_user: WHO.lan, p_note: 'Chào Lan!' }, WHO.minh);
-  s.rpc('friend_respond', { p_user: WHO.minh, p_accept: true }, WHO.lan);
-  s.rpc('friend_send', { p_user: WHO.lan, p_note: 'Mình cũng ở Taipa, kết bạn nha!' }, WHO.hoa);
   const near = s.rpc('near_put', { p: { mood: 'nhau', body: 'Trên bar vui lắm, anh em lên đây chơi', lat: 22.1973, lng: 113.5425, all: true, hours: 2 } }, WHO.quan);
   s.rpc('near_say', { p_id: near, p_kind: 'note', p_body: 'Vừa gọi thêm đĩa mồi', p_zone: 'Ba Đèn' }, WHO.quan); s.rpc('near_say', { p_id: near, p_kind: 'reply', p_body: 'Đợi mình với nhé' }, WHO.hoa);
   s.rpc('suggest_spot', { p_id: '00000000-0000-4000-8000-000000000791', p_data: { name: 'Bếp cô Ba', kind: 'do-san', area: 'peninsula', address: '', about: 'Cơm hộp', latitude: 22.1972, longitude: 113.5432 } }, WHO.lan);
@@ -42,6 +39,9 @@ function furnish(x) {
   s.insert('store_follows', { user_id: WHO.lan, store_id: STORE }, WHO.lan);
   s.insert('user_follows', { follower_id: WHO.minh, following_id: WHO.lan }, WHO.minh);
   s.insert('reports', { reporter_id: WHO.lan, target_type: 'listing', target_id: TIN.pho, reason: 'spam', details: 'Chi tiết' }, WHO.lan);
+  s.rpc('friend_send', { p_user: WHO.lan, p_note: 'Chào Lan!' }, WHO.minh);
+  s.rpc('friend_respond', { p_user: WHO.minh, p_accept: true }, WHO.lan);
+  s.rpc('friend_send', { p_user: WHO.lan, p_note: 'Mình cũng ở Taipa, kết bạn nha!' }, WHO.hoa);
   return c;
 }
 async function tour(x, page, list, measure) {

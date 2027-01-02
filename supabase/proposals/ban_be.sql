@@ -386,7 +386,7 @@ language sql stable security definer set search_path = '' as $$
     from private.friendships f
     where auth.uid() is not null and f.status = 'accepted' and (f.low = auth.uid() or f.high = auth.uid())
   ), targets as (
-    select distinct u as uid from unnest(coalesce(p_users, '{}'::uuid[])[1:50]) u where u is not null and u <> auth.uid()
+    select distinct u as uid from unnest((coalesce(p_users, '{}'::uuid[]))[1:50]) u where u is not null and u <> auth.uid()
   )
   select coalesce(jsonb_object_agg(t.uid::text, jsonb_build_object(
     'is_friend', exists (select 1 from me_friends m where m.fid = t.uid) and not private.is_blocked(auth.uid(), t.uid),

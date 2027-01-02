@@ -433,7 +433,7 @@
 .friend-tabs { top: 60px; margin-bottom: 0; }
 .friend-find { margin: 0; }
 .friend-row { display: flex; align-items: center; gap: 12px; }
-.friend-row-acts { display: flex; align-items: center; gap: 4px; flex: none; }
+.friend-row-acts { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; flex: none; }
 .friend-req-list { display: grid; gap: 10px; }
 .friend-req-card { display: grid; gap: 10px; padding: 14px; }
 .friend-req-head { display: flex; align-items: center; gap: 12px; }
