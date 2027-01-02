@@ -3,8 +3,8 @@ begin;
 
 do $$
 begin
-  if to_regclass('cron.job') is not null and exists (select 1 from cron.job where jobname = 'v17-db-housekeeping') then
-    perform cron.unschedule('v17-db-housekeeping');
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.unschedule(jobname) from cron.job where jobname = 'v17-db-housekeeping';
   end if;
 end $$;
 drop function if exists private.db_housekeeping();
