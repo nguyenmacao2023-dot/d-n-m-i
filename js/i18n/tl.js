@@ -5287,6 +5287,35 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Ilagay ang pangalan ng lugar na ito',
+  // ---- Giao diện Sứ Ngọc & Đỏ Son ----
+  'hm.short': 'Mapa Viet',
+  'feed.quickPhoto': 'Larawan/Video',
+  'feed.quickAsk': 'Magtanong',
+  'feed.quickSell': 'Mabilis mag-post',
+  'post.aiBannerTitle': 'May screenshot ng Facebook?',
+  'post.aiBannerText': 'Magpadala ng larawan o mag-paste ng text para punan ng AI ang form',
+  'live.safety': 'Papeles at Kaligtasan',
+  'live.comm': 'Wika at Sen',
+  'live.senTitle': 'Katulong na Sen',
+  'live.senDesc': 'Magtanong tungkol sa buhay sa Macao, magbasa ng dokumento, gumawa ng liham, o sundan ang gabay.',
+  'live.senAll': 'Lahat ng tulong ni Sen',
+  'me.adminHub': 'Pamamahala',
+  'me.adminHubDesc': 'Suriin ang mga post, ulat, at awtomatikong katulong',
+  'me.shopHub': 'Aking tindahan',
+  'me.shopHubDesc': 'I-update ang tindahan, 4h boost, at lingguhang ulat',
+  'me.activity': 'Aktibidad at Gamit',
+  'me.appGroup': 'Account at Iba pa',
+  'store.secBasic': '1. Pangunahing info at Lokasyon',
+  'store.secMedia': '2. Larawan at Oras ng bukas',
+  'store.secContact': '3. Kontak at Wika',
+  'admin.kpiQuick': 'Naghihintay na post',
+  'admin.kpiSafety': 'Ulat at Scam',
+  'admin.kpiShop': 'Tindahan at Lugar',
+  'admin.kpiSen': 'Tama ni Sen',
+  'admin.allClear': 'Maayos lahat',
+  'admin.pendingTotal': '{n} kailangang suriin',
+  'admin.autoTitle': 'Awtomatikong katulong',
+  'admin.autoDesc': 'I-toggle dito o buksan ang opisina ng pusa para sa detalye',
 };
 
 export const terms = {

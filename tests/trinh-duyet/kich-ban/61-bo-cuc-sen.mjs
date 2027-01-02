@@ -6,12 +6,12 @@ const tiles = (page, box) => page.locator(`#main ${box} [data-sen-tile]`).evalua
 const fab = (page) => page.locator('#nav .nav-post').count();
 
 export default [
-  ['bấm mèo mở bảng Sen giúp gì: đủ năm việc, đi đúng trang, không còn bong bóng chào', async (x) => {
-    const page = await x.open('#/', { user: WHO.minh, store: { quiet: 0 } });
-    await page.locator('.sen-pet').waitFor();
-    await page.waitForTimeout(1500);
+  ['mở bảng Sen giúp gì từ Tiện ích Macao: đủ năm việc, đi đúng trang, không còn mèo nổi che màn hình', async (x) => {
+    const page = await x.open('#/song-o-macao', { user: WHO.minh, store: { quiet: 0 } });
+    await page.locator('#main .cvm-sen-card').waitFor();
+    x.same(await page.locator('.sen-pet:visible').count(), 0, 'Mèo nổi không che màn hình dạo xem nữa');
     x.same(await page.locator('.sen-bubble:visible').count(), 0, 'Mèo không tự bật bong bóng chào nữa');
-    await page.click('.sen-pet');
+    await page.click('#main [data-sen-do=menu]');
     await page.locator('#sheet[open] .sen-row').first().waitFor();
     x.same(await page.locator('#sheet h2').innerText(), x.t('sg.ask'), 'Tên bảng');
     x.ok(await page.locator('#sheet h2 img[src$="sen-chao.svg"]').count(), 'Bảng phải có hình mèo Sen');
@@ -23,56 +23,33 @@ export default [
     await page.waitForFunction(() => location.hash === '#/phien-dich');
     await page.locator('#main h1').waitFor();
     await x.until(async () => await page.locator('#sheet[open]').count() === 0, 'Sang trang thì bảng phải đóng');
-    // Việc mèo tự làm: bấm Hỏi Sen mở khung trò chuyện như trước.
-    await page.click('.sen-pet');
-    await page.click('#sheet [data-sen=talk]');
+    await x.go(page, '#/song-o-macao');
+    await page.click('#main [data-sen-do=talk]');
     await page.locator('#sheet .sen-stage').waitFor();
   }],
-  ['web chính: việc chưa bật cờ thì ẩn ở bảng, ở trang Chợ và ở Đời sống; xem thử thì thấy đủ', async (x) => {
-    const page = await x.open('#/', { host: LIVE, user: WHO.minh });
-    await page.locator('#main .big-tiles').waitFor();
-    x.same(await tiles(page, '.sen-giup'), ['dich', 'talk', 'post'], 'Việc mới chưa bật: khối còn Nói hộ, Hỏi Sen và Sen viết tin');
-    x.same(await page.locator('#main .qk.is-sen').count(), 0, 'Thẻ Đăng tin cùng Sen đã bỏ');
-    await page.click('.sen-pet');
+  ['web chính: việc chưa bật cờ thì ẩn ở bảng Sen và ở Tiện ích Macao', async (x) => {
+    const page = await x.open('#/song-o-macao', { host: LIVE, user: WHO.minh });
+    await page.locator('#main .cvm-sen-card').waitFor();
+    await page.click('#main [data-sen-do=menu]');
     await page.locator('#sheet[open] .sen-row').first().waitFor();
     x.same(await page.locator('#sheet .sen-row').evaluateAll((all) => all.map((e) => e.dataset.sen).filter((k) => ['chup', 'thu'].includes(k))), [], 'Việc chưa bật cờ lọt vào bảng');
     x.ok(await page.locator('#sheet [data-sen=talk]').count(), 'Hỏi Sen luôn có');
     await page.keyboard.press('Escape');
-    await x.go(page, '#/song-o-macao');
-    x.same(await tiles(page, '.gem-group'), ['dich'], 'Đời sống: chỉ có Nói hộ, việc chưa bật cờ thì ẩn');
-    const demo = await x.open('#/', { host: LIVE, store: { demo: true, session: 'demo-user' } });
-    await demo.locator('#main .sen-giup').waitFor();
-    x.same(await tiles(demo, '.sen-giup'), ['chup', 'thu', 'dich', 'talk'], 'Xem thử: đủ bốn ô');
-    x.same(await demo.locator('#main [data-urgent]').count(), 0, 'Xem thử không tự hiện băng báo khẩn');
+    x.same(await tiles(page, '.gem-group'), ['dich'], 'Tiện ích: chỉ có Nói hộ, việc chưa bật cờ thì ẩn');
   }],
-  ['trang Chợ: khối Sen giúp bạn ngay dưới ba ô lớn, bốn ô, bấm Hỏi Sen mở trò chuyện', async (x) => {
+  ['trang Chợ: thanh dưới 5 nút tích hợp, không có tin khẩn thì không chiếm chỗ', async (x) => {
     const page = await x.open('#/', { user: WHO.minh, width: 360 });
-    await page.locator('#main .sen-giup').waitFor();
-    x.same(await tiles(page, '.sen-giup'), ['chup', 'thu', 'dich', 'talk'], 'Bốn ô');
-    const order = await page.evaluate(() => ['.big-tiles', '.sen-giup', '.home-map'].map((s) => Math.round(document.querySelector(`#main ${s}`).getBoundingClientRect().top)));
-    x.ok(order[0] < order[1] && order[1] < order[2], `Thứ tự: ${order}`);
-    x.ok(await page.locator('#main .sen-giup h2 img[src$="sen-chao.svg"]').count(), 'Khối phải có hình mèo Sen');
-    const small = await page.locator('#main .sen-giup :is(a, button)').evaluateAll((all) => all.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44 || parseFloat(getComputedStyle(e.querySelector('b')).fontSize) < 14; }).length);
-    x.same(small, 0, 'Ô nhỏ hơn 44 px hoặc chữ dưới 14 px');
+    await page.locator('#main .cvm-cat-card').waitFor();
     x.same(await page.locator('#main .tl-khan').evaluate((e) => [e.childElementCount, e.getBoundingClientRect().height]), [0, 0], 'Không có tin khẩn thì băng không chiếm chỗ');
-    await page.click('#main .sen-giup [data-sen-do=talk]');
-    await page.locator('#sheet .sen-stage').waitFor();
+    x.same(await fab(page), 1, 'Nút + Đăng nằm cố định trong thanh dưới');
   }],
-  ['nút Đăng nổi còn ở trang Chợ, danh mục, danh sách Mua bán; Đời sống, Tôi, Tất cả chức năng, danh sách cửa hàng thì không', async (x) => {
-    const page = await x.open('#/', { user: WHO.minh });
-    for (const [hash, want] of [['#/', 1], ['#/danh-muc/thanh-ly', 1], ['#/kham-pha?tab=mua-ban', 1], ['#/song-o-macao', 0], ['#/tai-khoan', 0], ['#/danh-muc', 0], ['#/cua-hang', 0], ['#/tuan-dau', 0], ['#/lich-ca', 0]]) {
-      await x.go(page, hash);
-      x.same(await fab(page), want, `Nút Đăng nổi ở ${hash}`);
-    }
-  }],
-  ['Đời sống: tên nhóm mới, có Lịch ca và ba việc Sen giúp, vẫn còn thẻ thời tiết; Tất cả chức năng có đủ', async (x) => {
+  ['Tiện ích Macao: đủ 4 nhóm mới, có Lịch ca, Kiểm tra lừa đảo, Trợ lý Sen và thẻ thời tiết', async (x) => {
     const page = await x.open('#/song-o-macao', { user: WHO.minh });
     await page.locator('#main .gem-group').first().waitFor();
-    x.same(await page.locator('#main .gem-group h2').allInnerTexts(), [x.t('live.money'), x.t('live.go'), x.t('live.papers')], 'Tên ba nhóm');
-    x.same([x.t('live.money'), x.t('live.papers')], ['Tiền và công việc', 'Giấy tờ và pháp luật'], 'Tên nhóm tiếng Việt');
+    x.same(await page.locator('#main .gem-group h2').allInnerTexts(), [x.t('live.money'), x.t('live.go'), x.t('live.safety'), x.t('live.comm')], 'Tên 4 nhóm');
     x.ok(await page.locator('#main .city').count(), 'Thẻ thời tiết');
     x.ok(await page.locator('#main .gem-group').first().locator('a[href="#/lich-ca"]').count(), 'Lịch ca ở nhóm Tiền và công việc');
-    x.same(await tiles(page, '.gem-group:last-of-type'), ['chup', 'thu', 'dich'], 'Ba việc Sen giúp ở nhóm giấy tờ');
+    x.ok(await page.locator('#main .cvm-sen-card').count(), 'Thẻ Trợ lý Sen');
     x.same(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Tràn ngang');
     await x.go(page, '#/danh-muc');
     for (const href of ['#/lich-ca', '#/tuan-dau', '#/chup-la-hieu', '#/viet-thu', '#/phien-dich']) x.ok(await page.locator(`#main a.func[href="${href}"]`).count(), `Tất cả chức năng thiếu ${href}`);
@@ -83,17 +60,17 @@ export default [
     const now = () => new Date(Date.now() - 60000).toISOString();
     const weather = (code) => ({ observedAt: now(), readAt: now(), temp: 21, humidity: 78, wind: 12, windDir: null, station: 'Taipa Grande', sky: null, warnings: code ? [{ kind: 'typhoon', code, text: { en: `Signal No. ${code}` } }] : [], unread: [], forecast: { issuedAt: now(), days: [] } });
     for (const [code, want] of [['8NE', 1], ['3', 0], ['', 0]]) {
-      const page = await x.open('#/tuan-dau', { user: WHO.minh }); // trang này không gọi thời tiết: đặt câu trả lời giả xong mới sang trang Chợ
+      const page = await x.open('#/tuan-dau', { user: WHO.minh });
       await page.route('**/api/weather*', (route) => route.fulfill({ json: weather(code) }));
       await x.go(page, '#/');
-      await page.locator('#main .big-tiles').waitFor();
+      await page.locator('#main .cvm-cat-card').waitFor();
       if (want) {
         const band = page.locator('#main a[data-urgent]');
         await band.waitFor();
         x.ok((await band.innerText()).includes(x.t('khan.storm', { n: 8 })), await band.innerText());
         x.same(await band.getAttribute('href'), '#/phap-luat/bao-so-8-di-lam', 'Đích của băng');
-        const at = await page.evaluate(() => ['.searchbar', '[data-urgent]', '.big-tiles'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top));
-        x.ok(at[0] < at[1] && at[1] < at[2], `Băng phải nằm giữa ô tìm kiếm và ba ô lớn: ${at.map(Math.round)}`);
+        const at = await page.evaluate(() => ['.searchbar', '[data-urgent]', '.cvm-cat-card'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top));
+        x.ok(at[0] < at[1] && at[1] < at[2], `Băng phải nằm giữa ô tìm kiếm và lưới danh mục: ${at.map(Math.round)}`);
       } else { await page.waitForTimeout(600); x.same(await page.locator('#main [data-urgent]').count(), 0, `Tín hiệu ${code || 'không có'}`); }
     }
   }],

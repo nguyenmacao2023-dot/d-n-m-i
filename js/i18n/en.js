@@ -5296,6 +5296,35 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Enter a name for this place',
+  // ---- Giao diện Sứ Ngọc & Đỏ Son ----
+  'hm.short': 'Viet Map',
+  'feed.quickPhoto': 'Photo/Video',
+  'feed.quickAsk': 'Ask Q&A',
+  'feed.quickSell': 'Quick Post',
+  'post.aiBannerTitle': 'Have a Facebook screenshot?',
+  'post.aiBannerText': 'Send a photo or paste text so AI fills the form for you',
+  'live.safety': 'Papers & Safety',
+  'live.comm': 'Language & Sen',
+  'live.senTitle': 'Sen Assistant',
+  'live.senDesc': 'Ask about life in Macao, read documents, draft letters, or follow step-by-step guides.',
+  'live.senAll': 'All Sen tools',
+  'me.adminHub': 'Operations',
+  'me.adminHubDesc': 'Review listings, handle reports, and control auto assistants',
+  'me.shopHub': 'My Shop',
+  'me.shopHubDesc': 'Update shop info, 4h boost, and weekly stats',
+  'me.activity': 'Activity & Tools',
+  'me.appGroup': 'Account & More',
+  'store.secBasic': '1. Basic info & Location',
+  'store.secMedia': '2. Photos & Opening hours',
+  'store.secContact': '3. Contact & Languages',
+  'admin.kpiQuick': 'Pending posts',
+  'admin.kpiSafety': 'Reports & Scams',
+  'admin.kpiShop': 'Shops & Places',
+  'admin.kpiSen': 'Sen fixes',
+  'admin.allClear': 'All clear',
+  'admin.pendingTotal': '{n} items to review',
+  'admin.autoTitle': 'Auto assistants',
+  'admin.autoDesc': 'Toggle quickly here or open the cat office for details',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

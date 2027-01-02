@@ -10,7 +10,9 @@ import { getStore, listMyStores, saveStore } from '../services/marketplace.js';
 import { tonguesOf, saveTongues } from '../services/noi-tieng.js';
 import { tongueTicks, readTicks } from '../ui/noi-tieng.js';
 import { validateStore, readPin, LIMITS, STORE_TYPES, STORE_LINKS } from '../services/rules.js';
+import { formatDateTime, macaoToday } from '../core/format.js';
 import { hasWeekReport } from '../services/quan.js';
+import { weekStats } from '../services/shops.js';
 import { menuOn } from '../services/thuc-don.js';
 import { openLogin } from '../ui/auth.js';
 import { icon } from '../ui/icons.js';
@@ -34,10 +36,29 @@ export async function myStoresPage() {
   if (!getUser()) return page(guestState(t('store.guest')));
   const [stores, can] = await Promise.all([listMyStores(), allowed()]);
   if (!stores.length) return page(can ? emptyState({ iconName: 'store', title: t('store.none'), text: t('store.noneText'), action: html`<a class="btn btn-primary" href="#/mo-cua-hang">${t('store.open')}</a>` }) : onlyMerchants());
-  return page(html`<div class="row-list">${stores.map((s) => html`<div class="managed"><article class="store-row">${storeAvatar(s)}
-      <div class="store-row-body"><h2><a class="stretched" href="#/cua-hang/${s.id}">${storeName(s)}</a></h2><p>${term(s.storeType)}${s.isOpen !== null && ' · '}${openState(s)}</p></div></article>
+  const weeks = await Promise.all(stores.map((s) => (hasShops && !s.isHidden ? weekStats(s.id).catch(() => null) : null)));
+  return page(html`<div class="cvm-merchant-list">${stores.map((s, i) => {
+    const w = weeks[i];
+    const canBoost = hasShops && !s.isHidden && s.isVerified;
+    const boostReady = canBoost && !s.boostUntil && s.boostDay !== macaoToday() && (s.hasMap || s.areaOnly);
+    return html`<section class="cvm-merchant-card managed">
+      <div class="cvm-merchant-head">${storeAvatar(s)}<div><h2><a href="#/cua-hang/${s.id}">${storeName(s)}</a></h2><p>${term(s.storeType)}${s.isOpen !== null && ' · '}${openState(s)}</p></div><a class="text-btn" href="#/cua-hang/${s.id}">${icon('chevron-right')}</a></div>
       ${s.isHidden && notice(t('store.hidden'))}
-      <div class="managed-actions is-grid"><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}${!s.isHidden && hasWeekReport() && html`<a class="btn btn-small btn-quiet" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('sparkles')}${t('bq.link')}</a>`}${!s.isHidden && menuOn() && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}${t('tdon.short')}</a>`}</div></div>`)}</div>
+      ${canBoost && html`<div class="cvm-boost-bar"><div><b>${icon('sparkles')} ${t('shop.boost.title')}</b><small>${s.boostUntil ? t('shop.boost.until', { time: formatDateTime(s.boostUntil) }) : s.boostDay === macaoToday() ? t('shop.boost.none') : t('shop.boost.text')}</small></div>
+        ${s.boostUntil ? html`<button class="btn btn-small btn-quiet is-danger" type="button" data-action="unboost" data-id="${s.id}">${t('shop.boost.off')}</button>`
+          : boostReady ? html`<button class="btn btn-small btn-primary" type="button" data-action="boost" data-id="${s.id}">${t('shop.boost.go')}</button>`
+          : html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}">${t('admin.view')}</a>`}</div>`}
+      ${w && html`<div class="cvm-merchant-kpis">${['views', 'contacts', 'directions'].map((k) => html`<a href="#/quan-cua-toi/tuan?quan=${s.id}"><b>${w[k]}</b><span>${t(`shop.stats.${k}`)}</span></a>`)}</div>`}
+      ${hasShops && !s.isHidden && html`<div class="cvm-today-box"><div><small>${t('shop.today')}</small><p>${s.today || t('shop.edit')}</p></div><a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/trang">${icon('pencil')}${t('store.editShort')}</a></div>`}
+      <div class="managed-actions is-grid">
+        ${!s.isHidden && html`<a class="btn btn-small btn-primary" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>`}
+        <a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/sua">${icon('pencil')}${t('store.edit')}</a>
+        ${!s.isHidden && hasShops && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/trang">${icon('sparkles')}${t('shop.edit')}</a>`}
+        ${!s.isHidden && hasWeekReport() && html`<a class="btn btn-small btn-quiet" href="#/quan-cua-toi/tuan?quan=${s.id}">${icon('chart-line')}${t('bq.link')}</a>`}
+        ${!s.isHidden && menuOn() && html`<a class="btn btn-small btn-quiet" href="#/cua-hang/${s.id}/thuc-don/sua">${icon('utensils')}${t('tdon.short')}</a>`}
+        ${!s.isHidden && html`<a class="btn btn-small btn-quiet" href="#/to-roi/cua-hang/${s.id}">${icon('qr-code')}${t('flyer.title')}</a>`}
+      </div></section>`;
+  })}</div>
     ${can && (stores.length < LIMITS.stores ? html`<a class="btn btn-primary btn-block" href="#/mo-cua-hang">${icon('plus')}${t('store.open')}</a>` : notice(t('store.limit')))}`);
 }
 
@@ -65,6 +86,7 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
     body: html`${topBar({ title, back: store ? `#/cua-hang/${store.id}` : '#/tai-khoan/cua-hang' })}<form class="form card" novalidate data-store>
       ${store?.isHidden && notice(t('store.hidden'))}
       ${restored && html`<p class="notice draft-note"><span>${t('draft.restored')}</span><button type="button" class="text-btn" data-discard>${t('draft.discard')}</button></p>`}
+      <section class="cvm-form-sec"><h2 class="cvm-form-sec-title">${t('store.secBasic')}</h2>
       ${field('name', t('store.name'), input('name', v.name, { max: LIMITS.storeName }), { required: true, hint: store?.isVerified ? t(strictBadge ? 'store.editVerified' : 'store.nameVerified') : '' })}
       ${field('storeType', t('store.type'), choices('storeType', types, v.storeType), { required: true })}
       ${field('area', t('field.area'), choices('area', AREAS.map((a) => [a.id, a.name]), v.area), { required: true })}
@@ -72,15 +94,17 @@ function storeForm({ title, user, store = null, values: v, restored = false, was
       ${field('address', t('contact.address'), input('address', v.address, { max: 200 }), { required: true, hint: t('store.addressHint') })}
       <div data-pin-box>${field('pin', t('store.pin'), input('pin', v.pin, { max: 1000 }), { hint: t('store.pinHint') })}
         <button type="button" class="btn btn-small btn-quiet pin-here" data-here>${icon('map-pin')}${t('store.pinHere')}</button></div>
-      ${field('description', t('store.about'), html`<textarea name="description" rows="4" maxlength="${LIMITS.storeAbout}" aria-describedby="err-description">${v.description ?? ''}</textarea>`)}
+      ${field('description', t('store.about'), html`<textarea name="description" rows="4" maxlength="${LIMITS.storeAbout}" aria-describedby="err-description">${v.description ?? ''}</textarea>`)}</section>
+      <section class="cvm-form-sec"><h2 class="cvm-form-sec-title">${t('store.secMedia')}</h2>
       ${picker('logo', t('store.logo'))}${picker('cover', t('store.cover'), hasShops && t('store.coverMap'))}
       <fieldset class="form-group" data-field="hours"><legend>${t('hours.title')}</legend><p class="muted small">${t('store.hoursHint')}</p><div data-hours></div>
-        <button type="button" class="btn btn-small btn-quiet same-hours" data-same>${icon('copy')}${t('store.sameHours')}</button><em class="error" id="err-hours" role="alert"></em></fieldset>
+        <button type="button" class="btn btn-small btn-quiet same-hours" data-same>${icon('copy')}${t('store.sameHours')}</button><em class="error" id="err-hours" role="alert"></em></fieldset></section>
+      <section class="cvm-form-sec"><h2 class="cvm-form-sec-title">${t('store.secContact')}</h2>
       <fieldset class="form-group form"><legend>${t('contact.title')}</legend>${notice(t(isDemo ? 'form.phoneHintDemo' : 'store.contactNote'))}
         ${field('phone', t('contact.phone'), input('phone', v.phone, { type: 'tel', max: 20 }), { required: true })}
         ${field('whatsapp', 'WhatsApp', input('whatsapp', v.whatsapp, { type: 'tel', max: 20 }), { hint: t('store.waHint') })}
         ${STORE_LINKS.map((l) => field(l.key, l.label, input(l.key, v[l.key], { placeholder: l.example, mode: 'url' }), { hint: l.key === 'zalo' ? t('store.zaloHint') : '' }))}</fieldset>
-      ${tongueTicks(tongues)}
+      ${tongueTicks(tongues)}</section>
       ${isDemo && notice(t('form.preview'))}
       <button class="btn btn-primary btn-block" type="submit">${t(store ? 'post.saveChanges' : 'store.open')}</button>
       ${store && !store.isHidden && html`<button class="btn btn-quiet btn-block is-danger" type="button" data-action="ask-delete-store" data-id="${store.id}" data-name="${store.name}">${icon('trash-2')}${t('store.delete')}</button>`}</form>`,

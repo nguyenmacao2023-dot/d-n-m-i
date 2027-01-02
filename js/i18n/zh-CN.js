@@ -5296,6 +5296,35 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': '请填写地点名称',
+  // ---- Giao diện Sứ Ngọc & Đỏ Son ----
+  'hm.short': '越南地图',
+  'feed.quickPhoto': '图片/视频',
+  'feed.quickAsk': '提问',
+  'feed.quickSell': '快速发布',
+  'post.aiBannerTitle': '已有帖子截图？',
+  'post.aiBannerText': '上传图片或粘贴文字，让 AI 帮您自动填表',
+  'live.safety': '证件与安全',
+  'live.comm': '沟通与助手 Sen',
+  'live.senTitle': '助手 Sen',
+  'live.senDesc': '随时提问澳门生活问题、翻译证件图片、代写信件或查看分步指引。',
+  'live.senAll': '全部助手功能',
+  'me.adminHub': '集市运营',
+  'me.adminHubDesc': '审核帖子、处理举报并管理自动助手',
+  'me.shopHub': '我的店铺',
+  'me.shopHubDesc': '管理店铺、4小时置顶与本周数据',
+  'me.activity': '常用功能',
+  'me.appGroup': '账号与其他',
+  'store.secBasic': '1. 基本信息与位置',
+  'store.secMedia': '2. 店铺图片与营业时间',
+  'store.secContact': '3. 联系方式与语言',
+  'admin.kpiQuick': '待审核帖子',
+  'admin.kpiSafety': '举报与反诈',
+  'admin.kpiShop': '店铺与地点申请',
+  'admin.kpiSen': 'Sen 纠错',
+  'admin.allClear': '一切正常',
+  'admin.pendingTotal': '{n} 项待处理',
+  'admin.autoTitle': '自动助手',
+  'admin.autoDesc': '在此快速开关，或前往猫咪办公室查看详情',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

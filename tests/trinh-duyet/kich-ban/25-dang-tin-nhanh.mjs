@@ -85,19 +85,12 @@ export default [
     await page.waitForFunction(() => location.hash.startsWith('#/bai/'));
     x.same(x.s.db.posts.filter((p) => p.content.includes('sửa xe đạp')).map((p) => p.author_id), [WHO.minh], 'Bài đã đăng');
   }],
-  ['nút Đăng nổi không che hàng chọn loại ở trang Chợ; cuộn qua thì hiện lại, sang trang khác thì hiện', async (x) => {
+  ['nút + Đăng nằm cố định trong thanh dưới, luôn hiện và không đè lên nội dung trang', async (x) => {
     for (const [width, height] of [[320, 640], [360, 780], [390, 844]]) {
       const page = await x.open('#/', { width, height });
-      const clash = () => page.evaluate(() => {
-        const fab = document.querySelector('#nav .nav-post');
-        if (getComputedStyle(fab).visibility === 'hidden') return [];
-        const f = fab.getBoundingClientRect();
-        return [...document.querySelectorAll('.qp a')].filter((a) => { const r = a.getBoundingClientRect(); return r.right > f.left + 4 && r.left < f.right && r.bottom > f.top + 14 && r.top < f.bottom - 4; }).map((a) => a.textContent.trim());
-      });
-      for (const y of [0, 120, 240, 360, 480]) { await page.evaluate((n) => window.scrollTo({ top: n, behavior: 'instant' }), y); await page.waitForTimeout(320); x.same(await clash(), [], `${width}x${height}, cuộn ${y}`); }
-      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#nav .nav-post')).visibility === 'visible');
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      const inside = await page.evaluate(() => { const n = document.querySelector('#nav').getBoundingClientRect(); const b = document.querySelector('#nav .nav-post').getBoundingClientRect(); return b.top >= n.top - 1 && b.bottom <= n.bottom + 1 && b.left >= n.left && b.right <= n.right; });
+      x.ok(inside, `${width}x${height}: nút + Đăng phải nằm gọn trong thanh dưới`);
       await x.go(page, '#/danh-muc/thanh-ly');
       await page.waitForFunction(() => getComputedStyle(document.querySelector('#nav .nav-post')).visibility === 'visible');
     }

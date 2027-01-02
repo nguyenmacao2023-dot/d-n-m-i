@@ -208,6 +208,8 @@ export function skeleton(path = '') {
 
 /** Nút chuông; số chưa đọc do main.js điền. */
 export const bellButton = () => html`<a class="icon-btn bell" href="#/thong-bao">${icon('m-bell')}<span class="sr-only">${t('nav.notifications')}</span><b class="count" data-unread hidden></b></a>`;
+/** Nút tin nhắn ở đầu trang; số tin nhắn chưa đọc do main.js điền. */
+export const chatButton = () => html`<a class="icon-btn chat-btn" href="#/tai-khoan/tin-nhan">${icon('m-chat')}<span class="sr-only">${t('account.messages')}</span><b class="count" data-chat-unread hidden></b></a>`;
 /** Phần nội dung phụ tải sau khi trang đã hiện. */
 export const laterBox = (name) => html`<div data-later="${name}"></div>`;
 /** box: ô lấy lúc trang vừa mở. Trang đã đổi thì ô không còn, dữ liệu về muộn không được vẽ vào trang mới. */

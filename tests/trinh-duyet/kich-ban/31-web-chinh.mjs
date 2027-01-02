@@ -24,10 +24,11 @@ async function openOff(x, options) {
 export default [
   ['web chính: khách đăng nhập một chạm rồi gửi tin nhanh, trang gửi nói có AI và máy chủ được nhờ viết', async (x) => {
     const page = await x.open('#/', { host: LIVE });
-    x.same([...await shown(page), await page.locator('#main .sen-giup a[data-sen-tile=post][href="#/dang-tin"]').count()], [0, 0, 0, 1], 'Trang Chợ: lối đăng tin cùng Sen nằm trong khối Sen giúp bạn');
+    await page.locator('#main .cvm-cat-card').waitFor();
     for (const [hash, want] of [['#/viet-bai', [1, 0, 1]], ['#/de-xuat-dia-diem', [1, 0, 0]]]) { await x.go(page, hash); x.same(await shown(page), want, hash); }
     await x.go(page, '#/dang-tin');
-    x.same(await shown(page), [0, 1, 0], 'Trang Đăng tin');
+    await page.locator('#main form[data-post]').waitFor();
+    x.ok(await page.locator('#main .cvm-ai-banner[href="#/dang-nhanh"]').count(), 'Trang Đăng tin có lối sang AI');
     await x.go(page, '#/dang-nhanh?cach=chu');
     x.same(await shown(page), [0, 1, 0], 'Trang gửi tin nhanh');
     await x.compose(page, 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', '6612 3456');
@@ -41,7 +42,7 @@ export default [
   ['web chính: quản trị viên mở tin chờ thì AI viết sẵn, đăng xong thì rời hàng chờ', async (x) => {
     x.s.quick.push({ id: crypto.randomUUID(), body: 'Thanh lý nồi cơm còn mới 100 mop, lấy tại Taipa', phone: '66123456', images: [], shots: [], seller: '', source: '', created_at: new Date().toISOString() });
     const page = await x.open('#/quan-tri', { host: LIVE, user: WHO.sep });
-    x.same(await page.locator('a[href="#/duyet-tin"] .badge').innerText(), '1', 'Số tin chờ');
+    x.same(await page.locator('a[href="#/duyet-tin"] b').innerText(), '1', 'Số tin chờ');
     await x.go(page, '#/duyet-tin');
     x.same(await shown(page), [0, 1, 0], 'Trang duyệt báo AI đang viết');
     await page.click(`a[href="#/dang-tin?nhanh=${x.s.quick[0].id}"]`);
@@ -57,22 +58,13 @@ export default [
   ['web chính: thành viên và quản trị viên dùng các trang bình thường, không gọi phần database chưa có', async (x) => {
     for (const user of [WHO.lan, WHO.sep]) {
       const page = await x.open('#/', { host: LIVE, user });
-      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-tin' ? 1 : 0, hash === '#/viet-bai' ? 1 : 0], hash); }
+      for (const hash of ['#/tai-khoan', '#/tai-khoan/bai-dang', '#/kham-pha', '#/dang-tin', '#/dang-nhanh', '#/viet-bai', `#/tin/${TIN.nha}`, ...(user === WHO.sep ? ['#/quan-tri', '#/duyet-tin'] : [])]) { await x.go(page, hash); x.same((await shown(page)).slice(1), [hash === '#/dang-nhanh' ? 1 : 0, hash === '#/viet-bai' ? 1 : 0], hash); }
     }
     clean(x);
   }],
-  ['tắt Đăng tin nhanh: khối chọn loại tin lên thay đúng chỗ, địa chỉ cũ mở biểu mẫu thường', async (x) => {
+  ['tắt Đăng tin nhanh: ẩn banner AI, địa chỉ cũ mở biểu mẫu thường', async (x) => {
     const page = await openOff(x);
     x.same(await shown(page), [0, 0, 0], 'Trang Chợ');
-    const [tiles, post, news, count] = await page.evaluate(() => [...['.big-tiles', '.qp', '[data-listings]'].map((s) => document.querySelector(`#main ${s}`).getBoundingClientRect().top), document.querySelectorAll('#main .qp').length]);
-    // Có khối Sen giúp bạn (js/ui/sen-giup.js) thì khối chọn loại tin lùi xuống dưới tin mới; không có thì đứng trước.
-    const senHelps = await page.locator('#main .sen-giup').count();
-    x.ok(count === 1 && tiles < post && (senHelps ? news < post : post < news), `Khối đăng tin phải có một lần, đúng chỗ: ${[tiles, post, news, count, senHelps]}`);
-    const fab = () => page.evaluate(() => { const b = document.querySelector('#nav .nav-post'); return getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).opacity !== '0' && b.getBoundingClientRect().height > 0; });
-    await page.locator('#main .qp').scrollIntoViewIfNeeded();
-    await x.until(async () => !(await fab()), 'Khối đăng tin còn trên màn hình thì nút Đăng nổi phải ẩn');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await x.until(fab, 'Cuộn qua khối đăng tin thì nút Đăng nổi phải hiện lại');
     for (const [hash, want] of [['#/dang-nhanh', [0, 0, 1]], ['#/dang-tin', [0, 0, 1]], ['#/viet-bai', [0, 0, 1]], ['#/de-xuat-dia-diem', [0, 0, 0]]]) { await x.go(page, hash); x.same(await shown(page), want, hash); }
     await x.go(page, '#/dang-nhanh?cach=anh');
     await page.locator('#main form[data-post]').waitFor();

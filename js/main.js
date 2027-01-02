@@ -179,41 +179,33 @@ const main = document.getElementById('main');
 watchVideos(main);
 const nav = document.getElementById('nav');
 nav.setAttribute('aria-label', t('nav.label'));
-const NAV = [['home', '#/', 'm-bag', t('nav.market')], ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')], ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')], ['messages', '#/tai-khoan/tin-nhan', 'm-chat', t('account.messages')], ['profile', '#/tai-khoan', 'm-user', t('nav.me')]];
-// Các trang đời sống hằng ngày được đánh dấu ở mục "Sống ở Macao" trên thanh dưới.
+const NAV = [
+  ['home', '#/', 'm-bag', t('nav.market')],
+  ['explore', '#/kham-pha?tab=cong-dong', 'm-people', t('nav.explore')],
+  ['post', '#/dang-tin', 'm-plus', t('nav.postShort')],
+  ['living', '#/song-o-macao', 'm-tool', t('nav.livingShort')],
+  ['profile', '#/tai-khoan', 'm-user', t('nav.me')],
+];
+// Các trang đời sống hằng ngày được đánh dấu ở mục "Tiện ích" trên thanh dưới.
 const LIVING = /^#\/(song-o-macao|macao-ve-dem|macao-theo-gio|ty-gia|thoi-tiet|lich|xe-buyt|dia-diem|ban-do|co-quan|su-kien|phap-luat|giay-to|tinh-luong|chia-tien|so-gui-tien|cau-noi|goc-anh|kham-pha-macao|tuan-dau|lich-ca|phien-dich|chup-la-hieu|viet-thu|tieng-quang-moi-ngay|thiep|sang-nay|muc-tieu|macao-cua-toi|luong-nghe|bien-ban-phong|cuoi-tuan|noi-tieng-ban)(?![a-z-])/;
-// Nút Đăng tin nổi ở các trang dạo xem tin (Chợ, danh mục, danh sách Mua bán, trang của mục Cộng đồng). Đời sống, Tôi, Tất cả chức năng và danh sách cửa hàng
-// không liên quan tới đăng tin: ở đó nút chỉ che nội dung. Trang có ô nhập hoặc thanh hành động cũng không có nút.
-const FAB = ['home', 'explore'];
-const NO_FAB = /^#\/(danh-muc|cua-hang)(\?.*)?$/;
-
-// Có Sen viết giúp thì nút Đăng vào thẳng trang Đăng tin; chưa có thì mở bảng chọn loại (mở trong thẻ mới vẫn tới trang Đăng tin).
-nav.addEventListener('click', (e) => {
-  if (hasFeature('dangNhanh') || !e.target.closest('.nav-post') || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault();
-  openSheet(t('qp.title'), postSheet(), 'is-post');
-});
 
 let unread = 0;
 let chats = 0;
 const short = (n) => (n > 99 ? '99+' : String(n));
 function paintNav(current) {
   const active = current && LIVING.test(hashNow()) ? 'living' : current;
-  // Dòng tin Cộng đồng đã có ô viết bài và ô Đăng tin ở đầu: nút nổi chỉ che bài.
-  const fab = FAB.includes(active) && !NO_FAB.test(hashNow()) && !(active === 'explore' && /^#\/kham-pha(?![a-z-])/.test(hashNow())) && !/^#\/(macao-ve-dem|macao-theo-gio|ban-do|quanh-day|dia-diem|viet-bai|de-xuat-dia-diem|van-phong|phien-dich)(?![a-z-])/.test(hashNow()) // trang bản đồ, danh sách địa điểm: nút nổi che thẻ; trang viết bài, đề xuất: che nút của biểu mẫu
-    && !main.querySelector('form.form'); // trang có biểu mẫu (sửa tin, hồ sơ, cửa hàng, xóa tài khoản...): che nút Lưu
-  document.body.classList.toggle('has-fab', fab);
-  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}${key === 'messages' && chats > 0 && html`<i class="dot">${short(chats)}</i>`}</span>${label}</a>`)}${fab && html`<a href="#/dang-tin" class="nav-post" aria-label="${t('nav.post')}">${icon('m-plus')}${t('nav.postShort')}</a>`}`);
+  document.body.classList.remove('has-fab');
+  nav.innerHTML = String(html`${NAV.map(([key, href, i, label]) => html`<a href="${href}" class="nav-${key}" ${key === 'post' ? html`aria-label="${t('nav.post')}"` : ''} ${key === active ? html`aria-current="page"` : ''}><span>${icon(i)}</span>${label}</a>`)}`);
   paintBells();
 }
-// Số thông báo chưa đọc trên các nút chuông của trang đang mở.
-const paintBells = () => main.querySelectorAll('[data-unread]').forEach((el) => {
-  el.hidden = !unread;
-  el.textContent = short(unread);
-});
+// Số thông báo và tin nhắn chưa đọc trên các nút đầu trang đang mở.
+const paintBells = () => {
+  main.querySelectorAll('[data-unread]').forEach((el) => { el.hidden = !unread; el.textContent = short(unread); });
+  main.querySelectorAll('[data-chat-unread]').forEach((el) => { el.hidden = !chats; el.textContent = short(chats); });
+};
 
 let shownNav = null;
-const countChats = async () => { const before = chats; const n = await countMessages(); if (n !== chats) { chats = n; paintNav(shownNav); } return n > before; };
+const countChats = async () => { const before = chats; const n = await countMessages(); if (n !== chats) { chats = n; paintBells(); } return n > before; };
 
 /* Mở trang nhanh: bắt đầu tải ngay khi ngón tay chạm vào liên kết, và hiện lại bản vừa xem trong lúc tải bản mới. */
 const hashNow = () => location.hash || '#/';

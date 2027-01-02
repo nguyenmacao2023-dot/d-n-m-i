@@ -32,7 +32,7 @@ import { openLinkPicker, attachedChip } from '../ui/link-picker.js';
 export async function inboxPage(params, query = {}) {
   const title = t('account.messages');
   const showRequests = query.muc === 'yeu-cau';
-  const page = (content, mount) => ({ title: showRequests ? t('chat.requests') : title, nav: 'messages', body: html`<div class="inbox">${showRequests ? topBar({ title: t('chat.requests'), back: '#/tai-khoan/tin-nhan' }) : pageHead(title, bellButton())}${content}</div>`, mount });
+  const page = (content, mount) => ({ title: showRequests ? t('chat.requests') : title, nav: null, body: html`<div class="inbox">${topBar({ title: showRequests ? t('chat.requests') : title, back: showRequests ? '#/tai-khoan/tin-nhan' : '#/', actions: !showRequests ? bellButton() : '' })}${content}</div>`, mount });
   if (isDemo) return page(demoInbox());
   if (!getUser()) return page(guestState(t('messages.guest')));
   let [items, invite] = await Promise.all([listConversations(), canInvite()]);
@@ -129,7 +129,7 @@ const bar = (c) => ({
 }[mode(c)]?.() ?? composer(c));
 
 export async function threadPage({ id }, { soan = '' } = {}) {
-  const page = (title, content) => ({ title, nav: 'messages', body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan' })}${content}` });
+  const page = (title, content) => ({ title, nav: null, body: html`${topBar({ title, back: '#/tai-khoan/tin-nhan' })}${content}` });
   if (isDemo) return demoThread(id);
   if (!getUser()) return page(t('account.messages'), guestState(t('messages.guest')));
   const [c, setting, first] = await Promise.all([getConversation(id), callSetting(), listMessages(id).catch((error) => { if (error.code === '22P02' || error.code === '22007') return { items: [] }; throw error; })]);

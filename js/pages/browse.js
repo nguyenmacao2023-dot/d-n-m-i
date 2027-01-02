@@ -243,8 +243,7 @@ export async function categoryPage({ slug }, query) {
     title: category.name, nav: 'home',
     body: html`
       ${topBar({ title: category.name, actions: html`<button class="icon-btn" data-toggle-search aria-label="${searching ? t('search.close') : t('search.inCategory')}">${icon(searching ? 'x' : 'search')}</button>${menuButton()}` })}
-      ${searching ? searchBar({ value: query.q, placeholder: t('search.in', { name: category.name }), autofocus: true })
-        : category.banner ? html`<div class="category-banner">${photo(category.banner, '', { eager: true })}<p>${category.name}</p></div>` : ''}
+      ${searching && searchBar({ value: query.q, placeholder: t('search.in', { name: category.name }), autofocus: true })}
       ${categoryNotes(category)}
       ${chips && html`<nav class="chips chips-scroll" aria-label="${t('filter.byType')}">
         ${[chipLink(t('filter.anyType'), !query[chips.key], path, { ...without, [chips.key]: '' }), ...chips.options.map((o) => chipLink(term(o), query[chips.key] === o, path, { ...without, [chips.key]: o }))]}

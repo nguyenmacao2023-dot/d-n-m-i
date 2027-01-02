@@ -14,7 +14,7 @@ import { senHelp, senTile } from '../ui/sen-giup.js';
 import { weekCard, mountWeekCard } from '../ui/tuan-dau.js';
 import { morningEntry, mountMorningEntry } from '../ui/sang-nay.js';
 import { clockIn } from '../core/format.js';
-import { topBar, bellButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
+import { topBar, bellButton, chatButton, menuButton, photo, storeName, openState, followButton, storeRow, emptyState, categoryBadge, badge } from '../ui/components.js';
 
 // Mỗi danh mục nằm trong đúng một nhóm; kiểm thử đếm đủ 16.
 export const GROUPS = [
@@ -58,26 +58,69 @@ const toolTiles = () => [
   tile({ href: '#/thoi-tiet' }, badge('wind', 'blue'), t('weather.short')),
   hasFeature('sangNay') && tile({ href: '#/sang-nay' }, badge('m-sun', 'gold'), t('sn.title'))];
 
-/* Các ô của trang Sống ở Macao, chia ba nhóm như bản phác thảo. Ô có phần tử thứ năm là tên cờ: chỉ hiện khi tính năng đó đã mở. Nhóm giấy tờ có thêm ba việc Sen làm giúp (ui/sen-giup.js), hiện theo cờ của từng việc. */
-const LIVING = [
-  ['live.money', [['#/ty-gia', 'm-money', 'live.rates', 'g'], ['#/tinh-luong', 'm-tool', 'live.pay', 'b'], ['#/chia-tien', 'm-people', 'live.split', 'v'], ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'], ['#/lich-ca', 'm-cal', 'live.shifts', 'g'], ['#/muc-tieu', 'm-star', 'mt.short', 'o', 'mucTieu'], ['#/luong-nghe', 'm-work', 'lg.short', 'r', 'luongNghe']]],
-  ['live.go', [['#/xe-buyt', 'm-bus', 'live.bus', 'g'], ['#/ban-do', 'm-map', 'live.map', 'r'], ['#/co-quan', 'm-home', 'live.gov', 'b'], ['#/dia-diem', 'm-heart', 'live.sights', 'o'], ['#/cuoi-tuan', 'm-sun', 'ct.short', 'y', 'cuoiTuan'], ['#/noi-tieng-ban', 'm-chat', 'ntb.short', 'v', 'noiTiengBan']]],
-  ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/bien-ban-phong', 'm-cam', 'bb.short', 'g', 'bienBanPhong'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
+/* 4 nhóm tiện ích gọn gàng. Phần tử thứ năm là tên cờ tính năng (chỉ hiện khi đã bật). */
+const LIVING_MONEY = [
+  ['#/ty-gia', 'm-money', 'live.rates', 'g'],
+  ['#/tinh-luong', 'm-tool', 'live.pay', 'b'],
+  ['#/chia-tien', 'm-people', 'live.split', 'v'],
+  ['#/so-gui-tien', 'm-bag', 'live.remit', 'y'],
+  ['#/lich-ca', 'm-cal', 'live.shifts', 'g'],
+  ['#/muc-tieu', 'm-star', 'mt.short', 'o', 'mucTieu'],
+  ['#/luong-nghe', 'm-work', 'lg.short', 'r', 'luongNghe'],
 ];
-// Thiệp của Sen đứng đầu nhóm "vui, xem thêm" của Đời sống (theo cờ thiepSen).
-const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ...(hasFeature('thiepSen') ? [['#/thiep', 'm-gift', 'thiep.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
+const LIVING_GO = [
+  ['#/xe-buyt', 'm-bus', 'live.bus', 'g'],
+  ['#/dia-diem', 'm-heart', 'live.sights', 'o'],
+  ['#/cuoi-tuan', 'm-sun', 'ct.short', 'y', 'cuoiTuan'], ['#/noi-tieng-ban', 'm-chat', 'ntb.short', 'v', 'noiTiengBan'],
+  ['#/macao-ve-dem', 'm-star', 'nv.title', 'v'],
+  ['#/su-kien', 'm-cal', 'live.events', 'o'],
+];
+const LIVING_SAFETY = [
+  ['#/kiem-tra-lua-dao', 'shield-check', 'scam.title', 'r', 'luaDao'],
+  ['#/giay-to', 'm-list', 'live.expiry', 'c'],
+  ['#/bien-ban-phong', 'm-cam', 'bb.short', 'g', 'bienBanPhong'],
+  ['#/co-quan', 'm-home', 'live.gov', 'b'],
+  ['#/phap-luat', 'm-news', 'live.law', 's'],
+];
+const LIVING_COMM = [
+  ['#/cau-noi', 'm-chat', 'live.phrases', 'v'],
+  ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'],
+  ['#/thiep', 'm-gift', 'thiep.title', 'r', 'thiepSen'],
+];
+const gridLinks = (items) => items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]));
+
+const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
 const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
 
-/** Trang "Sống ở Macao": hôm nay, rồi mọi công cụ và thông tin hằng ngày. */
+/** Trang "Tiện ích Macao": hôm nay, rồi 4 nhóm công cụ rõ ràng và Trợ lý Sen gọi theo nhu cầu. */
 export async function livingPage() {
   return {
     title: t('nav.living'), nav: 'living',
-    body: html`<div class="living">${pageHead(t('nav.living'), bellButton())}
-      ${hasFeature('sangNay') && morningEntry()}
+    body: html`<div class="living">${pageHead(t('nav.living'), html`${chatButton()}${bellButton()}`)}
       ${cityCard()}${weatherAlert()}
+      ${hasFeature('sangNay') && morningEntry()}
       ${weekCard()}
-      ${LIVING.map(([title, items]) => html`<section class="gem-group"><h2>${t(title)}</h2><nav class="gems" aria-label="${t(title)}">${items.filter(([, , , , flag]) => !flag || hasFeature(flag)).map(([href, name, key, tone]) => gemLink([href, name, t(key), tone]))}${title === 'live.papers' && senHelp(['chup', 'thu', 'dich']).map((x) => senTile(x, 'g'))}</nav></section>`)}
+      <section class="gem-group"><h2>${t('live.money')}</h2><nav class="gems" aria-label="${t('live.money')}">${gridLinks(LIVING_MONEY)}</nav></section>
+      <section class="gem-group"><h2>${t('live.go')}</h2>
+        <div class="cvm-live-duo">
+          <a href="#/ban-do">${icon('m-map')}<span><b>${t('vm.title')}</b><small>${t('hm.short')}</small></span></a>
+          <a href="${hasFeature('quanhDay') ? '#/quanh-day' : '#/dia-diem'}">${icon(hasFeature('quanhDay') ? 'm-people' : 'm-star')}<span><b>${t(hasFeature('quanhDay') ? 'hm.near' : 'dc.places.title')}</b><small>${t(hasFeature('quanhDay') ? 'live.go' : 'live.sights')}</small></span></a>
+        </div>
+        <nav class="gems" aria-label="${t('live.go')}">${gridLinks(LIVING_GO)}</nav>
+      </section>
+      <section class="gem-group"><h2>${t('live.safety')}</h2><nav class="gems" aria-label="${t('live.safety')}">${gridLinks(LIVING_SAFETY)}${senHelp(['chup', 'thu']).map((x) => senTile(x, 'g'))}</nav></section>
+      <section class="gem-group"><h2>${t('live.comm')}</h2>
+        <div class="cvm-sen-card">
+          <div class="cvm-sen-head"><img src="assets/brand/sen-chao.svg" alt="" width="52" height="52"><div><b>${t('live.senTitle')}</b><p>${t('live.senDesc')}</p></div></div>
+          <div class="cvm-sen-actions">
+            <button type="button" class="btn btn-primary" data-sen-do="talk">${icon('m-chat')}${t('sg.talk')}</button>
+            <button type="button" class="btn btn-quiet" data-sen-do="menu">${icon('m-grid')}${t('live.senAll')}</button>
+            <button type="button" class="btn btn-quiet" data-sen-do="help">${icon('circle-help')}${t('account.help')}</button>
+          </div>
+        </div>
+        <nav class="gems" aria-label="${t('live.comm')}">${senHelp(['dich']).map((x) => senTile(x, 'g'))}${gridLinks(LIVING_COMM)}</nav>
+      </section>
       <nav class="tl-list" aria-label="${t('live.more')}">${LINES.map(line)}</nav>
       <p class="living-clock" data-clocks>${clocks()}</p></div>`,
     mount(root) {

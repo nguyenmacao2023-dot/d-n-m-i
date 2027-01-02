@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://www.dsat.gov.mo; media-src 'self' blob: https://*.supabase.co https://*.r2.cloudflarestorage.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://open.er-api.com https://tiles.openfreemap.org https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <meta name="theme-color" content="#eff6f8">
+  <meta name="theme-color" content="#f7f6f2">
   <meta name="description" content="Chợ Việt Macao: tìm món ăn, nhà ở, việc làm và dịch vụ trong cộng đồng Việt tại Macao.">
   <title>Chợ Việt Macao</title>
   <link rel="canonical" href="https://d-n-m-i-tau.vercel.app/">
@@ -21,12 +21,12 @@
   <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/brand/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
-  <!-- Khung chờ: hiện ngay khi trang vừa tới, không đợi css và js. js/som.js chọn nền theo giờ Macao trước khi vẽ. -->
+  <!-- Khung chờ: hiện ngay khi trang vừa tới, không đợi css và js. js/som.js chọn nền theo lựa chọn giao diện trước khi vẽ. -->
   <style>
-    html { background: var(--bg, #eff6f8); } :root[data-time=afternoon] { --bg: #f7f3ec; } :root[data-dark] { --bg: #0a1020; }
+    html { background: var(--bg, #f7f6f2); } :root[data-time=afternoon] { --bg: #f7f6f2; } :root[data-dark] { --bg: #111615; }
     body { margin: 0; } #main { box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding: 0 14px; }
-    .cho { --khoi: #fff; --chu: #13233a; display: grid; gap: 12px; padding-top: 14px; font: 700 20px/1.3 system-ui, sans-serif; color: var(--chu); }
-    [data-dark] .cho { --khoi: #141e36; --chu: #f7f1e3; }
+    .cho { --khoi: #fff; --chu: #181a19; display: grid; gap: 12px; padding-top: 14px; font: 700 20px/1.3 system-ui, sans-serif; color: var(--chu); }
+    [data-dark] .cho { --khoi: #19211f; --chu: #f3f5f4; }
     .cho-ten { display: flex; align-items: center; gap: 10px; height: 46px; }
     .cho i { display: block; height: 138px; border-radius: 16px; background: var(--khoi); animation: cho 1.2s ease-in-out infinite alternate; } .cho i:nth-of-type(2) { height: 52px; }
     .cho small { font: 400 14px/1.5 system-ui, sans-serif; text-align: center; opacity: 0; animation: cho-lau .4s 5s forwards; }
@@ -53,6 +53,7 @@
   <link rel="preload" href="css/mau.css" as="style">
   <link rel="preload" href="css/giay.css" as="style">
   <link rel="preload" href="css/cua-toi.css" as="style">
+  <link rel="preload" href="css/su-ngoc.css" as="style">
   <link rel="preload" href="assets/fonts/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Các tệp cần ngay khi mở, tải cùng lúc cho nhanh. Danh sách do `node tools/tai-truoc.mjs` viết; thiếu dòng chỉ làm chậm, không gây lỗi. -->
   <link rel="modulepreload" href="js/boot.js">
@@ -178,6 +179,7 @@
   <link rel="stylesheet" href="css/mau.css">
   <link rel="stylesheet" href="css/giay.css">
   <link rel="stylesheet" href="css/cua-toi.css">
+  <link rel="stylesheet" href="css/su-ngoc.css">
   <nav id="nav" class="bottom-nav" aria-label="Điều hướng chính"></nav>
   <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

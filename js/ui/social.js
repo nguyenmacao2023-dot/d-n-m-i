@@ -126,11 +126,9 @@ function listingPost(p, { full, stream }) {
 export function saleTile(p) {
   const l = p.listing;
   return html`<article class="post tile ${l.available ? '' : 'is-off'}" data-post="${p.id}" data-type="listing">
-    <div class="tile-photo">${listingPhoto(l)}</div>
-    <div class="tile-body">${priceText(l)}<h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>
-      ${statusLine(l)}
-      <p class="tile-seller"><span class="ellipsis">${authorName(p.author)}</span><span>${shortAreaName(l.area)}</span><time datetime="${p.createdAt}">${timeAgo(p.createdAt)}</time></p></div>
-    ${favoriteButton(l)}
+    <div class="tile-photo">${listingPhoto(l)}${favoriteButton(l)}</div>
+    <div class="tile-body"><h2><a class="post-listing stretched sale-title" href="#/tin/${l.id}">${l.title}</a></h2>${priceText(l)}
+      <p class="tile-seller cvm-card-meta"><span>${[shortAreaName(l.area), timeAgo(p.createdAt)].filter(Boolean).join(' · ')}</span>${p.author.isVerified && html`<span class="verified" title="${t('store.verified')}">${icon('badge-check')}</span>`}</p></div>
   </article>`;
 }
 

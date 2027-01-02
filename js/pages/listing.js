@@ -6,7 +6,8 @@ import { icon } from '../ui/icons.js';
 import { openSheet, closeSheet } from '../ui/overlay.js';
 import { readPrice } from '../core/amount.js';
 import { areaName, shortAreaName, isDemo, hasShops, hasFeature } from '../core/config.js';
-import { formatDate, formatNumber, timeAgo } from '../core/format.js';
+import { formatDate, formatNumber, formatPrice, timeAgo } from '../core/format.js';
+import { getRates, vndPer } from '../services/rates.js';
 import { todayHours } from '../core/hours.js';
 import { tradeOf } from '../data/trades.js';
 import { getCategory, availabilityOf, isAsked, isFree, isWanted, isOverdue, unitOf } from '../data/categories.js';
@@ -160,12 +161,13 @@ export async function listingPage({ id }, query = {}) {
         <section class="tin-card"><p class="tin-top">${status && html`<span class="pill ${l.available ? '' : 'is-off'}">${status}</span>`}${l.images.length > 1 && html`<span class="tin-count" aria-live="polite"><span data-photo-count>1 / ${l.images.length}</span> ${t('listing.photosUnit')}</span>`}</p>
           <h1 ${autoText('listing', l.id, 'title', l.title)}>${l.title}</h1>
           <div class="detail-price">${priceText(l)}<span class="tin-area">${l.area && shortAreaName(l.area)}</span></div>
+          ${l.price > 0 && ['MOP', 'HKD'].includes(l.currency) && getRates().data && html`<p class="tin-vnd">≈ ${formatPrice(Math.round(l.price * vndPer(getRates().data, l.currency)))} VND · <a href="#/ty-gia">ExchangeRate-API</a></p>`}
           <div class="tin-meta"><span>${l.area && shortAreaName(l.area)}</span>${statusLine(l)}</div>${s && html`<p class="tin-posted">${posted}</p>`}</section>
         <div data-offer-strip></div>${mine && ownerStatus(l)}
         ${offerBox(l)}
         ${mine && l.status === 'published' && !l.isHidden && html`<section class="card spread"><h2>${t('ad.title')}</h2><p>${t('ad.text')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="advert" data-id="${l.id}">${icon('copy')}${t('ad.copy')}</button><a class="btn btn-small btn-quiet" href="#/to-roi/tin/${l.id}">${icon('qr-code')}${t('flyer.title')}</a></div></section>`}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
-        ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
+        ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-nho.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
         ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
         ${toolLink(l)}${roomRecordLink(l)}
         <p class="detail-desc" ${autoText('listing', l.id, 'text', l.description || l.title, true)}>${l.description}</p>

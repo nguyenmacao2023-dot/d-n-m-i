@@ -5297,6 +5297,35 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Isi nama tempat ini',
+  // ---- Giao diện Sứ Ngọc & Đỏ Son ----
+  'hm.short': 'Peta Viet',
+  'feed.quickPhoto': 'Foto/Video',
+  'feed.quickAsk': 'Tanya jawab',
+  'feed.quickSell': 'Pasang cepat',
+  'post.aiBannerTitle': 'Punya tangkapan layar Facebook?',
+  'post.aiBannerText': 'Kirim foto atau tempel teks agar AI mengisi formulir otomatis',
+  'live.safety': 'Dokumen & Keamanan',
+  'live.comm': 'Bahasa & Asisten Sen',
+  'live.senTitle': 'Asisten Sen',
+  'live.senDesc': 'Tanya seputar hidup di Macao, baca dokumen, bantu tulis surat, atau lihat panduan langkah demi langkah.',
+  'live.senAll': 'Semua bantuan Sen',
+  'me.adminHub': 'Operasional',
+  'me.adminHubDesc': 'Tinjau iklan, tangani laporan, dan kelola asisten otomatis',
+  'me.shopHub': 'Toko saya',
+  'me.shopHubDesc': 'Perbarui toko, sorotan 4 jam, dan statistik mingguan',
+  'me.activity': 'Aktivitas & Alat',
+  'me.appGroup': 'Akun & Lainnya',
+  'store.secBasic': '1. Info dasar & Lokasi',
+  'store.secMedia': '2. Foto toko & Jam buka',
+  'store.secContact': '3. Kontak & Bahasa',
+  'admin.kpiQuick': 'Iklan menunggu',
+  'admin.kpiSafety': 'Laporan & Penipuan',
+  'admin.kpiShop': 'Toko & Tempat',
+  'admin.kpiSen': 'Koreksi Sen',
+  'admin.allClear': 'Semua aman',
+  'admin.pendingTotal': '{n} hal perlu dicek',
+  'admin.autoTitle': 'Asisten otomatis',
+  'admin.autoDesc': 'Aktifkan cepat di sini atau buka kantor kucing untuk detailnya',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

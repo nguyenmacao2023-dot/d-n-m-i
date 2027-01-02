@@ -5296,6 +5296,35 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Hãy ghi tên nơi này',
+  // ---- Giao diện Sứ Ngọc & Đỏ Son ----
+  'hm.short': 'Bản đồ Việt',
+  'feed.quickPhoto': 'Ảnh/Video',
+  'feed.quickAsk': 'Hỏi đáp',
+  'feed.quickSell': 'Rao nhanh',
+  'post.aiBannerTitle': 'Có sẵn ảnh bài Facebook?',
+  'post.aiBannerText': 'Gửi ảnh hoặc dán chữ để AI điền nhanh giúp bạn',
+  'live.safety': 'Giấy tờ & An toàn',
+  'live.comm': 'Giao tiếp & Trợ lý Sen',
+  'live.senTitle': 'Trợ lý Sen',
+  'live.senDesc': 'Hỏi nhanh mọi chuyện ở Macao, dịch ảnh giấy tờ, viết thư hoặc xem hướng dẫn từng bước.',
+  'live.senAll': 'Mọi việc Sen giúp',
+  'me.adminHub': 'Điều hành chợ',
+  'me.adminHubDesc': 'Duyệt tin, xử lý báo cáo và quản lý trợ lý tự động',
+  'me.shopHub': 'Quán của tôi',
+  'me.shopHubDesc': 'Cập nhật quán, nổi bật 4h và xem số liệu tuần',
+  'me.activity': 'Hoạt động & Tiện ích',
+  'me.appGroup': 'Tài khoản & Khác',
+  'store.secBasic': '1. Thông tin cơ bản & Vị trí',
+  'store.secMedia': '2. Ảnh quán & Giờ mở cửa',
+  'store.secContact': '3. Liên hệ & Ngôn ngữ',
+  'admin.kpiQuick': 'Tin chờ duyệt',
+  'admin.kpiSafety': 'Báo cáo & Lừa đảo',
+  'admin.kpiShop': 'Đơn quán & Địa điểm',
+  'admin.kpiSen': 'Sen báo sai',
+  'admin.allClear': 'Chợ đang ổn định',
+  'admin.pendingTotal': '{n} việc cần xử lý',
+  'admin.autoTitle': 'Trợ lý tự động',
+  'admin.autoDesc': 'Bật tắt nhanh ngay tại đây hoặc vào Văn phòng mèo để xem chi tiết',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -105,7 +105,8 @@ export default [
     x.same(await page.evaluate(() => document.documentElement.lang), lang, 'Thuộc tính lang');
     await x.go(page, '#/'); // trang Cài đặt không còn nút Đăng nổi: xem thanh dưới ở trang Chợ
     const nav = await page.locator('#nav').innerText();
-    for (const key of ['nav.market', 'nav.livingShort', 'nav.explore', 'nav.post', 'account.messages']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
+    for (const key of ['nav.market', 'nav.explore', 'nav.postShort', 'nav.livingShort', 'nav.me']) x.ok(nav.includes(x.t(key, {}, lang)), `Thanh dưới thiếu "${x.t(key, {}, lang)}"`);
+    x.ok(await page.locator('#main a.chat-btn[href="#/tai-khoan/tin-nhan"]').count(), 'Thiếu nút tin nhắn ở đầu trang');
     await x.go(page, `#/tin/${TIN.nha}`);
     x.ok((await page.locator('#main .btn-chat').getAttribute('aria-label')).includes(x.t('chat.startPoster', {}, lang)) && (await page.locator('#main').innerText()).includes(x.t('report.listing', {}, lang)), 'Trang tin chưa dịch');
   }]),

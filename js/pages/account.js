@@ -25,43 +25,48 @@ import { openLogin, newPassword, passwordInput, showErrors, showRecoveryCode } f
 import { postCard, followAuthor } from '../ui/social.js';
 import { markNotificationsRead, getProfileStats, listMyListings, listFavorites, listFollowedStores, listNotifications, countUnread } from '../services/marketplace.js';
 import { botAsks } from '../ui/post-types.js';
-import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton } from '../ui/components.js';
+import { topBar, menuButton, guestState, emptyState, listingRow, storeRow, notice, avatar, face, ownerStatus, roleBadge, pushInvite, bellButton, chatButton } from '../ui/components.js';
 import { noteBox } from '../ui/mine.js';
 
-/* Bảy mục đầu theo bản phác thảo; các mục còn lại nằm trong "Mục khác". Mục có dấu * thì khách chưa đăng nhập cũng dùng được. */
+/* Nhóm lối tắt chính và các mục khác. Mục có dấu * thì khách chưa đăng nhập cũng dùng được. */
 const FIRST = [['#/tai-khoan/bai-dang', 'm-list', 'me.posts', 'b'], ['#/tai-khoan/da-luu', 'm-heart', 'me.saved', 'r'], ['store', 'm-bag', 'store.mine', 'y'], ['#/tai-khoan/theo-doi', 'm-people', 'follow.following', 'g'], ['*lang', 'm-news', 'settings.language', 'v'], ['*#/tai-khoan/cai-dat', 'm-tool', 'settings.title', 's'], ['*#/tai-khoan/tro-giup', 'm-chat', 'me.help', 'c']];
 const REST = [['*#/tim-kiem-da-luu', 'bookmark', 'saved.title'], ['*#/da-xem', 'history', 'seen.title'], ['#/tai-khoan/tin-nhan', 'message-circle', 'account.messages'], ['#/thong-bao', 'bell', 'nav.notifications'], ['*#/moi-ban-be', 'user-plus', 'invite.title']];
 const openTo = (list, user) => list.filter(([href]) => user || href[0] === '*').map(([href, ...x]) => [href.replace('*', ''), ...x]);
 
-const firstMenu = (user, storeHref) => html`<nav class="me-list" aria-label="${t('nav.account')}">${openTo(FIRST, user).map(([href, name, key, tone]) => (href === 'lang'
+const firstMenu = (user, storeHref) => html`<h2 class="sub-title">${t('me.activity')}</h2><nav class="me-list" aria-label="${t('nav.account')}">${openTo(FIRST, user).map(([href, name, key, tone]) => (href === 'lang'
   ? html`<button type="button" data-action="lang">${gem(name, tone)}<span>${t(key)}</span><small>${LANGS.find((l) => l.id === lang).name}</small></button>`
   : html`<a href="${href === 'store' ? storeHref : href}">${gem(name, tone)}<span>${t(key)}</span></a>`))}</nav>`;
-const restMenu = (user, counts = {}, extra = '') => html`<h2 class="sub-title">${t('me.more')}</h2><nav class="menu-list card" aria-label="${t('me.more')}">${extra}${openTo(REST, user).map(([href, i, key]) => html`<a href="${href}">${icon(i)}<span>${t(key)}</span>${counts[href] > 0 && html`<b class="badge">${counts[href]}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
+const restMenu = (user, counts = {}, extra = '') => html`<h2 class="sub-title">${t('me.appGroup')}</h2><nav class="menu-list card" aria-label="${t('me.more')}">${extra}${openTo(REST, user).map(([href, i, key]) => html`<a href="${href}">${icon(i)}<span>${t(key)}</span>${counts[href] > 0 && html`<b class="badge">${counts[href]}</b>`}${icon('chevron-right')}</a>`)}</nav>`;
 
 /** Lối vào "Macao của tôi": hạn thẻ, kỳ lương, giờ làm, mục tiêu đã ghi trên máy. Khách chưa đăng nhập cũng dùng được. */
 const mineCard = () => hasFeature('macaoCuaToi') && html`<a class="me-mine" href="#/macao-cua-toi">${gem('m-user', 'g')}<span><b>${t('mm.title')}</b><small>${t('mm.line')}</small></span>${icon('chevron-right')}</a>`;
 
 export async function profilePage() {
   const user = getUser();
-  const page = (body) => ({ title: t('nav.account'), nav: 'profile', body: html`<div class="me">${pageHead(t('nav.me'), bellButton())}${body}</div>` });
+  const page = (body) => ({ title: t('nav.account'), nav: 'profile', body: html`<div class="me">${pageHead(t('nav.me'), html`${chatButton()}${bellButton()}`)}${body}</div>` });
   if (!user) return page(html`<section class="card me-guest">${guestState(t('account.guest'))}</section>${mineCard()}${firstMenu(null)}${restMenu(null)}`);
   const [stats, unread, posts, me, people, chats, request, waiting] = await Promise.all([getProfileStats(), countUnread(), listMyPosts(), getPerson(user.id), listFollowedPeople(), countMessages(),
-    // Hai mục phụ: hỏng thì chỉ thiếu dòng trạng thái, trang vẫn mở.
     !isDemo && user.role === 'user' ? getMyRequest().catch(() => null) : null, !isDemo && user.role === 'admin' ? Promise.all([listRequests().then((x) => x.length, () => 0), countQuick()]).then(([a, b]) => a + b) : 0]);
   const canSell = isDemo || ['merchant', 'admin'].includes(me?.role);
+  const metaLine = [user.username && !isDeviceAccount() && t('account.username', { name: user.username }), user.createdAt && t('account.joined', { date: formatDate(user.createdAt) })].filter(Boolean).join(' · ');
   const hello = html`<section class="profile-head is-framed"><img class="profile-bg" src="${civicPhoto('dd-studio-city').src}" alt="" decoding="async">${isDemo ? html`<span class="avatar" aria-hidden="true">${face(user.displayName, null)}</span>` : html`<a class="avatar" href="#/tai-khoan/ho-so" aria-label="${t('avatar.edit')}"><span aria-hidden="true">${face(user.displayName, user.avatar)}</span></a>`}
-        <div><h2>${user.displayName}</h2>${!['merchant', 'admin'].includes(me?.role) ? html`<b class="me-member">${t('me.member')}</b>` : roleBadge(me?.role ?? 'user')}</div></section>`;
+        <div><h2>${user.displayName}</h2>${!['merchant', 'admin'].includes(me?.role) ? html`<b class="me-member">${t('me.member')}</b>` : roleBadge(me?.role ?? 'user')}${metaLine && html`<small>${metaLine}</small>`}</div></section>`;
+  const roleHub = html`<div class="cvm-role-hub">
+    ${me?.role === 'admin' && html`<section class="cvm-role-card is-admin"><div class="cvm-role-head"><span>${icon('shield-check')}</span><div><b>${t('me.adminHub')}</b><small>${t('me.adminHubDesc')}</small></div>${waiting > 0 && html`<b class="badge">${waiting}</b>`}</div>
+      <div class="cvm-role-links"><a class="btn btn-primary" href="#/quan-tri">${t('admin.title')}</a><a class="btn" href="#/van-phong">${t('office.open')}</a></div></section>`}
+    ${canSell && html`<section class="cvm-role-card"><div class="cvm-role-head"><span>${icon('store')}</span><div><b>${t('me.shopHub')}</b><small>${t('me.shopHubDesc')}</small></div></div>
+      <div class="cvm-role-links"><a class="btn btn-primary" href="#/tai-khoan/cua-hang">${t('store.mine')}</a>${hasFeature('baoCaoQuan') && html`<a class="btn" href="#/quan-cua-toi/tuan">${t('bq.link')}</a>`}<a class="btn" href="#/dang-tin">${t('nav.post')}</a></div></section>`}
+  </div>`;
   const more = html`<a href="#/nguoi-dung/${user.id}">${icon(me?.isPublic ? 'globe' : 'lock')}<span>${t('account.viewPublic')}</span>${icon('chevron-right')}</a>
-    ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}
-    ${me?.role === 'admin' && html`<a href="#/van-phong">${icon('store')}<span>${t('office.open')}</span>${icon('chevron-right')}</a><a href="#/quan-tri">${icon('shield-check')}<span>${t('admin.title')}</span>${waiting > 0 && html`<b class="badge">${waiting}</b>`}${icon('chevron-right')}</a>`}`;
+    ${canSell ? '' : html`<a href="#/xin-lam-thuong-gia">${icon('store')}<span>${t('merchant.title')}</span>${['pending', 'rejected'].includes(request?.status) && html`<b class="switch-state">${t(`merchant.is.${request.status}`)}</b>`}${icon('chevron-right')}</a>`}`;
   return page(html`${hello}
-      ${mineCard()}
-      ${firstMenu(user, canSell ? '#/tai-khoan/cua-hang' : '#/xin-lam-thuong-gia')}
-      ${isDeviceAccount() && html`<p class="notice">${icon('info')}<span>${t('fast.account')} <a class="text-link" href="#/tai-khoan/ho-so">${t('profile.edit')}</a></span></p>`}
-      ${user.username && !user.hasRecovery && !isDeviceAccount() && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
       <dl class="stats card">${[[t('account.statPosts'), stats.listings + posts.length, '#/tai-khoan/bai-dang'], [t('account.statLikes'), stats.likes + posts.reduce((n, p) => n + p.likeCount, 0)], [t('follow.following'), stats.following + people.length, '#/tai-khoan/theo-doi'], [t('follow.followers'), stats.followers]]
     .map(([label, n, href]) => html`<div><dt>${label}</dt><dd>${href ? html`<a href="${href}">${formatNumber(n)}</a>` : formatNumber(n)}</dd></div>`)}</dl>
-      <p class="me-facts">${[user.username && !isDeviceAccount() && t('account.username', { name: user.username }), user.createdAt && t('account.joined', { date: formatDate(user.createdAt) })].filter(Boolean).join(' · ')}</p>
+      ${roleHub}
+      ${mineCard()}
+      ${isDeviceAccount() && html`<p class="notice">${icon('info')}<span>${t('fast.account')} <a class="text-link" href="#/tai-khoan/ho-so">${t('profile.edit')}</a></span></p>`}
+      ${user.username && !user.hasRecovery && !isDeviceAccount() && html`<p class="notice">${icon('key-round')}<span>${t('recovery.missing')} <a href="#/ma-khoi-phuc">${t('recovery.make')}</a></span></p>`}
+      ${firstMenu(user, canSell ? '#/tai-khoan/cua-hang' : '#/xin-lam-thuong-gia')}
       ${restMenu(user, { '#/thong-bao': unread, '#/tai-khoan/tin-nhan': chats }, more)}
       ${user.isDemo && notice(t('account.demo'))}
       <button class="btn btn-quiet btn-block" data-action="logout">${icon('log-out')}${t('account.logout')}</button>`);
