@@ -26,7 +26,15 @@ export async function checkListingRisk(listing, opts = {}) {
       } catch { /* bỏ qua lỗi mạng khi chỉ kiểm phụ */ }
     }));
   }
-  return assessListingRisk(listing, { ...opts, warnedPhones });
+  let medianPay = opts.medianPay ?? null;
+  if (listing?.category === 'viec-lam' && medianPay == null && opts.useMarket !== false) {
+    try {
+      const { getJobMarket } = await import('./gia-thi-truong.js');
+      const band = await getJobMarket({ area: listing.area || '', jobType: listing.attributes?.jobType || '', currency: listing.currency || 'MOP' });
+      if (band?.enough) medianPay = band.mid;
+    } catch { /* bỏ qua lỗi mạng khi chỉ lấy tham chiếu */ }
+  }
+  return assessListingRisk(listing, { ...opts, warnedPhones, medianPay });
 }
 /** Báo một số: phải đăng nhập. Lời báo vào hàng chờ, quản trị viên duyệt mới được tính. */
 export async function reportScam({ phone, kind, details }) { requireUser(); return (await source()).report({ phone, kind, details: details.trim() }); }

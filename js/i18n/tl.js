@@ -5527,6 +5527,16 @@ export default {
   'sen.mkt.openRooms': 'Tingnan ang mga kuwarto',
   'sen.mkt.openJobs': 'Tingnan ang mga trabaho',
   'sen.mkt.openPay': 'Tingnan ang tunay na sahod',
+  'notif.paper_due_soon': 'Malapit nang mag-expire ang {name}',
+  'notif.rate_target_hit': 'Naabot ng {name} ang target mo',
+  'trust.verified_store': 'Verified na shop',
+  'trust.established_account': 'Account na mahigit 30 araw na',
+  'trust.complete_info': 'Kumpleto ang detalye ng listing',
+  'trust.market_fair': 'Tugma sa presyo/sahod sa merkado',
+  'trust.market_outlier': 'Mas mataas sa karaniwang presyo/sahod',
+  'trust.duplicate_post': 'Katulad ng kamakailang post',
+  'trust.risk_caution': 'May mga senyales na dapat bantayan',
+  'trust.risk_high': 'May babala ng mataas na panganib',
 };
 
 export const terms = {

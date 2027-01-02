@@ -2,7 +2,7 @@
 // Khi ở chế độ Xem thử hoặc máy chủ chưa chạy groups.sql, tự động dùng bản chạy thử trên máy kèm cờ isLocalPreview: true.
 import { isDemo } from '../core/config.js';
 import { recommendGroups } from '../core/nhom.js';
-import { preferredArea } from '../core/so-thich.js';
+import { preferredArea, recordInterest } from '../core/so-thich.js';
 import {
   listGroupsDemo, getGroupDemo, createGroupDemo, joinGroupDemo, leaveGroupDemo, decideMemberDemo,
   addGroupPostDemo, dropGroupPostDemo, pinGroupPostDemo, createMeetupDemo, rsvpMeetupDemo,
@@ -30,11 +30,17 @@ async function run(liveFn, demoFn) {
 
 export async function listGroups(filters = {}) {
   const items = await run((api) => api.listGroupsLive(filters), () => listGroupsDemo(filters));
+  if (!filters?.silent && (filters?.area || filters?.q)) {
+    try { recordInterest({ area: filters.area, query: filters.q }); } catch { /* bỏ qua lỗi bộ nhớ */ }
+  }
   return { items: Array.isArray(items) ? items : [], isLocalPreview: localPreview, isDemo };
 }
 
 export async function getGroup(id) {
   const group = await run((api) => api.getGroupLive(id), () => getGroupDemo(id));
+  if (group?.area) {
+    try { recordInterest({ area: group.area }); } catch { /* bỏ qua lỗi bộ nhớ */ }
+  }
   return { group, isLocalPreview: localPreview, isDemo };
 }
 

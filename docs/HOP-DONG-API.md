@@ -154,3 +154,21 @@ Tài liệu này là ranh giới làm việc giữa **bên giao diện** và **b
 - **SQL (chưa áp dụng staging/Production):** `supabase/proposals/saved_searches_smart.sql` (sau `salary_unit.sql`), hoàn tác `saved_searches_smart_rollback.sql`, kiểm thử `saved_searches_smart_test.sql`.
 - **Thứ tự triển khai:** xem [TRIEN-KHAI-DOT-MOI.md](TRIEN-KHAI-DOT-MOI.md).
 
+## 15. Sao lưu cục bộ toàn diện & khép kín vòng dữ liệu
+
+- **`js/core/sao-luu.js`:** `BACKUP_VERSION = 1`, `exportLocalBackup({ includePhotos = false })`, `parseLocalBackup(raw)`, `importLocalBackup(raw, { mode = 'merge' | 'replace' })`. Bao phủ 8 mục (`papers`, `shifts`, `goal`, `pins`, `rateAlerts`, `prefs`, `savedSearches`, `senNotes`); bỏ ảnh ghim theo mặc định, không chạm `auth`/`demo`, không nhập mô-đun bản đồ nặng.
+- **Vòng dữ liệu:** `searchListings`/`getListing` (`marketplace.js`, bỏ qua khi `silent: true`) và `listGroups`/`getGroup` (`groups.js`) tự ghi nhận sở thích vào `so-thich.js`. `checkListingRisk` (`lua-dao.js`) tự tra `getJobMarket` khi `category === 'viec-lam' && medianPay == null && opts.useMarket !== false`.
+
+## 16. So sánh đi lại đa phương thức Macao & điểm tin cậy khách quan
+
+- **Đi lại (`js/core/di-chuyen.js`, `js/services/di-chuyen.js`):** `isPeakClock`, `isLrtOpen`, `compareTransitOptions({ from, to, bus, when, maxOptions })`, `planMultimodalTrip(from, to, opts)`. So sánh `walk`, `bus` (thẳng + chuyển 1 lần, miễn phí chuyển Macau Pass 45 phút, tuyến `X` 4 MOP / thường 3 MOP / tiền mặt 6 MOP), `lrt` (giảm 50% Macau Pass), và `bus_lrt` qua `LRT_HUBS`; gắn nhãn `fastest`, `cheapest`, `least_walk`, `peak`, `night`.
+- **Điểm tin cậy (`js/core/tin-cay.js`, `js/services/tin-cay.js`):** `scoreListingTrust(listing, opts)` (điểm nền 50, thang 0–100, mức `high`/`standard`/`limited`) và `evaluateListingTrust(listing, opts)` (tự ghép giá thị trường + rủi ro).
+- **8 khóa chữ (`trust.*`):** `verified_store`, `established_account`, `complete_info`, `market_fair`, `market_outlier`, `duplicate_post`, `risk_caution`, `risk_high`.
+
+## 17. Nhắc hạn giấy tờ & mốc tỷ giá nền (opt-in)
+
+- **SQL (chưa áp dụng staging/Production):** `supabase/proposals/personal_alerts_push.sql`, hoàn tác `personal_alerts_push_rollback.sql`, kiểm thử `personal_alerts_push_test.sql`.
+- **Dịch vụ:** `js/services/nhac-nen.js` (`canUseBackgroundAlerts`, `isBackgroundAlertsLocalPreview`, `listCloudPaperReminders`, `saveCloudPaperReminder`, `deleteCloudPaperReminder`, `listCloudRateAlerts`, `saveCloudRateAlert`, `deleteCloudRateAlert`), tự động rơi về dữ liệu cục bộ khi cờ `nhacNen` tắt, chưa đăng nhập hoặc máy chủ chưa chạy SQL.
+- **Thông báo đẩy (`push/index.ts`, đủ 5 ngôn ngữ):** `paper_due_soon` → `#/giay-to` (tag `paper-${ref}`), `rate_target_hit` → `#/ty-gia` (tag `fx-${ref}`). Khóa đồng bộ: `notif.paper_due_soon`, `notif.rate_target_hit`.
+
+

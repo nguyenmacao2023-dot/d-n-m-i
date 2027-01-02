@@ -5536,6 +5536,16 @@ export default {
   'sen.mkt.openRooms': '查看在租房源',
   'sen.mkt.openJobs': '查看最新招聘',
   'sen.mkt.openPay': '查看各职业真实薪资',
+  'notif.paper_due_soon': '{name} 即将到期',
+  'notif.rate_target_hit': '{name} 汇率已达到目标',
+  'trust.verified_store': '认证店铺',
+  'trust.established_account': '账号注册超过30天',
+  'trust.complete_info': '信息填写完整',
+  'trust.market_fair': '价格/薪资符合市场行情',
+  'trust.market_outlier': '价格/薪资明显高于市场行情',
+  'trust.duplicate_post': '与近期发布内容重复',
+  'trust.risk_caution': '存在需留意信号',
+  'trust.risk_high': '存在高风险提示',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

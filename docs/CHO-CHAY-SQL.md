@@ -76,6 +76,7 @@ Sổ tay để làm: mỗi dòng một việc, làm xong gạch đi. Bảng gố
 | `groups.sql` | `nhom` | không | Tạo nhóm mở/cần duyệt, duyệt thành viên, bài viết, kèo hẹn, ghim bản đồ nhóm (`68-nhom.mjs`) | `groups_rollback.sql` |
 | `groups_push.sql` (sau `groups.sql`) | không có cờ | triển khai lại `push`; tùy chọn `pg_cron` (`v17-group-meetup-remind`) | Thông báo đẩy khi có đơn xin vào nhóm, được duyệt, và nhắc kèo sắp diễn ra trong 2 giờ | `groups_push_rollback.sql` |
 | `saved_searches_smart.sql` (sau `salary_unit.sql`) | không có cờ | không | Tìm kiếm đã lưu `"waiter"` / `"服務員"` khớp `"Tuyển phục vụ"`, `"pho"` không khớp `"Phòng"` | `saved_searches_smart_rollback.sql` |
+| `personal_alerts_push.sql` | `nhacNen` | triển khai lại `push`; tùy chọn `pg_cron` (`v17-paper-reminders-sweep`) | Nhắc giấy tờ sắp tới hạn (30/7/1/0 ngày) và mốc tỷ giá chạm ngưỡng gửi thông báo đẩy đúng 1 lần | `personal_alerts_push_rollback.sql` |
 
 Thứ tự chi tiết từ Staging → Preview → Production → Hoàn tác: xem [TRIEN-KHAI-DOT-MOI.md](TRIEN-KHAI-DOT-MOI.md).
 

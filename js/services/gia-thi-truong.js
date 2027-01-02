@@ -12,7 +12,7 @@ async function loadCategory(category) {
   const hit = cache.get(category);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.items;
   try {
-    const res = await searchListings({ category, page: 1, pageSize: 120 });
+    const res = await searchListings({ category, page: 1, pageSize: 120, silent: true });
     const items = Array.isArray(res?.items) ? res.items : [];
     cache.set(category, { at: Date.now(), items });
     return items;

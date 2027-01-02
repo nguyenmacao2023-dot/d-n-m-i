@@ -5536,6 +5536,16 @@ export default {
   'sen.mkt.openRooms': 'Xem phòng trọ đang đăng',
   'sen.mkt.openJobs': 'Xem việc làm đang đăng',
   'sen.mkt.openPay': 'Xem lương thật theo nghề',
+  'notif.paper_due_soon': '{name} sắp tới hạn',
+  'notif.rate_target_hit': 'Tỷ giá {name} đã chạm mốc',
+  'trust.verified_store': 'Cửa hàng đã xác minh',
+  'trust.established_account': 'Tài khoản hoạt động trên 30 ngày',
+  'trust.complete_info': 'Thông tin tin đăng đầy đủ',
+  'trust.market_fair': 'Giá/lương hợp mặt bằng chung',
+  'trust.market_outlier': 'Giá/lương lệch cao so với mặt bằng',
+  'trust.duplicate_post': 'Nội dung trùng lặp với tin gần đây',
+  'trust.risk_caution': 'Có dấu hiệu cần lưu ý',
+  'trust.risk_high': 'Có cảnh báo rủi ro cao',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

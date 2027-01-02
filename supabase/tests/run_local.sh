@@ -130,6 +130,8 @@ goc=da_du; db=personal_pins; echo "--- $db (chưa áp dụng)"; try_one
 goc=da_du; db=groups; echo "--- $db (chưa áp dụng)"; try_one
 # Thông báo đẩy cho Nhóm tương trợ (chưa áp dụng ở đâu): chạy trên bản đã có groups.sql.
 goc=da_du; db=co_groups; fresh; sql -f "$here/proposals/groups.sql"; goc=co_groups; db=groups_push; echo "--- $db (chưa áp dụng)"; try_one; goc=da_du
+# Nhắc hạn giấy tờ và mốc tỷ giá nền (chưa áp dụng ở đâu): chạy thử trên bản da_du.
+goc=da_du; db=personal_alerts_push; echo "--- $db (chưa áp dụng)"; try_one
 echo '--- mọi đề xuất cùng lúc: chạy lại toàn bộ bài thử'
 goc=sach; db=day_du; fresh; for f in security_fixes block_scope $new listing_offers $quick; do sql -f "$here/proposals/$f.sql"; done
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done

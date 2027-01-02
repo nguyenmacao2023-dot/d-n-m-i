@@ -87,3 +87,20 @@ test('nhóm tương trợ: xin vào, duyệt và nhắc kèo 2 giờ gửi đủ
     }
   }
 });
+
+test('nhắc hạn giấy tờ và tỷ giá nền: gửi đủ 5 ngôn ngữ, đúng link và nhãn', async () => {
+  for (const lang of ['vi', 'zh-CN', 'en', 'id', 'tl']) {
+    for (const [type, name, expectedUrl, expectedTag] of [
+      ['paper_due_soon', 'Thẻ xanh', '#/giay-to', 'paper-p-1'],
+      ['rate_target_hit', 'MOP→VND', '#/ty-gia', 'fx-p-1'],
+    ]) {
+      const p = phone(lang);
+      job = { type, name, ref: 'p-1', devices: [p.device] };
+      assert.deepEqual(await push(), { status: 200, devices: 1, gone: 0 });
+      const got = p.open(sent[0].init.body);
+      assert.ok(got.title && got.body && !got.title.includes('{') && !got.body.includes('{'), `${lang} ${type}`);
+      assert.ok(got.title.includes(name), `${lang} missing name for ${type}`);
+      assert.deepEqual([got.url, got.tag, got.lang], [expectedUrl, expectedTag, lang]);
+    }
+  }
+});

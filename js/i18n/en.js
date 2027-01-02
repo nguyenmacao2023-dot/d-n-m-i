@@ -5536,6 +5536,16 @@ export default {
   'sen.mkt.openRooms': 'Browse room listings',
   'sen.mkt.openJobs': 'Browse job listings',
   'sen.mkt.openPay': 'See reported pay by job',
+  'notif.paper_due_soon': '{name} is expiring soon',
+  'notif.rate_target_hit': '{name} rate hit your target',
+  'trust.verified_store': 'Verified shop',
+  'trust.established_account': 'Account older than 30 days',
+  'trust.complete_info': 'Complete listing details',
+  'trust.market_fair': 'Price/pay matches local range',
+  'trust.market_outlier': 'Price/pay above local range',
+  'trust.duplicate_post': 'Similar to a recent post',
+  'trust.risk_caution': 'Has caution signals',
+  'trust.risk_high': 'Has high-risk warnings',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

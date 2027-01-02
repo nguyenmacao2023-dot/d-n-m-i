@@ -5537,6 +5537,16 @@ export default {
   'sen.mkt.openRooms': 'Lihat iklan kamar',
   'sen.mkt.openJobs': 'Lihat lowongan kerja',
   'sen.mkt.openPay': 'Lihat gaji nyata per pekerjaan',
+  'notif.paper_due_soon': '{name} segera kedaluwarsa',
+  'notif.rate_target_hit': 'Kurs {name} mencapai targetmu',
+  'trust.verified_store': 'Toko terverifikasi',
+  'trust.established_account': 'Akun lebih dari 30 hari',
+  'trust.complete_info': 'Detail iklan lengkap',
+  'trust.market_fair': 'Harga/gaji sesuai kisaran pasar',
+  'trust.market_outlier': 'Harga/gaji di atas kisaran pasar',
+  'trust.duplicate_post': 'Mirip dengan postingan terbaru',
+  'trust.risk_caution': 'Ada tanda yang perlu diperhatikan',
+  'trust.risk_high': 'Ada peringatan risiko tinggi',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
