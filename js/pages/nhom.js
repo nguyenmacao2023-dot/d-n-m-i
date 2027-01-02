@@ -271,7 +271,7 @@ export async function groupDetailPage({ id }, query = {}) {
   const tabHref = (k) => `#/nhom/${group.id}?tab=${k}`;
 
   const renderPosts = () => html`
-    ${isMember && html`<form class="card form grp-composer" novalidate data-post-form>
+    ${isMember && html`<form class="card grp-composer" novalidate data-post-form>
       <textarea name="content" rows="2" maxlength="${MAX_GROUP_POST}" placeholder="${t('grp.postPh')}" aria-label="${t('grp.postPh')}"></textarea>
       <div class="grp-composer-row">
         <em class="error" data-post-err></em>

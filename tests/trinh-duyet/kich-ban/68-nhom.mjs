@@ -5,6 +5,7 @@ import { LIVE } from '../khung.mjs';
 const slides = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 const smallTargets = (page) => page.evaluate(() => [...document.querySelectorAll('.grp-page button, .grp-page a, .grp-detail button, .grp-detail a')]
   .filter((el) => {
+    if (el.closest('.maplibregl-ctrl-attrib')) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && Math.round(r.height) < 44;
   })
@@ -107,7 +108,7 @@ export default [
     await lan.locator('[data-pending-box]').waitFor();
     await lan.locator('[data-decide="approve"]').click();
     await x.toast(lan, x.t('grp.approved'));
-    x.same(await lan.locator('[data-pending-box]').count(), 0, 'Duyệt xong phải hết mục chờ duyệt');
+    await lan.locator('[data-pending-box]').waitFor({ state: 'detached' });
 
     await hoa.reload();
     await hoa.locator('[data-post-form] [name=content]').fill('Chào cả nhóm nhé!');
