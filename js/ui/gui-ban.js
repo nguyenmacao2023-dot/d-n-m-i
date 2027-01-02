@@ -18,7 +18,7 @@ export async function openSendToFriend({ url = '', title = '', text = '', photoD
     openGate(t('friends.sendGuest'), () => openSendToFriend({ url, title, text, photoDataUrl }));
     return;
   }
-  const { friends } = await listFriends().catch(() => ({ friends: [] }));
+  const { friends } = await listFriends({ fresh: true }).catch(() => ({ friends: [] }));
   if (!friends.length) {
     openSheet(t('friends.sendTitle'), html`<p class="sheet-text">${t('friends.emptyText')}</p>
       <div class="btn-row"><a class="btn btn-quiet" href="#/ban-be" data-action="close-sheet">${t('friends.title')}</a><a class="btn btn-primary" href="#/moi-ban-be" data-action="close-sheet">${icon('qr-code')}${t('friends.myQr')}</a></div>`);

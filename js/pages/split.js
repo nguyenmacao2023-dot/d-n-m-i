@@ -74,7 +74,7 @@ export async function splitPage(_, query = {}) {
         const pick = e.target.closest('[data-pick-friend]');
         if (pick) {
           const { listFriends } = await import('../services/friends.js');
-          const { friends } = await listFriends().catch(() => ({ friends: [] }));
+          const { friends } = await listFriends({ fresh: true }).catch(() => ({ friends: [] }));
           if (!friends.length) { openSheet(t('friends.pickRoommate'), html`<p class="sheet-text">${t('friends.emptyText')}</p><a class="btn btn-primary btn-block" href="#/ban-be" data-action="close-sheet">${t('friends.title')}</a>`); return; }
           const sheet = openSheet(t('friends.pickRoommate'), html`<div class="menu-list">${friends.map((f) => html`<button type="button" data-roommate="${f.displayName}">${icon('user')}<span>${f.displayName}</span></button>`)}</div>`);
           sheet.addEventListener('click', (ev) => {

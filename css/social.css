@@ -424,13 +424,14 @@
 .friend-mutual .icon { width: 15px; height: 15px; }
 .friend-btn { border-radius: 13px; }
 
-.friends-page { display: grid; gap: 12px; max-width: 640px; margin: 0 auto; }
+.friends-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin: 0 auto; }
 .friend-qr-bar { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 14px 16px; color: inherit; }
 .friend-qr-bar > .icon:first-child { flex: none; width: 24px; height: 24px; color: var(--accent); }
 .friend-qr-bar > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .friend-qr-bar b { font-size: 15px; }
 .friend-qr-bar small { color: var(--text-2); font-size: 14px; }
-.friend-tabs { top: 60px; margin-bottom: 0; }
+.friend-tabs { top: 60px; margin-bottom: 0; min-width: 0; }
+.friend-tabs a > span { display: inline-flex; align-items: center; gap: 4px; }
 .friend-find { margin: 0; }
 .friend-row { display: flex; align-items: center; gap: 12px; }
 .friend-row-acts { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; flex: none; }

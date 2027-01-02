@@ -87,7 +87,7 @@ grant execute on function private.is_my_friend(uuid) to anon, authenticated;
 -- Chính sách hạn chế "guests read profiles with public content" cho anon vẫn giữ nguyên nên khách không thấy hồ sơ riêng tư.
 drop policy "public or own profiles readable" on public.profiles;
 create policy "public or own profiles readable" on public.profiles for select
-  using (is_public or id = auth.uid() or private.is_admin() or private.is_my_friend(id));
+  using (is_public or id = (select auth.uid()) or private.is_admin() or private.is_my_friend(id));
 
 -- Như authors_private.sql, thêm cho bạn bè xem ảnh đại diện của nhau kể cả khi hồ sơ riêng tư.
 create or replace view public.public_authors as
@@ -110,6 +110,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
       when p_visibility::text = 'friends' then private.is_friend(auth.uid(), p_author)
       else false end)
 $$;
+
+alter policy "read visible posts" on public.posts using (
+  (status = 'published' and visibility = 'public' and case post_type
+    when 'community' then exists (select 1 from public.profiles p where p.id = author_id and p.is_public)
+    else exists (select 1 from public.listings l where l.id = listing_id and l.status = 'published' and not l.is_hidden) end)
+  or (author_id = (select auth.uid()) and status <> 'deleted')
+  or (select private.is_admin())
+  or (visibility in ('followers', 'friends') and private.can_view(author_id, post_type, visibility, status, listing_id)));
 
 -- Bạn bè mở chat thẳng được với nhau kể cả khi hồ sơ riêng tư.
 create or replace function public.start_direct_conversation(p_user uuid) returns uuid

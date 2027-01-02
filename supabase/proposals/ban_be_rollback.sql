@@ -63,21 +63,21 @@ declare v_me uuid := auth.uid(); v_id uuid; v_buyer uuid; v_last timestamptz;
 begin
   if v_me is null then raise exception 'Cần đăng nhập' using errcode = '42501'; end if;
   if p_user = v_me then raise exception 'Không nhắn cho chính mình' using errcode = '22023'; end if;
-  perform pg_advisory_xact_lock(hashtextextended('chat:' || v_me::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('chat:' || v_me::text, 0)); -- đếm và ghi không bị chen ngang
   select id, buyer_id, last_message_at into v_id, v_buyer, v_last from public.conversations
     where listing_id is null and listing_title = '' and least(buyer_id, seller_id) = least(v_me, p_user) and greatest(buyer_id, seller_id) = greatest(v_me, p_user);
-  if v_last is not null or v_buyer = v_me then return v_id; end if;
+  if v_last is not null or v_buyer = v_me then return v_id; end if; -- đã nhắn với nhau thì mở lại được, kể cả khi người kia vừa ẩn hồ sơ
   if not private.is_public_profile(p_user) then raise exception 'Không tìm thấy người này' using errcode = 'P0002'; end if;
   if private.is_blocked(v_me, p_user) then raise exception 'Không nhắn được cho người này' using errcode = 'CB001'; end if;
   if v_id is not null then
-    update public.conversations set seller_opened = true where id = v_id;
+    update public.conversations set seller_opened = true where id = v_id; -- người kia từng mở nhưng chưa gửi gì
     return v_id;
   end if;
   if (select count(*) from public.conversations where buyer_id = v_me and created_at > now() - interval '1 day') >= 30 then
     raise exception 'Mở quá nhiều cuộc trò chuyện' using errcode = 'PT429';
   end if;
   insert into public.conversations (buyer_id, seller_id) values (v_me, p_user) on conflict do nothing returning id into v_id;
-  if v_id is null then
+  if v_id is null then -- hai người bấm cùng lúc
     select id into v_id from public.conversations
       where listing_id is null and listing_title = '' and least(buyer_id, seller_id) = least(v_me, p_user) and greatest(buyer_id, seller_id) = greatest(v_me, p_user);
     update public.conversations set seller_opened = true where id = v_id and seller_id = v_me;
@@ -85,7 +85,7 @@ begin
   return v_id;
 end $$;
 
--- Khôi phục can_view về đúng bản 20261222120000_social_discovery.sql
+-- Khôi phục can_view và policy posts về đúng bản 20261222120000_social_discovery.sql & 20261222230000_v17_hardening.sql
 create or replace function private.can_view(p_author uuid, p_type public.post_type, p_visibility public.post_visibility, p_status public.content_status, p_listing uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select private.is_admin()
@@ -97,7 +97,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
       else false end)
 $$;
 
--- Khôi phục public_authors và profiles policy về đúng bản authors_private.sql & 20261222120000
+alter policy "read visible posts" on public.posts using (
+  (status = 'published' and visibility = 'public' and case post_type
+    when 'community' then exists (select 1 from public.profiles p where p.id = author_id and p.is_public)
+    else exists (select 1 from public.listings l where l.id = listing_id and l.status = 'published' and not l.is_hidden) end)
+  or (author_id = (select auth.uid()) and status <> 'deleted')
+  or (select private.is_admin())
+  or (visibility = 'followers' and private.can_view(author_id, post_type, visibility, status, listing_id)));
+
+-- Khôi phục public_authors và profiles policy về đúng bản authors_private.sql & 20261222230000_v17_hardening.sql
 create or replace view public.public_authors as
   select p.id,
     case when current_user <> 'anon' or private.guest_sees_author(p.id) then p.display_name end as display_name,
@@ -107,7 +115,7 @@ create or replace view public.public_authors as
   from public.profiles p;
 
 drop policy "public or own profiles readable" on public.profiles;
-create policy "public or own profiles readable" on public.profiles for select using (is_public or id = auth.uid() or private.is_admin());
+create policy "public or own profiles readable" on public.profiles for select using (is_public or id = (select auth.uid()) or private.is_admin());
 
 drop trigger if exists block_ends_friend on public.user_blocks;
 drop function if exists private.block_ends_friend();

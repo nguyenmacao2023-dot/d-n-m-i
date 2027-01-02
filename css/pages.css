@@ -249,7 +249,8 @@
 .split-person input[aria-invalid] { border-color: var(--bad); }
 .split-person input[name=days] { padding-inline: 8px; text-align: center; }
 .split-person .icon-btn:disabled { opacity: .35; }
-.split-people .btn { margin-top: 10px; min-height: 44px; }
+.split-people .btn-row { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.split-people .btn { flex: 1 1 130px; min-width: 0; margin-top: 0; min-height: 44px; white-space: normal; text-align: center; }
 .split-out { display: grid; }
 .split-out li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .split-out li > span { min-width: 0; overflow-wrap: anywhere; }
