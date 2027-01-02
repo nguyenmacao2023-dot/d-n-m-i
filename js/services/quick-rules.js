@@ -2,6 +2,9 @@
 // Trả về cùng dạng với draftQuick để form duyệt dùng chung.
 import { getCategory, wantedOf, isAsked } from '../data/categories.js';
 import { direction } from './chieu.js';
+import { assessListingRisk } from '../core/rui-ro.js';
+
+const CRYPTO_NOTE = 'Có dấu hiệu rủ rê đầu tư tiền mã hóa hoặc kiếm tiền online: kiểm tra kỹ.';
 
 /** Khớp nguyên từ, kể cả từ có dấu (\b của JavaScript không hiểu tiếng Việt). */
 const words = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, 'giu');
@@ -128,7 +131,9 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
     if (!area) missing.push('khu vực');
     if (!category || (!selling && !price && !many && category !== 'viec-lam')) missing.push('bạn muốn bán, cho, cho thuê hay đang tìm');
   }
+  const risk = assessListingRisk({ title, description: clean, category, price: Number(price) || null, currency, contacts: {} });
   const warnings = [...risks.map(([, , note]) => note), ...timeWarnings(clean, sentAt, now)];
+  if (risk.flags.some((f) => f.code === 'offplatform_crypto_lure')) warnings.push(CRYPTO_NOTE);
   if (!text) warnings.push('Bài chỉ có ảnh: Sen chưa đọc được chữ trong ảnh.');
   if (/(?:tìm|cần) (?:phòng|trọ|giường|việc)/iu.test(clean) && direction(clean, category) !== 'co') warnings.push('Người này đang TÌM, đừng đăng thành cho thuê hay tuyển người.');
   if (category === 'am-thuc' && words('còn').test(clean)) warnings.push('Đồ ăn còn vài suất: tin mau hết hạn.');
@@ -137,9 +142,9 @@ export function guessQuick(body, { sentAt, now = Date.now() } = {}) {
   if (missing.length) warnings.push(`Bài chưa ghi rõ: ${missing.join(', ')}.`);
   const side = direction(clean, category);
   if (side === 'co' && category === 'viec-lam') warnings.push('Người này đang TUYỂN người, đừng đăng thành tìm việc.');
-  const verdict = risks.some(([reject]) => reject) ? 'reject' : question ? 'not_listing' : missing.length || risks.length ? 'ask' : 'ready';
+  const verdict = risks.some(([reject]) => reject) || risk.level === 'high' ? 'reject' : question ? 'not_listing' : missing.length || risks.length || risk.level === 'caution' ? 'ask' : 'ready';
   return {
-    basic: true, verdict, warnings, crops: [],
+    basic: true, verdict, risk, warnings, crops: [],
     askMessage: verdict === 'ask' && missing.length ? `Chào bạn, mình đang đăng giúp tin của bạn lên Chợ Việt Macao. Bạn cho mình hỏi thêm: ${missing.join(', ')}? Cảm ơn bạn.` : '',
     values: { category, title, description: clean, price, currency, area, attributes: !question && (buying || side === 'can' && ['viec-lam', 'tim-tro'].includes(category)) ? wantedOf(category) : !question && side === 'co' && category === 'viec-lam' ? { jobKind: 'Tuyển người' } : {} },
   };

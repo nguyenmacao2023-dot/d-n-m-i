@@ -5520,6 +5520,22 @@ export default {
   'sen.grp.foundArea': 'Gợi ý {n} nhóm tương trợ ở {area}:',
   'sen.grp.none': 'Chưa có nhóm tương trợ phù hợp lúc này.',
   'sen.grp.open': 'Xem tất cả nhóm',
+  'sn.fxa.above': '{code} đã đạt mốc từ {target}',
+  'sn.fxa.below': '{code} đã xuống từ {target}',
+  'sn.fxa.sub': 'Hiện tại {rate} (cảnh báo bạn đặt).',
+  'sn.fxa.subMore': 'Hiện tại {rate} (và {n} mốc khác đã chạm).',
+  'mkt.deal': 'Giá tốt hơn mặt bằng',
+  'mkt.fair': 'Sát mặt bằng chung',
+  'mkt.high': 'Cao hơn mặt bằng',
+  'mkt.unknown': 'Chưa đủ tin để so mặt bằng',
+  'sen.mkt.room': 'Mặt bằng phòng trọ ({scope}): trung vị khoảng {mid}/tháng (từ {count} tin đang đăng).',
+  'sen.mkt.job': 'Mặt bằng lương việc làm ({scope}): trung vị khoảng {mid}/tháng (từ {count} nguồn hiện có).',
+  'sen.mkt.range': 'Khoảng phổ biến (25%–75%): {low} – {high}/tháng.',
+  'sen.mkt.fallback': 'Khu vực bạn hỏi chưa đủ tin nên Sen tính theo toàn Macao.',
+  'sen.mkt.notEnough': 'Hiện chưa đủ tin đang đăng để tính mặt bằng chính xác, bạn xem trực tiếp danh sách mới nhất nhé.',
+  'sen.mkt.openRooms': 'Xem phòng trọ đang đăng',
+  'sen.mkt.openJobs': 'Xem việc làm đang đăng',
+  'sen.mkt.openPay': 'Xem lương thật theo nghề',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

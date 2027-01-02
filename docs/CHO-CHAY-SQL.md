@@ -75,6 +75,9 @@ Sổ tay để làm: mỗi dòng một việc, làm xong gạch đi. Bảng gố
 | `personal_pins.sql` | `banDoCaNhan` (đồng bộ cloud + bucket `personal-pins`) | triển khai lại `account` (dọn bucket `personal-pins` khi xóa tài khoản) | Tạo/sửa/xóa ghim có ảnh trên 2 thiết bị, gộp ghim từ máy (`67-ban-do-ca-nhan.mjs`) | `personal_pins_rollback.sql` |
 | `groups.sql` | `nhom` | không | Tạo nhóm mở/cần duyệt, duyệt thành viên, bài viết, kèo hẹn, ghim bản đồ nhóm (`68-nhom.mjs`) | `groups_rollback.sql` |
 | `groups_push.sql` (sau `groups.sql`) | không có cờ | triển khai lại `push`; tùy chọn `pg_cron` (`v17-group-meetup-remind`) | Thông báo đẩy khi có đơn xin vào nhóm, được duyệt, và nhắc kèo sắp diễn ra trong 2 giờ | `groups_push_rollback.sql` |
+| `saved_searches_smart.sql` (sau `salary_unit.sql`) | không có cờ | không | Tìm kiếm đã lưu `"waiter"` / `"服務員"` khớp `"Tuyển phục vụ"`, `"pho"` không khớp `"Phòng"` | `saved_searches_smart_rollback.sql` |
+
+Thứ tự chi tiết từ Staging → Preview → Production → Hoàn tác: xem [TRIEN-KHAI-DOT-MOI.md](TRIEN-KHAI-DOT-MOI.md).
 
 ## Việc còn lại của mã (không phải SQL)
 

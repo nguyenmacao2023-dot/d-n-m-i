@@ -79,6 +79,10 @@ db=bot_ho_tro_mo_dau; echo "--- $db"; try_one
 # Lương quy về tháng (chưa áp dụng ở đâu): chạy trên bản có tìm kiếm đã lưu, vì nó thay hàm fits_search.
 goc=da_du; db=salary_unit; echo "--- $db (chưa áp dụng)"; try_one
 for f in saved_searches search_words; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done # cột mới và hàm fits_search mới không làm hỏng bài thử cũ
+# Tìm kiếm lưu hiểu từ đồng nghĩa đa ngôn ngữ (chưa áp dụng ở đâu): chạy trên bản đã có salary_unit.sql.
+goc=da_du; db=co_salary; fresh; sql -f "$here/proposals/salary_unit.sql"; goc=co_salary; db=saved_searches_smart; echo "--- $db (chưa áp dụng)"; try_one
+for f in saved_searches salary_unit; do fresh; sql -f "$here/proposals/$db.sql"; check "$here/proposals/${f}_test.sql"; done
+goc=da_du
 # Kiểm tra lừa đảo (chưa áp dụng ở đâu): bảng và hàm mới, không đụng phần sẵn có.
 goc=da_du; db=scam_reports; echo "--- $db (chưa áp dụng)"; try_one
 # Trang quán và báo cáo tuần (chưa áp dụng ở đâu): nhận quán trên bản đồ (bảng và hàm mới), và ngôn ngữ của người xem cửa hàng (thêm một cột, một hàm).

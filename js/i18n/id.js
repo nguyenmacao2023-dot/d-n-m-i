@@ -5521,6 +5521,22 @@ export default {
   'sen.grp.foundArea': 'Saran {n} grup saling bantu di {area}:',
   'sen.grp.none': 'Belum ada grup saling bantu yang cocok saat ini.',
   'sen.grp.open': 'Lihat semua grup',
+  'sn.fxa.above': '{code} mencapai {target} atau lebih',
+  'sn.fxa.below': '{code} turun ke {target} atau kurang',
+  'sn.fxa.sub': 'Saat ini {rate} (pengingatmu).',
+  'sn.fxa.subMore': 'Saat ini {rate} ({n} pengingat lain terpicu).',
+  'mkt.deal': 'Lebih murah dari harga umum',
+  'mkt.fair': 'Mendekati harga umum pasar',
+  'mkt.high': 'Lebih tinggi dari harga umum',
+  'mkt.unknown': 'Belum cukup iklan untuk dibandingkan',
+  'sen.mkt.room': 'Kisaran sewa kamar ({scope}): median sekitar {mid}/bulan (dari {count} iklan aktif).',
+  'sen.mkt.job': 'Kisaran gaji kerja ({scope}): median sekitar {mid}/bulan (dari {count} sumber).',
+  'sen.mkt.range': 'Rentang umum (25%–75%): {low} – {high}/bulan.',
+  'sen.mkt.fallback': 'Area tersebut belum cukup iklan, jadi Sen menghitung seluruh Makau.',
+  'sen.mkt.notEnough': 'Belum cukup iklan aktif untuk menghitung kisaran yang akurat. Lihat daftar terbaru langsung.',
+  'sen.mkt.openRooms': 'Lihat iklan kamar',
+  'sen.mkt.openJobs': 'Lihat lowongan kerja',
+  'sen.mkt.openPay': 'Lihat gaji nyata per pekerjaan',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

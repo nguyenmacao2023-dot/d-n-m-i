@@ -5511,6 +5511,22 @@ export default {
   'sen.grp.foundArea': 'Inirerekomendang {n} grupo sa {area}:',
   'sen.grp.none': 'Walang angkop na grupo sa ngayon.',
   'sen.grp.open': 'Tingnan lahat ng grupo',
+  'sn.fxa.above': 'Umabot ang {code} sa {target} o higit pa',
+  'sn.fxa.below': 'Bumaba ang {code} sa {target} o mas mababa',
+  'sn.fxa.sub': 'Ngayon ay {rate} (iyong alerto).',
+  'sn.fxa.subMore': 'Ngayon ay {rate} (at {n} pang alerto).',
+  'mkt.deal': 'Mas mababa sa karaniwang presyo',
+  'mkt.fair': 'Malapit sa karaniwang presyo',
+  'mkt.high': 'Mas mataas sa karaniwang presyo',
+  'mkt.unknown': 'Hindi pa sapat ang listing para ihambing',
+  'sen.mkt.room': 'Gabay sa upa ng kuwarto ({scope}): median na {mid}/buwan (mula sa {count} listing).',
+  'sen.mkt.job': 'Gabay sa sahod ({scope}): median na {mid}/buwan (mula sa {count} pinagmulan).',
+  'sen.mkt.range': 'Karaniwang saklaw (25%–75%): {low} – {high}/buwan.',
+  'sen.mkt.fallback': 'Hindi sapat ang listing sa lugar na iyon kaya buong Macao ang ginamit ni Sen.',
+  'sen.mkt.notEnough': 'Hindi pa sapat ang aktibong listing para makalkula nang tama. Tingnan nang direkta ang pinakabagong listahan.',
+  'sen.mkt.openRooms': 'Tingnan ang mga kuwarto',
+  'sen.mkt.openJobs': 'Tingnan ang mga trabaho',
+  'sen.mkt.openPay': 'Tingnan ang tunay na sahod',
 };
 
 export const terms = {

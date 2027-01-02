@@ -39,6 +39,8 @@ import { mineAsked, groupAsked, rememberAsked, recallAsked, forgetAsked } from '
 import { mineAnswer, groupsAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
 import { doAsked } from '../core/sen-lam.js';
 import { doAnswer } from './sen-lam.js';
+import { marketAsked } from '../core/sen-gia.js';
+import { marketAnswer } from './sen-gia.js';
 import { fold, formatPrice as formatNumber } from '../core/format.js';
 import { FACTS } from '../data/hoi-dap.js';
 import { readPapers } from '../core/mine.js';
@@ -768,6 +770,9 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (ratesAsked(text)) return await rates();
     const exchange = parseMoney(text);
     if (exchange) { topic = { money: exchange }; return await money(exchange); }
+    const mkt = marketAsked(text);
+    const mktAns = mkt && await marketAnswer(mkt);
+    if (mktAns) return mktAns;
     if (tradeAsked(text, about)) return await ANSWERS.job(text);
     const kind = dataKind(text);
     return kind && (loose || isSure(text, kind, about)) ? await ANSWERS[kind](text) : null;

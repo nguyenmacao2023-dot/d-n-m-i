@@ -5520,6 +5520,22 @@ export default {
   'sen.grp.foundArea': '为你推荐 {area} 的 {n} 个互助小组：',
   'sen.grp.none': '暂时没有匹配的互助小组。',
   'sen.grp.open': '查看全部小组',
+  'sn.fxa.above': '{code} 已升至 {target} 以上',
+  'sn.fxa.below': '{code} 已降至 {target} 以下',
+  'sn.fxa.sub': '当前 {rate}（你设置的提醒）。',
+  'sn.fxa.subMore': '当前 {rate}（另有 {n} 条提醒已触发）。',
+  'mkt.deal': '低于常见价格',
+  'mkt.fair': '接近市场常见水平',
+  'mkt.high': '高于市场常见水平',
+  'mkt.unknown': '信息不足，暂无法比较',
+  'sen.mkt.room': '租房市场参考（{scope}）：中位数约 {mid}/月（来自 {count} 条在租信息）。',
+  'sen.mkt.job': '招聘薪资参考（{scope}）：中位数约 {mid}/月（来自 {count} 条现有来源）。',
+  'sen.mkt.range': '常见区间（25%–75%）：{low} – {high}/月。',
+  'sen.mkt.fallback': '该区域信息不足，Sen 按全澳门统计。',
+  'sen.mkt.notEnough': '目前在架信息不足，暂无法估算准确水平，你可以先看最新列表。',
+  'sen.mkt.openRooms': '查看在租房源',
+  'sen.mkt.openJobs': '查看最新招聘',
+  'sen.mkt.openPay': '查看各职业真实薪资',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

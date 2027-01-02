@@ -1,4 +1,11 @@
 // Model gọi qua nơi bán lại không bị ép theo khuôn: đọc JSON trong câu trả lời và chỉ giữ đúng những trường, kiểu mà web dùng.
+import { assessListingRisk } from '../../../js/core/rui-ro.js';
+
+const RISK_NOTES = {
+  forbidden_service: 'Có dấu hiệu hàng hoặc dịch vụ bị cấm.',
+  passport_trafficking: 'Dấu hiệu lừa việc làm hoặc buôn người (giữ hộ chiếu, mời sang nước khác).',
+  upfront_job_fee: 'Đòi trả tiền để được đi làm: người tuyển thật không thu phí.',
+};
 
 const AREAS = ['', 'peninsula', 'taipa', 'cotai', 'coloane'];
 const VERDICTS = ['ready', 'ask', 'not_listing', 'reject'];
@@ -81,21 +88,34 @@ export function readPosts(reply, slugs, shotCount, sentAt = new Date().toISOStri
   const accuse = (p) => ACCUSE.test(`${source(p)}\n${text(p.goc)}`);
   // Vừa rao vừa nhắc chuyện lừa đảo thì để người duyệt xem; chỉ có tố cáo thì loại.
   const blamed = (p) => accuse(p) && (!slugs.includes(p.category) || ['tin-tuc-luat', 'rao-vat'].includes(p.category));
-  const count = Math.min(10, list(seen).map(text).filter(Boolean).length);
-  const out = posts.map((p) => ({
-    verdict: accuse(p) && ['ready', 'ask'].includes(p.verdict) ? (blamed(p) ? 'reject' : 'ask') : gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
-    ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: blamed(p) ? '' : speltPhone(text(p.phone))?.number || text(p.phone).replace(/[^\d+ .-]/g, '').trim() || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
+  const riskOf = (p) => assessListingRisk({
+    title: text(p.title),
+    description: `${text(p.description)}\n${text(p.goc)}`,
     category: slugs.includes(p.category) ? p.category : '',
-    title: hideName(text(p.title), source(p)), description: noContact(noSpelt(noLabel(hideName(text(p.description), source(p))))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
-    area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
-    items: items(p),
-    attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
-    // Số Macao đủ 8 chữ số mà AI vẫn kêu thiếu chữ số thì bỏ lời kêu đó.
-    warnings: [...(accuse(p) ? [ACCUSE_NOTE] : []), ...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(hasPhone && NO_PHONE.test(w)) && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))],
-    crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
-      .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
-    shots: list(p.shots).filter(shot), goc: text(p.goc), ...(p.lot_vao === true && { lot_vao: true }),
-  }));
+    price: Number(text(p.price).replace(/\D/g, '')) || null,
+    currency: text(p.currency) || 'MOP',
+  });
+  const count = Math.min(10, list(seen).map(text).filter(Boolean).length);
+  const out = posts.map((p) => {
+    const risk = riskOf(p);
+    const highNotes = risk.level === 'high' ? risk.flags.filter((f) => f.severity === 'high').map((f) => RISK_NOTES[f.code]).filter(Boolean) : [];
+    const baseWarnings = [...(accuse(p) ? [ACCUSE_NOTE] : []), ...(gone(p) ? [GONE_NOTE] : []), ...(isWrongK(p) ? [WRONG_K] : []), ...list(p.warnings).map(text).filter((w) => w && !(hasPhone && NO_PHONE.test(w)) && !(/^6\d{7}$/.test(text(p.phone).replace(/\D/g, '')) && /chữ số/.test(w)))];
+    const warnings = [...highNotes.filter((n) => !baseWarnings.includes(n)), ...baseWarnings];
+    return {
+      verdict: risk.level === 'high' ? 'reject' : accuse(p) && ['ready', 'ask'].includes(p.verdict) ? (blamed(p) ? 'reject' : 'ask') : gone(p) ? 'ask' : VERDICTS.includes(p.verdict) ? p.verdict : 'ask',
+      ask_message: text(p.ask_message) || (gone(p) ? GONE_ASK : ''), posted_at: text(p.posted_at), seller: /ẩn danh|anonymous|匿名/i.test(text(p.seller)) ? '' : text(p.seller), phone: blamed(p) ? '' : speltPhone(text(p.phone))?.number || text(p.phone).replace(/[^\d+ .-]/g, '').trim() || (speltPhone(`${text(p.description)}\n${text(p.goc)}\n${list(p.warnings).map(text).join('\n')}`)?.number ?? ''),
+      category: slugs.includes(p.category) ? p.category : '',
+      title: hideName(text(p.title), source(p)), description: noContact(noSpelt(noLabel(hideName(text(p.description), source(p))))), price: withoutSum(fixThousand(text(p.price), source(p)), items(p), source(p)), currency: isWrongK(p) ? 'MOP' : text(p.currency) || 'MOP',
+      area: AREAS.includes(text(p.area).toLowerCase()) ? text(p.area).toLowerCase() : '',
+      items: items(p),
+      attributes: objects(p.attributes).map((a) => ({ key: text(a.key), value: Array.isArray(a.value) ? a.value.map(text).join(', ') : nextDate(text(a.key), text(a.value), sentAt) })),
+      // Số Macao đủ 8 chữ số mà AI vẫn kêu thiếu chữ số thì bỏ lời kêu đó.
+      warnings,
+      crops: objects(p.crops).filter((c) => shot(c.shot) && [c.x1, c.y1, c.x2, c.y2].every(Number.isFinite) && c.x2 > c.x1 && c.y2 > c.y1)
+        .map(({ shot: s, x1, y1, x2, y2 }) => ({ shot: s, x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2) })),
+      shots: list(p.shots).filter(shot), goc: text(p.goc), ...(p.lot_vao === true && { lot_vao: true }),
+    };
+  });
   // Số bài AI đếm được, để biết nó có bỏ sót bài nào không.
   return Object.defineProperty(out, 'count', { value: count });
 }

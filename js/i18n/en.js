@@ -5520,6 +5520,22 @@ export default {
   'sen.grp.foundArea': 'Suggested {n} support groups in {area}:',
   'sen.grp.none': 'No matching support groups right now.',
   'sen.grp.open': 'See all groups',
+  'sn.fxa.above': '{code} reached {target} or higher',
+  'sn.fxa.below': '{code} dropped to {target} or lower',
+  'sn.fxa.sub': 'Currently {rate} (your alert).',
+  'sn.fxa.subMore': 'Currently {rate} ({n} more alerts triggered).',
+  'mkt.deal': 'Below typical price',
+  'mkt.fair': 'Close to typical market level',
+  'mkt.high': 'Above typical market level',
+  'mkt.unknown': 'Not enough listings to compare',
+  'sen.mkt.room': 'Room rent benchmark ({scope}): median around {mid}/month (from {count} active listings).',
+  'sen.mkt.job': 'Job pay benchmark ({scope}): median around {mid}/month (from {count} available sources).',
+  'sen.mkt.range': 'Typical range (25%–75%): {low} – {high}/month.',
+  'sen.mkt.fallback': 'Not enough listings in that area, so Sen used all of Macao.',
+  'sen.mkt.notEnough': 'There are not enough active listings to estimate a reliable level yet. Check the latest list directly.',
+  'sen.mkt.openRooms': 'Browse room listings',
+  'sen.mkt.openJobs': 'Browse job listings',
+  'sen.mkt.openPay': 'See reported pay by job',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -153,18 +153,41 @@ function pinsCard(pins, today, f) {
   return { id: 'pins', icon: 'map-pin', href: `#/ban-do-cua-toi?chon=${p.id}`, ...(p.n <= 1 && { tone: 'warn' }), main, sub };
 }
 
+/** rateAlerts: [{ id, code, to, direction: 'above'|'below', target }] do người dùng tự đặt trên máy. Chỉ hiện khi đã chạm mốc. */
+function rateAlertCard(alerts, rates, f) {
+  if (!Array.isArray(alerts) || !alerts.length || !rates?.today?.r) return null;
+  const hit = [];
+  for (const a of alerts) {
+    if (!a || !['above', 'below'].includes(a.direction)) continue;
+    const target = Number(a.target);
+    if (!Number.isFinite(target) || target <= 0) continue;
+    const cur = rateValue(rates.today.r, a.code, a.to);
+    if (cur === null) continue;
+    if (a.direction === 'above' ? cur >= target : cur <= target) hit.push({ ...a, target, cur });
+  }
+  const [first, ...rest] = hit;
+  if (!first) return null;
+  const curNum = first.to === 'VND' || first.to === 'IDR' ? Math.round(first.cur) : Number(first.cur.toFixed(2));
+  const rate = `1 ${first.code} = ${f.money(curNum, first.to)}`;
+  return {
+    id: 'rateAlert', icon: 'm-money', href: '#/ty-gia', tone: 'good',
+    main: [first.direction === 'above' ? 'sn.fxa.above' : 'sn.fxa.below', { code: first.code, target: f.money(first.target, first.to) }],
+    sub: rest.length ? ['sn.fxa.subMore', { rate, n: rest.length }] : ['sn.fxa.sub', { rate }],
+  };
+}
+
 const PLAIN = { money: (n, code) => `${n} ${code}`, date: (d) => d, dayLong: (d) => d, hours: (n) => String(n) };
 /** Bản tin của một người vào một lúc.
-    input: { now, weather, rates, papers, pins, shift, listings, events }; phần nào thiếu thì để null.
+    input: { now, weather, rates, rateAlerts, papers, pins, shift, listings, events }; phần nào thiếu thì để null.
     tools: cách viết số và ngày theo ngôn ngữ giao diện { money(n, code), date(iso), dayLong(iso), hours(n) }.
     @returns {{ part: 'sang'|'chieu'|'toi', today: string, hello: [string, object], count: [string, object], cards: object[] }}
-    Thứ tự là thứ tự quan trọng: thời tiết và bão, tỷ giá, hạn giấy tờ, ghim nhắc hẹn, ca làm, tin mới, ngày lễ; tối đa MAX_CARDS thẻ. */
+    Thứ tự là thứ tự quan trọng: thời tiết và bão, tỷ giá, cảnh báo tỷ giá, hạn giấy tờ, ghim nhắc hẹn, ca làm, tin mới, ngày lễ; tối đa MAX_CARDS thẻ. */
 export function buildMorning(input, tools = {}) {
   const f = { ...PLAIN, ...tools };
   const now = input?.now ?? Date.now();
   const today = macaoDay(now);
   const part = partOfDay(now);
-  const cards = [weatherCard(input?.weather), ratesCard(input?.rates, now, f), papersCard(input?.papers, today, f), pinsCard(input?.pins, today, f), shiftCard(input?.shift, f), listingsCard(input?.listings, f), holidayCard(input?.events, today, f)]
+  const cards = [weatherCard(input?.weather), ratesCard(input?.rates, now, f), rateAlertCard(input?.rateAlerts, input?.rates, f), papersCard(input?.papers, today, f), pinsCard(input?.pins, today, f), shiftCard(input?.shift, f), listingsCard(input?.listings, f), holidayCard(input?.events, today, f)]
     .filter(Boolean).slice(0, MAX_CARDS);
   return { part, today, hello: [`sn.hi.${part}`, {}], count: cards.length ? ['sn.count', { n: cards.length }] : ['sn.none', {}], cards };
 }

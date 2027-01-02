@@ -1,0 +1,49 @@
+# Sổ tay triển khai đợt mới (Staging → Preview → Production)
+
+Tài liệu này hướng dẫn thứ tự chạy tay các đề xuất SQL và cài lại Edge Function cho nhánh `preview-ui` khi sẵn sàng đưa tính năng thật lên Supabase. **Hiện tất cả các tệp SQL dưới đây CHƯA chạy trên cả staging lẫn Production.**
+
+## 1. Thứ tự chạy SQL trên Staging (trước tiên)
+
+Mở Supabase SQL Editor của dự án **staging** (`orxwmpcytgmdqzpwbwqy`), dán và chạy từng tệp theo đúng thứ tự:
+
+1. **`supabase/proposals/personal_pins.sql`** — bảng ghim cá nhân + bucket riêng tư `personal-pins` + 4 hàm RPC.
+2. **`supabase/proposals/groups.sql`** — 7 bảng nhóm tương trợ + 16 hàm RPC.
+3. **`supabase/proposals/groups_push.sql`** *(sau `groups.sql`)* — trigger thông báo đẩy xin vào nhóm, duyệt thành viên, nhắc kèo sắp diễn ra trong 2 giờ (tự đăng ký `pg_cron` nếu có).
+4. **`supabase/proposals/saved_searches_smart.sql`** *(sau `salary_unit.sql`)* — mở rộng `private.fits_search` hiểu từ đồng nghĩa Việt–Anh–Trung an toàn (`'pho'` ≠ `'phong'`).
+5. *(Chờ giao diện mức 2 hoàn tất mới chạy)* **`supabase/proposals/bien_ban_phong.sql`** — biên bản nhận phòng chung 2 bên (`bienBanChung`).
+
+## 2. Triển khai lại Edge Functions trên Staging
+
+Cài lại đúng 4 hàm sau khi chạy xong SQL:
+- **`account`** — dọn thêm thư mục `personal-pins/<user_id>` khi xóa tài khoản (tự bỏ qua 404/400 nếu chưa tạo bucket).
+- **`push`** — thông báo đẩy nhóm đủ 5 ngôn ngữ (`group_join_request`, `group_approved`, `group_meetup_soon`).
+- **`viet-tin`** — tích hợp chấm điểm rủi ro (`assessListingRisk`) ép `verdict: 'reject'` với tin rủi ro cao.
+- **`van-phong`** — lọc trước tin rủi ro cao ở `guard` bằng luật cứng để tiết kiệm lượt AI.
+
+## 3. Thử nghiệm trên Vercel Preview
+
+Mở `https://d-n-m-i-git-preview-ui-nguyenmacao.vercel.app` và kiểm tra:
+- **Bản đồ cá nhân (`#/ban-do-cua-toi`):** tạo/sửa/xóa ghim có ảnh trên 2 thiết bị, gộp ghim từ máy, xóa tài khoản thử dọn sạch ảnh.
+- **Nhóm tương trợ (`#/nhom`):** tạo nhóm mở & cần duyệt, xin vào nhóm nhận thông báo đẩy `group_join_request`, duyệt xong nhận `group_approved`, tạo kèo trong 2 giờ tới nhận `group_meetup_soon`.
+- **Tìm kiếm đã lưu:** lưu tìm kiếm `"waiter"` hoặc `"服務員"` và đăng thử tin `"Tuyển phục vụ ở Taipa"` → chuông reo; kiểm tra `"phở"` không reo với `"Phòng trọ"`.
+- **Đăng nhanh / Bảo vệ:** gửi tin thử có `"giữ hộ chiếu"` hoặc `"thu phí hồ sơ"` → bị đánh cờ rủi ro cao ngay.
+
+## 4. Đưa lên Production (`oblkqkabncxrkmldsckv`)
+
+1. Chạy lại đúng thứ tự 4 tệp SQL mục 1 (vẫn giữ `bien_ban_phong.sql` lại cho tới khi xong UI mức 2).
+2. Cài lại 4 Edge Function ở mục 2 (ghim đúng commit sắp gộp vào `main`).
+3. Chỉ sau khi thử xong mới đổi cờ tương ứng trong `LIVE_READY` (`js/core/config.js`) sang `true`:
+   - `banDoCaNhan: true`
+   - `banDoDongBo: true`
+   - `nhom: true`
+   - *(giữ `bienBanChung: false` cho tới khi xong giao diện mức 2 và chạy `bien_ban_phong.sql`)*
+4. Đẩy `preview-ui`, kiểm tra CI `Kiểm thử` đạt 4/4 job rồi mới gộp `main`.
+
+## 5. Thứ tự hoàn tác khi có sự cố
+
+Luôn **tắt cờ trong `LIVE_READY` trước**, đẩy bản web đó lên, rồi mới chạy SQL hoàn tác theo thứ tự ngược:
+1. `saved_searches_smart_rollback.sql`
+2. `groups_push_rollback.sql`
+3. `groups_rollback.sql`
+4. `personal_pins_rollback.sql`
+5. *(nếu đã chạy)* `bien_ban_phong_rollback.sql`

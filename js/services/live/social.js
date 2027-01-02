@@ -8,7 +8,9 @@ import { getUser, requireUser, rememberProfile } from '../session.js';
 import { LIMITS, REPORT_REASONS, validatePost, assertValid } from '../rules.js';
 import { pageNumber } from '../../core/router.js';
 import { sweepVideos } from '../video.js';
-import { formatOf, score, mix, fitOf } from '../ranking.js';
+import { formatOf, score, mix, fitOf, detectDuplicates, rankFeed } from '../ranking.js';
+import { assessListingRisk } from '../../core/rui-ro.js';
+import { preferredArea } from '../../core/so-thich.js';
 import { getCategory } from '../../data/categories.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles, toDrop } from './files.js';
 import { searchListings, getListing, listListings, ANON, myAnon, ownedBy, mySet, orNone, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
@@ -133,9 +135,16 @@ export async function listFeed(o = {}) {
   const market = await listingPosts(listings.items);
   let items = [...posts.items, ...market];
   if (o.tab === 'for-you') {
-    const s = new Map(items.map((p) => [p, score(p)]));
-    const ranked = (list) => [...list].sort((a, b) => s.get(b) - s.get(a));
-    items = mix(ranked(posts.items), ranked(market));
+    const s = new Map(posts.items.map((p) => [p, score(p)]));
+    const rankedPosts = [...posts.items].sort((a, b) => s.get(b) - s.get(a));
+    const demoteIds = detectDuplicates(listings.items);
+    const prefArea = o.preferredArea ?? preferredArea();
+    const rankedMarket = rankFeed(market, {
+      preferredArea: prefArea,
+      demoteIds,
+      riskPenalty: (p) => { const lvl = p.listing ? assessListingRisk(p.listing).level : 'safe'; return lvl === 'high' ? 20 : lvl === 'caution' ? 4 : 0; },
+    });
+    items = mix(rankedPosts, rankedMarket);
   } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   // Trộn xong thì xếp lại: khớp sát hơn lên trước, trong mỗi nhóm giữ nguyên thứ tự.
   const words = wordsOf(o.q);

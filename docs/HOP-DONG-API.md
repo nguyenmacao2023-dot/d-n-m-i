@@ -125,3 +125,32 @@ Tài liệu này là ranh giới làm việc giữa **bên giao diện** và **b
   - `group_approved` → `#/nhom/${ref}` (tag `grp-ok-${ref}`)
   - `group_meetup_soon` → `#/nhom/${ref}?tab=hen-gap` (tag `grp-mt-${ref}`)
 - **Khóa đồng bộ với `js/i18n/*.js`:** `notif.group_join_request`, `notif.group_approved`, `notif.group_meetup_soon`.
+
+## 11. Tự động hóa rủi ro, bảng tin & gợi ý 2 chiều
+
+- **`js/services/quick-rules.js`:** `guessQuick()` trả thêm `risk` (`assessListingRisk`), thêm cảnh báo crypto (`offplatform_crypto_lure`), tự nâng `verdict` lên `'reject'`/`'ask'`.
+- **`js/services/quick-publish.js`:** chặn tự cắt ảnh / vẽ ảnh minh họa nếu `ai.risk?.level === 'high'`.
+- **`supabase/functions/viet-tin/chuan.js`:** ép `verdict: 'reject'` và thêm ghi chú tiếng Việt khi `assessListingRisk` chấm mức `high`.
+- **`supabase/functions/van-phong/index.ts`:** trong `guard` (`readListings`), lọc trước tin mức `high` thành `odd: true` mà không tốn lượt gọi AI.
+- **`js/services/live/social.js` & `js/services/demo/social.js`:** tab `for-you` tự xếp tin rao bằng `rankFeed` + `detectDuplicates` + `preferredArea()` + phạt điểm tin rủi ro (`high: -20`, `caution: -4`).
+- **`js/services/offers.js`:** `myOffers(wantedId, wanted = null)` tự gắn `match` và xếp giảm dần khi truyền `wanted`; thêm `suggestedOffers(wanted, candidates, opts)`.
+
+## 12. Mặt bằng giá & lương thị trường + Sen
+
+- **Logic thuần:** `js/core/gia-thi-truong.js` — `MIN_MARKET_SAMPLE = 3`, `summarizePrices`, `summarizeRooms` (lùi khu/loại phòng), `summarizeJobs` (quy lương tháng qua `payMonth`, ghép `payReport`), `compareToMarket(amount, band)` → `{ verdict: 'deal'|'fair'|'high'|'unknown', ratio, diff, labelKey }`.
+- **Dịch vụ (cache 5 phút):** `js/services/gia-thi-truong.js` — `getRoomMarket`, `getJobMarket`, `assessListingPrice`, `clearMarketCache`.
+- **Sen:** `js/core/sen-gia.js` (`marketAsked`), `js/services/sen-gia.js` (`marketAnswer`), điều phối trong `js/services/sen-du-lieu.js`.
+- **Khóa chữ:** `mkt.{deal,fair,high,unknown}`, `sen.mkt.{room,job,range,fallback,notEnough,openRooms,openJobs,openPay}`.
+
+## 13. Hồ sơ sở thích trên máy & Cảnh báo tỷ giá
+
+- **`js/core/so-thich.js`** (khóa `so-thich-v1`, suy giảm 30 ngày, bỏ số điện thoại trong từ khóa): `recordInterest`, `getPreferences`, `preferredArea`, `preferredCategories`, `recentQueries`, `clearPreferences`. Đã nối mặc định vào `getRecommendedGroups` và tab `for-you`.
+- **`js/core/canh-bao-ty-gia.js`** (khóa `rate-alerts-v1`, tối đa 10 mốc): `validateRateAlert`, `listRateAlerts`, `saveRateAlert`, `removeRateAlert`, `evaluateRateAlerts`.
+- **Thẻ Sáng nay:** `buildMorning({ ...input, rateAlerts })` thêm thẻ `{ id: 'rateAlert', tone: 'good', href: '#/ty-gia', main, sub }` ngay sau thẻ tỷ giá khi chạm mốc (`js/ui/sang-nay.js` đọc `rate-alerts-v1`).
+- **Khóa chữ:** `sn.fxa.{above,below,sub,subMore}`.
+
+## 14. Chuông tìm kiếm đã lưu thông minh
+
+- **SQL (chưa áp dụng staging/Production):** `supabase/proposals/saved_searches_smart.sql` (sau `salary_unit.sql`), hoàn tác `saved_searches_smart_rollback.sql`, kiểm thử `saved_searches_smart_test.sql`.
+- **Thứ tự triển khai:** xem [TRIEN-KHAI-DOT-MOI.md](TRIEN-KHAI-DOT-MOI.md).
+

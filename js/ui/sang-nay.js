@@ -89,13 +89,17 @@ const pinsNow = () => {
   const saved = readStore('my-pins', null);
   return Array.isArray(saved) ? saved : [];
 };
+const rateAlertsNow = () => {
+  const saved = readStore('rate-alerts-v1', null);
+  return Array.isArray(saved) ? saved : [];
+};
 const eventsNow = (now) => { const day = todayInMacao(now); return eventsFrom(day).filter((e) => e.day <= day + HOLIDAY_DAYS).map((e) => ({ day: isoOf(e.day), name: e.name, official: Boolean(e.official), must: Boolean(e.must), civil: Boolean(e.civil) })); };
 
 /** Bản tin lúc này, từ những gì đang có trên máy và trong bộ nhớ; không gọi mạng. Gọi checkMorning() để các nguồn tự làm mới. */
 export function morning(now = Date.now()) {
   const today = macaoDay(now);
   return buildMorning({
-    now, weather: weatherNow(now), rates: ratesNow(), papers: readPapers().map((p) => ({ name: paperName(p), kind: p.kind, date: p.date })),
+    now, weather: weatherNow(now), rates: ratesNow(), rateAlerts: rateAlertsNow(), papers: readPapers().map((p) => ({ name: paperName(p), kind: p.kind, date: p.date })),
     pins: pinsNow(),
     shift: shiftNow(today), listings: fresh && fresh.area === getArea() ? fresh.data : null, events: eventsNow(now),
   }, TOOLS);

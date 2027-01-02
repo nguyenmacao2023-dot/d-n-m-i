@@ -9,7 +9,9 @@ import { fold } from '../../core/format.js';
 import { own, save } from './local.js';
 import { getUser, requireUser } from '../session.js';
 import { TOPICS, REPORT_REASONS, LIMITS, validatePost, assertValid } from '../rules.js';
-import { formatOf, score, mix, fitOf } from '../ranking.js';
+import { formatOf, score, mix, fitOf, detectDuplicates, rankFeed } from '../ranking.js';
+import { assessListingRisk } from '../../core/rui-ro.js';
+import { preferredArea } from '../../core/so-thich.js';
 import { searchListings, getListing } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -112,11 +114,17 @@ export async function listFeed(o = {}) {
   if (o.authorId) listings = listings.filter((l) => !l.store && l.ownerId === o.authorId);
   let items = [...posts, ...listings.map(listingPost)];
   if (o.tab === 'for-you') {
-    const s = new Map(items.map((p) => [p, score(p)]));
-    items.sort((a, b) => s.get(b) - s.get(a));
-    const community = items.filter((p) => p.type === 'community');
-    const market = items.filter((p) => p.type === 'listing');
-    items = mix(community, market);
+    const s = new Map(posts.map((p) => [p, score(p)]));
+    const rankedPosts = [...posts].sort((a, b) => s.get(b) - s.get(a));
+    const market = listings.map(listingPost);
+    const demoteIds = detectDuplicates(listings);
+    const prefArea = o.preferredArea ?? preferredArea();
+    const rankedMarket = rankFeed(market, {
+      preferredArea: prefArea,
+      demoteIds,
+      riskPenalty: (p) => { const lvl = p.listing ? assessListingRisk(p.listing).level : 'safe'; return lvl === 'high' ? 20 : lvl === 'caution' ? 4 : 0; },
+    });
+    items = mix(rankedPosts, rankedMarket);
   } else if (o.tab !== 'market') items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   if (words.length) {
     // Khớp sát hơn lên trước: đúng dấu, rồi trọn từ (tìm "pho" thì "phở" đứng trên "phòng").

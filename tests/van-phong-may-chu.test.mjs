@@ -50,3 +50,13 @@ test('Bảo vệ: lưu đúng tin AI đã đọc, bỏ kết quả lạ; sai kh�
 });
 test('Thư ký: viết lời khuyên một dòng', async () => { reset(); db.office_brain_facts = { posts: 1 }; says = 'Mai xin\ntin nhé'; assert.equal((await call({ kind: 'day' }, { 'x-push-key': 'k' }))[0], 200); assert.deepEqual(calls.at(-1).body, { p_key: 'k', p_note: 'Mai xin tin nhé' }); });
 test('bé đang nghỉ thì không trả lời, không tốn AI', async () => { reset(); db.admin_office.cats = { boss: { on: false } }; assert.deepEqual(await call(question), [409, { code: 'resting' }]); assert.equal(calls.length, 1); });
+test('Bảo vệ: tin rủi ro cao bị đánh dấu ngay mà không tốn lượt AI', async () => {
+  reset();
+  db.office_brain_next = [{ id: 'r1', mark: 'm1', title: 'Tuyển gấp', description: 'Vào làm giữ hộ chiếu và nộp phí nhận việc', category: 'viec-lam', price: '' }];
+  assert.deepEqual(await call({ kind: 'guard' }, { 'x-push-key': 'k' }), [200, { read: 1 }]);
+  assert.equal(ai().length, 0);
+  assert.equal(calls.at(-1).body.p_items[0].id, 'r1');
+  assert.equal(calls.at(-1).body.p_items[0].odd, true);
+  assert.ok(calls.at(-1).body.p_items[0].note.length > 5);
+});
+

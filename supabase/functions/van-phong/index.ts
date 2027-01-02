@@ -1,5 +1,12 @@
 import { STORIES } from "./chuyen.ts";
 import { hideNumbers } from "../../../js/core/che-so.js";
+import { assessListingRisk } from "../../../js/core/rui-ro.js";
+
+const RISK_NOTES: Record<string, string> = {
+  forbidden_service: "Có dấu hiệu hàng hoặc dịch vụ bị cấm.",
+  passport_trafficking: "Dấu hiệu lừa việc làm hoặc buôn người (giữ hộ chiếu, mời sang nước khác).",
+  upfront_job_fee: "Đòi trả tiền để được đi làm: người tuyển thật không thu phí.",
+};
 // Não của đội mèo văn phòng (#/van-phong). Các việc:
 //   ask:   quản trị viên hỏi một chú mèo; mèo trả lời dựa trên số thật của chợ.
 //   guard: Bảo vệ đọc hiểu tin mới, mỗi bản của một tin một lần. Database gọi, kèm khóa push_key.
@@ -64,14 +71,27 @@ async function readListings(key: string) {
   const list: Listing[] | null = await inside("office_brain_next", { p_key: key });
   if (!list) return answer(403, { code: "denied" });
   if (!list.length) return answer(200, { read: 0 });
-  // Một tin làm AI từ chối cả mẻ thì đọc lại từng tin một: database đã tính một lần thử cho cả mẻ, hỏng ba lần là bỏ.
-  let items;
-  try { items = await screen(list); } catch (error) {
-    if (list.length < 2) throw error;
-    const each = await Promise.allSettled(list.map((l) => screen([l])));
-    if (each.every((r) => r.status === "rejected")) throw error;
-    items = each.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const flagged: { id: string; mark: string; odd: boolean; note: string }[] = [];
+  const rest: Listing[] = [];
+  for (const l of list) {
+    const risk = assessListingRisk({ title: l.title, description: l.description, category: l.category });
+    if (risk.level === "high") {
+      flagged.push({ id: l.id, mark: l.mark, odd: true, note: RISK_NOTES[risk.flags[0]?.code] ?? "Có dấu hiệu rủi ro cao." });
+    } else {
+      rest.push(l);
+    }
   }
+  // Một tin làm AI từ chối cả mẻ thì đọc lại từng tin một: database đã tính một lần thử cho cả mẻ, hỏng ba lần là bỏ.
+  let aiItems: { id: string; mark: string; odd: boolean; note: string }[] = [];
+  if (rest.length) {
+    try { aiItems = await screen(rest); } catch (error) {
+      if (rest.length < 2) throw error;
+      const each = await Promise.allSettled(rest.map((l) => screen([l])));
+      if (each.every((r) => r.status === "rejected")) throw error;
+      aiItems = each.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+    }
+  }
+  const items = [...flagged, ...aiItems];
   await inside("office_brain_save", { p_key: key, p_items: items });
   return answer(200, { read: items.length });
 }
