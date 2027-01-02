@@ -170,6 +170,9 @@ if (hasFeature('mucTieu')) route('/muc-tieu', later('./pages/muc-tieu.js', 'goal
 if (hasFeature('macaoCuaToi')) route('/macao-cua-toi', later('./pages/macao-cua-toi.js', 'myMacaoPage'));
 // Lương thật của nghề mình: theo cờ luongNghe trong js/core/config.js (cần supabase/proposals/luong_nghe.sql).
 if (hasFeature('luongNghe')) route('/luong-nghe', later('./pages/luong-nghe.js', 'payReportPage'));
+// Bạn bè 2 chiều và mã QR kết bạn: theo cờ banBe trong js/core/config.js (cần supabase/proposals/ban_be.sql).
+if (hasFeature('banBe')) route('/ban-be', later('./pages/ban-be.js', 'friendsPage'));
+if (hasFeature('banBe')) route('/ket-ban/:code', later('./pages/ban-be.js', 'friendCodePage'));
 
 // Mở từ liên kết chia sẻ thì api/page.mjs đã ghi mô tả riêng của tin: để yên.
 applyMode();
@@ -219,7 +222,7 @@ const countChats = async () => { const before = chats; const n = await countMess
 const hashNow = () => location.hash || '#/';
 const who = () => `${getUser()?.id ?? ''}|${getArea()}`;
 // Chỉ các trang đọc. Trang có form, trang bài viết (ô bình luận) và cuộc trò chuyện luôn tải mới.
-const KEEP = /^#\/(kham-pha|thong-bao|danh-muc|danh-muc\/[^/?]+|cua-hang|cua-hang\/[^/?]+|tin\/[^/?]+|nguoi-dung\/[^/?]+|ty-gia|tai-khoan|tai-khoan\/(bai-dang|da-luu|theo-doi|tin-nhan))?(\?(?!.*\b(q|searching)=).*)?$/;
+const KEEP = /^#\/(kham-pha|thong-bao|ban-be|danh-muc|danh-muc\/[^/?]+|cua-hang|cua-hang\/[^/?]+|tin\/[^/?]+|nguoi-dung\/[^/?]+|ty-gia|tai-khoan|tai-khoan\/(bai-dang|da-luu|theo-doi|tin-nhan))?(\?(?!.*\b(q|searching)=).*)?$/;
 const AHEAD = /^#\/(kham-pha|danh-muc|danh-muc\/[^/?]+|cua-hang|cua-hang\/[^/?]+|tin\/[^/?]+|bai\/[^/?]+|nguoi-dung\/[^/?]+|tai-khoan)?(\?.*)?$/;
 let ahead = null;
 let aheadTimer;

@@ -483,13 +483,13 @@
 :is(.chat-row, .chat-who, .call-face, .rings) .tone-5 { background: #7538d6; }
 /* Hàng vòng tròn người liên lạc */
 .rings { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 14px; }
-.rings a { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 5px; text-align: center; }
+.rings :is(a, button) { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
 .ring { width: 64px; height: 64px; padding: 3px; border-radius: 50%; background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--gg) border-box; border: 2px solid transparent; box-shadow: 0 0 14px rgb(243 190 80 / .35); }
 .ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .rings b { max-width: 100%; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .ring .person-avatar { width: 100%; height: 100%; border-radius: 50%; font-size: 21px; font-weight: 700; }
 .inbox .rings { justify-content: flex-start; gap: 0; margin-bottom: 0; }
-.inbox .rings a { flex: 0 0 20%; }
+.inbox .rings :is(a, button) { flex: 0 0 20%; }
 .inbox .ring { width: 57px; height: 57px; padding: 2.5px; }
 .inbox .rings b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root .bottom-nav .nav-messages[aria-current] .dot { display: none; } /* đang ở hộp thư: số chưa đọc đã nằm ở từng dòng */

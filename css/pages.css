@@ -1092,3 +1092,19 @@ a.ct-tag { min-height: 32px; text-decoration: underline; text-underline-offset: 
 .ntb-ticks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .ntb-ticks label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 15px; cursor: pointer; }
 .ntb-ticks input { width: 20px; height: 20px; accent-color: var(--accent); }
+/* Ảnh bìa và ngôn ngữ trong trang Sửa hồ sơ (cờ banBe) */
+.cover-field { display: grid; gap: 10px; }
+.cover-preview { width: 100%; aspect-ratio: 16 / 7; max-height: 180px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface-2, var(--line)); }
+.cover-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-field .btn-row { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+.pick-cover { position: relative; overflow: hidden; }
+.pick-cover input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.pick-cover:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cover-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cover-preset { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: var(--surface-2, var(--line)); cursor: pointer; }
+.cover-preset.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.cover-preset img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profile-langs { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-langs .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14.5px; cursor: pointer; }
+.profile-langs .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+

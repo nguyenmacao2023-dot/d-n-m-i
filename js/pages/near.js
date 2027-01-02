@@ -20,6 +20,7 @@ import { mapTabs } from '../ui/map-tabs.js';
 import { startLive, endLive, extendLive, quietLive, locate, isRough, myHome, setHome, isNearHome } from '../services/near-live.js';
 import { initLiveBar } from '../ui/live-bar.js';
 import { listFollowedPeople } from '../services/social.js';
+import { listFriends } from '../services/friends.js';
 import { zoneText, leftText, liveText, onMap, press, wayButton, goTo, openPerson, palsCard, pressPal, nearTips } from '../ui/near-who.js';
 
 const EVERY = 30000;
@@ -29,7 +30,7 @@ const page = (content, mount, more = {}) => ({ title: t('near.title'), nav: 'liv
 const closed = () => page(emptyState({ iconName: 'map-pin', title: t('near.closed'), text: t('near.closedText') }));
 
 const card = (n) => html`<a class="near-row ${n.held ? 'is-held' : ''}" href="#/quanh-day/${n.id}">${avatar(n.name, `near-face ${n.isLive ? 'is-live' : ''}`, n.avatar)}<span><b>${n.isMine ? t('near.you') : n.name} ${moodIcon(n.mood)}</b><span>${n.body}</span><small>${[liveText(n), zoneText(n), leftText(n.endsAt), n.joins > 0 && t('near.joins', { n: n.joins })].filter(Boolean).join(' · ')}</small></span>${icon('chevron-right')}</a>`;
-const mineCard = (n) => html`<section class="card near-mine" data-mine><h3>${moodIcon(n.mood)} ${t('near.sharing')}</h3><p>${n.body}</p><small>${[liveText(n), zoneText(n), leftText(n.endsAt), t(n.isPick ? 'near.who.pick' : n.isAll ? 'near.who.all' : 'near.who.follow')].filter(Boolean).join(' · ')}</small>
+const mineCard = (n) => html`<section class="card near-mine" data-mine><h3>${moodIcon(n.mood)} ${t('near.sharing')}</h3><p>${n.body}</p><small>${[liveText(n), zoneText(n), leftText(n.endsAt), t(n.isPick ? 'near.who.pick' : n.isFriends ? 'near.who.friends' : n.isAll ? 'near.who.all' : 'near.who.follow')].filter(Boolean).join(' · ')}</small>
   ${n.held && html`<p class="notice notice-warn">${icon('alert')}<span>${t('near.held')}</span></p>`}
   ${palsCard(n)}${n.isLive && html`<p class="muted small">📱 ${t('tips.appText')}</p>`}
   <div class="btn-row"><button class="btn btn-small btn-danger" data-off>${t('near.off')}</button><a class="btn btn-small btn-primary" href="#/quanh-day/${n.id}">${t('near.tell')}</a><button class="btn btn-small btn-quiet" data-more>${t('near.more')}</button></div></section>`;
@@ -87,7 +88,22 @@ const radios = (name, list, on) => html`<div class="pick-grid">${list.map(([id, 
 export async function nearNewPage() {
   if (!isOn()) return closed();
   if (!getUser()) return page(guestState(t('near.guest')));
-  const people = await listFollowedPeople().catch((error) => { console.warn(error); return []; });
+  const friendsOn = hasFeature('banBe');
+  const [followed, friendList] = await Promise.all([
+    listFollowedPeople().catch((error) => { console.warn(error); return []; }),
+    friendsOn ? listFriends().then((r) => r.friends, () => []) : [],
+  ]);
+  // Bạn bè đứng trước, rồi tới người theo dõi (không lặp lại người đã là bạn).
+  const friendIds = new Set(friendList.map((f) => f.id));
+  const people = [...friendList, ...followed.filter((p) => !friendIds.has(p.id))];
+  const whoOptions = [
+    ...(friendsOn ? [['friends', t('near.who.friends'), t('near.who.friendsNote')]] : []),
+    ['follow', t('near.who.follow'), t('near.who.followNote')],
+    ['all', t('near.who.all'), t('near.who.allNote')],
+    ['pick', t('near.who.pick'), t('near.who.pickNote')],
+  ];
+  // Chỉ mặc định "Chỉ bạn bè" khi người dùng đã có bạn bè; người mới chưa có bạn giữ mặc định cũ để tương thích.
+  const defaultWho = friendsOn && friendList.length > 0 ? 'friends' : 'follow';
   const group = (name, label, control, must = true) => html`<div class="field" data-field="${name}" role="group" aria-label="${label}"><span>${label}${must && star(t('form.required'))}</span>${control}<em class="error"></em></div>`;
   return page(html`<form class="form card" novalidate data-near-form>
       ${group('mood', t('near.mood'), radios('mood', MOODS.map(([id, face]) => [id, `${face} ${t(`near.mood.${id}`)}`])))}
@@ -95,8 +111,8 @@ export async function nearNewPage() {
       ${group('pin', t('near.where'), html`${radios('where', [['near', t('near.where.near'), t('near.where.nearNote')], ['spot', t('near.where.spot'), t('near.where.spotNote')], ['live', `🏃 ${t('near.where.live')}`, t('near.where.liveNote')]], 'near')}<p class="near-hint" data-hint role="status"></p><div data-pin>${pinBox()}</div>`)}
       <div class="near-live-set" data-live hidden><div data-home></div>${navigator.wakeLock ? html`<label class="check"><input type="checkbox" name="awake"><span>${t('near.awake')}</span></label>` : ''}</div>
       <label class="field" data-field="spot" hidden><span>${t('near.spot')}${star(t('form.required'))}</span><input name="spot" maxlength="80" autocomplete="off" placeholder="${t('near.spotHint')}"><em class="error"></em></label>
-      ${group('who', t('near.who'), radios('who', [['follow', t('near.who.follow'), t('near.who.followNote')], ['all', t('near.who.all'), t('near.who.allNote')], ['pick', t('near.who.pick'), t('near.who.pickNote')]], 'follow'), false)}
-      <div class="near-pals" data-pals hidden>${people.length ? people.map((p) => html`<label class="check"><input type="checkbox" name="pals" value="${p.id}"><span>${avatar(p.displayName, '', p.avatar)}${p.displayName}</span></label>`) : html`<p class="notice">${icon('info')}<span>${t('near.noPals')}</span></p>`}</div>
+      ${group('who', t('near.who'), radios('who', whoOptions, defaultWho), false)}
+      <div class="near-pals" data-pals hidden>${people.length ? people.map((p) => html`<label class="check"><input type="checkbox" name="pals" value="${p.id}"><span>${avatar(p.displayName, '', p.avatar)}${p.displayName}${friendIds.has(p.id) && html` <small class="pill">${t('friends.isFriend')}</small>`}</span></label>`) : html`<p class="notice">${icon('info')}<span>${t('near.noPals')}</span></p>`}</div>
       <div data-open hidden><label class="check"><input type="checkbox" name="open"><span>${t('near.open')}</span></label><p class="notice notice-warn" data-open-warn hidden>${icon('alert')}<span>${t('near.openWarn')}</span></p></div>
       ${group('hours', t('near.hours'), radios('hours', HOURS.map((h) => [String(h), h < 1 ? t('near.half') : t('near.hour', { n: h })]), '1'), false)}
       <p class="notice notice-warn">${icon('alert')}<span>${t('near.warnHome')}</span></p>

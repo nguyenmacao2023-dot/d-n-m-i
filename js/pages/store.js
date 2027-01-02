@@ -43,6 +43,7 @@ export async function storePage({ id }, query) {
       ${s.cover && html`<div class="store-cover">${photo(s.cover, '', { eager: true })}</div>`}
       ${s.isHidden && notice(t('store.hidden'))}
       ${storeCard(s)}
+      <p class="trust-line store-trust" data-trust-owner hidden></p>
       ${hasShops && shopToday(s)}
       ${rents && shopRooms(s, all, mine && !s.isHidden)}
       ${hasShops && mine && !s.isHidden && shopOwner(s, week)}
@@ -60,7 +61,20 @@ export async function storePage({ id }, query) {
         ${sticker && html`<a href="#/to-roi/tem-cua-hang/${s.id}">${icon('qr-code')}<span>${t('tem.link')}</span>${icon('chevron-right')}</a>`}</nav>`}
       ${!mine && html`<nav class="card menu-list" aria-label="${t('menu.options')}"><button data-action="report" data-type="store" data-id="${s.id}">${icon('flag')}<span>${t('report.store')}</span>${icon('chevron-right')}</button></nav>`}
       <div class="action-bar">${!s.areaOnly && html`<button class="btn btn-quiet" data-action="location" data-id="${s.id}">${icon('map-pin')}${t('store.location')}</button>`}${mine && !s.isHidden ? html`<a class="btn btn-primary" href="#/dang-tin?store=${s.id}">${icon('plus')}${t('nav.post')}</a>` : html`<a class="btn btn-primary" href="#/cua-hang/${s.id}/lien-he">${icon('phone')}${hasShops ? shopAction(s) : t('contact.title')}</a>`}</div>`,
-    mount() { if (hasShops && !mine && !s.isHidden) logHit(s.id, 'view'); },
+    mount(root) {
+      if (hasShops && !mine && !s.isHidden) logHit(s.id, 'view');
+      const trust = root.querySelector('[data-trust-owner]');
+      if (trust && !mine && s.ownerId && getUser()) {
+        import('../core/config.js').then(({ hasFeature }) => {
+          if (!hasFeature('banBe')) return;
+          import('../services/friends.js').then((m) => m.getFriendStatus(s.ownerId)).then((st) => {
+            if (!trust.isConnected) return;
+            const label = st.state === 'friends' ? t('friends.trustFriend') : st.mutualCount > 0 ? t('friends.mutual', { n: st.mutualCount }) : '';
+            if (label) { trust.innerHTML = String(html`${icon('users')} ${label}`); trust.hidden = false; }
+          }).catch(() => {});
+        });
+      }
+    },
   };
 }
 

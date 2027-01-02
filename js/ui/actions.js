@@ -6,7 +6,8 @@ import { html } from '../core/html.js';
 import { icon } from './icons.js';
 import { openSheet, closeSheet, toast } from './overlay.js';
 import { buildHash, goBack, refresh, navigate, parseHash, replaceRoute } from '../core/router.js';
-import { AREAS, areaName, isDemo, hasShops } from '../core/config.js';
+import { AREAS, areaName, isDemo, hasShops, hasFeature } from '../core/config.js';
+import { getUser } from '../services/session.js';
 import { timeAgo } from '../core/format.js';
 import { clearDrafts, clearDraft, readDraft } from '../core/draft.js';
 import { toggleSearch, isSaved, savedSearches, clearSeen, noteOf, writeNote, NOTE_LENGTH, MAX_NOTES, MAX_SEARCHES } from '../core/mine.js';
@@ -305,12 +306,115 @@ const handlers = {
   'push-test': async () => { const sent = await testPush(); toast(t(sent ? 'push.testSent' : 'push.failed'), sent ? 'ok' : 'error'); },
   location: async (el) => { const s = await getStore(el.dataset.id); if (s) openLocation(s); },
   share: async (el) => {
-    const url = shareUrl(el.dataset.path ?? location.hash);
+    const path = el.dataset.path ?? location.hash;
+    const url = shareUrl(path);
+    const canSendFriend = hasFeature('banBe') && getUser() && path && path !== '#/' && !/^#\/(ket-ban|moi-ban-be)/.test(path);
+    if (canSendFriend) {
+      openSheet(t('action.share'), html`<p class="share-url">${url}</p><nav class="menu-list card" aria-label="${t('action.share')}">
+        <button data-action="send-friend" data-url="${url}" data-title="${document.title}">${icon('users')}<span>${t('friends.sendHere')}</span></button>
+        ${navigator.share && html`<button data-action="share-native" data-url="${url}">${icon('share-2')}<span>${t('friends.shareOther')}</span></button>`}
+        <button data-action="copy" data-text="${url}">${icon('copy')}<span>${t('share.copy')}</span></button>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener noreferrer">${icon('facebook')}<span>${t('share.facebook')}</span>${icon('external-link')}</a></nav>
+        <p class="muted small">${t('share.zalo')}</p>`);
+      return;
+    }
     if (navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (error) { if (error.name === 'AbortError') return; } } // người dùng đóng bảng chia sẻ; lỗi khác thì dùng hộp bên dưới
     openSheet(t('action.share'), html`<p class="share-url">${url}</p><nav class="menu-list card" aria-label="${t('action.share')}">
       <button data-action="copy" data-text="${url}">${icon('copy')}<span>${t('share.copy')}</span></button>
       <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener noreferrer">${icon('facebook')}<span>${t('share.facebook')}</span>${icon('external-link')}</a></nav>
       <p class="muted small">${t('share.zalo')}</p>`);
+  },
+  'share-native': async (el) => {
+    closeSheet();
+    try { await navigator.share({ title: document.title, url: el.dataset.url }); } catch (error) { if (error.name !== 'AbortError') toast(t('error.generic'), 'error'); }
+  },
+  'send-friend': async (el) => {
+    const { openSendToFriend } = await import('./gui-ban.js');
+    openSendToFriend({ url: el.dataset.url ?? '', title: el.dataset.title ?? '', text: el.dataset.text ?? '' });
+  },
+  'call-user': async (el) => {
+    requireUser();
+    const cid = await startDirectConversation(el.dataset.user);
+    const { placeCall } = await import('./call.js');
+    placeCall(cid);
+  },
+  'friend-send': async (el) => {
+    requireUser();
+    const { id, name = '', code = '' } = el.dataset;
+    const { sendFriendRequest } = await import('../services/friends.js');
+    const sheet = openSheet(t('friends.addTitle', { name }), html`<form class="form" data-friend-form>
+      <label class="field"><span>${t('friends.noteLabel')}</span><textarea name="note" rows="2" maxlength="${LIMITS.friendNote}" placeholder="${t('friends.notePh')}"></textarea></label>
+      <em class="error" role="alert"></em>
+      <button type="submit" class="btn btn-primary btn-block">${icon('user-plus')}${t('friends.sendBtn')}</button></form>`);
+    sheet.querySelector('[data-friend-form]').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = e.target.querySelector('button');
+      if (b.disabled) return;
+      b.disabled = true;
+      try {
+        const note = new FormData(e.target).get('note') ?? '';
+        const res = await sendFriendRequest(id, { note: String(note), code });
+        closeSheet();
+        toast(t(res === 'accepted' ? 'friends.nowFriends' : 'friends.sentToast', { name }));
+        refresh();
+      } catch (error) {
+        e.target.querySelector('.error').textContent = error.message;
+        b.disabled = false;
+      }
+    });
+  },
+  'friend-accept': async (el) => {
+    requireUser();
+    const { respondFriendRequest } = await import('../services/friends.js');
+    await respondFriendRequest(el.dataset.id, true);
+    closeSheet();
+    toast(t('friends.nowFriends', { name: el.dataset.name ?? '' }));
+    refresh();
+  },
+  'friend-decline': async (el) => {
+    requireUser();
+    const { respondFriendRequest } = await import('../services/friends.js');
+    await respondFriendRequest(el.dataset.id, false);
+    closeSheet();
+    toast(t('friends.declinedToast'));
+    refresh();
+  },
+  'friend-cancel': async (el) => {
+    requireUser();
+    const { cancelFriendRequest } = await import('../services/friends.js');
+    await cancelFriendRequest(el.dataset.id);
+    closeSheet();
+    toast(t('friends.canceledToast'));
+    refresh();
+  },
+  'friend-menu': (el) => {
+    const { id, name = '' } = el.dataset;
+    openSheet(name || t('friends.title'), html`<div class="menu-list">
+      <button data-action="chat" data-user="${id}">${icon('message-circle')}<span>${t('chat.person')}</span></button>
+      <a href="#/nguoi-dung/${id}">${icon('user')}<span>${t('friends.viewProfile')}</span></a>
+      <button data-action="ask-unfriend" data-id="${id}" data-name="${name}">${icon('user-x')}<span>${t('friends.remove')}</span></button>
+      ${!isDemo && html`<button data-action="ask-block" data-id="${id}" data-name="${name}">${icon('flag')}<span>${t('chat.block')}</span></button>`}
+    </div>`);
+  },
+  'ask-unfriend': (el) => openSheet(t('friends.removeQ', { name: el.dataset.name ?? '' }), html`<p class="sheet-text">${t('friends.removeText')}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-danger" data-action="friend-remove" data-id="${el.dataset.id}">${t('friends.remove')}</button></div>`),
+  'friend-remove': async (el) => {
+    requireUser();
+    const { removeFriend } = await import('../services/friends.js');
+    await removeFriend(el.dataset.id);
+    closeSheet();
+    toast(t('friends.removedToast'));
+    refresh();
+  },
+  'friend-code-rotate': (el) => openSheet(t('friends.rotateQ'), html`<p class="sheet-text">${t('friends.rotateText')}</p>
+    <div class="btn-row"><button class="btn btn-quiet" data-action="close-sheet">${t('action.keep')}</button><button class="btn btn-primary" data-action="friend-code-rotate-now">${t('friends.rotateCode')}</button></div>`),
+  'friend-code-rotate-now': async () => {
+    requireUser();
+    const { getMyFriendCode } = await import('../services/friends.js');
+    await getMyFriendCode({ rotate: true });
+    closeSheet();
+    toast(t('friends.rotatedToast'));
+    refresh();
   },
   /* Bài soạn sẵn để dán vào nhóm Facebook, Zalo. */
   advert: async (el) => { const l = await getListing(el.dataset.id); if (!l) throw new Error(t('error.notFound')); const { openAdvert } = await import('./advert.js'); openAdvert(l, shareUrl(`#/tin/${l.id}`)); },

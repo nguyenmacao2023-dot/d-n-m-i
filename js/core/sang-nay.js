@@ -138,18 +138,27 @@ function holidayCard(events, today, f) {
     sub: e.must ? ['sn.le.must', { date }] : e.official ? ['sn.le.macao', { date }] : ['sn.le.day', { date }] };
 }
 
+/** friends: { requests: số lời mời kết bạn đang chờ, near: số bạn bè đang bật Quanh đây }. */
+function friendsCard(fr) {
+  const reqs = fr?.requests > 0 ? fr.requests : 0;
+  const near = fr?.near > 0 ? fr.near : 0;
+  if (!reqs && !near) return null;
+  if (reqs) return { id: 'friends', icon: 'users', href: '#/ban-be?muc=loi-moi', main: ['sn.fr.req', { n: reqs }], sub: near ? ['sn.fr.nearMore', { n: near }] : ['sn.fr.reqSub', {}] };
+  return { id: 'friends', icon: 'map-pin', href: '#/quanh-day', main: ['sn.fr.near', { n: near }], sub: ['sn.fr.nearSub', {}] };
+}
+
 const PLAIN = { money: (n, code) => `${n} ${code}`, date: (d) => d, dayLong: (d) => d, hours: (n) => String(n) };
 /** Bản tin của một người vào một lúc.
-    input: { now, weather, rates, papers, shift, listings, events }; phần nào thiếu thì để null.
+    input: { now, weather, rates, papers, shift, listings, events, friends }; phần nào thiếu thì để null.
     tools: cách viết số và ngày theo ngôn ngữ giao diện { money(n, code), date(iso), dayLong(iso), hours(n) }.
     @returns {{ part: 'sang'|'chieu'|'toi', today: string, hello: [string, object], count: [string, object], cards: object[] }}
-    Thứ tự là thứ tự quan trọng: thời tiết và bão, tỷ giá, hạn giấy tờ, ca làm, tin mới, ngày lễ; tối đa MAX_CARDS thẻ. */
+    Thứ tự là thứ tự quan trọng: thời tiết và bão, tỷ giá, hạn giấy tờ, ca làm, tin mới, ngày lễ, bạn bè; tối đa MAX_CARDS thẻ. */
 export function buildMorning(input, tools = {}) {
   const f = { ...PLAIN, ...tools };
   const now = input?.now ?? Date.now();
   const today = macaoDay(now);
   const part = partOfDay(now);
-  const cards = [weatherCard(input?.weather), ratesCard(input?.rates, now, f), papersCard(input?.papers, today, f), shiftCard(input?.shift, f), listingsCard(input?.listings, f), holidayCard(input?.events, today, f)]
+  const cards = [weatherCard(input?.weather), ratesCard(input?.rates, now, f), papersCard(input?.papers, today, f), shiftCard(input?.shift, f), listingsCard(input?.listings, f), holidayCard(input?.events, today, f), friendsCard(input?.friends)]
     .filter(Boolean).slice(0, MAX_CARDS);
   return { part, today, hello: [`sn.hi.${part}`, {}], count: cards.length ? ['sn.count', { n: cards.length }] : ['sn.none', {}], cards };
 }

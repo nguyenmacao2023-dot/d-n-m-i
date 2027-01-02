@@ -2,7 +2,8 @@
 import { demoInbox, demoThread } from './chat-demo.js';
 import { t } from '../core/i18n.js';
 import { html, raw } from '../core/html.js';
-import { isDemo, SUPPORT_ID } from '../core/config.js';
+import { isDemo, SUPPORT_ID, hasFeature } from '../core/config.js';
+import { listFriends } from '../services/friends.js';
 import { SUPPORT_ASKS } from './ho-tro.js';
 import { clockIn, formatDate, timeAgo } from '../core/format.js';
 import { icon } from '../ui/icons.js';
@@ -32,17 +33,21 @@ import { openLinkPicker, attachedChip } from '../ui/link-picker.js';
 export async function inboxPage(params, query = {}) {
   const title = t('account.messages');
   const showRequests = query.muc === 'yeu-cau';
-  const page = (content, mount) => ({ title: showRequests ? t('chat.requests') : title, nav: 'messages', body: html`<div class="inbox">${showRequests ? topBar({ title: t('chat.requests'), back: '#/tai-khoan/tin-nhan' }) : pageHead(title, bellButton())}${content}</div>`, mount });
+  const friendsBtn = hasFeature('banBe') && !showRequests && html`<a class="icon-btn" href="#/ban-be" aria-label="${t('friends.title')}">${icon('users')}</a>`;
+  const page = (content, mount) => ({ title: showRequests ? t('chat.requests') : title, nav: 'messages', body: html`<div class="inbox">${showRequests ? topBar({ title: t('chat.requests'), back: '#/tai-khoan/tin-nhan' }) : pageHead(title, html`${friendsBtn}${bellButton()}`)}${content}</div>`, mount });
   if (isDemo) return page(demoInbox());
   if (!getUser()) return page(guestState(t('messages.guest')));
-  let [items, invite] = await Promise.all([listConversations(), canInvite()]);
+  let [items, invite, myFriends] = await Promise.all([listConversations(), canInvite(), hasFeature('banBe') && !showRequests ? listFriends().catch(() => ({ friends: [], incoming: [] })) : { friends: [], incoming: [] }]);
   const view = (q = '') => {
     const asks = items.filter((c) => c.state === 'request');
     const talks = items.filter((c) => c.state !== 'request');
     const words = fold(q.trim());
     const shown = words ? talks.filter((c) => fold(`${c.otherName} ${c.title} ${c.lastBody}`).includes(words)) : talks;
+    const talkIds = new Set(talks.map((c) => c.otherId));
+    const extraFriends = (myFriends?.friends ?? []).filter((f) => !talkIds.has(f.id)).slice(0, 5);
+    const hasRings = !showRequests && (talks.length > 0 || extraFriends.length > 0);
     return { asks: !showRequests && (asks.length > 0 || talks.length > 0) && html`<a class="tl-row inbox-asks" href="#/tai-khoan/tin-nhan?muc=yeu-cau">${icon('m-people')}<span>${t('chat.requests')}</span>${asks.length > 0 && html`<b aria-label="${t('chat.requestsN', { n: asks.length })}">${asks.length}</b>`}${icon('chevron-right')}</a>`,
-      rings: !showRequests && talks.length > 0 && html`<nav class="rings" aria-label="${t('chat.quick')}">${talks.slice(0, 5).map((c) => html`<a href="#/tro-chuyen/${c.id}"><span class="ring">${avatar(c.otherName, '', c.otherAvatar)}</span><b>${c.otherName}</b></a>`)}</nav>`,
+      rings: hasRings && html`<nav class="rings" aria-label="${t('chat.quick')}">${talks.slice(0, 5).map((c) => html`<a href="#/tro-chuyen/${c.id}"><span class="ring">${avatar(c.otherName, '', c.otherAvatar)}</span><b>${c.otherName}</b></a>`)}${extraFriends.map((f) => html`<button type="button" data-action="chat" data-user="${f.id}"><span class="ring">${avatar(f.displayName, '', f.avatar)}</span><b>${f.displayName}</b></button>`)}</nav>`,
       list: showRequests ? requestList(asks) : words && !shown.length ? html`<p class="muted chat-none">${t('chat.noMatch', { q: q.trim() })}</p>` : inboxList(shown), canSearch: !showRequests && talks.length > 0 };
   };
   const first = view();

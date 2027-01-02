@@ -10,6 +10,8 @@ import { pageNumber } from '../../core/router.js';
 import { sweepVideos } from '../video.js';
 import { formatOf, score, mix, fitOf } from '../ranking.js';
 import { getCategory } from '../../data/categories.js';
+import { coverSrc, isPresetCover, presetCoverValue, cleanProfileExtra } from '../../core/ho-so.js';
+import { listFriends, forgetFriends } from './friends.js';
 import { personPhoto, signPhotos, storeWithPhotos, dropFiles, toDrop } from './files.js';
 import { searchListings, getListing, listListings, ANON, myAnon, ownedBy, mySet, orNone, forgetMine, toggleLink, isId, selectWholeFirst } from './marketplace.js';
 import { wordsOf } from '../../core/format.js';
@@ -17,6 +19,8 @@ import { wordsOf } from '../../core/format.js';
 const LISTING_PREFIX = 'tin-';
 const POST = 'id,author_id,topic,content,visibility,status,like_count,comment_count,created_at,edited_at,author:public_authors!posts_author_id_fkey(id,display_name,avatar_url,is_public),post_media(storage_path,sort_order)';
 const COMMENT = 'id,post_id,parent_id,author_id,content,status,created_at,author:public_authors!post_comments_author_id_fkey(id,display_name,avatar_url,is_public)';
+const PROFILE_BASE = 'display_name,avatar_url,bio,is_public,follower_count,following_count,created_at';
+const PROFILE_FULL = `${PROFILE_BASE},cover_url,home_area,hometown,job_field,languages`;
 const followSet = () => mySet('user_follows', 'following_id', 'follower_id');
 /** Những người mình đã chặn. Không đọc được thì coi như chưa chặn ai: trang vẫn mở, chặn lại lần nữa không sao. */
 const blockSet = () => mySet('user_blocks', 'blocked_id', 'blocker_id').catch((error) => { console.error(error); return new Set(); });
@@ -26,14 +30,29 @@ const CAT_FACE = 'assets/brand/meo-phong-vien.svg';
 /* Người dùng */
 const personAuthor = (id, p, follows) => (id === ANON ? { kind: 'user', id, name: t('anon.name'), avatar: null, href: null, isMe: false, isFollowed: false, canFollow: false, isAnon: true } : { kind: 'user', id, name: p?.display_name ?? t('member'), avatar: id === PRESS_ID ? CAT_FACE : personPhoto(p?.avatar_url), href: `#/nguoi-dung/${id}`, isMe: getUser()?.id === id, isFollowed: follows.has(id), canFollow: Boolean(p?.is_public) });
 
+const readProfile = (id) => {
+  const ask = (cols) => api.select('profiles', [['id', `eq.${id}`], ['select', cols]]);
+  return hasFeature('banBe') ? ask(PROFILE_FULL).catch((error) => (error.code === '42703' ? ask(PROFILE_BASE) : Promise.reject(error))) : ask(PROFILE_BASE);
+};
+
 export async function getPerson(id) {
   if (!isId(id) || id === ANON) return null;
   const isMe = getUser()?.id === id;
-  const [[p], [name], follows, blocks] = await Promise.all([api.select('profiles', [['id', `eq.${id}`], ['select', 'display_name,avatar_url,bio,is_public,follower_count,following_count,created_at']]),
+  const [[p], [name], follows, blocks] = await Promise.all([readProfile(id),
     api.select('public_authors', [['id', `eq.${id}`], ['select', 'display_name,role']]), followSet(), blockSet()]); // hồ sơ riêng tư chỉ lộ tên và vai trò
   const isFollowed = follows.has(id);
   const mark = { canBlock: Boolean(getUser()) && !isMe, isBlocked: blocks.has(id) };
-  if (p) return { id, displayName: p.display_name, avatar: id === PRESS_ID ? CAT_FACE : personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count, ...mark };
+  if (p) {
+    const extra = hasFeature('banBe') ? {
+      coverRaw: p.cover_url ?? null,
+      cover: coverSrc(p.cover_url, personPhoto),
+      homeArea: p.home_area ?? '',
+      hometown: p.hometown ?? '',
+      jobField: p.job_field ?? '',
+      languages: Array.isArray(p.languages) ? p.languages : [],
+    } : {};
+    return { id, displayName: p.display_name, avatar: id === PRESS_ID ? CAT_FACE : personPhoto(p.avatar_url), role: name?.role ?? 'user', isPublic: p.is_public, isMe, isFollowed, bio: p.bio ?? '', createdAt: p.created_at, followerCount: p.follower_count, followingCount: p.following_count, ...extra, ...mark };
+  }
   // Khách: database không đưa tên của hồ sơ riêng tư và của người chưa có gì công khai (authors_private.sql), nên trang mời đăng nhập.
   return name ? { id, displayName: name.display_name ?? t('member'), role: name.role, isPublic: false, isMe, isFollowed, needsSignIn: name.display_name == null && !getUser(), ...mark } : null;
 }
@@ -43,6 +62,7 @@ export async function setBlocked(id, on) {
   if (on) await api.insert('user_blocks', { blocker_id: me.id, blocked_id: id }, { ignoreDuplicates: true });
   else await api.remove('user_blocks', [['blocker_id', `eq.${me.id}`], ['blocked_id', `eq.${id}`]], 'blocked_id');
   forgetMine('user_blocks', 'user_follows');
+  forgetFriends();
 }
 export async function toggleFollowUser(id, on) {
   const me = requireUser();
@@ -56,22 +76,54 @@ export async function listFollowedPeople() {
   if (!ids.length) return [];
   return (await api.select('public_authors', [['id', `in.(${ids.join(',')})`], ['select', 'id,display_name,avatar_url,role']])).map((p) => ({ id: p.id, displayName: p.display_name, avatar: personPhoto(p.avatar_url), role: p.role }));
 }
-export async function getMyProfile() { const p = await getPerson(requireUser().id); return { displayName: p.displayName, avatar: p.avatar, bio: p.bio, isPublic: p.isPublic }; }
+export async function getMyProfile() {
+  const p = await getPerson(requireUser().id);
+  return {
+    displayName: p.displayName,
+    avatar: p.avatar,
+    bio: p.bio,
+    isPublic: p.isPublic,
+    ...(hasFeature('banBe') && { cover: p.cover, coverRaw: p.coverRaw, homeArea: p.homeArea, hometown: p.hometown, jobField: p.jobField, languages: p.languages }),
+  };
+}
 const changeProfile = (values) => api.update('profiles', [['id', `eq.${requireUser().id}`]], values);
 export const setProfilePublic = (isPublic) => changeProfile({ is_public: Boolean(isPublic) });
-/** avatar: ảnh mới (data URL), null để gỡ, bỏ trống để giữ nguyên. */
-export async function updateMyProfile({ displayName, bio, avatar }) {
+/** avatar/cover: ảnh mới (data URL), null để gỡ, undefined để giữ nguyên. cover nhận thêm 'preset:<id>'. */
+export async function updateMyProfile({ displayName, bio, avatar, cover, homeArea, hometown, jobField, languages }) {
   const name = displayName.trim();
   if (!name || name.length > LIMITS.name) throw new Error(t('error.name', { n: LIMITS.name }));
   if (bio.trim().length > LIMITS.bio) throw new Error(t('error.maxChars', { n: LIMITS.bio }));
   const { id } = requireUser();
   const values = { display_name: name, bio: bio.trim() || null };
-  if (avatar === undefined) { await changeProfile(values); rememberProfile(id, { displayName: name }); return; }
-  const [before] = await api.select('profiles', [['id', `eq.${id}`], ['select', 'avatar_url']]);
-  let now = null;
-  await storeWithPhotos('listing-images', avatar ? [avatar] : [], async ([path = null]) => { await changeProfile({ ...values, avatar_url: path }); now = path; });
-  rememberProfile(id, { displayName: name, avatar: personPhoto(now) });
-  if (before?.avatar_url !== now) await dropFiles('listing-images', [before?.avatar_url]);
+  const canExtra = hasFeature('banBe');
+  if (canExtra && homeArea !== undefined) {
+    const extra = cleanProfileExtra({ homeArea, hometown, jobField, languages });
+    Object.assign(values, { home_area: extra.homeArea, hometown: extra.hometown, job_field: extra.jobField, languages: extra.languages });
+  }
+  const hasNewAvatar = typeof avatar === 'string' && avatar.startsWith('data:');
+  const hasNewCover = canExtra && typeof cover === 'string' && cover.startsWith('data:');
+  const presetCover = canExtra && isPresetCover(cover) ? presetCoverValue(cover.slice(7)) : undefined;
+  const needBefore = avatar !== undefined || (canExtra && cover !== undefined);
+  if (!needBefore) { await changeProfile(values); rememberProfile(id, { displayName: name }); return; }
+  const cols = canExtra ? 'avatar_url,cover_url' : 'avatar_url';
+  const [before] = await api.select('profiles', [['id', `eq.${id}`], ['select', cols]]).catch((e) => (e.code === '42703' ? api.select('profiles', [['id', `eq.${id}`], ['select', 'avatar_url']]) : Promise.reject(e)));
+  const uploadList = [hasNewAvatar && avatar, hasNewCover && cover].filter(Boolean);
+  let nextAvatar = before?.avatar_url ?? null;
+  let nextCover = before?.cover_url ?? null;
+  await storeWithPhotos('listing-images', uploadList, async (paths) => {
+    let idx = 0;
+    if (avatar !== undefined) { nextAvatar = hasNewAvatar ? paths[idx++] : null; values.avatar_url = nextAvatar; }
+    if (canExtra && cover !== undefined) {
+      nextCover = hasNewCover ? paths[idx++] : presetCover !== undefined ? presetCover : null;
+      values.cover_url = nextCover;
+    }
+    await changeProfile(values);
+  });
+  rememberProfile(id, { displayName: name, ...(avatar !== undefined && { avatar: personPhoto(nextAvatar) }) });
+  const toRemove = [];
+  if (avatar !== undefined && before?.avatar_url && before.avatar_url !== nextAvatar) toRemove.push(before.avatar_url);
+  if (canExtra && cover !== undefined && before?.cover_url && !isPresetCover(before.cover_url) && before.cover_url !== nextCover) toRemove.push(before.cover_url);
+  if (toRemove.length) await dropFiles('listing-images', toRemove);
 }
 
 /* Bài viết */
@@ -127,8 +179,10 @@ export async function listFeed(o = {}) {
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? 8), 500);
   const limit = o.tab === 'for-you' ? Math.max(WINDOW, end) : end;
   const follows = o.followed ? [...await followSet()].slice(0, 200) : null; // chỉ bài của người mình theo dõi
+  const friends = o.friends ? (await listFriends()).friends.map((f) => f.id).slice(0, 200) : null;
+  const noAuthors = (follows && !follows.length) || (friends && !friends.length);
   const [posts, listings] = await Promise.all([
-    o.tab === 'market' || (follows && !follows.length) ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit, extra: [['topic', o.topics && `in.(${o.topics.join(',')})`], ['author_id', follows && `in.(${follows.join(',')})`], ['author_id', o.cat === 'only' ? `eq.${PRESS_ID}` : o.cat === 'none' ? `neq.${PRESS_ID}` : null]] }),
+    o.tab === 'market' || noAuthors ? { items: [], total: 0 } : searchPosts({ q: o.q, authorId: o.authorId, limit, extra: [['topic', o.topics && `in.(${o.topics.join(',')})`], ['author_id', follows && `in.(${follows.join(',')})`], ['author_id', friends && `in.(${friends.join(',')})`], ['author_id', o.cat === 'only' ? `eq.${PRESS_ID}` : o.cat === 'none' ? `neq.${PRESS_ID}` : null]] }),
     o.tab === 'community' ? { items: [], total: 0 } : searchListings({ ...o.listing, q: o.q, ownerId: o.authorId, page: 1, pageSize: limit })]);
   const market = await listingPosts(listings.items);
   let items = [...posts.items, ...market];

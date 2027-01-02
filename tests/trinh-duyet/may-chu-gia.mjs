@@ -24,7 +24,7 @@ const STATUS = { 23505: 409, 42501: 403, PT429: 429, PGRST202: 404 };
 
 /* Cột có thật của từng bảng (supabase/schema.sql và migrations). Hỏi cột khác là lỗi. */
 const COLUMNS = Object.fromEntries(Object.entries({
-  profiles: 'id display_name avatar_url bio is_public follower_count following_count preferred_currency created_at',
+  profiles: 'id display_name avatar_url bio is_public follower_count following_count preferred_currency created_at cover_url home_area hometown job_field languages',
   public_authors: 'id display_name avatar_url is_public role',
   stores: 'id owner_id name store_type description logo_url cover_url area address latitude longitude opening_hours is_verified follower_count phone whatsapp zalo_url messenger_url facebook_url tiktok_url website_url is_hidden created_at area_only today_note today_at price_list gallery verify_asked_at boost_until boost_day', // supabase/proposals/merchant_pages.sql
   listings: 'id owner_id store_id category_id title description price currency price_unit price_group pay_month area is_available is_featured is_hidden favorite_count status published_at expires_at created_at category_data search_text',
@@ -50,7 +50,7 @@ const LINKS = {
 const splitTop = (text) => { const out = []; let depth = 0; let from = 0; [...text].forEach((ch, i) => { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(text.slice(from, i)); from = i + 1; } }); return [...out, text.slice(from)].filter(Boolean); };
 
 export function createServer({ categories = {} } = {}) {
-  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes', 'place_claims', 'luong_nghe'].map((t) => [t, []]));
+  const db = Object.fromEntries([...Object.keys(COLUMNS).filter((t) => t !== 'public_authors'), 'conversations', 'pairs', 'contacts', 'files', 'sen_wrong', 'shots', 'scam_reports', 'scam_disputes', 'place_claims', 'luong_nghe', 'friendships', 'friend_codes'].map((t) => [t, []]));
   const accounts = new Map(); // id -> { username, password, role, email, hasRecovery, code, acceptsCalls }
   const tokens = new Map(); // access token -> id
   const refreshTokens = new Map();
@@ -66,7 +66,7 @@ export function createServer({ categories = {} } = {}) {
   const roleOf = (user) => accounts.get(user)?.role ?? 'user';
   function addUser({ id: user = randomUUID(), username, password = `mat-khau-${username}`, name, role = 'user', isPublic = true, bio = '' }) {
     accounts.set(user, { username, password, role, email: `${username}@tai-khoan.test`, hasRecovery: true, code: CODE, acceptsCalls: true });
-    db.profiles.push({ id: user, display_name: name ?? username, avatar_url: null, bio, is_public: isPublic, follower_count: 0, following_count: 0, preferred_currency: 'MOP', created_at: iso(Date.now() - 40 * DAY) });
+    db.profiles.push({ id: user, display_name: name ?? username, avatar_url: null, bio, is_public: isPublic, follower_count: 0, following_count: 0, preferred_currency: 'MOP', created_at: iso(Date.now() - 40 * DAY), cover_url: null, home_area: null, hometown: null, job_field: null, languages: [] });
     return user;
   }
   const profile = (user) => db.profiles.find((p) => p.id === user);
@@ -95,7 +95,14 @@ export function createServer({ categories = {} } = {}) {
   const posts = () => db.posts.filter((p) => p.author_id === PRESS).map((p) => ({ id: p.id, text: p.content, created_at: p.created_at, like_count: 0, comment_count: 0 })).reverse();
   const palOf = (x, me) => x.pals?.find((p) => p.user_id === me)?.state ?? '';
   const exactNear = (x, me) => x.is_live && !x.is_paused && (x.user_id === me || x.is_open || palOf(x, me) === 'yes');
-  const canNear = (x, me) => x.user_id === me || (!x.held && !blocked(x.user_id, me) && (x.is_all || palOf(x, me) === 'yes' || !x.is_pick && db.user_follows.some((f) => f.follower_id === me && f.following_id === x.user_id)));
+  const pairKey = (a, b) => (a < b ? [a, b] : [b, a]);
+  const isFriend = (a, b) => { if (!a || !b || a === b) return false; const [low, high] = pairKey(a, b); return db.friendships.some((f) => f.status === 'accepted' && f.low === low && f.high === high); };
+  const openFriendChat = (a, b) => { const p = pairOf(a, b); if (p) p.status = 'accepted'; else db.pairs.push({ a, b, requester: a, status: 'accepted', sent: 0 }); };
+  const friendSet = (u) => new Set(db.friendships.filter((f) => f.status === 'accepted' && (f.low === u || f.high === u)).map((f) => (f.low === u ? f.high : f.low)));
+  const mutualCount = (a, b) => { if (!a || !b || a === b || blocked(a, b)) return 0; const fa = friendSet(a); return [...friendSet(b)].filter((x) => fa.has(x)).length; };
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const makeFriendCode = () => { let out = ''; for (let i = 0; i < 10; i += 1) out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return out; };
+  const canNear = (x, me) => x.user_id === me || (!x.held && !blocked(x.user_id, me) && (x.is_all || palOf(x, me) === 'yes' || (x.is_friends && isFriend(me, x.user_id)) || (!x.is_pick && !x.is_friends && db.user_follows.some((f) => f.follower_id === me && f.following_id === x.user_id))));
   const nearOf = (x, me) => { const n = near.find((y) => y.id === x); if (!n || !canNear(n, me)) throw new DbError('P0002'); return n; };
 
   /* supabase/functions/account: checkPassword. Trả về mã lỗi hoặc null. */
@@ -126,7 +133,7 @@ export function createServer({ categories = {} } = {}) {
     db.listings = db.listings.filter((l) => l.owner_id !== user);
     db.stores = db.stores.filter((x) => x.owner_id !== user);
     for (const t of ['store_follows', 'store_stats']) db[t] = db[t].filter((x) => !shops.includes(x.store_id));
-    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['luong_nghe', 'user_id'], ['pairs', 'a', 'b']]) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
+    for (const [t, ...keys] of [['favorites', 'user_id'], ['store_follows', 'user_id'], ['user_follows', 'follower_id', 'following_id'], ['post_likes', 'user_id'], ['notifications', 'recipient_id', 'actor_id'], ['reports', 'reporter_id'], ['user_blocks', 'blocker_id', 'blocked_id'], ['merchant_requests', 'user_id'], ['saved_searches', 'user_id'], ['luong_nghe', 'user_id'], ['pairs', 'a', 'b'], ['friendships', 'low', 'high'], ['friend_codes', 'user_id']]) db[t] = db[t].filter((x) => !keys.some((k) => x[k] === user));
     const sent = db.messages.filter((m) => talks.includes(m.conversation_id)).flatMap((m) => [m.image_path, m.media_path]); // tệp người kia gửi trong các cuộc đó cũng không còn ai xem được
     db.files = db.files.filter((f) => !(['chat-images', 'chat-media'].includes(f.bucket) && sent.includes(f.path)));
     db.messages = db.messages.filter((m) => !talks.includes(m.conversation_id));
@@ -139,14 +146,14 @@ export function createServer({ categories = {} } = {}) {
   const isAdmin = (me) => roleOf(me) === 'admin';
   const shown = (l) => l?.status === 'published' && !l.is_hidden;
   const listingOf = (x) => db.listings.find((l) => l.id === x);
-  const canViewPost = (p, me) => Boolean(p) && (isAdmin(me) || (p.author_id === me && p.status !== 'deleted') || (p.status === 'published' && (p.post_type === 'listing' ? shown(listingOf(p.listing_id)) : p.visibility === 'public' ? profile(p.author_id)?.is_public : p.visibility === 'followers' && db.user_follows.some((f) => f.follower_id === me && f.following_id === p.author_id))));
+  const canViewPost = (p, me) => Boolean(p) && (isAdmin(me) || (p.author_id === me && p.status !== 'deleted') || (p.status === 'published' && (p.post_type === 'listing' ? shown(listingOf(p.listing_id)) : p.visibility === 'public' ? profile(p.author_id)?.is_public : p.visibility === 'followers' ? db.user_follows.some((f) => f.follower_id === me && f.following_id === p.author_id) : p.visibility === 'friends' && isFriend(me, p.author_id))));
   const inTalk = (c, me) => Boolean(me) && [c?.buyer_id, c?.seller_id].includes(me);
   // supabase/proposals/authors_private.sql: khách chỉ thấy tên, ảnh, vai trò của người có hồ sơ công khai VÀ đang có nội dung khách xem được.
   const guestSees = (id) => Boolean(profile(id)?.is_public) && (db.listings.some((l) => l.owner_id === id && shown(l)) || db.posts.some((p) => p.author_id === id && p.post_type === 'community' && p.status === 'published' && p.visibility === 'public')
     || db.stores.some((x) => x.owner_id === id && !x.is_hidden) || db.post_comments.some((c) => c.author_id === id && c.status === 'published' && canViewPost(db.posts.find((p) => p.id === c.post_id), null)));
   const named = (id, me) => Boolean(me) || !state.hasPrivateAuthors || guestSees(id);
   const READ = {
-    profiles: (r, me) => (r.is_public && named(r.id, me)) || r.id === me || isAdmin(me), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
+    profiles: (r, me) => (r.is_public && named(r.id, me)) || r.id === me || isAdmin(me) || isFriend(me, r.id), public_authors: () => true, stores: (r, me) => !r.is_hidden || r.owner_id === me || isAdmin(me),
     listings: (r, me) => shown(r) || r.owner_id === me || isAdmin(me), listing_images: (r, me) => READ.listings(listingOf(r.listing_id), me),
     favorites: (r, me) => r.user_id === me, store_follows: (r, me) => r.user_id === me, user_follows: (r, me) => [r.follower_id, r.following_id].includes(me), post_likes: (r, me) => r.user_id === me,
     posts: canViewPost, post_media: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me), post_comments: (r, me) => canViewPost(db.posts.find((p) => p.id === r.post_id), me) && (r.status !== 'hidden' || r.author_id === me || isAdmin(me)),
@@ -161,7 +168,7 @@ export function createServer({ categories = {} } = {}) {
     if (!COLUMNS[table]) throw new Unsupported(`bảng ${table}`);
     if (table === 'saved_searches' && !state.hasSearches) throw new DbError('PGRST205', 'Could not find the table', 404);
     if (NEED_LOGIN.has(table) && !me) throw new DbError('42501', `permission denied for table ${table}`, 401);
-    const all = table === 'public_authors' ? db.profiles.map((p) => (named(p.id, me) ? { id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, is_public: p.is_public, role: roleOf(p.id) } : { id: p.id, display_name: null, avatar_url: null, is_public: p.is_public, role: 'user' })) : db[table];
+    const all = table === 'public_authors' ? db.profiles.map((p) => (named(p.id, me) ? { id: p.id, display_name: p.display_name, avatar_url: (p.is_public || p.id === me || isAdmin(me) || isFriend(me, p.id)) ? p.avatar_url : null, is_public: p.is_public, role: roleOf(p.id) } : { id: p.id, display_name: null, avatar_url: null, is_public: p.is_public, role: 'user' })) : db[table];
     return all.filter((r) => READ[table](r, me)).map((r) => (table === 'listings' ? { ...r, price_group: r.price === null ? 9 : { MOP: 1, VND: 2, HKD: 3, CNY: 4 }[r.currency] ?? 5, pay_month: payMonth(r), search_text: fold(`${r.title} ${r.description} ${categories[r.category_id] ?? ''}`) }
       : table === 'posts' ? { ...r, search_text: fold(r.content) } : r));
   }
@@ -276,7 +283,11 @@ export function createServer({ categories = {} } = {}) {
       if (table === 'user_follows' && !profile(body.following_id)?.is_public) throw new DbError('42501');
       const row = { ...body, created_at: now() };
       db[table].push(row);
-      if (table === 'user_blocks') db.user_follows = db.user_follows.filter((f) => { const gone = [f.follower_id, f.following_id].every((k) => k === me || k === row.blocked_id); if (gone) { profile(f.follower_id).following_count -= 1; profile(f.following_id).follower_count -= 1; } return !gone; });
+      if (table === 'user_blocks') {
+        db.user_follows = db.user_follows.filter((f) => { const gone = [f.follower_id, f.following_id].every((k) => k === me || k === row.blocked_id); if (gone) { profile(f.follower_id).following_count -= 1; profile(f.following_id).follower_count -= 1; } return !gone; });
+        const [low, high] = pairKey(me, row.blocked_id);
+        db.friendships = db.friendships.filter((f) => !(f.low === low && f.high === high));
+      }
       if (table === 'favorites') listingOf(row.listing_id).favorite_count += 1;
       if (table === 'store_follows') db.stores.find((s) => s.id === row.store_id).follower_count += 1;
       if (table === 'user_follows') { profile(me).following_count += 1; profile(row.following_id).follower_count += 1; notify(row.following_id, me, 'follow'); }
@@ -306,17 +317,28 @@ export function createServer({ categories = {} } = {}) {
     if (post.author_id !== me && post.author_id !== parent?.author_id) notify(post.author_id, me, 'comment', { post_id: post.id, comment_id: row.id });
     return row;
   }
-  const EDITABLE = { stores: [['area_only', 'today_note', 'price_list', 'gallery', 'verify_asked_at'], 'owner_id'], listings: [['status', 'is_available', 'title', 'description', 'price', 'currency', 'area', 'category_data', 'store_id'], 'owner_id'], profiles: [['display_name', 'avatar_url', 'bio', 'is_public', 'phone', 'whatsapp', 'preferred_currency'], 'id'], notifications: [['read_at'], 'recipient_id'] };
+  const EDITABLE = { stores: [['area_only', 'today_note', 'price_list', 'gallery', 'verify_asked_at'], 'owner_id'], listings: [['status', 'is_available', 'title', 'description', 'price', 'currency', 'area', 'category_data', 'store_id'], 'owner_id'], profiles: [['display_name', 'avatar_url', 'bio', 'is_public', 'phone', 'whatsapp', 'preferred_currency', 'cover_url', 'home_area', 'hometown', 'job_field', 'languages'], 'id'], notifications: [['read_at'], 'recipient_id'] };
   function patch(table, params, change, me) {
     if (!EDITABLE[table]) throw new Unsupported(`sửa ${table}`);
     const [columns, owner] = EDITABLE[table];
     if (Object.keys(change).some((k) => !columns.includes(k))) throw new DbError('42501', `permission denied for column ${Object.keys(change)}`);
     const hit = query(table, params, me);
     const rows = db[table].filter((r) => r[owner] === me && hit.raw.some((x) => x.id === r.id));
-    rows.forEach((r) => { const before = { ...r }; Object.assign(r, change); if (table === 'listings') stampListing(r, before); if (table === 'stores') guardStorePage(r, before); });
+    rows.forEach((r) => { const before = { ...r }; Object.assign(r, change); if (table === 'listings') stampListing(r, before); if (table === 'stores') guardStorePage(r, before); if (table === 'profiles') guardProfile(r, before); });
     return hit.rows.filter((_, i) => rows.some((r) => r.id === hit.raw[i].id));
   }
   /* supabase/proposals/merchant_pages.sql: ràng buộc và trigger của trang cửa hàng. */
+  function guardProfile(r, before) {
+    const AREAS = ['peninsula', 'taipa', 'cotai', 'coloane'];
+    const LANGS = ['vi', 'yue', 'zh', 'en', 'id', 'tl'];
+    const ownCover = new RegExp("^" + r.id + "/[A-Za-z0-9_-]+\\.(jpg|jpeg|png|webp)$");
+    const bad = (r.cover_url !== null && r.cover_url !== undefined && !ownCover.test(r.cover_url) && !/^preset:[a-z0-9-]{2,40}$/.test(r.cover_url))
+      || (r.home_area !== null && r.home_area !== undefined && !AREAS.includes(r.home_area))
+      || (r.hometown !== null && r.hometown !== undefined && String(r.hometown).trim().length > 40)
+      || (r.job_field !== null && r.job_field !== undefined && String(r.job_field).trim().length > 40)
+      || !Array.isArray(r.languages ?? []) || (r.languages ?? []).length > 6 || (r.languages ?? []).some((x) => !LANGS.includes(x));
+    if (bad) { Object.assign(r, before); throw new DbError('23514'); }
+  }
   function guardStorePage(r, before) {
     const bad = (r.today_note?.length > 120) || !Array.isArray(r.price_list) || r.price_list.length > 40 || r.price_list.some((x) => typeof x.n !== 'string' || typeof x.p !== 'string' || !x.n.trim() || x.n.trim().length > 60 || x.p.length > 20)
       || r.gallery.length > 6 || r.gallery.some((f) => !f.startsWith(`${r.owner_id}/`));
@@ -636,7 +658,7 @@ export function createServer({ categories = {} } = {}) {
       if (p_user === me) throw new DbError('22023');
       const old = db.conversations.find((c) => !c.listing_id && !c.listing_title && inTalk(c, me) && inTalk(c, p_user));
       if (old && (old.last_message_at || old.buyer_id === me)) return old.id;
-      if (!profile(p_user)?.is_public) throw new DbError('P0002');
+      if (!profile(p_user)?.is_public && !isFriend(me, p_user)) throw new DbError('P0002');
       if (blocked(me, p_user)) throw new DbError('CB001');
       if (old) { old.seller_opened = true; return old.id; }
       db.conversations.push({ id: randomUUID(), listing_id: null, listing_title: '', buyer_id: me, seller_id: p_user, last_message_at: null, seller_opened: false });
@@ -882,9 +904,9 @@ export function createServer({ categories = {} } = {}) {
     drop_tip: ({ p_id }) => { tips.splice(tips.findIndex((x) => x.id === p_id), 1); return null; },
     near_put({ p }, me) {
       if (state.cats.near?.on === false) throw new DbError('CB020'); if (/phòng \d|số nhà|\d{8}/i.test(p.body)) throw new DbError('CB021');
-      near.splice(0, near.length, ...near.filter((x) => x.user_id !== me)); const x = { id: randomUUID(), user_id: me, is_live: Boolean(p.live), is_open: Boolean(p.open), is_pick: Boolean(p.pick), is_paused: false, moved_at: p.live ? now() : null, x: p.live ? [p.lat, p.lng] : null, pals: (p.pals ?? []).map((u) => ({ user_id: u, state: 'yes' })), mood: p.mood, body: p.body, lat: p.live ? snap(p.lat, 0.0023) : p.lat, lng: p.live ? snap(p.lng, 0.0025) : p.lng, spot: p.spot || null, is_all: p.all, held: null, created_at: now(), ends_at: iso(Date.now() + p.hours * 3600000), talk: [] }; near.push(x); return x.id;
+      near.splice(0, near.length, ...near.filter((x) => x.user_id !== me)); const x = { id: randomUUID(), user_id: me, is_live: Boolean(p.live), is_open: Boolean(p.open), is_pick: Boolean(p.pick), is_friends: Boolean(p.friends) && !p.pick && !p.all, is_paused: false, moved_at: p.live ? now() : null, x: p.live ? [p.lat, p.lng] : null, pals: (p.pals ?? []).map((u) => ({ user_id: u, state: 'yes' })), mood: p.mood, body: p.body, lat: p.live ? snap(p.lat, 0.0023) : p.lat, lng: p.live ? snap(p.lng, 0.0025) : p.lng, spot: p.spot || null, is_all: Boolean(p.all) && !p.pick && !p.friends, held: null, created_at: now(), ends_at: iso(Date.now() + p.hours * 3600000), talk: [] }; near.push(x); return x.id;
     },
-    near_list: (_, me) => (state.cats.near?.on === false ? { off: true, items: [] } : { off: false, items: near.filter((x) => canNear(x, me)).sort((a, b) => (b.user_id === me) - (a.user_id === me)).map(({ talk, x: point, pals, ...x }) => ({ ...x, ...(x.is_paused ? { lat: null, lng: null } : exactNear({ ...x, pals }, me) && { lat: point[0], lng: point[1] }), is_exact: Boolean(exactNear({ ...x, pals }, me)), asked: palOf({ pals }, me), follows: db.user_follows.some((f) => f.follower_id === me && f.following_id === x.user_id), pals: x.user_id === me ? pals.filter((p) => p.state !== 'no').map((p) => ({ ...p, display_name: profile(p.user_id).display_name, avatar_url: null })) : null, display_name: profile(x.user_id).display_name, avatar_url: null, is_mine: x.user_id === me, held: Boolean(x.held), joins: talk.filter((y) => y.kind === 'join').length, likes: talk.filter((y) => y.kind === 'like').length, talks: talk.filter((y) => y.kind === 'reply').length })) }),
+    near_list: (_, me) => (state.cats.near?.on === false ? { off: true, items: [] } : { off: false, items: near.filter((x) => canNear(x, me)).sort((a, b) => (b.user_id === me) - (a.user_id === me)).map(({ talk, x: point, pals, ...x }) => ({ ...x, ...(x.is_paused ? { lat: null, lng: null } : exactNear({ ...x, pals }, me) && { lat: point[0], lng: point[1] }), is_exact: Boolean(exactNear({ ...x, pals }, me)), asked: palOf({ pals }, me), follows: db.user_follows.some((f) => f.follower_id === me && f.following_id === x.user_id), is_friend: isFriend(me, x.user_id), is_friends: Boolean(x.is_friends), pals: x.user_id === me ? pals.filter((p) => p.state !== 'no').map((p) => ({ ...p, display_name: profile(p.user_id).display_name, avatar_url: null })) : null, display_name: profile(x.user_id).display_name, avatar_url: null, is_mine: x.user_id === me, held: Boolean(x.held), joins: talk.filter((y) => y.kind === 'join').length, likes: talk.filter((y) => y.kind === 'like').length, talks: talk.filter((y) => y.kind === 'reply').length })) }),
     near_story: ({ p_id }, me) => nearOf(p_id, me).talk.map((y) => ({ ...y, display_name: profile(y.user_id).display_name, avatar_url: null, is_mine: y.user_id === me })),
     near_say({ p_id, p_kind, p_body, p_image, p_zone }, me) {
       const x = nearOf(p_id, me); const had = x.talk.findIndex((y) => y.kind === p_kind && y.user_id === me);
@@ -902,6 +924,111 @@ export function createServer({ categories = {} } = {}) {
     near_review: ({ p_id, p_ok }, me) => { boss(me); const i = near.findIndex((x) => x.id === p_id); if (p_ok) near[i].held = null; else near.splice(i, 1); return null; },
     keep_push_device({ p_endpoint }, me) { (db.push_kept ??= []).push([me, p_endpoint]); return null; },
     office_listing_ok({ p_listing }, me) { if (!isAdmin(me)) throw new DbError('42501'); (db.office_ok ??= []).push(p_listing); return true; },
+    friend_send({ p_user, p_note = '', p_code = '' }, me) {
+      if (!me) throw new DbError('42501');
+      if (!p_user || p_user === me || p_user === PRESS || p_user === '00000000-0000-4000-8000-00000000a0a0') throw new DbError('22023');
+      const target = profile(p_user);
+      if (!target) throw new DbError('P0002');
+      if (blocked(me, p_user)) throw new DbError('CB001');
+      const cleanCode = String(p_code ?? '').trim().toUpperCase();
+      let codeOk = false;
+      if (cleanCode) {
+        codeOk = db.friend_codes.some((c) => c.user_id === p_user && c.code === cleanCode);
+        if (!codeOk) throw new DbError('P0002');
+      }
+      const [low, high] = pairKey(me, p_user);
+      const row = db.friendships.find((f) => f.low === low && f.high === high);
+      if (row?.status === 'accepted') return 'accepted';
+      if (row?.status === 'pending' && row.requester_id === me) return 'pending';
+      if (!codeOk && !target.is_public) throw new DbError('P0002');
+      if (row?.status === 'pending' && row.requester_id === p_user) {
+        if (friendSet(me).size >= 500 || friendSet(p_user).size >= 500) throw new DbError('CB030');
+        row.status = 'accepted'; row.decided_at = now();
+        openFriendChat(me, p_user);
+        notify(p_user, me, 'friend_accepted');
+        return 'accepted';
+      }
+      if (row?.status === 'declined' && row.requester_id === me && Date.now() - Date.parse(row.decided_at ?? 0) < 7 * DAY) throw new DbError('CB031');
+      if (friendSet(me).size >= 500) throw new DbError('CB030');
+      const note = String(p_note ?? '').trim().slice(0, 120);
+      if (row) Object.assign(row, { requester_id: me, status: 'pending', note, created_at: now(), decided_at: null });
+      else db.friendships.push({ low, high, requester_id: me, status: 'pending', note, created_at: now(), decided_at: null });
+      db.notifications = db.notifications.filter((n) => !(n.recipient_id === p_user && n.actor_id === me && n.type === 'friend_request'));
+      notify(p_user, me, 'friend_request');
+      return 'pending';
+    },
+    friend_respond({ p_user, p_accept }, me) {
+      if (!me) throw new DbError('42501');
+      const [low, high] = pairKey(me, p_user);
+      const row = db.friendships.find((f) => f.low === low && f.high === high);
+      if (!row || row.status !== 'pending' || row.requester_id === me) throw new DbError('P0002');
+      if (p_accept) {
+        if (blocked(me, p_user)) throw new DbError('CB001');
+        if (friendSet(me).size >= 500 || friendSet(p_user).size >= 500) throw new DbError('CB030');
+        row.status = 'accepted'; row.decided_at = now();
+        openFriendChat(me, p_user);
+        notify(p_user, me, 'friend_accepted');
+      } else {
+        row.status = 'declined'; row.decided_at = now();
+      }
+      db.notifications = db.notifications.filter((n) => !(n.recipient_id === me && n.actor_id === p_user && n.type === 'friend_request'));
+      return null;
+    },
+    friend_cancel({ p_user }, me) {
+      if (!me) throw new DbError('42501');
+      const [low, high] = pairKey(me, p_user);
+      db.friendships = db.friendships.filter((f) => !(f.low === low && f.high === high && f.status === 'pending' && f.requester_id === me));
+      db.notifications = db.notifications.filter((n) => !(n.recipient_id === p_user && n.actor_id === me && n.type === 'friend_request'));
+      return null;
+    },
+    friend_remove({ p_user }, me) {
+      if (!me) throw new DbError('42501');
+      const [low, high] = pairKey(me, p_user);
+      db.friendships = db.friendships.filter((f) => !(f.low === low && f.high === high && f.status === 'accepted'));
+      return null;
+    },
+    friend_list(_, me) {
+      if (!me) throw new DbError('42501');
+      const row = (f, uid) => { const p = profile(uid); return { id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, role: roleOf(p.id), home_area: p.home_area, hometown: p.hometown, note: f.note, created_at: f.created_at, decided_at: f.decided_at }; };
+      const friends = db.friendships.filter((f) => f.status === 'accepted' && (f.low === me || f.high === me)).map((f) => [f, f.low === me ? f.high : f.low]).filter(([, uid]) => !blocked(me, uid)).map(([f, uid]) => row(f, uid)).sort((a, b) => a.display_name.localeCompare(b.display_name));
+      const incoming = db.friendships.filter((f) => f.status === 'pending' && f.requester_id !== me && (f.low === me || f.high === me) && !blocked(me, f.requester_id)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map((f) => row(f, f.requester_id));
+      const outgoing = db.friendships.filter((f) => f.status === 'pending' && f.requester_id === me && (f.low === me || f.high === me)).map((f) => [f, f.low === me ? f.high : f.low]).filter(([, uid]) => !blocked(me, uid)).sort(([a], [b]) => String(b.created_at).localeCompare(String(a.created_at))).map(([f, uid]) => row(f, uid));
+      return { friends, incoming, outgoing };
+    },
+    friend_status({ p_user }, me) {
+      if (!me) throw new DbError('42501');
+      if (!p_user || p_user === me || blocked(me, p_user)) return { state: 'none', mutual_count: 0 };
+      const [low, high] = pairKey(me, p_user);
+      const row = db.friendships.find((f) => f.low === low && f.high === high);
+      const state_ = row?.status === 'accepted' ? 'friends' : row?.status === 'pending' ? (row.requester_id === me ? 'outgoing' : 'incoming') : 'none';
+      return { state: state_, mutual_count: mutualCount(me, p_user) };
+    },
+    friend_mutuals({ p_users }, me) {
+      const out = {};
+      for (const uid of [...new Set((p_users ?? []).slice(0, 50))].filter((u) => u && u !== me)) {
+        out[uid] = { is_friend: Boolean(me) && !blocked(me, uid) && isFriend(me, uid), mutual_count: me ? mutualCount(me, uid) : 0 };
+      }
+      return out;
+    },
+    friend_code_get({ p_rotate = false }, me) {
+      if (!me) throw new DbError('42501');
+      const cur = db.friend_codes.find((c) => c.user_id === me);
+      if (cur && !p_rotate) return cur.code;
+      let code;
+      do { code = makeFriendCode(); } while (db.friend_codes.some((c) => c.code === code));
+      if (cur) { cur.code = code; cur.created_at = now(); } else db.friend_codes.push({ user_id: me, code, created_at: now() });
+      return code;
+    },
+    friend_code_lookup({ p_code }, me) {
+      if (!me) throw new DbError('42501');
+      const clean = String(p_code ?? '').trim().toUpperCase();
+      if (!/^[A-Z2-9]{10}$/.test(clean)) return null;
+      const entry = db.friend_codes.find((c) => c.code === clean);
+      if (!entry || blocked(me, entry.user_id)) return null;
+      const p = profile(entry.user_id);
+      const st = RPC.friend_status({ p_user: p.id }, me);
+      return { id: p.id, display_name: p.display_name, avatar_url: p.avatar_url, role: roleOf(p.id), home_area: p.home_area, hometown: p.hometown, is_me: p.id === me, state: st.state, mutual_count: st.mutual_count };
+    },
   };
   const PUBLIC_RPC = new Set(['scam_check', 'luong_xem', 'login_handle', 'shots', 'tips_of', 'spot_people', 'log_store_hit', 'log_store_lang', 'claim_state', 'spoken_list', 'spoken_at']);
 

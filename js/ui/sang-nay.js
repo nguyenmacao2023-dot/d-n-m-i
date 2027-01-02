@@ -9,7 +9,7 @@ import { todayInMacao, isoOf, dayOf, fromDay } from '../core/lunar.js';
 import { readPapers } from '../core/mine.js';
 import { cleanBook } from '../core/ca.js';
 import { buildMorning, keepRateDay, cleanRateDays, macaoDay, addDays, HOLIDAY_DAYS } from '../core/sang-nay.js';
-import { areaName } from '../core/config.js';
+import { areaName, isDemo, hasFeature } from '../core/config.js';
 import { isSeeking } from '../data/goi-y.js';
 import { eventsFrom } from '../data/holidays.js';
 import { getWeather, getForecast, checkWeather, onWeather, codeOf, skyOf } from '../services/weather.js';
@@ -39,8 +39,22 @@ const TOOLS = {
 /* ---- Tin mới trong 24 giờ: một lượt gọi danh sách sẵn có, theo khu vực đã chọn ---- */
 let fresh = null; // { area, at, data }
 let asking = null;
+let friendFresh = null; // { uid, at, data }
+let friendAsking = null;
 const listeners = new Set();
 const tell = () => listeners.forEach((fn) => fn());
+/** Hỏi số lời mời kết bạn và bạn bè đang bật Quanh đây (chỉ khi cờ banBe bật và đã đăng nhập). */
+export function checkFriends(now = Date.now()) {
+  const uid = getUser()?.id ?? '';
+  if (!hasFeature('banBe') || isDemo || !uid) return;
+  if (friendAsking || (friendFresh && friendFresh.uid === uid && now - friendFresh.at < 300000 && now >= friendFresh.at)) return;
+  friendAsking = Promise.all([
+    import('../services/friends.js').then((m) => m.countIncomingRequests()).catch(() => 0),
+    hasFeature('quanhDay') ? import('../services/near.js').then((m) => m.listNear()).then((r) => r.items.filter((n) => !n.isMine && n.isFriend).length).catch(() => 0) : 0,
+  ]).then(([requests, near]) => {
+    friendFresh = { uid, at: now, data: { requests, near } };
+  }).finally(() => { friendAsking = null; tell(); });
+}
 /** Hỏi danh sách tin một lần (nếu bản đang giữ đã cũ hoặc khác khu vực). Hỏng thì coi như không có gì để nói, không báo lỗi. */
 export function checkNew(now = Date.now()) {
   const area = getArea();
@@ -89,12 +103,14 @@ const eventsNow = (now) => { const day = todayInMacao(now); return eventsFrom(da
 /** Bản tin lúc này, từ những gì đang có trên máy và trong bộ nhớ; không gọi mạng. Gọi checkMorning() để các nguồn tự làm mới. */
 export function morning(now = Date.now()) {
   const today = macaoDay(now);
+  const uid = getUser()?.id ?? '';
   return buildMorning({
     now, weather: weatherNow(now), rates: ratesNow(), papers: readPapers().map((p) => ({ name: paperName(p), kind: p.kind, date: p.date })),
     shift: shiftNow(today), listings: fresh && fresh.area === getArea() ? fresh.data : null, events: eventsNow(now),
+    friends: hasFeature('banBe') && friendFresh && friendFresh.uid === uid ? friendFresh.data : null,
   }, TOOLS);
 }
-export function checkMorning() { checkWeather(); checkRates(); checkNew(); }
+export function checkMorning() { checkWeather(); checkRates(); checkNew(); checkFriends(); }
 
 /* ---- Vẽ lại khi nguồn nào có số mới. Mỗi nơi hiện (trang Sáng nay, thẻ ở Đời sống) đăng ký một hàm vẽ; nơi đã rời trang thì tự gỡ. ---- */
 const painters = new Set();

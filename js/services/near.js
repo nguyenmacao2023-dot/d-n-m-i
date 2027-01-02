@@ -18,7 +18,7 @@ const KNOWN = { CB020: 'near.error.off', CB021: 'near.error.home', CB022: 'near.
 const say = (error) => { throw KNOWN[error.code] ? Object.assign(new Error(t(KNOWN[error.code])), { code: error.code }) : error; };
 const call = (name, args = {}) => api.rpc(name, args).catch(say);
 
-const item = (n) => ({ id: n.id, userId: n.user_id, name: n.display_name, avatar: personPhoto(n.avatar_url), mood: n.mood, body: n.body, lat: n.lat, lng: n.lng, spot: n.spot, isAll: n.is_all, createdAt: n.created_at, endsAt: n.ends_at, isMine: n.is_mine, held: n.held, joins: n.joins, likes: n.likes, talks: n.talks,
+const item = (n) => ({ id: n.id, userId: n.user_id, name: n.display_name, avatar: personPhoto(n.avatar_url), mood: n.mood, body: n.body, lat: n.lat, lng: n.lng, spot: n.spot, isAll: n.is_all, isFriends: Boolean(n.is_friends), isFriend: Boolean(n.is_friend), createdAt: n.created_at, endsAt: n.ends_at, isMine: n.is_mine, held: n.held, joins: n.joins, likes: n.likes, talks: n.talks,
   isLive: Boolean(n.is_live), isOpen: Boolean(n.is_open), isPick: Boolean(n.is_pick), isPaused: Boolean(n.is_paused), isExact: Boolean(n.is_exact), movedAt: n.moved_at ?? null, asked: n.asked ?? '', follows: Boolean(n.follows), pals: (n.pals ?? []).map((p) => ({ id: p.user_id, state: p.state, name: p.display_name, avatar: personPhoto(p.avatar_url) })) });
 /** { off: chủ chợ đang tắt phần này, items }. Lượt của mình đứng đầu. */
 export async function listNear() { const all = await call('near_list'); return { off: all.off, items: all.items.map(item).filter((n) => Date.parse(n.endsAt) > Date.now()) }; }
@@ -38,7 +38,7 @@ export function putNear(input) {
   const isSpot = input.where === 'spot';
   const isLive = input.where === 'live';
   const at = isSpot || isLive ? input.at : blur(input.at);
-  return call('near_put', { p: { mood: input.mood, body: input.body.trim(), lat: at.lat, lng: at.lng, spot: isSpot ? input.spot.trim() : '', all: input.who === 'all', hours: Number(input.hours), adult: true, ...(isLive && { live: true, open: Boolean(input.open) && input.who === 'all' }), ...(input.who === 'pick' && { pick: true, pals: input.pals }) } });
+  return call('near_put', { p: { mood: input.mood, body: input.body.trim(), lat: at.lat, lng: at.lng, spot: isSpot ? input.spot.trim() : '', all: input.who === 'all', ...(input.who === 'friends' && { friends: true }), hours: Number(input.hours), adult: true, ...(isLive && { live: true, open: Boolean(input.open) && input.who === 'all' }), ...(input.who === 'pick' && { pick: true, pals: input.pals }) } });
 }
 export const tellStory = ({ id, body, photos, zone }) => storeWithPhotos('listing-images', photos.slice(0, 1), ([image = '']) => call('near_say', { p_id: id, p_kind: 'note', p_body: body, p_image: image, p_zone: zone }));
 export const moveNear = (id, at) => call('near_move', { p_id: id, p_lat: at.lat, p_lng: at.lng });
