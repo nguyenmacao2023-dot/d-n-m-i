@@ -198,8 +198,9 @@ export default [
     const shop = await x.open(`#/cua-hang/${STORE}`, { host: LIVE, user: WHO.quan });
     await shop.locator('[data-store-menu]').waitFor();
     x.same(await shop.locator(`[data-store-menu] a[href="${XEM}"]`).count(), 1, 'trang cửa hàng có khối thực đơn');
-    const all = await x.open('#/danh-muc', { host: LIVE, user: WHO.quan });
-    await all.locator('a.func').first().waitFor();
-    x.same(await all.locator('a[href="#/thuc-don"]').count(), 1, 'Tất cả chức năng có ô Thực đơn');
+    await x.until(() => shop.evaluate((k) => Boolean(JSON.parse(localStorage.getItem(k) || 'null')?.role === 'merchant'), `ctm17:profile:${WHO.quan}`), 'Chờ tải vai trò chủ quán');
+    await x.go(shop, '#/danh-muc');
+    await shop.locator('a.func').first().waitFor();
+    x.same(await shop.locator('a[href="#/thuc-don"]').count(), 1, 'Tất cả chức năng có ô Thực đơn');
   }],
 ];
