@@ -166,7 +166,7 @@ export async function listingPage({ id }, query = {}) {
         ${mine && l.status === 'published' && !l.isHidden && html`<section class="card spread"><h2>${t('ad.title')}</h2><p>${t('ad.text')}</p><div class="btn-row"><button class="btn btn-small btn-quiet" data-action="advert" data-id="${l.id}">${icon('copy')}${t('ad.copy')}</button><a class="btn btn-small btn-quiet" href="#/to-roi/tin/${l.id}">${icon('qr-code')}${t('flyer.title')}</a></div></section>`}
         ${s?.isOpen === false && html`<p class="notice notice-warn">${icon('clock')}<span>${availabilityOf(l) && l.available ? `${t('listing.closedNote', { status: availabilityOf(l)[0] })} ` : ''}${t('listing.hoursToday', { hours: todayHours(s.openingHours) })}</span></p>`}
         ${facts(l, category, { brief: true, between: html`${spot && html`<button type="button" class="tin-map" data-route><img src="assets/brand/ban-do-dem.svg" alt="" loading="lazy" decoding="async"><span>${t(isRoom ? 'listing.toRoom' : 'listing.toHere')}${icon('chevron-right')}</span></button>`}
-        ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p></div><span data-follow-seller></span></div></section>`}` })}
+        ${s ? storeCard(s) : html`<section class="card store-card tin-seller"><div class="store-head"><span class="store-avatar">${face(l.sellerName, l.sellerAvatar)}</span><div>${person ? html`<a href="#/nguoi-dung/${l.ownerId}"><b>${l.sellerName}</b></a>` : html`<b>${l.sellerName}</b>`}<p>${l.proxyBy && `${t('listing.via', { name: l.proxyBy })} · `}${posted}</p><p class="trust-line" data-trust-seller hidden></p></div><span data-follow-seller></span></div></section>`}` })}
         ${toolLink(l)}${roomRecordLink(l)}
         <p class="detail-desc" ${autoText('listing', l.id, 'text', l.description || l.title, true)}>${l.description}</p>
         ${l.isAnon && !isDemo && getUser()?.role === 'admin' && html`<p class="notice" data-anon-who hidden></p>`}
@@ -216,6 +216,14 @@ export async function listingPage({ id }, query = {}) {
       // Nút Theo dõi người đăng cần hồ sơ công khai của họ nên tải sau.
       const followBox = root.querySelector('[data-follow-seller]');
       if (followBox && l.sellerIsPublic && !mine) getPerson(l.ownerId).then((p) => { if (p && followBox.isConnected && !p.isBlocked) followBox.innerHTML = String(followAuthor({ kind: 'user', id: p.id, isFollowed: p.isFollowed, canFollow: true })); }, () => {});
+      const trustBox = root.querySelector('[data-trust-seller]');
+      if (trustBox && hasFeature('banBe') && getUser() && !mine && !l.isAnon && !l.proxyBy && l.ownerId) {
+        import('../services/friends.js').then((m) => m.getFriendStatus(l.ownerId)).then((st) => {
+          if (!trustBox.isConnected) return;
+          const label = st.state === 'friends' ? t('friends.trustFriend') : st.mutualCount > 0 ? t('friends.mutual', { n: formatNumber(st.mutualCount) }) : '';
+          if (label) { trustBox.innerHTML = String(html`${icon('users')} ${label}`); trustBox.hidden = false; }
+        }).catch(() => {});
+      }
     },
   };
 }

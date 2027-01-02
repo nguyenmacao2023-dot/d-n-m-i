@@ -239,13 +239,68 @@ export async function flyerPage({ kind, id }) {
 export async function invitePage() {
   const url = appUrl();
   const { size, d } = qrPath(url);
+  const friendsOn = (await import('../core/config.js')).hasFeature('banBe');
+  const me = getUser();
+  let friendQr = '';
+  let cardCode = '';
+  let cardUrl = '';
+  if (friendsOn && me) {
+    const { getMyFriendCode } = await import('../services/friends.js');
+    const code = await getMyFriendCode().catch(() => '');
+    if (code) {
+      cardCode = code;
+      cardUrl = `${url}#/ket-ban/${code}`;
+      const fq = qrPath(cardUrl);
+      friendQr = html`<section class="card invite friend-invite">
+        <h2>${t('friends.myQr')}</h2>
+        <svg viewBox="0 0 ${fq.size} ${fq.size}" role="img" aria-label="${t('friends.myQr')}" shape-rendering="crispEdges"><rect width="${fq.size}" height="${fq.size}" fill="#fff"/><path d="${fq.d}"/></svg>
+        <p>${t('friends.myQrText')}</p>
+        <p class="friend-code-text"><b>${code}</b></p>
+        <p class="share-url">${cardUrl}</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="copy" data-text="${cardUrl}">${icon('copy')}${t('share.copy')}</button>
+          ${navigator.share && html`<button class="btn btn-quiet" data-action="share" data-path="#/ket-ban/${code}">${icon('share-2')}${t('action.share')}</button>`}
+        </div>
+        <button type="button" class="btn btn-quiet btn-block" data-friend-card>${icon('download')}${t('friends.cardBtn')}</button>
+        <button class="btn btn-quiet btn-block" data-action="friend-code-rotate">${icon('refresh-cw')}${t('friends.rotateCode')}</button>
+      </section>`;
+    }
+  }
   return {
     title: t('invite.title'), nav: 'profile',
-    body: html`${topBar({ title: t('invite.title'), back: '#/tai-khoan' })}<div class="flyer"><section class="card invite">
+    body: html`${topBar({ title: t('invite.title'), back: '#/tai-khoan' })}<div class="flyer">
+      ${friendQr}
+      <section class="card invite">
+        ${friendQr && html`<h2>${t('invite.appTitle')}</h2>`}
         <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${t('invite.qr')}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}"/></svg>
         <p>${t('invite.text')}</p><p class="share-url">${url}</p>
         <div class="btn-row"><button class="btn btn-primary" data-action="copy" data-text="${`${t('invite.message')} ${url}`}">${icon('copy')}${t('invite.copy')}</button>${navigator.share && html`<button class="btn btn-quiet" data-action="share" data-path="#/">${icon('share-2')}${t('action.share')}</button>`}</div></section>
       <nav class="card menu-list" aria-label="${t('invite.title')}"><a href="#/to-roi/ung-dung/moi">${icon('qr-code')}<span>${t('invite.flyer')}</span>${icon('chevron-right')}</a>
         ${installState() !== 'done' && html`<button data-action="install">${icon('smartphone')}<span>${t('install.title')}<small>${t('install.text')}</small></span>${icon('chevron-right')}</button>`}</nav></div>`,
+    mount(root, signal) {
+      const btn = root.querySelector('[data-friend-card]');
+      if (!btn || !cardCode) return;
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const [{ getMyProfile }, { openFriendCardSheet }] = await Promise.all([
+            import('../services/social.js'),
+            import('../ui/the-ban-be.js'),
+          ]);
+          const p = await getMyProfile().catch(() => null);
+          const subtitle = [p?.homeArea && areaName(p.homeArea), p?.hometown].filter(Boolean).join(' · ');
+          await openFriendCardSheet({
+            code: cardCode,
+            url: cardUrl,
+            displayName: p?.displayName || me?.displayName || '',
+            subtitle,
+            cover: p?.cover || '',
+          });
+        } finally {
+          btn.disabled = false;
+        }
+      }, { signal });
+    },
   };
 }

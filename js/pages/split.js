@@ -1,6 +1,9 @@
 // Chia tiền phòng (#/chia-tien): tiền phòng chia đều, điện nước chia theo số ngày ở. Bảng chỉ giữ trên máy này để tháng sau mở lại.
 import { t } from '../core/i18n.js';
 import { html, setInvalid } from '../core/html.js';
+import { hasFeature } from '../core/config.js';
+import { getUser } from '../services/session.js';
+import { openSheet, closeSheet } from '../ui/overlay.js';
 import { localAmount as readAmount, localPrice as readPrice, localText, amountError } from '../core/amount.js';
 import { formatPrice as formatNumber } from '../core/format.js';
 import { splitBill } from '../core/pay.js';
@@ -24,6 +27,7 @@ const clean = (saved) => {
 
 export async function splitPage(_, query = {}) {
   const start = clean(readSplit());
+  const canFriends = hasFeature('banBe') && Boolean(getUser());
   if (readPrice(query.nha).value) start.rent = readPrice(query.nha).text; // mở từ tin tìm trọ
   const n = Number(query.nguoi);
   if (Number.isInteger(n) && n >= 2 && n <= MAX_PEOPLE) {
@@ -36,7 +40,8 @@ export async function splitPage(_, query = {}) {
       <form class="form card tool-form" novalidate data-split>
         <div class="field-row two">${amountField('rent', start.rent)}${BILLS.map((k) => amountField(k, start[k]))}</div>
         <fieldset class="split-people"><legend>${t('split.people')}</legend><small>${t('split.daysHint')}</small><div data-people></div><em class="error" id="err-days" role="alert"></em>
-          <button type="button" class="btn btn-small btn-quiet" data-add-person>${icon('user-plus')}${t('split.add')}</button></fieldset></form>
+          <div class="btn-row"><button type="button" class="btn btn-small btn-quiet" data-add-person>${icon('user-plus')}${t('split.add')}</button>
+            ${canFriends && html`<button type="button" class="btn btn-small btn-quiet" data-pick-friend>${icon('users')}${t('friends.pickRoommate')}</button>`}</div></fieldset></form>
       <section class="card tool-result" data-result role="status" aria-label="${t('split.result')}"></section>
       <p class="muted small">${t('split.about')}</p>`,
     mount(root) {
@@ -46,6 +51,8 @@ export async function splitPage(_, query = {}) {
       const drawPeople = (people) => {
         box.innerHTML = String(html`${people.map((p, i) => personRow(p, i, people.length))}`);
         form.querySelector('[data-add-person]').hidden = people.length >= MAX_PEOPLE;
+        const pf = form.querySelector('[data-pick-friend]');
+        if (pf) pf.hidden = people.length >= MAX_PEOPLE;
       };
       const paint = () => {
         const v = read();
@@ -63,11 +70,31 @@ export async function splitPage(_, query = {}) {
         const text = [t('split.copyTitle', { total: formatNumber(total) }), ...parts.map((p, i) => `${nameOf(i)}: ${formatNumber(p.total)} MOP`)].join('\n');
         out.innerHTML = String(html`<ul class="split-out">${parts.map((p, i) => html`<li><span><b>${nameOf(i)}</b><small>${t('split.detail', { rent: formatNumber(p.rent), bills: formatNumber(p.bills), days: days[i] })}</small></span><strong>${formatNumber(p.total)} MOP</strong></li>`)}</ul>
           <p class="split-sum"><span>${t('split.total')}</span><b>${formatNumber(total)} MOP</b></p>
-          <button class="btn btn-quiet btn-block" data-action="copy" data-text="${text}">${icon('copy')}${t('split.copy')}</button>`);
+          <div class="btn-row"><button class="btn btn-quiet" data-action="copy" data-text="${text}">${icon('copy')}${t('split.copy')}</button>
+            ${canFriends && html`<button class="btn btn-primary" data-action="send-friend" data-text="${text}" data-title="${t('split.title')}">${icon('users')}${t('friends.sendShort')}</button>`}</div>`);
       };
       let timer;
       const changed = () => { paint(); clearTimeout(timer); timer = setTimeout(() => { if (form.isConnected) writeSplit(read()); }, 300); };
-      form.addEventListener('click', (e) => {
+      form.addEventListener('click', async (e) => {
+        const pick = e.target.closest('[data-pick-friend]');
+        if (pick) {
+          const { listFriends } = await import('../services/friends.js');
+          const { friends } = await listFriends({ fresh: true }).catch(() => ({ friends: [] }));
+          if (!friends.length) { openSheet(t('friends.pickRoommate'), html`<p class="sheet-text">${t('friends.emptyText')}</p><a class="btn btn-primary btn-block" href="#/ban-be" data-action="close-sheet">${t('friends.title')}</a>`); return; }
+          const sheet = openSheet(t('friends.pickRoommate'), html`<div class="menu-list">${friends.map((f) => html`<button type="button" data-roommate="${f.displayName}">${icon('user')}<span>${f.displayName}</span></button>`)}</div>`);
+          sheet.addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-roommate]');
+            if (!b) return;
+            const { people } = read();
+            const emptyIdx = people.findIndex((p) => !p.name);
+            if (emptyIdx >= 0) people[emptyIdx].name = b.dataset.roommate.slice(0, 40);
+            else if (people.length < MAX_PEOPLE) people.push({ name: b.dataset.roommate.slice(0, 40), days: '30' });
+            closeSheet();
+            drawPeople(people);
+            changed();
+          });
+          return;
+        }
         const add = e.target.closest('[data-add-person]');
         const remove = e.target.closest('[data-remove-person]');
         if (!add && !remove) return;

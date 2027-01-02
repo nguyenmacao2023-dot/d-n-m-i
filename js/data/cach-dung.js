@@ -410,6 +410,10 @@ const ROWS = [
   { id: 'moi-ban', title: 'Mời bạn bè dùng ứng dụng', href: '#/moi-ban-be', go: 'invite.title', ask: '(moi|ru|gioi thieu) .*(ban be|ban|moi nguoi) .*(app|ung dung|dung)|(ma qr|qr|link|to roi) (cua |tai )?(app|ung dung|cho viet)|(gioi thieu|chia se|gui|dua) (cai )?(app|ung dung) (nay |cua minh )?(cho|den|toi|voi) .*|(gioi thieu|chia se) (cai )?(app|ung dung)( .*)?$',
     steps: ['Vào “{nav.me}” → “{invite.title}”.', 'Cho người bên cạnh quét mã QR, hoặc bấm “{invite.copy}” rồi dán vào nhóm.'],
     more: 'Người được mời mở liên kết là dùng được ngay, không cần cài.' },
+  { id: 'ban-be', feature: 'banBe', title: 'Bạn bè: kết bạn hai chiều, mã QR kết bạn riêng', href: '#/ban-be', go: 'friends.title', pages: ['#/ket-ban'],
+    ask: '(ket ban|huy ket ban|loi moi ket ban|xoa ban be|danh sach ban be|ma qr ket ban)( .*)?',
+    steps: ['Vào “{nav.me}” → “{friends.title}” để xem danh sách bạn bè và lời mời đang chờ.', 'Mở hồ sơ người quen bấm “{friends.add}”, hoặc đưa “{friends.myQr}” để họ quét nhanh kể cả khi hồ sơ đặt riêng tư.', 'Khi viết bài hoặc dùng Quanh đây, chọn phạm vi “{visibility.friends}” để chỉ chia sẻ cho bạn bè.'],
+    more: 'Kết bạn cần hai bên cùng đồng ý; đồng ý xong nhắn tin thẳng không cần gửi yêu cầu trò chuyện. Không hiện chấm xanh online và không lộ danh sách bạn bè của người khác (chỉ hiện số bạn chung). Chặn ai là tự hủy kết bạn và lời mời ngay.' },
 ];
 
 const fill = (s) => s.replace(/\{([a-z][\w-]*(?:\.[\w-]+)+)\}/g, (_, key) => t(key));

@@ -23,7 +23,7 @@ for f in "$here"/migrations/*.sql "$here/proposals/audit_fixes.sql"; do sql -f "
 psql -h "$dir" -U postgres -d template1 -qX -c 'create database sach template postgres' # bản chưa có dữ liệu thử
 for f in "$here"/tests/[1-9]*_test.sql "$here/proposals/audit_fixes_test.sql"; do check "$f"; done
 
-shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE "^\\\\(un)?restrict |^    'listing_(match|offer)',?$" | sed "s/^\\(    '[a-z_]*'\\),$/\\1/"; } # Postgres không gỡ được giá trị của một danh sách loại
+shape() { "$bin/pg_dump" -h "$dir" -U postgres -d "$db" --schema-only -n public -n private -n storage | grep -vE "^\\\\(un)?restrict |^    '(listing_(match|offer)|friend_(request|accepted)|friends)',?$" | sed "s/^\\(    '[a-z_]*'\\),$/\\1/"; } # Postgres không gỡ được giá trị của một danh sách loại
 goc=postgres
 fresh() { psql -h "$dir" -U postgres -d template1 -qX -c "set client_min_messages = warning" -c "drop database if exists $db" -c "create database $db template $goc"; }
 try_one() { # một đề xuất: hỏng khi chưa vá, đạt khi đã vá, hoàn tác sạch
@@ -124,6 +124,8 @@ goc=da_du; db=da_co_anh; fresh; for f in soat_loi_1230 anh_noi; do sql -f "$here
 goc=da_du; db=push_lang_id; echo "--- $db (chưa áp dụng)"; try_one
 # Nơi nói tiếng của bạn (chưa áp dụng ở đâu): hai bảng và năm hàm mới cho "tiếng nói được ở đây", không đụng phần sẵn có.
 goc=da_du; db=noi_tieng; echo "--- $db (chưa áp dụng)"; try_one
+# Bạn bè 2 chiều, QR kết bạn và mục giới thiệu hồ sơ (chưa áp dụng ở đâu): chạy trên bản có authors_private và ban_do_dong.
+goc=da_du; db=co_kin; fresh; sql -f "$here/proposals/authors_private.sql"; goc=co_kin; db=ban_be; echo "--- $db (chưa áp dụng)"; try_one
 # Bản đồ cá nhân đồng bộ tài khoản (chưa áp dụng ở đâu): bảng riêng tư, kho ảnh riêng tư và bốn hàm.
 goc=da_du; db=personal_pins; echo "--- $db (chưa áp dụng)"; try_one
 # Nhóm tương trợ (chưa áp dụng ở đâu): bảy bảng riêng tư và mười sáu hàm.

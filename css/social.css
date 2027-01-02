@@ -459,3 +459,97 @@
 .grp-pin-main { display: flex; align-items: flex-start; gap: 10px; width: 100%; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
 .grp-pin-main .vm-nophoto { flex: none; width: 46px; height: 46px; border-radius: 12px; }
 .grp-cats-pick span i { font-style: normal; font-size: 16px; }
+
+/* Hồ sơ cá nhân có ảnh bìa & tính năng Bạn bè (cờ banBe) */
+.btn-soft { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+.person-head.has-cover { max-width: 640px; margin: 0 auto 12px; padding: 0 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.person-cover { width: calc(100% + 28px); margin: 0 -14px; aspect-ratio: 16 / 7; max-height: 220px; overflow: hidden; background: var(--surface-2, var(--line)); }
+.person-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.person-avatar-wrap { position: relative; display: grid; place-items: center; }
+.person-head.has-cover .person-avatar-wrap { margin-top: -48px; padding: 4px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); }
+.person-bio { max-width: 440px; margin-top: 2px; font-size: 15px; line-height: 1.45; color: var(--text); }
+.person-joined { font-size: 14px; }
+.person-actions.is-wrap { max-width: 520px; flex-wrap: wrap; gap: 8px; }
+.person-actions.is-wrap > .btn { flex: 1 1 auto; min-width: 112px; max-width: 220px; }
+.person-actions.is-wrap > .follow-btn { flex: 1 1 auto; min-width: 112px; max-width: 200px; }
+.person-call-btn { flex: 0 0 44px !important; width: 44px; min-width: 44px; max-width: 44px; height: 44px; padding: 0 !important; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--accent); }
+.person-me-actions { max-width: 420px; flex-wrap: wrap; }
+.person-me-actions > * { flex: 1 1 140px; min-width: 0; white-space: normal; }
+.person-privacy-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; color: var(--text-2); font-size: 14px; }
+.person-friends-card { display: flex; align-items: center; gap: 12px; max-width: 640px; margin: 0 auto 12px; padding: 14px 16px; min-height: 60px; color: inherit; }
+.person-friends-card > .icon:first-child { flex: none; width: 22px; height: 22px; color: var(--accent); }
+.person-friends-card > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.person-friends-card b { font-size: 15px; }
+.person-friends-card small { color: var(--text-2); font-size: 14px; overflow-wrap: anywhere; }
+.person-friends-card .badge { color: #fff; font-weight: 700; }
+.person-intro { display: grid; gap: 10px; max-width: 640px; margin: 0 auto 12px; padding: 14px 16px; }
+.person-intro h2 { font-size: 16px; }
+.person-intro ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.person-intro li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.person-intro li .icon { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.person-near-pill { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; }
+.person-near-pill span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.person-near-pill .icon { flex: none; width: 17px; height: 17px; }
+.person-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.person-photo-tile { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-2, var(--line)); cursor: pointer; }
+.person-photo-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.trust-line { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.trust-line[hidden] { display: none; }
+.store-trust { margin-top: 4px; }
+.friend-mutual { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.friend-mutual .icon { width: 15px; height: 15px; }
+.friend-btn { border-radius: 13px; }
+
+.friends-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 640px; margin: 0 auto; }
+.friend-qr-bar { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 14px 16px; color: inherit; }
+.friend-qr-bar > .icon:first-child { flex: none; width: 24px; height: 24px; color: var(--accent); }
+.friend-qr-bar > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.friend-qr-bar b { font-size: 15px; }
+.friend-qr-bar small { color: var(--text-2); font-size: 14px; }
+.friend-tabs { top: 60px; margin-bottom: 0; min-width: 0; }
+.friend-tabs a > span { display: inline-flex; align-items: center; gap: 4px; }
+.friend-find { margin: 0; }
+.friend-row { display: flex; align-items: center; gap: 12px; }
+.friend-row-acts { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; flex: none; }
+.friend-req-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.friend-req-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+.friend-req-card .btn-row { flex-wrap: wrap; gap: 8px; margin-top: 0; }
+.friend-req-card .btn-row > .btn { flex: 1 1 auto; min-width: 0; white-space: normal; }
+.friend-req-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.friend-req-head .store-row-body { flex: 1; min-width: 0; }
+.friend-note { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent-line); border-radius: 0 10px 10px 0; background: var(--surface-2, var(--bg)); color: var(--text); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.friend-none { padding: 18px 8px; text-align: center; font-size: 14.5px; }
+.friend-invite { margin-bottom: 14px; }
+.friend-code-text { margin: 6px 0 10px; font-size: 18px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.friend-qr-hit { display: grid; justify-items: center; gap: 8px; padding: 24px 18px; text-align: center; }
+.friend-qr-hit .btn-row { flex-wrap: wrap; gap: 8px; }
+.friend-qr-acts { width: 100%; max-width: 340px; margin-top: 6px; }
+.friend-pill { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 10px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; }
+
+.send-friend { display: grid; gap: 12px; }
+.send-friend-preview { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2, var(--bg)); font-size: 14px; overflow-wrap: anywhere; }
+.send-friend-list { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+.send-friend-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.send-friend-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* Nhãn phân loại kín, ghi chú nhớ nhanh, gợi ý từ Đang theo dõi và Thẻ kết bạn QR */
+.friend-tag-bar { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.friend-tag-bar::-webkit-scrollbar { display: none; }
+.friend-tag-bar .chip { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+.friend-tags-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.friend-tag-pill { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; line-height: 1.3; }
+.friend-memo { margin-top: 4px; color: var(--text-2); font-size: 14px; line-height: 1.4; font-style: italic; overflow-wrap: anywhere; }
+.friend-memo-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.friend-memo-tags .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 14.5px; cursor: pointer; }
+.friend-memo-tags .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.friend-follow-box { display: grid; gap: 8px; margin-top: 8px; }
+.friend-follow-box h2 { font-size: 16px; }
+.friend-follow-box > p { font-size: 14px; margin: 0; }
+.friend-card-sheet { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.friend-card-preview { display: block; width: min(100%, 340px); height: auto; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.friend-card-sheet .btn-row { width: 100%; max-width: 340px; flex-wrap: wrap; gap: 8px; }
+.friend-card-sheet .btn-row > * { flex: 1 1 130px; min-height: 44px; }
+.friend-card-sheet p { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 14px; line-height: 1.4; }
+.friend-card-sheet p .icon { flex: none; width: 15px; height: 15px; }
+
+

@@ -6,8 +6,8 @@ import { TIN, STORE, POST, WHO } from '../may-chu-gia.mjs';
 /* Đường dẫn đọc thẳng từ js/main.js: thêm trang mới mà chưa có mẫu ở đây thì bài thử hỏng, để không trang nào bị bỏ sót. */
 const SAMPLES = {
   '/macao-theo-gio/:buoi': 'chieu', '/bai/:id': POST.hoi, '/bai/:id/sua': POST.rieng, '/nguoi-dung/:id': WHO.lan, '/danh-muc/:slug': 'thanh-ly', '/xe-buyt/tuyen/:id': '1', '/xe-buyt/tram/:id': 'C650', '/macao-ve-dem/:id': 'blind-tiger', '/dia-diem/:id': 'tan-tich-thanh-phaolo', '/ban-do/:id': STORE, '/su-kien/:id': 'su-kien-thu', '/co-quan/:id': 'cong-vu', '/phap-luat/:id': 'phep-nam-thai-san',
-  '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/cua-hang/:id/trang': STORE, '/cua-hang/:id/nha': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}`, '/nhan-quan/:id': '00000000-0000-4000-8000-000000000793', '/bien-ban-phong/:id': 'chua-co' };
-const MORE = ['/ban-do?kieu=tat', '/quan-tri?tab=dia-diem', '/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/to-roi/moi-quan/00000000-0000-4000-8000-000000000793', '/ban-do/00000000-0000-4000-8000-000000000793', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
+  '/tin/:id': TIN.xe, '/tin/:id/lien-he': TIN.xe, '/tin/:id/sua': TIN.xe, '/cua-hang/:id': STORE, '/cua-hang/:id/lien-he': STORE, '/cua-hang/:id/sua': STORE, '/cua-hang/:id/trang': STORE, '/cua-hang/:id/nha': STORE, '/to-roi/:kind/:id': `tin/${TIN.xe}`, '/nhan-quan/:id': '00000000-0000-4000-8000-000000000793', '/bien-ban-phong/:id': 'chua-co', '/ket-ban/:code': 'MCVN2727AB' };
+const MORE = ['/ban-be', '/ban-be?muc=loi-moi', '/ket-ban/MCVN2727AB', '/ban-do?kieu=tat', '/quan-tri?tab=dia-diem', '/kham-pha?tab=mua-ban', '/kham-pha?tab=cong-dong', '/kham-pha?q=xe', '/danh-muc/am-thuc', '/danh-muc/viec-lam', '/danh-muc/tim-tro', '/danh-muc/rao-vat', '/danh-muc/am-thuc?q=khongcomonnay', `/tin/${TIN.pho}`, '/to-roi/ung-dung/moi', '/to-roi/moi-quan/00000000-0000-4000-8000-000000000793', '/ban-do/00000000-0000-4000-8000-000000000793', '/tai-khoan/tin-nhan?muc=yeu-cau', '/khong-co-trang-nay'];
 function hashes(x, chat) {
   const list = [...readFileSync(join(x.app.root, 'js/main.js'), 'utf8').matchAll(/^route\('([^']+)'/gm)].map((m) => m[1]);
   x.ok(list.length > 30, 'Không đọc được danh sách đường dẫn trong js/main.js');
@@ -21,6 +21,9 @@ function hashes(x, chat) {
 /** Mỗi màn hình có đủ thứ để vẽ: tin nhắn dài, yêu cầu đang chờ, thông báo, tin đã lưu. */
 function furnish(x) {
   const { s } = x;
+  const lan = s.db.profiles.find((p) => p.id === WHO.lan);
+  if (lan) Object.assign(lan, { cover_url: 'preset:dd-hop-sai-van', home_area: 'taipa', hometown: 'Nghệ An', job_field: 'Khách sạn', languages: ['vi', 'yue'] });
+  s.db.friend_codes.push({ user_id: WHO.hoa, code: 'MCVN2727AB', created_at: new Date().toISOString() });
   const near = s.rpc('near_put', { p: { mood: 'nhau', body: 'Trên bar vui lắm, anh em lên đây chơi', lat: 22.1973, lng: 113.5425, all: true, hours: 2 } }, WHO.quan);
   s.rpc('near_say', { p_id: near, p_kind: 'note', p_body: 'Vừa gọi thêm đĩa mồi', p_zone: 'Ba Đèn' }, WHO.quan); s.rpc('near_say', { p_id: near, p_kind: 'reply', p_body: 'Đợi mình với nhé' }, WHO.hoa);
   s.rpc('suggest_spot', { p_id: '00000000-0000-4000-8000-000000000791', p_data: { name: 'Bếp cô Ba', kind: 'do-san', area: 'peninsula', address: '', about: 'Cơm hộp', latitude: 22.1972, longitude: 113.5432 } }, WHO.lan);
@@ -36,6 +39,9 @@ function furnish(x) {
   s.insert('store_follows', { user_id: WHO.lan, store_id: STORE }, WHO.lan);
   s.insert('user_follows', { follower_id: WHO.minh, following_id: WHO.lan }, WHO.minh);
   s.insert('reports', { reporter_id: WHO.lan, target_type: 'listing', target_id: TIN.pho, reason: 'spam', details: 'Chi tiết' }, WHO.lan);
+  s.rpc('friend_send', { p_user: WHO.lan, p_note: 'Chào Lan!' }, WHO.minh);
+  s.rpc('friend_respond', { p_user: WHO.minh, p_accept: true }, WHO.lan);
+  s.rpc('friend_send', { p_user: WHO.lan, p_note: 'Mình cũng ở Taipa, kết bạn nha!' }, WHO.hoa);
   return c;
 }
 async function tour(x, page, list, measure) {

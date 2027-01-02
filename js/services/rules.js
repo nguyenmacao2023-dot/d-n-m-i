@@ -7,9 +7,9 @@ import { fold, macaoToday } from '../core/format.js';
 import { getCategory, isAsked, isWanted } from '../data/categories.js';
 
 export const TOPICS = { share: t('topic.share'), question: t('topic.question'), experience: t('topic.experience') };
-export const VISIBILITY = { public: t('visibility.public'), followers: t('visibility.followers'), private: t('visibility.private') };
+export const VISIBILITY = { public: t('visibility.public'), followers: t('visibility.followers'), ...(hasFeature('banBe') && { friends: t('visibility.friends') }), private: t('visibility.private') };
 export const REPORT_REASONS = { spam: t('reason.spam'), abuse: t('reason.abuse'), illegal: t('reason.illegal'), false_info: t('reason.false_info'), privacy: t('reason.privacy'), other: t('reason.other') };
-export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300, stores: 3, storeName: 80, storeAbout: 1000, merchantAbout: 500, reply: 300 };
+export const LIMITS = { post: 2000, comment: 1000, report: 500, images: 4, listingImages: 6, name: 60, bio: 300, hometown: 40, jobField: 40, friendNote: 120, stores: 3, storeName: 80, storeAbout: 1000, merchantAbout: 500, reply: 300 };
 
 /** Ngày dạng 2027-01-15 và có thật. */
 export const isDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && new Date(`${v}T00:00:00Z`).getTime() > 0 && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v); // 2027-02-30 bị đổi thành 02/03 nên không khớp

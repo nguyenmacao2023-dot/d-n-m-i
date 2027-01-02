@@ -12,6 +12,8 @@ import { TOPICS, REPORT_REASONS, LIMITS, validatePost, assertValid } from '../ru
 import { formatOf, score, mix, fitOf, detectDuplicates, rankFeed } from '../ranking.js';
 import { assessListingRisk } from '../../core/rui-ro.js';
 import { preferredArea } from '../../core/so-thich.js';
+import { coverSrc } from '../../core/ho-so.js';
+import { demoFriendIds } from './friends.js';
 import { searchListings, getListing } from './marketplace.js';
 
 const LISTING_PREFIX = 'tin-';
@@ -23,6 +25,14 @@ const myComments = () => own('comments', []);
 const newId = (prefix) => `${prefix}-${crypto.randomUUID()}`;
 const toggle = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [id, ...list]);
 
+const DEMO_EXTRA = {
+  'demo-user': { homeArea: 'taipa', hometown: 'TP.HCM', jobField: 'Dịch vụ', languages: ['vi', 'yue', 'en'], coverRaw: 'preset:dd-studio-city' },
+  'u-lan': { homeArea: 'taipa', hometown: 'Nghệ An', jobField: 'Ẩm thực', languages: ['vi', 'yue'], coverRaw: 'preset:dd-hop-sai-van' },
+  'u-kiet': { homeArea: 'peninsula', hometown: 'Hải Phòng', jobField: 'Kỹ thuật', languages: ['vi', 'zh'], coverRaw: 'preset:dd-tap-seac' },
+  'u-ngoc': { homeArea: 'cotai', hometown: 'Hà Nội', jobField: 'Khách sạn', languages: ['vi', 'en'], coverRaw: 'preset:dd-londoner' },
+  'u-phuong': { homeArea: 'coloane', hometown: 'Đà Nẵng', jobField: 'Văn phòng', languages: ['vi', 'yue'], coverRaw: 'preset:cv-ton-trung-son' },
+};
+
 /* Người dùng */
 function rawPerson(id) {
   if (id === DEMO_USER.id) return { ...DEMO_USER, isPublic: own('profilePublic', true), followerCount: DEMO_FOLLOWERS.length, followingCount: follows().length };
@@ -33,9 +43,12 @@ export async function getPerson(id) {
   if (!p) return null;
   const isMe = getUser()?.id === id;
   const isFollowed = follows().includes(id);
+  const isFriend = Boolean(getUser()) && demoFriendIds().includes(id);
   const base = { id, displayName: p.displayName, isPublic: p.isPublic, isMe, isFollowed };
-  if (!p.isPublic && !isMe) return base; // hồ sơ riêng tư chỉ lộ tên
-  return { ...base, bio: p.bio, createdAt: p.createdAt, followerCount: p.followerCount + (isFollowed ? 1 : 0), followingCount: p.followingCount };
+  if (!p.isPublic && !isMe && !isFriend) return base; // hồ sơ riêng tư chỉ lộ tên với người chưa kết bạn
+  const ex = DEMO_EXTRA[id] ?? {};
+  return { ...base, bio: p.bio, createdAt: p.createdAt, followerCount: p.followerCount + (isFollowed ? 1 : 0), followingCount: p.followingCount,
+    coverRaw: ex.coverRaw ?? null, cover: coverSrc(ex.coverRaw), homeArea: ex.homeArea ?? '', hometown: ex.hometown ?? '', jobField: ex.jobField ?? '', languages: ex.languages ?? [] };
 }
 export async function toggleFollowUser(id, on) {
   const me = requireUser();
@@ -49,7 +62,7 @@ export async function toggleFollowUser(id, on) {
 }
 export async function setBlocked() { throw new Error(t('demo.noProfile')); } // bản xem thử không hiện nút chặn
 export async function listFollowedPeople() { requireUser(); return Promise.all(follows().map(getPerson)); }
-export async function getMyProfile() { const me = requireUser(); return { displayName: me.displayName, bio: me.bio, isPublic: own('profilePublic', true) }; }
+export async function getMyProfile() { const me = requireUser(); const ex = DEMO_EXTRA[me.id] ?? {}; return { displayName: me.displayName, bio: me.bio, isPublic: own('profilePublic', true), coverRaw: ex.coverRaw ?? null, cover: coverSrc(ex.coverRaw), homeArea: ex.homeArea ?? '', hometown: ex.hometown ?? '', jobField: ex.jobField ?? '', languages: ex.languages ?? [] }; }
 export async function updateMyProfile() { throw new Error(t('demo.noProfile')); }
 export async function setProfilePublic(isPublic) { save('profilePublic', Boolean(isPublic)); }
 
@@ -65,6 +78,7 @@ function canRead(p) {
   if (p.authorId === getUser()?.id) return p.status !== 'deleted';
   if (p.status !== 'published') return false;
   if (p.visibility === 'public') return Boolean(rawPerson(p.authorId)?.isPublic);
+  if (p.visibility === 'friends') return Boolean(getUser()) && demoFriendIds().includes(p.authorId);
   return p.visibility === 'followers' && follows().includes(p.authorId);
 }
 const commentsOf = (postId) => [...COMMENTS, ...myComments()].filter((c) => c.postId === postId);
@@ -104,9 +118,10 @@ export async function questionToAnswer() {
 /** @param {object} o tab: for-you | latest | community | market; q, page, pageSize, listing (bộ lọc tin rao vặt), authorId */
 export async function listFeed(o = {}) {
   const words = fold(o.q).split(/\s+/).filter(Boolean);
+  const friendSet = o.friends ? new Set(getUser() ? demoFriendIds() : []) : null;
   const posts = o.tab === 'market' || o.cat === 'only' ? [] : allPosts().filter(canRead).filter((p) => {
     if (o.authorId && p.authorId !== o.authorId) return false;
-    if ((o.topics && !o.topics.includes(p.topic)) || (o.followed && !follows().includes(p.authorId))) return false;
+    if ((o.topics && !o.topics.includes(p.topic)) || (o.followed && !follows().includes(p.authorId)) || (friendSet && !friendSet.has(p.authorId))) return false;
     const text = words.length ? fold(`${p.content} ${rawPerson(p.authorId)?.displayName} ${TOPICS[p.topic]}`) : '';
     return words.every((w) => text.includes(w));
   }).map(decoratePost);

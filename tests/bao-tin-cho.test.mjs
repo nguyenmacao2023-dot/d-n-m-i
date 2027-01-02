@@ -104,3 +104,20 @@ test('nhắc hạn giấy tờ và tỷ giá nền: gửi đủ 5 ngôn ngữ, �
     }
   }
 });
+
+test('bạn bè 2 chiều: lời mời và đồng ý kết bạn gửi đủ 5 ngôn ngữ, đúng link', async () => {
+  for (const lang of ['vi', 'zh-CN', 'en', 'id', 'tl']) {
+    for (const [type, expectedUrl] of [
+      ['friend_request', '#/ban-be?muc=loi-moi'],
+      ['friend_accepted', '#/nguoi-dung/u-2'],
+    ]) {
+      const p = phone(lang);
+      job = { type, name: 'Minh', actor: 'u-2', ref: 'f-1', devices: [p.device] };
+      assert.deepEqual(await push(), { status: 200, devices: 1, gone: 0 });
+      const got = p.open(sent[0].init.body);
+      assert.ok(got.title && got.body && !got.title.includes('{') && !got.body.includes('{'), `${lang} ${type}`);
+      assert.ok(got.title.includes('Minh'), `${lang} missing name for ${type}`);
+      assert.deepEqual([got.url, got.tag, got.lang], [expectedUrl, 'notif-f-1', lang]);
+    }
+  }
+});

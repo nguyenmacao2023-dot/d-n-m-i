@@ -49,6 +49,7 @@ async function results(query) {
   const shown = mixCats(items, cats);
   const chips = tab !== 'community' && filterChips(category, PATH, { ...query, tab: currentTab(query)[0] }, { market, cls: market ? 'is-wide' : '' });
   if (!shown.length && pick?.followed && !query.q) return emptyState({ iconName: 'm-people', title: t('feed.noFollowed'), text: t(getUser() ? 'feed.noFollowedText' : 'feed.noFollowedGuest'), action: getUser() ? '' : html`<button class="btn btn-primary" data-action="login">${t('login.title')}</button>` });
+  if (!shown.length && pick?.friends && !query.q) return emptyState({ iconName: 'users', title: t('feed.noFriends'), text: t(getUser() ? 'feed.noFriendsText' : 'feed.noFriendsGuest'), action: getUser() ? html`<a class="btn btn-primary" href="#/ban-be">${t('friends.title')}</a>` : html`<button class="btn btn-primary" data-action="login">${t('login.title')}</button>` });
   if (!shown.length) return html`${chips}${emptyFeed(tab, query, category)}`;
   const hash = market && searchHash(category, query);
   return html`${chips}${(query.q || market) && html`<div class="result-head"><p class="result-count" role="status">${t(market ? 'list.count' : 'list.results', { n: total })}</p>${hash && saveSearchButton(hash)}</div>`}
@@ -63,8 +64,8 @@ const stories = () => html`<nav class="stories" aria-label="${t('feed.places')}"
 const composer = (user) => html`<div class="composer-row"><a class="composer-me" href="#/tai-khoan" aria-label="${t('nav.me')}">${user ? avatar(user.displayName, '', user.avatar) : html`<span class="person-avatar">${icon('m-user')}</span>`}</a>
   <a class="composer-text" href="#/viet-bai">${t('feed.composer')}</a><a class="composer-photo" href="#/viet-bai" aria-label="${t('post.write')}">${icon('image-plus')}</a></div>`;
 /* Bộ lọc của trang Cộng đồng. [tab, loại, chữ]. Tin rao có trang riêng (tab mua-ban). */
-const KINDS = [['cong-dong', '', 'feed.newest'], ['cong-dong', 'hoi-dap', 'feed.ask'], ['cong-dong', 'chia-se', 'feed.stories'], ['cong-dong', 'theo-doi', 'feed.followed'], ...(hasFeature('phongVien') ? [['cong-dong', 'bao-meo', 'press.paperShort']] : []), ['danh-cho-ban', '', 'feed.forYou'], ['moi-nhat', '', 'feed.mixed']];
-const PICK = { 'hoi-dap': { topics: ['question'] }, 'chia-se': { topics: ['share', 'experience'] }, 'theo-doi': { followed: true }, 'bao-meo': { cat: 'only' } };
+const KINDS = [['cong-dong', '', 'feed.newest'], ...(hasFeature('banBe') ? [['cong-dong', 'ban-be', 'feed.friends']] : []), ['cong-dong', 'hoi-dap', 'feed.ask'], ['cong-dong', 'chia-se', 'feed.stories'], ['cong-dong', 'theo-doi', 'feed.followed'], ...(hasFeature('phongVien') ? [['cong-dong', 'bao-meo', 'press.paperShort']] : []), ['danh-cho-ban', '', 'feed.forYou'], ['moi-nhat', '', 'feed.mixed']];
+const PICK = { 'ban-be': { friends: true }, 'hoi-dap': { topics: ['question'] }, 'chia-se': { topics: ['share', 'experience'] }, 'theo-doi': { followed: true }, 'bao-meo': { cat: 'only' } };
 
 /** "${t('now.title')}": mọi con số đều đếm từ dữ liệu đang có, không có thì không hiện. */
 async function nowRail() {

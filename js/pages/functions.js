@@ -103,6 +103,7 @@ export async function functionsPage() {
     tile({ href: '#/viet-bai' }, badge('pencil', 'blue'), t('post.write')),
     tile({ href: '#/cua-hang' }, badge('store', 'red'), t('stores.title')),
     tile({ href: '#/kham-pha?tab=mua-ban' }, badge('tag', 'orange'), t('all.listings')),
+    hasFeature('banBe') && tile({ href: '#/ban-be' }, badge('users', 'green'), t('friends.title')),
     tile({ href: '#/moi-ban-be' }, badge('user-plus', 'purple'), t('invite.title')),
     hasFeature('nhom') && tile({ href: '#/nhom' }, badge('users', 'green'), t('grp.title')),
     hasFeature('thiepSen') && tile({ href: '#/thiep' }, badge('gift', 'red'), t('thiep.title'))])}
