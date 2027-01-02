@@ -195,3 +195,51 @@ export function pinToMapItem(p) {
   const k = pinKind(p.kind);
   return { id: p.id, name: p.title, kind: p.kind, tone: k.tone, face: k.face, lat: p.lat, lng: p.lng, area: p.area, isLabelled: true };
 }
+
+/** Xuất gói ghim JSON (tối đa 50 ghim, luôn bỏ ảnh để gọn và giữ riêng tư). */
+export function exportPinPack(pins, { name = '', kind = '' } = {}) {
+  const chosen = (Array.isArray(pins) ? pins : [])
+    .filter((p) => !kind || p.kind === kind)
+    .slice(0, MAX_LOCAL_PINS)
+    .map((p) => ({
+      title: cleanText(p.title, MAX_TITLE),
+      kind: isPinKind(p.kind) ? p.kind : 'khac',
+      note: cleanNote(p.note),
+      lat: Number(Number(p.lat).toFixed(6)),
+      lng: Number(Number(p.lng).toFixed(6)),
+      area: AREA_SET.has(p.area) ? p.area : guessArea(Number(p.lat), Number(p.lng)),
+      remindOn: isDay(p.remindOn) ? p.remindOn : '',
+      sourceRef: cleanRef(p.sourceRef),
+    }))
+    .filter((p) => p.title && inMacao({ lat: p.lat, lng: p.lng }));
+  return { v: 1, name: cleanText(name, 60), exportedAt: new Date().toISOString(), pins: chosen };
+}
+
+/** Đọc và kiểm tra an toàn một gói ghim nhập từ JSON hoặc object. */
+export function parsePinPack(raw) {
+  let data = raw;
+  if (typeof raw === 'string') {
+    try { data = JSON.parse(raw); } catch { return { ok: false, error: 'json', name: '', pins: [] }; }
+  }
+  if (!data || typeof data !== 'object' || data.v !== 1 || !Array.isArray(data.pins)) {
+    return { ok: false, error: 'format', name: '', pins: [] };
+  }
+  const pins = [];
+  for (const item of data.pins.slice(0, MAX_LOCAL_PINS)) {
+    const check = validatePin(item, { existingCount: pins.length, max: MAX_LOCAL_PINS });
+    if (check.ok) pins.push(check.value);
+  }
+  if (!pins.length && data.pins.length > 0) return { ok: false, error: 'invalid', name: '', pins: [] };
+  return { ok: true, error: '', name: cleanText(data.name, 60), pins };
+}
+
+/** Trả về các ghim có ngày nhắc trong khoảng [today - 1, today + withinDays], xếp gấp nhất lên trước. */
+export function upcomingReminders(pins, todayIso, withinDays = 7) {
+  if (!isDay(todayIso)) return [];
+  const base = Date.parse(`${todayIso}T00:00:00Z`);
+  return (Array.isArray(pins) ? pins : [])
+    .filter((p) => isDay(p?.remindOn))
+    .map((p) => ({ ...p, daysLeft: Math.round((Date.parse(`${p.remindOn}T00:00:00Z`) - base) / 86400000) }))
+    .filter((p) => p.daysLeft >= -1 && p.daysLeft <= withinDays)
+    .sort((a, b) => a.daysLeft - b.daysLeft || (a.title || '').localeCompare(b.title || ''));
+}

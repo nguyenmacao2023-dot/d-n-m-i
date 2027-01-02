@@ -6,6 +6,7 @@ import { term } from '../core/i18n.js';
 import { fold, wordsOf } from '../core/format.js';
 import { readPrice } from '../core/amount.js';
 import { isDay } from './rules.js';
+import { synonymAreaFor, synonymCatsFor } from '../data/tu-dong-nghia.js';
 
 const some = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length)));
 /** Chữ Hán viết liền, không có ranh giới từ, nên chỉ cần có mặt. */
@@ -13,7 +14,9 @@ const has = (text, w) => (/^[a-z0-9]+$/.test(w) ? fold(text).split(/[^\p{L}\p{N}
 
 function wordRule(w, words) {
   const data = matchOptions(w, words).map(([k, values]) => [k, values.filter((v) => [v, term(v)].some((name) => has(name, w)))]).filter(([, values]) => values.length);
-  return some({ w, cats: CATEGORIES.filter((c) => has(`${c.name} ${c.nameVi}`, w)).map((c) => c.slug), areas: areasNamed(w), data: data.length ? Object.fromEntries(data) : null });
+  const cats = [...new Set([...CATEGORIES.filter((c) => has(`${c.name} ${c.nameVi}`, w)).map((c) => c.slug), ...synonymCatsFor(w)])];
+  const areas = [...new Set([...areasNamed(w), ...synonymAreaFor(w)])];
+  return some({ w, cats, areas, data: data.length ? Object.fromEntries(data) : null });
 }
 
 /** o như tham số của searchListings (toSearch trong pages/browse.js). "Đang mở cửa" đổi theo giờ nên chỉ giữ ý "tin của cửa hàng". null: tìm kiếm không bao giờ ra tin nào. */

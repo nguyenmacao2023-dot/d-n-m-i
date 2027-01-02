@@ -6,6 +6,7 @@ import { CATEGORIES, getCategory, isFree, isOverdue, fits, picks, matchOptions, 
 import { CONFIG, CURRENCIES, areasNamed, paysByMonth } from '../../core/config.js';
 import { payMonth } from '../../core/pay.js';
 import { fold } from '../../core/format.js';
+import { expandQueryTerms, synonymAreaFor, synonymCatsFor } from '../../data/tu-dong-nghia.js';
 import { readPrice } from '../../core/amount.js';
 import { isOpen } from '../../core/hours.js';
 import { own, save } from './local.js';
@@ -78,7 +79,14 @@ export async function searchListings(o = {}) {
     }
     if (words.length) {
       const text = fold(`${l.title} ${l.description} ${l.sellerName} ${getCategory(l.category)?.name} ${getCategory(l.category)?.nameVi}`);
-      if (!words.every((w) => text.includes(w) || areasNamed(w).includes(l.area) || matchOptions(w, words).some(([key, values]) => values.includes(l.attributes[key])))) return false;
+      if (!words.every((w) => {
+        const syns = expandQueryTerms(w, { max: 4 });
+        return syns.some((s) => text.includes(s))
+          || areasNamed(w).includes(l.area)
+          || synonymAreaFor(w).includes(l.area)
+          || synonymCatsFor(w).includes(l.category)
+          || matchOptions(w, words).some(([key, values]) => values.includes(l.attributes[key]));
+      })) return false;
     }
     return true;
   });

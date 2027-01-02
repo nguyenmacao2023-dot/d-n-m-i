@@ -5488,6 +5488,38 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Enter a name for this place',
+
+  // ---- Dữ liệu và thuật toán: thông báo nhóm, biên bản chung, nhắc ghim, rủi ro, Sen ----
+  'notif.group_join_request': '{name} asked to join your group',
+  'notif.group_approved': 'You were approved to join the group',
+  'notif.group_meetup_soon': 'Meetup starts within 2 hours',
+  'bb.err.limit': 'The limit for records or checklist items has been reached.',
+  'bb.err.locked': 'This phase is confirmed by both parties and locked.',
+  'bb.err.needPhoto': 'Add at least one clear photo before confirming.',
+  'sn.pin.past': 'Overdue pin reminder: {title}',
+  'sn.pin.today': 'Pin reminder today: {title}',
+  'sn.pin.tomorrow': 'Pin reminder tomorrow: {title}',
+  'sn.pin.in': '{title} — in {n} days',
+  'sn.pin.sub': 'Personal pin set for {date}.',
+  'sn.pin.subMore': 'Pin set for {date} ({n} more reminders).',
+  'risk.forbidden_service': 'Mentions prohibited services or high legal risk.',
+  'risk.passport_trafficking': 'Warning: passport withholding or overseas trafficking signs.',
+  'risk.upfront_job_fee': 'Warning: asks for upfront fees for a job or interview.',
+  'risk.reported_contact': 'This phone number has been reported by multiple accounts.',
+  'risk.deposit_before_view': 'Asks for a deposit or transfer before viewing in person.',
+  'risk.unrealistic_salary': 'Salary is unusually high compared to typical pay.',
+  'risk.suspicious_link': 'Contains a shortened or unfamiliar external link.',
+  'risk.offplatform_crypto_lure': 'Shows signs of crypto investment or easy online money lures.',
+  'sen.mine.pins': 'You have {n} saved pins on My Map:',
+  'sen.mine.pinsRemind': 'You have {n} upcoming pin reminders:',
+  'sen.mine.pinsRemindLine': '{title} ({date})',
+  'sen.mine.noPins': 'You have no saved pins on My Map yet.',
+  'sen.mine.groups': 'You have joined {n} support groups:',
+  'sen.mine.noGroups': 'You have not joined any support groups yet.',
+  'sen.grp.found': 'Suggested {n} matching support groups:',
+  'sen.grp.foundArea': 'Suggested {n} support groups in {area}:',
+  'sen.grp.none': 'No matching support groups right now.',
+  'sen.grp.open': 'See all groups',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

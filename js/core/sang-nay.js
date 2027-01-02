@@ -138,18 +138,33 @@ function holidayCard(events, today, f) {
     sub: e.must ? ['sn.le.must', { date }] : e.official ? ['sn.le.macao', { date }] : ['sn.le.day', { date }] };
 }
 
+/** pins: [{ id, title, remindOn, area? }] từ Bản đồ cá nhân trên máy. Chỉ nhắc trong khoảng [-1, 7] ngày. */
+function pinsCard(pins, today, f) {
+  const due = (Array.isArray(pins) ? pins : [])
+    .filter((p) => p?.id && p?.title && isDayText(p.remindOn))
+    .map((p) => ({ ...p, n: daysBetween(today, p.remindOn) }))
+    .filter((p) => p.n >= -1 && p.n <= HOLIDAY_DAYS)
+    .sort((a, b) => a.n - b.n);
+  const [p, ...rest] = due;
+  if (!p) return null;
+  const date = f.date(p.remindOn);
+  const main = p.n < 0 ? ['sn.pin.past', { title: p.title }] : p.n === 0 ? ['sn.pin.today', { title: p.title }] : p.n === 1 ? ['sn.pin.tomorrow', { title: p.title }] : ['sn.pin.in', { title: p.title, n: p.n }];
+  const sub = rest.length ? ['sn.pin.subMore', { date, n: rest.length }] : ['sn.pin.sub', { date }];
+  return { id: 'pins', icon: 'map-pin', href: `#/ban-do-cua-toi?chon=${p.id}`, ...(p.n <= 1 && { tone: 'warn' }), main, sub };
+}
+
 const PLAIN = { money: (n, code) => `${n} ${code}`, date: (d) => d, dayLong: (d) => d, hours: (n) => String(n) };
 /** Bản tin của một người vào một lúc.
-    input: { now, weather, rates, papers, shift, listings, events }; phần nào thiếu thì để null.
+    input: { now, weather, rates, papers, pins, shift, listings, events }; phần nào thiếu thì để null.
     tools: cách viết số và ngày theo ngôn ngữ giao diện { money(n, code), date(iso), dayLong(iso), hours(n) }.
     @returns {{ part: 'sang'|'chieu'|'toi', today: string, hello: [string, object], count: [string, object], cards: object[] }}
-    Thứ tự là thứ tự quan trọng: thời tiết và bão, tỷ giá, hạn giấy tờ, ca làm, tin mới, ngày lễ; tối đa MAX_CARDS thẻ. */
+    Thứ tự là thứ tự quan trọng: thời tiết và bão, tỷ giá, hạn giấy tờ, ghim nhắc hẹn, ca làm, tin mới, ngày lễ; tối đa MAX_CARDS thẻ. */
 export function buildMorning(input, tools = {}) {
   const f = { ...PLAIN, ...tools };
   const now = input?.now ?? Date.now();
   const today = macaoDay(now);
   const part = partOfDay(now);
-  const cards = [weatherCard(input?.weather), ratesCard(input?.rates, now, f), papersCard(input?.papers, today, f), shiftCard(input?.shift, f), listingsCard(input?.listings, f), holidayCard(input?.events, today, f)]
+  const cards = [weatherCard(input?.weather), ratesCard(input?.rates, now, f), papersCard(input?.papers, today, f), pinsCard(input?.pins, today, f), shiftCard(input?.shift, f), listingsCard(input?.listings, f), holidayCard(input?.events, today, f)]
     .filter(Boolean).slice(0, MAX_CARDS);
   return { part, today, hello: [`sn.hi.${part}`, {}], count: cards.length ? ['sn.count', { n: cards.length }] : ['sn.none', {}], cards };
 }

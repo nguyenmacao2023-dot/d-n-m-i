@@ -14,6 +14,7 @@ import { NIGHT } from '../data/night-places.js';
 import { SAUNAS } from '../data/saunas.js';
 import { metres, inMacao } from './bus.js';
 import { directory, toMap } from './noi.js';
+import { synonymAreaFor, expandPhrase } from '../data/tu-dong-nghia.js';
 
 export const hasSauna = hasFeature('sauna');
 /** Các nhóm bật/tắt, theo thứ tự hiện. Mã nằm trong ?lop= trên địa chỉ. Một nơi thuộc nhiều nhóm thì ghim lấy màu của nhóm đang bật đứng trước. */
@@ -189,21 +190,48 @@ const scoreName = (p, query) => {
   return names.includes(query) ? 0 : names.some((n) => n.startsWith(query)) ? 1 : names.some((n) => n.includes(query)) ? 2 : 3;
 };
 
-/** Lọc theo nhóm đang bật (on: Set), khu vực, khu (vung) và từ khóa (tên ở cả ba ngôn ngữ, mã cơ quan, loại, địa chỉ, khu vực, tên khu cả hai cách gọi; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
+/** Lọc theo nhóm đang bật (on: Set), khu vực, khu (vung) và từ khóa (tên ở cả ba ngôn ngữ, mã cơ quan, loại, địa chỉ, khu vực, tên khu cả hai cách gọi, từ đồng nghĩa 4 ngôn ngữ; không cần gõ dấu). Có vị trí thì xếp gần trước, nơi chưa ghim ở cuối. */
 export function findOnMap(places, { q = '', khu = '', vung = '', on = null } = {}, from = null) {
   const query = phrase(q);
   const asked = wordsOf(q);
+  const areaHits = query ? synonymAreaFor(q) : [];
+  const hasMarks = asked.some((w) => marksOf(w).length > 0);
+  const altPhrases = query && !hasMarks ? expandPhrase(query).slice(1) : query && areaHits.length ? [] : expandPhrase(query).slice(1).filter((alt) => /[\p{Script=Han}]/u.test(alt) || areaHits.length > 0);
   const list = places.filter((p) => {
     if (p.status === 'dong' && !query) return false; // nơi đã đóng cửa chỉ hiện khi tìm đúng tên
     if ((on && !p.groups.some((g) => on.has(g))) || (khu && p.area !== khu) || (vung && zoneOf(p) !== vung)) return false;
-    const text = wordsOf([p.name, p.zh, p.also, p.type, kindName(p), p.address, p.area && areaName(p.area)].filter(Boolean).join(' '));
+    const rawText = [p.name, p.zh, p.also, p.type, kindName(p), p.address, p.area && areaName(p.area)].filter(Boolean).join(' ');
+    const text = wordsOf(rawText);
+    const flat = ` ${phrase(rawText)} `;
     const plain = plainName(p.name);
-    return hasAll(text, asked, plain) || withoutZone(p, query).some((rest) => hasAll(text, wordsOf(rest), plain));
+    const hasAlt = (alt) => (/[\p{Script=Han}]/u.test(alt) ? rawText.includes(alt) : flat.includes(` ${alt} `));
+    if (hasAll(text, asked, plain) || withoutZone(p, query).some((rest) => hasAll(text, wordsOf(rest), plain))) return true;
+    if (areaHits.length && areaHits.includes(p.area)) return true;
+    if (altPhrases.length && altPhrases.some((alt) => hasAlt(alt) || withoutZone(p, alt).some((rest) => !rest || hasAll(text, wordsOf(rest), plain)))) return true;
+    return false;
   }).map((p) => ({ ...p, tone: GROUP_IDS.find((g) => p.groups.includes(g) && (!on || on.has(g))) }));
   // Gõ đúng tên nơi nào thì nơi đó đứng đầu, trước các nơi chỉ nhắc tới tên ấy.
   const score = new Map(query ? list.map((p) => [p, scoreName(p, query)]) : []);
   if (!from) return query ? list.sort((a, b) => score.get(a) - score.get(b)) : list;
   return list.map((p) => ({ ...p, far: p.lat === null ? null : metres(from, p) })).sort((a, b) => (a.far ?? Infinity) - (b.far ?? Infinity));
+}
+
+const TRUST_PTS = { owner: 10, checked: 6, community: 2 };
+/** Xếp hạng đa tiêu chí cho bản đồ: khớp tên, khoảng cách thực tế, đang mở cửa, độ tin cậy, nổi bật và ngôn ngữ nói được. */
+export function rankMapPlaces(places, { q = '', from = null, preferOpen = true, spokenLang = '' } = {}) {
+  const query = phrase(q);
+  const namePts = [40, 30, 20, 0];
+  return (Array.isArray(places) ? places : []).map((p) => {
+    const far = from && p.lat !== null && p.lng !== null ? metres(from, p) : null;
+    let total = query ? namePts[scoreName(p, query)] : 0;
+    if (far !== null) total += 40 * Math.exp(-far / 2500);
+    if (preferOpen) total += p.isOpen === true ? 12 : p.isOpen === false ? -8 : 0;
+    total += TRUST_PTS[p.status] ?? 0;
+    if (p.boost) total += 8;
+    const spoken = Array.isArray(p.tongues) ? p.tongues : Array.isArray(p.languages) ? p.languages : [];
+    if (spokenLang && spoken.includes(spokenLang)) total += 10;
+    return { ...p, ...(from && { far }), _rankScore: Math.round(total * 10) / 10 };
+  }).sort((a, b) => b._rankScore - a._rankScore || (a.far ?? Infinity) - (b.far ?? Infinity));
 }
 
 /** Gộp các ghim nằm sát nhau trên màn hình. items: [{ x, y, ... }] tính bằng điểm ảnh. */

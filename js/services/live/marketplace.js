@@ -6,6 +6,7 @@ import { shopFields, SHOP_COLUMNS } from './shop-rows.js';
 import { fold, wordsOf, macaoToday } from '../../core/format.js';
 import { readPrice } from '../../core/amount.js';
 import { marked } from '../ranking.js';
+import { expandQueryTerms, synonymAreaFor, synonymCatsFor } from '../../data/tu-dong-nghia.js';
 import { isOpen, cleanSchedule } from '../../core/hours.js';
 import { tradeOf } from '../../data/trades.js';
 import { pageNumber } from '../../core/router.js';
@@ -210,11 +211,12 @@ export async function searchListings(o = {}) {
   const stores = o.open || o.map || words.length ? await listStores() : [];
   if (o.open || o.map) add('store_id', inList(stores.filter((s) => (!o.open || s.isOpen) && (!o.map || s.hasMap)).map((s) => s.id)));
   for (const w of words) {
-    const categories = CATEGORIES.filter((c) => fold(`${c.name} ${c.nameVi}`).includes(w)).map((c) => c.slug);
+    const categories = [...new Set([...CATEGORIES.filter((c) => fold(`${c.name} ${c.nameVi}`).includes(w)).map((c) => c.slug), ...synonymCatsFor(w)])];
     const sellers = stores.filter((s) => fold(s.name).includes(w)).map((s) => s.id);
-    const areas = areasNamed(w);
+    const areas = [...new Set([...areasNamed(w), ...synonymAreaFor(w)])];
+    const syns = expandQueryTerms(w, { max: 4 }).filter((s) => s !== w && /^[\p{L}\p{N}]+$/u.test(s));
     const options = matchOptions(w, words).map(([key, values]) => `,category_data->>${key}.${inList(values.map((v) => JSON.stringify(v)))}`).join('');
-    add('or', `(search_text.ilike.*${w}*${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options}${areas.length ? `,area.${inList(areas)}` : ''})`);
+    add('or', `(search_text.ilike.*${w}*${syns.map((s) => `,search_text.ilike.*${s}*`).join('')}${categories.length ? `,category_id.${inList(categories)}` : ''}${sellers.length ? `,store_id.${inList(sellers)}` : ''}${options}${areas.length ? `,area.${inList(areas)}` : ''})`);
   }
   const end = Math.min(pageNumber(o.page) * (o.pageSize ?? CONFIG.pageSize), ALL);
   const { rows, total } = await selectWholeFirst('listings', params, SORT[o.sort] ? [] : words, (byMonth && MONTH_SORT[o.sort]) || SORT[o.sort] || 'published_at.desc,id', end, { q: o.q }).catch((error) => {

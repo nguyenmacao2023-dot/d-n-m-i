@@ -5488,6 +5488,38 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Hãy ghi tên nơi này',
+
+  // ---- Dữ liệu và thuật toán: thông báo nhóm, biên bản chung, nhắc ghim, rủi ro, Sen ----
+  'notif.group_join_request': '{name} xin vào nhóm',
+  'notif.group_approved': 'Đã được duyệt vào nhóm',
+  'notif.group_meetup_soon': 'Kèo sắp bắt đầu trong 2 giờ',
+  'bb.err.limit': 'Đã đạt giới hạn số biên bản hoặc mục kiểm tra.',
+  'bb.err.locked': 'Biên bản giai đoạn này đã được hai bên xác nhận và khóa.',
+  'bb.err.needPhoto': 'Cần ít nhất một ảnh chụp rõ ràng trước khi xác nhận.',
+  'sn.pin.past': 'Nhắc ghim đã qua: {title}',
+  'sn.pin.today': 'Hôm nay có nhắc ghim: {title}',
+  'sn.pin.tomorrow': 'Ngày mai có nhắc ghim: {title}',
+  'sn.pin.in': '{title} — còn {n} ngày',
+  'sn.pin.sub': 'Ghim cá nhân hẹn ngày {date}.',
+  'sn.pin.subMore': 'Ghim hẹn ngày {date} (và {n} nhắc hẹn khác).',
+  'risk.forbidden_service': 'Tin nhắc đến dịch vụ bị cấm hoặc có rủi ro pháp lý cao.',
+  'risk.passport_trafficking': 'Cảnh báo giữ hộ chiếu hoặc dấu hiệu lừa đưa đi nước ngoài.',
+  'risk.upfront_job_fee': 'Cảnh báo thu phí trước khi nhận việc hoặc phỏng vấn.',
+  'risk.reported_contact': 'Số điện thoại này đã bị nhiều tài khoản báo lừa đảo.',
+  'risk.deposit_before_view': 'Có nhắc đặt cọc hoặc chuyển khoản trước khi xem trực tiếp.',
+  'risk.unrealistic_salary': 'Mức lương cao bất thường so với mặt bằng chung.',
+  'risk.suspicious_link': 'Có đường link rút gọn hoặc ngoài các trang quen thuộc.',
+  'risk.offplatform_crypto_lure': 'Có dấu hiệu rủ rê đầu tư tiền mã hóa hoặc kiếm tiền online.',
+  'sen.mine.pins': 'Bạn đang lưu {n} ghim trên Bản đồ của tôi:',
+  'sen.mine.pinsRemind': 'Bạn có {n} nhắc ghim sắp tới:',
+  'sen.mine.pinsRemindLine': '{title} (hẹn {date})',
+  'sen.mine.noPins': 'Bạn chưa lưu ghim nào trên Bản đồ của tôi.',
+  'sen.mine.groups': 'Bạn đang tham gia {n} nhóm tương trợ:',
+  'sen.mine.noGroups': 'Bạn chưa tham gia nhóm tương trợ nào.',
+  'sen.grp.found': 'Gợi ý {n} nhóm tương trợ phù hợp:',
+  'sen.grp.foundArea': 'Gợi ý {n} nhóm tương trợ ở {area}:',
+  'sen.grp.none': 'Chưa có nhóm tương trợ phù hợp lúc này.',
+  'sen.grp.open': 'Xem tất cả nhóm',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

@@ -1,10 +1,12 @@
 // Sen trả lời về đồ của chính người hỏi: tin đã đăng, tin đã lưu, tìm kiếm đã lưu, cửa hàng, gợi ý nhận được, và điều họ dặn Sen nhớ.
 // Mọi câu ở đây là `private`: đáp ngay trên máy, không gửi cho AI, không gửi đi tạo tiếng.
 import { t } from '../core/i18n.js';
-import { hasFeature, hasShops } from '../core/config.js';
-import { formatDate } from '../core/format.js';
+import { hasFeature, hasShops, areaName } from '../core/config.js';
+import { formatDate, macaoToday } from '../core/format.js';
 import { hideNumbers } from '../core/che-so.js';
 import { isWanted } from '../data/categories.js';
+import { upcomingReminders } from '../core/ban-do-ca-nhan.js';
+import { recommendGroups } from '../core/nhom.js';
 import { savedSearches, readSenNotes, addSenNote, clearSenNotes, MAX_SEN_NOTES } from '../core/mine.js';
 import { getUser } from './session.js';
 import { listMyListings, listFavorites, listMyStores } from './marketplace.js';
@@ -59,9 +61,55 @@ async function offers(now) {
   const got = wanted.map((l, i) => ({ l, n: counts[i] })).filter((x) => x.n);
   return answer(got.length ? [t('sen.mine.offers'), ...rows(got.map(({ l, n }) => t('sen.mine.offerLine', { title: l.title, n })))] : [t('sen.mine.noOffers', { n: wanted.length })], (got.length ? got.map((x) => x.l) : wanted).slice(0, 3).map(ad));
 }
-const KINDS = { ads, saved, searches, shop, offers };
-/** Trả lời một câu hỏi về đồ của mình (`kind` từ mineAsked). Chưa đăng nhập hay tải hỏng thì null. */
-export const mineAnswer = async (kind, now = Date.now()) => (getUser() ? KINDS[kind](now).catch(() => null) : null);
+async function pins(now) {
+  if (!hasFeature('banDoCaNhan')) return null;
+  const { loadPins } = await import('./personal-map.js');
+  const { pins: all } = await loadPins();
+  const more = { href: '#/ban-do-cua-toi', title: t('pm.title') };
+  if (!all.length) return answer([t('sen.mine.noPins')], [more]);
+  const due = upcomingReminders(all, macaoToday(now), 7).slice(0, 3);
+  if (due.length) {
+    return answer(
+      [t('sen.mine.pinsRemind', { n: due.length }), ...rows(due.map((p) => t('sen.mine.pinsRemindLine', { title: p.title, date: formatDate(p.remindOn) })))],
+      [...due.map((p) => ({ href: `#/ban-do-cua-toi?chon=${p.id}`, title: p.title })), more],
+    );
+  }
+  const top = all.slice(0, 3);
+  return answer([t('sen.mine.pins', { n: all.length }), ...rows(top.map((p) => p.title))], [...top.map((p) => ({ href: `#/ban-do-cua-toi?chon=${p.id}`, title: p.title })), more]);
+}
+async function myGroups() {
+  if (!hasFeature('nhom')) return null;
+  const { listGroups } = await import('./groups.js');
+  const { items } = await listGroups({ mine: true });
+  const more = { href: '#/nhom', title: t('sen.grp.open') };
+  if (!items.length) return answer([t('sen.mine.noGroups')], [more]);
+  const top = items.slice(0, 3);
+  return answer([t('sen.mine.groups', { n: items.length }), ...rows(top.map((g) => g.name))], [...top.map((g) => ({ href: `#/nhom/${g.id}`, title: g.name })), more]);
+}
+const KINDS = { ads, saved, searches, shop, offers, pins, my_groups: myGroups };
+/** Trả lời một câu hỏi về đồ của mình (`kind` từ mineAsked). Riêng `pins` chạy được cả khi chưa đăng nhập (lưu cục bộ trên máy). */
+export const mineAnswer = async (kind, now = Date.now()) => ((kind === 'pins' || getUser()) && KINDS[kind] ? KINDS[kind](now).catch(() => null) : null);
+
+/** Trả lời câu hỏi tìm nhóm tương trợ công khai (dùng được cho cả khách). */
+export async function groupsAnswer(asked, now = Date.now()) {
+  if (!hasFeature('nhom') || !asked) return null;
+  try {
+    const { listGroups } = await import('./groups.js');
+    const { items } = await listGroups();
+    const filtered = items.filter((g) => (!asked.category || g.category === asked.category) && (!asked.area || g.area === asked.area));
+    const chosen = recommendGroups(filtered.length ? filtered : items, {
+      area: asked.area,
+      preferredCats: asked.category ? [asked.category] : [],
+      excludeJoined: false,
+      now,
+      limit: 3,
+    });
+    const more = { href: `#/nhom${asked.category ? `?loai=${asked.category}` : ''}`, title: t('sen.grp.open') };
+    if (!chosen.length) return answer([t('sen.grp.none')], [more]);
+    const intro = asked.area ? t('sen.grp.foundArea', { n: chosen.length, area: areaName(asked.area) }) : t('sen.grp.found', { n: chosen.length });
+    return answer([intro, ...rows(chosen.map((g) => g.name))], [...chosen.map((g) => ({ href: `#/nhom/${g.id}`, title: g.name })), more]);
+  } catch { return null; }
+}
 
 /* ----- điều người dùng dặn Sen nhớ: chỉ nằm trên máy này, họ nói ra thì mới ghi ----- */
 export function remember(note) {

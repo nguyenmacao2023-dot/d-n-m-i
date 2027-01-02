@@ -9,7 +9,7 @@ import { todayInMacao, isoOf, dayOf, fromDay } from '../core/lunar.js';
 import { readPapers } from '../core/mine.js';
 import { cleanBook } from '../core/ca.js';
 import { buildMorning, keepRateDay, cleanRateDays, macaoDay, addDays, HOLIDAY_DAYS } from '../core/sang-nay.js';
-import { areaName } from '../core/config.js';
+import { areaName, hasFeature } from '../core/config.js';
 import { isSeeking } from '../data/goi-y.js';
 import { eventsFrom } from '../data/holidays.js';
 import { getWeather, getForecast, checkWeather, onWeather, codeOf, skyOf } from '../services/weather.js';
@@ -84,6 +84,11 @@ function shiftNow(today) {
   const days = cleanBook(readStore('lich-ca', null)?.days);
   return { today: days[today] ?? null, tomorrow: days[addDays(today, 1)] ?? null };
 }
+const pinsNow = () => {
+  if (!hasFeature('banDoCaNhan')) return [];
+  const saved = readStore('my-pins', null);
+  return Array.isArray(saved) ? saved : [];
+};
 const eventsNow = (now) => { const day = todayInMacao(now); return eventsFrom(day).filter((e) => e.day <= day + HOLIDAY_DAYS).map((e) => ({ day: isoOf(e.day), name: e.name, official: Boolean(e.official), must: Boolean(e.must), civil: Boolean(e.civil) })); };
 
 /** Bản tin lúc này, từ những gì đang có trên máy và trong bộ nhớ; không gọi mạng. Gọi checkMorning() để các nguồn tự làm mới. */
@@ -91,6 +96,7 @@ export function morning(now = Date.now()) {
   const today = macaoDay(now);
   return buildMorning({
     now, weather: weatherNow(now), rates: ratesNow(), papers: readPapers().map((p) => ({ name: paperName(p), kind: p.kind, date: p.date })),
+    pins: pinsNow(),
     shift: shiftNow(today), listings: fresh && fresh.area === getArea() ? fresh.data : null, events: eventsNow(now),
   }, TOOLS);
 }

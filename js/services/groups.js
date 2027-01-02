@@ -48,4 +48,12 @@ export const rsvpMeetup = (meetupId, going) => run((api) => api.rsvpMeetupLive(m
 export const cancelMeetup = (meetupId) => run((api) => api.cancelMeetupLive(meetupId), () => cancelMeetupDemo(meetupId));
 export const shareGroupPin = (groupId, input) => run((api) => api.shareGroupPinLive(groupId, input), () => shareGroupPinDemo(groupId, input));
 export const dropGroupPin = (pinId) => run((api) => api.dropGroupPinLive(pinId), () => dropGroupPinDemo(pinId));
+import { recommendGroups } from '../core/nhom.js';
+
 export const reportGroup = (targetType, targetId, reason, details = '') => run((api) => api.reportGroupLive(targetType, targetId, reason, details), () => reportGroupDemo(targetType, targetId, reason, details));
+
+/** Trả về danh sách nhóm gợi ý theo khu vực, ghim cá nhân và độ sôi động. */
+export async function getRecommendedGroups(opts = {}) {
+  const { items, isLocalPreview, isDemo: demo } = await listGroups();
+  return { items: recommendGroups(items, opts), isLocalPreview, isDemo: demo };
+}

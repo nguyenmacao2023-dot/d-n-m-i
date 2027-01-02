@@ -35,8 +35,8 @@ import { rideAnswer, daysOff, signHelp, liveHelp, wideAnswer, stopsAt, railLines
 import { newsItems, eventItems } from './sen-tin.js';
 import { readListing, readPlace, postItems, pressItems, bestFirst, ROWS_MAX } from './sen-doc-tin.js';
 import { isWanted } from '../data/categories.js';
-import { mineAsked, rememberAsked, recallAsked, forgetAsked } from '../core/sen-cua-toi.js';
-import { mineAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
+import { mineAsked, groupAsked, rememberAsked, recallAsked, forgetAsked } from '../core/sen-cua-toi.js';
+import { mineAnswer, groupsAnswer, remember as keep, recall, forget, notesLine } from './sen-cua-toi.js';
 import { doAsked } from '../core/sen-lam.js';
 import { doAnswer } from './sen-lam.js';
 import { fold, formatPrice as formatNumber } from '../core/format.js';
@@ -697,6 +697,9 @@ export async function dataAnswer(text, { loose = false, spot = null } = {}) {
     if (mine) return mine;
     const how = aboutApp(text); // hỏi cách dùng ứng dụng: đáp bằng các bước soạn sẵn, hoặc để AI đọc mục đó; đừng tra phòng, tra việc
     if (how) return loose || onlyHow(text, how) ? howTo(how) : null;
+    const grp = groupAsked(text);
+    const grpAns = grp && await groupsAnswer(grp);
+    if (grpAns) return grpAns;
     const teased = teaseAsked(text);
     if (teased) return banter(vary(`sen.tease.${teased}`, 3));
     if (suggestAsked(text)) return await suggest();

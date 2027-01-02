@@ -66,7 +66,15 @@ Sổ tay để làm: mỗi dòng một việc, làm xong gạch đi. Bảng gố
 
 ## Chưa nên chạy
 
-`bien_ban_phong.sql` — cờ `bienBanChung`; tệp tự ghi "giao diện mức 2 chưa viết". Mức 1 (`bienBanPhong`) chạy trên máy người dùng, không cần SQL.
+`bien_ban_phong.sql` — cờ `bienBanChung`; tệp tự ghi "giao diện mức 2 chưa viết" (tầng dữ liệu `js/services/bien-ban-chung.js` đã sẵn sàng kèm bản giả lập trên máy, cờ vẫn `false`). Mức 1 (`bienBanPhong`) chạy trên máy người dùng, không cần SQL.
+
+## Mới đề xuất (chưa áp dụng ở đâu — cả staging lẫn Production)
+
+| Việc (tệp trong `supabase/proposals`) | Cờ `LIVE_READY` mở ra | Hàm / khóa phải có | Thử gì trên Preview | Hoàn tác |
+| --- | --- | --- | --- | --- |
+| `personal_pins.sql` | `banDoCaNhan` (đồng bộ cloud + bucket `personal-pins`) | triển khai lại `account` (dọn bucket `personal-pins` khi xóa tài khoản) | Tạo/sửa/xóa ghim có ảnh trên 2 thiết bị, gộp ghim từ máy (`67-ban-do-ca-nhan.mjs`) | `personal_pins_rollback.sql` |
+| `groups.sql` | `nhom` | không | Tạo nhóm mở/cần duyệt, duyệt thành viên, bài viết, kèo hẹn, ghim bản đồ nhóm (`68-nhom.mjs`) | `groups_rollback.sql` |
+| `groups_push.sql` (sau `groups.sql`) | không có cờ | triển khai lại `push`; tùy chọn `pg_cron` (`v17-group-meetup-remind`) | Thông báo đẩy khi có đơn xin vào nhóm, được duyệt, và nhắc kèo sắp diễn ra trong 2 giờ | `groups_push_rollback.sql` |
 
 ## Việc còn lại của mã (không phải SQL)
 

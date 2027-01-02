@@ -5479,6 +5479,38 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Ilagay ang pangalan ng lugar na ito',
+
+  // ---- Dữ liệu và thuật toán: thông báo nhóm, biên bản chung, nhắc ghim, rủi ro, Sen ----
+  'notif.group_join_request': 'Humiling si {name} na sumali sa grupo',
+  'notif.group_approved': 'Na-approve ka nang sumali sa grupo',
+  'notif.group_meetup_soon': 'Magsisimula ang meetup sa loob ng 2 oras',
+  'bb.err.limit': 'Naabot na ang limitasyon ng mga record o item.',
+  'bb.err.locked': 'Nakumpirma na ng dalawang panig ang yugtong ito at naka-lock na.',
+  'bb.err.needPhoto': 'Magdagdag ng kahit isang malinaw na larawan bago kumpirmahin.',
+  'sn.pin.past': 'Lumipas na paalala ng pin: {title}',
+  'sn.pin.today': 'Paalala ng pin ngayon: {title}',
+  'sn.pin.tomorrow': 'Paalala ng pin bukas: {title}',
+  'sn.pin.in': '{title} — sa {n} araw pa',
+  'sn.pin.sub': 'Personal na pin na nakatakda sa {date}.',
+  'sn.pin.subMore': 'Pin sa petsang {date} (at {n} pang paalala).',
+  'risk.forbidden_service': 'May binanggit na ipinagbabawal na serbisyo o mataas na legal risk.',
+  'risk.passport_trafficking': 'Babala sa paghawak ng pasaporte o scam sa trabaho sa ibang bansa.',
+  'risk.upfront_job_fee': 'Babala sa paghingi ng bayad bago ang trabaho o panayam.',
+  'risk.reported_contact': 'Ilang account na ang nag-ulat sa numerong ito bilang scam.',
+  'risk.deposit_before_view': 'Humihingi ng deposito o transfer bago makita nang personal.',
+  'risk.unrealistic_salary': 'Hindi karaniwang mataas ang sahod kumpara sa karaniwan.',
+  'risk.suspicious_link': 'May maikling link o hindi pamilyar na external link.',
+  'risk.offplatform_crypto_lure': 'May senyales ng alok na crypto investment o mabilis na kita online.',
+  'sen.mine.pins': 'May {n} ka nang naka-save na pin sa Aking Mapa:',
+  'sen.mine.pinsRemind': 'May {n} kang paparating na paalala ng pin:',
+  'sen.mine.pinsRemindLine': '{title} ({date})',
+  'sen.mine.noPins': 'Wala ka pang naka-save na pin sa Aking Mapa.',
+  'sen.mine.groups': 'Sumali ka sa {n} grupong nagtutulungan:',
+  'sen.mine.noGroups': 'Hindi ka pa sumasali sa anumang grupong nagtutulungan.',
+  'sen.grp.found': 'Inirerekomendang {n} grupong angkop:',
+  'sen.grp.foundArea': 'Inirerekomendang {n} grupo sa {area}:',
+  'sen.grp.none': 'Walang angkop na grupo sa ngayon.',
+  'sen.grp.open': 'Tingnan lahat ng grupo',
 };
 
 export const terms = {

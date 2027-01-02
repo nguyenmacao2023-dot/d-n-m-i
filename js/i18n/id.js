@@ -5489,6 +5489,38 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': 'Isi nama tempat ini',
+
+  // ---- Dữ liệu và thuật toán: thông báo nhóm, biên bản chung, nhắc ghim, rủi ro, Sen ----
+  'notif.group_join_request': '{name} meminta bergabung ke grup',
+  'notif.group_approved': 'Permintaan gabung grupmu disetujui',
+  'notif.group_meetup_soon': 'Kumpul dimulai dalam 2 jam',
+  'bb.err.limit': 'Batas jumlah catatan atau butir pemeriksaan sudah tercapai.',
+  'bb.err.locked': 'Tahap ini sudah dikonfirmasi kedua pihak dan dikunci.',
+  'bb.err.needPhoto': 'Tambahkan minimal satu foto jelas sebelum mengonfirmasi.',
+  'sn.pin.past': 'Pengingat pin lewat: {title}',
+  'sn.pin.today': 'Pengingat pin hari ini: {title}',
+  'sn.pin.tomorrow': 'Pengingat pin besok: {title}',
+  'sn.pin.in': '{title} — {n} hari lagi',
+  'sn.pin.sub': 'Pin pribadi dijadwalkan {date}.',
+  'sn.pin.subMore': 'Pin tanggal {date} (dan {n} pengingat lainnya).',
+  'risk.forbidden_service': 'Menyebut layanan terlarang atau berisiko hukum tinggi.',
+  'risk.passport_trafficking': 'Peringatan penahanan paspor atau tanda penipuan kerja luar negeri.',
+  'risk.upfront_job_fee': 'Peringatan biaya di muka untuk pekerjaan atau wawancara.',
+  'risk.reported_contact': 'Nomor telepon ini dilaporkan sebagai penipuan oleh banyak akun.',
+  'risk.deposit_before_view': 'Meminta deposit atau transfer sebelum melihat langsung.',
+  'risk.unrealistic_salary': 'Gaji tidak wajar dibandingkan rata-rata umum.',
+  'risk.suspicious_link': 'Berisi tautan singkat atau tautan luar yang tidak dikenal.',
+  'risk.offplatform_crypto_lure': 'Ada tanda ajakan investasi kripto atau uang cepat online.',
+  'sen.mine.pins': 'Kamu menyimpan {n} pin di Peta Saya:',
+  'sen.mine.pinsRemind': 'Kamu punya {n} pengingat pin mendatang:',
+  'sen.mine.pinsRemindLine': '{title} ({date})',
+  'sen.mine.noPins': 'Kamu belum menyimpan pin di Peta Saya.',
+  'sen.mine.groups': 'Kamu tergabung di {n} grup saling bantu:',
+  'sen.mine.noGroups': 'Kamu belum bergabung dengan grup saling bantu.',
+  'sen.grp.found': 'Saran {n} grup saling bantu yang cocok:',
+  'sen.grp.foundArea': 'Saran {n} grup saling bantu di {area}:',
+  'sen.grp.none': 'Belum ada grup saling bantu yang cocok saat ini.',
+  'sen.grp.open': 'Lihat semua grup',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.

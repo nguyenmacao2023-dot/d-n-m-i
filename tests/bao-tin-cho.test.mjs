@@ -69,3 +69,21 @@ test('văn phòng: Thư ký, Trực máy, Bảo vệ nhắn đủ ba ngôn ngữ
     if (type === 'office_day') for (const n of ['41', '42', '43', 'Mai nghỉ sớm nhé.']) assert.ok(got.body.includes(n));
   }
 });
+
+test('nhóm tương trợ: xin vào, duyệt và nhắc kèo 2 giờ gửi đủ 5 ngôn ngữ, đúng link và nhãn', async () => {
+  for (const lang of ['vi', 'zh-CN', 'en', 'id', 'tl']) {
+    for (const [type, expectedUrl, expectedTag] of [
+      ['group_join_request', '#/nhom/g-1', 'grp-join-g-1'],
+      ['group_approved', '#/nhom/g-1', 'grp-ok-g-1'],
+      ['group_meetup_soon', '#/nhom/g-1?tab=hen-gap', 'grp-mt-g-1'],
+    ]) {
+      const p = phone(lang);
+      job = { type, name: 'Lan', ref: 'g-1', devices: [p.device] };
+      assert.deepEqual(await push(), { status: 200, devices: 1, gone: 0 });
+      const got = p.open(sent[0].init.body);
+      assert.ok(got.title && got.body && !got.title.includes('{') && !got.body.includes('{'), `${lang} ${type}`);
+      if (type === 'group_join_request') assert.ok(got.title.includes('Lan'), `${lang} missing name`);
+      assert.deepEqual([got.url, got.tag, got.lang], [expectedUrl, expectedTag, lang]);
+    }
+  }
+});

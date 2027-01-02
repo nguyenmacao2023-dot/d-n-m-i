@@ -270,3 +270,53 @@ export function makeDemoGroups() {
     },
   ];
 }
+
+const PIN_CAT_AFFINITY = {
+  'quan-quen': ['nhau', 'di-choi'],
+  'cho-lam': ['lam-viec'],
+  'nha-o': ['o-ghep'],
+  'hen-gap': ['ban-be', 'di-choi'],
+  'luu-y': ['khac'],
+};
+
+/** Chấm điểm độ sôi động của một nhóm và phát hiện nhóm lâu không hoạt động. */
+export function scoreGroupActivity(group, now = Date.now()) {
+  const updatedMs = Date.parse(group?.updated_at ?? group?.created_at ?? '') || 0;
+  const daysIdle = updatedMs ? Math.max(0, (now - updatedMs) / 86400000) : 999;
+  const meetups = Math.max(0, Number(group?.meetup_count) || 0);
+  const members = Math.max(0, Number(group?.member_count) || 0);
+  const pins = Math.max(0, Number(group?.pin_count) || 0);
+  const recency = daysIdle <= 3 ? 25 : daysIdle <= 7 ? 18 : daysIdle <= 14 ? 12 : daysIdle <= 30 ? 6 : 0;
+  const isDormant = daysIdle > 45 && meetups === 0;
+  const raw = recency + Math.min(30, meetups * 12) + Math.min(20, Math.log2(1 + members) * 6) + Math.min(10, pins * 2) - (isDormant ? 25 : 0);
+  return { score: Math.round(raw * 10) / 10, isDormant, daysIdle: Math.round(daysIdle * 10) / 10 };
+}
+
+/** Gợi ý nhóm phù hợp theo khu vực, ghim cá nhân, chủ đề ưa thích và độ sôi động. */
+export function recommendGroups(groups, { area = '', personalPins = [], preferredCats = [], excludeJoined = true, now = Date.now(), limit = 6 } = {}) {
+  const pinAreas = new Set();
+  const pinCats = new Set();
+  for (const p of Array.isArray(personalPins) ? personalPins : []) {
+    if (p?.area && AREA_SET.has(p.area)) pinAreas.add(p.area);
+    for (const c of PIN_CAT_AFFINITY[p?.kind] ?? []) pinCats.add(c);
+  }
+  const explicitCats = new Set((preferredCats ?? []).filter((c) => CAT_SET.has(c)));
+
+  return (Array.isArray(groups) ? groups : [])
+    .filter((g) => g && !g.is_hidden && (!excludeJoined || !['active', 'pending'].includes(g.my_status)))
+    .map((g) => {
+      const activity = scoreGroupActivity(g, now);
+      let pts = activity.score;
+      const reasons = [];
+      if (area && g.area === area) { pts += 20; reasons.push('same_area'); }
+      else if (g.area && pinAreas.has(g.area)) { pts += 12; reasons.push('same_area'); }
+      if (explicitCats.has(g.category)) { pts += 18; reasons.push('matches_pins'); }
+      else if (pinCats.has(g.category)) { pts += 12; reasons.push('matches_pins'); }
+      if ((Number(g.meetup_count) || 0) > 0) reasons.push('active_meetups');
+      if ((Number(g.member_count) || 0) >= 5) reasons.push('popular');
+      if (!activity.isDormant && activity.daysIdle <= 7) reasons.push('recent');
+      return { ...g, _score: Math.round(pts * 10) / 10, _reasons: [...new Set(reasons)] };
+    })
+    .sort((a, b) => b._score - a._score || (b.updated_at || '').localeCompare(a.updated_at || ''))
+    .slice(0, Math.max(0, limit));
+}

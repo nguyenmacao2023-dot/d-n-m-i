@@ -146,14 +146,15 @@ async function renewCode(req: Request, body: Record<string, unknown>) {
   return json(200, { recoveryCode: await giveCode(me.data.id) });
 }
 
-// Ảnh nằm ngoài database nên không tự mất theo tài khoản.
-async function removeFolder(bucket: string, folder: string) {
+// Ảnh nằm ngoài database nên không tự mất theo tài khoản. optional=true: kho ảnh của đề xuất chưa bật thì bỏ qua khi 404/400.
+async function removeFolder(bucket: string, folder: string, optional = false) {
   for (let round = 0; ; round++) {
     const found = await call(`/storage/v1/object/list/${bucket}`, { prefix: `${folder}/`, limit: 500, offset: 0 });
+    if (optional && (found.status === 404 || found.status === 400)) return;
     if (!found.ok || round > 20) throw new Error(`list ${bucket} ${found.status}`);
     if (!found.data.length) return;
     const files = found.data.filter((f: { id: string | null }) => f.id !== null); // thư mục con không có mã; lệnh xóa bỏ qua nó mà không báo lỗi
-    for (const f of found.data) if (f.id === null) await removeFolder(bucket, `${folder}/${f.name}`);
+    for (const f of found.data) if (f.id === null) await removeFolder(bucket, `${folder}/${f.name}`, optional);
     if (!files.length) continue;
     const gone = await call(`/storage/v1/object/${bucket}`, { prefixes: files.map((f: { name: string }) => `${folder}/${f.name}`) }, { method: "DELETE" });
     if (!gone.ok) throw new Error(`files ${bucket} ${gone.status}`);
@@ -181,6 +182,7 @@ async function removeVideos(user: string) {
 }
 async function removeFiles(user: string) {
   for (const bucket of ["listing-images", "post-images", "chat-images", "chat-media"]) await removeFolder(bucket, user);
+  for (const bucket of ["personal-pins"]) await removeFolder(bucket, user, true);
   await removeVideos(user);
 }
 // Cuộc trò chuyện mất ở cả hai phía, nên ảnh, video, tin thoại người kia gửi trong đó cũng không còn ai xem được nữa.

@@ -14,7 +14,9 @@ let who = 200;
 let change = () => Response.json({ email: 'u@account.invalid' });
 let saved = [];
 let videos = () => Response.json([]);
+let pinBucket = () => Response.json([]);
 let dropped = [];
+let droppedPins = [];
 globalThis.fetch = async (url, o) => {
   const path = String(url).slice('http://db'.length);
   if (path === '/auth/v1/user') return Response.json(who === 200 ? { id: 'toi', email: 'u@account.invalid', app_metadata: { username: 'toi' } } : {}, { status: who });
@@ -25,6 +27,8 @@ globalThis.fetch = async (url, o) => {
   if (path.includes('/rpc/account_throttle')) { keys.push(JSON.parse(o.body).p_key); return Response.json(true); }
   if (path.startsWith('/rest/v1/videos')) return videos();
   if (path === '/storage/v1/object/videos') { dropped.push(...JSON.parse(o.body).prefixes); return Response.json([]); }
+  if (path === '/storage/v1/object/list/personal-pins') return pinBucket(JSON.parse(o.body));
+  if (path === '/storage/v1/object/personal-pins') { droppedPins.push(...JSON.parse(o.body).prefixes); return Response.json([]); }
   return Response.json([]);
 };
 await import('../supabase/functions/account/index.ts');
@@ -74,4 +78,16 @@ test('xóa tài khoản xóa luôn tệp video của mình; database chưa có p
     videos = () => Response.json({ code: 'PGRST205' }, { status: 404 });
     assert.equal((await call({ action: 'delete', password: 'dung' })).status, 200);
   } finally { videos = () => Response.json([]); }
+});
+
+test('xóa tài khoản dọn kho ảnh personal-pins; chưa tạo bucket (404) thì vẫn xóa được', async () => {
+  let listed = 0;
+  try {
+    droppedPins = [];
+    pinBucket = () => Response.json((listed++ % 2 === 0) ? [{ name: 'pin-1.jpg', id: 'f1' }] : []);
+    assert.deepEqual(await call({ action: 'delete', password: 'dung' }), { status: 200, body: { deleted: true } });
+    assert.ok(droppedPins.includes('toi/pin-1.jpg'));
+    pinBucket = () => Response.json({ error: 'Bucket not found' }, { status: 404 });
+    assert.equal((await call({ action: 'delete', password: 'dung' })).status, 200);
+  } finally { pinBucket = () => Response.json([]); }
 });

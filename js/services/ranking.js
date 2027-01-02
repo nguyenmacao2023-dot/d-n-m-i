@@ -55,3 +55,95 @@ export function best(items, highest = false) {
   const top = Math[highest ? 'max' : 'min'](...live.map((l) => l.price));
   return live.filter((l) => l.price === top).length === 1 ? items.findIndex((l) => !l.skip && l.price === top) : -1;
 }
+
+/** Chấm điểm chất lượng tin đăng (0..100) để ưu tiên tin rõ ràng và hạ tin thiếu thông tin/spam chữ in hoa. */
+export function qualityScore(listing, now = Date.now()) {
+  if (!listing || typeof listing !== 'object') return { score: 0, signals: [] };
+  let pts = 0;
+  const signals = [];
+  if (Array.isArray(listing.images) && listing.images.length > 0) { pts += 20; signals.push('has_images'); }
+  if (String(listing.description ?? '').trim().length >= 30) { pts += 15; signals.push('clear_desc'); }
+  if (listing.price !== null && listing.price !== undefined && listing.price >= 0) { pts += 15; signals.push('has_price'); }
+  if (listing.area) { pts += 10; signals.push('has_area'); }
+  if (listing.store?.isVerified) { pts += 20; signals.push('verified_store'); }
+  if (listing.attributes && Object.values(listing.attributes).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)))) { pts += 10; signals.push('has_attrs'); }
+  const pubMs = Date.parse(listing.publishedAt ?? listing.createdAt ?? '');
+  if (Number.isFinite(pubMs) && (now - pubMs) <= 7 * 86400000) { pts += 10; signals.push('fresh'); }
+
+  const title = String(listing.title ?? '').trim();
+  const letters = title.replace(/[^\p{L}]/gu, '');
+  if (letters.length >= 10 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) { pts -= 15; signals.push('all_caps'); }
+  if (/(?:!{4,}|\?{4,}|(.)\1{5,})/u.test(`${title} ${listing.description ?? ''}`)) { pts -= 10; signals.push('spam_punct'); }
+  return { score: Math.max(0, Math.min(100, pts)), signals };
+}
+
+const wordTokens = (l) => new Set(fold(`${l?.title ?? ''} ${l?.description ?? ''}`).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2));
+const jaccard = (a, b) => {
+  if (!a.size || !b.size) return 0;
+  let both = 0;
+  for (const w of a) if (b.has(w)) both += 1;
+  return both / (a.size + b.size - both);
+};
+
+/** Phát hiện tin đăng lặp của cùng một người trong khoảng windowHours (giữ tin gốc tốt/sớm nhất, trả về Set mã tin nên hạ hạng). */
+export function detectDuplicates(listings, { windowHours = 48, threshold = 0.8 } = {}) {
+  const demote = new Set();
+  const byOwner = new Map();
+  for (const l of Array.isArray(listings) ? listings : []) {
+    if (!l?.id || !l.ownerId) continue;
+    if (!byOwner.has(l.ownerId)) byOwner.set(l.ownerId, []);
+    byOwner.get(l.ownerId).push(l);
+  }
+  const winMs = windowHours * 3600000;
+  for (const group of byOwner.values()) {
+    if (group.length < 2) continue;
+    const sorted = [...group].sort((a, b) => (Date.parse(a.publishedAt ?? a.createdAt ?? 0) - Date.parse(b.publishedAt ?? b.createdAt ?? 0)));
+    const kept = [];
+    for (const item of sorted) {
+      const toks = wordTokens(item);
+      const tMs = Date.parse(item.publishedAt ?? item.createdAt ?? 0);
+      const dup = kept.find((k) => {
+        if (Number.isFinite(tMs) && Number.isFinite(k.ms) && Math.abs(tMs - k.ms) > winMs) return false;
+        return jaccard(toks, k.toks) >= threshold;
+      });
+      if (dup) demote.add(item.id);
+      else kept.push({ id: item.id, toks, ms: tMs });
+    }
+  }
+  return demote;
+}
+
+/** Xếp hạng dòng tin kết hợp tương tác, chất lượng tin, khu vực ưu tiên, chống spam/lặp và đa dạng tác giả/danh mục. */
+export function rankFeed(posts, { now = Date.now(), preferredArea = '', demoteIds = new Set(), riskPenalty = null } = {}) {
+  const scored = (Array.isArray(posts) ? posts : []).map((p) => {
+    let pts = score(p);
+    const l = p?.listing;
+    if (l) {
+      pts += (qualityScore(l, now).score - 50) / 15;
+      if (preferredArea && l.area === preferredArea) pts += 2;
+      if (demoteIds.has(l.id)) pts -= 10;
+    }
+    if (p?.id && demoteIds.has(p.id)) pts -= 10;
+    if (typeof riskPenalty === 'function') pts -= Math.max(0, Number(riskPenalty(p)) || 0);
+    return { p, pts: Number.isFinite(pts) ? pts : 0 };
+  }).sort((a, b) => b.pts - a.pts);
+
+  // Đa dạng hóa nhẹ: không để cùng tác giả hoặc cùng danh mục tin chiếm quá 2 vị trí liên tiếp khi còn lựa chọn khác.
+  const out = [];
+  const pool = scored.map((x) => x.p);
+  const authorKey = (p) => p?.author?.id ?? p?.listing?.ownerId ?? '';
+  const catKey = (p) => p?.listing?.category ?? '';
+  while (pool.length) {
+    const prev1 = out.at(-1);
+    const prev2 = out.at(-2);
+    const blockedAuthor = prev1 && prev2 && authorKey(prev1) && authorKey(prev1) === authorKey(prev2) ? authorKey(prev1) : '';
+    const blockedCat = prev1 && prev2 && catKey(prev1) && catKey(prev1) === catKey(prev2) ? catKey(prev1) : '';
+    let idx = 0;
+    if (blockedAuthor || blockedCat) {
+      const alt = pool.findIndex((c) => (!blockedAuthor || authorKey(c) !== blockedAuthor) && (!blockedCat || catKey(c) !== blockedCat));
+      if (alt >= 0) idx = alt;
+    }
+    out.push(pool.splice(idx, 1)[0]);
+  }
+  return out;
+}

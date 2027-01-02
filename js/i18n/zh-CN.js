@@ -5488,6 +5488,38 @@ export default {
 
   // ---- Đợt soát lỗi 5, khu Cộng đồng ----
   'chat.placeNameEmpty': '请填写地点名称',
+
+  // ---- Dữ liệu và thuật toán: thông báo nhóm, biên bản chung, nhắc ghim, rủi ro, Sen ----
+  'notif.group_join_request': '{name} 申请加入小组',
+  'notif.group_approved': '入组申请已通过',
+  'notif.group_meetup_soon': '聚会将在2小时内开始',
+  'bb.err.limit': '已达到记录或检查项的数量上限。',
+  'bb.err.locked': '此阶段记录已由双方确认并锁定。',
+  'bb.err.needPhoto': '确认前请至少上传一张清晰照片。',
+  'sn.pin.past': '已过期标记提醒：{title}',
+  'sn.pin.today': '今日标记提醒：{title}',
+  'sn.pin.tomorrow': '明日标记提醒：{title}',
+  'sn.pin.in': '{title} — 还有 {n} 天',
+  'sn.pin.sub': '个人标记日期：{date}。',
+  'sn.pin.subMore': '标记日期 {date}（另有 {n} 条提醒）。',
+  'risk.forbidden_service': '信息涉及违禁服务或高法律风险内容。',
+  'risk.passport_trafficking': '警惕扣留护照或跨境务工诈骗风险。',
+  'risk.upfront_job_fee': '警惕入职或面试前收取费用的行为。',
+  'risk.reported_contact': '该电话号码已被多个账号举报为诈骗。',
+  'risk.deposit_before_view': '信息提到未看实物前需付定金或转账。',
+  'risk.unrealistic_salary': '薪资明显高于市场常见水平。',
+  'risk.suspicious_link': '包含短链接或不常见的外部链接。',
+  'risk.offplatform_crypto_lure': '疑似引导加密货币投资或线上赚钱。',
+  'sen.mine.pins': '你在“我的地图”中保存了 {n} 个标记：',
+  'sen.mine.pinsRemind': '你有 {n} 条即将到期的标记提醒：',
+  'sen.mine.pinsRemindLine': '{title}（{date}）',
+  'sen.mine.noPins': '你还没有在“我的地图”中保存任何标记。',
+  'sen.mine.groups': '你已加入 {n} 个互助小组：',
+  'sen.mine.noGroups': '你还没有加入任何互助小组。',
+  'sen.grp.found': '为你推荐 {n} 个合适的互助小组：',
+  'sen.grp.foundArea': '为你推荐 {area} 的 {n} 个互助小组：',
+  'sen.grp.none': '暂时没有匹配的互助小组。',
+  'sen.grp.open': '查看全部小组',
 };
 
 // Từ cố định của ứng dụng (danh mục, lựa chọn, đơn vị). Khóa là giá trị tiếng Việt được lưu trong dữ liệu.
