@@ -104,6 +104,7 @@ export async function myMapPage() {
       const clearX = $('[data-x]');
 
       let view = null;
+      let mapSeq = 0;
       let pins = listMyPins();
       let found = [];
       let chosen = init.chon;
@@ -178,20 +179,21 @@ export async function myMapPage() {
       };
 
       async function start() {
+        const seq = (mapSeq += 1);
         try {
           const made = await createMap($('[data-map]'), {
             onPick: (id) => pick(id),
             onTiles: tiles,
             room,
           });
-          if (!made || !mapBox.isConnected || signal.aborted) return;
+          if (!made || !mapBox.isConnected || signal.aborted || seq !== mapSeq) return;
           view = made;
           $('.vm-wait')?.remove();
           view.show(found.map(pinToMapItem), [], { q: readState().q, pins: true });
           if (here) view.here(here);
           if (chosen) view.pick(chosen, { move: true });
           else if (found.length) view.fit();
-        } catch (error) { console.error(error); if (mapBox.isConnected) tiles(false); }
+        } catch (error) { console.error(error); if (mapBox.isConnected && seq === mapSeq) tiles(false); }
       }
 
       const openPinForm = (existing = null) => {
@@ -236,7 +238,9 @@ export async function myMapPage() {
           </div>
         </form>`);
 
-        // mountPin dùng cùng createMap nên khi đóng bảng cần dựng lại bản đồ chính.
+        // mountPin dùng cùng createMap nên sẽ hủy bản đồ nền hiện tại; xóa tham chiếu view trước và dựng lại khi đóng bảng.
+        mapSeq += 1;
+        view = null;
         sheet.addEventListener('close', () => {
           if (mapBox.isConnected && !signal.aborted) start();
         }, { once: true });

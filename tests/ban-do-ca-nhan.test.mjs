@@ -25,7 +25,7 @@ test('cờ banDoCaNhan: bản thử bật, web chính tạm tắt; đủ lối v
   assert.equal(hasFeature('banDoCaNhan', 'staging'), true);
   assert.match(read('js/main.js'), /if \(hasFeature\('banDoCaNhan'\)\) route\('\/ban-do-cua-toi', later\('\.\/pages\/ban-do-ca-nhan\.js', 'myMapPage'\)\);/);
   assert.match(read('js/ui/map-tabs.js'), /\['mine', '#\/ban-do-cua-toi', 'mt\.mine'\]/);
-  assert.match(read('js/pages/functions.js'), /hasFeature\('banDoCaNhan'\) && tile\(\{ href: '#\/ban-do-cua-toi' \}/);
+  assert.match(read('js/pages/functions.js'), /hasFeature\('banDoCaNhan'\) \? \[\['#\/ban-do-cua-toi', 'm-map', 'pm\.title'\]\]/);
 });
 
 test('validatePin kiểm tra tên, tọa độ trong Macao, loại, ngày nhắc và giới hạn 50 ghim', () => {

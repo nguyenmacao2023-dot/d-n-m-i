@@ -65,7 +65,7 @@ const LIVING = [
   ['live.papers', [['#/giay-to', 'm-list', 'live.expiry', 'c'], ['#/bien-ban-phong', 'm-cam', 'bb.short', 'g', 'bienBanPhong'], ['#/cau-noi', 'm-chat', 'live.phrases', 'v'], ['#/tieng-quang-moi-ngay', 'm-star', 'tq.short', 'y', 'quangMoiNgay'], ['#/phap-luat', 'm-news', 'live.law', 's'], ['#/su-kien', 'm-cal', 'live.events', 'o']]],
 ];
 // Thiệp của Sen đứng đầu nhóm "vui, xem thêm" của Đời sống (theo cờ thiepSen).
-const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ...(hasFeature('thiepSen') ? [['#/thiep', 'm-gift', 'thiep.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
+const LINES = [...(hasFeature('macaoCuaToi') ? [['#/macao-cua-toi', 'm-user', 'mm.title']] : []), ...(hasFeature('banDoCaNhan') ? [['#/ban-do-cua-toi', 'm-map', 'pm.title']] : []), ...(hasFeature('thiepSen') ? [['#/thiep', 'm-gift', 'thiep.title']] : []), ['#/goc-anh', 'm-heart', 'snap.short'], ['#/macao-ve-dem', 'm-star', 'nv.title'], ['#/macao-theo-gio/sang', 'm-sun', 'hr.day.title'], ['#/lich', 'm-cal', 'cal.title'], ['#/kham-pha-macao', 'm-news', 'home.explore'], ['#/danh-muc', 'm-grid', 'all.title']];
 const line = ([href, name, key]) => html`<a class="tl-row" href="${href}">${icon(name)}<span>${t(key)}</span>${icon('chevron-right')}</a>`;
 const clocks = () => html`${t('area.macao')} <b>${clockIn('Asia/Macau')}</b> · ${t('country.vietnam')} <b>${clockIn('Asia/Ho_Chi_Minh')}</b>`;
 
@@ -114,7 +114,6 @@ export async function functionsPage() {
     tile({ action: 'lang' }, badge('languages', 'purple'), t('settings.language'), LANGS.find((l) => l.id === lang).name)])}
       ${group(t('all.mine'), [
     hasFeature('macaoCuaToi') && tile({ href: '#/macao-cua-toi' }, badge('id-card', 'green'), t('mm.title')),
-    hasFeature('banDoCaNhan') && tile({ href: '#/ban-do-cua-toi' }, badge('map-pin', 'green'), t('pm.title')),
     tile({ href: '#/tai-khoan/bai-dang' }, badge('file-text', 'blue'), t('account.myPosts')),
     tile({ href: '#/tai-khoan/tin-nhan' }, badge('message-circle', 'green'), t('account.messages')),
     tile({ href: '#/tai-khoan/da-luu' }, badge('heart', 'red'), t('account.favorites')),
