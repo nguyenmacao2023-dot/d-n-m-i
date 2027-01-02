@@ -100,7 +100,7 @@ export const moveInText = (day) => day && (day <= macaoToday() ? t('room.now') :
 // Việc làm và Tìm trọ: người xem so theo vài thông tin cố định, nên nêu thành nhãn thay cho đoạn mô tả.
 const FACTS = {
   'viec-lam': (a) => [['user', a.jobKind === 'Tìm việc' && t('job.seeker')], ['clock', term(a.jobType)], ['utensils', a.board && a.board !== 'Không bao' && term(a.board)]],
-  'tim-tro': (a) => (a.roomKind === 'Cần thuê' ? [['user', t('room.wanted')], ['house', term(a.roomType)], ['calendar', a.wantFrom && t('room.wantFrom', { date: formatDate(a.wantFrom) })], ['users', a.wantPeople && t('room.wantPeople', { n: formatNumber(a.wantPeople) })]] : [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]]),
+  'tim-tro': (a) => (a.roomKind === 'Cần thuê' ? [['house', term(a.roomType)], ['users', a.wantPeople && t('room.wantPeople', { n: formatNumber(a.wantPeople) })], ['calendar', a.wantFrom && t('room.wantFrom', { date: formatDate(a.wantFrom) })]] : [[/^Giường/.test(a.roomType) ? 'bed-double' : 'house', term(a.roomType)], ['', a.size && `${formatNumber(a.size)} m²`], ['calendar', moveInText(a.moveIn)], ['zap', a.utilities && t('room.utilities', { how: term(a.utilities) })], ['lock', a.deposit && t('room.deposit', { text: a.deposit })]]),
 };
 function rowFacts(l) {
   const [first, ...rest] = FACTS[l.category](l.attributes);

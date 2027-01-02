@@ -2027,8 +2027,8 @@ dialog#sheet.is-viewer {
 }
 .action-bar.tin-bar .btn {
   min-height: 48px;
-  min-width: 0;
-  padding: 0 4px;
+  min-width: 84px;
+  padding: 0 5px !important;
   gap: 3px;
   font-size: 14px;
   white-space: nowrap;
@@ -2039,7 +2039,7 @@ dialog#sheet.is-viewer {
   flex: none;
 }
 .action-bar.tin-bar .btn-chat {
-  flex: 1.65;
+  flex: 1.35;
 }
 [data-mode='advanced'] .action-bar.tin-bar a[href^="tel:"],
 [data-mode='advanced'] .action-bar.tin-bar a[href$="/lien-he"],
@@ -2064,6 +2064,9 @@ dialog#sheet.is-viewer {
 :root[data-chu='rat-to'] .action-bar.tin-bar .btn {
   padding-inline: 5px;
   font-size: 14px;
+}
+html[data-chu='rat-to'] .action-bar.tin-bar:has(> :nth-child(3)) .btn {
+  min-width: 0;
 }
 
 /* ==================== 3. Cộng đồng (Facebook × Zalo xanh lam) ==================== */
